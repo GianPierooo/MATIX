@@ -58,8 +58,8 @@ Qué sigue funcionando con la PC apagada: TODO salvo controlar la propia PC.
 
 | Paso | Qué | Verificación |
 |---|---|---|
-| 0.1 | Reactivar el keep-alive de Supabase (GitHub desactivó el workflow) y comprobar que corre verde | run verde en Actions |
-| 0.2 | Supabase Auth: crear el único usuario (Gian), cerrar el registro | `auth.users` = 1; signup deshabilitado |
+| 0.1 | ✅ Reactivar el keep-alive de Supabase (GitHub desactivó el workflow) y comprobar que corre verde | HECHO 3-dic-2026: run `47105092561` verde |
+| 0.2 | Supabase Auth con enlace mágico: crear el único usuario (Gian), cerrar el registro, deep link de vuelta a la app | `auth.users` = 1; signup deshabilitado |
 | 0.3 | Migración RLS: función `es_dueno()` + política "solo dueño" en cada tabla; **activar RLS en las 3 tablas que hoy no lo tienen** (`automatizaciones`, `despertar_dia`, `pings_rendicion_cuentas`) | test: anon = 0 filas / bloqueado; dueño = OK |
 | 0.4 | Edge Function `recordatorios` (port de `matix/recordatorios.py`: tareas, eventos, rituales, nudges, con ventana de recuperación) + `pg_cron` cada minuto + secretos FCM en Supabase | push real recibido en el teléfono |
 | 0.5 | Config de la app: `SUPABASE_URL` y `SUPABASE_ANON_KEY` por `--dart-define` (secrets del CI), login una vez con sesión persistida | build del CI verde |
@@ -103,7 +103,23 @@ generados (briefing, cierre del día narrado) y extracciones con IA ("extraer
 tareas de un texto", "desglosar", "estimar duraciones"). Cada una se evalúa en
 su fase: o se reemplaza por reglas, o queda como botón opcional, o se retira.
 
+## Decisiones de Gian
+
+- **Login: enlace mágico** (3-dic-2026). Se inicia sesión una sola vez por
+  instalación; la sesión se guarda y se renueva sola. Implementación:
+  - Usuario único creado por admin; registro público CERRADO
+    (`shouldCreateUser: false` en la app + signups deshabilitados).
+  - El enlace vuelve a la app por deep link (esquema propio de Android,
+    añadido a la lista de redirecciones permitidas de Supabase Auth).
+  - Respaldo: el mismo correo trae un código (OTP, hoy de 8 dígitos, válido
+    1 hora) para escribirlo si el enlace no abre la app.
+  - El SMTP integrado de Supabase permite 2 correos por hora; sobra para un
+    solo usuario. Si molesta, SMTP propio gratis más adelante.
+  - Config de Auth leída el 3-dic-2026 (a corregir en 0.2): `site_url` =
+    `http://localhost:3000`, lista de redirecciones vacía y **registro
+    abierto** (`disable_signup = false`). Rotación de refresh token activa y
+    sin caducidad por inactividad (bien para "una sola vez").
+
 ## Decisiones pendientes de Gian (una a la vez)
 
-- Método de login en la app (correo + contraseña una sola vez, o enlace mágico).
 - Rol de Obsidian.
