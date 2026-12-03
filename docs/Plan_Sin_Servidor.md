@@ -1,0 +1,109 @@
+# Plan: Matix sin servidor propio y sin IA (2.0 · rumbo nuevo)
+
+Decidido por Gian el 2 de diciembre de 2026. Estado: **PLAN EN REVISIÓN** (no
+hay código aún).
+
+## Por qué
+
+- El cerebro vivía en Railway y el servicio ya no existe ("Application not
+  found"). Supabase (plan free) estuvo pausado desde julio; se restauró el
+  2-dic-2026 con los datos intactos (30 tareas, 26 eventos, 46 tablas, 21 MB).
+- Gian quiere: **cero costo fijo**, **lo mínimo de llamadas de IA** (lógica
+  programada, determinista) y que todo siga funcionando **con la PC apagada**.
+
+## Arquitectura destino
+
+```
+Teléfono (Flutter)                         Supabase (free, siempre arriba)
+  ├─ UI del hub                              ├─ Postgres + RLS (solo el dueño)
+  ├─ Capa de comandos en Dart  ── HTTPS ──>  ├─ Auth (1 usuario, registro cerrado)
+  │   (parser de fechas, ruta rápida,        ├─ pg_cron + Edge Function
+  │    reglas: repetición, papelera…)        │    └─ push FCM de recordatorios
+  ├─ Voz y "Oye Matix" en el teléfono        └─ Realtime (canal del agente PC)
+  └─ Notificaciones (FCM + locales)
+PC (opcional): agente_pc escucha Realtime; Obsidian (fase aparte)
+```
+
+Qué sigue funcionando con la PC apagada: TODO salvo controlar la propia PC.
+
+## Principios (mejores prácticas que rigen todas las fases)
+
+1. **Seguridad primero**: la app usa la *anon key* (pública por diseño) y un
+   usuario autenticado; RLS en TODAS las tablas con política "solo el dueño".
+   La *service_role* nunca va en la app. Registro de usuarios cerrado.
+2. **Invariantes en la base, no en el cliente**: lo que debe cumplirse siempre
+   (crear la siguiente instancia al completar una tarea repetida, sincronizar
+   el árbol del proyecto y el set del día, `actualizado_en`) va en funciones
+   Postgres (`rpc`) atómicas o triggers. Así vale igual para la app, el agente
+   PC o cualquier cliente futuro, y no se duplica la lógica.
+3. **Paridad probada al portar**: cada pieza que pasa de Python a Dart (parser
+   de fechas, ruta rápida, horario) se porta con sus casos de prueba
+   exportados a un archivo compartido de fixtures (`docs/fixtures/*.json`) que
+   corren AMBOS lados hasta retirar el Python. Mismo resultado o no se mergea.
+4. **Migración por sección y reversible**: cada repositorio de la app pasa a
+   una interfaz con dos implementaciones (cerebro / Supabase) detrás de un
+   flag. La UI no cambia. Si algo falla en device, se vuelve atrás sin
+   rebuild de lógica.
+5. **Recordatorios a prueba de Honor**: el repo ya documenta que las alarmas
+   locales NO disparan en OEM que matan el segundo plano (por eso se pasó a
+   FCM). Se mantiene FCM, ahora enviado desde Supabase (pg_cron → Edge
+   Function), gratis. Las locales quedan solo como respaldo.
+6. **IA opcional y explícita**: ninguna función crítica depende de un modelo.
+   Si en algún punto se usa IA, es por botón y con costo visible.
+7. **Gates de siempre**: `flutter analyze` + `flutter test`, pytest del cerebro
+   mientras exista, migraciones `00NN_*.sql` aplicadas con el helper y
+   verificadas, commit + push por paso, `ESTADO.md`/`CHECKLIST` al día.
+
+## Fase 0 — Cimientos (seguridad e infraestructura gratis)
+
+| Paso | Qué | Verificación |
+|---|---|---|
+| 0.1 | Reactivar el keep-alive de Supabase (GitHub desactivó el workflow) y comprobar que corre verde | run verde en Actions |
+| 0.2 | Supabase Auth: crear el único usuario (Gian), cerrar el registro | `auth.users` = 1; signup deshabilitado |
+| 0.3 | Migración RLS: función `es_dueno()` + política "solo dueño" en cada tabla; **activar RLS en las 3 tablas que hoy no lo tienen** (`automatizaciones`, `despertar_dia`, `pings_rendicion_cuentas`) | test: anon = 0 filas / bloqueado; dueño = OK |
+| 0.4 | Edge Function `recordatorios` (port de `matix/recordatorios.py`: tareas, eventos, rituales, nudges, con ventana de recuperación) + `pg_cron` cada minuto + secretos FCM en Supabase | push real recibido en el teléfono |
+| 0.5 | Config de la app: `SUPABASE_URL` y `SUPABASE_ANON_KEY` por `--dart-define` (secrets del CI), login una vez con sesión persistida | build del CI verde |
+
+Límites del plan free a vigilar: 500 MB de BD (hoy 21 MB), 500k invocaciones
+de Edge Functions al mes (el cron por minuto usa ~44k), pausa tras 7 días sin
+uso (la evita el uso diario + el keep-alive).
+
+## Fase 1 — Tareas sin cerebro (sección piloto)
+
+| Paso | Qué | Verificación |
+|---|---|---|
+| 1.1 | RPCs Postgres: `completar_tarea`, `reabrir_tarea` (con repetición + sync árbol/set), `eliminar_tarea`/`restaurar_tarea` (papelera), `vaciar_papelera` | tests SQL contra la BD |
+| 1.2 | `TareasRepository` → interfaz + implementación Supabase (lista, papelera, CRUD, subtareas) detrás de flag; UI intacta | tests Dart con fake; device |
+| 1.3 | Parser `fechas_es` portado a Dart con fixtures compartidas (incluye disyunciones, meridiano inválido → no adivina) | mismas fixtures verdes en Python y Dart |
+| 1.4 | Ruta rápida portada a Dart ("crea tarea X mañana a las 5", "anota X"): captura por voz o texto sin IA | fixtures + device |
+| 1.5 | Voz: reconocimiento del teléfono como camino principal (hoy es respaldo de Whisper) | device |
+| 1.6 | Cierre: flag en Supabase por defecto, ESTADO/CHECKLIST, nota de sesión | uso real 2-3 días |
+
+**Hecho cuando**: con el cerebro apagado puedes crear, editar, completar,
+repetir, borrar y restaurar tareas desde la app y por voz, y te llega el
+recordatorio push a la hora exacta.
+
+## Fases siguientes (una sección a la vez, mismo patrón)
+
+2. Calendario y eventos (recurrencia, asistencia; Google Calendar vía Edge
+   Function).
+3. Finanzas (movimientos, categorías, consultas).
+4. Universidad, apuntes y proyectos (árbol, fases).
+5. Inicio y horario automático (portar `horario.py` / `planificador.py`).
+6. Modo sin conexión: copia local + cola de cambios que se sube al volver la
+   señal.
+7. Agente PC por Supabase Realtime (reemplaza el WebSocket al cerebro).
+8. Obsidian (por definir con Gian qué rol tiene).
+9. Retirar el cerebro: lo que quede de IA, solo como opción explícita.
+
+## Qué se pierde o queda opcional
+
+Chat libre con la IA, RAG/memoria semántica, visión por cámara, resúmenes
+generados (briefing, cierre del día narrado) y extracciones con IA ("extraer
+tareas de un texto", "desglosar", "estimar duraciones"). Cada una se evalúa en
+su fase: o se reemplaza por reglas, o queda como botón opcional, o se retira.
+
+## Decisiones pendientes de Gian (una a la vez)
+
+- Método de login en la app (correo + contraseña una sola vez, o enlace mágico).
+- Rol de Obsidian.

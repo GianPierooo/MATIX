@@ -4,6 +4,14 @@ Hoja de ruta de la etapa de afinamiento de costos de IA. La 1.0 está TERMINADA
 (ver `docs/ESTADO.md`); esto NO reescribe nada, AFINA fugas de tokens sin perder
 la comprensión natural.
 
+> **RUMBO NUEVO (2-dic-2026): Matix sin servidor propio y sin IA.** El cerebro
+> en Railway ya no existe y Supabase estuvo pausado (restaurado el 2-dic, datos
+> intactos). Gian decidió migrar a: app → Supabase directo (RLS, solo el
+> dueño), lógica determinista en Dart, recordatorios por pg_cron + Edge
+> Function, IA solo opcional. Plan completo y fases: `docs/Plan_Sin_Servidor.md`.
+> Estado: plan en revisión, Fase 0 sin empezar. Lo de abajo queda como
+> historia de la etapa anterior.
+
 ## Filosofía (la escalera)
 
 Para cada cosa, quedarse en el PRIMER escalón que la resuelva:

@@ -3,6 +3,12 @@
 > **ESTADO: Matix 1.0 — TERMINADA (8 de junio de 2026).**
 > Tag de versión: `v1.0.0`. La rama `main` queda en modo mantenimiento de la
 > 1.0 hasta arrancar formalmente la 2.0.
+>
+> **PRODUCCIÓN (2-dic-2026): el cerebro está CAÍDO.** Railway responde
+> "Application not found" (servicio inexistente). Supabase estuvo pausado
+> desde ~julio (el keep-alive fallaba y GitHub lo desactivó); se restauró el
+> 2-dic con los datos intactos. Rumbo decidido: Matix sin servidor propio y
+> sin IA → `docs/Plan_Sin_Servidor.md`.
 
 ## Estado real por capa (gana el código)
 
