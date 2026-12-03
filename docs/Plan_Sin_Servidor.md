@@ -59,7 +59,7 @@ Qué sigue funcionando con la PC apagada: TODO salvo controlar la propia PC.
 | Paso | Qué | Verificación |
 |---|---|---|
 | 0.1 | ✅ Reactivar el keep-alive de Supabase (GitHub desactivó el workflow) y comprobar que corre verde | HECHO 3-dic-2026: run `47105092561` verde |
-| 0.2 | Supabase Auth con enlace mágico: crear el único usuario (Gian), cerrar el registro, deep link de vuelta a la app | `auth.users` = 1; signup deshabilitado |
+| 0.2 | Supabase Auth con enlace mágico: crear el único usuario (Gian), cerrar el registro, deep link de vuelta a la app | `auth.users` = 1; signup deshabilitado. 3-dic-2026: registro CERRADO y redirección `dev.matix.matix://login-callback` configurada y verificada; falta crear el usuario (el correo va en `MATIX_OWNER_EMAIL` de `tools/.env.prod.local`, nunca en el repo) |
 | 0.3 | Migración RLS: función `es_dueno()` + política "solo dueño" en cada tabla; **activar RLS en las 3 tablas que hoy no lo tienen** (`automatizaciones`, `despertar_dia`, `pings_rendicion_cuentas`) | test: anon = 0 filas / bloqueado; dueño = OK |
 | 0.4 | Edge Function `recordatorios` (port de `matix/recordatorios.py`: tareas, eventos, rituales, nudges, con ventana de recuperación) + `pg_cron` cada minuto + secretos FCM en Supabase | push real recibido en el teléfono |
 | 0.5 | Config de la app: `SUPABASE_URL` y `SUPABASE_ANON_KEY` por `--dart-define` (secrets del CI), login una vez con sesión persistida | build del CI verde |
@@ -115,7 +115,9 @@ su fase: o se reemplaza por reglas, o queda como botón opcional, o se retira.
     1 hora) para escribirlo si el enlace no abre la app.
   - El SMTP integrado de Supabase permite 2 correos por hora; sobra para un
     solo usuario. Si molesta, SMTP propio gratis más adelante.
-  - Config de Auth leída el 3-dic-2026 (a corregir en 0.2): `site_url` =
+  - Deep link: `dev.matix.matix://login-callback` (esquema = applicationId).
+    El intent-filter del AndroidManifest se añade en 0.5 junto al login.
+  - Config de Auth leída el 3-dic-2026 (corregida el mismo día en 0.2): `site_url` =
     `http://localhost:3000`, lista de redirecciones vacía y **registro
     abierto** (`disable_signup = false`). Rotación de refresh token activa y
     sin caducidad por inactividad (bien para "una sola vez").
