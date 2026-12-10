@@ -517,13 +517,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Misma versión que usa Shorebird para el release de iOS (abajo): el paso
-      # de onnxruntime resuelve paquetes con este Flutter.
+      # Shorebird exige el MISMO Flutter en todas las plataformas de un release,
+      # y Android está fijado a 3.44.1 (Gradle 8.14). La plantilla iOS
+      # (UIScene + FlutterImplicitEngineDelegate) es igual en 3.44.1. Al migrar
+      # Android a AGP 9, subir las dos versiones juntas.
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.50.2
+          flutter-version: 3.44.1
           cache: true
 
       - name: Setup Shorebird
@@ -653,7 +655,7 @@ jobs:
           set -euo pipefail
           if [ "$MODO" = "release" ]; then
             N=$BUILD_NUMBER
-            shorebird release ios --flutter-version=3.50.2 \
+            shorebird release ios --flutter-version=3.44.1 \
               --build-number=$N \
               --export-options-plist=$HOME/export_options.plist \
               --dart-define=MATIX_API_URL="$MATIX_API_URL" \
