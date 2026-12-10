@@ -60,9 +60,9 @@ Qué sigue funcionando con la PC apagada: TODO salvo controlar la propia PC.
 |---|---|---|
 | 0.1 | ✅ Reactivar el keep-alive de Supabase (GitHub desactivó el workflow) y comprobar que corre verde | HECHO 3-dic-2026: run `47105092561` verde |
 | 0.2 | Supabase Auth con enlace mágico: crear el único usuario (Gian), cerrar el registro, deep link de vuelta a la app | ✅ HECHO 10-dic-2026: `auth.users` = 1 (dueño, confirmado), registro CERRADO, redirección `dev.matix.matix://login-callback`. El correo vive solo en `MATIX_OWNER_EMAIL` de `tools/.env.prod.local`, nunca en el repo |
-| 0.3 | Migración RLS: función `es_dueno()` + política "solo dueño" en cada tabla; **activar RLS en las 3 tablas que hoy no lo tienen** (`automatizaciones`, `despertar_dia`, `pings_rendicion_cuentas`) | test: anon = 0 filas / bloqueado; dueño = OK |
+| 0.3 | APARCADO (decisión 10-dic-2026, ver abajo). Migración RLS: función `es_dueno()` + política "solo dueño" en cada tabla; **activar RLS en las 3 tablas que hoy no lo tienen** (`automatizaciones`, `despertar_dia`, `pings_rendicion_cuentas`) | test: anon = 0 filas / bloqueado; dueño = OK |
 | 0.4 | Edge Function `recordatorios` (port de `matix/recordatorios.py`: tareas, eventos, rituales, nudges, con ventana de recuperación) + `pg_cron` cada minuto + secretos FCM en Supabase | push real recibido en el teléfono |
-| 0.5 | Config de la app: `SUPABASE_URL` y `SUPABASE_ANON_KEY` por `--dart-define` (secrets del CI), login una vez con sesión persistida | build del CI verde |
+| 0.5 | Login APARCADO; queda solo la config. Config de la app: `SUPABASE_URL` y `SUPABASE_ANON_KEY` por `--dart-define` (secrets del CI), login una vez con sesión persistida | build del CI verde |
 
 **Lección del 10-dic-2026**: el proyecto se volvió a pausar entre el 4 y el 8
 de diciembre pese a un SELECT cada ~3 días. Arreglo: migración `0049_latido`
@@ -111,7 +111,23 @@ su fase: o se reemplaza por reglas, o queda como botón opcional, o se retira.
 
 ## Decisiones de Gian
 
-- **Login: enlace mágico** (3-dic-2026). Se inicia sesión una sola vez por
+- **Sin login ni candado por ahora** (10-dic-2026). Gian es el único que usa
+  Matix y nadie más lo instala; el login queda para "muy a futuro o nunca, a
+  menos que sea necesario". Consecuencias:
+  - 0.3 (RLS solo dueño) y 0.5 (pantalla de login) quedan **APARCADOS**. La app
+    usará la anon key con políticas que permiten al rol `anon` trabajar sobre
+    las tablas del hub.
+  - Lo de 0.2 (usuario creado, registro cerrado, redirección) queda hecho y
+    dormido: no estorba y permite activar el login después sin rehacer nada.
+  - Riesgo aceptado: quien obtenga el APK puede sacar la anon key y leer o
+    borrar los datos. Condición para que sea aceptable: **el APK no se publica
+    en ningún sitio público** (el repo está PÚBLICO en GitHub al 10-dic-2026).
+- **iPhone: cuenta de desarrollador de Apple** (10-dic-2026). Gian ya la
+  tiene. Uso personal por TestFlight (sin publicar en la App Store). Build iOS
+  en la nube (sin Mac). Lo propio de Android (wake word, widgets, servicio de
+  accesibilidad) no llega al iPhone; el hub, la voz del teléfono y las
+  notificaciones sí.
+- **Login: enlace mágico** (3-dic-2026; APARCADO el 10-dic-2026, ver arriba). Se inicia sesión una sola vez por
   instalación; la sesión se guarda y se renueva sola. Implementación:
   - Usuario único creado por admin; registro público CERRADO
     (`shouldCreateUser: false` en la app + signups deshabilitados).
