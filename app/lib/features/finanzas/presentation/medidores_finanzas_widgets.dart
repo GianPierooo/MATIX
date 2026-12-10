@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../domain/catalogo_finanzas.dart';
+import '../domain/deudas.dart';
 import '../domain/medidores_finanzas.dart';
 import '../domain/movimiento.dart';
 import '../domain/planificacion.dart';
@@ -23,10 +24,11 @@ class MedidoresMesCard extends ConsumerWidget {
     final cuentas = ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[];
     final hoy = hoyLima();
     final p = proyeccionMes(movs, prog, hoy);
-    final saldos = saldosPorCuenta(cuentas, movs);
+    final saldos = ref.watch(saldosCuentasProvider);
     final activas = cuentas.where((c) => !c.archivada);
     final saldoTotal = activas.fold<double>(0, (s, c) => s + (saldos[c.id] ?? 0));
     final vsAnt = diferenciaVsMesPasado(movs, hoy);
+    final deudas = totalesDeudas(ref.watch(deudasProvider).valueOrNull ?? const []);
 
     Widget medidor(String titulo, String valor, Color color, String sub) => Expanded(
       child: Column(
@@ -92,7 +94,19 @@ class MedidoresMesCard extends ConsumerWidget {
                 if (p.programadosGasto > 0)
                   'Faltan ${montoSoles(p.programadosGasto)} en pagos programados',
                 if (p.programadosIngreso > 0)
-                  'por entrar ${montoSoles(p.programadosIngreso)}',
+                  '${p.programadosGasto > 0 ? 'por entrar' : 'Por entrar'} '
+                      '${montoSoles(p.programadosIngreso)}',
+              ].join(' y ') + '.',
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+            ),
+          ],
+          if (deudas.meDeben > 0 || deudas.debo > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              [
+                if (deudas.meDeben > 0) 'Te deben ${montoSoles(deudas.meDeben)}',
+                if (deudas.debo > 0)
+                  '${deudas.meDeben > 0 ? 'debes' : 'Debes'} ${montoSoles(deudas.debo)}',
               ].join(' y ') + '.',
               style: TextStyle(fontSize: 12, color: MatixColors.muted),
             ),

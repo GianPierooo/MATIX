@@ -3,10 +3,12 @@ import '../../matix/data/extension_chat_local.dart';
 import '../../matix/data/matix_chat_repository.dart';
 import '../data/catalogo_finanzas_repository.dart';
 import '../data/movimientos_repository.dart';
+import '../data/deudas_repository.dart';
 import '../data/planificacion_repository.dart';
 import '../domain/captura_rapida.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/consultas_finanzas.dart';
+import '../domain/deudas.dart';
 import '../domain/medidores_finanzas.dart';
 import '../domain/movimiento.dart';
 import '../domain/planificacion.dart';
@@ -28,15 +30,18 @@ class FinanzasChat implements ExtensionChatLocal {
     required MovimientosRepository movimientos,
     required CatalogoFinanzasRepository catalogo,
     PlanificacionRepository? planificacion,
+    DeudasRepository? deudas,
     DateTime Function()? hoy,
   }) : _movs = movimientos,
        _catalogo = catalogo,
        _plan = planificacion,
+       _deudas = deudas,
        _hoy = hoy ?? _hoyLima;
 
   final MovimientosRepository _movs;
   final CatalogoFinanzasRepository _catalogo;
   final PlanificacionRepository? _plan;
+  final DeudasRepository? _deudas;
   final DateTime Function() _hoy;
 
   /// Pregunta abierta: falta el monto, o confirmar un borrado.
@@ -54,7 +59,8 @@ class FinanzasChat implements ExtensionChatLocal {
       'para tu plata: «gasté 15 en almuerzo con yape», «me pagaron 500 de '
       'sueldo», «pasé 100 del banco a yape», «cuánto gasté en comida este '
       'mes», «cuánto tengo en yape», «qué me toca pagar», «cómo cierro el '
-      'mes» o «borra el último gasto».';
+      'mes», «le presté 50 a Juan», «Juan me devolvió 20», «quién me debe» o '
+      '«borra el último gasto».';
 
   @override
   Future<ChatTurno?> intentar(String mensaje) async {
@@ -71,6 +77,9 @@ class FinanzasChat implements ExtensionChatLocal {
         .trim();
     if (_rePorPagar.hasMatch(limpio)) return _porPagar();
     if (_reCierreMes.hasMatch(limpio)) return _cierreMes();
+
+    final deuda = await _intentarDeuda(mensaje);
+    if (deuda != null) return deuda;
 
     final consulta = detectarConsultaFinanzas(mensaje);
     if (consulta != null) return _consultar(consulta);
@@ -157,6 +166,12 @@ class FinanzasChat implements ExtensionChatLocal {
         cuentaDeFiltro(c.filtro, ctx.cuentas) == null) {
       return null;
     }
+    var ajuste = const <String, double>{};
+    if (c.tipo == TipoConsulta.saldo && _deudas != null) {
+      try {
+        ajuste = ajusteSaldosPorDeudas(await _deudas.listar());
+      } catch (_) {}
+    }
     return _turno(
       responderConsulta(
         c,
@@ -164,6 +179,7 @@ class FinanzasChat implements ExtensionChatLocal {
         arbol: ctx.arbol,
         cuentas: ctx.cuentas,
         hoy: _hoy(),
+        ajusteSaldos: ajuste,
       ),
     );
   }
@@ -206,6 +222,132 @@ class FinanzasChat implements ExtensionChatLocal {
       return '${p.nombre} ${montoSoles(p.monto)} ($cuando)';
     }).join(', ');
     return _turno('En los próximos 7 días: $lista. Total ${montoSoles(total)}.');
+  }
+
+  // ── Deudas ──────────────────────────────────────────────────────────────
+
+  /// null si la frase no es de deudas (o es «le pagué X a Ana» sin deuda
+  /// abierta con Ana: entonces es un gasto normal).
+  Future<ChatTurno?> _intentarDeuda(String mensaje) async {
+    final repo = _deudas;
+    if (repo == null) return null;
+    // Filtro barato antes de ir a la base: casi ningún mensaje es de deudas.
+    if (detectarDeuda(mensaje) == null) return null;
+    final ctx = await _contexto();
+    final o = detectarDeuda(
+      mensaje,
+      cuentasNombres: [for (final c in ctx.cuentas) if (!c.archivada) c.nombre],
+    );
+    if (o == null) return null;
+    final List<Deuda> deudas;
+    try {
+      deudas = await repo.listar();
+    } catch (_) {
+      return _turno('No pude ver tus deudas ahorita. Revisa tu internet.');
+    }
+    String? cuentaId;
+    for (final c in ctx.cuentas) {
+      if (c.nombre == o.cuenta) cuentaId = c.id;
+    }
+    final hoy = _hoy();
+    switch (o.accion) {
+      case AccionDeuda.consulta:
+        return _turno(_textoDeudas(deudas, o));
+      case AccionDeuda.prestamo:
+        try {
+          await repo.crear(
+            persona: o.persona,
+            direccion: o.direccion!,
+            monto: o.monto!,
+            fecha: hoy,
+            cuentaId: cuentaId,
+          );
+        } catch (_) {
+          return _turno('No pude anotarlo ahorita. Revisa tu internet.');
+        }
+        final total = deudas
+                .where((d) => !d.cerrada && d.direccion == o.direccion &&
+                    normalizarTexto(d.persona) == normalizarTexto(o.persona))
+                .fold<double>(0, (s, d) => s + d.pendiente) +
+            o.monto!;
+        final meDeben = o.direccion == DireccionDeuda.meDeben;
+        final base = meDeben
+            ? 'Anotado: ${o.persona} te debe ${montoSoles(o.monto!)}'
+            : 'Anotado: le debes ${montoSoles(o.monto!)} a ${o.persona}';
+        final extra = total > o.monto! + 0.001
+            ? ' En total, ${meDeben ? 'te debe' : 'le debes'} ${montoSoles(total)}.'
+            : '';
+        final pista = meDeben
+            ? ' Cuando te devuelva, dime «${o.persona} me devolvió 20».'
+            : '';
+        return _turno('$base.$extra$pista', tablas: const ['fin_deudas']);
+      case AccionDeuda.abono:
+        final d = deudaAbiertaDe(deudas, o.persona, o.direccion!);
+        if (d == null) {
+          // «le pagué 30 a Ana» sin deuda con Ana: es un gasto normal.
+          if (o.direccion == DireccionDeuda.debo) return null;
+          return _turno('No tengo anotado que ${o.persona} te deba. Si quieres '
+              'anótalo: «le presté 50 a ${o.persona}».');
+        }
+        try {
+          await repo.abonar(d.id, monto: o.monto!, fecha: hoy, cuentaId: cuentaId ?? d.cuentaId);
+        } catch (_) {
+          return _turno('No pude anotarlo ahorita. Revisa tu internet.');
+        }
+        final queda = deudas
+                .where((x) => !x.cerrada && x.direccion == o.direccion &&
+                    normalizarTexto(x.persona) == normalizarTexto(o.persona))
+                .fold<double>(0, (s, x) => s + x.pendiente) -
+            o.monto!;
+        final meDeben = o.direccion == DireccionDeuda.meDeben;
+        if (queda <= 0.001) {
+          return _turno(
+            meDeben
+                ? 'Listo, ${o.persona} ya te pagó todo.'
+                : 'Listo, ya no le debes nada a ${o.persona}.',
+            tablas: const ['fin_deudas'],
+          );
+        }
+        return _turno(
+          meDeben
+              ? 'Anotado. ${o.persona} todavía te debe ${montoSoles(queda)}.'
+              : 'Anotado. Todavía le debes ${montoSoles(queda)} a ${o.persona}.',
+          tablas: const ['fin_deudas'],
+        );
+    }
+  }
+
+  String _textoDeudas(List<Deuda> deudas, OrdenDeuda o) {
+    final abiertas = deudas.where((d) => !d.cerrada);
+    if (o.persona.isNotEmpty) {
+      final n = normalizarTexto(o.persona);
+      final total = abiertas
+          .where((d) => d.direccion == o.direccion && normalizarTexto(d.persona) == n)
+          .fold<double>(0, (s, d) => s + d.pendiente);
+      if (total <= 0) {
+        return o.direccion == DireccionDeuda.meDeben
+            ? '${o.persona} no te debe nada.'
+            : 'No le debes nada a ${o.persona}.';
+      }
+      return o.direccion == DireccionDeuda.meDeben
+          ? '${o.persona} te debe ${montoSoles(total)}.'
+          : 'Le debes ${montoSoles(total)} a ${o.persona}.';
+    }
+    String grupo(DireccionDeuda dir) {
+      final porPersona = <String, double>{};
+      for (final d in abiertas.where((d) => d.direccion == dir)) {
+        porPersona[d.persona] = (porPersona[d.persona] ?? 0) + d.pendiente;
+      }
+      return porPersona.entries.map((e) => '${e.key} ${montoSoles(e.value)}').join(', ');
+    }
+
+    final t = totalesDeudas(deudas);
+    if (t.meDeben <= 0 && t.debo <= 0) return 'No tienes deudas abiertas. Bien ahí.';
+    final partes = <String>[
+      if (t.meDeben > 0) 'Te deben ${montoSoles(t.meDeben)}: ${grupo(DireccionDeuda.meDeben)}.',
+      if (t.debo > 0) 'Debes ${montoSoles(t.debo)}: ${grupo(DireccionDeuda.debo)}.',
+    ];
+    return partes.join(' ');
   }
 
   // ── Proyección del mes ───────────────────────────────────────────────────

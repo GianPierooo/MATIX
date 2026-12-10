@@ -17,6 +17,7 @@ import '../domain/planificacion.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart';
+import 'deudas_screen.dart';
 import 'medidores_finanzas_widgets.dart';
 import 'movimientos_filtrados_screen.dart';
 import 'presupuestos_screen.dart';
@@ -203,6 +204,13 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 ),
               ),
               PopupMenuItem(
+                value: () => const DeudasScreen(),
+                child: const ListTile(
+                  leading: Icon(Icons.handshake_outlined),
+                  title: Text('Deudas'),
+                ),
+              ),
+              PopupMenuItem(
                 value: () => const CuentasScreen(),
                 child: const ListTile(
                   leading: Icon(Icons.account_balance_wallet_outlined),
@@ -251,6 +259,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
               ref.invalidate(categoriasFinProvider);
               ref.invalidate(programadosProvider);
               ref.invalidate(presupuestosProvider);
+              ref.invalidate(deudasProvider);
             },
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
@@ -275,7 +284,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                   const SizedBox(height: MatixSpacing.l),
                   _CuentasCard(
                     cuentas: cuentas.where((c) => !c.archivada).toList(),
-                    saldos: saldosPorCuenta(cuentas, todos),
+                    saldos: ref.watch(saldosCuentasProvider),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const CuentasScreen()),
                     ),

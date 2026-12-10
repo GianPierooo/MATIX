@@ -190,12 +190,16 @@ String responderConsulta(
   required ArbolCategorias arbol,
   required List<Cuenta> cuentas,
   required DateTime hoy,
+  Map<String, double> ajusteSaldos = const {},
 }) {
   final rango = rangoDe(c.periodo, hoy);
   final cuando = _textoPeriodo(c.periodo);
   switch (c.tipo) {
     case TipoConsulta.saldo:
-      final saldos = saldosPorCuenta(cuentas, movimientos);
+      final base = saldosPorCuenta(cuentas, movimientos);
+      final saldos = {
+        for (final e in base.entries) e.key: e.value + (ajusteSaldos[e.key] ?? 0),
+      };
       final activas = cuentas.where((x) => !x.archivada).toList();
       if (activas.isEmpty) {
         return 'Aún no tienes cuentas. Créalas en Finanzas, en «Tus cuentas».';

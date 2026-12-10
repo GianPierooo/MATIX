@@ -4,9 +4,11 @@ import '../../../config.dart';
 import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/catalogo_finanzas_repository.dart';
+import '../data/deudas_repository.dart';
 import '../data/movimientos_repository.dart';
 import '../data/planificacion_repository.dart';
 import '../domain/catalogo_finanzas.dart';
+import '../domain/deudas.dart';
 import '../domain/movimiento.dart';
 import '../domain/planificacion.dart';
 
@@ -67,3 +69,24 @@ final programadosProvider = FutureProvider<List<Programado>>(
 final presupuestosProvider = FutureProvider<List<Presupuesto>>(
   (ref) => ref.watch(planificacionRepoProvider).listarPresupuestos(),
 );
+
+/// Deudas (0069). Solo Supabase; en modo cerebro, vacío.
+final deudasRepoProvider = Provider<DeudasRepository>((ref) {
+  if (MatixConfig.usaSupabase('finanzas')) {
+    return DeudasRepositorySupabase(() => ref.read(supabaseClientProvider));
+  }
+  return const DeudasRepositoryVacio();
+});
+
+final deudasProvider = FutureProvider<List<Deuda>>(
+  (ref) => ref.watch(deudasRepoProvider).listar(),
+);
+
+/// Saldos por cuenta contando movimientos Y deudas (prestar saca de la
+/// cuenta; que te devuelvan mete). Vacío mientras algo carga.
+final saldosCuentasProvider = Provider<Map<String, double>>((ref) {
+  final cuentas = ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[];
+  final movs = ref.watch(movimientosListProvider).valueOrNull ?? const <Movimiento>[];
+  final deudas = ref.watch(deudasProvider).valueOrNull ?? const <Deuda>[];
+  return sumarAjuste(saldosPorCuenta(cuentas, movs), ajusteSaldosPorDeudas(deudas));
+});

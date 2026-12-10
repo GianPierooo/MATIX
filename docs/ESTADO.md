@@ -65,7 +65,12 @@
 > pagos programados que faltan, y si vas gastando más o menos que el mes
 > pasado a la misma altura); lupa con filtros y total; tocar una categoría
 > del dashboard abre su lista; "cómo cierro el mes" en el chat.
-> Falta: deudas (E); probar en el teléfono.
+> Bloque E HECHO (migración `0069`): deudas (me deben / debo) con abonos;
+> Postgres la cierra sola al completarse y la reabre si borras un abono; el
+> préstamo mueve el saldo de la cuenta elegida sin contar como gasto. En el
+> chat: "le presté 50 a Juan con yape", "Juan me devolvió 20", "le debo 30
+> a Ana", "le pagué 30 a Ana" (abono si hay deuda; si no, gasto), "quién me
+> debe". Falta: probar todo Finanzas en el teléfono con el cerebro apagado.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../domain/catalogo_finanzas.dart';
+import '../domain/deudas.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'formato_finanzas.dart';
@@ -49,7 +50,8 @@ class CuentasScreen extends ConsumerWidget {
                   style: TextStyle(color: MatixColors.muted)),
             );
           }
-          final saldos = saldosPorCuenta(cuentas, movimientos);
+          final saldos = sumarAjuste(saldosPorCuenta(cuentas, movimientos),
+              ajusteSaldosPorDeudas(ref.watch(deudasProvider).valueOrNull ?? const []));
           final activas = cuentas.where((c) => !c.archivada).toList();
           final archivadas = cuentas.where((c) => c.archivada).toList();
           return ListView(
@@ -105,14 +107,14 @@ class CuentasScreen extends ConsumerWidget {
         cuenta: c,
         saldoActual: c == null
             ? 0
-            : (saldosPorCuenta([c], movimientos)[c.id] ?? 0),
+            : (ref.read(saldosCuentasProvider)[c.id] ?? 0),
       ),
     );
     if (resultado == null) return;
     // saldo inicial = lo que tiene hoy − lo que movieron los movimientos.
     final movido = c == null
         ? 0.0
-        : (saldosPorCuenta([c], movimientos)[c.id] ?? 0) - c.saldoInicial;
+        : (ref.read(saldosCuentasProvider)[c.id] ?? 0) - c.saldoInicial;
     try {
       await ref.read(catalogoFinanzasRepoProvider).guardarCuenta(
             id: c?.id,
