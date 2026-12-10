@@ -14,7 +14,7 @@ la comprensión natural.
 >
 > Fase 0 sin servidor (BASE):
 > - ✅ 0.3 acceso anon: `0051_acceso_anon` (hub abierto a la app, internas cerradas).
-> - ⏳ 0.5 cliente Supabase en la app (`app/lib/core/supabase/`).
+> - ✅ 0.5 cliente Supabase en la app (`app/lib/core/supabase/`, guía `docs/Guia_Repos_Supabase.md`; falta que el CI pase los defines).
 > - ⏳ 0.4 Edge Function `recordatorios` + pg_cron + FCM.
 
 ## Filosofía (la escalera)

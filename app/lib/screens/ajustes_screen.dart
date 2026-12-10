@@ -224,7 +224,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
     }
   }
 
-  /// Pide al cerebro un push REAL vía FCM. A diferencia de las locales,
+  /// Pide un push REAL vía FCM (Edge Function de Supabase). A diferencia de las locales,
   /// este debería llegar aunque el OEM (Honor/Huawei) mate la app.
   Future<void> _enviarPushPrueba() async {
     setState(() => _probando = true);
@@ -236,8 +236,8 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
       msg = enviados > 0
           ? 'Push enviado ($enviados ok). Bloquea la pantalla y espera unos '
               'segundos.'
-          : 'No se envió ($fallidos fallidos). Revisa el service account en '
-              'Railway.';
+          : 'No se envió ($fallidos fallidos). Revisa los secretos FCM en '
+              'Supabase.';
     } on MatixApiException catch (e) {
       msg = 'Error ${e.statusCode}: ${e.message}';
     } catch (e) {

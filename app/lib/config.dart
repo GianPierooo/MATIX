@@ -23,6 +23,9 @@
 /// El valor por defecto apunta a la PC desde un emulador Android
 /// (`10.0.2.2`) — útil cuando alguien tira `flutter run` sin args.
 /// Para producción SIEMPRE hay que pasar `--dart-define MATIX_API_URL`.
+/// Backend de datos de una sección (ver [MatixConfig.usaSupabase]).
+enum Backend { cerebro, supabase }
+
 class MatixConfig {
   const MatixConfig._();
 
@@ -66,6 +69,48 @@ class MatixConfig {
     'MATIX_GOOGLE_VISIBLE',
     defaultValue: false,
   );
+
+  // ---------------------------------------------------------------------
+  // Supabase directo (Plan sin servidor, Fase 0.5). Sin login: la app usa
+  // la anon key con las políticas de `0051_acceso_anon.sql`. Ambos valores
+  // llegan por `--dart-define` (secrets `SUPABASE_URL` y `SUPABASE_ANON_KEY`
+  // del CI). La anon key es pública por diseño, pero igual NUNCA se
+  // hardcodea ni se commitea: el repo es público.
+  // ---------------------------------------------------------------------
+
+  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+
+  static const String supabaseAnonKey =
+      String.fromEnvironment('SUPABASE_ANON_KEY');
+
+  /// `true` si el build trae URL y anon key de Supabase.
+  static bool get tieneSupabase =>
+      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+
+  /// Secciones que TODAVÍA hablan con el cerebro, separadas por coma
+  /// (p. ej. `--dart-define MATIX_CEREBRO_SECCIONES=tareas,finanzas`).
+  /// Por defecto vacío: todas van a Supabase, porque el cerebro ya no
+  /// existe. Es el "flag cerebro/Supabase" del plan: permite volver una
+  /// sección atrás con solo recompilar, sin tocar código.
+  static const String cerebroSecciones =
+      String.fromEnvironment('MATIX_CEREBRO_SECCIONES');
+
+  /// ¿La sección [seccion] usa Supabase? Ver [backendDe].
+  static bool usaSupabase(String seccion) =>
+      backendDe(seccion, cerebroSecciones) == Backend.supabase;
+
+  /// Decide el backend de una sección a partir de la lista de secciones que
+  /// siguen en el cerebro. Pura, para poder testearla sin `--dart-define`.
+  static Backend backendDe(String seccion, String listaCerebro) {
+    final enCerebro = listaCerebro
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .where((s) => s.isNotEmpty)
+        .toSet();
+    return enCerebro.contains(seccion.trim().toLowerCase())
+        ? Backend.cerebro
+        : Backend.supabase;
+  }
 
   static bool get hasApiKey => apiKey.isNotEmpty;
 

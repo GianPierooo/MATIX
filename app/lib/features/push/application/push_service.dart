@@ -1,5 +1,6 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugPrint, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/notificaciones_service.dart';
@@ -136,7 +137,7 @@ class PushService {
         );
       });
 
-      // Token de este dispositivo → al cerebro.
+      // Token de este dispositivo → a Supabase (device_tokens).
       final token = await _fm.getToken();
       if (token != null) await _registrarSeguro(token);
       // Si el token rota, lo re-registramos.
@@ -150,7 +151,11 @@ class PushService {
 
   Future<void> _registrarSeguro(String token) async {
     try {
-      await _repo.registrarToken(token);
+      await _repo.registrarToken(
+        token,
+        plataforma:
+            defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+      );
     } catch (e) {
       debugPrint('Push: no pude registrar el token ($e).');
     }

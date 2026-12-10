@@ -148,6 +148,7 @@ dependencies:
   #    agresivo) para mantener "Próximo/Hoy" frescos aunque la app esté cerrada.
   home_widget: ^0.7.0
   workmanager: ^0.9.0+3
+  supabase_flutter: ^2.18.4
 
 dependency_overrides:
   # `record 5.2.1` resuelve `record_linux 0.7.2`, que está fuera de

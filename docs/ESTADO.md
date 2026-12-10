@@ -12,7 +12,8 @@
 >
 > **Sin servidor, Fase 0 (BASE, 10-dic-2026):** 0.3 acceso anon HECHO
 > (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
-> cerradas, probado con la anon key real).
+> cerradas, probado con la anon key real). 0.5 cliente Supabase en la app
+> HECHO (`app/lib/core/supabase/`, guía `docs/Guia_Repos_Supabase.md`).
 
 ## Estado real por capa (gana el código)
 

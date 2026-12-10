@@ -10,6 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'api/matix_client.dart';
 import 'core/notificaciones_service.dart';
 import 'core/providers.dart';
+import 'core/supabase/supabase_base.dart';
 import 'features/apuntes/presentation/editor_apunte_screen.dart';
 import 'features/apuntes/providers/apuntes_providers.dart';
 import 'features/briefing/presentation/briefing_screen.dart';
@@ -71,6 +72,10 @@ Future<void> main() async {
     }
   }
 
+  // Supabase directo (Plan sin servidor): anon key, sin login. Si el build
+  // no trae los defines, la app arranca igual y las secciones muestran error.
+  await SupabaseBase.inicializar();
+
   runApp(const ProviderScope(child: MatixApp()));
 }
 
@@ -123,7 +128,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // el usuario ya tiene la noti del briefing activa, el config
     // controller la reprograma al leer SharedPreferences.
     unawaited(notis.inicializar());
-    // Push (FCM · Capa 1): pide permiso, registra el token en el cerebro y
+    // Push (FCM · Capa 1): pide permiso, registra el token (Supabase) y
     // escucha mensajes. Best-effort.
     unawaited(ref.read(pushServiceProvider).inicializar());
     // Voz de Matix: calienta el motor TTS del dispositivo al arrancar (carga el
