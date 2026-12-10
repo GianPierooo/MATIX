@@ -4,19 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../theme/matix_colors.dart';
 import '../domain/alimento.dart';
 import '../domain/busqueda.dart';
+import '../domain/guardada.dart';
 import '../domain/registro.dart';
 import '../domain/resumen_dia.dart';
 import '../providers/nutricion_providers.dart';
 import 'widgets_nutricion.dart';
 
 /// Abre la hoja de Registrar para la comida [comida] del día [dia] (Lima).
-/// Devuelve el registro creado (para ofrecer "Deshacer") o null.
-Future<RegistroComida?> abrirRegistrar(
+/// Devuelve los registros creados (para ofrecer "Deshacer") o null.
+Future<List<RegistroComida>?> abrirRegistrar(
   BuildContext context, {
   required Comida comida,
   required DateTime dia,
 }) {
-  return showModalBottomSheet<RegistroComida>(
+  return showModalBottomSheet<List<RegistroComida>>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -31,7 +32,7 @@ Future<RegistroComida?> abrirRegistrar(
   );
 }
 
-enum _Lista { recientes, favoritos, todo }
+enum _Lista { recientes, favoritos, guardadas, todo }
 
 class _RegistrarSheet extends ConsumerStatefulWidget {
   const _RegistrarSheet({required this.comida, required this.dia});
@@ -81,17 +82,20 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
         porcion: p,
         cantidad: _cantidad,
         comida: _comida,
-        comidoEn:
-            instanteParaRegistro(_comida, widget.dia, DateTime.now().toUtc()),
+        comidoEn: instanteParaRegistro(
+          _comida,
+          widget.dia,
+          DateTime.now().toUtc(),
+        ),
       );
       final r = await ref.read(nutricionRepoProvider).insertarRegistro(fila);
-      if (mounted) Navigator.of(context).pop(r);
+      if (mounted) Navigator.of(context).pop([r]);
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No pude registrar: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('No pude registrar: $e')));
     }
   }
 
@@ -100,7 +104,38 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
       context: context,
       builder: (_) => _RegistroRapidoDialog(comida: _comida, dia: widget.dia),
     );
-    if (r != null && mounted) Navigator.of(context).pop(r);
+    if (r != null && mounted) Navigator.of(context).pop([r]);
+  }
+
+  Future<void> _registrarGuardada(ComidaGuardada g) async {
+    if (_guardando) return;
+    setState(() => _guardando = true);
+    try {
+      final repo = ref.read(nutricionRepoProvider);
+      final rs = await repo.insertarRegistros(
+        filasRegistroDesdeGuardada(
+          g,
+          comida: _comida,
+          comidoEn: instanteParaRegistro(
+            _comida,
+            widget.dia,
+            DateTime.now().toUtc(),
+          ),
+        ),
+      );
+      // El contador de usos solo ordena la lista: si falla, no importa.
+      try {
+        await repo.sumarUsoGuardada(g);
+        ref.invalidate(guardadasProvider);
+      } catch (_) {}
+      if (mounted) Navigator.of(context).pop(rs);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _guardando = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No pude registrar la comida guardada: $e')),
+      );
+    }
   }
 
   Future<void> _favorito(Alimento a) async {
@@ -149,7 +184,9 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                 child: Text(
                   _elegido == null ? 'Registrar' : _elegido!.nombre,
                   style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w700),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -189,15 +226,19 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
       switch (_lista) {
         case _Lista.recientes:
           final porId = {for (final a in catalogo) a.id: a};
-          items = recientesOrdenados(historial, ahora: DateTime.now().toUtc())
-              .map((id) => porId[id])
-              .whereType<Alimento>()
-              .toList();
-          vacio = 'Aún no tienes recientes. Busca lo que comiste y desde '
+          items = recientesOrdenados(
+            historial,
+            ahora: DateTime.now().toUtc(),
+          ).map((id) => porId[id]).whereType<Alimento>().toList();
+          vacio =
+              'Aún no tienes recientes. Busca lo que comiste y desde '
               'mañana te lo pongo aquí arriba.';
         case _Lista.favoritos:
           items = catalogo.where((a) => a.favorito).toList();
           vacio = 'Marca con la estrella lo que comes seguido.';
+        case _Lista.guardadas:
+          items = const [];
+          vacio = '';
         case _Lista.todo:
           items = catalogo;
           vacio = 'El catálogo está vacío.';
@@ -233,6 +274,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                 for (final (l, t) in const [
                   (_Lista.recientes, 'Recientes'),
                   (_Lista.favoritos, 'Favoritos'),
+                  (_Lista.guardadas, 'Guardadas'),
                   (_Lista.todo, 'Todo'),
                 ])
                   Padding(
@@ -247,7 +289,9 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
             ),
           ),
         Expanded(
-          child: items.isEmpty
+          child: q.trim().isEmpty && _lista == _Lista.guardadas
+              ? _ListaGuardadas(onElegir: _registrarGuardada)
+              : items.isEmpty
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -334,9 +378,11 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
               const Porcion(id: '', nombre: '100 g', gramos: 100),
             ])
               ChoiceChip(
-                label: Text(x.nombre == '100 g'
-                    ? '100 g'
-                    : '${x.nombre} (${x.gramos.round()} g)'),
+                label: Text(
+                  x.nombre == '100 g'
+                      ? '100 g'
+                      : '${x.nombre} (${x.gramos.round()} g)',
+                ),
                 selected: p.nombre == x.nombre,
                 onSelected: (_) => setState(() => _porcion = x),
               ),
@@ -364,9 +410,10 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                   ? () => setState(() => _cantidad -= 0.5)
                   : null,
             ),
-            Text(cantidadLegible(_cantidad),
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w700)),
+            Text(
+              cantidadLegible(_cantidad),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
             IconButton(
               tooltip: 'Más',
               icon: const Icon(Icons.add_circle_outline),
@@ -398,9 +445,11 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
         const SizedBox(height: 24),
         FilledButton(
           onPressed: _guardando ? null : _guardar,
-          child: Text(_guardando
-              ? 'Guardando...'
-              : 'Registrar en ${_comida.etiqueta.toLowerCase()}'),
+          child: Text(
+            _guardando
+                ? 'Guardando...'
+                : 'Registrar en ${_comida.etiqueta.toLowerCase()}',
+          ),
         ),
       ],
     );
@@ -427,8 +476,10 @@ class _SelectorComida extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(valor.etiqueta,
-                style: const TextStyle(color: MatixColors.accent)),
+            Text(
+              valor.etiqueta,
+              style: const TextStyle(color: MatixColors.accent),
+            ),
             const Icon(Icons.arrow_drop_down, color: MatixColors.accent),
           ],
         ),
@@ -446,10 +497,14 @@ class _Dato extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(valor,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        Text(etiqueta,
-            style: const TextStyle(fontSize: 11, color: MatixColors.muted)),
+        Text(
+          valor,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        Text(
+          etiqueta,
+          style: const TextStyle(fontSize: 11, color: MatixColors.muted),
+        ),
       ],
     );
   }
@@ -471,7 +526,9 @@ class _Error extends StatelessWidget {
             Text(mensaje, textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton(
-                onPressed: onReintentar, child: const Text('Reintentar')),
+              onPressed: onReintentar,
+              child: const Text('Reintentar'),
+            ),
           ],
         ),
       ),
@@ -514,23 +571,28 @@ class _RegistroRapidoDialogState extends ConsumerState<_RegistroRapidoDialog> {
     final prot = double.tryParse(_proteina.text.replaceAll(',', '.')) ?? 0;
     setState(() => _guardando = true);
     try {
-      final r = await ref.read(nutricionRepoProvider).insertarRegistro(
+      final r = await ref
+          .read(nutricionRepoProvider)
+          .insertarRegistro(
             filaRegistroRapido(
               nombre: _nombre.text,
               kcal: kcal,
               proteina: prot.clamp(0, 500).toDouble(),
               comida: widget.comida,
               comidoEn: instanteParaRegistro(
-                  widget.comida, widget.dia, DateTime.now().toUtc()),
+                widget.comida,
+                widget.dia,
+                DateTime.now().toUtc(),
+              ),
             ),
           );
       if (mounted) Navigator.of(context).pop(r);
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No pude registrar: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('No pude registrar: $e')));
     }
   }
 
@@ -553,8 +615,9 @@ class _RegistroRapidoDialogState extends ConsumerState<_RegistroRapidoDialog> {
           ),
           TextField(
             controller: _proteina,
-            decoration:
-                const InputDecoration(labelText: 'Proteína en g (opcional)'),
+            decoration: const InputDecoration(
+              labelText: 'Proteína en g (opcional)',
+            ),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
           ),
         ],
@@ -570,5 +633,61 @@ class _RegistroRapidoDialogState extends ConsumerState<_RegistroRapidoDialog> {
         ),
       ],
     );
+  }
+}
+
+/// Pestaña Guardadas: un toque registra la comida completa.
+class _ListaGuardadas extends ConsumerWidget {
+  const _ListaGuardadas({required this.onElegir});
+  final ValueChanged<ComidaGuardada> onElegir;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(guardadasProvider)
+        .when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(color: MatixColors.accent),
+          ),
+          error: (e, _) => _Error(
+            mensaje: 'No pude cargar tus comidas guardadas: $e',
+            onReintentar: () => ref.invalidate(guardadasProvider),
+          ),
+          data: (gs) => gs.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'Aún no tienes comidas guardadas. Registra tu desayuno '
+                      'de siempre y en su menú elige "Guardar como comida".',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: MatixColors.muted),
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: gs.length,
+                  itemBuilder: (_, i) {
+                    final g = gs[i];
+                    return ListTile(
+                      leading: const Icon(
+                        Icons.bookmark_outline,
+                        color: MatixColors.accent,
+                      ),
+                      title: Text(g.nombre),
+                      subtitle: Text(
+                        '${g.items.map((e) => e.nombre).join(', ')}\n'
+                        '${kcalTxt(g.total.kcal)} · '
+                        '${gTxt(g.total.proteina)} proteína',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: MatixColors.muted),
+                      ),
+                      isThreeLine: true,
+                      onTap: () => onElegir(g),
+                    );
+                  },
+                ),
+        );
   }
 }

@@ -133,7 +133,9 @@ bien. Detalle y fases en `docs/Nutricion.md`. Vive fuera de la barra
 - Hoy: kcal contra la meta (verde si vas dentro del ±10 %), proteína,
   carbos, grasa, agua en vasos y las 4 comidas del día.
 - Registrar en segundos: recientes según la hora, favoritos, búsqueda
-  tolerante, porciones con nombre ("1 plato") y deshacer.
+  tolerante, porciones con nombre ("1 plato"), comidas guardadas, "lo
+  mismo que ayer" y deshacer. También hablándole a Matix: "almorcé lomo
+  saltado", "tomé 2 vasos de agua", "peso 63,5", "cuánto llevo hoy".
 - Peso con tendencia suavizada; perfil y metas calculadas sin IA
   (Mifflin-St Jeor).
 - Catálogo propio de platos peruanos (Tablas Peruanas del INS).

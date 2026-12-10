@@ -33,8 +33,13 @@
 > horaria, favoritos, búsqueda tolerante, porción por defecto = la última,
 > chips ½/1/1½/2, registro rápido solo kcal, deshacer), peso con tendencia,
 > perfil y metas (Mifflin-St Jeor, objetivo ganar +300) y tarjeta en Inicio.
-> Falta: N2 (lo mismo que ayer, comidas guardadas, registro por voz o texto
-> con Matix), N3 (guía del plato, nota del día, tips, plan semanal), N4
+> N2 HECHA: "lo mismo que ayer" por comida, comidas guardadas (`0059`,
+> pestaña Guardadas en Registrar y "Guardar como comida"), y el chat local de
+> Matix entiende nutrición sin IA ("almorcé lomo saltado", "desayuné 2 panes
+> con palta", "cené lo mismo que ayer", "tomé 2 vasos de agua", "peso 63,5",
+> "cuánto llevo hoy"); pregunta con opciones si un alimento es dudoso. Se
+> engancha por `ExtensionChatLocal` (`features/matix/data/`), sin tocar las
+> reglas de tareas. Falta: N3 (guía del plato, nota del día, tips, plan semanal), N4
 > (barra a elección, recordatorios, ajuste semanal) y la prueba en device.
 >
 > **Sin servidor, Fase 1 (TAREAS, 10-dic-2026):** 1.1 RPCs y triggers de

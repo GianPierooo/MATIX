@@ -52,7 +52,8 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
   Widget build(BuildContext context) {
     final resumenAsync = ref.watch(resumenDiaProvider(_dia));
     final metas =
-        ref.watch(metasNutricionProvider).valueOrNull ?? MetasNutricion.porDefecto;
+        ref.watch(metasNutricionProvider).valueOrNull ??
+        MetasNutricion.porDefecto;
     final perfil = ref.watch(perfilNutricionProvider).valueOrNull;
 
     return PantallaScroll(
@@ -62,9 +63,9 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
           IconButton(
             tooltip: 'Peso',
             icon: const Icon(Icons.monitor_weight_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PesoScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const PesoScreen())),
           ),
           IconButton(
             tooltip: 'Perfil y metas',
@@ -93,8 +94,10 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
               child: Text(
                 _tituloDia(),
                 textAlign: TextAlign.center,
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             IconButton(
@@ -110,7 +113,8 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
             child: TarjetaNutri(
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
-                    builder: (_) => const PerfilNutricionScreen()),
+                  builder: (_) => const PerfilNutricionScreen(),
+                ),
               ),
               child: const Row(
                 children: [
@@ -139,8 +143,11 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
             padding: const EdgeInsets.only(top: 60),
             child: Column(
               children: [
-                const Icon(Icons.error_outline,
-                    color: MatixColors.red, size: 40),
+                const Icon(
+                  Icons.error_outline,
+                  color: MatixColors.red,
+                  size: 40,
+                ),
                 const SizedBox(height: 12),
                 Text('No pude cargar tu día: $e', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
@@ -190,8 +197,10 @@ class _Dia extends ConsumerWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   _textoKcal(t.kcal, metas.kcal),
-                  style:
-                      const TextStyle(fontSize: 12, color: MatixColors.muted),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: MatixColors.muted,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -246,7 +255,9 @@ class _Dia extends ConsumerWidget {
                     Text(
                       '${resumen.aguaMl} / ${metas.aguaMl} ml',
                       style: const TextStyle(
-                          fontSize: 12, color: MatixColors.muted),
+                        fontSize: 12,
+                        color: MatixColors.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -260,11 +271,8 @@ class _Dia extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (final c in Comida.values) _SeccionComida(
-          comida: c,
-          resumen: resumen,
-          dia: dia,
-        ),
+        for (final c in Comida.values)
+          _SeccionComida(comida: c, resumen: resumen, dia: dia),
       ],
     );
   }
@@ -281,7 +289,10 @@ class _Dia extends ConsumerWidget {
 
 /// Menú de un registro (mantener presionado): borrar con deshacer.
 Future<void> _opciones(
-    BuildContext context, WidgetRef ref, RegistroComida r) async {
+  BuildContext context,
+  WidgetRef ref,
+  RegistroComida r,
+) async {
   final borrar = await showModalBottomSheet<bool>(
     context: context,
     backgroundColor: MatixColors.card,
@@ -294,7 +305,12 @@ Future<void> _opciones(
     ),
   );
   if (borrar == true && context.mounted) {
-    await borrarRegistroConDeshacer(context, ref, r, soloDia(ahoraLima(r.comidoEn)));
+    await borrarRegistroConDeshacer(
+      context,
+      ref,
+      r,
+      soloDia(ahoraLima(r.comidoEn)),
+    );
   }
 }
 
@@ -312,6 +328,16 @@ class _SeccionComida extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final items = resumen.de(comida);
     final total = resumen.totalDe(comida);
+    // "Lo mismo que ayer": solo si esta comida está vacía y ayer tuvo algo.
+    final ayer = items.isEmpty
+        ? ref
+                  .watch(
+                    resumenDiaProvider(dia.subtract(const Duration(days: 1))),
+                  )
+                  .valueOrNull
+                  ?.de(comida) ??
+              const <RegistroComida>[]
+        : const <RegistroComida>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -333,21 +359,60 @@ class _SeccionComida extends ConsumerWidget {
               if (items.isNotEmpty)
                 Text(
                   '${total.kcal.round()} kcal · ${gTxt(total.proteina)} prot.',
-                  style:
-                      const TextStyle(fontSize: 12, color: MatixColors.muted),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: MatixColors.muted,
+                  ),
                 ),
               const Spacer(),
+              if (items.isNotEmpty)
+                PopupMenuButton<String>(
+                  tooltip: 'Más opciones',
+                  icon: const Icon(Icons.more_horiz, color: MatixColors.muted),
+                  onSelected: (_) => guardarComoComida(
+                    context,
+                    ref,
+                    registros: items,
+                    comida: comida,
+                  ),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'guardar',
+                      child: Text('Guardar como comida'),
+                    ),
+                  ],
+                ),
               IconButton(
                 tooltip: 'Registrar en ${comida.etiqueta.toLowerCase()}',
-                icon: const Icon(Icons.add_circle_outline,
-                    color: MatixColors.accent),
+                icon: const Icon(
+                  Icons.add_circle_outline,
+                  color: MatixColors.accent,
+                ),
                 onPressed: () =>
                     registrarComida(context, ref, dia: dia, comida: comida),
               ),
             ],
           ),
         ),
-        if (items.isEmpty)
+        if (items.isEmpty && ayer.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => copiarRegistros(
+                context,
+                ref,
+                origen: ayer,
+                comida: comida,
+                dia: dia,
+              ),
+              icon: const Icon(Icons.replay),
+              label: Text(
+                'Lo mismo que ayer: ${_resumenCorto(ayer)}',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          )
+        else if (items.isEmpty)
           const Padding(
             padding: EdgeInsets.fromLTRB(4, 0, 4, 4),
             child: Text(
@@ -364,35 +429,45 @@ class _SeccionComida extends ConsumerWidget {
               children: [
                 for (final r in items)
                   ListTile(
-                      dense: true,
-                      onLongPress: () => _opciones(context, ref, r),
-                      title: Text(r.nombre),
-                      subtitle: r.descripcionPorcion.isEmpty
-                          ? null
-                          : Text(
-                              r.descripcionPorcion,
-                              style: const TextStyle(color: MatixColors.muted),
-                            ),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '${r.macros.kcal.round()} kcal',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                    dense: true,
+                    onLongPress: () => _opciones(context, ref, r),
+                    title: Text(r.nombre),
+                    subtitle: r.descripcionPorcion.isEmpty
+                        ? null
+                        : Text(
+                            r.descripcionPorcion,
+                            style: const TextStyle(color: MatixColors.muted),
                           ),
-                          Text(
-                            '${gTxt(r.macros.proteina)} prot.',
-                            style: const TextStyle(
-                                fontSize: 11, color: MatixColors.muted),
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${r.macros.kcal.round()} kcal',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          '${gTxt(r.macros.proteina)} prot.',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: MatixColors.muted,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
+                  ),
               ],
             ),
           ),
       ],
     );
   }
+}
+
+/// "Avena, plátano (420 kcal)".
+String _resumenCorto(List<RegistroComida> rs) {
+  final nombres = rs.map((r) => r.nombre.split(' ').first).take(3).join(', ');
+  final mas = rs.length > 3 ? '...' : '';
+  final kcal = rs.fold<double>(0, (a, r) => a + r.macros.kcal).round();
+  return '$nombres$mas ($kcal kcal)';
 }

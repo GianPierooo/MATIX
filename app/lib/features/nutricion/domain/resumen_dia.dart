@@ -15,8 +15,7 @@ class ResumenDia {
   final List<RegistroComida> registros;
   final List<RegistroAgua> agua;
 
-  Macros get total =>
-      registros.fold(Macros.cero, (acc, r) => acc + r.macros);
+  Macros get total => registros.fold(Macros.cero, (acc, r) => acc + r.macros);
 
   int get aguaMl => agua.fold(0, (acc, a) => acc + a.ml);
 
@@ -59,7 +58,9 @@ List<String> recientesOrdenados(
 /// La última porción y cantidad que usaste para un alimento (para proponerla
 /// por defecto).
 ({String porcion, double cantidad})? ultimaPorcion(
-    List<RegistroComida> historial, String alimentoId) {
+  List<RegistroComida> historial,
+  String alimentoId,
+) {
   RegistroComida? ultimo;
   for (final r in historial) {
     if (r.alimentoId != alimentoId) continue;

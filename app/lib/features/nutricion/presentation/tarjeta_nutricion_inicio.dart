@@ -19,11 +19,12 @@ class TarjetaNutricionInicio extends ConsumerWidget {
     final hoy = hoyLima();
     final resumenAsync = ref.watch(resumenDiaProvider(hoy));
     final metas =
-        ref.watch(metasNutricionProvider).valueOrNull ?? MetasNutricion.porDefecto;
+        ref.watch(metasNutricionProvider).valueOrNull ??
+        MetasNutricion.porDefecto;
 
-    void abrir() => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const NutricionScreen()),
-        );
+    void abrir() => Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const NutricionScreen()));
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
@@ -37,7 +38,9 @@ class TarjetaNutricionInicio extends ConsumerWidget {
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(
-                    strokeWidth: 2, color: MatixColors.accent),
+                  strokeWidth: 2,
+                  color: MatixColors.accent,
+                ),
               ),
             ),
           ),
@@ -68,13 +71,18 @@ class TarjetaNutricionInicio extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(Icons.water_drop_outlined,
-                        size: 16, color: MatixColors.accent),
+                    const Icon(
+                      Icons.water_drop_outlined,
+                      size: 16,
+                      color: MatixColors.accent,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       '${r.aguaMl} / ${metas.aguaMl} ml',
                       style: const TextStyle(
-                          fontSize: 12, color: MatixColors.muted),
+                        fontSize: 12,
+                        color: MatixColors.muted,
+                      ),
                     ),
                     const Spacer(),
                     TextButton(

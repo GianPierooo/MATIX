@@ -4,6 +4,7 @@ import '../../tareas/data/tareas_repository.dart';
 import '../../tareas/domain/ordenes_tareas.dart';
 import '../../tareas/domain/tarea.dart';
 import '../domain/mensaje.dart';
+import 'extension_chat_local.dart';
 import 'matix_chat_repository.dart';
 
 /// Crea un apunte (lo inyecta el provider; vive en la sección de apuntes).
@@ -27,13 +28,19 @@ class MatixChatLocal implements MatixChatRepository {
     required TareasRepository tareas,
     CrearApunte? crearApunte,
     DateTime Function()? reloj,
+    List<ExtensionChatLocal> extensiones = const [],
   })  : _tareas = tareas,
         _crearApunte = crearApunte,
-        _reloj = reloj ?? fechas.ahoraLima;
+        _reloj = reloj ?? fechas.ahoraLima,
+        _extensiones = extensiones;
 
   final TareasRepository _tareas;
   final CrearApunte? _crearApunte;
   final DateTime Function() _reloj;
+
+  /// Secciones que enseñan frases propias (Nutrición...). Ver
+  /// `extension_chat_local.dart`.
+  final List<ExtensionChatLocal> _extensiones;
 
   /// Pregunta abierta del turno anterior (meridiano o elegir tarea).
   _Espera? _espera;
@@ -67,6 +74,11 @@ class MatixChatLocal implements MatixChatRepository {
       if (r != null) return r;
     }
 
+    for (final e in _extensiones) {
+      final turno = await e.intentar(mensaje);
+      if (turno != null) return turno;
+    }
+
     final intencion = ruta.detectar(mensaje, ahora: ahora);
     if (intencion != null) return _ejecutar(intencion, ahora);
 
@@ -80,8 +92,12 @@ class MatixChatLocal implements MatixChatRepository {
       return _turno('No me quedó clara la fecha y prefiero no adivinar. '
           'Dímela así: «mañana a las 5pm», «el viernes» o «el 15 de agosto».');
     }
-    return _turno(ayuda);
+    return _turno(_ayudaCompleta);
   }
+
+  String get _ayudaCompleta => _extensiones.isEmpty
+      ? ayuda
+      : '$ayuda También: ${_extensiones.map((e) => e.ayuda).join(' ')}';
 
   // ── Ruta rápida ──────────────────────────────────────────────────────────
 

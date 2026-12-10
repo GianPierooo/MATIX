@@ -22,8 +22,10 @@ enum Actividad {
   final String detalle;
   final double factor;
 
-  static Actividad desdeValor(String? v) => Actividad.values
-      .firstWhere((a) => a.valor == v, orElse: () => Actividad.ligero);
+  static Actividad desdeValor(String? v) => Actividad.values.firstWhere(
+    (a) => a.valor == v,
+    orElse: () => Actividad.ligero,
+  );
 }
 
 enum Objetivo {
@@ -36,8 +38,10 @@ enum Objetivo {
   final String etiqueta;
   final int ajustePorDefecto;
 
-  static Objetivo desdeValor(String? v) => Objetivo.values
-      .firstWhere((o) => o.valor == v, orElse: () => Objetivo.ganar);
+  static Objetivo desdeValor(String? v) => Objetivo.values.firstWhere(
+    (o) => o.valor == v,
+    orElse: () => Objetivo.ganar,
+  );
 }
 
 class PerfilNutricion {
@@ -57,21 +61,21 @@ class PerfilNutricion {
   });
 
   factory PerfilNutricion.fromJson(Map<String, dynamic> j) => PerfilNutricion(
-        sexo: j['sexo'] as String?,
-        nacimiento: j['nacimiento'] == null
-            ? null
-            : DateTime.parse(j['nacimiento'] as String),
-        tallaCm: (j['talla_cm'] as num?)?.toDouble(),
-        actividad: Actividad.desdeValor(j['actividad'] as String?),
-        objetivo: Objetivo.desdeValor(j['objetivo'] as String?),
-        ajusteKcal: (j['ajuste_kcal'] as num?)?.toInt() ?? 300,
-        proteinaGKg: (j['proteina_g_kg'] as num?)?.toDouble() ?? 1.8,
-        grasaPct: (j['grasa_pct'] as num?)?.toDouble() ?? 25,
-        metaKcalManual: (j['meta_kcal_manual'] as num?)?.toInt(),
-        metaProteinaManual: (j['meta_proteina_manual'] as num?)?.toInt(),
-        metaAguaMlManual: (j['meta_agua_ml_manual'] as num?)?.toInt(),
-        vasoMl: (j['vaso_ml'] as num?)?.toInt() ?? 250,
-      );
+    sexo: j['sexo'] as String?,
+    nacimiento: j['nacimiento'] == null
+        ? null
+        : DateTime.parse(j['nacimiento'] as String),
+    tallaCm: (j['talla_cm'] as num?)?.toDouble(),
+    actividad: Actividad.desdeValor(j['actividad'] as String?),
+    objetivo: Objetivo.desdeValor(j['objetivo'] as String?),
+    ajusteKcal: (j['ajuste_kcal'] as num?)?.toInt() ?? 300,
+    proteinaGKg: (j['proteina_g_kg'] as num?)?.toDouble() ?? 1.8,
+    grasaPct: (j['grasa_pct'] as num?)?.toDouble() ?? 25,
+    metaKcalManual: (j['meta_kcal_manual'] as num?)?.toInt(),
+    metaProteinaManual: (j['meta_proteina_manual'] as num?)?.toInt(),
+    metaAguaMlManual: (j['meta_agua_ml_manual'] as num?)?.toInt(),
+    vasoMl: (j['vaso_ml'] as num?)?.toInt() ?? 250,
+  );
 
   /// `hombre` o `mujer`.
   final String? sexo;
@@ -90,23 +94,23 @@ class PerfilNutricion {
   bool get completo => sexo != null && nacimiento != null && tallaCm != null;
 
   Map<String, dynamic> toFila() => {
-        'sexo': sexo,
-        'nacimiento': nacimiento == null
-            ? null
-            : '${nacimiento!.year.toString().padLeft(4, '0')}-'
-                '${nacimiento!.month.toString().padLeft(2, '0')}-'
-                '${nacimiento!.day.toString().padLeft(2, '0')}',
-        'talla_cm': tallaCm,
-        'actividad': actividad.valor,
-        'objetivo': objetivo.valor,
-        'ajuste_kcal': ajusteKcal,
-        'proteina_g_kg': proteinaGKg,
-        'grasa_pct': grasaPct,
-        'meta_kcal_manual': metaKcalManual,
-        'meta_proteina_manual': metaProteinaManual,
-        'meta_agua_ml_manual': metaAguaMlManual,
-        'vaso_ml': vasoMl,
-      };
+    'sexo': sexo,
+    'nacimiento': nacimiento == null
+        ? null
+        : '${nacimiento!.year.toString().padLeft(4, '0')}-'
+              '${nacimiento!.month.toString().padLeft(2, '0')}-'
+              '${nacimiento!.day.toString().padLeft(2, '0')}',
+    'talla_cm': tallaCm,
+    'actividad': actividad.valor,
+    'objetivo': objetivo.valor,
+    'ajuste_kcal': ajusteKcal,
+    'proteina_g_kg': proteinaGKg,
+    'grasa_pct': grasaPct,
+    'meta_kcal_manual': metaKcalManual,
+    'meta_proteina_manual': metaProteinaManual,
+    'meta_agua_ml_manual': metaAguaMlManual,
+    'vaso_ml': vasoMl,
+  };
 }
 
 /// Edad cumplida en `hoy`.
@@ -125,8 +129,7 @@ double tmbMifflin({
   required double cm,
   required int edad,
   required bool hombre,
-}) =>
-    10 * kg + 6.25 * cm - 5 * edad + (hombre ? 5 : -161);
+}) => 10 * kg + 6.25 * cm - 5 * edad + (hombre ? 5 : -161);
 
 class MetasNutricion {
   const MetasNutricion({

@@ -4,6 +4,7 @@ import '../../../core/comandos/fechas_es.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/nutricion_repository.dart';
 import '../domain/alimento.dart';
+import '../domain/guardada.dart';
 import '../domain/perfil.dart';
 import '../domain/registro.dart';
 import '../domain/resumen_dia.dart';
@@ -19,8 +20,10 @@ final catalogoNutricionProvider = FutureProvider<List<Alimento>>(
 );
 
 /// Resumen de un día de Lima (la clave es la fecha sin hora).
-final resumenDiaProvider =
-    FutureProvider.family<ResumenDia, DateTime>((ref, dia) async {
+final resumenDiaProvider = FutureProvider.family<ResumenDia, DateTime>((
+  ref,
+  dia,
+) async {
   final repo = ref.watch(nutricionRepoProvider);
   final r = rangoDiaLima(dia);
   final datos = await Future.wait([
@@ -36,14 +39,19 @@ final resumenDiaProvider =
 
 /// Lo registrado en los últimos 30 días: alimenta Recientes y la porción por
 /// defecto.
-final historialNutricionProvider =
-    FutureProvider<List<RegistroComida>>((ref) {
+final historialNutricionProvider = FutureProvider<List<RegistroComida>>((ref) {
   final ahora = DateTime.now().toUtc();
   return ref
       .watch(nutricionRepoProvider)
-      .registrosEntre(ahora.subtract(const Duration(days: 30)),
-          ahora.add(const Duration(days: 1)));
+      .registrosEntre(
+        ahora.subtract(const Duration(days: 30)),
+        ahora.add(const Duration(days: 1)),
+      );
 });
+
+final guardadasProvider = FutureProvider<List<ComidaGuardada>>(
+  (ref) => ref.watch(nutricionRepoProvider).guardadas(),
+);
 
 final pesosProvider = FutureProvider<List<RegistroPeso>>(
   (ref) => ref.watch(nutricionRepoProvider).pesos(),

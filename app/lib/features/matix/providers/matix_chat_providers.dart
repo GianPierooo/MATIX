@@ -13,6 +13,8 @@ import '../../eventos/providers/eventos_providers.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../memoria/data/memoria_repository.dart';
 import '../../modos/providers/modos_providers.dart';
+import '../../nutricion/application/nutricion_chat.dart';
+import '../../nutricion/providers/nutricion_providers.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../data/matix_chat_local.dart';
@@ -32,6 +34,8 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
       crearApunte: (titulo) async {
         await ref.read(apuntesRepoProvider).crear(titulo: titulo);
       },
+      // Frases de Nutrición ("almorcé lomo saltado", "tomé 2 vasos de agua").
+      extensiones: [NutricionChat(repo: ref.watch(nutricionRepoProvider))],
     );
   }
   return MatixChatRepository(ref.watch(matixClientProvider));
@@ -356,6 +360,12 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
           ref.invalidate(memoriaListProvider);
         case 'cierres_dia':
           ref.invalidate(cierresListProvider);
+        case 'nutri_registros':
+        case 'nutri_agua':
+          ref.invalidate(resumenDiaProvider);
+          ref.invalidate(historialNutricionProvider);
+        case 'nutri_peso':
+          ref.invalidate(pesosProvider);
         // Tabla desconocida → ignoramos en silencio; nuevas tablas
         // se agregan al cerebro y a este switch en el mismo paso.
       }

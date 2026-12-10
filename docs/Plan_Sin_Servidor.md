@@ -133,7 +133,8 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
 7. Agente PC por Supabase Realtime (reemplaza el WebSocket al cerebro).
 8. Nutrición: sección NUEVA de Matix (decidida el 10-dic-2026). Diseño
    aprobado en `docs/Nutricion.md`; N1 hecha (registro, resumen, agua, peso,
-   metas, tarjeta en Inicio), N2-N4 pendientes.
+   metas, tarjeta en Inicio) y N2 hecha (guardadas, lo mismo que ayer, voz y
+   texto con Matix); N3-N4 pendientes.
 9. Retirar el cerebro: lo que quede de IA, solo como opción explícita.
 
 ## Qué se pierde o queda opcional

@@ -1,7 +1,7 @@
 # Nutrición — sección nueva de Matix (propuesta)
 
-Estado: **APROBADA por Gian el 10-dic-2026. N1 HECHA** (migración `0058`,
-`app/lib/features/nutricion/`). Siguen N2, N3 y N4. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
+Estado: **APROBADA por Gian el 10-dic-2026. N1 y N2 HECHAS** (migraciones
+`0058` y `0059`, `app/lib/features/nutricion/`). Siguen N3 y N4. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
 habla directo con Supabase, costo cero, **sin llamadas de IA** (todo es lógica
 determinista en SQL o Dart) y funciona con la PC apagada.
 
@@ -126,7 +126,11 @@ Frases que entiende el parser en Dart (con tests de fixtures):
 - "peso 63,5" / "hoy pesé 63 y medio".
 - "¿cuánto llevo hoy?" → kcal, proteína y agua del día.
 Si no reconoce el alimento, responde con las 3 opciones más parecidas del
-catálogo para tocar una. Se engancha en el chat local de Matix
+catálogo para tocar una (o "Ninguno"). Hecho en N2: el parser es
+`domain/comandos_nutricion.dart` y el turno `application/nutricion_chat.dart`,
+que el chat carga como `ExtensionChatLocal` (corre antes que las reglas de
+tareas; si una frase sin comida dicha no calza con nada del catálogo, la deja
+pasar, así "tomé nota de X" sigue siendo de tareas). Se engancha en el chat local de Matix
 (`app/lib/features/matix/data/matix_chat_local.dart`, de la sesión TAREAS):
 coordinar para añadir el bloque de nutrición sin pisar lo suyo.
 

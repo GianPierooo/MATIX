@@ -32,14 +32,17 @@ class PesoScreen extends ConsumerWidget {
           loading: () => const Padding(
             padding: EdgeInsets.only(top: 80),
             child: Center(
-                child: CircularProgressIndicator(color: MatixColors.accent)),
+              child: CircularProgressIndicator(color: MatixColors.accent),
+            ),
           ),
           error: (e, _) => Padding(
             padding: const EdgeInsets.only(top: 60),
             child: Column(
               children: [
-                Text('No pude cargar tus pesos: $e',
-                    textAlign: TextAlign.center),
+                Text(
+                  'No pude cargar tus pesos: $e',
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => ref.invalidate(pesosProvider),
@@ -120,9 +123,9 @@ Future<void> registrarPeso(BuildContext context, WidgetRef ref) async {
     );
   } catch (e) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('No pude guardar el peso: $e')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('No pude guardar el peso: $e')));
   }
 }
 
@@ -147,13 +150,16 @@ class _ConPesos extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Tendencia',
-                        style:
-                            TextStyle(fontSize: 12, color: MatixColors.muted)),
+                    const Text(
+                      'Tendencia',
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                    ),
                     Text(
                       '${tendencia.last.kg.toStringAsFixed(1)} kg',
                       style: const TextStyle(
-                          fontSize: 24, fontWeight: FontWeight.w800),
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ],
                 ),
@@ -161,8 +167,10 @@ class _ConPesos extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text('Ritmo',
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+                  const Text(
+                    'Ritmo',
+                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                  ),
                   Text(
                     ritmo == null
                         ? 'Falta una semana de datos'
@@ -189,8 +197,10 @@ class _ConPesos extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 16),
-        const Text('Registros',
-            style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+        const Text(
+          'Registros',
+          style: TextStyle(fontSize: 12, color: MatixColors.muted),
+        ),
         const SizedBox(height: 6),
         for (final p in pesos.take(30))
           ListTile(
@@ -237,9 +247,7 @@ class _Grafico extends StatelessWidget {
         ),
         lineBarsData: [
           LineChartBarData(
-            spots: [
-              for (final p in pesos.reversed) FlSpot(x(p.fecha), p.kg),
-            ],
+            spots: [for (final p in pesos.reversed) FlSpot(x(p.fecha), p.kg)],
             barWidth: 0,
             color: Colors.transparent,
             dotData: FlDotData(

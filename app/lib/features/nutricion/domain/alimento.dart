@@ -25,11 +25,11 @@ class Macros {
   final double grasa;
 
   Macros operator +(Macros o) => Macros(
-        kcal: kcal + o.kcal,
-        proteina: proteina + o.proteina,
-        carbos: carbos + o.carbos,
-        grasa: grasa + o.grasa,
-      );
+    kcal: kcal + o.kcal,
+    proteina: proteina + o.proteina,
+    carbos: carbos + o.carbos,
+    grasa: grasa + o.grasa,
+  );
 }
 
 class Porcion {
@@ -41,11 +41,11 @@ class Porcion {
   });
 
   factory Porcion.fromJson(Map<String, dynamic> j) => Porcion(
-        id: j['id'] as String,
-        nombre: j['nombre'] as String,
-        gramos: _num(j['gramos']),
-        orden: (j['orden'] as num?)?.toInt() ?? 0,
-      );
+    id: j['id'] as String,
+    nombre: j['nombre'] as String,
+    gramos: _num(j['gramos']),
+    orden: (j['orden'] as num?)?.toInt() ?? 0,
+  );
 
   final String id;
   final String nombre;
@@ -72,11 +72,12 @@ class Alimento {
   /// Acepta la fila con las porciones embebidas
   /// (`select('*, nutri_porciones(*)')`).
   factory Alimento.fromJson(Map<String, dynamic> j) {
-    final porciones = ((j['nutri_porciones'] as List?) ?? const [])
-        .cast<Map<String, dynamic>>()
-        .map(Porcion.fromJson)
-        .toList()
-      ..sort((a, b) => a.orden.compareTo(b.orden));
+    final porciones =
+        ((j['nutri_porciones'] as List?) ?? const [])
+            .cast<Map<String, dynamic>>()
+            .map(Porcion.fromJson)
+            .toList()
+          ..sort((a, b) => a.orden.compareTo(b.orden));
     return Alimento(
       id: j['id'] as String,
       nombre: j['nombre'] as String,
@@ -126,31 +127,31 @@ class Alimento {
   }
 
   Alimento copyWith({bool? favorito}) => Alimento(
-        id: id,
-        nombre: nombre,
-        kcal: kcal,
-        proteina: proteina,
-        carbos: carbos,
-        grasa: grasa,
-        fibra: fibra,
-        sinonimos: sinonimos,
-        etiquetas: etiquetas,
-        fuente: fuente,
-        favorito: favorito ?? this.favorito,
-        porciones: porciones,
-      );
+    id: id,
+    nombre: nombre,
+    kcal: kcal,
+    proteina: proteina,
+    carbos: carbos,
+    grasa: grasa,
+    fibra: fibra,
+    sinonimos: sinonimos,
+    etiquetas: etiquetas,
+    fuente: fuente,
+    favorito: favorito ?? this.favorito,
+    porciones: porciones,
+  );
 }
 
 /// Texto corto de una etiqueta para la UI ("proteina_alta" → "Proteína alta").
 String etiquetaLegible(String e) => switch (e) {
-      'proteina_alta' => 'Proteína alta',
-      'frito' => 'Frito',
-      'verduras' => 'Verduras',
-      'ultraprocesado' => 'Ultraprocesado',
-      'integral' => 'Integral',
-      'grasa_buena' => 'Grasa buena',
-      'fruta' => 'Fruta',
-      'bebida' => 'Bebida',
-      'plato' => 'Plato',
-      _ => e,
-    };
+  'proteina_alta' => 'Proteína alta',
+  'frito' => 'Frito',
+  'verduras' => 'Verduras',
+  'ultraprocesado' => 'Ultraprocesado',
+  'integral' => 'Integral',
+  'grasa_buena' => 'Grasa buena',
+  'fruta' => 'Fruta',
+  'bebida' => 'Bebida',
+  'plato' => 'Plato',
+  _ => e,
+};

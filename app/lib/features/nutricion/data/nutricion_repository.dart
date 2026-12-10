@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/alimento.dart';
+import '../domain/guardada.dart';
 import '../domain/perfil.dart';
 import '../domain/registro.dart';
 
@@ -23,7 +24,30 @@ abstract class NutricionRepository {
   /// `filaRegistroRapido`.
   Future<RegistroComida> insertarRegistro(Map<String, dynamic> fila);
 
+  /// Inserta varias filas en una sola sentencia (todas o ninguna).
+  Future<List<RegistroComida>> insertarRegistros(
+    List<Map<String, dynamic>> filas,
+  );
+
   Future<void> borrarRegistro(String id);
+
+  /// Borra varios registros (para "Deshacer" una copia o una guardada).
+  Future<void> borrarRegistros(List<String> ids);
+
+  /// Comidas guardadas, las más usadas primero.
+  Future<List<ComidaGuardada>> guardadas();
+
+  /// Guarda [registros] como una comida con nombre.
+  Future<ComidaGuardada> crearGuardada({
+    required String nombre,
+    required Comida comida,
+    required List<RegistroComida> registros,
+  });
+
+  Future<void> borrarGuardada(String id);
+
+  /// Suma un uso (ordena la lista por lo que más registras).
+  Future<void> sumarUsoGuardada(ComidaGuardada g);
 
   Future<List<RegistroAgua>> aguaEntre(DateTime desde, DateTime hasta);
 
@@ -63,12 +87,15 @@ class NutricionRepositorySupabase implements NutricionRepository {
   Future<void> marcarFavorito(String alimentoId, bool favorito) async {
     await _db
         .from('nutri_alimentos')
-        .update({'favorito': favorito}).eq('id', alimentoId);
+        .update({'favorito': favorito})
+        .eq('id', alimentoId);
   }
 
   @override
   Future<List<RegistroComida>> registrosEntre(
-      DateTime desde, DateTime hasta) async {
+    DateTime desde,
+    DateTime hasta,
+  ) async {
     final filas = await _db
         .from('nutri_registros')
         .select()
@@ -80,14 +107,76 @@ class NutricionRepositorySupabase implements NutricionRepository {
 
   @override
   Future<RegistroComida> insertarRegistro(Map<String, dynamic> fila) async {
-    final r =
-        await _db.from('nutri_registros').insert(fila).select().single();
+    final r = await _db.from('nutri_registros').insert(fila).select().single();
     return RegistroComida.fromJson(r);
+  }
+
+  @override
+  Future<List<RegistroComida>> insertarRegistros(
+    List<Map<String, dynamic>> filas,
+  ) async {
+    if (filas.isEmpty) return const [];
+    final r = await _db.from('nutri_registros').insert(filas).select();
+    return r.map(RegistroComida.fromJson).toList(growable: false);
   }
 
   @override
   Future<void> borrarRegistro(String id) async {
     await _db.from('nutri_registros').delete().eq('id', id);
+  }
+
+  @override
+  Future<void> borrarRegistros(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await _db.from('nutri_registros').delete().inFilter('id', ids);
+  }
+
+  @override
+  Future<List<ComidaGuardada>> guardadas() async {
+    final filas = await _db
+        .from('nutri_guardadas')
+        .select('*, nutri_guardada_items(*)')
+        .order('usos', ascending: false)
+        .order('nombre');
+    return filas.map(ComidaGuardada.fromJson).toList(growable: false);
+  }
+
+  @override
+  Future<ComidaGuardada> crearGuardada({
+    required String nombre,
+    required Comida comida,
+    required List<RegistroComida> registros,
+  }) async {
+    final g = await _db
+        .from('nutri_guardadas')
+        .insert({'nombre': nombre.trim(), 'comida': comida.valor})
+        .select()
+        .single();
+    final id = g['id'] as String;
+    try {
+      final items = await _db
+          .from('nutri_guardada_items')
+          .insert(filasItemsDesdeRegistros(id, registros))
+          .select();
+      return ComidaGuardada.fromJson({...g, 'nutri_guardada_items': items});
+    } catch (_) {
+      // Sin ítems no sirve: se deshace la cabecera para no dejar basura.
+      await _db.from('nutri_guardadas').delete().eq('id', id);
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> borrarGuardada(String id) async {
+    await _db.from('nutri_guardadas').delete().eq('id', id);
+  }
+
+  @override
+  Future<void> sumarUsoGuardada(ComidaGuardada g) async {
+    await _db
+        .from('nutri_guardadas')
+        .update({'usos': g.usos + 1})
+        .eq('id', g.id);
   }
 
   @override
@@ -128,10 +217,10 @@ class NutricionRepositorySupabase implements NutricionRepository {
 
   @override
   Future<void> guardarPeso(DateTime fecha, double kg) async {
-    await _db.from('nutri_peso').upsert(
-      {'fecha': fechaIso(fecha), 'kg': kg},
-      onConflict: 'fecha',
-    );
+    await _db.from('nutri_peso').upsert({
+      'fecha': fechaIso(fecha),
+      'kg': kg,
+    }, onConflict: 'fecha');
   }
 
   @override
@@ -141,8 +230,11 @@ class NutricionRepositorySupabase implements NutricionRepository {
 
   @override
   Future<PerfilNutricion> perfil() async {
-    final fila =
-        await _db.from('nutri_perfil').select().eq('id', 1).maybeSingle();
+    final fila = await _db
+        .from('nutri_perfil')
+        .select()
+        .eq('id', 1)
+        .maybeSingle();
     return fila == null
         ? const PerfilNutricion()
         : PerfilNutricion.fromJson(fila);
@@ -150,8 +242,9 @@ class NutricionRepositorySupabase implements NutricionRepository {
 
   @override
   Future<void> guardarPerfil(PerfilNutricion perfil) async {
-    await _db
-        .from('nutri_perfil')
-        .upsert({'id': 1, ...perfil.toFila()}, onConflict: 'id');
+    await _db.from('nutri_perfil').upsert({
+      'id': 1,
+      ...perfil.toFila(),
+    }, onConflict: 'id');
   }
 }

@@ -5,9 +5,9 @@ import 'alimento.dart';
 /// y mayúsculas, mira sinónimos (cebiche/ceviche, palta/aguacate) y aguanta
 /// un error de tipeo por palabra.
 
-String normalizar(String s) =>
-    normFecha(s).replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(
-        RegExp(r'\s+'), ' ').trim();
+String normalizar(String s) => normFecha(
+  s,
+).replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// Distancia de Levenshtein acotada (corta si pasa de [max]).
 int _distancia(String a, String b, int max) {
@@ -19,8 +19,11 @@ int _distancia(String a, String b, int max) {
     var minFila = cur[0];
     for (var j = 1; j <= b.length; j++) {
       final costo = a[i - 1] == b[j - 1] ? 0 : 1;
-      cur[j] = [prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + costo]
-          .reduce((x, y) => x < y ? x : y);
+      cur[j] = [
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + costo,
+      ].reduce((x, y) => x < y ? x : y);
       if (cur[j] < minFila) minFila = cur[j];
     }
     if (minFila > max) return max + 1;
@@ -72,8 +75,11 @@ double puntajeBusqueda(Alimento a, String consulta) {
 /// Filtra y ordena el catálogo para la consulta. Empates: el nombre más
 /// corto primero ("Arroz blanco cocido" antes que "Arroz chaufa de pollo"
 /// si ambos calzan igual).
-List<Alimento> buscarAlimentos(List<Alimento> catalogo, String consulta,
-    {int limite = 30}) {
+List<Alimento> buscarAlimentos(
+  List<Alimento> catalogo,
+  String consulta, {
+  int limite = 30,
+}) {
   final conPuntaje = <(Alimento, double)>[];
   for (final a in catalogo) {
     final p = puntajeBusqueda(a, consulta);

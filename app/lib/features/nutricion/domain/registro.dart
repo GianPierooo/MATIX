@@ -55,21 +55,21 @@ class RegistroComida {
   });
 
   factory RegistroComida.fromJson(Map<String, dynamic> j) => RegistroComida(
-        id: j['id'] as String,
-        comidoEn: DateTime.parse(j['comido_en'] as String).toUtc(),
-        comida: Comida.desdeValor(j['comida'] as String),
-        alimentoId: j['alimento_id'] as String?,
-        nombre: j['nombre'] as String,
-        porcion: (j['porcion'] as String?) ?? '',
-        cantidad: _num(j['cantidad']),
-        gramos: j['gramos'] == null ? null : _num(j['gramos']),
-        macros: Macros(
-          kcal: _num(j['kcal']),
-          proteina: _num(j['proteina']),
-          carbos: _num(j['carbos']),
-          grasa: _num(j['grasa']),
-        ),
-      );
+    id: j['id'] as String,
+    comidoEn: DateTime.parse(j['comido_en'] as String).toUtc(),
+    comida: Comida.desdeValor(j['comida'] as String),
+    alimentoId: j['alimento_id'] as String?,
+    nombre: j['nombre'] as String,
+    porcion: (j['porcion'] as String?) ?? '',
+    cantidad: _num(j['cantidad']),
+    gramos: j['gramos'] == null ? null : _num(j['gramos']),
+    macros: Macros(
+      kcal: _num(j['kcal']),
+      proteina: _num(j['proteina']),
+      carbos: _num(j['carbos']),
+      grasa: _num(j['grasa']),
+    ),
+  );
 
   final String id;
 
@@ -132,31 +132,30 @@ Map<String, dynamic> filaRegistroRapido({
   double proteina = 0,
   required Comida comida,
   required DateTime comidoEn,
-}) =>
-    {
-      'comido_en': comidoEn.toUtc().toIso8601String(),
-      'comida': comida.valor,
-      'nombre': nombre.trim().isEmpty ? 'Registro rápido' : nombre.trim(),
-      'kcal': _r1(kcal),
-      'proteina': _r1(proteina),
-    };
+}) => {
+  'comido_en': comidoEn.toUtc().toIso8601String(),
+  'comida': comida.valor,
+  'nombre': nombre.trim().isEmpty ? 'Registro rápido' : nombre.trim(),
+  'kcal': _r1(kcal),
+  'proteina': _r1(proteina),
+};
 
 /// La fila de un registro existente (para "Deshacer" un borrado: se vuelve a
 /// insertar igual, con su mismo id).
 Map<String, dynamic> filaDeRegistro(RegistroComida r) => {
-      'id': r.id,
-      'comido_en': r.comidoEn.toUtc().toIso8601String(),
-      'comida': r.comida.valor,
-      'alimento_id': r.alimentoId,
-      'nombre': r.nombre,
-      'porcion': r.porcion,
-      'cantidad': r.cantidad,
-      'gramos': r.gramos,
-      'kcal': r.macros.kcal,
-      'proteina': r.macros.proteina,
-      'carbos': r.macros.carbos,
-      'grasa': r.macros.grasa,
-    };
+  'id': r.id,
+  'comido_en': r.comidoEn.toUtc().toIso8601String(),
+  'comida': r.comida.valor,
+  'alimento_id': r.alimentoId,
+  'nombre': r.nombre,
+  'porcion': r.porcion,
+  'cantidad': r.cantidad,
+  'gramos': r.gramos,
+  'kcal': r.macros.kcal,
+  'proteina': r.macros.proteina,
+  'carbos': r.macros.carbos,
+  'grasa': r.macros.grasa,
+};
 
 /// El instante en que se registra una comida en el día [dia] de Lima: si es
 /// hoy, ahora; si es otro día, a una hora típica de esa comida.
@@ -177,14 +176,17 @@ DateTime instanteParaRegistro(Comida c, DateTime dia, DateTime ahoraUtc) {
 double _r1(double v) => (v * 10).roundToDouble() / 10;
 
 class RegistroAgua {
-  const RegistroAgua(
-      {required this.id, required this.registradoEn, required this.ml});
+  const RegistroAgua({
+    required this.id,
+    required this.registradoEn,
+    required this.ml,
+  });
 
   factory RegistroAgua.fromJson(Map<String, dynamic> j) => RegistroAgua(
-        id: j['id'] as String,
-        registradoEn: DateTime.parse(j['registrado_en'] as String).toUtc(),
-        ml: (j['ml'] as num).toInt(),
-      );
+    id: j['id'] as String,
+    registradoEn: DateTime.parse(j['registrado_en'] as String).toUtc(),
+    ml: (j['ml'] as num).toInt(),
+  );
 
   final String id;
   final DateTime registradoEn;
@@ -195,9 +197,9 @@ class RegistroPeso {
   const RegistroPeso({required this.fecha, required this.kg});
 
   factory RegistroPeso.fromJson(Map<String, dynamic> j) => RegistroPeso(
-        fecha: DateTime.parse(j['fecha'] as String),
-        kg: _num(j['kg']),
-      );
+    fecha: DateTime.parse(j['fecha'] as String),
+    kg: _num(j['kg']),
+  );
 
   /// Fecha de Lima (sin hora).
   final DateTime fecha;
