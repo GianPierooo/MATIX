@@ -4,6 +4,7 @@
 // ignore_for_file: use_null_aware_elements
 
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../api/matix_client.dart';
 import '../../../core/notif_id.dart';
@@ -11,44 +12,23 @@ import '../../../core/notificaciones_service.dart';
 import '../../nudges/domain/nudges.dart' show kMaxNudges;
 import '../domain/tarea.dart';
 
-/// Wrapper sobre `MatixClient` para las rutas `/api/v1/tareas` y
-/// `/api/v1/subtareas`. Convierte JSON ↔ entities.
+/// Acceso a las tareas y subtareas del hub (Plan_Sin_Servidor, Fase 1.2).
 ///
-/// Además, mantiene sincronizadas las notificaciones locales con el
-/// campo `recordar_en` de cada tarea: programa al crear, cancela al
-/// borrar/completar, reprograma al editar. El `id` de notificación
-/// se deriva del uuid de la tarea (ver `notif_id.dart`), así es
-/// estable entre runs sin necesidad de persistir nada.
-class TareasRepository {
-  TareasRepository(this._client, this._notif);
-  final MatixClient _client;
-  final NotificacionesService _notif;
+/// Dos implementaciones detrás del flag `MatixConfig.usaSupabase('tareas')`:
+/// [TareasRepositorySupabase] (por defecto: directo a Supabase, sin cerebro)
+/// y [TareasRepositoryCerebro] (la de siempre, por la API del cerebro). La UI
+/// solo conoce esta interfaz.
+///
+/// Las invariantes (repetición al completar, sync del árbol del proyecto y
+/// del set del día, papelera) viven en Postgres (`0053_tareas_rpc.sql`), no
+/// aquí: valen igual para cualquier cliente.
+abstract class TareasRepository {
+  Future<List<Tarea>> listar();
 
-  // ─── Tareas ───────────────────────────────────────────────────────────
+  /// Tareas en la papelera (`eliminado_en` no nulo).
+  Future<List<Tarea>> listarPapelera();
 
-  Future<List<Tarea>> listar() async {
-    final raw = await _client.getList('/api/v1/tareas');
-    return raw
-        .cast<Map<String, dynamic>>()
-        .map(Tarea.fromJson)
-        .toList(growable: false);
-  }
-
-  /// Lista las tareas eliminadas (papelera). El cerebro filtra del
-  /// lado servidor con `?papelera=true`, así no traemos toda la
-  /// tabla al cliente.
-  Future<List<Tarea>> listarPapelera() async {
-    final raw = await _client.getList('/api/v1/tareas?papelera=true');
-    return raw
-        .cast<Map<String, dynamic>>()
-        .map(Tarea.fromJson)
-        .toList(growable: false);
-  }
-
-  Future<Tarea> obtener(String id) async {
-    final j = await _client.getOne('/api/v1/tareas/$id');
-    return Tarea.fromJson(j);
-  }
+  Future<Tarea> obtener(String id);
 
   Future<Tarea> crear({
     required String titulo,
@@ -60,8 +40,50 @@ class TareasRepository {
     String? proyectoId,
     Repeticion? repeticion,
     DateTime? recordarEn,
-  }) async {
-    final body = <String, dynamic>{
+  });
+
+  /// Cambia los campos de [cambios] (JSON de la tabla). Si incluye
+  /// `completada`, la base aplica la repetición y el sync.
+  Future<Tarea> actualizar(String id, Map<String, dynamic> cambios);
+
+  Future<Tarea> marcarCompletada(String id, {required bool completada});
+
+  /// Borrado SUAVE: manda la tarea a la papelera.
+  Future<void> borrar(String id);
+
+  /// Saca una tarea de la papelera.
+  Future<Tarea> restaurar(String id);
+
+  /// Destruye la tarea (solo si está en la papelera). Solo al vaciarla.
+  Future<void> borrarPermanente(String id);
+
+  Future<List<Subtarea>> listarSubtareasDe(String tareaId);
+
+  Future<Subtarea> crearSubtarea({
+    required String tareaId,
+    required String titulo,
+    int orden = 0,
+  });
+
+  Future<Subtarea> actualizarSubtarea(String id, Map<String, dynamic> cambios);
+
+  Future<void> borrarSubtarea(String id);
+}
+
+/// Fila para insertar una tarea nueva (sin nulos). La comparten el cerebro
+/// (cuerpo del POST) y Supabase (insert).
+Map<String, dynamic> filaNuevaTarea({
+  required String titulo,
+  String? nota,
+  DateTime? venceEn,
+  Prioridad prioridad = Prioridad.media,
+  String? categoriaId,
+  String? cursoId,
+  String? proyectoId,
+  Repeticion? repeticion,
+  DateTime? recordarEn,
+}) =>
+    <String, dynamic>{
       'titulo': titulo,
       'prioridad': prioridad.toJson(),
       if (nota != null && nota.isNotEmpty) 'nota': nota,
@@ -72,85 +94,20 @@ class TareasRepository {
       if (repeticion != null) 'repeticion': repeticion.toJson(),
       if (recordarEn != null) 'recordar_en': recordarEn.toUtc().toIso8601String(),
     };
-    final j = await _client.post('/api/v1/tareas', body);
-    final t = Tarea.fromJson(j);
-    await _reprogramarRecordatorio(t);
-    await _reprogramarNudges(t);
-    return t;
-  }
 
-  Future<Tarea> actualizar(String id, Map<String, dynamic> cambios) async {
-    final j = await _client.patch('/api/v1/tareas/$id', cambios);
-    final t = Tarea.fromJson(j);
-    await _reprogramarRecordatorio(t);
-    await _reprogramarNudges(t);
-    return t;
-  }
+/// Limpieza de alarmas locales viejas: el recordatorio y los nudges ya los
+/// manda el servidor por push (FCM). Común a las dos implementaciones.
+mixin _LimpiezaNotif {
+  NotificacionesService get _notif;
 
-  Future<Tarea> marcarCompletada(String id, {required bool completada}) async {
-    return actualizar(id, {
-      'completada': completada,
-      'completada_en':
-          completada ? DateTime.now().toUtc().toIso8601String() : null,
-    });
-  }
-
-  Future<void> borrar(String id) async {
-    // DELETE en el cerebro es SOFT desde Capa 2 Paso 5: la fila se
-    // marca con `eliminado_en` pero no se destruye. La notificación
-    // local sí la cancelamos — una tarea en papelera no debería
-    // dispararla.
-    await _client.delete('/api/v1/tareas/$id');
-    await _notifSeguro(() async {
-      await _notif.cancelar(notifIdDe(id));
-      await _cancelarNudges(id);
-    });
-  }
-
-  /// Saca una tarea de la papelera. Devuelve la tarea restaurada
-  /// para que el caller reprograme su recordatorio si tenía uno.
-  Future<Tarea> restaurar(String id) async {
-    final j = await _client.post('/api/v1/tareas/$id/restaurar', const {});
-    final t = Tarea.fromJson(j);
-    await _reprogramarRecordatorio(t);
-    await _reprogramarNudges(t);
-    return t;
-  }
-
-  /// Destruye la tarea permanentemente. Solo se llama al "vaciar
-  /// papelera" en la UI — nunca como deshacer un borrado.
-  Future<void> borrarPermanente(String id) async {
-    await _client.delete('/api/v1/tareas/$id/permanente');
-    // notif ya cancelada en `borrar`, pero por si acaso:
-    await _notifSeguro(() async {
-      await _notif.cancelar(notifIdDe(id));
-      await _cancelarNudges(id);
-    });
-  }
-
-  /// Cancela la notificación previa (si la había) y programa una
-  /// nueva si la tarea tiene `recordar_en` futuro y no está
-  /// completada. Idempotente: se puede llamar tantas veces como
-  /// haga falta sin generar duplicados.
-  ///
-  /// Si es la primera vez que se programa algo en esta sesión y el
-  /// usuario aún no ha dado permiso (Android 13+), se pide
-  /// silenciosamente. Si lo niega, la notif simplemente no llega —
-  /// la app sigue funcionando.
+  /// Cancela la alarma local previa (de versiones viejas de la app) para no
+  /// dejar basura. El recordatorio de la tarea llega por push.
   Future<void> _reprogramarRecordatorio(Tarea t) async {
-    // El recordatorio de la tarea ahora lo manda el CEREBRO por push (FCM,
-    // Push Capa 2): las alarmas locales no disparan en los OEM que matan el
-    // segundo plano. Acá solo cancelamos cualquier alarma local previa (de
-    // versiones viejas de la app) para no dejar basura. Los nudges
-    // escalados (Urgencia-2) siguen locales por ahora — su migración a push
-    // es Capa 3.
     await _notifSeguro(() => _notif.cancelar(notifIdDe(t.id)));
   }
 
-  /// Corre un efecto de notificaciones sin dejar que su error escale.
-  /// El servicio ya traga las `PlatformException`; esto es la red por si
-  /// algo más inesperado revienta — el flujo que llamó (crear/editar/
-  /// aplicar plan) debe completarse igual.
+  /// Corre un efecto de notificaciones sin dejar que su error escale: el
+  /// flujo que llamó (crear/editar/aplicar plan) debe completarse igual.
   Future<void> _notifSeguro(Future<void> Function() op) async {
     try {
       await op();
@@ -159,15 +116,8 @@ class TareasRepository {
     }
   }
 
-  // ─── Nudges de urgencia (Push Capa 3b) ────────────────────────────────
-
-  /// Los nudges de urgencia ahora los manda el CEREBRO por push (FCM):
-  /// las alarmas locales no disparan en los OEM que matan el segundo
-  /// plano (Honor/Magic UI). Acá solo cancelamos cualquier nudge local
-  /// previo (de versiones viejas de la app) al crear/editar/restaurar,
-  /// para no dejar alarmas huérfanas en el dispositivo. El interruptor
-  /// por tarea vive en `tareas.nudges_silenciada` (lo respeta el
-  /// scheduler), y el maestro + silencio + disponibilidad en el cerebro.
+  /// Los nudges de urgencia también llegan por push; aquí solo se cancelan
+  /// los locales viejos al crear/editar/restaurar.
   Future<void> _reprogramarNudges(Tarea t) async {
     await _notifSeguro(() => _cancelarNudges(t.id));
   }
@@ -178,10 +128,138 @@ class TareasRepository {
     }
   }
 
+  Future<void> _olvidarAlarmas(String id) => _notifSeguro(() async {
+        await _notif.cancelar(notifIdDe(id));
+        await _cancelarNudges(id);
+      });
+}
+
+/// Wrapper sobre `MatixClient` para las rutas `/api/v1/tareas` y
+/// `/api/v1/subtareas`. Convierte JSON ↔ entities.
+///
+/// Además, mantiene sincronizadas las notificaciones locales con el
+/// campo `recordar_en` de cada tarea: programa al crear, cancela al
+/// borrar/completar, reprograma al editar. El `id` de notificación
+/// se deriva del uuid de la tarea (ver `notif_id.dart`), así es
+/// estable entre runs sin necesidad de persistir nada.
+class TareasRepositoryCerebro with _LimpiezaNotif implements TareasRepository {
+  TareasRepositoryCerebro(this._client, this._notif);
+  final MatixClient _client;
+  @override
+  final NotificacionesService _notif;
+
+  // ─── Tareas ───────────────────────────────────────────────────────────
+
+  @override
+  Future<List<Tarea>> listar() async {
+    final raw = await _client.getList('/api/v1/tareas');
+    return raw
+        .cast<Map<String, dynamic>>()
+        .map(Tarea.fromJson)
+        .toList(growable: false);
+  }
+
+  /// Lista las tareas eliminadas (papelera). El cerebro filtra del
+  /// lado servidor con `?papelera=true`, así no traemos toda la
+  /// tabla al cliente.
+  @override
+  Future<List<Tarea>> listarPapelera() async {
+    final raw = await _client.getList('/api/v1/tareas?papelera=true');
+    return raw
+        .cast<Map<String, dynamic>>()
+        .map(Tarea.fromJson)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<Tarea> obtener(String id) async {
+    final j = await _client.getOne('/api/v1/tareas/$id');
+    return Tarea.fromJson(j);
+  }
+
+  @override
+  Future<Tarea> crear({
+    required String titulo,
+    String? nota,
+    DateTime? venceEn,
+    Prioridad prioridad = Prioridad.media,
+    String? categoriaId,
+    String? cursoId,
+    String? proyectoId,
+    Repeticion? repeticion,
+    DateTime? recordarEn,
+  }) async {
+    final body = filaNuevaTarea(
+      titulo: titulo,
+      nota: nota,
+      venceEn: venceEn,
+      prioridad: prioridad,
+      categoriaId: categoriaId,
+      cursoId: cursoId,
+      proyectoId: proyectoId,
+      repeticion: repeticion,
+      recordarEn: recordarEn,
+    );
+    final j = await _client.post('/api/v1/tareas', body);
+    final t = Tarea.fromJson(j);
+    await _reprogramarRecordatorio(t);
+    await _reprogramarNudges(t);
+    return t;
+  }
+
+  @override
+  Future<Tarea> actualizar(String id, Map<String, dynamic> cambios) async {
+    final j = await _client.patch('/api/v1/tareas/$id', cambios);
+    final t = Tarea.fromJson(j);
+    await _reprogramarRecordatorio(t);
+    await _reprogramarNudges(t);
+    return t;
+  }
+
+  @override
+  Future<Tarea> marcarCompletada(String id, {required bool completada}) async {
+    return actualizar(id, {
+      'completada': completada,
+      'completada_en':
+          completada ? DateTime.now().toUtc().toIso8601String() : null,
+    });
+  }
+
+  @override
+  Future<void> borrar(String id) async {
+    // DELETE en el cerebro es SOFT desde Capa 2 Paso 5: la fila se
+    // marca con `eliminado_en` pero no se destruye. La notificación
+    // local sí la cancelamos — una tarea en papelera no debería
+    // dispararla.
+    await _client.delete('/api/v1/tareas/$id');
+    await _olvidarAlarmas(id);
+  }
+
+  /// Saca una tarea de la papelera. Devuelve la tarea restaurada
+  /// para que el caller reprograme su recordatorio si tenía uno.
+  @override
+  Future<Tarea> restaurar(String id) async {
+    final j = await _client.post('/api/v1/tareas/$id/restaurar', const {});
+    final t = Tarea.fromJson(j);
+    await _reprogramarRecordatorio(t);
+    await _reprogramarNudges(t);
+    return t;
+  }
+
+  /// Destruye la tarea permanentemente. Solo se llama al "vaciar
+  /// papelera" en la UI — nunca como deshacer un borrado.
+  @override
+  Future<void> borrarPermanente(String id) async {
+    await _client.delete('/api/v1/tareas/$id/permanente');
+    // notif ya cancelada en `borrar`, pero por si acaso:
+    await _olvidarAlarmas(id);
+  }
+
   // ─── Subtareas ───────────────────────────────────────────────────────
 
   /// Subtareas de una tarea concreta. El filtro se aplica en el
   /// cerebro vía query param — el cliente NO baja toda la tabla.
+  @override
   Future<List<Subtarea>> listarSubtareasDe(String tareaId) async {
     final raw = await _client.getList('/api/v1/subtareas?tarea_id=$tareaId');
     return raw
@@ -190,6 +268,7 @@ class TareasRepository {
         .toList(growable: false);
   }
 
+  @override
   Future<Subtarea> crearSubtarea({
     required String tareaId,
     required String titulo,
@@ -203,6 +282,7 @@ class TareasRepository {
     return Subtarea.fromJson(j);
   }
 
+  @override
   Future<Subtarea> actualizarSubtarea(
     String id,
     Map<String, dynamic> cambios,
@@ -211,7 +291,186 @@ class TareasRepository {
     return Subtarea.fromJson(j);
   }
 
+  @override
   Future<void> borrarSubtarea(String id) async {
     await _client.delete('/api/v1/subtareas/$id');
   }
+}
+
+/// Tareas directo a Supabase (sin cerebro). Las operaciones con efectos
+/// (completar, reabrir, papelera) van por las RPC atómicas de
+/// `0053_tareas_rpc.sql`; el resto es CRUD plano sobre `tareas`/`subtareas`.
+class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
+  TareasRepositorySupabase(this._db, this._notif);
+  final SupabaseClient _db;
+  @override
+  final NotificacionesService _notif;
+
+  static const _tabla = 'tareas';
+  static const _tablaSub = 'subtareas';
+
+  @override
+  Future<List<Tarea>> listar() async {
+    final filas = await _db
+        .from(_tabla)
+        .select()
+        .isFilter('eliminado_en', null)
+        .order('creada_en', ascending: false);
+    return filas.map(Tarea.fromJson).toList(growable: false);
+  }
+
+  @override
+  Future<List<Tarea>> listarPapelera() async {
+    final filas = await _db
+        .from(_tabla)
+        .select()
+        .not('eliminado_en', 'is', null)
+        .order('creada_en', ascending: false);
+    return filas.map(Tarea.fromJson).toList(growable: false);
+  }
+
+  @override
+  Future<Tarea> obtener(String id) async {
+    final fila = await _db.from(_tabla).select().eq('id', id).single();
+    return Tarea.fromJson(fila);
+  }
+
+  @override
+  Future<Tarea> crear({
+    required String titulo,
+    String? nota,
+    DateTime? venceEn,
+    Prioridad prioridad = Prioridad.media,
+    String? categoriaId,
+    String? cursoId,
+    String? proyectoId,
+    Repeticion? repeticion,
+    DateTime? recordarEn,
+  }) async {
+    final fila = await _db
+        .from(_tabla)
+        .insert(filaNuevaTarea(
+          titulo: titulo,
+          nota: nota,
+          venceEn: venceEn,
+          prioridad: prioridad,
+          categoriaId: categoriaId,
+          cursoId: cursoId,
+          proyectoId: proyectoId,
+          repeticion: repeticion,
+          recordarEn: recordarEn,
+        ))
+        .select()
+        .single();
+    final t = Tarea.fromJson(fila);
+    await _reprogramarRecordatorio(t);
+    await _reprogramarNudges(t);
+    return t;
+  }
+
+  @override
+  Future<Tarea> actualizar(String id, Map<String, dynamic> cambios) async {
+    // Un UPDATE plano basta: si cambia `completada`, el trigger de la base
+    // aplica la repetición y el sync del árbol y del set del día.
+    final fila = await _db
+        .from(_tabla)
+        .update(cambios)
+        .eq('id', id)
+        .select()
+        .single();
+    final t = Tarea.fromJson(fila);
+    await _reprogramarRecordatorio(t);
+    await _reprogramarNudges(t);
+    return t;
+  }
+
+  @override
+  Future<Tarea> marcarCompletada(String id, {required bool completada}) async {
+    final r = await _db.rpc(
+      completada ? 'completar_tarea' : 'reabrir_tarea',
+      params: {'p_id': id},
+    );
+    final t = tareaDeRpc(r);
+    if (completada) {
+      await _olvidarAlarmas(id);
+    } else {
+      await _reprogramarRecordatorio(t);
+      await _reprogramarNudges(t);
+    }
+    return t;
+  }
+
+  @override
+  Future<void> borrar(String id) async {
+    await _db.rpc('eliminar_tarea', params: {'p_id': id});
+    await _olvidarAlarmas(id);
+  }
+
+  @override
+  Future<Tarea> restaurar(String id) async {
+    final t = tareaDeRpc(
+        await _db.rpc('restaurar_tarea', params: {'p_id': id}));
+    await _reprogramarRecordatorio(t);
+    await _reprogramarNudges(t);
+    return t;
+  }
+
+  @override
+  Future<void> borrarPermanente(String id) async {
+    final borrada =
+        await _db.rpc('borrar_tarea_permanente', params: {'p_id': id});
+    await _olvidarAlarmas(id);
+    if (borrada != true) {
+      throw StateError('Esa tarea ya no está en la papelera.');
+    }
+  }
+
+  @override
+  Future<List<Subtarea>> listarSubtareasDe(String tareaId) async {
+    final filas = await _db
+        .from(_tablaSub)
+        .select()
+        .eq('tarea_id', tareaId)
+        .order('orden');
+    return filas.map(Subtarea.fromJson).toList(growable: false);
+  }
+
+  @override
+  Future<Subtarea> crearSubtarea({
+    required String tareaId,
+    required String titulo,
+    int orden = 0,
+  }) async {
+    final fila = await _db
+        .from(_tablaSub)
+        .insert({'tarea_id': tareaId, 'titulo': titulo, 'orden': orden})
+        .select()
+        .single();
+    return Subtarea.fromJson(fila);
+  }
+
+  @override
+  Future<Subtarea> actualizarSubtarea(
+    String id,
+    Map<String, dynamic> cambios,
+  ) async {
+    final fila = await _db
+        .from(_tablaSub)
+        .update(cambios)
+        .eq('id', id)
+        .select()
+        .single();
+    return Subtarea.fromJson(fila);
+  }
+
+  @override
+  Future<void> borrarSubtarea(String id) async {
+    await _db.from(_tablaSub).delete().eq('id', id);
+  }
+}
+
+/// Saca la tarea de la respuesta de una RPC de `0053` (`{"tarea": {...}}`).
+Tarea tareaDeRpc(dynamic respuesta) {
+  final m = respuesta as Map<String, dynamic>;
+  return Tarea.fromJson((m['tarea'] as Map).cast<String, dynamic>());
 }

@@ -117,16 +117,16 @@ begin
   select count(*) into v_n from public.tareas where id = v_t;
   assert v_n = 1, 'vaciar: borró una tarea viva';
 
-  -- 8. Id inexistente → error P0002.
+  -- 8. Id inexistente → error PT404 (HTTP 404 en PostgREST, 0057).
   begin
     perform public.completar_tarea(gen_random_uuid());
     assert false, 'completar inexistente debía fallar';
-  exception when no_data_found then null;
+  exception when sqlstate 'PT404' then null;
   end;
   begin
     perform public.eliminar_tarea(gen_random_uuid());
     assert false, 'eliminar inexistente debía fallar';
-  exception when no_data_found then null;
+  exception when sqlstate 'PT404' then null;
   end;
 
   raise exception 'TESTS_OK';
