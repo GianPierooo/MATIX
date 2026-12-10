@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import '../core/plataforma.dart';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart' show PlatformException;
@@ -140,8 +140,10 @@ class NotificacionesService {
       // 3) Crear el canal explícitamente. Aunque el plugin lo crea al
       // primer `zonedSchedule`, hacerlo acá garantiza que exista (si no,
       // en algunos OEM la notificación no se muestra) y es idempotente.
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       // Tres canales por importancia: el heads-up y el full-screen los gobierna
       // la importancia del canal (no se puede subir por-noti en Android 8+), por
       // eso la intensidad elige canal. Idempotente.
@@ -185,9 +187,11 @@ class NotificacionesService {
   /// el usuario los concedió (o si ya los tenía). En iOS / desktop /
   /// versiones de Android <13 devuelve `true` directamente.
   Future<bool> pedirPermisos() async {
-    if (!Platform.isAndroid) return true;
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    if (!esAndroid) return true;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (android == null) return false;
     final granted = await android.requestNotificationsPermission();
     return granted ?? false;
@@ -198,9 +202,11 @@ class NotificacionesService {
   /// pantalla del sistema; en Android 13+ con `USE_EXACT_ALARM` el
   /// permiso ya viene concedido y esto suele ser innecesario.
   Future<bool> pedirPermisoAlarmasExactas() async {
-    if (!Platform.isAndroid) return true;
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    if (!esAndroid) return true;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (android == null) return false;
     final granted = await android.requestExactAlarmsPermission();
     return granted ?? false;
@@ -241,23 +247,23 @@ class NotificacionesService {
     );
 
     Future<void> agendar(AndroidScheduleMode modo) => _plugin.zonedSchedule(
-          id,
-          titulo,
-          cuerpo,
-          zoned,
-          detalles,
-          androidScheduleMode: modo,
-          // El parámetro es requerido por el API aunque solo aplica a iOS
-          // antes de iOS 10 (legacy). Como solo apuntamos Android, da
-          // igual el valor — usamos el equivalente al reloj del sistema.
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-          payload: payload,
-          // Sin `matchDateTimeComponents` — la repetición no se gestiona
-          // aquí (la repetición de tareas la maneja el cerebro creando una
-          // nueva fila al completar; este servicio solo programa instantes
-          // puntuales).
-        );
+      id,
+      titulo,
+      cuerpo,
+      zoned,
+      detalles,
+      androidScheduleMode: modo,
+      // El parámetro es requerido por el API aunque solo aplica a iOS
+      // antes de iOS 10 (legacy). Como solo apuntamos Android, da
+      // igual el valor — usamos el equivalente al reloj del sistema.
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      payload: payload,
+      // Sin `matchDateTimeComponents` — la repetición no se gestiona
+      // aquí (la repetición de tareas la maneja el cerebro creando una
+      // nueva fila al completar; este servicio solo programa instantes
+      // puntuales).
+    );
 
     final modo = exacto
         ? AndroidScheduleMode.exactAllowWhileIdle
@@ -302,7 +308,12 @@ class NotificacionesService {
     if (!_inicializado) await inicializar();
     final ahora = tz.TZDateTime.now(tz.local);
     var primera = tz.TZDateTime(
-      tz.local, ahora.year, ahora.month, ahora.day, hora, minuto,
+      tz.local,
+      ahora.year,
+      ahora.month,
+      ahora.day,
+      hora,
+      minuto,
     );
     // Si la hora de hoy ya pasó, programar para mañana.
     if (!primera.isAfter(ahora)) {
@@ -345,14 +356,14 @@ class NotificacionesService {
   /// Detalles del canal de alta importancia (lo comparten el aviso
   /// inmediato y los programados).
   NotificationDetails _detallesAlta() => const NotificationDetails(
-        android: AndroidNotificationDetails(
-          _canalId,
-          _canalNombre,
-          channelDescription: _canalDescripcion,
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-      );
+    android: AndroidNotificationDetails(
+      _canalId,
+      _canalNombre,
+      channelDescription: _canalDescripcion,
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+  );
 
   /// Muestra una notificación **inmediata** (no programada). Es para
   /// diagnóstico: si esta aparece, el canal + el permiso de
@@ -395,25 +406,27 @@ class NotificacionesService {
     for (final a in acciones) {
       final etiqueta = _etiquetasAcciones[a];
       if (etiqueta == null) continue;
-      botones.add(AndroidNotificationAction(
-        a,
-        etiqueta,
-        // `showsUserInterface` controla CÓMO se entrega el tap:
-        //  - false (default): el tap va al BroadcastReceiver interno del plugin
-        //    que spawna un isolate y llama al handler de background. En MagicOS
-        //    ese receiver puede ser matado por el SO y el tap se pierde — el
-        //    usuario reporta "le doy pero no se selecciona". Es lo que el
-        //    diagnóstico está para detectar.
-        //  - true: el tap abre la app (singleTop reusa la instancia viva) y
-        //    `onDidReceiveNotificationResponse` (foreground) dispara con el
-        //    actionId. Ruta confiable cuando el SO mata el background isolate.
-        // Para la PRUEBA del diagnóstico usamos true: queremos asegurar la
-        // evidencia de que la cadena del actionId funciona. Para producción
-        // dejamos false (no abrir la app por cada tap), pero el card in-app
-        // sigue cubriendo el caso donde el tap se pierde.
-        showsUserInterface: abrirAppAlTap,
-        cancelNotification: true,
-      ));
+      botones.add(
+        AndroidNotificationAction(
+          a,
+          etiqueta,
+          // `showsUserInterface` controla CÓMO se entrega el tap:
+          //  - false (default): el tap va al BroadcastReceiver interno del plugin
+          //    que spawna un isolate y llama al handler de background. En MagicOS
+          //    ese receiver puede ser matado por el SO y el tap se pierde — el
+          //    usuario reporta "le doy pero no se selecciona". Es lo que el
+          //    diagnóstico está para detectar.
+          //  - true: el tap abre la app (singleTop reusa la instancia viva) y
+          //    `onDidReceiveNotificationResponse` (foreground) dispara con el
+          //    actionId. Ruta confiable cuando el SO mata el background isolate.
+          // Para la PRUEBA del diagnóstico usamos true: queremos asegurar la
+          // evidencia de que la cadena del actionId funciona. Para producción
+          // dejamos false (no abrir la app por cada tap), pero el card in-app
+          // sigue cubriendo el caso donde el tap se pierde.
+          showsUserInterface: abrirAppAlTap,
+          cancelNotification: true,
+        ),
+      );
     }
     // La intensidad elige el mecanismo Android (canal/heads-up/persistente/
     // full-screen). Mapeo PURO en `intensidad_notif.dart`.
@@ -434,8 +447,7 @@ class NotificacionesService {
         ongoing: m.persistente,
         // Full-screen (máximo + crítico): aparece sobre lo que uses, como alarma.
         fullScreenIntent: m.fullScreen,
-        category:
-            m.fullScreen ? AndroidNotificationCategory.alarm : null,
+        category: m.fullScreen ? AndroidNotificationCategory.alarm : null,
         // Cuerpo expandible (la lista de tareas puede ser larga).
         styleInformation: BigTextStyleInformation(cuerpo),
       ),
@@ -515,5 +527,6 @@ class NotificacionesService {
 
 /// Provider singleton del servicio. La inicialización (carga de
 /// timezones + plugin) se hace lazy en el primer uso.
-final notificacionesServiceProvider =
-    Provider<NotificacionesService>((ref) => NotificacionesService());
+final notificacionesServiceProvider = Provider<NotificacionesService>(
+  (ref) => NotificacionesService(),
+);

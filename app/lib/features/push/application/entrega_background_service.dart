@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import '../../../core/plataforma.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -15,7 +15,7 @@ class EntregaBackgroundService {
   /// `true` si la app ya está EXENTA de la optimización (o si no aplica).
   /// `false` si Android está optimizándola — es ahí donde hay que guiar.
   Future<bool> exenta() async {
-    if (!Platform.isAndroid) return true;
+    if (!esAndroid) return true;
     try {
       final s = await Permission.ignoreBatteryOptimizations.status;
       return s.isGranted;
@@ -31,7 +31,7 @@ class EntregaBackgroundService {
   /// fabricante no permite el diálogo directo (algunos OEM lo bloquean),
   /// abre los ajustes generales de batería para que el usuario lo haga manual.
   Future<bool> pedirExencion() async {
-    if (!Platform.isAndroid) return true;
+    if (!esAndroid) return true;
     try {
       final r = await Permission.ignoreBatteryOptimizations.request();
       if (r.isGranted) return true;

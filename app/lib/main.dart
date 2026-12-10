@@ -9,6 +9,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'api/matix_client.dart';
 import 'core/notificaciones_service.dart';
+import 'core/plataforma.dart';
 import 'core/providers.dart';
 import 'core/supabase/supabase_base.dart';
 import 'features/apuntes/presentation/editor_apunte_screen.dart';
@@ -34,7 +35,8 @@ import 'features/wakeword/domain/voz_overlay.dart';
 import 'features/wakeword/providers/wakeword_providers.dart';
 import 'features/tareas/presentation/nueva_tarea_screen.dart';
 import 'features/widgets_inicio/data/widget_service.dart';
-import 'features/widgets_inicio/domain/widget_datos.dart' show tareaIdDeCompletar;
+import 'features/widgets_inicio/domain/widget_datos.dart'
+    show tareaIdDeCompletar;
 import 'features/push/application/rendicion_cuentas_background.dart';
 import 'core/hub_refresh.dart';
 import 'screens/home_shell.dart';
@@ -95,8 +97,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
   /// Llave del Navigator para que callbacks que viven fuera del
   /// widget tree (handler de notificaciones, deep links, compartir)
   /// puedan empujar pantallas. Se la pasamos al MaterialApp.
-  final GlobalKey<NavigatorState> _navigatorKey =
-      GlobalKey<NavigatorState>();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
   /// Llave del ScaffoldMessenger para mostrar snackbars desde fuera del
   /// widget tree (ej. el feedback de "Compartir-a-Matix").
@@ -159,19 +160,25 @@ class _MatixAppState extends ConsumerState<MatixApp>
     //    re-resolver, este listener empuja la versión fresca). Cubre también la
     //    primera carga. Fuente única: el plan determinista que ya calculamos.
     ref.listenManual<AsyncValue<dynamic>>(planDiaProvider, (_, next) {
-      next.whenData((plan) => unawaited(
-            WidgetService.actualizar(plan, DateTime.now()),
-          ));
+      next.whenData(
+        (plan) => unawaited(WidgetService.actualizar(plan, DateTime.now())),
+      );
     }, fireImmediately: true);
     //  - Tap en un ítem del widget → deep link (abre Matix en la pantalla
     //    correspondiente). Reusa el mismo enrutado que las notificaciones.
-    try {
-      HomeWidget.widgetClicked.listen(_enrutarPayloadWidget);
-      unawaited(
-        HomeWidget.initiallyLaunchedFromHomeWidget().then(_enrutarPayloadWidget),
-      );
-    } catch (_) {
-      // home_widget no disponible (p. ej. tests / plataforma): la app sigue.
+    //    Solo Android: en iPhone no hay extensión de widget y en web el canal
+    //    no existe (el error llega por el stream, fuera de este try).
+    if (esAndroid) {
+      try {
+        HomeWidget.widgetClicked.listen(_enrutarPayloadWidget);
+        unawaited(
+          HomeWidget.initiallyLaunchedFromHomeWidget().then(
+            _enrutarPayloadWidget,
+          ),
+        );
+      } catch (_) {
+        // home_widget no disponible (p. ej. tests): la app sigue.
+      }
     }
     //  - Refresco periódico en background (WorkManager, no agresivo).
     unawaited(WidgetService.registrarRefrescoPeriodico());
@@ -327,17 +334,17 @@ class _MatixAppState extends ConsumerState<MatixApp>
     _overlayActivo = true;
     await bg.enviarAlFondo(); // Matix atrás; el juego vuelve con la burbuja
     // Relé de fase y cierre automático al terminar (inactivo/error).
-    _overlaySub = ref.listenManual<EstadoManosLibres>(
-      manosLibresProvider,
-      (prev, next) {
-        if (!_overlayActivo) return;
-        unawaited(bg.overlayActualizar(next.fase.name));
-        if (next.fase == FaseManosLibres.inactivo ||
-            next.fase == FaseManosLibres.error) {
-          _cerrarOverlay();
-        }
-      },
-    );
+    _overlaySub = ref.listenManual<EstadoManosLibres>(manosLibresProvider, (
+      prev,
+      next,
+    ) {
+      if (!_overlayActivo) return;
+      unawaited(bg.overlayActualizar(next.fase.name));
+      if (next.fase == FaseManosLibres.inactivo ||
+          next.fase == FaseManosLibres.error) {
+        _cerrarOverlay();
+      }
+    });
     await ref.read(manosLibresProvider.notifier).entrarPorWakeWord();
   }
 
@@ -345,7 +352,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
   /// burbuja. No persistente.
   void _cerrarOverlay() {
     if (!_overlayActivo) return;
-    _overlayActivo = false; // guarda la re-entrada del listener (salir→inactivo)
+    _overlayActivo =
+        false; // guarda la re-entrada del listener (salir→inactivo)
     // salir() ANTES de cerrar la suscripción: así actúa sobre el notifier vivo
     // (la sub lo mantiene). Tras cerrar, autoDispose lo limpia.
     unawaited(ref.read(manosLibresProvider.notifier).salir());
@@ -368,9 +376,11 @@ class _MatixAppState extends ConsumerState<MatixApp>
     if (nav != null && !_manosLibresEnStack) {
       _manosLibresEnStack = true;
       nav
-          .push(MaterialPageRoute(
-            builder: (_) => const ManosLibresScreen(porWakeWord: true),
-          ))
+          .push(
+            MaterialPageRoute(
+              builder: (_) => const ManosLibresScreen(porWakeWord: true),
+            ),
+          )
           .then((_) => _manosLibresEnStack = false);
     }
   }
@@ -462,7 +472,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
   void _refrescarWidgetEnResume() {
     final plan = ref.read(planDiaProvider).valueOrNull;
     final ahora = DateTime.now();
-    final hoyIso = '${ahora.year.toString().padLeft(4, '0')}-'
+    final hoyIso =
+        '${ahora.year.toString().padLeft(4, '0')}-'
         '${ahora.month.toString().padLeft(2, '0')}-'
         '${ahora.day.toString().padLeft(2, '0')}';
     if (plan == null || plan.fecha != hoyIso) {
@@ -526,7 +537,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const RepasoSemanalScreen()),
       );
-    } else if (payload == 'hoy' || payload == 'set_dia' || payload == 'rollover') {
+    } else if (payload == 'hoy' ||
+        payload == 'set_dia' ||
+        payload == 'rollover') {
       // Proactividad (pre-libre / hueco), el set del día y el rollover abren
       // Inicio, donde el robot ofrece lo tocable (mover/soltar) sin abrir chat.
       ref.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.inicio;
@@ -535,9 +548,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
     } else if (payload != null && payload.startsWith('tarea:')) {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(
-          builder: (_) => NuevaTareaScreen(
-            tareaId: payload.substring('tarea:'.length),
-          ),
+          builder: (_) =>
+              NuevaTareaScreen(tareaId: payload.substring('tarea:'.length)),
         ),
       );
     } else if (payload != null && payload.startsWith('completar:')) {
@@ -580,9 +592,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
 
   @override
   Widget build(BuildContext context) {
-    final brillo = ref.watch(modoTemaProvider).brillo(
-          WidgetsBinding.instance.platformDispatcher.platformBrightness,
-        );
+    final brillo = ref
+        .watch(modoTemaProvider)
+        .brillo(WidgetsBinding.instance.platformDispatcher.platformBrightness);
     MatixColors.usar(brillo);
     if (_brilloPintado != null && _brilloPintado != brillo) {
       // Pantallas abiertas (rutas, hojas) guardan su subárbol: hay que

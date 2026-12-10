@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:home_widget/home_widget.dart';
 import 'package:workmanager/workmanager.dart';
@@ -81,7 +79,7 @@ class WidgetService {
   /// si WorkManager no está disponible, la app sigue (el push on-change cubre el
   /// caso app-abierta). Solo Android.
   static Future<void> registrarRefrescoPeriodico() async {
-    if (!Platform.isAndroid) return;
+    if (!esAndroid) return;
     try {
       await Workmanager().initialize(widgetWorkmanagerDispatcher);
       await Workmanager().registerPeriodicTask(

@@ -37,6 +37,13 @@
 #   - con un tag de versión `v*` (p. ej. `git tag v1.1.0 && git push origin
 #     v1.1.0`): release completo.
 #
+# DEMO WEB (Vercel, 10-dic-2026). Distinto de los teléfonos: en cada push a
+# `main` que toque `app/`, tras el gate verde, se compila Flutter web y se
+# despliega a Vercel (job `web-vercel`). Gian aceptó que la web lleve la anon key
+# con sus datos reales; el proyecto de Vercel tiene la protección "All
+# Deployments" (gratis): solo abre quien inicia sesión en Vercel con acceso.
+# Secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID (sin ellos se salta).
+#
 # ACTUALIZACIONES POR AIRE (Shorebird, 10-dic-2026). Cada publicación decide el modo
 # (job `changes`, salida `modo`):
 #   - release: cambió algo nativo (app/android, app/ios, app/third_party,
@@ -710,3 +717,65 @@ jobs:
       - name: Limpiar llavero
         if: always()
         run: keychain use-login || true
+
+  # Demo web en Vercel: se actualiza sola en cada push a main que toque la app
+  # (NO cuenta como publicar a los teléfonos). Ver cabecera.
+  web-vercel:
+    name: Demo web (Vercel)
+    needs: [changes, gate-flutter]
+    if: >-
+      needs.changes.outputs.app == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: ¿Hay secrets de Vercel?
+        id: cfg
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Demo web en pausa: faltan los secrets de Vercel."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.listo == 'true'
+
+      # Web no depende de Gradle: usa el Flutter con el que se probó la web
+      # (camera_web 0.3.6 necesita el dart2js nuevo).
+      - name: Setup Flutter
+        if: steps.cfg.outputs.listo == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Build web
+        if: steps.cfg.outputs.listo == 'true'
+        working-directory: app
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter build web --release --no-wasm-dry-run \
+            --dart-define=MATIX_ENV=prod \
+            --dart-define=MATIX_BUILD_NUMBER=$BUILD_NUMBER \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - name: Desplegar a Vercel
+        if: steps.cfg.outputs.listo == 'true'
+        run: |
+          set -euo pipefail
+          URL=$(npx --yes vercel@latest deploy app/build/web --prod --yes --token "$VERCEL_TOKEN")
+          echo "::notice::Demo web desplegada: $URL"
