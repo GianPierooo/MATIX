@@ -131,8 +131,9 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
 6. Modo sin conexión: copia local + cola de cambios que se sube al volver la
    señal.
 7. Agente PC por Supabase Realtime (reemplaza el WebSocket al cerebro).
-8. Nutrición: sección NUEVA de Matix (decidida el 10-dic-2026; diseño por
-   definir con Gian antes de codear).
+8. Nutrición: sección NUEVA de Matix (decidida el 10-dic-2026). Diseño
+   aprobado en `docs/Nutricion.md`; N1 hecha (registro, resumen, agua, peso,
+   metas, tarjeta en Inicio), N2-N4 pendientes.
 9. Retirar el cerebro: lo que quede de IA, solo como opción explícita.
 
 ## Qué se pierde o queda opcional
@@ -187,4 +188,4 @@ su fase: o se reemplaza por reglas, o queda como botón opcional, o se retira.
 
 ## Decisiones pendientes de Gian (una a la vez)
 
-- Diseño de la sección Nutrición.
+- (Nutrición: diseño aprobado el 10-dic-2026, ver `docs/Nutricion.md`.)

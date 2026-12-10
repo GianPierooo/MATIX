@@ -81,6 +81,14 @@ Sin servidor · Finanzas (Fase 3):
 - ⏳ 3.3 filtros y consultas por categoría/mes en la pantalla.
 - ⏳ Presupuestos por categoría: pendiente de decisión de Gian.
 
+Sin servidor · Nutrición (Fase 8, sección nueva, `docs/Nutricion.md`):
+- ✅ Diseño aprobado por Gian (10-dic-2026).
+- ✅ N1 tablas + catálogo peruano (`0058`), Hoy, Registrar, agua, peso, perfil y metas, tarjeta en Inicio.
+- ⏳ N2 lo mismo que ayer, comidas guardadas, registro por voz o texto con Matix.
+- ⏳ N3 guía del plato, nota del día, tips, plan de comidas semanal.
+- ⏳ N4 barra a elección, recordatorios, tendencia y ajuste semanal de la meta.
+- ⏳ Confirmar a mano los valores del INS del catálogo; prueba en device.
+
 Primera racha (telemetría + determinismo + handlers):
 - ✅ T2 telemetría por operación (`e357ae2`).
 - ✅ T3 umbral de tools 240→600 (`ea2783b`).

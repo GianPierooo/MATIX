@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:matix/features/nutricion/data/nutricion_repository.dart';
+import 'package:matix/features/nutricion/domain/alimento.dart';
+import 'package:matix/features/nutricion/domain/perfil.dart';
+import 'package:matix/features/nutricion/domain/registro.dart';
+import 'package:matix/features/nutricion/presentation/nutricion_screen.dart';
+import 'package:matix/features/nutricion/providers/nutricion_providers.dart';
+
+class _RepoFalso implements NutricionRepository {
+  _RepoFalso({this.registros = const [], this.falla = false});
+  final List<RegistroComida> registros;
+  final bool falla;
+  final agua = <RegistroAgua>[];
+
+  @override
+  Future<List<RegistroComida>> registrosEntre(DateTime d, DateTime h) async {
+    if (falla) throw Exception('sin red');
+    return registros;
+  }
+
+  @override
+  Future<List<RegistroAgua>> aguaEntre(DateTime d, DateTime h) async => agua;
+
+  @override
+  Future<RegistroAgua> agregarAgua(int ml, DateTime en) async {
+    final a = RegistroAgua(id: 'w${agua.length}', registradoEn: en, ml: ml);
+    agua.add(a);
+    return a;
+  }
+
+  @override
+  Future<PerfilNutricion> perfil() async => const PerfilNutricion();
+
+  @override
+  Future<List<RegistroPeso>> pesos({int limite = 120}) async => const [];
+
+  @override
+  Future<List<Alimento>> catalogo() async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
+}
+
+Widget _app(NutricionRepository repo) => ProviderScope(
+      overrides: [nutricionRepoProvider.overrideWithValue(repo)],
+      child: const MaterialApp(home: NutricionScreen()),
+    );
+
+void main() {
+  setUpAll(() => initializeDateFormatting('es'));
+
+  testWidgets('día vacío: comidas sin registros y meta de referencia',
+      (t) async {
+    await t.pumpWidget(_app(_RepoFalso()));
+    await t.pumpAndSettle();
+    expect(find.text('Hoy'), findsOneWidget);
+    expect(find.text('Nada registrado.'), findsNWidgets(4));
+    expect(find.textContaining('Completa tu perfil'), findsOneWidget);
+  });
+
+  testWidgets('con datos: muestra el registro y suma kcal', (t) async {
+    final repo = _RepoFalso(registros: [
+      RegistroComida(
+        id: 'r1',
+        comidoEn: DateTime.now().toUtc(),
+        comida: Comida.almuerzo,
+        nombre: 'Lomo saltado con arroz',
+        porcion: '1 plato',
+        macros: const Macros(kcal: 662, proteina: 23),
+      ),
+    ]);
+    await t.pumpWidget(_app(repo));
+    await t.pumpAndSettle();
+    expect(find.text('Lomo saltado con arroz'), findsOneWidget);
+    expect(find.text('662 kcal'), findsOneWidget);
+    expect(find.text('Nada registrado.'), findsNWidgets(3));
+  });
+
+  testWidgets('error: mensaje y reintentar', (t) async {
+    await t.pumpWidget(_app(_RepoFalso(falla: true)));
+    await t.pumpAndSettle();
+    expect(find.textContaining('No pude cargar tu día'), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+  });
+
+  testWidgets('un toque suma un vaso de agua', (t) async {
+    final repo = _RepoFalso();
+    await t.pumpWidget(_app(repo));
+    await t.pumpAndSettle();
+    await t.tap(find.text('1 vaso'));
+    await t.pumpAndSettle();
+    expect(repo.agua.single.ml, 250);
+    expect(find.text('Agua: 1 de 9 vasos'), findsOneWidget);
+  });
+}

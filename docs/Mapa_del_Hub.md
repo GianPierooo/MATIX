@@ -126,6 +126,19 @@ que sí hice. Se accede desde el icono de luna en el header de Inicio.
   existente.
 - Tabla `cierres_dia` (migración 0003).
 
+### 9. Nutrición  (sin servidor, sección nueva de dic-2026)
+Lo que comes, el agua y tu peso, para ganar músculo y aprender a comer
+bien. Detalle y fases en `docs/Nutricion.md`. Vive fuera de la barra
+(tarjeta en Inicio) hasta que exista la barra a elección.
+- Hoy: kcal contra la meta (verde si vas dentro del ±10 %), proteína,
+  carbos, grasa, agua en vasos y las 4 comidas del día.
+- Registrar en segundos: recientes según la hora, favoritos, búsqueda
+  tolerante, porciones con nombre ("1 plato") y deshacer.
+- Peso con tendencia suavizada; perfil y metas calculadas sin IA
+  (Mifflin-St Jeor).
+- Catálogo propio de platos peruanos (Tablas Peruanas del INS).
+- Tablas `nutri_*` (migración 0058).
+
 ---
 
 ## PRESENTE EN TODA LA APP (transversal)

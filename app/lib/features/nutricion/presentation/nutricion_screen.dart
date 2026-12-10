@@ -1,0 +1,398 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/comandos/fechas_es.dart';
+import '../../../theme/matix_colors.dart';
+import '../../../widgets/pantalla_scroll.dart';
+import '../domain/perfil.dart';
+import '../domain/registro.dart';
+import '../domain/resumen_dia.dart';
+import '../providers/nutricion_providers.dart';
+import 'acciones_nutricion.dart';
+import 'peso_screen.dart';
+import 'perfil_nutricion_screen.dart';
+import 'widgets_nutricion.dart';
+
+/// Nutrición — "Hoy" (docs/Nutricion.md, fase N1): kcal y macros contra la
+/// meta, agua en vasos y las 4 comidas del día con su "+". Se puede ir a días
+/// anteriores para revisar o corregir.
+class NutricionScreen extends ConsumerStatefulWidget {
+  const NutricionScreen({super.key});
+
+  @override
+  ConsumerState<NutricionScreen> createState() => _NutricionScreenState();
+}
+
+class _NutricionScreenState extends ConsumerState<NutricionScreen> {
+  late DateTime _dia = hoyLima();
+
+  bool get _esHoy => _dia == hoyLima();
+
+  void _moverDia(int delta) {
+    final nuevo = _dia.add(Duration(days: delta));
+    if (nuevo.isAfter(hoyLima())) return;
+    setState(() => _dia = nuevo);
+  }
+
+  String _tituloDia() {
+    final hoy = hoyLima();
+    if (_dia == hoy) return 'Hoy';
+    if (_dia == hoy.subtract(const Duration(days: 1))) return 'Ayer';
+    return DateFormat('EEE d MMM', 'es').format(_dia);
+  }
+
+  Future<void> _refrescar() async {
+    refrescarDia(ref, _dia);
+    ref.invalidate(metasNutricionProvider);
+    await ref.read(resumenDiaProvider(_dia).future);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final resumenAsync = ref.watch(resumenDiaProvider(_dia));
+    final metas =
+        ref.watch(metasNutricionProvider).valueOrNull ?? MetasNutricion.porDefecto;
+    final perfil = ref.watch(perfilNutricionProvider).valueOrNull;
+
+    return PantallaScroll(
+      appBar: AppBar(
+        title: const Text('Nutrición'),
+        actions: [
+          IconButton(
+            tooltip: 'Peso',
+            icon: const Icon(Icons.monitor_weight_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PesoScreen()),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Perfil y metas',
+            icon: const Icon(Icons.tune),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PerfilNutricionScreen()),
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => registrarComida(context, ref, dia: _dia),
+        icon: const Icon(Icons.add),
+        label: const Text('Registrar'),
+      ),
+      onRefresh: _refrescar,
+      children: [
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Día anterior',
+              icon: const Icon(Icons.chevron_left),
+              onPressed: () => _moverDia(-1),
+            ),
+            Expanded(
+              child: Text(
+                _tituloDia(),
+                textAlign: TextAlign.center,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Día siguiente',
+              icon: const Icon(Icons.chevron_right),
+              onPressed: _esHoy ? null : () => _moverDia(1),
+            ),
+          ],
+        ),
+        if (perfil != null && !metas.calculada)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: TarjetaNutri(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => const PerfilNutricionScreen()),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline, color: MatixColors.accent),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Completa tu perfil y tu peso para calcular tu meta real. '
+                      'Mientras tanto uso una meta de referencia.',
+                      style: TextStyle(fontSize: 13, height: 1.3),
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: MatixColors.muted),
+                ],
+              ),
+            ),
+          ),
+        resumenAsync.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.only(top: 80),
+            child: Center(
+              child: CircularProgressIndicator(color: MatixColors.accent),
+            ),
+          ),
+          error: (e, _) => Padding(
+            padding: const EdgeInsets.only(top: 60),
+            child: Column(
+              children: [
+                const Icon(Icons.error_outline,
+                    color: MatixColors.red, size: 40),
+                const SizedBox(height: 12),
+                Text('No pude cargar tu día: $e', textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _refrescar,
+                  child: const Text('Reintentar'),
+                ),
+              ],
+            ),
+          ),
+          data: (r) => _Dia(resumen: r, metas: metas, dia: _dia),
+        ),
+      ],
+    );
+  }
+}
+
+class _Dia extends ConsumerWidget {
+  const _Dia({required this.resumen, required this.metas, required this.dia});
+  final ResumenDia resumen;
+  final MetasNutricion metas;
+  final DateTime dia;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = resumen.total;
+    final vaso = ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250;
+    final vasos = (resumen.aguaMl / vaso).floor();
+    final metaVasos = (metas.aguaMl / vaso).ceil();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TarjetaNutri(
+          child: Column(
+            children: [
+              BarraMeta(
+                etiqueta: 'Calorías',
+                valor: t.kcal,
+                meta: metas.kcal,
+                unidad: 'kcal',
+                color: colorKcal(t.kcal, metas.kcal),
+                grande: true,
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _textoKcal(t.kcal, metas.kcal),
+                  style:
+                      const TextStyle(fontSize: 12, color: MatixColors.muted),
+                ),
+              ),
+              const SizedBox(height: 12),
+              BarraMeta(
+                etiqueta: 'Proteína',
+                valor: t.proteina,
+                meta: metas.proteina,
+                unidad: 'g',
+                color: MatixColors.purple,
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: BarraMeta(
+                      etiqueta: 'Carbos',
+                      valor: t.carbos,
+                      meta: metas.carbos,
+                      unidad: 'g',
+                      color: MatixColors.teal,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: BarraMeta(
+                      etiqueta: 'Grasa',
+                      valor: t.grasa,
+                      meta: metas.grasa,
+                      unidad: 'g',
+                      color: MatixColors.pink,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        TarjetaNutri(
+          child: Row(
+            children: [
+              const Icon(Icons.water_drop_outlined, color: MatixColors.accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Agua: $vasos de $metaVasos vasos',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      '${resumen.aguaMl} / ${metas.aguaMl} ml',
+                      style: const TextStyle(
+                          fontSize: 12, color: MatixColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () => agregarVaso(context, ref, dia),
+                icon: const Icon(Icons.add),
+                label: const Text('1 vaso'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final c in Comida.values) _SeccionComida(
+          comida: c,
+          resumen: resumen,
+          dia: dia,
+        ),
+      ],
+    );
+  }
+
+  String _textoKcal(double kcal, int meta) {
+    final falta = meta - kcal;
+    return switch (estadoKcal(kcal, meta)) {
+      EstadoKcal.enRango => 'Vas en tu rango del día.',
+      EstadoKcal.pasado => 'Te pasaste ${(-falta).round()} kcal de tu meta.',
+      EstadoKcal.faltaMucho => 'Te faltan ${falta.round()} kcal.',
+    };
+  }
+}
+
+/// Menú de un registro (mantener presionado): borrar con deshacer.
+Future<void> _opciones(
+    BuildContext context, WidgetRef ref, RegistroComida r) async {
+  final borrar = await showModalBottomSheet<bool>(
+    context: context,
+    backgroundColor: MatixColors.card,
+    builder: (ctx) => SafeArea(
+      child: ListTile(
+        leading: const Icon(Icons.delete_outline, color: MatixColors.red),
+        title: Text('Borrar ${r.nombre}'),
+        onTap: () => Navigator.pop(ctx, true),
+      ),
+    ),
+  );
+  if (borrar == true && context.mounted) {
+    await borrarRegistroConDeshacer(context, ref, r, soloDia(ahoraLima(r.comidoEn)));
+  }
+}
+
+class _SeccionComida extends ConsumerWidget {
+  const _SeccionComida({
+    required this.comida,
+    required this.resumen,
+    required this.dia,
+  });
+  final Comida comida;
+  final ResumenDia resumen;
+  final DateTime dia;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = resumen.de(comida);
+    final total = resumen.totalDe(comida);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 14, 0, 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                comida.etiqueta.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: MatixColors.muted,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (items.isNotEmpty)
+                Text(
+                  '${total.kcal.round()} kcal · ${gTxt(total.proteina)} prot.',
+                  style:
+                      const TextStyle(fontSize: 12, color: MatixColors.muted),
+                ),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Registrar en ${comida.etiqueta.toLowerCase()}',
+                icon: const Icon(Icons.add_circle_outline,
+                    color: MatixColors.accent),
+                onPressed: () =>
+                    registrarComida(context, ref, dia: dia, comida: comida),
+              ),
+            ],
+          ),
+        ),
+        if (items.isEmpty)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 0, 4, 4),
+            child: Text(
+              'Nada registrado.',
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
+          )
+        else
+          Material(
+            color: MatixColors.card,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final r in items)
+                  ListTile(
+                      dense: true,
+                      onLongPress: () => _opciones(context, ref, r),
+                      title: Text(r.nombre),
+                      subtitle: r.descripcionPorcion.isEmpty
+                          ? null
+                          : Text(
+                              r.descripcionPorcion,
+                              style: const TextStyle(color: MatixColors.muted),
+                            ),
+                      trailing: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${r.macros.kcal.round()} kcal',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            '${gTxt(r.macros.proteina)} prot.',
+                            style: const TextStyle(
+                                fontSize: 11, color: MatixColors.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

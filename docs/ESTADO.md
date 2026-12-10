@@ -24,6 +24,19 @@
 > Resúmenes y gráficos ya eran Dart puro. Falta: ruta rápida sin IA
 > ("gasté 15 en almuerzo") y filtros/consultas por categoría.
 >
+> **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
+> aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración
+> `0058_nutricion` (6 tablas con acceso anon + catálogo semilla de 76
+> alimentos y platos peruanos con porciones, del INS o estimados), pantalla
+> Nutrición "Hoy" (kcal con rango ±10 %, proteína, carbos, grasa, agua en
+> vasos, 4 comidas, días anteriores), hoja Registrar (recientes por franja
+> horaria, favoritos, búsqueda tolerante, porción por defecto = la última,
+> chips ½/1/1½/2, registro rápido solo kcal, deshacer), peso con tendencia,
+> perfil y metas (Mifflin-St Jeor, objetivo ganar +300) y tarjeta en Inicio.
+> Falta: N2 (lo mismo que ayer, comidas guardadas, registro por voz o texto
+> con Matix), N3 (guía del plato, nota del día, tips, plan semanal), N4
+> (barra a elección, recordatorios, ajuste semanal) y la prueba en device.
+>
 > **Sin servidor, Fase 1 (TAREAS, 10-dic-2026):** 1.1 RPCs y triggers de
 > tareas en Postgres HECHO (`0053`, `0057`: completar/reabrir con repetición +
 > sync árbol/set del día por trigger, papelera, borrado permanente; tests SQL
@@ -947,6 +960,8 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
 - Matix: chat (`matix_chat_screen`), manos libres con voz (`manos_libres`),
   accesibilidad (C.0), confirmación de acciones de dispositivo. COMPLETO.
 - Finanzas: dashboard + lista + editor + captura por foto. COMPLETO.
+- Nutrición (`features/nutricion`, sección nueva, fuera de barra, tarjeta en
+  Inicio): Hoy + Registrar + peso + perfil y metas. N1 HECHA (ver arriba).
 - Cierre del día + Briefing + Repaso semanal: rituales. COMPLETO.
 - Captura cámara (visión): captura + revisión de tareas/eventos/recibos + OCR.
   COMPLETO (foto, no cámara en vivo).

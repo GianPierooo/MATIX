@@ -1,7 +1,7 @@
 # Nutrición — sección nueva de Matix (propuesta)
 
-Estado: **PROPUESTA EN REVISIÓN** (10-dic-2026). No hay código aún; se codea
-cuando Gian la apruebe. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
+Estado: **APROBADA por Gian el 10-dic-2026. N1 HECHA** (migración `0058`,
+`app/lib/features/nutricion/`). Siguen N2, N3 y N4. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
 habla directo con Supabase, costo cero, **sin llamadas de IA** (todo es lógica
 determinista en SQL o Dart) y funciona con la PC apagada.
 
@@ -161,8 +161,10 @@ coordinar para añadir el bloque de nutrición sin pisar lo suyo.
 
 RPC (`security invoker`, `grant execute to anon, authenticated`):
 `nutri_resumen_dia(fecha)`, `nutri_copiar_comida(desde, comida, hasta)`,
-`nutri_registrar_guardada(id, fecha, comida)`, `nutri_buscar(texto)` (con
-`unaccent` + `pg_trgm`) y `nutri_generar_plan(lunes)`. Fechas en UTC en la
+`nutri_registrar_guardada(id, fecha, comida)` y `nutri_generar_plan(lunes)`.
+La búsqueda NO va en la base: el catálogo es chico y se filtra en el teléfono
+(`domain/busqueda.dart`: sin tildes, sinónimos y un error de tipeo por
+palabra), lo que además sirve sin señal. Fechas en UTC en la
 base; el día se corta en America/Lima.
 
 ## Fases de construcción (un commit por paso)

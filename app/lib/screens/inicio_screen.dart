@@ -31,6 +31,8 @@ import '../features/matix/data/grabacion_voz_service.dart';
 import '../features/matix/data/matix_transcribir_repository.dart';
 import '../features/matix/presentation/manos_libres_screen.dart';
 import '../features/matix/providers/captura_apunte_providers.dart';
+import '../features/nutricion/presentation/nutricion_screen.dart';
+import '../features/nutricion/presentation/tarjeta_nutricion_inicio.dart';
 import '../features/proyectos/domain/proyecto.dart';
 import '../features/proyectos/presentation/detalle_proyecto_screen.dart';
 import '../features/proyectos/providers/proyectos_providers.dart';
@@ -313,6 +315,7 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
                 KeyedSubtree(key: _planKey, child: const PlanDiaSection()),
                 const _BloqueHoy(),
                 const _BloqueFinanzas(),
+                const _BloqueNutricion(),
                 const _BloqueApuntesRecientes(),
                 const _BloqueReflote(),
                 const _BloqueProyectosActivos(),
@@ -1673,6 +1676,29 @@ class _BloqueFinanzas extends ConsumerWidget {
             return _FinanzasResumenCard(resumen: resumen, onTap: abrir);
           },
         ),
+      ],
+    );
+  }
+}
+
+/// Tarjeta de Nutrición en Inicio (docs/Nutricion.md, fase N1): kcal,
+/// proteína y agua de hoy, con registro y vaso de un toque.
+class _BloqueNutricion extends StatelessWidget {
+  const _BloqueNutricion();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionLabel(
+          label: 'Nutrición',
+          accionLabel: 'Ver todo',
+          onAccion: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const NutricionScreen()),
+          ),
+        ),
+        const TarjetaNutricionInicio(),
       ],
     );
   }
