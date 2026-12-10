@@ -116,9 +116,12 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
    Function). **Avance 10-dic-2026 (CALENDARIO):** eventos por Supabase con
    las RPCs de `0063_eventos_rpc` (alcances de serie, papelera, asistencia);
    la app pregunta el alcance al tocar una ocurrencia y respeta las fechas
-   excluidas. Horario de clases ya iba por Supabase (UNIVERSIDAD). Falta:
-   Google Calendar por Edge Function (botón "Sincronizar", sin empuje en cada
-   edición) y la prueba en el teléfono.
+   excluidas. Horario de clases ya iba por Supabase (UNIVERSIDAD) y ahora se
+   edita. Uso diario pulido (evento en dos toques, vista Día) y avisos de
+   series en cada ocurrencia (`0067`). Google Calendar: Edge Function
+   `google-calendar` lista (botón "Sincronizar", sin empuje en cada edición);
+   falta activarla, ver `docs/Google_Calendar.md`. Falta la prueba en el
+   teléfono.
 3. Finanzas (movimientos, categorías, consultas).
    | Paso | Qué | Estado |
    |---|---|---|

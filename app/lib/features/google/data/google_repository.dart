@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../api/matix_client.dart';
 
 /// Estado de la conexión Google del usuario (lo que devuelve
@@ -72,31 +74,91 @@ class GoogleSyncResumen {
 DateTime? _parseTs(dynamic v) =>
     v == null ? null : DateTime.parse(v as String);
 
-/// Wrapper sobre `/api/v1/google/*` del cerebro.
-class GoogleRepository {
-  GoogleRepository(this._client);
+/// Conexión con Google Calendar. Dos implementaciones detrás del flag
+/// `MatixConfig.usaSupabase('calendario')`: la Edge Function
+/// `google-calendar` (por defecto) o el cerebro.
+abstract class GoogleRepository {
+  Future<GoogleStatus> status();
+
+  /// URL OAuth a la que mandar al usuario (se abre en el navegador).
+  Future<String> obtenerUrlOAuth();
+
+  /// Sync en los dos sentidos: trae lo de Google y sube lo del hub.
+  Future<GoogleSyncResumen> sincronizar();
+
+  Future<void> desconectar();
+}
+
+/// Implementación vieja: `/api/v1/google/*` del cerebro.
+class GoogleRepositoryCerebro implements GoogleRepository {
+  GoogleRepositoryCerebro(this._client);
   final MatixClient _client;
 
+  @override
   Future<GoogleStatus> status() async {
     final j = await _client.getOne('/api/v1/google/status');
     return GoogleStatus.fromJson(j);
   }
 
-  /// Devuelve la URL OAuth a la que mandar al usuario.
+  @override
   Future<String> obtenerUrlOAuth() async {
     final j = await _client.getOne('/api/v1/google/oauth/url');
     return j['url'] as String;
   }
 
-  /// Trigger del sync. El cerebro hace todo: lee Google, upsert a
-  /// Supabase, marca papelera lo que ya no está.
+  @override
   Future<GoogleSyncResumen> sincronizar() async {
-    // POST con body vacío.
     final j = await _client.post('/api/v1/google/sync', const {});
     return GoogleSyncResumen.fromJson(j);
   }
 
+  @override
   Future<void> desconectar() async {
     await _client.delete('/api/v1/google/disconnect');
+  }
+}
+
+/// Implementación nueva: Edge Function `google-calendar` de Supabase
+/// (`supabase/functions/google-calendar/`). Los tokens de Google nunca
+/// llegan a la app: viven en `oauth_google`, cerrada a la anon key.
+class GoogleRepositorySupabase implements GoogleRepository {
+  GoogleRepositorySupabase(this._cliente);
+  final SupabaseClient Function() _cliente;
+
+  Future<Map<String, dynamic>> _llamar(String accion) async {
+    try {
+      final r = await _cliente().functions.invoke(
+        'google-calendar',
+        body: {'accion': accion},
+      );
+      return (r.data as Map).cast<String, dynamic>();
+    } on FunctionException catch (e) {
+      throw errorDeFuncion(e.status, e.details);
+    }
+  }
+
+  /// Error legible de la Edge Function. Pura (testeable).
+  static MatixApiException errorDeFuncion(int status, Object? details) {
+    final msg = details is Map && details['error'] is String
+        ? details['error'] as String
+        : 'No pude hablar con Google. Inténtalo en un rato.';
+    return MatixApiException(status, msg);
+  }
+
+  @override
+  Future<GoogleStatus> status() async =>
+      GoogleStatus.fromJson(await _llamar('estado'));
+
+  @override
+  Future<String> obtenerUrlOAuth() async =>
+      (await _llamar('url'))['url'] as String;
+
+  @override
+  Future<GoogleSyncResumen> sincronizar() async =>
+      GoogleSyncResumen.fromJson(await _llamar('sincronizar'));
+
+  @override
+  Future<void> desconectar() async {
+    await _llamar('desconectar');
   }
 }

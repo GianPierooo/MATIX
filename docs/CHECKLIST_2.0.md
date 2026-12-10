@@ -21,8 +21,11 @@ la comprensión natural.
 > - ✅ RPCs de eventos (`0063_eventos_rpc` + `supabase/tests/eventos_rpc_test.sql`): alcances de serie, papelera, asistencia, validación de la regla.
 > - ✅ Repo Supabase de eventos (flag `calendario`), excepciones de la serie en Dart, diálogo "solo este / este y los siguientes / todos".
 > - ✅ Respuesta de asistencia ("¿Fuiste?") por la RPC, sin cerebro.
-> - ⏳ Editar una clase del horario (hoy se borra y se crea de nuevo).
-> - ⏳ Google Calendar por Edge Function (conectar + sincronizar a mano).
+> - ✅ Editar una clase del horario (día, horas, aula).
+> - ✅ Uso diario: evento en dos toques con fecha escrita, vista Día clara, aviso 10 min por defecto.
+> - ✅ Recordatorios de series: avisan cada ocurrencia (`0067` + test SQL).
+> - ✅ Google Calendar: Edge Function `google-calendar` + app (tests verdes).
+> - ⏳ Activar Google: secretos + despliegue (OK de Gian) y URI de redirección en Google Cloud (`docs/Google_Calendar.md`).
 > - ⏳ Prueba en el teléfono con el cerebro apagado.
 >
 > Fase 4 sin servidor (UNIVERSIDAD):

@@ -1,0 +1,186 @@
+// Lógica PURA del sync con Google Calendar (port de cerebro/app/google/
+// calendar.py, sin red ni base). La usa index.ts; se prueba con
+//   node --test supabase/functions/google-calendar/logica_test.ts
+
+export type Fila = Record<string, unknown>;
+
+export const SCOPES = [
+  "openid",
+  "https://www.googleapis.com/auth/userinfo.email",
+  "https://www.googleapis.com/auth/calendar.events",
+];
+
+export const VENTANA_ATRAS_MS = 30 * 86_400_000;
+export const VENTANA_ADELANTE_MS = 365 * 86_400_000;
+// Margen para decidir quién ganó entre el hub y Google (last-write-wins).
+export const EPSILON_MS = 5_000;
+// Vigencia del `state` del OAuth (defensa CSRF).
+export const ESTADO_VIGENCIA_MS = 15 * 60_000;
+
+const TZ = "America/Lima";
+const LIMA_OFFSET_MS = -5 * 3600_000;
+
+/** ¿El token guardado permite escribir en el calendario? */
+export function tieneEscritura(scopes: unknown): boolean {
+  if (!Array.isArray(scopes)) return false;
+  return scopes.some((s) =>
+    s === "https://www.googleapis.com/auth/calendar" ||
+    s === "https://www.googleapis.com/auth/calendar.events"
+  );
+}
+
+// ─── Google → hub ────────────────────────────────────────────────────────
+
+function fechaGoogle(d: unknown): { iso: string | null; todoElDia: boolean } {
+  const o = (d ?? {}) as Record<string, string>;
+  if (o.dateTime) return { iso: o.dateTime, todoElDia: false };
+  // Día entero: medianoche de LIMA (la app muestra el día local).
+  if (o.date) return { iso: `${o.date}T00:00:00-05:00`, todoElDia: true };
+  return { iso: null, todoElDia: false };
+}
+
+/** Fila del hub para un evento de Google (instancia, singleEvents=true). */
+export function filaDesdeGoogle(ev: Fila, email: string): Fila | null {
+  const ini = fechaGoogle(ev.start);
+  if (!ini.iso || !ev.id) return null;
+  const fin = fechaGoogle(ev.end);
+  // En Google el fin de un día entero es EXCLUSIVO (día siguiente): el hub
+  // guarda el día de inicio y no inventa un fin que la app mostraría raro.
+  const todo = ini.todoElDia || fin.todoElDia;
+  return {
+    titulo: String(ev.summary ?? "").trim() || "(sin título)",
+    descripcion: String(ev.description ?? "").trim() || null,
+    inicia_en: ini.iso,
+    termina_en: todo ? null : fin.iso,
+    todo_el_dia: todo,
+    ubicacion: String(ev.location ?? "").trim() || null,
+    origen: "google",
+    external_id: String(ev.id),
+    external_account: email,
+  };
+}
+
+/** ¿Google trae una versión más nueva que la del hub? */
+export function googleGana(googleUpdated: unknown, hubActualizado: unknown): boolean {
+  const g = Date.parse(String(googleUpdated ?? ""));
+  const h = Date.parse(String(hubActualizado ?? ""));
+  if (isNaN(g) || isNaN(h)) return true;
+  return g > h + EPSILON_MS;
+}
+
+/** ¿El hub cambió después del último sync con Google? */
+export function hubGana(hubActualizado: unknown, googleUpdated: unknown): boolean {
+  const h = Date.parse(String(hubActualizado ?? ""));
+  const g = Date.parse(String(googleUpdated ?? ""));
+  if (isNaN(h)) return false;
+  if (isNaN(g)) return true;
+  return h > g + EPSILON_MS;
+}
+
+// ─── hub → Google ────────────────────────────────────────────────────────
+
+const DIA_RRULE = ["", "MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+
+function compacto(d: Date): string {
+  return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
+/** Hora de pared de Lima `YYYYMMDDTHHMMSS` del instante `d`. */
+function paredLima(d: Date): string {
+  return new Date(d.getTime() + LIMA_OFFSET_MS).toISOString()
+    .replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "");
+}
+
+/** Líneas RRULE/EXDATE de una serie del hub, o [] si no se repite. */
+export function recurrenciaGoogle(f: Fila): string[] {
+  const freq = f.recurrencia_freq;
+  if (!freq) return [];
+  const partes: string[] = [];
+  partes.push(`FREQ=${freq === "diaria" ? "DAILY" : freq === "semanal" ? "WEEKLY" : "MONTHLY"}`);
+  const dias = (f.recurrencia_dias_semana as number[] | null) ?? [];
+  if (freq === "semanal" && dias.length) {
+    partes.push(`BYDAY=${[...dias].sort().map((d) => DIA_RRULE[d]).join(",")}`);
+  }
+  if (f.recurrencia_fin_tipo === "hasta" && f.recurrencia_hasta) {
+    // Fin del día límite en Lima, en UTC.
+    const hasta = new Date(`${f.recurrencia_hasta}T23:59:59-05:00`);
+    partes.push(`UNTIL=${compacto(hasta)}`);
+  } else if (f.recurrencia_fin_tipo === "conteo" && f.recurrencia_conteo) {
+    partes.push(`COUNT=${f.recurrencia_conteo}`);
+  }
+  const lineas = [`RRULE:${partes.join(";")}`];
+  const exc = (f.recurrencia_excepciones as string[] | null) ?? [];
+  const ini = new Date(String(f.inicia_en));
+  if (exc.length && !isNaN(ini.getTime())) {
+    const hora = paredLima(ini).slice(8); // THHMMSS
+    lineas.push(
+      `EXDATE;TZID=${TZ}:${exc.map((d) => d.replaceAll("-", "") + hora).join(",")}`,
+    );
+  }
+  return lineas;
+}
+
+function diaLima(iso: string): string {
+  return new Date(new Date(iso).getTime() + LIMA_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function masUnDia(fecha: string): string {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  return new Date(d.getTime() + 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Body de Google Calendar API para una fila del hub. */
+export function cuerpoGoogle(f: Fila): Fila {
+  const body: Fila = { summary: String(f.titulo ?? "") };
+  if (f.descripcion) body.description = f.descripcion;
+  if (f.ubicacion) body.location = f.ubicacion;
+  const ini = String(f.inicia_en);
+  if (f.todo_el_dia) {
+    const d = diaLima(ini);
+    body.start = { date: d };
+    body.end = { date: masUnDia(f.termina_en ? diaLima(String(f.termina_en)) : d) };
+  } else {
+    const fin = f.termina_en ? String(f.termina_en)
+      : new Date(new Date(ini).getTime() + 3600_000).toISOString();
+    body.start = { dateTime: ini, timeZone: TZ };
+    body.end = { dateTime: fin, timeZone: TZ };
+  }
+  const rec = recurrenciaGoogle(f);
+  if (rec.length) body.recurrence = rec;
+  return body;
+}
+
+// ─── state del OAuth firmado (sin tabla) ────────────────────────────────
+
+async function hmac(clave: string, texto: string): Promise<string> {
+  const k = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(clave), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const firma = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(texto));
+  return btoa(String.fromCharCode(...new Uint8Array(firma)))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export async function firmarEstado(clave: string, ahoraMs: number): Promise<string> {
+  const ts = String(ahoraMs);
+  return `${ts}.${await hmac(clave, ts)}`;
+}
+
+export async function estadoValido(clave: string, estado: string, ahoraMs: number): Promise<boolean> {
+  const [ts, firma] = estado.split(".");
+  if (!ts || !firma) return false;
+  const t = Number(ts);
+  if (!Number.isFinite(t) || ahoraMs - t > ESTADO_VIGENCIA_MS || t - ahoraMs > 60_000) return false;
+  return (await hmac(clave, ts)) === firma;
+}
+
+/** Página que ve Gian en el navegador tras autorizar. Sin datos personales. */
+export function paginaResultado(ok: boolean, mensaje: string): string {
+  const titulo = ok ? "Google conectado" : "No se pudo conectar";
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  return `<!doctype html><html lang="es"><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<title>${titulo}</title><body style="font-family:system-ui;padding:32px;max-width:520px;margin:auto">` +
+    `<h2>${titulo}</h2><p>${esc(mensaje)}</p><p>Ya puedes volver a Matix.</p></body></html>`;
+}

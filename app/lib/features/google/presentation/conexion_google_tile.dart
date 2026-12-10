@@ -70,8 +70,8 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
   Future<void> _verificarConexion() async {
     setState(() => _esperandoCallback = false);
     ref.invalidate(googleStatusProvider);
-    // Refrescamos también los eventos por si el callback del
-    // cerebro hizo el sync inicial al autorizar.
+    // Refrescamos también los eventos: el callback hace el sync inicial
+    // al autorizar.
     ref.invalidate(eventosProvider);
   }
 
@@ -107,10 +107,9 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
         backgroundColor: MatixColors.card,
         title: const Text('Desconectar Google'),
         content: const Text(
-          'Voy a borrar el acceso del cerebro a tu Google Calendar. '
-          'Los eventos ya sincronizados se quedan en el hub.\n\n'
-          'Para que Google también olvide el permiso, ve a '
-          'myaccount.google.com/permissions.',
+          'Matix deja de tener acceso a tu Google Calendar y Google '
+          'olvida el permiso. Los eventos ya sincronizados se quedan '
+          'en Matix.',
         ),
         actions: [
           TextButton(
@@ -138,12 +137,12 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
 
   String _mensajeApi(MatixApiException e) {
     if (e.statusCode == 503) {
-      return 'OAuth Google no habilitado en el cerebro (faltan vars).';
+      return 'Google todavía no está activado en el servidor.';
     }
-    if (e.statusCode == 401) {
-      return 'Tu acceso a Google expiró. Reconecta.';
+    if (e.statusCode == 401 || e.statusCode == 409) {
+      return 'Tu acceso a Google venció. Vuelve a conectar Google.';
     }
-    return 'Error ${e.statusCode}: ${e.message}';
+    return e.message;
   }
 
   @override

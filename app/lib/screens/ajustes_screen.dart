@@ -391,11 +391,12 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             ).push(MaterialPageRoute(builder: (_) => const PapeleraScreen())),
           ),
 
-          // Conexiones. Spotify (Capa 6) siempre visible; Google (Capa 4)
-          // sigue tras su flag — el tile vive para poder revivirla.
-          if (MatixConfig.cerebroActivo) ...[
+          // Conexiones. Spotify (Capa 6) va con el cerebro; Google
+          // Calendar ya no lo necesita (Edge Function `google-calendar`)
+          // y sigue tras su flag hasta activarlo en el servidor.
+          if (MatixConfig.cerebroActivo || MatixConfig.googleVisible) ...[
             const _Seccion('Conexiones'),
-            const ConexionSpotifyTile(),
+            if (MatixConfig.cerebroActivo) const ConexionSpotifyTile(),
             if (MatixConfig.googleVisible) const ConexionGoogleTile(),
           ],
 

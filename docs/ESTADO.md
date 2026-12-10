@@ -28,8 +28,15 @@
 > de una serie y, al tocar una ocurrencia, pregunta el alcance (antes editar
 > una ocurrencia le borraba la repetición a toda la serie). La respuesta
 > "¿Fuiste?" va a la RPC. Horario de clases ya iba por Supabase
-> (UNIVERSIDAD). Falta: Google Calendar por Edge Function (al final) y
-> probarlo en el teléfono.
+> (UNIVERSIDAD); ahora una clase se edita (día, horas, aula) desde
+> Universidad o tocándola en el Calendario. Uso diario: evento en dos toques
+> (hoja rápida que entiende "Dentista mañana 5pm" con el parser de Tareas,
+> aviso 10 min antes por defecto; mantener presionado un día también crea),
+> vista Día con lo pasado atenuado y "Todo el día" arriba. `0067`: los
+> eventos que se repiten avisan CADA vez (antes solo la primera). Google
+> Calendar: Edge Function `google-calendar` + app listas y probadas; falta
+> activarlo (secretos, despliegue y URI en Google Cloud) →
+> `docs/Google_Calendar.md`. Falta probarlo en el teléfono.
 >
 > **Sin servidor, Fase 3 (FINANZAS, 10-dic-2026):** 3.1 movimientos por
 > Supabase HECHO: `MovimientosRepository` es interfaz con implementación
