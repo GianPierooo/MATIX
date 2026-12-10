@@ -10,10 +10,15 @@ import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../matix/providers/matix_chat_providers.dart';
 import '../../matix/providers/navegacion_matix_provider.dart';
+import '../../../core/notificaciones_service.dart';
+import '../application/avisos_programados.dart';
 import '../domain/catalogo_finanzas.dart';
+import '../domain/planificacion.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart';
+import 'presupuestos_screen.dart';
+import 'programados_screen.dart';
 import 'categorias_finanzas_screen.dart';
 import 'cuentas_screen.dart';
 import 'dashboard_finanzas_screen.dart';
@@ -39,6 +44,16 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
     super.initState();
     final hoy = DateTime.now();
     _mes = DateTime(hoy.year, hoy.month);
+    // Avisos locales de los pagos programados: se reprograman cada vez que
+    // llega la lista (idempotente).
+    ref.listenManual<AsyncValue<List<Programado>>>(programadosProvider,
+        (_, next) {
+      next.whenData((lista) => aplicarAvisosProgramados(
+            ref.read(notificacionesServiceProvider),
+            lista,
+            soles: montoSoles,
+          ));
+    }, fireImmediately: true);
   }
 
   void _cambiarMes(int delta) {
@@ -149,14 +164,6 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
             onPressed: _escanearRecibo,
           ),
           IconButton(
-            tooltip: 'Categorías',
-            icon: const Icon(Icons.category_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                  builder: (_) => const CategoriasFinanzasScreen()),
-            ),
-          ),
-          IconButton(
             tooltip: 'Dashboard',
             icon: const Icon(Icons.insights_outlined),
             onPressed: () => Navigator.of(context).push(
@@ -164,10 +171,40 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                   builder: (_) => const DashboardFinanzasScreen()),
             ),
           ),
-          IconButton(
-            tooltip: 'Nuevo movimiento',
-            icon: const Icon(Icons.add),
-            onPressed: () => _abrirEditor(),
+          PopupMenuButton<Widget Function()>(
+            tooltip: 'Más',
+            onSelected: (crear) => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => crear())),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: () => const ProgramadosScreen(),
+                child: const ListTile(
+                  leading: Icon(Icons.event_repeat),
+                  title: Text('Pagos programados'),
+                ),
+              ),
+              PopupMenuItem(
+                value: () => const PresupuestosScreen(),
+                child: const ListTile(
+                  leading: Icon(Icons.donut_large),
+                  title: Text('Presupuestos'),
+                ),
+              ),
+              PopupMenuItem(
+                value: () => const CuentasScreen(),
+                child: const ListTile(
+                  leading: Icon(Icons.account_balance_wallet_outlined),
+                  title: Text('Cuentas'),
+                ),
+              ),
+              PopupMenuItem(
+                value: () => const CategoriasFinanzasScreen(),
+                child: const ListTile(
+                  leading: Icon(Icons.category_outlined),
+                  title: Text('Categorías'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -200,6 +237,8 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
               ref.invalidate(movimientosListProvider);
               ref.invalidate(cuentasFinProvider);
               ref.invalidate(categoriasFinProvider);
+              ref.invalidate(programadosProvider);
+              ref.invalidate(presupuestosProvider);
             },
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
@@ -207,6 +246,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
               children: [
                 const CapturaRapidaFinanzas(),
                 const SizedBox(height: MatixSpacing.l),
+                const PorPagarCard(),
                 _SelectorMes(
                   mes: _mes,
                   onAnterior: () => _cambiarMes(-1),
@@ -224,7 +264,9 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: MatixSpacing.xl),
+                const SizedBox(height: MatixSpacing.l),
+                const PresupuestosCard(),
+                const SizedBox(height: MatixSpacing.l),
                 if (delMes.isEmpty)
                   const _VacioMes()
                 else

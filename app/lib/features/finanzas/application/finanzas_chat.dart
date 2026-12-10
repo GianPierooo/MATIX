@@ -3,10 +3,12 @@ import '../../matix/data/extension_chat_local.dart';
 import '../../matix/data/matix_chat_repository.dart';
 import '../data/catalogo_finanzas_repository.dart';
 import '../data/movimientos_repository.dart';
+import '../data/planificacion_repository.dart';
 import '../domain/captura_rapida.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/consultas_finanzas.dart';
 import '../domain/movimiento.dart';
+import '../domain/planificacion.dart';
 import '../presentation/formato_finanzas.dart';
 import 'registro_rapido.dart';
 
@@ -24,13 +26,16 @@ class FinanzasChat implements ExtensionChatLocal {
   FinanzasChat({
     required MovimientosRepository movimientos,
     required CatalogoFinanzasRepository catalogo,
+    PlanificacionRepository? planificacion,
     DateTime Function()? hoy,
   }) : _movs = movimientos,
        _catalogo = catalogo,
+       _plan = planificacion,
        _hoy = hoy ?? _hoyLima;
 
   final MovimientosRepository _movs;
   final CatalogoFinanzasRepository _catalogo;
+  final PlanificacionRepository? _plan;
   final DateTime Function() _hoy;
 
   /// Pregunta abierta: falta el monto, o confirmar un borrado.
@@ -47,7 +52,8 @@ class FinanzasChat implements ExtensionChatLocal {
   String get ayuda =>
       'para tu plata: «gasté 15 en almuerzo con yape», «me pagaron 500 de '
       'sueldo», «pasé 100 del banco a yape», «cuánto gasté en comida este '
-      'mes», «cuánto tengo en yape» o «borra el último gasto».';
+      'mes», «cuánto tengo en yape», «qué me toca pagar» o «borra el último '
+      'gasto».';
 
   @override
   Future<ChatTurno?> intentar(String mensaje) async {
@@ -58,12 +64,16 @@ class FinanzasChat implements ExtensionChatLocal {
       if (r != null) return r;
     }
 
+    final limpio = normalizarTexto(mensaje)
+        .replaceAll(RegExp(r'[¿?¡!.,]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (_rePorPagar.hasMatch(limpio)) return _porPagar();
+
     final consulta = detectarConsultaFinanzas(mensaje);
     if (consulta != null) return _consultar(consulta);
 
-    if (_reBorrarUltimo.hasMatch(normalizarTexto(mensaje))) {
-      return _pedirBorrarUltimo(normalizarTexto(mensaje));
-    }
+    if (_reBorrarUltimo.hasMatch(limpio)) return _pedirBorrarUltimo(limpio);
 
     if (!tieneVerboDePlata(mensaje)) return null;
     final ctx = await _contexto();
@@ -100,8 +110,9 @@ class FinanzasChat implements ExtensionChatLocal {
     if (listo == null) {
       return _turno('No me quedó claro el monto. Dímelo de nuevo, porfa.');
     }
+    final Movimiento nuevo;
     try {
-      await guardarListo(_movs, listo);
+      nuevo = await guardarListo(_movs, listo);
     } catch (_) {
       return _turno(
         'No pude guardarlo ahorita (¿sin internet?). Inténtalo de nuevo en un '
@@ -115,8 +126,20 @@ class FinanzasChat implements ExtensionChatLocal {
       hoy: _hoy(),
       soles: montoSoles,
     );
+    String? aviso;
+    try {
+      aviso = avisoTrasGasto(
+        nuevo: nuevo,
+        antes: ctx.movimientos,
+        presupuestos: await _plan?.listarPresupuestos() ?? const [],
+        arbol: ctx.arbol,
+        hoy: _hoy(),
+        soles: montoSoles,
+      );
+    } catch (_) {}
     return _turno(
-      'Listo, anoté $texto. Si algo no va, dime «borra el último».',
+      'Listo, anoté $texto.${aviso == null ? '' : ' $aviso'} '
+      'Si algo no va, dime «borra el último».',
       tablas: tablas,
       tools: const ['crear_movimiento'],
     );
@@ -141,6 +164,46 @@ class FinanzasChat implements ExtensionChatLocal {
         hoy: _hoy(),
       ),
     );
+  }
+
+  // ── Pagos programados ────────────────────────────────────────────────────
+
+  static final RegExp _rePorPagar = RegExp(
+    r'^(?:que|cuales|cuanto)\s+(?:pagos?\s+)?(?:me\s+)?(?:toca|tocan|tengo\s+que|'
+    r'falta|faltan)\s+pagar\b|^(?:mis\s+)?(?:pagos|cuentas)\s+(?:programados|'
+    r'pendientes|por\s+pagar)\b|^que\s+pagos\s+tengo\b',
+  );
+
+  Future<ChatTurno> _porPagar() async {
+    final plan = _plan;
+    if (plan == null) return _turno('Aún no tengo tus pagos programados.');
+    final List<Programado> todos;
+    try {
+      todos = await plan.listarProgramados();
+    } catch (_) {
+      return _turno('No pude ver tus pagos ahorita. Revisa tu internet.');
+    }
+    final hoy = _hoy();
+    final limite = DateTime(hoy.year, hoy.month, hoy.day + 7);
+    final proximos = todos
+        .where((p) => p.activo && p.tipo.esGasto && !p.proximaFecha.isAfter(limite))
+        .toList()
+      ..sort((a, b) => a.proximaFecha.compareTo(b.proximaFecha));
+    if (proximos.isEmpty) {
+      return _turno(todos.isEmpty
+          ? 'No tienes pagos programados. Agrégalos en Finanzas, en «Pagos programados».'
+          : 'Nada por pagar en los próximos 7 días.');
+    }
+    final total = proximos.fold<double>(0, (s, p) => s + p.monto);
+    final lista = proximos.map((p) {
+      final cuando = p.proximaFecha.isBefore(hoy)
+          ? 'vencido'
+          : diaRelativo(p.proximaFecha, hoy) == 'hoy'
+          ? 'hoy'
+          : 'el ${p.proximaFecha.day}';
+      return '${p.nombre} ${montoSoles(p.monto)} ($cuando)';
+    }).join(', ');
+    return _turno('En los próximos 7 días: $lista. Total ${montoSoles(total)}.');
   }
 
   // ── Borrar el último ─────────────────────────────────────────────────────

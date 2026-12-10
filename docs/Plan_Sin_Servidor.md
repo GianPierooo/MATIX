@@ -129,7 +129,7 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
    | 3.A | Inspirado en Wallet: cuentas con saldo, categorías de 2 niveles, etiquetas, transferencias (0062) + pantallas Cuentas/Categorías | ✅ 10-dic-2026 |
    | 3.2 | Ruta rápida en Dart sin IA: "gasté 15 en almuerzo", "ayer 20 en taxi", "me pagaron 500 de sueldo"; barra en Finanzas/Inicio + frecuentes + extensión del chat (`FinanzasChat`) con consultas. Fechas PASADAS con parser propio (el de TAREAS solo mira al futuro) | ✅ 10-dic-2026 |
    | 3.3 | Consultas deterministas: tocar categoría → lista filtrada con total; buscador; filtros por mes/tipo | pendiente |
-   | 3.4 | Presupuestos mensuales por categoría | decisión de Gian |
+   | 3.4 | Bloque C: pagos programados (`fin_programados`, RPC `fin_registrar_programado`/`fin_saltar_programado` con candado por fecha) con avisos locales + presupuestos por categoría (`fin_presupuestos`) con ritmo diario y avisos 80/100 % (0068) | ✅ 10-dic-2026 |
    El recibo por cámara usa IA: queda fuera o como botón opcional.
 4. Universidad, apuntes y proyectos (árbol, fases). EN CURSO (UNIVERSIDAD,
    10-dic-2026): reglas de proyectos en la base (0054), repaso semanal sin IA

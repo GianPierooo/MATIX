@@ -52,8 +52,15 @@
 > (`FinanzasChat`): "gasté 15 en almuerzo con yape", "me pagaron 500 de
 > sueldo", "pasé 100 del banco a yape", "cuánto gasté en comida este mes",
 > "en qué gasté más", "cuánto tengo en yape", "mi balance", "borra el
-> último" (pregunta antes). Falta: presupuestos y pagos programados (C),
-> medidores y filtros (D), deudas (E); probar en el teléfono.
+> último" (pregunta antes).
+> Bloque C HECHO (migración `0068`): pagos programados (Netflix, alquiler,
+> sueldo) con frecuencia y día ancla; "Pagado"/"Saltar" van por RPC con la
+> fecha esperada como candado (el Android y el iPhone no duplican); aviso
+> LOCAL el día antes y el día a las 9:00 (no usa la Edge Function); "Por
+> pagar" en Finanzas e Inicio; "qué me toca pagar" en el chat. Presupuestos
+> por categoría (mes o semana) con barra, marca de ritmo, cuánto queda por
+> día y aviso al cruzar 80 % / 100 % al guardar un gasto (barra y chat).
+> Falta: medidores y filtros (D), deudas (E); probar en el teléfono.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

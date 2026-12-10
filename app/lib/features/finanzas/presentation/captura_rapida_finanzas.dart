@@ -9,6 +9,7 @@ import '../application/registro_rapido.dart';
 import '../domain/captura_rapida.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
+import '../domain/planificacion.dart';
 import '../providers/movimientos_providers.dart';
 import 'editor_movimiento_screen.dart';
 import 'formato_finanzas.dart';
@@ -37,6 +38,14 @@ Future<bool> guardarRapido(
   try {
     final m = await guardarListo(repo, listo);
     ref.invalidate(movimientosListProvider);
+    final aviso = avisoTrasGasto(
+      nuevo: m,
+      antes: historial,
+      presupuestos: ref.read(presupuestosProvider).valueOrNull ?? const [],
+      arbol: arbol,
+      hoy: hoyLima(),
+      soles: montoSoles,
+    );
     final texto = describirListo(
       listo,
       arbol: arbol,
@@ -48,7 +57,10 @@ Future<bool> guardarRapido(
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('Anotado: $texto.'),
+          content: Text(
+            aviso == null ? 'Anotado: $texto.' : 'Anotado: $texto. $aviso',
+          ),
+          duration: Duration(seconds: aviso == null ? 4 : 8),
           action: SnackBarAction(
             label: 'Deshacer',
             onPressed: () async {

@@ -100,7 +100,7 @@ Sin servidor · Finanzas (Fase 3):
 - ✅ 21 movimientos viejos reacomodados al catálogo nuevo (10-dic-2026, con visto bueno de Gian).
 - ✅ 3.2 captura rápida sin IA: barra en Finanzas e Inicio (texto o dictado, vista previa, Deshacer), frecuentes de un toque y chat de Matix («gasté 15 en almuerzo con yape», «pasé 100 del banco a yape», «cuánto gasté en comida este mes», «borra el último»).
 - ⏳ 3.3 filtros y consultas por categoría/mes en la pantalla.
-- ⏳ Presupuestos por categoría: pendiente de decisión de Gian.
+- ✅ 3.C pagos programados (0068: registrar/saltar por RPC sin duplicar entre teléfonos, aviso local el día antes y el día, «Por pagar» en Finanzas e Inicio, «qué me toca pagar» en el chat) y presupuestos por categoría (mensual o semanal, ritmo por día, aviso al 80 % y 100 % al guardar).
 
 Sin servidor · Nutrición (Fase 8, sección nueva, `docs/Nutricion.md`):
 - ✅ Diseño aprobado por Gian (10-dic-2026).

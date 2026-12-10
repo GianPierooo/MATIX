@@ -42,6 +42,7 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
         FinanzasChat(
           movimientos: ref.watch(movimientosRepoProvider),
           catalogo: ref.watch(catalogoFinanzasRepoProvider),
+          planificacion: ref.watch(planificacionRepoProvider),
         ),
         NutricionChat(repo: ref.watch(nutricionRepoProvider)),
       ],
@@ -368,6 +369,7 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
           ref.invalidate(proyectosListProvider);
         case 'movimientos':
           ref.invalidate(movimientosListProvider);
+          ref.invalidate(programadosProvider);
         case 'memoria':
           ref.invalidate(memoriaListProvider);
         case 'cierres_dia':

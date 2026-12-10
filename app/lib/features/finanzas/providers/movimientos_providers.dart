@@ -5,8 +5,10 @@ import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/catalogo_finanzas_repository.dart';
 import '../data/movimientos_repository.dart';
+import '../data/planificacion_repository.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
+import '../domain/planificacion.dart';
 
 /// Elige el repositorio: Supabase por defecto; el cerebro solo si el build
 /// trae `MATIX_CEREBRO_SECCIONES=finanzas`.
@@ -47,3 +49,21 @@ final categoriasFinProvider = FutureProvider<List<CategoriaFin>>(
 /// (la UI cae al texto libre).
 final arbolCategoriasProvider = Provider<ArbolCategorias>((ref) =>
     ArbolCategorias(ref.watch(categoriasFinProvider).valueOrNull ?? const []));
+
+/// Pagos programados y presupuestos (0068). Solo Supabase; en modo cerebro,
+/// vacío.
+final planificacionRepoProvider = Provider<PlanificacionRepository>((ref) {
+  if (MatixConfig.usaSupabase('finanzas')) {
+    return PlanificacionRepositorySupabase(
+        () => ref.read(supabaseClientProvider));
+  }
+  return const PlanificacionRepositoryVacio();
+});
+
+final programadosProvider = FutureProvider<List<Programado>>(
+  (ref) => ref.watch(planificacionRepoProvider).listarProgramados(),
+);
+
+final presupuestosProvider = FutureProvider<List<Presupuesto>>(
+  (ref) => ref.watch(planificacionRepoProvider).listarPresupuestos(),
+);

@@ -12,6 +12,7 @@ import 'core/notificaciones_service.dart';
 import 'core/plataforma.dart';
 import 'core/providers.dart';
 import 'core/supabase/supabase_base.dart';
+import 'features/finanzas/presentation/finanzas_screen.dart';
 import 'features/apuntes/presentation/editor_apunte_screen.dart';
 import 'features/apuntes/providers/apuntes_providers.dart';
 import 'features/briefing/presentation/briefing_screen.dart';
@@ -536,6 +537,11 @@ class _MatixAppState extends ConsumerState<MatixApp>
     } else if (payload == 'repaso') {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const RepasoSemanalScreen()),
+      );
+    } else if (payload == 'finanzas') {
+      // Aviso de un pago programado: abre Finanzas, con «Por pagar» arriba.
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const FinanzasScreen()),
       );
     } else if (payload == 'hoy' ||
         payload == 'set_dia' ||

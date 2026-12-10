@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/finanzas/application/finanzas_chat.dart';
 import 'package:matix/features/finanzas/data/catalogo_finanzas_repository.dart';
 import 'package:matix/features/finanzas/data/movimientos_repository.dart';
+import 'package:matix/features/finanzas/data/planificacion_repository.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
+import 'package:matix/features/finanzas/domain/planificacion.dart';
 
 /// Finanzas en el chat local (bloque B): registra, pregunta y borra el último
 /// sin IA, con repos falsos en memoria.
@@ -68,6 +70,22 @@ class _Cat extends Fake implements CatalogoFinanzasRepository {
   ];
 }
 
+class _Plan extends Fake implements PlanificacionRepository {
+  @override
+  Future<List<Programado>> listarProgramados() async => [
+    Programado(id: 'a', nombre: 'Netflix', tipo: _g, monto: 44.9,
+        proximaFecha: DateTime(2026, 12, 12), diaAncla: 12),
+    Programado(id: 'b', nombre: 'Luz', tipo: _g, monto: 80,
+        proximaFecha: DateTime(2026, 12, 8), diaAncla: 8),
+    Programado(id: 'c', nombre: 'Alquiler', tipo: _g, monto: 800,
+        proximaFecha: DateTime(2026, 12, 30), diaAncla: 30),
+  ];
+
+  @override
+  Future<List<Presupuesto>> listarPresupuestos() async =>
+      const [Presupuesto(id: 'z', categoriaId: 'comida', monto: 100)];
+}
+
 void main() {
   late _Movs movs;
   late FinanzasChat chat;
@@ -77,6 +95,7 @@ void main() {
     chat = FinanzasChat(
       movimientos: movs,
       catalogo: _Cat(),
+      planificacion: _Plan(),
       hoy: () => DateTime(2026, 12, 10),
     );
   });
@@ -130,5 +149,17 @@ void main() {
     final si = await chat.intentar('Sí, bórralo');
     expect(si!.respuesta, startsWith('Borrado'));
     expect(movs.lista.single.tipo, _g); // se fue el ingreso (el último)
+  });
+
+  test('qué me toca pagar', () async {
+    final t = await chat.intentar('¿qué me toca pagar?');
+    expect(t!.respuesta,
+        'En los próximos 7 días: Luz S/ 80.00 (vencido), Netflix S/ 44.90 (el 12). '
+        'Total S/ 124.90.');
+  });
+
+  test('avisa al cruzar el presupuesto', () async {
+    final t = await chat.intentar('gasté 85 en almuerzo');
+    expect(t!.respuesta, contains('Ojo: ya vas 85 % del presupuesto de Comida'));
   });
 }
