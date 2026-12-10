@@ -187,7 +187,7 @@ el mínimo del paso a 27. En iOS se
 quita `flutter_onnxruntime` del build (download.onnxruntime.ai murió; wake word es
 solo Android). Actualizaciones por aire con Shorebird: si un cambio es solo Dart, el CI
 publica un patch que la app baja sola, sin pasar por TestFlight ni por el APK;
-si es nativo, hace el build completo. Guía: [`docs/DISTRIBUCION.md`](DISTRIBUCION.md).
+si es nativo, hace el build completo. Base actual: release 1.0.0+242; el patch #1 salió verde en las dos plataformas. Todas las plataformas de un release usan el mismo Flutter (3.44.1) y se compila con `--no-tree-shake-icons`, porque si no, cualquier ícono nuevo rompe los patches. Guía: [`docs/DISTRIBUCION.md`](DISTRIBUCION.md).
 
 El norte de la 2.0 vive en [`docs/Matix_2.0_Norte_Capa_de_Comandos.md`](Matix_2.0_Norte_Capa_de_Comandos.md).
 

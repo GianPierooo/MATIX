@@ -66,7 +66,8 @@ Sin servidor · App (Android + iPhone, sesión APP):
 - ✅ App creada en App Store Connect; build 222 subido a TestFlight sin errores (10-dic-2026).
 - ✅ Crash al abrir en iOS (flutter_contacts + UIScene) arreglado con copia parchada; build 229.
 - ✅ Shorebird: actualizaciones por aire. El CI publica patch si solo cambió Dart y release si cambió algo nativo.
-- ⏳ Gian confirma que el 229 abre en el iPhone y que llega un patch de prueba.
+- ✅ Base por aire: release 1.0.0+242 en Shorebird (Android + iOS/TestFlight), con `--no-tree-shake-icons`. Patch #1 publicado en las dos plataformas por el CI (run 244).
+- ⏳ Gian instala el 242 en los dos teléfonos y confirma que abre y que Ajustes → Información dice "build 242".
 - ⏳ Instalado y abriendo en Android y en iPhone (TestFlight).
 
 Sin servidor · Tareas (Fase 1):
