@@ -9,6 +9,7 @@ import '../../../theme/matix_colors.dart';
 import '../../cursos/domain/curso.dart';
 import '../../universidad/providers/universidad_providers.dart';
 import '../data/eventos_repository.dart';
+import '../domain/borrador_evento.dart';
 import '../domain/evento.dart';
 import '../domain/recordatorio_evento.dart';
 import '../domain/recurrencia.dart';
@@ -26,10 +27,22 @@ const _diasLaborables = {1, 2, 3, 4, 5};
 /// Si recibe `evento`, entra en modo edición: precarga los campos,
 /// guarda con PATCH y ofrece borrar. Sin `evento`, crea uno nuevo.
 class NuevoEventoScreen extends ConsumerStatefulWidget {
-  const NuevoEventoScreen({super.key, this.evento});
+  const NuevoEventoScreen({
+    super.key,
+    this.evento,
+    this.tituloInicial,
+    this.inicioInicial,
+    this.finInicial,
+  });
 
   /// Evento a editar. `null` = alta.
   final Evento? evento;
+
+  /// Valores de arranque de un alta (vienen de la hoja rápida o del día
+  /// elegido en el calendario). Se ignoran al editar.
+  final String? tituloInicial;
+  final DateTime? inicioInicial;
+  final DateTime? finInicial;
 
   @override
   ConsumerState<NuevoEventoScreen> createState() =>
@@ -65,12 +78,17 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
   void initState() {
     super.initState();
     final e = widget.evento;
-    _titulo = TextEditingController(text: e?.titulo ?? '');
+    _titulo = TextEditingController(
+      text: e?.titulo ?? widget.tituloInicial ?? '',
+    );
     _ubicacion = TextEditingController(text: e?.ubicacion ?? '');
-    _inicia =
-        e?.iniciaEn.toLocal() ?? DateTime.now().add(const Duration(hours: 1));
-    _termina = e?.terminaEn?.toLocal();
-    _recordatorioOffsetMin = e?.recordatorioOffsetMin;
+    _inicia = e?.iniciaEn.toLocal() ??
+        widget.inicioInicial ??
+        DateTime.now().add(const Duration(hours: 1));
+    _termina = e != null ? e.terminaEn?.toLocal() : widget.finInicial;
+    // Un evento nuevo avisa 10 min antes por defecto (se puede quitar).
+    _recordatorioOffsetMin =
+        e != null ? e.recordatorioOffsetMin : recordatorioPorDefectoMin;
     _todoElDia = e?.todoElDia ?? false;
     _cursoId = e?.cursoId;
     _conteo = TextEditingController(

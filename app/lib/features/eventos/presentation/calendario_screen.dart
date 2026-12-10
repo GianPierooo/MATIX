@@ -15,6 +15,8 @@ import '../domain/evento.dart';
 import '../domain/recurrencia.dart';
 import '../domain/semana.dart';
 import '../providers/eventos_providers.dart';
+import '../../universidad/presentation/sesion_clase_dialog.dart';
+import 'evento_rapido_sheet.dart';
 import 'nuevo_evento_screen.dart';
 import '../../../config.dart';
 
@@ -99,9 +101,7 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
             ),
           IconButton(
             tooltip: 'Nuevo evento',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const NuevoEventoScreen()),
-            ),
+            onPressed: () => abrirEventoRapido(context, dia: _dia),
             icon: const Icon(Icons.add),
           ),
         ],
@@ -144,6 +144,10 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
           diaSeleccionado: _dia,
           eventos: todos,
           onTap: (d) => setState(() => _dia = d),
+          onLongPress: (d) {
+            setState(() => _dia = d);
+            abrirEventoRapido(context, dia: d);
+          },
         ),
         Divider(color: MatixColors.hairline, height: 1),
         Expanded(
@@ -250,11 +254,15 @@ class _GridMes extends StatelessWidget {
     required this.diaSeleccionado,
     required this.eventos,
     required this.onTap,
+    this.onLongPress,
   });
   final DateTime mes;
   final DateTime diaSeleccionado;
   final List<Evento> eventos;
   final ValueChanged<DateTime> onTap;
+
+  /// Mantener presionado un día = crear un evento ahí.
+  final ValueChanged<DateTime>? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -318,6 +326,7 @@ class _GridMes extends StatelessWidget {
                           celdas[r * 7 + c] != null &&
                           eventos.any((e) => e.ocurreEn(celdas[r * 7 + c]!)),
                       onTap: onTap,
+                      onLongPress: onLongPress,
                     ),
                   ),
               ],
@@ -338,12 +347,14 @@ class _CeldaDia extends StatelessWidget {
     required this.seleccionado,
     required this.tieneEventos,
     required this.onTap,
+    this.onLongPress,
   });
   final DateTime? dia;
   final bool esHoy;
   final bool seleccionado;
   final bool tieneEventos;
   final ValueChanged<DateTime> onTap;
+  final ValueChanged<DateTime>? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -358,6 +369,7 @@ class _CeldaDia extends StatelessWidget {
         : (esHoy ? MatixColors.accent : MatixColors.text);
     return InkResponse(
       onTap: () => onTap(dia!),
+      onLongPress: onLongPress == null ? null : () => onLongPress!(dia!),
       radius: 24,
       child: Container(
         height: 42,
@@ -413,8 +425,8 @@ class _ListaDelDia extends StatelessWidget {
 
   /// Una fila por cada vez que `e` ocurre en `dia`. Para un evento único es
   /// una sola fila con su hora real; para una serie recurrente, una fila por
-  /// ocurrencia con la hora desplazada, pero conservando `evento: e` (la
-  /// serie original) para que el tap edite el ancla.
+  /// ocurrencia con la hora desplazada; `evento` es esa ocurrencia (que
+  /// recuerda su serie en `Evento.serie`).
   List<_Fila> _filasDeEvento(Evento e) {
     final color = _colorEvento(e, cursosPorId);
     final regla = e.regla;
@@ -450,7 +462,9 @@ class _ListaDelDia extends StatelessWidget {
           esClase: false,
           todoElDia: e.todoElDia,
           esRecurrente: true,
-          evento: e,
+          // La ocurrencia (recuerda su serie): al tocarla se pregunta si
+          // el cambio es solo para este día, para los siguientes o todos.
+          evento: e.copyConInicio(occ.toUtc()),
         ),
     ];
   }
@@ -459,8 +473,7 @@ class _ListaDelDia extends StatelessWidget {
   Widget build(BuildContext context) {
     // Mezclamos eventos y clases recurrentes en una sola lista
     // ordenada por hora de inicio. Para series recurrentes mostramos la
-    // ocurrencia de este día (hora desplazada), pero `evento` apunta a la
-    // serie original para que al tocar se edite el ancla, no la instancia.
+    // ocurrencia de este día (hora desplazada).
     final filas = <_Fila>[
       for (final e in eventos) ..._filasDeEvento(e),
       for (final entry in clases)
@@ -472,8 +485,13 @@ class _ListaDelDia extends StatelessWidget {
           color: _colorCurso(entry.$2?.color),
           esClase: true,
           todoElDia: false,
+          sesion: entry.$1,
         ),
-    ]..sort((a, b) => a.inicio.compareTo(b.inicio));
+    ]..sort((a, b) {
+        // "Todo el día" arriba; el resto por hora.
+        if (a.todoElDia != b.todoElDia) return a.todoElDia ? -1 : 1;
+        return a.inicio.compareTo(b.inicio);
+      });
 
     // Detección de choques: para cada fila con hora fija, comprueba
     // si solapa con cualquier otra del mismo día.
@@ -495,10 +513,21 @@ class _ListaDelDia extends StatelessWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Text(
-            'No hay eventos para ${DateFormat.yMMMMEEEEd('es').format(dia)}.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: MatixColors.muted),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Nada para ${DateFormat.yMMMMEEEEd('es').format(dia)}.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: MatixColors.muted),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => abrirEventoRapido(context, dia: dia),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Agregar evento'),
+              ),
+            ],
           ),
         ),
       );
@@ -524,7 +553,11 @@ class _ListaDelDia extends StatelessWidget {
         final fi = (mostrarAhora && i > idxAhora) ? i - 1 : i;
         final f = filas[fi];
         final tieneChoque = choca[fi];
-        final contenido = Container(
+        // Lo que ya terminó hoy se atenúa: la vista se lee de un vistazo.
+        final yaPaso = mostrarAhora &&
+            !f.todoElDia &&
+            (f.fin ?? f.inicio).isBefore(horaLima());
+        final tarjeta = Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: tieneChoque
@@ -634,12 +667,30 @@ class _ListaDelDia extends StatelessWidget {
             ],
           ),
         );
-        // Las clases son recurrentes (se editan en Universidad); solo
-        // los eventos abren el editor para corregir o borrar.
+        final contenido = yaPaso
+            ? Opacity(opacity: 0.5, child: tarjeta)
+            : tarjeta;
+        // Una clase abre su edición (día, horas, aula); un evento, el editor.
+        final sesion = f.sesion;
         if (f.evento == null) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: contenido,
+            child: sesion == null
+                ? contenido
+                : Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => SesionClaseDialog(
+                          cursoId: sesion.cursoId,
+                          sesion: sesion,
+                        ),
+                      ),
+                      child: contenido,
+                    ),
+                  ),
           );
         }
         final ev = f.evento!;
@@ -1019,6 +1070,7 @@ class _Fila {
     required this.todoElDia,
     this.esRecurrente = false,
     this.evento,
+    this.sesion,
   });
   final DateTime inicio;
   final DateTime? fin;
@@ -1033,6 +1085,9 @@ class _Fila {
 
   /// El evento de origen, o `null` si la fila es una clase recurrente.
   final Evento? evento;
+
+  /// La clase del horario, si la fila es una clase (se edita al tocarla).
+  final SesionClase? sesion;
 }
 
 Color _colorCurso(String? hex) {
