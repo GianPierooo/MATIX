@@ -153,10 +153,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Fijado a 3.44.1: Flutter >= 3.50 exige AGP 9.1.1 / Gradle 9.3.1 /
+      # Kotlin 2.4.10 y app/android sigue en AGP 8.11 / Gradle 8.14. Se
+      # despinea al migrar app/android a AGP 9 (pendiente de la sesión APP).
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.44.1
           cache: true
 
       - name: Cache Pub deps
