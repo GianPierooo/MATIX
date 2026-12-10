@@ -43,6 +43,12 @@ La base ya es buena: enrutador y clasificador por keywords sin LLM
 
 ## Estado (al día)
 
+Sin servidor · Finanzas (Fase 3):
+- ✅ 3.1 movimientos por Supabase (repo cerebro/Supabase, flag `finanzas`).
+- ⏳ 3.2 ruta rápida sin IA para registrar gastos/ingresos por texto o voz.
+- ⏳ 3.3 filtros y consultas por categoría/mes en la pantalla.
+- ⏳ Presupuestos por categoría: pendiente de decisión de Gian.
+
 Primera racha (telemetría + determinismo + handlers):
 - ✅ T2 telemetría por operación (`e357ae2`).
 - ✅ T3 umbral de tools 240→600 (`ea2783b`).

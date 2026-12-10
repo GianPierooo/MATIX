@@ -1,28 +1,21 @@
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../api/matix_client.dart';
 import '../domain/movimiento.dart';
 
-/// Llama al cerebro para el CRUD de movimientos (Finanzas-1). La app
-/// nunca habla con Supabase directo: todo pasa por `/api/v1/movimientos`.
-class MovimientosRepository {
-  MovimientosRepository(this._client);
-  final MatixClient _client;
+/// CRUD de movimientos (ingresos y gastos).
+///
+/// Patrón del Plan sin servidor (`docs/Guia_Repos_Supabase.md`): una
+/// interfaz y dos implementaciones (cerebro / Supabase). El provider elige
+/// según `MatixConfig.usaSupabase('finanzas')`; la UI solo ve la interfaz.
+/// Balance, resúmenes y gráficos NO van aquí: se calculan en Dart sobre la
+/// lista (ver `domain/`).
+abstract class MovimientosRepository {
+  /// Todos los movimientos, más recientes primero.
+  Future<List<Movimiento>> listar();
 
-  static final _fechaFmt = DateFormat('yyyy-MM-dd');
-
-  Future<List<Movimiento>> listar() async {
-    final raw = await _client.getList('/api/v1/movimientos');
-    return raw
-        .cast<Map<String, dynamic>>()
-        .map(Movimiento.fromJson)
-        .toList(growable: false);
-  }
-
-  Future<Movimiento> obtener(String id) async {
-    final j = await _client.getOne('/api/v1/movimientos/$id');
-    return Movimiento.fromJson(j);
-  }
+  Future<Movimiento> obtener(String id);
 
   Future<Movimiento> crear({
     required TipoMovimiento tipo,
@@ -30,17 +23,7 @@ class MovimientosRepository {
     required String categoria,
     required DateTime fecha,
     String nota = '',
-  }) async {
-    final body = <String, dynamic>{
-      'tipo': tipo.apiValue,
-      'monto': monto,
-      'categoria': categoria,
-      'fecha': _fechaFmt.format(fecha),
-      'nota': nota,
-    };
-    final j = await _client.post('/api/v1/movimientos', body);
-    return Movimiento.fromJson(j);
-  }
+  });
 
   Future<Movimiento> actualizar({
     required String id,
@@ -49,17 +32,172 @@ class MovimientosRepository {
     required String categoria,
     required DateTime fecha,
     String nota = '',
-  }) async {
-    final body = <String, dynamic>{
+  });
+
+  /// Borrado definitivo (Finanzas no tiene papelera).
+  Future<void> borrar(String id);
+}
+
+final _fechaFmt = DateFormat('yyyy-MM-dd');
+
+/// Cuerpo común para crear/editar. `fecha` es un `date` sin hora: se manda
+/// como `yyyy-MM-dd` del día que eligió el usuario (no se pasa a UTC, que
+/// podría correrlo al día siguiente).
+Map<String, dynamic> filaMovimiento({
+  required TipoMovimiento tipo,
+  required double monto,
+  required String categoria,
+  required DateTime fecha,
+  String nota = '',
+}) =>
+    {
       'tipo': tipo.apiValue,
       'monto': monto,
       'categoria': categoria,
       'fecha': _fechaFmt.format(fecha),
       'nota': nota,
     };
-    final j = await _client.patch('/api/v1/movimientos/$id', body);
+
+/// Implementación vieja: endpoints `/api/v1/movimientos` del cerebro.
+class MovimientosRepositoryCerebro implements MovimientosRepository {
+  MovimientosRepositoryCerebro(this._client);
+  final MatixClient _client;
+
+  @override
+  Future<List<Movimiento>> listar() async {
+    final raw = await _client.getList('/api/v1/movimientos');
+    return raw
+        .cast<Map<String, dynamic>>()
+        .map(Movimiento.fromJson)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<Movimiento> obtener(String id) async {
+    final j = await _client.getOne('/api/v1/movimientos/$id');
     return Movimiento.fromJson(j);
   }
 
+  @override
+  Future<Movimiento> crear({
+    required TipoMovimiento tipo,
+    required double monto,
+    required String categoria,
+    required DateTime fecha,
+    String nota = '',
+  }) async {
+    final j = await _client.post(
+      '/api/v1/movimientos',
+      filaMovimiento(
+          tipo: tipo, monto: monto, categoria: categoria, fecha: fecha, nota: nota),
+    );
+    return Movimiento.fromJson(j);
+  }
+
+  @override
+  Future<Movimiento> actualizar({
+    required String id,
+    required TipoMovimiento tipo,
+    required double monto,
+    required String categoria,
+    required DateTime fecha,
+    String nota = '',
+  }) async {
+    final j = await _client.patch(
+      '/api/v1/movimientos/$id',
+      filaMovimiento(
+          tipo: tipo, monto: monto, categoria: categoria, fecha: fecha, nota: nota),
+    );
+    return Movimiento.fromJson(j);
+  }
+
+  @override
   Future<void> borrar(String id) => _client.delete('/api/v1/movimientos/$id');
+}
+
+/// Implementación nueva: tabla `public.movimientos` de Supabase con la anon
+/// key (acceso en `0051_acceso_anon.sql`). `actualizado_en` lo mantiene el
+/// trigger `tocar_actualizado` de la base.
+class MovimientosRepositorySupabase implements MovimientosRepository {
+  MovimientosRepositorySupabase(this._cliente);
+  final SupabaseClient Function() _cliente;
+  SupabaseClient get _db => _cliente();
+
+  static const _tabla = 'movimientos';
+
+  @override
+  Future<List<Movimiento>> listar() async {
+    final filas = await _db
+        .from(_tabla)
+        .select()
+        .order('fecha', ascending: false)
+        .order('creado_en', ascending: false);
+    return filas.map(Movimiento.fromJson).toList(growable: false);
+  }
+
+  @override
+  Future<Movimiento> obtener(String id) async {
+    final fila = await _db.from(_tabla).select().eq('id', id).maybeSingle();
+    if (fila == null) throw const MovimientoNoEncontrado();
+    return Movimiento.fromJson(fila);
+  }
+
+  @override
+  Future<Movimiento> crear({
+    required TipoMovimiento tipo,
+    required double monto,
+    required String categoria,
+    required DateTime fecha,
+    String nota = '',
+  }) async {
+    final fila = await _db
+        .from(_tabla)
+        .insert(filaMovimiento(
+            tipo: tipo,
+            monto: monto,
+            categoria: categoria,
+            fecha: fecha,
+            nota: nota))
+        .select()
+        .single();
+    return Movimiento.fromJson(fila);
+  }
+
+  @override
+  Future<Movimiento> actualizar({
+    required String id,
+    required TipoMovimiento tipo,
+    required double monto,
+    required String categoria,
+    required DateTime fecha,
+    String nota = '',
+  }) async {
+    final fila = await _db
+        .from(_tabla)
+        .update(filaMovimiento(
+            tipo: tipo,
+            monto: monto,
+            categoria: categoria,
+            fecha: fecha,
+            nota: nota))
+        .eq('id', id)
+        .select()
+        .maybeSingle();
+    if (fila == null) throw const MovimientoNoEncontrado();
+    return Movimiento.fromJson(fila);
+  }
+
+  @override
+  Future<void> borrar(String id) async {
+    final borradas =
+        await _db.from(_tabla).delete().eq('id', id).select('id');
+    if (borradas.isEmpty) throw const MovimientoNoEncontrado();
+  }
+}
+
+/// El movimiento ya no existe (lo borraste en otro lado, por ejemplo).
+class MovimientoNoEncontrado implements Exception {
+  const MovimientoNoEncontrado();
+  @override
+  String toString() => 'Ese movimiento ya no existe.';
 }

@@ -14,6 +14,12 @@
 > (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
 > cerradas, probado con la anon key real). 0.5 cliente Supabase en la app
 > HECHO (`app/lib/core/supabase/`, guía `docs/Guia_Repos_Supabase.md`).
+>
+> **Sin servidor, Fase 3 (FINANZAS, 10-dic-2026):** 3.1 movimientos por
+> Supabase HECHO: `MovimientosRepository` es interfaz con implementación
+> cerebro/Supabase (flag `finanzas`); CRUD probado con la anon key real.
+> Resúmenes y gráficos ya eran Dart puro. Falta: ruta rápida sin IA
+> ("gasté 15 en almuerzo") y filtros/consultas por categoría.
 
 ## Estado real por capa (gana el código)
 

@@ -103,7 +103,7 @@ class _FakeClient implements MatixClient {
 
 void main() {
   test('listar parsea la lista de movimientos', () async {
-    final repo = MovimientosRepository(_FakeClient());
+    final repo = MovimientosRepositoryCerebro(_FakeClient());
     final lista = await repo.listar();
     expect(lista.length, 2);
     expect(lista[0].tipo, TipoMovimiento.ingreso);
@@ -113,7 +113,7 @@ void main() {
 
   test('crear manda tipo/monto/categoria/fecha (yyyy-MM-dd) y parsea', () async {
     final fake = _FakeClient();
-    final repo = MovimientosRepository(fake);
+    final repo = MovimientosRepositoryCerebro(fake);
     final m = await repo.crear(
       tipo: TipoMovimiento.gasto,
       monto: 42.5,
@@ -133,7 +133,7 @@ void main() {
 
   test('actualizar usa PATCH con el id en el path', () async {
     final fake = _FakeClient();
-    final repo = MovimientosRepository(fake);
+    final repo = MovimientosRepositoryCerebro(fake);
     await repo.actualizar(
       id: 'm1',
       tipo: TipoMovimiento.ingreso,
@@ -149,9 +149,26 @@ void main() {
 
   test('borrar usa DELETE con el id en el path', () async {
     final fake = _FakeClient();
-    final repo = MovimientosRepository(fake);
+    final repo = MovimientosRepositoryCerebro(fake);
     await repo.borrar('m1');
     expect(fake.lastPath, '/api/v1/movimientos/m1');
     expect(fake.calls, contains('DELETE /api/v1/movimientos/m1'));
+  });
+
+  test('filaMovimiento (Supabase y cerebro) manda la fecha como dia local', () {
+    final fila = filaMovimiento(
+      tipo: TipoMovimiento.gasto,
+      monto: 15,
+      categoria: 'Comida',
+      fecha: DateTime(2026, 12, 10, 23, 59),
+      nota: 'almuerzo',
+    );
+    expect(fila, {
+      'tipo': 'gasto',
+      'monto': 15.0,
+      'categoria': 'Comida',
+      'fecha': '2026-12-10',
+      'nota': 'almuerzo',
+    });
   });
 }

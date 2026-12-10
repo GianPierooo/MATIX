@@ -103,6 +103,13 @@ recordatorio push a la hora exacta.
 2. Calendario y eventos (recurrencia, asistencia; Google Calendar vía Edge
    Function).
 3. Finanzas (movimientos, categorías, consultas).
+   | Paso | Qué | Estado |
+   |---|---|---|
+   | 3.1 | `MovimientosRepository` interfaz + Supabase (tabla `movimientos`, acceso anon de 0051) | ✅ 10-dic-2026, CRUD probado con la anon key |
+   | 3.2 | Ruta rápida en Dart sin IA: "gasté 15 en almuerzo", "ayer 20 en taxi", "me pagaron 500 de sueldo" (fechas con el parser de TAREAS) | pendiente |
+   | 3.3 | Consultas deterministas: tocar categoría → lista filtrada con total; buscador; filtros por mes/tipo | pendiente |
+   | 3.4 | Presupuestos mensuales por categoría | decisión de Gian |
+   El recibo por cámara usa IA: queda fuera o como botón opcional.
 4. Universidad, apuntes y proyectos (árbol, fases).
 5. Inicio y horario automático (portar `horario.py` / `planificador.py`).
 6. Modo sin conexión: copia local + cola de cambios que se sube al volver la
