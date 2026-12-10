@@ -486,6 +486,37 @@ jobs:
           keychain add-certificates
           xcode-project use-profiles
 
+      # flutter_onnxruntime (wake word, solo Android) arrastra el pod
+      # onnxruntime-c, que se descarga de download.onnxruntime.ai: ese host
+      # murió en nov-2026 (certificado de azureedge + 404) en TODAS las
+      # versiones. No usamos espejos de terceros para un binario: le quitamos
+      # al plugin su registro iOS/macOS en la caché de pub, así Flutter no lo
+      # enlaza y CocoaPods no lo pide. En iPhone el wake word ya está oculto
+      # (esAndroid) y su arranque atrapa cualquier MissingPluginException.
+      - name: Sin onnxruntime en iOS (wake word es solo Android)
+        working-directory: app
+        run: |
+          set -euo pipefail
+          flutter pub get
+          CACHE="${PUB_CACHE:-$HOME/.pub-cache}"
+          SPEC=$(ls "$CACHE"/hosted/pub.dev/flutter_onnxruntime-*/pubspec.yaml)
+          python3 - "$SPEC" <<'PY'
+          import re, sys
+          p = sys.argv[1]
+          txt = open(p).read()
+          nuevo = re.sub(r"^      (ios|macos):\n(?:        .*\n)+", "", txt, flags=re.M)
+          assert nuevo != txt, "no encontré el bloque ios del plugin"
+          open(p, "w").write(nuevo)
+          PY
+          flutter pub get
+          python3 - <<'PY'
+          import json, sys
+          ios = [x["name"] for x in json.load(open(".flutter-plugins-dependencies"))["plugins"]["ios"]]
+          if "flutter_onnxruntime" in ios:
+              sys.exit("::error::flutter_onnxruntime sigue registrado en iOS")
+          print("flutter_onnxruntime fuera del build iOS;", len(ios), "plugins iOS")
+          PY
+
       - name: Build IPA
         working-directory: app
         env:
