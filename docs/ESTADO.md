@@ -955,6 +955,11 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
 
 ### App (Flutter) — pantallas y secciones
 
+- Tema (10-dic-2026): modo blanco por defecto con selector Claro / Oscuro /
+  Sistema en Ajustes > Apariencia (`theme/modo_tema.dart`, guardado en
+  SharedPreferences). `MatixColors` lee la paleta del modo activo (clara con
+  contraste AA, oscura = la de siempre); `MatixShadows` y `MatixText` la siguen.
+  El widget nativo de Inicio y las pantallas de cámara siguen oscuros a propósito.
 - Navegación: `home_shell` — 5 pestañas (Inicio · Tareas · Matix(FAB) ·
   Calendario · Proyectos) + Universidad/Finanzas/Apuntes/Ajustes fuera de barra.
 - Inicio (`inicio_screen`): panel del día — rituales, captura rápida, vista
@@ -1169,6 +1174,7 @@ Pasos completados de Capa 2:
   adelante hace falta, se agrega un endpoint `GET /profile/me` o
   un constraint en la BD.
 - 2026-05-24 — Tokens visuales aprobados; sólo dark theme en Capa 1.
+- 2026-12-10 — Modo blanco por defecto + selector Claro/Oscuro/Sistema (Gian).
   El outlier `cardHi #1F2542` de `modal-borrar.jsx` se normalizó al
   estándar `#1B2138` para tener una sola fuente de verdad. Si hace
   falta una variante explícita para modales sobre scrim, se agrega
