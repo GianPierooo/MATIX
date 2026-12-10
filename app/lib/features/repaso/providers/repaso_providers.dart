@@ -1,12 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config.dart';
 import '../../../core/providers.dart';
+import '../../../core/supabase/supabase_base.dart';
 import '../../rituales/data/rituales_repository.dart';
 import '../data/repaso_repository.dart';
 
-final repasoRepositoryProvider = Provider<RepasoRepository>(
-  (ref) => RepasoRepository(ref.watch(matixClientProvider)),
-);
+final repasoRepositoryProvider = Provider<RepasoRepository>((ref) {
+  if (MatixConfig.usaSupabase('repaso')) {
+    return RepasoRepositorySupabase(ref.watch(supabaseClientProvider));
+  }
+  return RepasoRepositoryCerebro(ref.watch(matixClientProvider));
+});
 
 /// Repaso de la semana. Se recalcula al entrar a la pantalla; se
 /// invalida con `ref.invalidate` para reintentar.
@@ -32,27 +37,31 @@ class RepasoConfig {
   final int hora;
   final int minuto;
 
-  RepasoConfig copyWith({bool? activo, int? diaSemana, int? hora, int? minuto}) =>
-      RepasoConfig(
-        activo: activo ?? this.activo,
-        diaSemana: diaSemana ?? this.diaSemana,
-        hora: hora ?? this.hora,
-        minuto: minuto ?? this.minuto,
-      );
+  RepasoConfig copyWith({
+    bool? activo,
+    int? diaSemana,
+    int? hora,
+    int? minuto,
+  }) => RepasoConfig(
+    activo: activo ?? this.activo,
+    diaSemana: diaSemana ?? this.diaSemana,
+    hora: hora ?? this.hora,
+    minuto: minuto ?? this.minuto,
+  );
 
   String get horaFormateada =>
       '${hora.toString().padLeft(2, '0')}:${minuto.toString().padLeft(2, '0')}';
 
   /// Nombre del día ISO (1=lun … 7=dom), en español.
   String get diaNombre => const [
-        'Lunes',
-        'Martes',
-        'Miércoles',
-        'Jueves',
-        'Viernes',
-        'Sábado',
-        'Domingo',
-      ][(diaSemana - 1).clamp(0, 6)];
+    'Lunes',
+    'Martes',
+    'Miércoles',
+    'Jueves',
+    'Viernes',
+    'Sábado',
+    'Domingo',
+  ][(diaSemana - 1).clamp(0, 6)];
 }
 
 class RepasoConfigController extends StateNotifier<RepasoConfig> {
@@ -112,5 +121,5 @@ class RepasoConfigController extends StateNotifier<RepasoConfig> {
 
 final repasoConfigProvider =
     StateNotifierProvider<RepasoConfigController, RepasoConfig>((ref) {
-  return RepasoConfigController(ref.watch(ritualesRepositoryProvider));
-});
+      return RepasoConfigController(ref.watch(ritualesRepositoryProvider));
+    });

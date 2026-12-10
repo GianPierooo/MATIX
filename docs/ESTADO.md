@@ -31,6 +31,16 @@
 > (`docs/fixtures/`). Falta: conectar la ruta rápida a la captura y la voz
 > del teléfono (1.4/1.5), el rollover de Inicio (sigue en el cerebro) y la
 > prueba en device.
+>
+> **Sin servidor, Fase 4 (UNIVERSIDAD, 10-dic-2026):** cursos, horario de
+> clases, evaluaciones, apuntes (papelera, archivar, retomar), proyectos y
+> repaso semanal leen y escriben DIRECTO en Supabase (flags `universidad`,
+> `apuntes`, `proyectos`, `repaso`). Reglas de proyectos en la base
+> (`0054_proyectos_reglas`: tope de 3 activos, prioridad única, acción
+> siguiente coherente, `inactivo_desde`/`ultima_actividad_en`; tests SQL como
+> anon). Repaso semanal sin IA (`0055_repaso_semanal` + plantillas en Dart).
+> % de avance portado a Dart con paridad de casos. Pendiente: editar el árbol
+> de fases sin IA (decisión de Gian) y ocultar los botones que abren el chat.
 
 ## Estado real por capa (gana el código)
 

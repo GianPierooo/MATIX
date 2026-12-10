@@ -16,6 +16,14 @@ la comprensión natural.
 > - ✅ 0.3 acceso anon: `0051_acceso_anon` (hub abierto a la app, internas cerradas).
 > - ✅ 0.5 cliente Supabase en la app (`app/lib/core/supabase/`, guía `docs/Guia_Repos_Supabase.md`; falta que el CI pase los defines).
 > - ⏳ 0.4 Edge Function `recordatorios` escrita y testeada; falta desplegar, aplicar `0056_cron_recordatorios` y el push real.
+>
+> Fase 4 sin servidor (UNIVERSIDAD):
+> - ✅ Reglas de proyectos en la base (`0054_proyectos_reglas` + `supabase/tests/proyectos_reglas_test.sql`).
+> - ✅ Repaso semanal determinista (`0055_repaso_semanal`, resumen por plantilla).
+> - ✅ Repos Supabase: cursos, sesiones, evaluaciones, apuntes, proyectos (con % de avance en Dart), repaso.
+> - ⏳ Árbol de fases editable sin IA (espera decisión de Gian).
+> - ⏳ Ocultar botones que abren el chat (intake de proyecto, sesión de estudio).
+> - ⏳ Prueba en el teléfono con el cerebro apagado.
 
 ## Filosofía (la escalera)
 

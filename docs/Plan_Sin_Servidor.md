@@ -122,7 +122,11 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
    | 3.3 | Consultas deterministas: tocar categoría → lista filtrada con total; buscador; filtros por mes/tipo | pendiente |
    | 3.4 | Presupuestos mensuales por categoría | decisión de Gian |
    El recibo por cámara usa IA: queda fuera o como botón opcional.
-4. Universidad, apuntes y proyectos (árbol, fases).
+4. Universidad, apuntes y proyectos (árbol, fases). EN CURSO (UNIVERSIDAD,
+   10-dic-2026): reglas de proyectos en la base (0054), repaso semanal sin IA
+   (0055) y los repos de cursos, evaluaciones, apuntes, proyectos y repaso ya
+   van directo a Supabase. Falta: árbol editable sin IA (decisión de Gian),
+   quitar los botones que abren el chat y probar en el teléfono.
 5. Inicio y horario automático (portar `horario.py` / `planificador.py`).
 6. Modo sin conexión: copia local + cola de cambios que se sube al volver la
    señal.
