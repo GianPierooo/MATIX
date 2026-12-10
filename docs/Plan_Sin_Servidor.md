@@ -99,7 +99,8 @@ recordatorio push a la hora exacta.
 6. Modo sin conexión: copia local + cola de cambios que se sube al volver la
    señal.
 7. Agente PC por Supabase Realtime (reemplaza el WebSocket al cerebro).
-8. Obsidian (por definir con Gian qué rol tiene).
+8. Nutrición: sección NUEVA de Matix (decidida el 10-dic-2026; diseño por
+   definir con Gian antes de codear).
 9. Retirar el cerebro: lo que quede de IA, solo como opción explícita.
 
 ## Qué se pierde o queda opcional
@@ -144,6 +145,14 @@ su fase: o se reemplaza por reglas, o queda como botón opcional, o se retira.
     abierto** (`disable_signup = false`). Rotación de refresh token activa y
     sin caducidad por inactividad (bien para "una sola vez").
 
+- **Organización del trabajo** (10-dic-2026): una sesión por área, colgadas de
+  "MATIX · DIRECTOR": BASE (Supabase y recordatorios), APP (Android + iPhone
+  juntos), TAREAS, CALENDARIO, FINANZAS, UNIVERSIDAD y NUTRICIÓN (sección
+  nueva). Obsidian queda FUERA por ahora (Gian no lo ve claro).
+- **Repo público** (10-dic-2026): Gian lo deja como está ("tengo mis métodos
+  de seguridad"). Regla que se mantiene: ningún APK/IPA ni llave en releases,
+  artefactos o archivos públicos.
+
 ## Decisiones pendientes de Gian (una a la vez)
 
-- Rol de Obsidian.
+- Diseño de la sección Nutrición.
