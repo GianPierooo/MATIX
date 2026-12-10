@@ -20,7 +20,7 @@ class RepasoSemanalScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Repaso de la semana')),
       body: async.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -75,7 +75,7 @@ class _Contenido extends ConsumerWidget {
           ),
           child: Text(
             repaso.resumen,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.45,
               color: MatixColors.text,
@@ -101,11 +101,11 @@ class _Contenido extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.adjust, size: 16, color: MatixColors.accent),
+                  Icon(Icons.adjust, size: 16, color: MatixColors.accent),
                   const SizedBox(width: MatixSpacing.m),
                   Expanded(
                     child: Text(f,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14, color: MatixColors.text)),
                   ),
                 ],
@@ -115,7 +115,7 @@ class _Contenido extends ConsumerWidget {
 
         if (repaso.vencidas.isNotEmpty) ...[
           const _Titulo('Lo que se pasó'),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 6),
             child: Text(
               'Sin drama: reprográmalo o suéltalo.',
@@ -147,13 +147,13 @@ class _Stat extends StatelessWidget {
       child: Column(
         children: [
           Text(valor,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: MatixColors.accent)),
           const SizedBox(height: MatixSpacing.xs),
           Text(label,
-              style: const TextStyle(fontSize: 11.5, color: MatixColors.muted)),
+              style: TextStyle(fontSize: 11.5, color: MatixColors.muted)),
         ],
       ),
     );
@@ -169,7 +169,7 @@ class _Titulo extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(2, 20, 0, 6),
       child: Text(
         texto.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.0,
@@ -204,7 +204,7 @@ class _VencidaTile extends StatelessWidget {
                     vencida.titulo,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: MatixColors.text,
@@ -217,7 +217,7 @@ class _VencidaTile extends StatelessWidget {
                       vencida.contexto!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12, color: MatixColors.muted),
                     ),
                   ],

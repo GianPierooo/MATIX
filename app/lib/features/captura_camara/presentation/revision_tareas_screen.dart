@@ -304,7 +304,7 @@ class _ChipFecha extends StatelessWidget {
               const SizedBox(width: MatixSpacing.s),
               GestureDetector(
                 onTap: onQuitar,
-                child: const Icon(Icons.close,
+                child: Icon(Icons.close,
                     size: 14, color: MatixColors.muted),
               ),
             ],
@@ -343,7 +343,7 @@ class _SelectorProyecto extends StatelessWidget {
       isDense: true,
       underline: const SizedBox.shrink(),
       dropdownColor: MatixColors.cardHi,
-      icon: const Icon(Icons.folder_outlined,
+      icon: Icon(Icons.folder_outlined,
           size: 16, color: MatixColors.muted),
       hint: Text('Sin proyecto', style: MatixText.small),
       style: MatixText.small.copyWith(color: MatixColors.text),
@@ -382,7 +382,7 @@ class _BarraConfirmar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(MatixSpacing.xl),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: MatixColors.bg,
         border: Border(top: BorderSide(color: MatixColors.hairline)),
       ),
@@ -418,7 +418,7 @@ class _BannerError extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: MatixColors.red, size: 18),
+          Icon(Icons.error_outline, color: MatixColors.red, size: 18),
           const SizedBox(width: MatixSpacing.m),
           Expanded(
             child: Text(mensaje,
@@ -441,7 +441,7 @@ class _SinPropuestas extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.checklist_rtl_outlined,
+            Icon(Icons.checklist_rtl_outlined,
                 color: MatixColors.muted, size: 56),
             const SizedBox(height: MatixSpacing.xl),
             Text(
@@ -478,7 +478,7 @@ class _PantallaCreado extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.check_circle_outline,
+                Icon(Icons.check_circle_outline,
                     color: MatixColors.green, size: 64),
                 const SizedBox(height: MatixSpacing.xl),
                 Text(

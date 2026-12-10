@@ -63,7 +63,7 @@ class _CierreScreenState extends ConsumerState<CierreScreen> {
         ],
       ),
       body: cierre.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => _ErrorBody(
@@ -98,9 +98,9 @@ class _ErrorBody extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.cloud_off, color: MatixColors.amber, size: 48),
+          Icon(Icons.cloud_off, color: MatixColors.amber, size: 48),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'No pude traer el cierre',
             style: TextStyle(
               fontSize: 16,
@@ -112,7 +112,7 @@ class _ErrorBody extends StatelessWidget {
           Text(
             mensaje,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               color: MatixColors.muted,
               height: 1.4,
@@ -195,7 +195,7 @@ class _CierreBody extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 1, right: 10),
                 child: Icon(
                   Icons.nightlight_round,
@@ -206,7 +206,7 @@ class _CierreBody extends StatelessWidget {
               Expanded(
                 child: Text(
                   cierre.cierreFrase,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     color: MatixColors.text,
                     height: 1.45,
@@ -239,7 +239,7 @@ class _Header extends StatelessWidget {
         children: [
           Text(
             cierre.saludo,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: MatixColors.text,
@@ -248,7 +248,7 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${cierre.diaSemana[0].toUpperCase()}${cierre.diaSemana.substring(1)} · ${cierre.resumenCorto}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               color: MatixColors.muted,
             ),
@@ -286,7 +286,7 @@ class _Tarjeta extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 titulo,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
@@ -314,7 +314,7 @@ class _HechaFila extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 1, right: 10),
             child: Icon(Icons.check, size: 16, color: MatixColors.green),
           ),
@@ -324,7 +324,7 @@ class _HechaFila extends StatelessWidget {
               children: [
                 Text(
                   h.titulo,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     color: MatixColors.text,
                     fontWeight: FontWeight.w500,
@@ -333,7 +333,7 @@ class _HechaFila extends StatelessWidget {
                 if (h.contexto != null && h.contexto!.isNotEmpty)
                   Text(
                     h.contexto!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       color: MatixColors.muted,
                     ),
@@ -379,7 +379,7 @@ class _PendienteFila extends StatelessWidget {
               children: [
                 Text(
                   p.titulo,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     color: MatixColors.text,
                     fontWeight: FontWeight.w500,
@@ -388,7 +388,7 @@ class _PendienteFila extends StatelessWidget {
                 if (p.contexto != null && p.contexto!.isNotEmpty)
                   Text(
                     p.contexto!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       color: MatixColors.muted,
                     ),
@@ -418,7 +418,7 @@ class _EventoMananaFila extends StatelessWidget {
             width: 78,
             child: Text(
               hora,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 color: MatixColors.muted,
                 fontFeatures: [FontFeature.tabularFigures()],
@@ -428,7 +428,7 @@ class _EventoMananaFila extends StatelessWidget {
           Expanded(
             child: Text(
               e.titulo,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
                 color: MatixColors.text,
                 fontWeight: FontWeight.w500,

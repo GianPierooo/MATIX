@@ -14,7 +14,7 @@ class _OpcionVisual {
   final Color color;
 }
 
-const List<_OpcionVisual> _opciones = [
+final List<_OpcionVisual> _opciones = [
   _OpcionVisual(OpcionAdjuntar.documento, 'Documento',
       Icons.description_outlined, MatixColors.purple),
   _OpcionVisual(OpcionAdjuntar.fotoVideo, 'Foto/Video',
@@ -47,7 +47,7 @@ class _MenuAdjuntarSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: MatixColors.cardHi,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(top: BorderSide(color: MatixColors.hairline)),
@@ -69,12 +69,12 @@ class _MenuAdjuntarSheet extends StatelessWidget {
               height: 5,
               margin: const EdgeInsets.only(top: 2, bottom: 14),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.18),
+                color: MatixColors.tinte.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
             // Header.
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(4, 0, 4, 14),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -157,7 +157,7 @@ class _OpcionTile extends StatelessWidget {
           Text(
             visual.label,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: MatixColors.text,

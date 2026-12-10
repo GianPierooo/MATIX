@@ -116,7 +116,7 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
                   builder: (_) => const PerfilNutricionScreen(),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(Icons.info_outline, color: MatixColors.accent),
                   SizedBox(width: 12),
@@ -133,7 +133,7 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
             ),
           ),
         resumenAsync.when(
-          loading: () => const Padding(
+          loading: () => Padding(
             padding: EdgeInsets.only(top: 80),
             child: Center(
               child: CircularProgressIndicator(color: MatixColors.accent),
@@ -143,7 +143,7 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
             padding: const EdgeInsets.only(top: 60),
             child: Column(
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline,
                   color: MatixColors.red,
                   size: 40,
@@ -197,7 +197,7 @@ class _Dia extends ConsumerWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   _textoKcal(t.kcal, metas.kcal),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: MatixColors.muted,
                   ),
@@ -242,7 +242,7 @@ class _Dia extends ConsumerWidget {
         TarjetaNutri(
           child: Row(
             children: [
-              const Icon(Icons.water_drop_outlined, color: MatixColors.accent),
+              Icon(Icons.water_drop_outlined, color: MatixColors.accent),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -254,7 +254,7 @@ class _Dia extends ConsumerWidget {
                     ),
                     Text(
                       '${resumen.aguaMl} / ${metas.aguaMl} ml',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: MatixColors.muted,
                       ),
@@ -298,7 +298,7 @@ Future<void> _opciones(
     backgroundColor: MatixColors.card,
     builder: (ctx) => SafeArea(
       child: ListTile(
-        leading: const Icon(Icons.delete_outline, color: MatixColors.red),
+        leading: Icon(Icons.delete_outline, color: MatixColors.red),
         title: Text('Borrar ${r.nombre}'),
         onTap: () => Navigator.pop(ctx, true),
       ),
@@ -348,7 +348,7 @@ class _SeccionComida extends ConsumerWidget {
             children: [
               Text(
                 comida.etiqueta.toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: MatixColors.muted,
@@ -359,7 +359,7 @@ class _SeccionComida extends ConsumerWidget {
               if (items.isNotEmpty)
                 Text(
                   '${total.kcal.round()} kcal · ${gTxt(total.proteina)} prot.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: MatixColors.muted,
                   ),
@@ -368,7 +368,7 @@ class _SeccionComida extends ConsumerWidget {
               if (items.isNotEmpty)
                 PopupMenuButton<String>(
                   tooltip: 'Más opciones',
-                  icon: const Icon(Icons.more_horiz, color: MatixColors.muted),
+                  icon: Icon(Icons.more_horiz, color: MatixColors.muted),
                   onSelected: (_) => guardarComoComida(
                     context,
                     ref,
@@ -384,7 +384,7 @@ class _SeccionComida extends ConsumerWidget {
                 ),
               IconButton(
                 tooltip: 'Registrar en ${comida.etiqueta.toLowerCase()}',
-                icon: const Icon(
+                icon: Icon(
                   Icons.add_circle_outline,
                   color: MatixColors.accent,
                 ),
@@ -413,7 +413,7 @@ class _SeccionComida extends ConsumerWidget {
             ),
           )
         else if (items.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(4, 0, 4, 4),
             child: Text(
               'Nada registrado.',
@@ -436,7 +436,7 @@ class _SeccionComida extends ConsumerWidget {
                         ? null
                         : Text(
                             r.descripcionPorcion,
-                            style: const TextStyle(color: MatixColors.muted),
+                            style: TextStyle(color: MatixColors.muted),
                           ),
                     trailing: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -448,7 +448,7 @@ class _SeccionComida extends ConsumerWidget {
                         ),
                         Text(
                           '${gTxt(r.macros.proteina)} prot.',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: MatixColors.muted,
                           ),

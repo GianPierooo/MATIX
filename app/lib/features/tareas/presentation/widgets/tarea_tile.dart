@@ -125,12 +125,12 @@ class _Checkbox extends StatelessWidget {
           border: completada
               ? null
               : Border.all(
-                  color: Colors.white.withValues(alpha: 0.18),
+                  color: MatixColors.tinte.withValues(alpha: 0.18),
                   width: 1.8,
                 ),
         ),
         child: completada
-            ? const Icon(Icons.check, size: 14, color: MatixColors.bg)
+            ? Icon(Icons.check, size: 14, color: MatixColors.bg)
             : null,
       ),
     );
@@ -147,7 +147,7 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
+        color: MatixColors.tinte.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
@@ -173,12 +173,12 @@ class _VenceLabel extends StatelessWidget {
       final texto = _etiquetaFecha(local, agendada: true);
       return Row(
         children: [
-          const Icon(Icons.event_available,
+          Icon(Icons.event_available,
               size: 12, color: MatixColors.accent),
           const SizedBox(width: 4),
           Text(
             texto,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               color: MatixColors.accent,
               fontWeight: FontWeight.w500,
@@ -192,7 +192,7 @@ class _VenceLabel extends StatelessWidget {
     if (v == null) {
       // Backlog: la copy es HONESTA — la tarea existe, está sin fecha. El
       // planificador puede ofrecerla cuando haya hueco (no muere callada).
-      return const Row(
+      return Row(
         children: [
           Icon(Icons.inbox_outlined, size: 12, color: MatixColors.muted),
           SizedBox(width: 4),

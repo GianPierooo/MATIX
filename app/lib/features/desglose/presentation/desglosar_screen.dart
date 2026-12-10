@@ -131,7 +131,7 @@ class _Cargando extends StatelessWidget {
   const _Cargando();
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -155,10 +155,10 @@ class _Atomica extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.check_circle_outline,
+            Icon(Icons.check_circle_outline,
                 color: MatixColors.green, size: 48),
             const SizedBox(height: MatixSpacing.l),
-            const Text(
+            Text(
               'Esto ya es accionable, no hay qué desglosar.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 15, color: MatixColors.text),
@@ -225,7 +225,7 @@ class _Revision extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(20, 14, 20, 6),
           child: Text(
             'Revisa los pasos. Mantén presionado para reordenar.',
@@ -310,7 +310,7 @@ class _PasoTile extends StatelessWidget {
             children: [
               ReorderableDragStartListener(
                 index: indice,
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.all(8),
                   child: Icon(Icons.drag_handle,
                       color: MatixColors.muted, size: 20),
@@ -324,7 +324,7 @@ class _PasoTile extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       paso.titulo,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: MatixColors.text,
@@ -360,7 +360,7 @@ class _PasoTile extends StatelessWidget {
               IconButton(
                 tooltip: 'Quitar',
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close, size: 18, color: MatixColors.muted),
+                icon: Icon(Icons.close, size: 18, color: MatixColors.muted),
                 onPressed: onQuitar,
               ),
             ],

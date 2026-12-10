@@ -1,48 +1,154 @@
 import 'package:flutter/material.dart';
 
-/// Paleta cruda de Matix (dark theme).
+/// Una paleta completa de Matix (clara u oscura).
 ///
-/// La paleta se extrae de los mockups y se valida en `docs/ESTADO.md`.
-/// No usar directamente desde widgets de pantalla salvo cuando se necesita
-/// un color que no encaja en `ColorScheme` ni en `MatixSemanticColors`.
+/// Los acentos de la clara son más oscuros que los de la oscura para pasar
+/// WCAG AA (contraste >= 4.5:1) como texto sobre blanco y sobre `bg`.
+class MatixPaleta {
+  const MatixPaleta({
+    required this.brightness,
+    required this.bg,
+    required this.card,
+    required this.cardHi,
+    required this.text,
+    required this.muted,
+    required this.hairline,
+    required this.tinte,
+    required this.shadowSoft,
+    required this.shadowMedium,
+    required this.shadowStrong,
+    required this.accent,
+    required this.green,
+    required this.red,
+    required this.amber,
+    required this.purple,
+    required this.pink,
+    required this.teal,
+  });
+
+  final Brightness brightness;
+  final Color bg;
+  final Color card;
+  final Color cardHi;
+  final Color text;
+  final Color muted;
+  final Color hairline;
+
+  /// Color base para velos y superficies sutiles (`tinte.withValues(alpha:
+  /// 0.04)`): blanco en oscuro, tinta en claro. Reemplaza al
+  /// `Colors.white.withValues(...)` que desaparecía sobre fondo blanco.
+  final Color tinte;
+  final Color shadowSoft;
+  final Color shadowMedium;
+  final Color shadowStrong;
+  final Color accent;
+  final Color green;
+  final Color red;
+  final Color amber;
+  final Color purple;
+  final Color pink;
+  final Color teal;
+}
+
+/// Paleta de Matix, según el modo activo (Claro / Oscuro / Sistema).
+///
+/// Los widgets leen `MatixColors.text`, `MatixColors.card`, etc. y reciben el
+/// color del modo activo. El modo lo fija `MatixApp` con [usar] antes de
+/// construir el árbol, y la app se reconstruye entera al cambiarlo.
+/// Por eso estos colores NO son `const`.
 class MatixColors {
   const MatixColors._();
 
+  static const MatixPaleta oscura = MatixPaleta(
+    brightness: Brightness.dark,
+    bg: Color(0xFF0B0F1A),
+    card: Color(0xFF161B2E),
+    cardHi: Color(0xFF1B2138),
+    text: Color(0xFFE8ECF4),
+    muted: Color(0xFF8A93A8),
+    hairline: Color(0x0FFFFFFF), // rgba(255,255,255,0.06)
+    tinte: Color(0xFFFFFFFF),
+    shadowSoft: Color(0x55000000),
+    shadowMedium: Color(0x66000000),
+    shadowStrong: Color(0x73000000),
+    accent: Color(0xFF2D7FF9),
+    green: Color(0xFF21D07A),
+    red: Color(0xFFFF4D5E),
+    amber: Color(0xFFE0A33A),
+    purple: Color(0xFF9B7BFF),
+    pink: Color(0xFFF06EA9),
+    teal: Color(0xFF3CCFCF),
+  );
+
+  /// Modo blanco. Contraste medido sobre blanco: text 17:1, muted 5.9:1,
+  /// accent 5.3:1, green 5.4:1, red 5.0:1, amber 5.4:1, purple 5.6:1,
+  /// pink 5.2:1, teal 5.5:1.
+  static const MatixPaleta clara = MatixPaleta(
+    brightness: Brightness.light,
+    bg: Color(0xFFF5F7FB),
+    card: Color(0xFFFFFFFF),
+    cardHi: Color(0xFFEAF0FA),
+    text: Color(0xFF0F172A),
+    muted: Color(0xFF5B6478),
+    hairline: Color(0x1F0F172A), // tinta al 12%: borde visible sobre blanco
+    tinte: Color(0xFF0F172A),
+    shadowSoft: Color(0x1F0F172A),
+    shadowMedium: Color(0x290F172A),
+    shadowStrong: Color(0x330F172A),
+    accent: Color(0xFF1A66DB),
+    green: Color(0xFF0B7A43),
+    red: Color(0xFFD42A3C),
+    amber: Color(0xFF9A5B00),
+    purple: Color(0xFF6B4FD8),
+    pink: Color(0xFFC2337A),
+    teal: Color(0xFF0B7474),
+  );
+
+  static MatixPaleta _p = clara;
+
+  /// Paleta activa.
+  static MatixPaleta get paleta => _p;
+  static bool get esOscuro => _p.brightness == Brightness.dark;
+
+  /// Fija el modo activo. Lo llama la raíz de la app (y los tests).
+  static void usar(Brightness b) => _p = b == Brightness.dark ? oscura : clara;
+
   // Superficies
-  static const Color bg = Color(0xFF0B0F1A);
-  static const Color card = Color(0xFF161B2E);
-  static const Color cardHi = Color(0xFF1B2138);
+  static Color get bg => _p.bg;
+  static Color get card => _p.card;
+  static Color get cardHi => _p.cardHi;
 
   // Texto
-  static const Color text = Color(0xFFE8ECF4);
-  static const Color muted = Color(0xFF8A93A8);
+  static Color get text => _p.text;
+  static Color get muted => _p.muted;
 
-  // Hairline (divisores muy sutiles, rgba(255,255,255,0.06))
-  static const Color hairline = Color(0x0FFFFFFF);
+  // Divisores sutiles y velos
+  static Color get hairline => _p.hairline;
+  static Color get tinte => _p.tinte;
 
-  // Sombras negras translúcidas (overlays / burbujas flotantes). Valores EXACTOS
-  // de los usos inline que reemplazan (E3): el look no cambia.
-  static const Color shadowSoft = Color(0x55000000);   // ~33% negro
-  static const Color shadowMedium = Color(0x66000000); // ~40% negro
-  static const Color shadowStrong = Color(0x73000000); // ~45% negro
+  // Sombras translúcidas (overlays / burbujas flotantes)
+  static Color get shadowSoft => _p.shadowSoft;
+  static Color get shadowMedium => _p.shadowMedium;
+  static Color get shadowStrong => _p.shadowStrong;
 
   // Acentos semánticos
-  static const Color accent = Color(0xFF2D7FF9);
-  static const Color green = Color(0xFF21D07A);
-  static const Color red = Color(0xFFFF4D5E);
-  static const Color amber = Color(0xFFE0A33A);
-  static const Color purple = Color(0xFF9B7BFF);
-  static const Color pink = Color(0xFFF06EA9);
-  static const Color teal = Color(0xFF3CCFCF);
+  static Color get accent => _p.accent;
+  static Color get green => _p.green;
+  static Color get red => _p.red;
+  static Color get amber => _p.amber;
+  static Color get purple => _p.purple;
+  static Color get pink => _p.pink;
+  static Color get teal => _p.teal;
 
-  // Colores disponibles para asignar a un curso / categoría.
+  /// Colores para asignar a un curso / categoría. Se GUARDAN en la base, así
+  /// que son fijos (no cambian con el modo) y siguen siendo `const`.
   static const List<Color> courseSwatches = [
-    accent,
-    green,
-    red,
-    amber,
-    purple,
-    pink,
-    teal,
+    Color(0xFF2D7FF9),
+    Color(0xFF21D07A),
+    Color(0xFFFF4D5E),
+    Color(0xFFE0A33A),
+    Color(0xFF9B7BFF),
+    Color(0xFFF06EA9),
+    Color(0xFF3CCFCF),
   ];
 }

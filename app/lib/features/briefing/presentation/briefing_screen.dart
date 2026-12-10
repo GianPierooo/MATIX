@@ -66,7 +66,7 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
         ],
       ),
       body: briefing.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => _ErrorBody(
@@ -101,9 +101,9 @@ class _ErrorBody extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.cloud_off, color: MatixColors.amber, size: 48),
+          Icon(Icons.cloud_off, color: MatixColors.amber, size: 48),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'No pude traer el briefing',
             style: TextStyle(
               fontSize: 16,
@@ -115,7 +115,7 @@ class _ErrorBody extends StatelessWidget {
           Text(
             mensaje,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               color: MatixColors.muted,
               height: 1.4,
@@ -179,7 +179,7 @@ class _BriefingBody extends StatelessWidget {
                   : 'Tienes ${briefing.tareasVencidasTotal} tareas vencidas. '
                       'La más antigua es de hace '
                       '${briefing.tareasVencidasMasAntiguaDias} días.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
                 color: MatixColors.text,
                 height: 1.4,
@@ -228,7 +228,7 @@ class _Header extends StatelessWidget {
         children: [
           Text(
             briefing.saludo,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: MatixColors.text,
@@ -237,7 +237,7 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${briefing.diaSemana[0].toUpperCase()}${briefing.diaSemana.substring(1)} · ${briefing.resumenCorto}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               color: MatixColors.muted,
             ),
@@ -275,7 +275,7 @@ class _Tarjeta extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 titulo,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
@@ -310,7 +310,7 @@ class _EventoFila extends StatelessWidget {
             width: 86,
             child: Text(
               hora,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 color: MatixColors.muted,
                 fontFeatures: [FontFeature.tabularFigures()],
@@ -326,7 +326,7 @@ class _EventoFila extends StatelessWidget {
                     Expanded(
                       child: Text(
                         ev.titulo,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           color: MatixColors.text,
                           fontWeight: FontWeight.w500,
@@ -343,7 +343,7 @@ class _EventoFila extends StatelessWidget {
                           color: MatixColors.accent.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Google',
                           style: TextStyle(
                             fontSize: 10,
@@ -357,7 +357,7 @@ class _EventoFila extends StatelessWidget {
                 if (ev.ubicacion != null && ev.ubicacion!.isNotEmpty)
                   Text(
                     ev.ubicacion!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       color: MatixColors.muted,
                     ),
@@ -404,7 +404,7 @@ class _TareaFila extends StatelessWidget {
               children: [
                 Text(
                   t.titulo,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     color: MatixColors.text,
                     fontWeight: FontWeight.w500,
@@ -413,7 +413,7 @@ class _TareaFila extends StatelessWidget {
                 if (t.contexto != null && t.contexto!.isNotEmpty)
                   Text(
                     t.contexto!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       color: MatixColors.muted,
                     ),
@@ -438,7 +438,7 @@ class _AlertaFila extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 2, right: 8),
             child: Icon(
               Icons.circle,
@@ -449,7 +449,7 @@ class _AlertaFila extends StatelessWidget {
           Expanded(
             child: Text(
               a.mensaje,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 color: MatixColors.text,
                 height: 1.35,
@@ -472,7 +472,7 @@ class _DiaLibre extends StatelessWidget {
         color: MatixColors.card,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: const Column(
+      child: Column(
         children: [
           Icon(Icons.wb_sunny_outlined, color: MatixColors.green, size: 36),
           SizedBox(height: 8),

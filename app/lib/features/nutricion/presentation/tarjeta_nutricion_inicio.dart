@@ -31,7 +31,7 @@ class TarjetaNutricionInicio extends ConsumerWidget {
       child: TarjetaNutri(
         onTap: abrir,
         child: resumenAsync.when(
-          loading: () => const SizedBox(
+          loading: () => SizedBox(
             height: 60,
             child: Center(
               child: SizedBox(
@@ -44,7 +44,7 @@ class TarjetaNutricionInicio extends ConsumerWidget {
               ),
             ),
           ),
-          error: (_, _) => const Text(
+          error: (_, _) => Text(
             'No pude cargar tu nutrición de hoy. Toca para reintentar.',
             style: TextStyle(fontSize: 12, color: MatixColors.muted),
           ),
@@ -71,7 +71,7 @@ class TarjetaNutricionInicio extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.water_drop_outlined,
                       size: 16,
                       color: MatixColors.accent,
@@ -79,7 +79,7 @@ class TarjetaNutricionInicio extends ConsumerWidget {
                     const SizedBox(width: 4),
                     Text(
                       '${r.aguaMl} / ${metas.aguaMl} ml',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: MatixColors.muted,
                       ),

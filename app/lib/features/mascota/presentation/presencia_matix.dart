@@ -264,17 +264,17 @@ class _PresenciaMatixState extends ConsumerState<PresenciaMatix> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: MatixColors.card,
-        title: const Text('Captura rápida',
+        title: Text('Captura rápida',
             style: TextStyle(color: MatixColors.text, fontSize: 16)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           maxLines: 3,
           minLines: 1,
-          style: const TextStyle(color: MatixColors.text),
+          style: TextStyle(color: MatixColors.text),
           textInputAction: TextInputAction.send,
           onSubmitted: (v) => Navigator.pop(ctx, v),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Anota algo…',
             hintStyle: TextStyle(color: MatixColors.muted),
           ),
@@ -282,12 +282,12 @@ class _PresenciaMatixState extends ConsumerState<PresenciaMatix> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar',
+            child: Text('Cancelar',
                 style: TextStyle(color: MatixColors.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, ctrl.text),
-            child: const Text('Guardar',
+            child: Text('Guardar',
                 style: TextStyle(color: MatixColors.accent)),
           ),
         ],
@@ -333,44 +333,44 @@ class _PresenciaMatixState extends ConsumerState<PresenciaMatix> {
             const SizedBox(height: 10),
             if (accionable != null) ...[
               ListTile(
-                leading: const Icon(Icons.check_circle_outline,
+                leading: Icon(Icons.check_circle_outline,
                     color: MatixColors.accent),
                 title: const Text('Hacer ahora'),
                 onTap: () => Navigator.pop(ctx, 'hacer'),
               ),
               ListTile(
                 leading:
-                    const Icon(Icons.schedule, color: MatixColors.accent),
+                    Icon(Icons.schedule, color: MatixColors.accent),
                 title: const Text('Posponer un rato'),
                 onTap: () => Navigator.pop(ctx, 'posponer'),
               ),
               ListTile(
-                leading: const Icon(Icons.skip_next, color: MatixColors.accent),
+                leading: Icon(Icons.skip_next, color: MatixColors.accent),
                 title: const Text('Saltar por hoy'),
                 onTap: () => Navigator.pop(ctx, 'saltar'),
               ),
               ListTile(
                 leading:
-                    const Icon(Icons.event_repeat, color: MatixColors.accent),
+                    Icon(Icons.event_repeat, color: MatixColors.accent),
                 title: const Text('Reprogramar'),
                 onTap: () => Navigator.pop(ctx, 'reprogramar'),
               ),
-              const Divider(color: MatixColors.hairline, height: 8),
+              Divider(color: MatixColors.hairline, height: 8),
             ],
             ListTile(
-              leading: const Icon(Icons.edit_note, color: MatixColors.accent),
+              leading: Icon(Icons.edit_note, color: MatixColors.accent),
               title: const Text('Captura rápida'),
               subtitle: const Text('Anota algo y yo lo guardo'),
               onTap: () => Navigator.pop(ctx, 'anotar'),
             ),
             ListTile(
-              leading: const Icon(Icons.mic_none, color: MatixColors.accent),
+              leading: Icon(Icons.mic_none, color: MatixColors.accent),
               title: const Text('Dictar'),
               subtitle: const Text('Manos libres con Matix'),
               onTap: () => Navigator.pop(ctx, 'dictar'),
             ),
             ListTile(
-              leading: const Icon(Icons.forum_outlined,
+              leading: Icon(Icons.forum_outlined,
                   color: MatixColors.accent),
               title: const Text('Hablar con Matix'),
               onTap: () => Navigator.pop(ctx, 'hablar'),
@@ -625,7 +625,7 @@ class _TarjetaPresencia extends StatelessWidget {
           color: MatixColors.cardHi,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: MatixColors.accent.withValues(alpha: 0.35)),
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
               color: MatixColors.shadowMedium,
               blurRadius: 24,
@@ -654,7 +654,7 @@ class _TarjetaPresencia extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       limpiarMarkdown(msg.texto),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
                         color: MatixColors.text,
                         height: 1.35,
@@ -666,7 +666,7 @@ class _TarjetaPresencia extends StatelessWidget {
                 GestureDetector(
                   onTap: onMinimizar,
                   behavior: HitTestBehavior.opaque,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.only(left: 4, top: 1),
                     child: Icon(Icons.keyboard_arrow_down,
                         size: 18, color: MatixColors.muted),
@@ -694,7 +694,7 @@ class _TarjetaPresencia extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 10),
-            const Divider(height: 1, color: MatixColors.hairline),
+            Divider(height: 1, color: MatixColors.hairline),
             const SizedBox(height: 4),
             Padding(
               padding: const EdgeInsets.only(left: 50),
@@ -746,7 +746,7 @@ class _MiniAccion extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               etiqueta,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: MatixColors.accent,

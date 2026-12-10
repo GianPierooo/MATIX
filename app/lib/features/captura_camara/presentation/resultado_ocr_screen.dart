@@ -218,7 +218,7 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
                 label: const Text('Capturar otra'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: MatixColors.text,
-                  side: const BorderSide(color: MatixColors.hairline),
+                  side: BorderSide(color: MatixColors.hairline),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
@@ -403,7 +403,7 @@ class _AvisoBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, color: MatixColors.amber, size: 18),
+          Icon(Icons.info_outline, color: MatixColors.amber, size: 18),
           const SizedBox(width: MatixSpacing.m),
           Expanded(
             child: Text(mensaje, style: MatixText.small.copyWith(

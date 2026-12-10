@@ -244,7 +244,7 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
           children: [
             Text(
               DateFormat("EEEE d 'de' MMMM", 'es').format(ahora),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: MatixColors.muted,
                 fontWeight: FontWeight.w500,
@@ -252,7 +252,7 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
             ),
             Text(
               '${_saludo(ahora)}, Gian Piero',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 color: MatixColors.text,
@@ -415,18 +415,18 @@ class _BotonDespertarState extends ConsumerState<_BotonDespertar> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (_cargando)
-                  const SizedBox(
+                  SizedBox(
                     width: 18, height: 18,
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: MatixColors.accent),
                   )
                 else
-                  const Icon(Icons.bedtime_off_outlined,
+                  Icon(Icons.bedtime_off_outlined,
                       color: MatixColors.accent, size: 20),
                 const SizedBox(width: 10),
                 Text(
                   _cargando ? 'Armando tu día…' : 'Me acabo de levantar',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: MatixColors.accent,
@@ -817,7 +817,7 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
                 enabled: _estado == _EstadoCaptura.idle,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _guardarTexto(),
-                style: const TextStyle(color: MatixColors.text, fontSize: 14),
+                style: TextStyle(color: MatixColors.text, fontSize: 14),
                 decoration: InputDecoration(
                   hintText: grabando
                       ? 'Escuchando… toca para terminar'
@@ -833,7 +833,7 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
               ),
             ),
             if (procesando)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(12),
                 child: SizedBox(
                   width: 18,
@@ -936,7 +936,7 @@ class _TareaMini extends ConsumerWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.18),
+                        color: MatixColors.tinte.withValues(alpha: 0.18),
                         width: 1.6,
                       ),
                     ),
@@ -948,7 +948,7 @@ class _TareaMini extends ConsumerWidget {
                     t.titulo,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: MatixColors.text,
@@ -960,7 +960,7 @@ class _TareaMini extends ConsumerWidget {
                 if (t.plazoEfectivo != null)
                   ContadorUrgencia(objetivo: t.plazoEfectivo!, fondo: true)
                 else
-                  const Text(
+                  Text(
                     '—',
                     style: TextStyle(fontSize: 12, color: MatixColors.muted),
                   ),
@@ -1054,7 +1054,7 @@ class _ApunteMini extends StatelessWidget {
                         apunte.titulo,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: MatixColors.text,
@@ -1066,7 +1066,7 @@ class _ApunteMini extends StatelessWidget {
                           apunte.contenido,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: MatixColors.muted,
                             height: 1.3,
@@ -1091,7 +1091,7 @@ class _ApunteMini extends StatelessWidget {
                         chip!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
                           color: MatixColors.accent,
@@ -1166,7 +1166,7 @@ class _IdeaReflote extends ConsumerWidget {
                       idea.titulo,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: MatixColors.text,
@@ -1178,7 +1178,7 @@ class _IdeaReflote extends ConsumerWidget {
                         idea.contenido,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: MatixColors.muted,
                           height: 1.3,
@@ -1190,7 +1190,7 @@ class _IdeaReflote extends ConsumerWidget {
                       dias <= 0
                           ? 'Pausada hace poco'
                           : 'Pausada hace $dias ${dias == 1 ? "día" : "días"}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         color: MatixColors.muted,
                         fontWeight: FontWeight.w600,
@@ -1248,14 +1248,14 @@ class _IdeaReflote extends ConsumerWidget {
           children: [
             const SizedBox(height: 12),
             ListTile(
-              leading: const Icon(Icons.checklist_outlined,
+              leading: Icon(Icons.checklist_outlined,
                   color: MatixColors.accent),
               title: const Text('Convertir en tarea'),
               subtitle: const Text('La paso a tu lista de tareas'),
               onTap: () => Navigator.pop(ctx, 'tarea'),
             ),
             ListTile(
-              leading: const Icon(Icons.check_circle_outline,
+              leading: Icon(Icons.check_circle_outline,
                   color: MatixColors.accent),
               title: const Text('Solo quitarla del reflote'),
               subtitle: const Text('La marco como vista; vuelve si la dejas '
@@ -1426,7 +1426,7 @@ class _ProyectoMini extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: Text('#${p.prioridad ?? "-"}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                         color: MatixColors.accent,
@@ -1437,7 +1437,7 @@ class _ProyectoMini extends StatelessWidget {
                   child: Text(
                     p.nombre,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: MatixColors.text,
@@ -1477,7 +1477,7 @@ class _ProyectoMini extends StatelessWidget {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 1),
             child: Icon(Icons.arrow_right_alt,
                 size: 15, color: MatixColors.accent),
@@ -1488,7 +1488,7 @@ class _ProyectoMini extends StatelessWidget {
               proximaAccion!,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: MatixColors.text,
                 height: 1.35,
@@ -1503,7 +1503,7 @@ class _ProyectoMini extends StatelessWidget {
         p.lineaMeta!,
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           color: MatixColors.muted,
           height: 1.4,
@@ -1614,7 +1614,7 @@ class _UniMini extends StatelessWidget {
                         prox.titulo,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                           color: MatixColors.text,
@@ -1624,7 +1624,7 @@ class _UniMini extends StatelessWidget {
                         subtitulo,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           color: MatixColors.muted,
                         ),
@@ -1632,7 +1632,7 @@ class _UniMini extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right,
+                Icon(Icons.chevron_right,
                     color: MatixColors.muted, size: 18),
               ],
             ),
@@ -1730,7 +1730,7 @@ class _FinanzasResumenCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    const Text(
+                    Text(
                       'Balance del mes',
                       style: TextStyle(fontSize: 12, color: MatixColors.muted),
                     ),
@@ -1748,7 +1748,7 @@ class _FinanzasResumenCard extends StatelessWidget {
                 ),
                 if (resumen.vacio) ...[
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Aún no registras movimientos este mes. Toca para empezar.',
                     style: TextStyle(
                         fontSize: 12, color: MatixColors.muted, height: 1.3),
@@ -1757,24 +1757,24 @@ class _FinanzasResumenCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Icon(Icons.north_east,
+                      Icon(Icons.north_east,
                           size: 13, color: MatixColors.green),
                       const SizedBox(width: 4),
                       Text(
                         montoSoles(resumen.ingresos),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: MatixColors.green,
                         ),
                       ),
                       const SizedBox(width: 16),
-                      const Icon(Icons.south_west,
+                      Icon(Icons.south_west,
                           size: 13, color: MatixColors.red),
                       const SizedBox(width: 4),
                       Text(
                         montoSoles(resumen.gastos),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: MatixColors.red,
@@ -1813,7 +1813,7 @@ class _SectionLabel extends StatelessWidget {
         children: [
           Text(
             label.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.0,
@@ -1824,7 +1824,7 @@ class _SectionLabel extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               '$count',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: MatixColors.muted,
@@ -1840,7 +1840,7 @@ class _SectionLabel extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 child: Text(
                   accionLabel!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: MatixColors.accent,
@@ -1858,7 +1858,7 @@ class _LoaderLinea extends StatelessWidget {
   const _LoaderLinea();
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(vertical: 18),
       child: Center(
         child: SizedBox(
@@ -1899,7 +1899,7 @@ class _EmptyCard extends StatelessWidget {
             Expanded(
               child: Text(
                 texto,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   color: MatixColors.muted,
                   height: 1.4,

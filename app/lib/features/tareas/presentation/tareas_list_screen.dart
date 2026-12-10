@@ -32,13 +32,13 @@ class TareasListScreen extends ConsumerWidget {
           children: [
             Text(
               DateFormat.yMMMMEEEEd('es').format(DateTime.now()),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: MatixColors.muted,
                 fontWeight: FontWeight.w500,
               ),
             ),
-            const Text(
+            Text(
               'Tareas',
               style: TextStyle(
                 fontSize: 26,
@@ -69,7 +69,7 @@ class TareasListScreen extends ConsumerWidget {
                     child: Container(
                       width: 16,
                       height: 16,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: MatixColors.accent,
                         shape: BoxShape.circle,
                       ),
@@ -143,7 +143,7 @@ class TareasListScreen extends ConsumerWidget {
           ),
           Expanded(
             child: filtradas.when(
-              loading: () => const Center(
+              loading: () => Center(
                 child: CircularProgressIndicator(color: MatixColors.accent),
               ),
               error: (e, _) => _Error(
@@ -365,7 +365,7 @@ class _Vacio extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.check_circle_outline,
               color: MatixColors.muted,
               size: 56,
@@ -374,7 +374,7 @@ class _Vacio extends StatelessWidget {
             Text(
               msg,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 color: MatixColors.muted,
                 fontWeight: FontWeight.w500,
@@ -399,9 +399,9 @@ class _Error extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, color: MatixColors.red, size: 40),
+            Icon(Icons.error_outline, color: MatixColors.red, size: 40),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'No se pudieron cargar las tareas',
               style: TextStyle(fontSize: 16, color: MatixColors.text),
             ),
@@ -409,7 +409,7 @@ class _Error extends StatelessWidget {
             Text(
               mensaje,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: MatixColors.muted),
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
             ),
             const SizedBox(height: 16),
             FilledButton(onPressed: onRetry, child: const Text('Reintentar')),

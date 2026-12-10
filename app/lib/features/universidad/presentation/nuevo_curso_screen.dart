@@ -86,7 +86,7 @@ class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
               const InputDecoration(labelText: 'Profesor/a (opcional)'),
         ),
         const SizedBox(height: 20),
-        const Text('COLOR',
+        Text('COLOR',
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
@@ -117,7 +117,7 @@ class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
         ),
         if (_error != null) ...[
           const SizedBox(height: 16),
-          Text(_error!, style: const TextStyle(color: MatixColors.red)),
+          Text(_error!, style: TextStyle(color: MatixColors.red)),
         ],
         const SizedBox(height: 24),
         FilledButton(

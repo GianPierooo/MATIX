@@ -521,7 +521,7 @@ class _Acciones extends ConsumerWidget {
                 vertical: MatixSpacing.xl,
               ),
               foregroundColor: MatixColors.text,
-              side: const BorderSide(color: MatixColors.hairline),
+              side: BorderSide(color: MatixColors.hairline),
             ),
           ),
         ),

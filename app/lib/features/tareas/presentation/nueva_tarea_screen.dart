@@ -201,13 +201,13 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
             IconButton(
               tooltip: 'Borrar',
               onPressed: _guardando ? null : _confirmarBorrar,
-              icon: const Icon(Icons.delete_outline, color: MatixColors.red),
+              icon: Icon(Icons.delete_outline, color: MatixColors.red),
             ),
           const SizedBox(width: 4),
         ],
       ),
       body: _cargandoInicial
-          ? const Center(child: CircularProgressIndicator(color: MatixColors.accent))
+          ? Center(child: CircularProgressIndicator(color: MatixColors.accent))
           : SafeArea(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -262,7 +262,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                             label: const Text('Desglosar con Matix'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: MatixColors.accent,
-                              side: const BorderSide(color: MatixColors.accent),
+                              side: BorderSide(color: MatixColors.accent),
                             ),
                           ),
                         ],
@@ -301,7 +301,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                               value: !_nudgesSilenciados,
                               onChanged: (v) =>
                                   setState(() => _nudgesSilenciados = !v),
-                              title: const Text(
+                              title: Text(
                                 'Avisos de urgencia',
                                 style: TextStyle(
                                   fontSize: 14,
@@ -312,7 +312,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                                 _nudgesSilenciados
                                     ? 'Apagados para esta tarea'
                                     : 'Te avisaré más seguido al acercarse',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: MatixColors.muted,
                                 ),
@@ -387,7 +387,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                       ),
                       child: Text(
                         _error!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: MatixColors.red,
                           fontSize: 13,
                         ),
@@ -426,7 +426,7 @@ class _SeccionTitulo extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(0, 24, 0, 10),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.0,
@@ -569,7 +569,7 @@ class _DateTimeRow extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.event, size: 18, color: MatixColors.muted),
+                  Icon(Icons.event, size: 18, color: MatixColors.muted),
                   const SizedBox(width: 10),
                   Text(
                     hasVal
@@ -591,7 +591,7 @@ class _DateTimeRow extends StatelessWidget {
           IconButton(
             tooltip: 'Quitar',
             onPressed: onClear,
-            icon: const Icon(Icons.close, color: MatixColors.muted),
+            icon: Icon(Icons.close, color: MatixColors.muted),
           ),
       ],
     );
@@ -623,7 +623,7 @@ class _DropdownRef extends StatelessWidget {
           color: MatixColors.card,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Text(
+        child: Text(
           'Cargando…',
           style: TextStyle(color: MatixColors.muted, fontSize: 13),
         ),
@@ -636,7 +636,7 @@ class _DropdownRef extends StatelessWidget {
         ),
         child: Text(
           'Error: $e',
-          style: const TextStyle(color: MatixColors.red, fontSize: 12),
+          style: TextStyle(color: MatixColors.red, fontSize: 12),
         ),
       ),
       data: (items) => Container(
@@ -653,14 +653,14 @@ class _DropdownRef extends StatelessWidget {
             iconEnabledColor: MatixColors.muted,
             hint: Text(
               placeholder,
-              style: const TextStyle(color: MatixColors.muted, fontSize: 14),
+              style: TextStyle(color: MatixColors.muted, fontSize: 14),
             ),
             items: [
               DropdownMenuItem<String?>(
                 value: null,
                 child: Text(
                   placeholder,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: MatixColors.muted,
                     fontSize: 14,
                   ),
@@ -674,7 +674,7 @@ class _DropdownRef extends StatelessWidget {
                     value: itemId(raw as Object),
                     child: Text(
                       itemNombre(raw),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: MatixColors.text,
                         fontSize: 14,
                       ),
@@ -739,7 +739,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         subs.when(
-          loading: () => const Padding(
+          loading: () => Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Center(
               child: SizedBox(
@@ -754,7 +754,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
           ),
           error: (e, _) => Text(
             'Error cargando subtareas: $e',
-            style: const TextStyle(color: MatixColors.red, fontSize: 12),
+            style: TextStyle(color: MatixColors.red, fontSize: 12),
           ),
           data: (lista) => Column(
             children: lista
@@ -798,7 +798,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
                                     ),
                             ),
                             child: s.completada
-                                ? const Icon(
+                                ? Icon(
                                     Icons.check,
                                     size: 13,
                                     color: MatixColors.bg,
@@ -830,7 +830,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
                               subtareasDeProvider(widget.tareaId),
                             );
                           },
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline,
                             color: MatixColors.muted,
                           ),
@@ -858,7 +858,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
             const SizedBox(width: 8),
             IconButton(
               onPressed: _agregando ? null : _agregar,
-              icon: const Icon(Icons.add_circle, color: MatixColors.accent),
+              icon: Icon(Icons.add_circle, color: MatixColors.accent),
             ),
           ],
         ),

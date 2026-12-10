@@ -122,7 +122,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Cierre del día')),
       body: _cargandoInicial
-          ? const Center(
+          ? Center(
               child: CircularProgressIndicator(color: MatixColors.accent),
             )
           : SafeArea(
@@ -131,14 +131,14 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                 children: [
                   Text(
                     fecha,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       color: MatixColors.muted,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     '3 cosas que sí hice hoy',
                     style: TextStyle(
                       fontSize: 24,
@@ -148,7 +148,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'No tiene que ser épico. Cualquier paso real cuenta. '
                     'Lo importante es no irse a dormir creyendo que no '
                     'hiciste nada.',
@@ -181,7 +181,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                             ),
                             child: Text(
                               '${i + 1}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: MatixColors.accent,
@@ -203,7 +203,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                             IconButton(
                               tooltip: 'Quitar',
                               onPressed: () => _quitarItem(i),
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.close,
                                 color: MatixColors.muted,
                                 size: 20,
@@ -240,7 +240,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                       ),
                       child: Text(
                         _error!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: MatixColors.red,
                           fontSize: 13,
                         ),
@@ -257,7 +257,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                       ),
                       child: Text(
                         _ok!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: MatixColors.green,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -338,7 +338,7 @@ class _CierresAnterioresState
                     const SizedBox(width: 6),
                     Text(
                       'Cierres anteriores · ${anteriores.length}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.0,
@@ -378,7 +378,7 @@ class _CierrePasadoCard extends StatelessWidget {
           children: [
             Text(
               fecha,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: MatixColors.muted,
@@ -392,7 +392,7 @@ class _CierrePasadoCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 6),
                       child: Icon(
                         Icons.check,
@@ -404,7 +404,7 @@ class _CierrePasadoCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         item,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           color: MatixColors.text,
                           height: 1.4,
@@ -419,12 +419,12 @@ class _CierrePasadoCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.03),
+                  color: MatixColors.tinte.withValues(alpha: 0.03),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   c.notaExtra!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontStyle: FontStyle.italic,
                     color: MatixColors.muted,

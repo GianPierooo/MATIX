@@ -65,13 +65,13 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
           children: [
             const SizedBox(height: 12),
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined,
+              leading: Icon(Icons.photo_camera_outlined,
                   color: MatixColors.accent),
               title: const Text('Tomar foto del recibo'),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined,
+              leading: Icon(Icons.photo_library_outlined,
                   color: MatixColors.accent),
               title: const Text('Elegir de la galería'),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
@@ -162,7 +162,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
         child: const Icon(Icons.add),
       ),
       body: movimientosAsync.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => Center(
@@ -171,7 +171,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
             child: Text(
               'No pude cargar tus movimientos.\n$e',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: MatixColors.muted),
+              style: TextStyle(color: MatixColors.muted),
             ),
           ),
         ),
@@ -226,7 +226,7 @@ class _SelectorMes extends StatelessWidget {
     return Row(
       children: [
         IconButton(
-          icon: const Icon(Icons.chevron_left, color: MatixColors.text),
+          icon: Icon(Icons.chevron_left, color: MatixColors.text),
           onPressed: onAnterior,
           tooltip: 'Mes anterior',
         ),
@@ -237,7 +237,7 @@ class _SelectorMes extends StatelessWidget {
                 ? etiqueta
                 : etiqueta[0].toUpperCase() + etiqueta.substring(1),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: MatixColors.text,
@@ -245,7 +245,7 @@ class _SelectorMes extends StatelessWidget {
           ),
         ),
         IconButton(
-          icon: const Icon(Icons.chevron_right, color: MatixColors.text),
+          icon: Icon(Icons.chevron_right, color: MatixColors.text),
           onPressed: onSiguiente,
           tooltip: 'Mes siguiente',
         ),
@@ -274,7 +274,7 @@ class _ResumenCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'BALANCE DEL MES',
             style: TextStyle(
               fontSize: 11.5,
@@ -344,7 +344,7 @@ class _TotalMini extends StatelessWidget {
             const SizedBox(width: MatixSpacing.s),
             Text(
               etiqueta,
-              style: const TextStyle(fontSize: 12, color: MatixColors.muted),
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
             ),
           ],
         ),
@@ -405,7 +405,7 @@ class _MovimientoTile extends StatelessWidget {
                         movimiento.categoria,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: MatixColors.text,
@@ -418,7 +418,7 @@ class _MovimientoTile extends StatelessWidget {
                             : DateFormat("d MMM", 'es').format(movimiento.fecha),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: MatixColors.muted,
                         ),
@@ -456,7 +456,7 @@ class _VacioMes extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: MatixColors.hairline),
       ),
-      child: const Column(
+      child: Column(
         children: [
           Icon(Icons.account_balance_wallet_outlined,
               color: MatixColors.muted, size: 28),

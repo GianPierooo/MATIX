@@ -18,7 +18,7 @@ class ModeloScreen extends ConsumerWidget {
     final ctrl = ref.read(modelosProvider.notifier);
 
     if (estado.cargando) {
-      return const Scaffold(
+      return Scaffold(
         appBar: _AppBarModelo(),
         body: Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
@@ -35,7 +35,7 @@ class ModeloScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
             child: Text(
               'El modelo que usa Matix para conversar. La voz y la búsqueda en '
@@ -48,7 +48,7 @@ class ModeloScreen extends ConsumerWidget {
           // Proveedor de IA preferido (resiliencia multi-proveedor): a cuál
           // apuntar primero; si cae o se queda sin crédito, Matix usa el otro.
           const _Encabezado('Proveedor de IA preferido'),
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Text(
               'A cuál apuntar primero. Si se cae o se queda sin crédito, Matix '
@@ -79,7 +79,7 @@ class ModeloScreen extends ConsumerWidget {
               ),
           ],
           if (orden.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(32),
               child: Center(
                 child: Text(
@@ -112,7 +112,7 @@ class _Encabezado extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
       child: Text(
         texto.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.0,
@@ -209,7 +209,7 @@ class _ModeloTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         modelo.id,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           color: MatixColors.muted,
                         ),
@@ -218,7 +218,7 @@ class _ModeloTile extends StatelessWidget {
                   ),
                 ),
                 if (seleccionado)
-                  const Icon(Icons.check_circle,
+                  Icon(Icons.check_circle,
                       color: MatixColors.accent, size: 20),
               ],
             ),
@@ -274,7 +274,7 @@ class _AutomaticoTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
+                      Text(
                         'Matix elige el modelo según la tarea: rápido para lo '
                         'cotidiano, a fondo para lo pesado.',
                         style:
@@ -284,7 +284,7 @@ class _AutomaticoTile extends StatelessWidget {
                   ),
                 ),
                 if (seleccionado)
-                  const Icon(Icons.check_circle,
+                  Icon(Icons.check_circle,
                       color: MatixColors.accent, size: 20),
               ],
             ),
@@ -327,7 +327,7 @@ class _ConfigAuto extends ConsumerWidget {
               onElegido: (id) => ctrl.fijarPar(barato: id),
             ),
           ),
-          const Divider(height: 1, color: MatixColors.hairline),
+          Divider(height: 1, color: MatixColors.hairline),
           _FilaPar(
             icono: Icons.auto_awesome,
             titulo: 'A fondo',
@@ -367,7 +367,7 @@ class _ConfigAuto extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
             child: Text(
               titulo,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: MatixColors.text,
@@ -377,12 +377,12 @@ class _ConfigAuto extends ConsumerWidget {
           for (final m in estado.modelos)
             ListTile(
               title: Text(m.etiqueta,
-                  style: const TextStyle(fontSize: 14, color: MatixColors.text)),
+                  style: TextStyle(fontSize: 14, color: MatixColors.text)),
               subtitle: Text('${m.proveedorEtiqueta} · ${m.id}',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11.5, color: MatixColors.muted)),
               trailing: m.id == actual
-                  ? const Icon(Icons.check_circle,
+                  ? Icon(Icons.check_circle,
                       color: MatixColors.accent, size: 20)
                   : null,
               onTap: () => Navigator.of(ctx).pop(m.id),
@@ -423,13 +423,13 @@ class _FilaPar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(titulo,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                           color: MatixColors.text)),
                   const SizedBox(height: 1),
                   Text(subtitulo,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11.5, color: MatixColors.muted)),
                 ],
               ),
@@ -439,14 +439,14 @@ class _FilaPar extends StatelessWidget {
               child: Text(
                 modeloEtiqueta,
                 textAlign: TextAlign.right,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: MatixColors.accent,
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: MatixColors.muted),
+            Icon(Icons.chevron_right, size: 18, color: MatixColors.muted),
           ],
         ),
       ),

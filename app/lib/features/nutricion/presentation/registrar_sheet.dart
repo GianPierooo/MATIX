@@ -166,7 +166,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
           width: 40,
           height: 4,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.18),
+            color: MatixColors.tinte.withValues(alpha: 0.18),
             borderRadius: BorderRadius.circular(99),
           ),
         ),
@@ -199,7 +199,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
         ),
         Expanded(
           child: catalogoAsync.when(
-            loading: () => const Center(
+            loading: () => Center(
               child: CircularProgressIndicator(color: MatixColors.accent),
             ),
             error: (e, _) => _Error(
@@ -298,7 +298,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                     child: Text(
                       vacio,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: MatixColors.muted),
+                      style: TextStyle(color: MatixColors.muted),
                     ),
                   ),
                 )
@@ -312,7 +312,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                       subtitle: Text(
                         '${p.nombre} · ${kcalTxt(a.macrosPara(p.gramos).kcal)}'
                         ' · ${gTxt(a.macrosPara(p.gramos).proteina)} proteína',
-                        style: const TextStyle(color: MatixColors.muted),
+                        style: TextStyle(color: MatixColors.muted),
                       ),
                       trailing: IconButton(
                         tooltip: a.favorito
@@ -367,7 +367,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
           ),
         ),
         const SizedBox(height: 16),
-        const Text('Porción', style: TextStyle(color: MatixColors.muted)),
+        Text('Porción', style: TextStyle(color: MatixColors.muted)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 8,
@@ -389,7 +389,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
           ],
         ),
         const SizedBox(height: 16),
-        const Text('Cantidad', style: TextStyle(color: MatixColors.muted)),
+        Text('Cantidad', style: TextStyle(color: MatixColors.muted)),
         const SizedBox(height: 6),
         Row(
           children: [
@@ -478,9 +478,9 @@ class _SelectorComida extends StatelessWidget {
           children: [
             Text(
               valor.etiqueta,
-              style: const TextStyle(color: MatixColors.accent),
+              style: TextStyle(color: MatixColors.accent),
             ),
-            const Icon(Icons.arrow_drop_down, color: MatixColors.accent),
+            Icon(Icons.arrow_drop_down, color: MatixColors.accent),
           ],
         ),
       ),
@@ -503,7 +503,7 @@ class _Dato extends StatelessWidget {
         ),
         Text(
           etiqueta,
-          style: const TextStyle(fontSize: 11, color: MatixColors.muted),
+          style: TextStyle(fontSize: 11, color: MatixColors.muted),
         ),
       ],
     );
@@ -646,7 +646,7 @@ class _ListaGuardadas extends ConsumerWidget {
     return ref
         .watch(guardadasProvider)
         .when(
-          loading: () => const Center(
+          loading: () => Center(
             child: CircularProgressIndicator(color: MatixColors.accent),
           ),
           error: (e, _) => _Error(
@@ -654,7 +654,7 @@ class _ListaGuardadas extends ConsumerWidget {
             onReintentar: () => ref.invalidate(guardadasProvider),
           ),
           data: (gs) => gs.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
@@ -670,7 +670,7 @@ class _ListaGuardadas extends ConsumerWidget {
                   itemBuilder: (_, i) {
                     final g = gs[i];
                     return ListTile(
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.bookmark_outline,
                         color: MatixColors.accent,
                       ),
@@ -681,7 +681,7 @@ class _ListaGuardadas extends ConsumerWidget {
                         '${gTxt(g.total.proteina)} proteína',
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: MatixColors.muted),
+                        style: TextStyle(color: MatixColors.muted),
                       ),
                       isThreeLine: true,
                       onTap: () => onElegir(g),

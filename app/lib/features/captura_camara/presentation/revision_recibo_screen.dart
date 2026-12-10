@@ -160,8 +160,8 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
                   ActionChip(
                     label: Text(c),
                     backgroundColor: MatixColors.card,
-                    side: const BorderSide(color: MatixColors.hairline),
-                    labelStyle: const TextStyle(
+                    side: BorderSide(color: MatixColors.hairline),
+                    labelStyle: TextStyle(
                         fontSize: 12, color: MatixColors.text),
                     onPressed: () => setState(() => _categoria.text = c),
                   ),
@@ -180,7 +180,7 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
             ),
             if (error != null) ...[
               const SizedBox(height: MatixSpacing.xl),
-              Text(error, style: const TextStyle(color: MatixColors.red)),
+              Text(error, style: TextStyle(color: MatixColors.red)),
             ],
             const SizedBox(height: MatixSpacing.xl2),
             FilledButton.icon(
@@ -222,15 +222,15 @@ class _FilaFecha extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today_outlined,
+            Icon(Icons.calendar_today_outlined,
                 size: 18, color: MatixColors.muted),
             const SizedBox(width: MatixSpacing.l),
             Text(
               DateFormat("d 'de' MMMM yyyy", 'es').format(fecha),
-              style: const TextStyle(fontSize: 14, color: MatixColors.text),
+              style: TextStyle(fontSize: 14, color: MatixColors.text),
             ),
             const Spacer(),
-            const Text('Cambiar',
+            Text('Cambiar',
                 style: TextStyle(fontSize: 12, color: MatixColors.accent)),
           ],
         ),
@@ -255,11 +255,11 @@ class _AvisoBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, color: MatixColors.amber, size: 18),
+          Icon(Icons.info_outline, color: MatixColors.amber, size: 18),
           const SizedBox(width: MatixSpacing.m),
           Expanded(
             child: Text(mensaje,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13, color: MatixColors.text, height: 1.4)),
           ),
         ],

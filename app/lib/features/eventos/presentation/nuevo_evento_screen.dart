@@ -380,13 +380,13 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
               tooltip: 'Borrar',
               onPressed: _borrando || _guardando ? null : _borrar,
               icon: _borrando
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                           color: MatixColors.red, strokeWidth: 2.2),
                     )
-                  : const Icon(Icons.delete_outline, color: MatixColors.red),
+                  : Icon(Icons.delete_outline, color: MatixColors.red),
             ),
         ],
       ),
@@ -467,7 +467,7 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(_error!,
-                      style: const TextStyle(color: MatixColors.red)),
+                      style: TextStyle(color: MatixColors.red)),
                 ),
               ],
               const SizedBox(height: 24),
@@ -595,14 +595,14 @@ class _Pick extends StatelessWidget {
                   children: [
                     Text(
                       '$label:',
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: MatixColors.muted, fontSize: 12),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         value,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: MatixColors.text,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w500,
@@ -617,7 +617,7 @@ class _Pick extends StatelessWidget {
           if (onClear != null)
             IconButton(
                 onPressed: onClear,
-                icon: const Icon(Icons.close, color: MatixColors.muted)),
+                icon: Icon(Icons.close, color: MatixColors.muted)),
         ],
       ),
     );

@@ -114,7 +114,7 @@ class _ConexionSpotifyTileState extends ConsumerState<ConexionSpotifyTile> {
         data: (s) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.music_note, color: MatixColors.green, size: 20),
                 SizedBox(width: 10),
@@ -152,7 +152,7 @@ class _ConexionSpotifyTileState extends ConsumerState<ConexionSpotifyTile> {
                 ),
                 child: Text(
                   _errorAccion!,
-                  style: const TextStyle(fontSize: 12, color: MatixColors.text),
+                  style: TextStyle(fontSize: 12, color: MatixColors.text),
                 ),
               ),
             ],
@@ -168,7 +168,7 @@ class _Loading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      children: const [
+      children: [
         SizedBox(
           width: 16,
           height: 16,
@@ -198,7 +198,7 @@ class _Error extends StatelessWidget {
         Expanded(
           child: Text(
             mensaje,
-            style: const TextStyle(fontSize: 12, color: MatixColors.red),
+            style: TextStyle(fontSize: 12, color: MatixColors.red),
           ),
         ),
         IconButton(
@@ -233,7 +233,7 @@ class _NoConectadoBody extends StatelessWidget {
                   'autorices. Cuando termines, vuelve aquí y toca "Ya autoricé".'
               : 'Conecta tu Premium para que ponga música en tu compu cuando '
                   'se lo pidas.',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             color: MatixColors.muted,
             height: 1.4,
@@ -250,7 +250,7 @@ class _NoConectadoBody extends StatelessWidget {
                   label: const Text('Abrir de nuevo'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: MatixColors.muted,
-                    side: const BorderSide(color: MatixColors.hairline),
+                    side: BorderSide(color: MatixColors.hairline),
                   ),
                 ),
               ),
@@ -314,7 +314,7 @@ class _ConectadoBody extends StatelessWidget {
             border: Border.all(color: MatixColors.green.withValues(alpha: 0.4)),
             borderRadius: BorderRadius.circular(6),
           ),
-          child: const Text(
+          child: Text(
             'Conectado · puedo reproducir en tu PC',
             style: TextStyle(
               fontSize: 12,

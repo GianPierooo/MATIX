@@ -91,7 +91,7 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
             hintText: 'Buscar en todo Matix…',
             border: InputBorder.none,
           ),
-          style: const TextStyle(fontSize: 16, color: MatixColors.text),
+          style: TextStyle(fontSize: 16, color: MatixColors.text),
           onChanged: (v) => setState(() => _q = v),
         ),
         actions: [
@@ -191,7 +191,7 @@ class _Section extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 16, 22, 6),
       child: Text(
         t.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.0,
@@ -234,7 +234,7 @@ class _Tile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(titulo,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: MatixColors.text,
@@ -245,7 +245,7 @@ class _Tile extends StatelessWidget {
                           subtitulo!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: MatixColors.muted,
                           ),
@@ -266,7 +266,7 @@ class _Tile extends StatelessWidget {
 class _Hint extends StatelessWidget {
   const _Hint();
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
         child: Padding(
           padding: EdgeInsets.all(32),
           child: Text(
@@ -281,7 +281,7 @@ class _Hint extends StatelessWidget {
 class _SinResultados extends StatelessWidget {
   const _SinResultados();
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
         child: Padding(
           padding: EdgeInsets.all(32),
           child: Text(

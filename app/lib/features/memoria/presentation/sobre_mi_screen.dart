@@ -28,7 +28,7 @@ class SobreMiScreen extends ConsumerWidget {
         ],
       ),
       body: async.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => _Error(
@@ -61,7 +61,7 @@ class _Lista extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
           child: Text(
             'Esto es lo que Matix sabe de ti para darte tips aterrizados. '
@@ -74,7 +74,7 @@ class _Lista extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
             child: Text(
               cat.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.0,
@@ -110,18 +110,18 @@ class _RecuerdoTile extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     recuerdo.contenido,
-                    style: const TextStyle(fontSize: 14, color: MatixColors.text),
+                    style: TextStyle(fontSize: 14, color: MatixColors.text),
                   ),
                 ),
                 if (!recuerdo.esencial) ...[
                   const SizedBox(width: 8),
-                  const Tooltip(
+                  Tooltip(
                     message: 'Solo se usa cuando viene al caso',
                     child: Icon(Icons.search, size: 15, color: MatixColors.muted),
                   ),
                 ],
                 const SizedBox(width: 6),
-                const Icon(Icons.chevron_right,
+                Icon(Icons.chevron_right,
                     size: 18, color: MatixColors.muted),
               ],
             ),
@@ -142,10 +142,10 @@ class _Vacio extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.psychology_outlined,
+            Icon(Icons.psychology_outlined,
                 size: 56, color: MatixColors.muted),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Matix todavía no sabe nada de ti.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -154,7 +154,7 @@ class _Vacio extends StatelessWidget {
                   fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Dile "recuerda que…" en el chat, o añade algo aquí.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, color: MatixColors.muted),
@@ -178,12 +178,12 @@ class _Error extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, color: MatixColors.red, size: 40),
+            Icon(Icons.error_outline, color: MatixColors.red, size: 40),
             const SizedBox(height: 12),
             Text(
               mensaje,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: MatixColors.muted),
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
             ),
             const SizedBox(height: 16),
             FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
@@ -326,7 +326,7 @@ class _EditorRecuerdoState extends ConsumerState<_EditorRecuerdo> {
               Expanded(
                 child: Text(
                   _esEdicion ? 'Editar recuerdo' : 'Nuevo recuerdo',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: MatixColors.text,
@@ -337,7 +337,7 @@ class _EditorRecuerdoState extends ConsumerState<_EditorRecuerdo> {
                 IconButton(
                   tooltip: 'Olvidar',
                   onPressed: _guardando ? null : _borrar,
-                  icon: const Icon(Icons.delete_outline, color: MatixColors.red),
+                  icon: Icon(Icons.delete_outline, color: MatixColors.red),
                 ),
             ],
           ),
@@ -366,19 +366,19 @@ class _EditorRecuerdoState extends ConsumerState<_EditorRecuerdo> {
             contentPadding: EdgeInsets.zero,
             value: _esencial,
             onChanged: (v) => setState(() => _esencial = v),
-            title: const Text('Tenerlo siempre presente',
+            title: Text('Tenerlo siempre presente',
                 style: TextStyle(fontSize: 14, color: MatixColors.text)),
             subtitle: Text(
               _esencial
                   ? 'Matix lo usa en cada conversación.'
                   : 'Matix lo recupera solo cuando viene al caso.',
-              style: const TextStyle(fontSize: 12, color: MatixColors.muted),
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
             ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(_error!,
-                style: const TextStyle(color: MatixColors.red, fontSize: 13)),
+                style: TextStyle(color: MatixColors.red, fontSize: 13)),
           ],
           const SizedBox(height: 12),
           FilledButton(

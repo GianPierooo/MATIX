@@ -25,13 +25,13 @@ class DetalleProyectoScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Borrar',
-            icon: const Icon(Icons.delete_outline, color: MatixColors.red),
+            icon: Icon(Icons.delete_outline, color: MatixColors.red),
             onPressed: () => _confirmarBorrar(context, ref),
           ),
         ],
       ),
       body: p.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => Center(
@@ -118,7 +118,7 @@ class _Cuerpo extends ConsumerWidget {
                         MatixColors.accent.withValues(alpha: 0.14),
                     side: BorderSide(
                         color: MatixColors.accent.withValues(alpha: 0.35)),
-                    labelStyle: const TextStyle(color: MatixColors.accent),
+                    labelStyle: TextStyle(color: MatixColors.accent),
                   ),
                   Chip(
                     label: Text(proyecto.enRiesgo
@@ -134,7 +134,7 @@ class _Cuerpo extends ConsumerWidget {
               const SizedBox(height: 12),
               Text(
                 proyecto.nombre,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.7,
@@ -145,7 +145,7 @@ class _Cuerpo extends ConsumerWidget {
                 const SizedBox(height: 6),
                 Text(
                   proyecto.descripcion!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     color: MatixColors.muted,
                     height: 1.5,
@@ -210,7 +210,7 @@ class _Cuerpo extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => _cambiarEstado(
                         context, ref, EstadoProyecto.activo),
-                    icon: const Icon(Icons.play_arrow_rounded,
+                    icon: Icon(Icons.play_arrow_rounded,
                         color: MatixColors.green),
                     label: const Text('Activar'),
                   ),
@@ -220,7 +220,7 @@ class _Cuerpo extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => _cambiarEstado(
                         context, ref, EstadoProyecto.aparcado),
-                    icon: const Icon(Icons.pause_circle_outline,
+                    icon: Icon(Icons.pause_circle_outline,
                         color: MatixColors.amber),
                     label: const Text('Aparcar'),
                   ),
@@ -230,7 +230,7 @@ class _Cuerpo extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => _cambiarEstado(
                         context, ref, EstadoProyecto.terminado),
-                    icon: const Icon(Icons.check_circle_outline,
+                    icon: Icon(Icons.check_circle_outline,
                         color: MatixColors.green),
                     label: const Text('Terminar'),
                   ),
@@ -330,7 +330,7 @@ class _BloqueAccionSiguiente extends ConsumerWidget {
           borderRadius: BorderRadius.circular(14),
           border: tarea == null
               ? Border.all(
-                  color: Colors.white.withValues(alpha: 0.04))
+                  color: MatixColors.tinte.withValues(alpha: 0.04))
               : Border.all(color: accentColor.withValues(alpha: 0.30)),
         ),
         child: Column(
@@ -373,7 +373,7 @@ class _BloqueAccionSiguiente extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       tarea.titulo,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: MatixColors.text,
@@ -445,7 +445,7 @@ class _BloqueInfo extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               cuerpo,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 color: MatixColors.text,
                 height: 1.5,
@@ -487,7 +487,7 @@ class _Descomposicion extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(6, 6, 0, 8),
             child: Text(
               'DESCOMPOSICIÓN',
@@ -532,7 +532,7 @@ class _FaseTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   fase.titulo,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: MatixColors.text,
@@ -542,7 +542,7 @@ class _FaseTile extends StatelessWidget {
               if (total > 0)
                 Text(
                   '$hechos/$total',
-                  style: const TextStyle(fontSize: 12, color: MatixColors.muted),
+                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
                 ),
             ],
           ),
@@ -550,7 +550,7 @@ class _FaseTile extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.more_horiz, size: 14, color: MatixColors.muted),
+                Icon(Icons.more_horiz, size: 14, color: MatixColors.muted),
                 const SizedBox(width: 6),
                 Text(
                   'Por desglosar (se detalla al acercarte)',

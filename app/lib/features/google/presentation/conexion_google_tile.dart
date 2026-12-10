@@ -167,13 +167,13 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.event_repeat,
                   color: MatixColors.accent,
                   size: 20,
                 ),
                 const SizedBox(width: 10),
-                const Text(
+                Text(
                   'Google Calendar',
                   style: TextStyle(
                     fontSize: 14,
@@ -220,7 +220,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
                 ),
                 child: Text(
                   _errorAccion!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: MatixColors.text,
                   ),
@@ -240,7 +240,7 @@ class _Loading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const SizedBox(
+        SizedBox(
           width: 16,
           height: 16,
           child: CircularProgressIndicator(
@@ -269,7 +269,7 @@ class _Error extends StatelessWidget {
         Expanded(
           child: Text(
             mensaje,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               color: MatixColors.red,
             ),
@@ -307,7 +307,7 @@ class _NoConectadoBody extends StatelessWidget {
                   'vuelve aquí y toca "Ya autoricé".'
               : 'Conecta tu cuenta para ver tus eventos del Google '
                   'Calendar en el hub.',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             color: MatixColors.muted,
             height: 1.4,
@@ -324,7 +324,7 @@ class _NoConectadoBody extends StatelessWidget {
                   label: const Text('Volver a abrir Chrome'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: MatixColors.muted,
-                    side: const BorderSide(color: MatixColors.hairline),
+                    side: BorderSide(color: MatixColors.hairline),
                   ),
                 ),
               ),
@@ -399,7 +399,7 @@ class _ConectadoBody extends StatelessWidget {
           ),
           child: Text(
             'Conectado · ${status.email ?? ''}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: MatixColors.green,
@@ -411,7 +411,7 @@ class _ConectadoBody extends StatelessWidget {
           status.ultimoSyncEn == null
               ? 'Sin sincronizar todavía.'
               : 'Último sync: ${fmt.format(status.ultimoSyncEn!.toLocal())}',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
             color: MatixColors.muted,
           ),
@@ -423,7 +423,7 @@ class _ConectadoBody extends StatelessWidget {
             '${resumen!.actualizados} actualizados, '
             '${resumen!.mandadosAPapelera} a papelera'
             '${resumen!.empujadosAGoogle > 0 ? ", ${resumen!.empujadosAGoogle} subidos a Google" : ""}.',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               color: MatixColors.muted,
             ),
@@ -495,13 +495,13 @@ class _BannerReconectarParaEscritura extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.sync_alt,
                 color: MatixColors.amber,
                 size: 18,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Sincronización bidireccional',
                   style: TextStyle(
@@ -514,7 +514,7 @@ class _BannerReconectarParaEscritura extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Tu conexión actual solo permite leer Google Calendar. '
             'Para que los eventos que crees en Matix también suban a '
             'Google, reconecta una vez para conceder el permiso de '
@@ -531,7 +531,7 @@ class _BannerReconectarParaEscritura extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: abriendoOAuth ? null : onReconectar,
               icon: abriendoOAuth
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(

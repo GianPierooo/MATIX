@@ -131,13 +131,13 @@ class _EditorApunteScreenState extends ConsumerState<EditorApunteScreen> {
         actions: [
           if (_esEdicion)
             IconButton(
-              icon: const Icon(Icons.delete_outline, color: MatixColors.red),
+              icon: Icon(Icons.delete_outline, color: MatixColors.red),
               onPressed: _borrar,
             ),
         ],
       ),
       body: _cargando
-          ? const Center(
+          ? Center(
               child: CircularProgressIndicator(color: MatixColors.accent),
             )
           : SafeArea(
@@ -174,7 +174,7 @@ class _EditorApunteScreenState extends ConsumerState<EditorApunteScreen> {
                   if (_error != null) ...[
                     const SizedBox(height: 16),
                     Text(_error!,
-                        style: const TextStyle(color: MatixColors.red)),
+                        style: TextStyle(color: MatixColors.red)),
                   ],
                   const SizedBox(height: 24),
                   FilledButton(
@@ -212,7 +212,7 @@ class _BannerOcrFallo extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 1),
             child: Icon(
               Icons.image_search,
@@ -224,7 +224,7 @@ class _BannerOcrFallo extends StatelessWidget {
           Expanded(
             child: Text(
               mensaje,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 color: MatixColors.text,
                 height: 1.4,

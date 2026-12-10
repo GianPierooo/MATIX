@@ -157,7 +157,7 @@ class _EditorMovimientoScreenState
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Borrar',
+            child: Text('Borrar',
                 style: TextStyle(color: MatixColors.red)),
           ),
         ],
@@ -202,7 +202,7 @@ class _EditorMovimientoScreenState
         ],
       ),
       body: _cargando
-          ? const Center(
+          ? Center(
               child: CircularProgressIndicator(color: MatixColors.accent),
             )
           : SafeArea(
@@ -259,8 +259,8 @@ class _EditorMovimientoScreenState
                         ActionChip(
                           label: Text(c),
                           backgroundColor: MatixColors.card,
-                          side: const BorderSide(color: MatixColors.hairline),
-                          labelStyle: const TextStyle(
+                          side: BorderSide(color: MatixColors.hairline),
+                          labelStyle: TextStyle(
                             fontSize: 12,
                             color: MatixColors.text,
                           ),
@@ -285,7 +285,7 @@ class _EditorMovimientoScreenState
                   if (_error != null) ...[
                     const SizedBox(height: MatixSpacing.xl),
                     Text(_error!,
-                        style: const TextStyle(color: MatixColors.red)),
+                        style: TextStyle(color: MatixColors.red)),
                   ],
                   const SizedBox(height: MatixSpacing.xl2),
                   FilledButton(
@@ -332,15 +332,15 @@ class _FilaFecha extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today_outlined,
+            Icon(Icons.calendar_today_outlined,
                 size: 18, color: MatixColors.muted),
             const SizedBox(width: MatixSpacing.l),
             Text(
               DateFormat("d 'de' MMMM yyyy", 'es').format(fecha),
-              style: const TextStyle(fontSize: 14, color: MatixColors.text),
+              style: TextStyle(fontSize: 14, color: MatixColors.text),
             ),
             const Spacer(),
-            const Text('Cambiar',
+            Text('Cambiar',
                 style: TextStyle(fontSize: 12, color: MatixColors.accent)),
           ],
         ),

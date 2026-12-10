@@ -31,13 +31,13 @@ class SelectorAccionSiguiente extends ConsumerWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
+                  color: MatixColors.tinte.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 12),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(4, 0, 0, 8),
               child: Text(
                 'Elegir acción siguiente',
@@ -48,7 +48,7 @@ class SelectorAccionSiguiente extends ConsumerWidget {
                 ),
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(4, 0, 0, 12),
               child: Text(
                 'La tarea que elijas será visible en el detalle del '
@@ -57,7 +57,7 @@ class SelectorAccionSiguiente extends ConsumerWidget {
               ),
             ),
             if (pendientes.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Center(
                   child: Text(
@@ -141,7 +141,7 @@ class _TareaTile extends StatelessWidget {
                     children: [
                       Text(
                         t.titulo,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: MatixColors.text,
@@ -155,7 +155,7 @@ class _TareaTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right,
+                Icon(Icons.chevron_right,
                     color: MatixColors.muted, size: 20),
               ],
             ),

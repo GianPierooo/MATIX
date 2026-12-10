@@ -26,7 +26,7 @@ class BarraAvance extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'AVANCE',
               style: TextStyle(
                 fontSize: 10.5,
@@ -51,7 +51,7 @@ class BarraAvance extends StatelessWidget {
           child: LinearProgressIndicator(
             value: pct / 100,
             minHeight: 7,
-            backgroundColor: Colors.white.withValues(alpha: 0.06),
+            backgroundColor: MatixColors.tinte.withValues(alpha: 0.06),
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),

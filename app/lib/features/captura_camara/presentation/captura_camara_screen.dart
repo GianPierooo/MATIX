@@ -277,7 +277,7 @@ class _CapturaCamaraScreenState extends ConsumerState<CapturaCamaraScreen>
 
   Widget _construirCuerpo(bool ocupado, String mensajeOcupado) {
     if (_inicializando) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: MatixColors.accent),
       );
     }
@@ -336,7 +336,7 @@ class _CapturaCamaraScreenState extends ConsumerState<CapturaCamaraScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const CircularProgressIndicator(color: MatixColors.accent),
+                  CircularProgressIndicator(color: MatixColors.accent),
                   const SizedBox(height: MatixSpacing.l),
                   Text(
                     mensajeOcupado,
@@ -388,7 +388,7 @@ class _BotonDisparo extends StatelessWidget {
               color: Colors.white,
             ),
             child: ocupado
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.all(16),
                     child: CircularProgressIndicator(
                       strokeWidth: 2.4,

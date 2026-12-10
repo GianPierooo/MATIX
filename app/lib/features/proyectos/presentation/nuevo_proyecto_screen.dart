@@ -141,7 +141,7 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
             if (topeAlcanzado) ...[
               _BannerTope(),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'ELIGE CUÁL LIBERAR',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -163,13 +163,13 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                       children: [
                         IconButton(
                           tooltip: 'Aparcar',
-                          icon: const Icon(Icons.pause_circle_outline,
+                          icon: Icon(Icons.pause_circle_outline,
                               color: MatixColors.amber),
                           onPressed: () => _aparcarUno(p),
                         ),
                         IconButton(
                           tooltip: 'Terminar',
-                          icon: const Icon(Icons.check_circle_outline,
+                          icon: Icon(Icons.check_circle_outline,
                               color: MatixColors.green),
                           onPressed: () => _terminarUno(p),
                         ),
@@ -209,7 +209,7 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                     maxLines: 3,
                   ),
                   const SizedBox(height: 16),
-                  const Text('ESTADO',
+                  Text('ESTADO',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -230,7 +230,7 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                   ),
                   const SizedBox(height: 12),
                   if (_estado == EstadoProyecto.activo) ...[
-                    const Text('PRIORIDAD',
+                    Text('PRIORIDAD',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
@@ -238,7 +238,7 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                           color: MatixColors.muted,
                         )),
                     const SizedBox(height: 2),
-                    const Text(
+                    Text(
                       'El número de orden entre tus activos. No puede '
                       'repetirse: los ya usados salen deshabilitados.',
                       style: TextStyle(fontSize: 12, color: MatixColors.muted),
@@ -271,7 +271,7 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                       ),
                       child: Text(
                         _error!,
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: MatixColors.red, fontSize: 13),
                       ),
                     ),
@@ -311,7 +311,7 @@ class _BannerTope extends StatelessWidget {
         border: Border.all(color: MatixColors.amber.withValues(alpha: 0.40)),
         borderRadius: BorderRadius.circular(14),
       ),
-      child: const Row(
+      child: Row(
         children: [
           Icon(Icons.warning_amber_rounded, color: MatixColors.amber),
           SizedBox(width: 10),

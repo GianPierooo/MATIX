@@ -258,9 +258,9 @@ class _Intro extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.graphic_eq, color: MatixColors.purple, size: 48),
+          Icon(Icons.graphic_eq, color: MatixColors.purple, size: 48),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Enséñale a Matix tu voz',
             style: TextStyle(
               color: MatixColors.text,
@@ -269,7 +269,7 @@ class _Intro extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Vas a grabar unas frases cortas. La mayoría son “oye matix” dicha '
             'de distintas formas (normal, suave, lejos, rápido) y unas pocas '
             'frases parecidas que NO deben despertarla.\n\n'
@@ -360,7 +360,7 @@ class _Grabador extends StatelessWidget {
                   ),
                   Text(
                     '$grabadasCount / $totalGlobal grabadas',
-                    style: const TextStyle(color: MatixColors.muted, fontSize: 13),
+                    style: TextStyle(color: MatixColors.muted, fontSize: 13),
                   ),
                 ],
               ),
@@ -387,13 +387,13 @@ class _Grabador extends StatelessWidget {
                 children: [
                   Text(
                     esPos ? 'Di:' : 'Di (NO debe despertarla):',
-                    style: const TextStyle(color: MatixColors.muted),
+                    style: TextStyle(color: MatixColors.muted),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     '“${guion.frase}”',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: MatixColors.text,
                       fontSize: 34,
                       fontWeight: FontWeight.w700,
@@ -403,7 +403,7 @@ class _Grabador extends StatelessWidget {
                   Text(
                     guion.pista,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: MatixColors.muted, fontSize: 14),
+                    style: TextStyle(color: MatixColors.muted, fontSize: 14),
                   ),
                   const SizedBox(height: 36),
                   // Botón grande de grabar / parar.
@@ -439,7 +439,7 @@ class _Grabador extends StatelessWidget {
                         : tieneClip
                             ? 'Grabado ✓ — puedes repetirlo'
                             : 'Toca para grabar',
-                    style: const TextStyle(color: MatixColors.muted),
+                    style: TextStyle(color: MatixColors.muted),
                   ),
                   const SizedBox(height: 20),
                   // Revisión del clip grabado.
@@ -471,7 +471,7 @@ class _Grabador extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(
               'No se pudo subir: $errorSubida',
-              style: const TextStyle(color: MatixColors.red, fontSize: 13),
+              style: TextStyle(color: MatixColors.red, fontSize: 13),
             ),
           ),
 
@@ -537,12 +537,12 @@ class _Subiendo extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(color: MatixColors.purple),
+          CircularProgressIndicator(color: MatixColors.purple),
           const SizedBox(height: 24),
           Text(
             'Subiendo tus grabaciones…\n$hechas / $total',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: MatixColors.text, fontSize: 16),
+            style: TextStyle(color: MatixColors.text, fontSize: 16),
           ),
         ],
       ),
@@ -563,19 +563,19 @@ class _Hecho extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.check_circle, color: MatixColors.green, size: 64),
+            Icon(Icons.check_circle, color: MatixColors.green, size: 64),
             const SizedBox(height: 20),
             Text(
               '¡Listo! Subí tus $total grabaciones.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: MatixColors.text,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Con esto voy a reentrenar “oye matix” afinado a tu voz. '
               'Te aviso cuando esté el modelo nuevo para actualizar la app.',
               textAlign: TextAlign.center,

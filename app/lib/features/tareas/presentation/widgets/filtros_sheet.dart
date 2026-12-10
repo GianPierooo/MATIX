@@ -21,7 +21,7 @@ class FiltrosSheet extends ConsumerWidget {
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'Filtros',
               style: TextStyle(
                 fontSize: 18,
@@ -125,7 +125,7 @@ class _Seccion extends StatelessWidget {
         children: [
           Text(
             titulo.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               color: MatixColors.muted,
               fontWeight: FontWeight.w700,
@@ -201,7 +201,7 @@ class _SeccionAsync<T> extends StatelessWidget {
       loading: () => const SizedBox(),
       error: (_, _) => _Seccion(
         titulo: titulo,
-        child: const Text(
+        child: Text(
           'No se pudo cargar',
           style: TextStyle(color: MatixColors.red, fontSize: 12),
         ),

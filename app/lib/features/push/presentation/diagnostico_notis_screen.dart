@@ -281,7 +281,7 @@ class _DiagnosticoNotisScreenState extends ConsumerState<DiagnosticoNotisScreen>
             ],
           ),
           if (_log.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 'Sin intentos registrados. Toca un botón de la prueba o de '
@@ -305,7 +305,7 @@ class _Titulo extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
         child: Text(
           texto.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.0,
@@ -327,7 +327,7 @@ class _Bloque extends StatelessWidget {
         ),
         child: Text(
           texto,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5, color: MatixColors.text, height: 1.4,
           ),
         ),
@@ -383,7 +383,7 @@ class _Estado extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: MatixColors.text,
@@ -404,7 +404,7 @@ class _Estado extends StatelessWidget {
               padding: const EdgeInsets.only(left: 26),
               child: Text(
                 ayuda!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5, color: MatixColors.muted, height: 1.4,
                 ),
               ),
@@ -459,7 +459,7 @@ class _FilaLog extends StatelessWidget {
               children: [
                 Text(
                   '$tipo · ${entrada.accion}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: MatixColors.text,
@@ -472,7 +472,7 @@ class _FilaLog extends StatelessWidget {
                       'HTTP ${entrada.statusCode}',
                     if (entrada.error != null) entrada.error!,
                   ].join(' · '),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11, color: MatixColors.muted,
                   ),
                 ),

@@ -21,7 +21,7 @@ class PerfilNutricionScreen extends ConsumerWidget {
     return perfilAsync.when(
       loading: () => Scaffold(
         appBar: AppBar(title: const Text('Perfil y metas')),
-        body: const Center(
+        body: Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
       ),
@@ -208,7 +208,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
             children: [
               Text(
                 metas.calculada ? 'Tu meta diaria' : 'Meta de referencia',
-                style: const TextStyle(fontSize: 12, color: MatixColors.muted),
+                style: TextStyle(fontSize: 12, color: MatixColors.muted),
               ),
               const SizedBox(height: 4),
               Text(
@@ -221,12 +221,12 @@ class _FormularioState extends ConsumerState<_Formulario> {
               Text(
                 'Carbos ${metas.carbos} g · grasa ${metas.grasa} g · '
                 'agua ${metas.aguaMl} ml',
-                style: const TextStyle(fontSize: 12, color: MatixColors.muted),
+                style: TextStyle(fontSize: 12, color: MatixColors.muted),
               ),
               if (metas.mantenimiento != null)
                 Text(
                   'Tu mantenimiento: ${metas.mantenimiento} kcal',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: MatixColors.muted,
                   ),
@@ -289,7 +289,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
                   title: Text(a.etiqueta),
                   subtitle: Text(
                     a.detalle,
-                    style: const TextStyle(color: MatixColors.muted),
+                    style: TextStyle(color: MatixColors.muted),
                   ),
                 ),
             ],
@@ -352,7 +352,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
         ),
         const SizedBox(height: 20),
         const _Titulo('Metas a mano (opcional)'),
-        const Text(
+        Text(
           'Si pones algo aquí, gana sobre lo calculado. Déjalo vacío para usar '
           'el cálculo.',
           style: TextStyle(fontSize: 12, color: MatixColors.muted),
@@ -403,7 +403,7 @@ class _Titulo extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       texto.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w700,
         color: MatixColors.muted,

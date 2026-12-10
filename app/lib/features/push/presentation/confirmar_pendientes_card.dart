@@ -123,10 +123,10 @@ class _ConfirmarPendientesCardState
           children: [
             Row(
               children: [
-                const Icon(Icons.checklist_rtl,
+                Icon(Icons.checklist_rtl,
                     size: 16, color: MatixColors.amber),
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   'PENDIENTES DE CONFIRMAR',
                   style: TextStyle(
                     fontSize: 11.5,
@@ -138,7 +138,7 @@ class _ConfirmarPendientesCardState
                 const Spacer(),
                 Text(
                   '${tareas.length + eventos.length}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: MatixColors.muted,
@@ -152,7 +152,7 @@ class _ConfirmarPendientesCardState
                   ? 'Cierra el círculo: confirma lo que ya pasó.'
                   : 'Confirma lo que hiciste y lo que no, para que el día '
                       'quede cerrado y Matix aprenda tu ritmo real.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12, color: MatixColors.muted, height: 1.35,
               ),
             ),
@@ -215,7 +215,7 @@ class _Fila extends StatelessWidget {
             titulo,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
               color: MatixColors.text,
@@ -224,7 +224,7 @@ class _Fila extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             contexto,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5, color: MatixColors.muted,
             ),
           ),

@@ -14,14 +14,18 @@ String _hex(Color c) =>
 /// Color de la barra del ítem según su semántica (igual que la app, pero
 /// simplificado para el widget): proyecto/trabajo en AZUL, eventos fijos en
 /// VERDE, vencidos/urgentes en ROJO, prácticas tentativas en ÁMBAR. PURO.
+///
+/// El widget nativo tiene fondo oscuro propio, así que usa SIEMPRE la paleta
+/// oscura (no depende del modo Claro/Oscuro de la app).
 String colorWidget(String tipo, bool fijo, {bool vencido = false}) {
+  const p = MatixColors.oscura;
   final c = vencido
-      ? MatixColors.red
+      ? p.red
       : fijo
-          ? MatixColors.green // clase / evento / ancla (fijo)
+          ? p.green // clase / evento / ancla (fijo)
           : tipo == 'skill'
-              ? MatixColors.amber // práctica tentativa
-              : MatixColors.accent; // proyecto / trabajo / tarea (azul)
+              ? p.amber // práctica tentativa
+              : p.accent; // proyecto / trabajo / tarea (azul)
   return _hex(c);
 }
 

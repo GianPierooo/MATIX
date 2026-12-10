@@ -29,7 +29,7 @@ class ProyectosListScreen extends ConsumerWidget {
         ],
       ),
       body: lista.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => _Error(
@@ -113,7 +113,7 @@ class _Seccion extends StatelessWidget {
         children: [
           Text(
             label.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.0,
@@ -123,7 +123,7 @@ class _Seccion extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             count,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: MatixColors.muted,
@@ -133,7 +133,7 @@ class _Seccion extends StatelessWidget {
           if (right != null)
             Text(
               right!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: MatixColors.muted,
               ),
@@ -153,7 +153,7 @@ class _Vacio extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
       child: Text(
         msg,
-        style: const TextStyle(fontSize: 13, color: MatixColors.muted),
+        style: TextStyle(fontSize: 13, color: MatixColors.muted),
       ),
     );
   }
@@ -221,7 +221,7 @@ class _ActivoCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         proyecto.nombre,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: MatixColors.text,
@@ -260,13 +260,13 @@ class _ActivoCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.04),
+                      color: MatixColors.tinte.withValues(alpha: 0.04),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'LÍNEA DE META',
                           style: TextStyle(
                             fontSize: 10.5,
@@ -278,7 +278,7 @@ class _ActivoCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           proyecto.lineaMeta!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             color: MatixColors.text,
                             fontWeight: FontWeight.w500,
@@ -347,7 +347,7 @@ class _CompactCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Icon(Icons.chevron_right,
+                Icon(Icons.chevron_right,
                     color: MatixColors.muted, size: 20),
               ],
             ),
@@ -370,7 +370,7 @@ class _Error extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline,
+            Icon(Icons.error_outline,
                 color: MatixColors.red, size: 40),
             const SizedBox(height: 12),
             Text(mensaje, textAlign: TextAlign.center),

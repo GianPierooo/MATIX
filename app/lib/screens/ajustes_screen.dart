@@ -44,6 +44,7 @@ import '../features/wakeword/providers/wakeword_providers.dart';
 import '../theme/matix_colors.dart';
 import '../theme/matix_button_styles.dart';
 import '../theme/matix_spacing.dart';
+import '../theme/modo_tema.dart';
 
 /// Pantalla de Ajustes — informativa en Capa 1.
 ///
@@ -256,6 +257,9 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(0, 8, 0, MatixLayout.scrollBottom(context)),
         children: [
+          const _Seccion('Apariencia'),
+          const _AparienciaTile(),
+
           const _Seccion('Matix'),
           _Accion(
             label: 'Sobre mí',
@@ -567,7 +571,7 @@ class _Seccion extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.0,
@@ -604,7 +608,7 @@ class _Fila extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 color: MatixColors.muted,
                 fontWeight: FontWeight.w500,
@@ -737,13 +741,13 @@ class _BriefingMatutinoTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.wb_twilight,
                 color: MatixColors.accent,
                 size: 22,
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -777,7 +781,7 @@ class _BriefingMatutinoTile extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(36, 4, 8, 8),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.access_time,
                   color: MatixColors.muted,
                   size: 16,
@@ -785,7 +789,7 @@ class _BriefingMatutinoTile extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Hora: ${cfg.horaFormateada}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: MatixColors.text,
                   ),
@@ -844,13 +848,13 @@ class _CierreDelDiaTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.nightlight_round,
                 color: MatixColors.accent,
                 size: 22,
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -884,7 +888,7 @@ class _CierreDelDiaTile extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(36, 4, 8, 8),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.access_time,
                   color: MatixColors.muted,
                   size: 16,
@@ -892,7 +896,7 @@ class _CierreDelDiaTile extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Hora: ${cfg.horaFormateada}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: MatixColors.text,
                   ),
@@ -966,7 +970,7 @@ class _RepasoSemanalTile extends ConsumerWidget {
               ListTile(
                 title: Text(nombre),
                 trailing: actual.diaSemana == iso
-                    ? const Icon(Icons.check, color: MatixColors.accent)
+                    ? Icon(Icons.check, color: MatixColors.accent)
                     : null,
                 onTap: () => Navigator.pop(ctx, iso),
               ),
@@ -993,13 +997,13 @@ class _RepasoSemanalTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.calendar_view_week,
                 color: MatixColors.accent,
                 size: 22,
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1034,7 +1038,7 @@ class _RepasoSemanalTile extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(36, 4, 8, 8),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.event_outlined,
                   color: MatixColors.muted,
                   size: 16,
@@ -1043,7 +1047,7 @@ class _RepasoSemanalTile extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     '${cfg.diaNombre} · ${cfg.horaFormateada}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       color: MatixColors.text,
                     ),
@@ -1248,13 +1252,13 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
         children: [
           Row(
             children: [
-              const Icon(Icons.graphic_eq, color: MatixColors.accent, size: 22),
+              Icon(Icons.graphic_eq, color: MatixColors.accent, size: 22),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 6),
                       child: Text(
                         'Palabra de activación',
@@ -1289,11 +1293,11 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
               padding: const EdgeInsets.fromLTRB(4, 0, 8, 4),
               child: Row(
                 children: [
-                  const Icon(Icons.tune, color: MatixColors.muted, size: 16),
+                  Icon(Icons.tune, color: MatixColors.muted, size: 16),
                   const SizedBox(width: 8),
                   Text(
                     'Umbral ${_umbral.toStringAsFixed(2)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: MatixColors.text,
@@ -1319,10 +1323,10 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
               padding: const EdgeInsets.fromLTRB(2, 0, 0, 2),
               child: Row(
                 children: [
-                  const Icon(Icons.nights_stay_outlined,
+                  Icon(Icons.nights_stay_outlined,
                       color: MatixColors.muted, size: 18),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Escuchar en segundo plano\n(app cerrada / pantalla '
                       'apagada · mismo umbral · más batería)',
@@ -1344,10 +1348,10 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
               padding: const EdgeInsets.fromLTRB(2, 0, 0, 2),
               child: Row(
                 children: [
-                  const Icon(Icons.picture_in_picture_alt_outlined,
+                  Icon(Icons.picture_in_picture_alt_outlined,
                       color: MatixColors.muted, size: 18),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Responder en ventanita flotante\n(sobre el juego, sin '
                       'abrir Matix completo · necesita "mostrar sobre otras '
@@ -1364,7 +1368,7 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
             ),
           // Entrenar el wake word con la voz real del usuario. Mejora la
           // detección muchísimo (el modelo base es de voces sintéticas).
-          const Divider(color: MatixColors.hairline, height: 16),
+          Divider(color: MatixColors.hairline, height: 16),
           InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => Navigator.of(context).push(
@@ -1372,7 +1376,7 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
                 builder: (_) => const EntrenarVozScreen(),
               ),
             ),
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2),
               child: Row(
                 children: [
@@ -1504,7 +1508,7 @@ class _DiagnosticoLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const SizedBox(
+        SizedBox(
           width: 16,
           height: 16,
           child: CircularProgressIndicator(
@@ -1555,7 +1559,7 @@ class _DiagnosticoFila extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.system_update_alt,
               color: MatixColors.accent,
               size: 20,
@@ -1563,7 +1567,7 @@ class _DiagnosticoFila extends StatelessWidget {
             const SizedBox(width: 10),
             Text(
               'Versión',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: MatixColors.text,
@@ -1619,7 +1623,7 @@ class _DiagnosticoFila extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             detalle!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               color: MatixColors.muted,
               height: 1.35,
@@ -1685,7 +1689,7 @@ class _DisponibilidadTile extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Disponibilidad por día',
             style: TextStyle(
               fontSize: 14,
@@ -1694,7 +1698,7 @@ class _DisponibilidadTile extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'Cuándo estás libre. Matix solo planifica en estos huecos: '
             'respeta tus eventos y las horas de silencio.',
             style: TextStyle(fontSize: 12, color: MatixColors.muted),
@@ -1739,7 +1743,7 @@ class _FilaDisponibilidad extends ConsumerWidget {
             width: 34,
             child: Text(
               nombresDiaCorto[weekday - 1],
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: MatixColors.text,
@@ -1765,7 +1769,7 @@ class _FilaDisponibilidad extends ConsumerWidget {
                       child: Text(hh(dia.inicio)),
                     ),
                   ),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 4),
                     child: Text('–', style: TextStyle(color: MatixColors.muted)),
                   ),
@@ -1783,7 +1787,7 @@ class _FilaDisponibilidad extends ConsumerWidget {
               ),
             )
           else
-            const Expanded(
+            Expanded(
               child: Text('No disponible',
                   style: TextStyle(fontSize: 12.5, color: MatixColors.muted)),
             ),
@@ -1816,7 +1820,7 @@ class _MascotaTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1869,7 +1873,7 @@ class _MascotaTile extends ConsumerWidget {
             cfg.frecuencia == FrecuenciaMascota.discreta
                 ? 'Discreta: aparece poco, solo cuando suma.'
                 : 'Normal: aparece de a ratos, sin fastidiar.',
-            style: const TextStyle(fontSize: 12, color: MatixColors.muted),
+            style: TextStyle(fontSize: 12, color: MatixColors.muted),
           ),
         ],
       ),
@@ -1902,7 +1906,7 @@ class _ProactividadTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1956,7 +1960,7 @@ class _ProactividadTile extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   cfg.nivel.descripcion,
-                  style: const TextStyle(fontSize: 12, color: MatixColors.muted),
+                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
                 ),
               ],
             ),
@@ -2033,7 +2037,7 @@ class _IntensidadAvisosTile extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Qué tan fuerte te aviso',
             style: TextStyle(
               fontSize: 14,
@@ -2042,7 +2046,7 @@ class _IntensidadAvisosTile extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'La fuerza está en la insistencia y la presencia, nunca en el tono: '
             'siempre te pregunto directo, sin reproche.',
             style: TextStyle(fontSize: 12, color: MatixColors.muted),
@@ -2063,13 +2067,63 @@ class _IntensidadAvisosTile extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             actual.descripcion,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12, color: MatixColors.text, height: 1.35),
           ),
           if (actual == IntensidadNotif.maximo) ...[
             const SizedBox(height: 12),
             const _GuiaMaximo(),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Selector Claro / Oscuro / Sistema. Claro por defecto.
+class _AparienciaTile extends ConsumerWidget {
+  const _AparienciaTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final actual = ref.watch(modoTemaProvider);
+    final ctrl = ref.read(modoTemaProvider.notifier);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: MatixColors.card,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Cómo se ve Matix',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: MatixColors.text,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Sistema sigue el modo de tu teléfono.',
+            style: TextStyle(fontSize: 12, color: MatixColors.muted),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in ModoTema.values)
+                _PildoraIntensidad(
+                  texto: m.etiqueta,
+                  activo: m == actual,
+                  onTap: () => ctrl.cambiar(m),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -2133,7 +2187,7 @@ class _GuiaMaximo extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.warning_amber_rounded,
                   size: 16, color: MatixColors.amber),
@@ -2206,7 +2260,7 @@ class _PasoMaximo extends StatelessWidget {
         Expanded(
           child: Text(
             texto,
-            style: const TextStyle(fontSize: 12, color: MatixColors.muted,
+            style: TextStyle(fontSize: 12, color: MatixColors.muted,
                 height: 1.35),
           ),
         ),
@@ -2268,7 +2322,7 @@ class _NudgesTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -2297,7 +2351,7 @@ class _NudgesTile extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'Horas de silencio',
             style: TextStyle(
               fontSize: 14,
@@ -2306,7 +2360,7 @@ class _NudgesTile extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'Acá no te aviso nunca. Un nudge que caiga adentro se '
             'corre al fin del silencio.',
             style: TextStyle(fontSize: 12, color: MatixColors.muted),

@@ -36,12 +36,12 @@ class ApuntesListScreen extends ConsumerWidget {
         ],
       ),
       body: apuntes.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => Center(child: Text(e.toString())),
         data: (lista) => lista.isEmpty
-            ? const Center(
+            ? Center(
                 child: Padding(
                   padding: EdgeInsets.all(32),
                   child: Text(
@@ -91,7 +91,7 @@ class _Card extends StatelessWidget {
               children: [
                 Text(
                   apunte.titulo,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: MatixColors.text,
@@ -103,7 +103,7 @@ class _Card extends StatelessWidget {
                     apunte.contenido,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       color: MatixColors.muted,
                       height: 1.4,
@@ -116,7 +116,7 @@ class _Card extends StatelessWidget {
                     Text(
                       DateFormat("d MMM yyyy", 'es')
                           .format(apunte.actualizadoEn.toLocal()),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
                         color: MatixColors.muted,
                       ),
@@ -135,7 +135,7 @@ class _Card extends StatelessWidget {
                               ),
                               child: Text(
                                 '#$t',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,
                                   color: MatixColors.accent,

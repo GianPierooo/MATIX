@@ -144,7 +144,7 @@ class _NuevaEvaluacionScreenState
               if (_error != null) ...[
                 const SizedBox(height: 16),
                 Text(_error!,
-                    style: const TextStyle(color: MatixColors.red)),
+                    style: TextStyle(color: MatixColors.red)),
               ],
               const SizedBox(height: 24),
               FilledButton(

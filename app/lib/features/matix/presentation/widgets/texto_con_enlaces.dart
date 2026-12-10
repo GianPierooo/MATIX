@@ -130,7 +130,7 @@ class _TextoConEnlacesState extends State<TextoConEnlaces> {
         TextSpan(
           text: s.texto,
           recognizer: rec,
-          style: const TextStyle(
+          style: TextStyle(
             color: MatixColors.accent,
             decoration: TextDecoration.underline,
             decorationColor: MatixColors.accent,

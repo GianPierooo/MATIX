@@ -73,7 +73,7 @@ class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('DÍA',
+            Text('DÍA',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -129,7 +129,7 @@ class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(_error!,
-                  style: const TextStyle(color: MatixColors.red, fontSize: 12.5)),
+                  style: TextStyle(color: MatixColors.red, fontSize: 12.5)),
             ],
           ],
         ),

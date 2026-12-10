@@ -81,7 +81,7 @@ class _Burbuja extends StatelessWidget {
             color: MatixColors.cardHi,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: MatixColors.accent.withValues(alpha: 0.35)),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
                 color: MatixColors.shadowSoft,
                 blurRadius: 22,
@@ -103,7 +103,7 @@ class _Burbuja extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
                         limpiarMarkdown(msg.texto),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           color: MatixColors.text,
                           height: 1.35,
@@ -115,7 +115,7 @@ class _Burbuja extends StatelessWidget {
                   GestureDetector(
                     onTap: onCerrar,
                     behavior: HitTestBehavior.opaque,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(4),
                       child: Icon(Icons.close, size: 16, color: MatixColors.muted),
                     ),

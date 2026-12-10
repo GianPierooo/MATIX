@@ -53,7 +53,7 @@ class StubScreen extends StatelessWidget {
                   horizontal: MatixSpacing.l,
                   vertical: MatixSpacing.m,
                 ),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: MatixColors.cardHi,
                   borderRadius: BorderRadius.all(Radius.circular(999)),
                 ),

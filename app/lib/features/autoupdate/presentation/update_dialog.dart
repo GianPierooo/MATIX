@@ -115,7 +115,7 @@ class _UpdateDialogContentState extends State<_UpdateDialogContent> {
       backgroundColor: MatixColors.card,
       title: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.system_update_alt,
             color: MatixColors.accent,
             size: 22,
@@ -189,7 +189,7 @@ class _UpdateDialogContentState extends State<_UpdateDialogContent> {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.open_in_browser,
                     color: MatixColors.accent,
                     size: 18,
@@ -259,7 +259,7 @@ class _UpdateDialogContentState extends State<_UpdateDialogContent> {
   Widget _enlaceCopiado() {
     return Row(
       children: [
-        const Icon(Icons.check_circle, color: MatixColors.green, size: 16),
+        Icon(Icons.check_circle, color: MatixColors.green, size: 16),
         const SizedBox(width: MatixSpacing.s),
         Text(
           'Enlace copiado al portapapeles',

@@ -104,7 +104,7 @@ class _OpcionesInteractivasState extends State<OpcionesInteractivas> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.edit_outlined,
+              Icon(Icons.edit_outlined,
                   size: 13, color: MatixColors.muted),
               const SizedBox(width: 4),
               Text(
@@ -156,7 +156,7 @@ class _OpcionesInteractivasState extends State<OpcionesInteractivas> {
         const SizedBox(width: MatixSpacing.s),
         IconButton(
           onPressed: widget.enabled ? enviar : null,
-          icon: const Icon(Icons.send_rounded, color: MatixColors.accent),
+          icon: Icon(Icons.send_rounded, color: MatixColors.accent),
         ),
       ],
     );

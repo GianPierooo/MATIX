@@ -38,7 +38,7 @@ class _DashboardFinanzasScreenState
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard')),
       body: movimientosAsync.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => Center(
@@ -47,7 +47,7 @@ class _DashboardFinanzasScreenState
             child: Text(
               'No pude cargar tus movimientos.\n$e',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: MatixColors.muted),
+              style: TextStyle(color: MatixColors.muted),
             ),
           ),
         ),
@@ -133,7 +133,7 @@ class _BalancePeriodoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'BALANCE DEL PERÍODO',
             style: TextStyle(
               fontSize: 11.5,
@@ -158,13 +158,13 @@ class _BalancePeriodoCard extends StatelessWidget {
               _Punto(color: MatixColors.green),
               const SizedBox(width: MatixSpacing.s),
               Text('Ingresos ${montoSoles(resumen.ingresos)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12.5, color: MatixColors.muted)),
               const SizedBox(width: MatixSpacing.xl),
               _Punto(color: MatixColors.red),
               const SizedBox(width: MatixSpacing.s),
               Text('Gastos ${montoSoles(resumen.gastos)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12.5, color: MatixColors.muted)),
             ],
           ),
@@ -181,7 +181,7 @@ class _TituloSeccion extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       texto.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 11.5,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.0,
@@ -243,7 +243,7 @@ class _GastosPorCategoria extends StatelessWidget {
                       datos[i].categoria,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13, color: MatixColors.text),
                     ),
                   ),
@@ -251,13 +251,13 @@ class _GastosPorCategoria extends StatelessWidget {
                     total > 0
                         ? '${(datos[i].total / total * 100).round()}%'
                         : '0%',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12, color: MatixColors.muted),
                   ),
                   const SizedBox(width: MatixSpacing.l),
                   Text(
                     montoSoles(datos[i].total),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: MatixColors.text,
@@ -311,7 +311,7 @@ class _IngresosVsGastos extends StatelessWidget {
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
-                  getDrawingHorizontalLine: (_) => const FlLine(
+                  getDrawingHorizontalLine: (_) => FlLine(
                     color: MatixColors.hairline,
                     strokeWidth: 1,
                   ),
@@ -328,7 +328,7 @@ class _IngresosVsGastos extends StatelessWidget {
                       reservedSize: 44,
                       getTitlesWidget: (value, meta) => Text(
                         NumberFormat.compact().format(value),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 9, color: MatixColors.muted),
                       ),
                     ),
@@ -348,7 +348,7 @@ class _IngresosVsGastos extends StatelessWidget {
                           child: Text(
                             DateFormat('MMM', 'es')
                                 .format(DateTime(m.anio, m.mes)),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 10, color: MatixColors.muted),
                           ),
                         );
@@ -388,12 +388,12 @@ class _IngresosVsGastos extends StatelessWidget {
             children: [
               _Punto(color: MatixColors.green),
               const SizedBox(width: MatixSpacing.s),
-              const Text('Ingresos',
+              Text('Ingresos',
                   style: TextStyle(fontSize: 12, color: MatixColors.muted)),
               const SizedBox(width: MatixSpacing.xl),
               _Punto(color: MatixColors.red),
               const SizedBox(width: MatixSpacing.s),
-              const Text('Gastos',
+              Text('Gastos',
                   style: TextStyle(fontSize: 12, color: MatixColors.muted)),
             ],
           ),
@@ -432,7 +432,7 @@ class _CardVacia extends StatelessWidget {
       child: Text(
         texto,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: MatixColors.muted),
+        style: TextStyle(color: MatixColors.muted),
       ),
     );
   }

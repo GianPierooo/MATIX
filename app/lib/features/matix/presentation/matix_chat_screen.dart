@@ -289,13 +289,13 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
           children: [
             const SizedBox(height: 12),
             ListTile(
-              leading: const Icon(Icons.mic_none, color: MatixColors.accent),
+              leading: Icon(Icons.mic_none, color: MatixColors.accent),
               title: const Text('Grabar audio'),
               onTap: () => Navigator.pop(ctx, 'grabar'),
             ),
             ListTile(
               leading:
-                  const Icon(Icons.audio_file_outlined, color: MatixColors.accent),
+                  Icon(Icons.audio_file_outlined, color: MatixColors.accent),
               title: const Text('Elegir un audio'),
               onTap: () => Navigator.pop(ctx, 'elegir'),
             ),
@@ -506,7 +506,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
                   child: Align(
                     alignment: Alignment.centerLeft,
@@ -520,7 +520,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                     ),
                   ),
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
                   child: Align(
                     alignment: Alignment.centerLeft,
@@ -532,12 +532,12 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                   ),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.chat_bubble_outline,
+                  leading: Icon(Icons.chat_bubble_outline,
                       color: MatixColors.muted),
                   title: const Text('Modo normal'),
                   subtitle: const Text('Matix general, sin enfoque especial'),
                   trailing: modos.activo == null
-                      ? const Icon(Icons.check, color: MatixColors.accent)
+                      ? Icon(Icons.check, color: MatixColors.accent)
                       : null,
                   onTap: () {
                     ref2.read(modosProvider.notifier).desactivar();
@@ -555,7 +555,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                     title: Text(m.etiqueta),
                     subtitle: m.descripcion.isEmpty ? null : Text(m.descripcion),
                     trailing: modos.activo == m.nombre
-                        ? const Icon(Icons.check, color: MatixColors.accent)
+                        ? Icon(Icons.check, color: MatixColors.accent)
                         : null,
                     onTap: () {
                       ref2.read(modosProvider.notifier).activar(m.nombre);
@@ -768,7 +768,7 @@ class _EstadoInicial extends StatelessWidget {
             Container(
               width: 72,
               height: 72,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -974,7 +974,7 @@ class _PensandoBurbujaState extends State<_PensandoBurbuja>
       child: Container(
         width: 7,
         height: 7,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: MatixColors.accent,
           shape: BoxShape.circle,
         ),
@@ -1004,7 +1004,7 @@ class _ErrorInline extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline,
               color: MatixColors.red,
               size: 20,
@@ -1057,7 +1057,7 @@ class _ReconectandoInline extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const SizedBox(
+            SizedBox(
               width: 16,
               height: 16,
               child: CircularProgressIndicator(
@@ -1111,7 +1111,7 @@ class _NotaFailover extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.swap_horiz, size: 12, color: MatixColors.muted),
+          Icon(Icons.swap_horiz, size: 12, color: MatixColors.muted),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -1140,7 +1140,7 @@ class _ModeloUsadoEtiqueta extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.auto_awesome, size: 12, color: MatixColors.muted),
+          Icon(Icons.auto_awesome, size: 12, color: MatixColors.muted),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -1302,7 +1302,7 @@ class _PreviewImagenes extends StatelessWidget {
                   width: 56,
                   height: 56,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stack) => const SizedBox(
+                  errorBuilder: (context, error, stack) => SizedBox(
                     width: 56,
                     height: 56,
                     child: Icon(Icons.broken_image_outlined,
@@ -1362,7 +1362,7 @@ class _PreviewDocumento extends StatelessWidget {
               color: MatixColors.purple.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.description_outlined,
+            child: Icon(Icons.description_outlined,
                 color: MatixColors.purple, size: 20),
           ),
           const SizedBox(width: MatixSpacing.m),
@@ -1391,13 +1391,13 @@ class _PreviewDocumento extends StatelessWidget {
           ),
           TextButton(
             onPressed: onGuardar,
-            child: const Text('Guardar en apuntes',
+            child: Text('Guardar en apuntes',
                 style: TextStyle(fontSize: 11.5, color: MatixColors.accent)),
           ),
           IconButton(
             tooltip: 'Quitar documento',
             onPressed: onQuitar,
-            icon: const Icon(Icons.close, size: 18, color: MatixColors.muted),
+            icon: Icon(Icons.close, size: 18, color: MatixColors.muted),
           ),
         ],
       ),
@@ -1417,7 +1417,7 @@ class _PreviewProcesando extends StatelessWidget {
           MatixSpacing.xl, MatixSpacing.m, MatixSpacing.xl, MatixSpacing.s),
       child: Row(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 16,
             height: 16,
             child: CircularProgressIndicator(
@@ -1460,7 +1460,7 @@ class _Composer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: MatixColors.bg,
         border: Border(top: BorderSide(color: MatixColors.hairline)),
       ),
@@ -1487,7 +1487,7 @@ class _Composer extends StatelessWidget {
         IconButton(
           tooltip: 'Adjuntar',
           onPressed: onAdjuntar,
-          icon: const Icon(Icons.add, color: MatixColors.muted),
+          icon: Icon(Icons.add, color: MatixColors.muted),
         ),
         const SizedBox(width: MatixSpacing.s),
         Expanded(
@@ -1580,7 +1580,7 @@ class _Composer extends StatelessWidget {
                   )
                 : Row(
                     children: [
-                      const SizedBox(
+                      SizedBox(
                         width: 14,
                         height: 14,
                         child: CircularProgressIndicator(
@@ -1645,7 +1645,7 @@ class _BotonRedondo extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: usaGradiente
-            ? const LinearGradient(
+            ? LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [MatixColors.accent, MatixColors.purple],
@@ -1762,13 +1762,13 @@ class _ModoIndicador extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                const Icon(Icons.auto_awesome,
+                Icon(Icons.auto_awesome,
                     size: 16, color: MatixColors.accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Modo ${modo.etiqueta}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: MatixColors.accent,
@@ -1779,7 +1779,7 @@ class _ModoIndicador extends ConsumerWidget {
                   onTap: () =>
                       ref.read(modosProvider.notifier).desactivar(),
                   borderRadius: BorderRadius.circular(99),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(2),
                     child: Icon(Icons.close, size: 16, color: MatixColors.accent),
                   ),
@@ -1828,7 +1828,7 @@ class _MedidorMarco extends StatelessWidget {
         horizontal: MatixSpacing.xl,
         vertical: MatixSpacing.s,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: MatixColors.card,
         border: Border(bottom: BorderSide(color: MatixColors.hairline)),
       ),

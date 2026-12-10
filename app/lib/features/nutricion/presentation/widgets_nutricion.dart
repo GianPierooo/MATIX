@@ -77,7 +77,7 @@ class BarraMeta extends StatelessWidget {
           child: LinearProgressIndicator(
             value: frac,
             minHeight: grande ? 10 : 6,
-            backgroundColor: Colors.white.withValues(alpha: 0.07),
+            backgroundColor: MatixColors.tinte.withValues(alpha: 0.07),
             color: color,
           ),
         ),

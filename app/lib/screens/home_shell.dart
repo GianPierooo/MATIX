@@ -275,7 +275,7 @@ class _MatixBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: MatixColors.bg,
         border: Border(top: BorderSide(color: MatixColors.hairline, width: 1)),
       ),
@@ -381,7 +381,7 @@ class _CenterTab extends StatelessWidget {
               height: 54,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [MatixColors.accent, MatixColors.purple],

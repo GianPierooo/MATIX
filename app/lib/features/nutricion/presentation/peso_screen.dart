@@ -29,7 +29,7 @@ class PesoScreen extends ConsumerWidget {
       onRefresh: () async => ref.invalidate(pesosProvider),
       children: [
         pesosAsync.when(
-          loading: () => const Padding(
+          loading: () => Padding(
             padding: EdgeInsets.only(top: 80),
             child: Center(
               child: CircularProgressIndicator(color: MatixColors.accent),
@@ -52,7 +52,7 @@ class PesoScreen extends ConsumerWidget {
             ),
           ),
           data: (pesos) => pesos.isEmpty
-              ? const Padding(
+              ? Padding(
                   padding: EdgeInsets.only(top: 80),
                   child: Text(
                     'Aún no registras tu peso. Pésate en la mañana, en ayunas, '
@@ -150,7 +150,7 @@ class _ConPesos extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Tendencia',
                       style: TextStyle(fontSize: 12, color: MatixColors.muted),
                     ),
@@ -167,7 +167,7 @@ class _ConPesos extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text(
+                  Text(
                     'Ritmo',
                     style: TextStyle(fontSize: 12, color: MatixColors.muted),
                   ),
@@ -197,7 +197,7 @@ class _ConPesos extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Registros',
           style: TextStyle(fontSize: 12, color: MatixColors.muted),
         ),
@@ -210,7 +210,7 @@ class _ConPesos extends StatelessWidget {
               p.fecha == ultimo.fecha && p.fecha == hoyLima()
                   ? 'Hoy'
                   : fmt.format(p.fecha),
-              style: const TextStyle(color: MatixColors.muted),
+              style: TextStyle(color: MatixColors.muted),
             ),
           ),
       ],

@@ -159,7 +159,7 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
         future: _carga,
         builder: (ctx, snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(color: MatixColors.accent),
             );
           }
@@ -183,7 +183,7 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.delete_outline,
                       size: 48,
                       color: MatixColors.muted,
@@ -253,7 +253,7 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
                   label: Text('Vaciar papelera (${datos.total})'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: MatixColors.red,
-                    side: const BorderSide(color: MatixColors.red),
+                    side: BorderSide(color: MatixColors.red),
                     padding: const EdgeInsets.symmetric(
                       vertical: MatixSpacing.xl,
                     ),

@@ -272,7 +272,7 @@ class _Header extends StatelessWidget {
         children: [
           Text(
             esReplan ? 'TU DÍA · RESTO' : 'TU DÍA',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.0,
@@ -381,7 +381,7 @@ class _BloqueFila extends StatelessWidget {
                 children: [
                   Text(
                     bloque.inicio,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: MatixColors.text,
@@ -389,7 +389,7 @@ class _BloqueFila extends StatelessWidget {
                   ),
                   Text(
                     bloque.fin,
-                    style: const TextStyle(fontSize: 11, color: MatixColors.muted),
+                    style: TextStyle(fontSize: 11, color: MatixColors.muted),
                   ),
                 ],
               ),
@@ -404,7 +404,7 @@ class _BloqueFila extends StatelessWidget {
                     bloque.titulo,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: MatixColors.text,
@@ -429,7 +429,7 @@ class _BloqueFila extends StatelessWidget {
                                   : 'tentativo'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: MatixColors.muted,
                           ),
@@ -513,7 +513,7 @@ class _HuecosApartado extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(22, 16, 14, 6),
           child: Row(
             children: [
@@ -581,11 +581,11 @@ class _HuecoFila extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.schedule, size: 13, color: MatixColors.muted),
+                Icon(Icons.schedule, size: 13, color: MatixColors.muted),
                 const SizedBox(width: 6),
                 Text(
                   '${hueco.inicio}–${hueco.fin}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: MatixColors.text,
@@ -594,7 +594,7 @@ class _HuecoFila extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Libre · ${hueco.etiqueta}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     color: MatixColors.muted,
                     fontStyle: FontStyle.italic,
@@ -617,7 +617,7 @@ class _HuecoFila extends StatelessWidget {
                           sug.titulo,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                             color: MatixColors.text,
@@ -634,7 +634,7 @@ class _HuecoFila extends StatelessWidget {
                           }(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: MatixColors.muted,
                           ),
@@ -731,12 +731,12 @@ class _FueraFila extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.inbox_outlined,
+                Icon(Icons.inbox_outlined,
                     size: 16, color: MatixColors.amber),
                 const SizedBox(width: 8),
                 Text(
                   'No entró hoy (${fuera.length})',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: MatixColors.text,
@@ -752,11 +752,11 @@ class _FueraFila extends StatelessWidget {
                   '· ${f.titulo}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, color: MatixColors.muted),
+                  style: TextStyle(fontSize: 12.5, color: MatixColors.muted),
                 ),
               ),
             const SizedBox(height: 2),
-            const Text(
+            Text(
               'Lo movemos a mañana, sin amontonar.',
               style: TextStyle(fontSize: 11.5, color: MatixColors.muted),
             ),
@@ -785,7 +785,7 @@ class _Vacio extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Aún no hay plan para hoy.',
               style: TextStyle(
                 fontSize: 13.5,
@@ -794,7 +794,7 @@ class _Vacio extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Te lo armo con tus compromisos y lo que toca avanzar.',
               style: TextStyle(fontSize: 12.5, color: MatixColors.muted, height: 1.35),
             ),
@@ -829,7 +829,7 @@ class _Loader extends StatelessWidget {
   const _Loader();
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(vertical: 18),
       child: Center(
         child: SizedBox(
@@ -859,7 +859,7 @@ class _ErrorLinea extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'No pude traer el plan de hoy.',
                 style: TextStyle(fontSize: 13, color: MatixColors.muted),

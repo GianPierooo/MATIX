@@ -106,7 +106,7 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
         ],
       ),
       body: eventos.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => Center(child: Text(e.toString())),
@@ -145,7 +145,7 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
           eventos: todos,
           onTap: (d) => setState(() => _dia = d),
         ),
-        const Divider(color: MatixColors.hairline, height: 1),
+        Divider(color: MatixColors.hairline, height: 1),
         Expanded(
           child: _ListaDelDia(
             dia: _dia,
@@ -169,7 +169,7 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
           onNext: () =>
               setState(() => _dia = _dia.add(const Duration(days: 1))),
         ),
-        const Divider(color: MatixColors.hairline, height: 1),
+        Divider(color: MatixColors.hairline, height: 1),
         Expanded(
           child: _ListaDelDia(
             dia: _dia,
@@ -194,7 +194,7 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
           onNext: () =>
               setState(() => _dia = _dia.add(const Duration(days: 7))),
         ),
-        const Divider(color: MatixColors.hairline, height: 1),
+        Divider(color: MatixColors.hairline, height: 1),
         Expanded(
           child: _VistaSemana(
             dias: dias,
@@ -229,7 +229,7 @@ class _CabeceraMes extends StatelessWidget {
           Expanded(
             child: Text(
               DateFormat.yMMMM('es').format(mes),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: MatixColors.text,
@@ -498,7 +498,7 @@ class _ListaDelDia extends StatelessWidget {
           child: Text(
             'No hay eventos para ${DateFormat.yMMMMEEEEd('es').format(dia)}.',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               color: MatixColors.muted,
             ),
@@ -545,7 +545,7 @@ class _ListaDelDia extends StatelessWidget {
                         f.todoElDia
                             ? 'Todo el día'
                             : DateFormat.Hm().format(f.inicio),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: MatixColors.text,
@@ -554,7 +554,7 @@ class _ListaDelDia extends StatelessWidget {
                       if (f.fin != null && !f.todoElDia)
                         Text(
                           DateFormat.Hm().format(f.fin!),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: MatixColors.muted,
                           ),
@@ -581,7 +581,7 @@ class _ListaDelDia extends StatelessWidget {
                           Expanded(
                             child: Text(
                               f.titulo,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: MatixColors.text,
@@ -589,7 +589,7 @@ class _ListaDelDia extends StatelessWidget {
                             ),
                           ),
                           if (f.esRecurrente)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.only(left: 6),
                               child: Icon(
                                 Icons.repeat,
@@ -617,7 +617,7 @@ class _ListaDelDia extends StatelessWidget {
                       if (f.subtitulo != null)
                         Text(
                           f.subtitulo!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: MatixColors.muted,
                           ),
@@ -701,7 +701,7 @@ class _CabeceraNav extends StatelessWidget {
           Expanded(
             child: Text(
               titulo,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: MatixColors.text,
@@ -901,7 +901,7 @@ class _DiaSemanaSeccion extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Text(
                   nombreDia[0].toUpperCase() + nombreDia.substring(1),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: MatixColors.muted,
@@ -912,7 +912,7 @@ class _DiaSemanaSeccion extends ConsumerWidget {
           ),
         ),
         if (items.isEmpty && !mostrarAhora)
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(56, 0, 16, 8),
             child: Text('Sin eventos',
                 style: TextStyle(fontSize: 12.5, color: MatixColors.muted)),
@@ -925,7 +925,7 @@ class _DiaSemanaSeccion extends ConsumerWidget {
           if (mostrarAhora && idxAhora >= items.length)
             _LineaAhora(ahora: horaLima()),
         ],
-        const Divider(color: MatixColors.hairline, height: 1),
+        Divider(color: MatixColors.hairline, height: 1),
       ],
     );
   }
@@ -946,7 +946,7 @@ class _ItemSemanaTile extends StatelessWidget {
             width: 44,
             child: Text(
               item.todoElDia ? 'Todo' : DateFormat.Hm().format(item.inicio),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: MatixColors.text,
@@ -967,11 +967,11 @@ class _ItemSemanaTile extends StatelessWidget {
               item.titulo,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13.5, color: MatixColors.text),
+              style: TextStyle(fontSize: 13.5, color: MatixColors.text),
             ),
           ),
           if (item.recurrente)
-            const Icon(Icons.repeat, size: 13, color: MatixColors.muted),
+            Icon(Icons.repeat, size: 13, color: MatixColors.muted),
         ],
       ),
     );
@@ -1075,11 +1075,11 @@ class _RelojLima extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.schedule, size: 13, color: MatixColors.accent),
+          Icon(Icons.schedule, size: 13, color: MatixColors.accent),
           const SizedBox(width: 4),
           Text(
             DateFormat.Hm().format(ahora),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: MatixColors.accent,
@@ -1106,7 +1106,7 @@ class _LineaAhora extends StatelessWidget {
           Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: MatixColors.red,
               shape: BoxShape.circle,
             ),
@@ -1114,7 +1114,7 @@ class _LineaAhora extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             DateFormat.Hm().format(ahora),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: MatixColors.red,

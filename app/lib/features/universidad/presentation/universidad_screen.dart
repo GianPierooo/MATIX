@@ -46,12 +46,12 @@ class UniversidadScreen extends ConsumerWidget {
         ],
       ),
       body: cursos.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => Center(child: Text(e.toString())),
         data: (lista) => lista.isEmpty
-            ? const Center(
+            ? Center(
                 child: Padding(
                   padding: EdgeInsets.all(32),
                   child: Text(
@@ -127,7 +127,7 @@ class _CursoCard extends StatelessWidget {
                     children: [
                       Text(
                         curso.nombre,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: MatixColors.text,
@@ -136,7 +136,7 @@ class _CursoCard extends StatelessWidget {
                       if (curso.profesor != null)
                         Text(
                           curso.profesor!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: MatixColors.muted,
                           ),
@@ -144,7 +144,7 @@ class _CursoCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: MatixColors.muted),
+                Icon(Icons.chevron_right, color: MatixColors.muted),
               ],
             ),
           ),

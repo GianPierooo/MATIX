@@ -343,7 +343,7 @@ class _SelectorCurso extends StatelessWidget {
       isDense: true,
       underline: const SizedBox.shrink(),
       dropdownColor: MatixColors.cardHi,
-      icon: const Icon(Icons.school_outlined,
+      icon: Icon(Icons.school_outlined,
           size: 16, color: MatixColors.muted),
       hint: Text('Sin curso', style: MatixText.small),
       style: MatixText.small.copyWith(color: MatixColors.text),
@@ -384,7 +384,7 @@ class _BarraConfirmar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(MatixSpacing.xl),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: MatixColors.bg,
         border: Border(top: BorderSide(color: MatixColors.hairline)),
       ),
@@ -421,7 +421,7 @@ class _Banner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: MatixColors.red, size: 18),
+          Icon(Icons.error_outline, color: MatixColors.red, size: 18),
           const SizedBox(width: MatixSpacing.m),
           Expanded(
             child: Text(mensaje,
@@ -443,7 +443,7 @@ class _SinEventos extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.event_busy_outlined,
+            Icon(Icons.event_busy_outlined,
                 color: MatixColors.muted, size: 56),
             const SizedBox(height: MatixSpacing.xl),
             Text('No encontré clases ni fechas',
@@ -476,7 +476,7 @@ class _PantallaCreado extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.event_available_outlined,
+                Icon(Icons.event_available_outlined,
                     color: MatixColors.green, size: 64),
                 const SizedBox(height: MatixSpacing.xl),
                 Text(

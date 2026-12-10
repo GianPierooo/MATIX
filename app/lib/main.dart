@@ -38,7 +38,9 @@ import 'features/widgets_inicio/domain/widget_datos.dart' show tareaIdDeCompleta
 import 'features/push/application/rendicion_cuentas_background.dart';
 import 'core/hub_refresh.dart';
 import 'screens/home_shell.dart';
+import 'theme/matix_colors.dart';
 import 'theme/matix_theme.dart';
+import 'theme/modo_tema.dart';
 import 'package:home_widget/home_widget.dart';
 
 Future<void> main() async {
@@ -75,6 +77,7 @@ Future<void> main() async {
   // Supabase directo (Plan sin servidor): anon key, sin login. Si el build
   // no trae los defines, la app arranca igual y las secciones muestran error.
   await SupabaseBase.inicializar();
+  await cargarModoTema();
 
   runApp(const ProviderScope(child: MatixApp()));
 }
@@ -555,14 +558,47 @@ class _MatixAppState extends ConsumerState<MatixApp>
     }
   }
 
+  /// Brillo con el que se pintó el último frame. Si cambia (Ajustes o el
+  /// modo del teléfono con "Sistema"), se reconstruye todo el árbol: los
+  /// colores de Matix se leen de una paleta global, no del Theme.
+  Brightness? _brilloPintado;
+
+  @override
+  void didChangePlatformBrightness() {
+    super.didChangePlatformBrightness();
+    if (ref.read(modoTemaProvider) == ModoTema.sistema) setState(() {});
+  }
+
+  void _reconstruirTodo() {
+    void marcar(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(marcar);
+    }
+
+    (context as Element).visitChildren(marcar);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final brillo = ref.watch(modoTemaProvider).brillo(
+          WidgetsBinding.instance.platformDispatcher.platformBrightness,
+        );
+    MatixColors.usar(brillo);
+    if (_brilloPintado != null && _brilloPintado != brillo) {
+      // Pantallas abiertas (rutas, hojas) guardan su subárbol: hay que
+      // marcarlas para que relean la paleta nueva.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reconstruirTodo();
+      });
+    }
+    _brilloPintado = brillo;
     return MaterialApp(
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
       title: 'Matix',
       debugShowCheckedModeBanner: false,
-      theme: buildMatixTheme(),
+      theme: buildMatixTheme(brillo),
+      themeAnimationDuration: Duration.zero,
       home: ConfigBanner(child: HomeShell(client: _client)),
     );
   }

@@ -53,7 +53,7 @@ class DetalleCursoScreen extends ConsumerWidget {
         ],
       ),
       body: evs.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => Center(child: Text(e.toString())),
@@ -77,7 +77,7 @@ class DetalleCursoScreen extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                   child: Text(
                     'Profesor/a · ${curso.profesor}',
-                    style: const TextStyle(color: MatixColors.muted),
+                    style: TextStyle(color: MatixColors.muted),
                   ),
                 ),
 
@@ -92,14 +92,14 @@ class DetalleCursoScreen extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.star_rate_rounded,
+                      Icon(Icons.star_rate_rounded,
                           color: MatixColors.amber),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('PROMEDIO ACTUAL',
+                            Text('PROMEDIO ACTUAL',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -109,7 +109,7 @@ class DetalleCursoScreen extends ConsumerWidget {
                             const SizedBox(height: 4),
                             Text(
                               promedio.toStringAsFixed(2),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.w700,
                                 color: MatixColors.text,
@@ -130,7 +130,7 @@ class DetalleCursoScreen extends ConsumerWidget {
               ...pasadas.map((e) => _EvalRow(eval: e)),
 
               if (lista.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(32),
                   child: Text(
                     'Aún no hay evaluaciones para este curso.',
@@ -174,7 +174,7 @@ class _SeccionHorario extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(22, 16, 22, 6),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'HORARIO',
                   style: TextStyle(
@@ -194,7 +194,7 @@ class _SeccionHorario extends ConsumerWidget {
           ),
         ),
         if (sesiones.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(22, 0, 22, 12),
             child: Text(
               'Sin sesiones recurrentes. Añade una para que aparezca '
@@ -228,7 +228,7 @@ class _SeccionHorario extends ConsumerWidget {
                     alignment: Alignment.center,
                     child: Text(
                       _dias[s.diaSemana],
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                         color: MatixColors.accent,
@@ -242,7 +242,7 @@ class _SeccionHorario extends ConsumerWidget {
                       children: [
                         Text(
                           '${s.horaInicio.substring(0, 5)} – ${s.horaFin.substring(0, 5)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: MatixColors.text,
@@ -250,7 +250,7 @@ class _SeccionHorario extends ConsumerWidget {
                         ),
                         if (s.ubicacion != null)
                           Text(s.ubicacion!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: MatixColors.muted,
                               )),
@@ -259,7 +259,7 @@ class _SeccionHorario extends ConsumerWidget {
                   ),
                   IconButton(
                     tooltip: 'Borrar',
-                    icon: const Icon(Icons.delete_outline,
+                    icon: Icon(Icons.delete_outline,
                         color: MatixColors.red, size: 20),
                     onPressed: () => _borrar(ref, s.id),
                   ),
@@ -281,7 +281,7 @@ class _Section extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
         child: Text(
           t.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.0,
@@ -322,7 +322,7 @@ class _EvalRow extends StatelessWidget {
               ),
               child: Text(
                 eval.tipo.label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: MatixColors.accent,
@@ -335,7 +335,7 @@ class _EvalRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(eval.titulo,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: MatixColors.text,
@@ -355,7 +355,7 @@ class _EvalRow extends StatelessWidget {
               Text(
                 '${eval.notaObtenida!.toStringAsFixed(1)}'
                 ' / ${(eval.notaMaxima ?? 20).toStringAsFixed(0)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: MatixColors.green,

@@ -25,15 +25,19 @@ class MatixSemanticColors extends ThemeExtension<MatixSemanticColors> {
   final Color hairline; // divisor sutil
   final List<Color> courseSwatches;
 
-  static const dark = MatixSemanticColors(
-    success: MatixColors.green,
-    warning: MatixColors.amber,
-    danger: MatixColors.red,
-    tag: MatixColors.purple,
-    cardHi: MatixColors.cardHi,
-    hairline: MatixColors.hairline,
-    courseSwatches: MatixColors.courseSwatches,
-  );
+  /// Semánticos de una paleta (clara u oscura).
+  factory MatixSemanticColors.desde(MatixPaleta p) => MatixSemanticColors(
+        success: p.green,
+        warning: p.amber,
+        danger: p.red,
+        tag: p.purple,
+        cardHi: p.cardHi,
+        hairline: p.hairline,
+        courseSwatches: MatixColors.courseSwatches,
+      );
+
+  static final dark = MatixSemanticColors.desde(MatixColors.oscura);
+  static final light = MatixSemanticColors.desde(MatixColors.clara);
 
   @override
   MatixSemanticColors copyWith({
