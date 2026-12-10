@@ -106,7 +106,7 @@ recordatorio push a la hora exacta.
 | A.2 | Borrar APKs viejos (3 GB > 1 GB free) | ⏳ OK de Gian |
 | A.3 | Plataforma iOS + aislar lo solo-Android | ✅ hecho |
 | A.4 | Build y firma iOS en GitHub Actions macOS → TestFlight | ✅ build 222 subido a TestFlight |
-| A.5 | Gian instala en Android y iPhone y abren sin errores | ⏳ |
+| A.5 | Gian instala en Android y iPhone y abren sin errores | ✅ build 242 por aire (Shorebird), confirmado por Gian 10-dic-2026 |
 
 Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
 

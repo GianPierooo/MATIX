@@ -67,8 +67,8 @@ Sin servidor · App (Android + iPhone, sesión APP):
 - ✅ Crash al abrir en iOS (flutter_contacts + UIScene) arreglado con copia parchada; build 229.
 - ✅ Shorebird: actualizaciones por aire. El CI publica patch si solo cambió Dart y release si cambió algo nativo.
 - ✅ Base por aire: release 1.0.0+242 en Shorebird (Android + iOS/TestFlight), con `--no-tree-shake-icons`. Patch #1 publicado en las dos plataformas por el CI (run 244).
-- ⏳ Gian instala el 242 en los dos teléfonos y confirma que abre y que Ajustes → Información dice "build 242".
-- ⏳ Instalado y abriendo en Android y en iPhone (TestFlight).
+- ✅ Gian instaló el 242 en Android e iPhone y abre bien (10-dic-2026).
+- ✅ Instalado y abriendo en Android y en iPhone (TestFlight).
 
 Sin servidor · Tareas (Fase 1):
 - ✅ 1.1 RPCs + triggers de tareas en Postgres (`0053`, `0057`), tests SQL como anon.
