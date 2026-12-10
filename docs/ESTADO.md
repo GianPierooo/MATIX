@@ -49,8 +49,9 @@
 > "Lo comí" lo registra, "Cambiar por otro" plato por plato). N4
 > casi hecha (`0064`): recordatorios de comidas y agua (se activan en Perfil
 > y metas) y ajuste semanal de la meta según la pendiente del peso (tarjeta
-> en Hoy, tú aceptas). Falta la barra a elección (coordinada con APP) y la
-> prueba en device.
+> en Hoy, tú aceptas). Barra a elección
+> hecha: en Ajustes eliges las 4 pestañas de los lados (Matix siempre al
+> centro); por defecto, la de siempre. Falta la prueba en device.
 >
 > **Sin servidor, Fase 1 (TAREAS, 10-dic-2026):** 1.1 RPCs y triggers de
 > tareas en Postgres HECHO (`0053`, `0057`: completar/reabrir con repetición +

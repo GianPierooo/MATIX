@@ -1,9 +1,9 @@
 # Nutrición — sección nueva de Matix (propuesta)
 
-Estado: **APROBADA por Gian el 10-dic-2026. N1, N2 y N3 HECHAS; de N4
-están hechos los recordatorios y el ajuste semanal** (migraciones `0058`,
-`0059`, `0061` y `0064`, `app/lib/features/nutricion/`). Falta la barra a
-elección, que toca `home_shell.dart` y Ajustes (de la sesión APP). Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
+Estado: **APROBADA por Gian el 10-dic-2026. N1, N2, N3 y N4 HECHAS**
+(migraciones `0058`, `0059`, `0061` y `0064`, `app/lib/features/nutricion/`
+y la barra a elección en `app/lib/screens/barra_pestanas.dart`). Falta
+probarla en el teléfono. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
 habla directo con Supabase, costo cero, **sin llamadas de IA** (todo es lógica
 determinista en SQL o Dart) y funciona con la PC apagada.
 
@@ -169,6 +169,13 @@ coordinar para añadir el bloque de nutrición sin pisar lo suyo.
   Inicio y desde Matix.
 - Toca `app/lib/screens/home_shell.dart` (compartido): se hace en un paso
   propio, mínimo, avisando a APP y a las demás sesiones.
+- Hecho en N4, con el visto bueno de APP: Ajustes → "Barra inferior", 4
+  casillas (izquierda 1-2, derecha 1-2) con Inicio, Tareas, Proyectos,
+  Universidad, Calendario, Finanzas y Nutrición; elegir una que ya está las
+  intercambia. Se guarda en el teléfono (SharedPreferences, como la
+  apariencia). Por defecto queda la de antes: Inicio · Tareas · Matix ·
+  Calendario · Proyectos. Apuntes no se ofrece. Cuando Matix "lleva" a una
+  sección, cambia de pestaña si está en la barra y si no la abre encima.
 
 ## Datos (migración nueva, todas con RLS + política `app_anon_todo`)
 
