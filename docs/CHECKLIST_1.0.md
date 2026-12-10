@@ -118,7 +118,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 - ✅ Búsqueda global, Memoria («Sobre mí»), Auto-update in-app.
 
 ### Apariencia
-- [x] Modo blanco por defecto + selector Claro / Oscuro / Sistema en Ajustes > Apariencia (10-dic-2026). Falta verlo en el teléfono.
+- ✅ Modo blanco por defecto + selector Claro / Oscuro / Sistema en Ajustes > Apariencia (10-dic-2026). Falta verlo en el teléfono.
 
 ### Teléfono (Capa 6)
 - ✅ Fase 1: intents (abrir, llamar, SMS/correo prellenado, leer galería).
