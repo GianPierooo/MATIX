@@ -20,6 +20,17 @@
 > cerebro/Supabase (flag `finanzas`); CRUD probado con la anon key real.
 > Resúmenes y gráficos ya eran Dart puro. Falta: ruta rápida sin IA
 > ("gasté 15 en almuerzo") y filtros/consultas por categoría.
+>
+> **Sin servidor, Fase 1 (TAREAS, 10-dic-2026):** 1.1 RPCs y triggers de
+> tareas en Postgres HECHO (`0053`, `0057`: completar/reabrir con repetición +
+> sync árbol/set del día por trigger, papelera, borrado permanente; tests SQL
+> como anon). 1.2 `TareasRepository` y `SelectoresRepository` con
+> implementación cerebro/Supabase (flag `tareas`), probados con la anon key
+> real (`tools/smoke-tareas.py`). 1.3/1.4 parser de fechas y ruta rápida en
+> Dart (`app/lib/core/comandos/`), paridad con Python por fixtures
+> (`docs/fixtures/`). Falta: conectar la ruta rápida a la captura y la voz
+> del teléfono (1.4/1.5), el rollover de Inicio (sigue en el cerebro) y la
+> prueba en device.
 
 ## Estado real por capa (gana el código)
 
