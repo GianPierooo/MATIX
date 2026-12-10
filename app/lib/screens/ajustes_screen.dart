@@ -83,7 +83,8 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
   void initState() {
     super.initState();
     _cargarZonaNotifs();
-    _recomprobarPc(); // chequeo inicial al entrar (antes lo hacía el provider)
+    // Chequeo inicial de la PC (solo con cerebro).
+    if (MatixConfig.cerebroActivo) _recomprobarPc();
   }
 
   Future<void> _cargarZonaNotifs() async {
@@ -124,7 +125,8 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
       final r = await ref.read(matixClientProvider).estadoPc();
       if (!mounted) return;
       _pcConectada = r.error == null ? r.conectada : null;
-      _pcMotivo = r.error ??
+      _pcMotivo =
+          r.error ??
           (r.conectada
               ? 'Conectada ahora mismo.'
               : 'No está conectada. Asegúrate de que el agente corre en tu PC.');
@@ -136,9 +138,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
   Future<void> _contarNotifs() async {
     setState(() => _consultandoNotifs = true);
     try {
-      final lista = await ref
-          .read(notificacionesServiceProvider)
-          .pendientes();
+      final lista = await ref.read(notificacionesServiceProvider).pendientes();
       _notifsPendientes = lista.length;
     } catch (e) {
       _notifsPendientes = -1;
@@ -159,9 +159,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
   }
 
   Future<void> _pedirExactas() async {
-    await ref
-        .read(notificacionesServiceProvider)
-        .pedirPermisoAlarmasExactas();
+    await ref.read(notificacionesServiceProvider).pedirPermisoAlarmasExactas();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -214,11 +212,13 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           '${cuando.hour.toString().padLeft(2, '0')}:${cuando.minute.toString().padLeft(2, '0')}';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(ok
-              ? 'Programada para las $hhmm (1 min). Pendientes: $n. Bloquea '
-                  'la pantalla y espera; no cierres la app desde recientes.'
-              : 'No se pudo programar (revisa el permiso de alarmas '
-                  'exactas).'),
+          content: Text(
+            ok
+                ? 'Programada para las $hhmm (1 min). Pendientes: $n. Bloquea '
+                      'la pantalla y espera; no cierres la app desde recientes.'
+                : 'No se pudo programar (revisa el permiso de alarmas '
+                      'exactas).',
+          ),
         ),
       );
     } finally {
@@ -237,9 +237,9 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
       final fallidos = (res['fallidos'] as num?)?.toInt() ?? 0;
       msg = enviados > 0
           ? 'Push enviado ($enviados ok). Bloquea la pantalla y espera unos '
-              'segundos.'
+                'segundos.'
           : 'No se envió ($fallidos fallidos). Revisa los secretos FCM en '
-              'Supabase.';
+                'Supabase.';
     } on MatixApiException catch (e) {
       msg = 'Error ${e.statusCode}: ${e.message}';
     } catch (e) {
@@ -255,121 +255,136 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(0, 8, 0, MatixLayout.scrollBottom(context)),
+        padding: EdgeInsets.fromLTRB(
+          0,
+          8,
+          0,
+          MatixLayout.scrollBottom(context),
+        ),
         children: [
           const _Seccion('Apariencia'),
           const _AparienciaTile(),
 
           const _Seccion('Matix'),
-          _Accion(
-            label: 'Sobre mí',
-            icon: Icons.psychology_outlined,
-            subtitle: 'Lo que Matix sabe de ti. Míralo, edítalo o bórralo.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SobreMiScreen()),
+          if (MatixConfig.cerebroActivo)
+            _Accion(
+              label: 'Sobre mí',
+              icon: Icons.psychology_outlined,
+              subtitle: 'Lo que Matix sabe de ti. Míralo, edítalo o bórralo.',
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SobreMiScreen())),
             ),
-          ),
-          _Accion(
-            label: 'Modelo',
-            icon: Icons.memory_outlined,
-            subtitle: 'Qué modelo de IA usa Matix para conversar.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ModeloScreen()),
+          if (MatixConfig.cerebroActivo)
+            _Accion(
+              label: 'Modelo',
+              icon: Icons.memory_outlined,
+              subtitle: 'Qué modelo de IA usa Matix para conversar.',
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const ModeloScreen())),
             ),
-          ),
           _Accion(
             label: 'Voz de Matix',
             icon: Icons.record_voice_over_outlined,
-            subtitle: 'La voz del dispositivo que usa Matix en todos lados. '
+            subtitle:
+                'La voz del dispositivo que usa Matix en todos lados. '
                 'Elígela y ajusta tono y velocidad.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const VozMatixScreen()),
-            ),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const VozMatixScreen())),
           ),
           // Solo Android: el wake word en segundo plano y la lectura de
           // pantalla viven en servicios nativos de Kotlin.
-          if (esAndroid) const _WakeWordTile(),
-          if (esAndroid) _Accion(
-            label: 'Leer la pantalla',
-            icon: Icons.screen_search_desktop_outlined,
-            subtitle: 'Permite que Matix lea la pantalla activa cuando se lo '
-                'pides (solo lectura, bajo demanda).',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AccesibilidadScreen()),
+          if (esAndroid && MatixConfig.cerebroActivo) const _WakeWordTile(),
+          if (esAndroid && MatixConfig.cerebroActivo)
+            _Accion(
+              label: 'Leer la pantalla',
+              icon: Icons.screen_search_desktop_outlined,
+              subtitle:
+                  'Permite que Matix lea la pantalla activa cuando se lo '
+                  'pides (solo lectura, bajo demanda).',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AccesibilidadScreen()),
+              ),
             ),
-          ),
 
-          const _Seccion('Conexión'),
-          _Fila(
-            label: 'URL del cerebro',
-            value: MatixConfig.apiUrl,
-            mono: true,
-          ),
-          _Fila(label: 'Entorno', value: MatixConfig.env),
-          _Fila(
-            label: 'API key',
-            value: MatixConfig.hasApiKey
-                ? '••• configurada'
-                : 'sin configurar',
-            valueColor: MatixConfig.hasApiKey
-                ? MatixColors.green
-                : MatixColors.red,
-          ),
-          _Accion(
-            label: _pingando ? 'Pinging…' : 'Reintentar ping',
-            icon: Icons.wifi_find,
-            onTap: _pingando ? null : _ping,
-            subtitle: _pingResultado,
-          ),
+          // Cerebro, claves y PC: solo si hay cerebro con IA (por defecto no).
+          if (MatixConfig.cerebroActivo) ...[
+            const _Seccion('Conexión'),
+            _Fila(
+              label: 'URL del cerebro',
+              value: MatixConfig.apiUrl,
+              mono: true,
+            ),
+            _Fila(label: 'Entorno', value: MatixConfig.env),
+            _Fila(
+              label: 'API key',
+              value: MatixConfig.hasApiKey
+                  ? '••• configurada'
+                  : 'sin configurar',
+              valueColor: MatixConfig.hasApiKey
+                  ? MatixColors.green
+                  : MatixColors.red,
+            ),
+            _Accion(
+              label: _pingando ? 'Pinging…' : 'Reintentar ping',
+              icon: Icons.wifi_find,
+              onTap: _pingando ? null : _ping,
+              subtitle: _pingResultado,
+            ),
 
-          const _Seccion('PC (agente local)'),
-          _Fila(
-            label: 'PC',
-            value: _comprobandoPc
-                ? 'comprobando…'
-                : _pcConectada == null
-                    ? 'sin datos'
-                    : _pcConectada!
-                        ? 'conectada'
-                        : 'desconectada',
-            valueColor: _comprobandoPc
-                ? MatixColors.muted
-                : _pcConectada == true
-                    ? MatixColors.green
-                    : _pcConectada == false
-                        ? MatixColors.red
-                        : MatixColors.muted,
-          ),
-          _Accion(
-            label: _comprobandoPc ? 'Comprobando…' : 'Recomprobar PC',
-            icon: Icons.computer,
-            onTap: _comprobandoPc ? null : _recomprobarPc,
-            subtitle: _pcMotivo ?? 'El agente debe estar corriendo en tu compu.',
-            subtitleColor: _comprobandoPc
-                ? null
-                : _pcConectada == true
-                    ? MatixColors.green
-                    : _pcMotivo != null
-                        ? MatixColors.red
-                        : null,
-          ),
+            const _Seccion('PC (agente local)'),
+            _Fila(
+              label: 'PC',
+              value: _comprobandoPc
+                  ? 'comprobando…'
+                  : _pcConectada == null
+                  ? 'sin datos'
+                  : _pcConectada!
+                  ? 'conectada'
+                  : 'desconectada',
+              valueColor: _comprobandoPc
+                  ? MatixColors.muted
+                  : _pcConectada == true
+                  ? MatixColors.green
+                  : _pcConectada == false
+                  ? MatixColors.red
+                  : MatixColors.muted,
+            ),
+            _Accion(
+              label: _comprobandoPc ? 'Comprobando…' : 'Recomprobar PC',
+              icon: Icons.computer,
+              onTap: _comprobandoPc ? null : _recomprobarPc,
+              subtitle:
+                  _pcMotivo ?? 'El agente debe estar corriendo en tu compu.',
+              subtitleColor: _comprobandoPc
+                  ? null
+                  : _pcConectada == true
+                  ? MatixColors.green
+                  : _pcMotivo != null
+                  ? MatixColors.red
+                  : null,
+            ),
+          ],
 
           const _Seccion('Hub'),
           _Accion(
             label: 'Papelera',
             icon: Icons.delete_outline,
-            subtitle:
-                'Lo que borres aparece acá. Restaurar o vaciar.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PapeleraScreen()),
-            ),
+            subtitle: 'Lo que borres aparece acá. Restaurar o vaciar.',
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const PapeleraScreen())),
           ),
 
           // Conexiones. Spotify (Capa 6) siempre visible; Google (Capa 4)
           // sigue tras su flag — el tile vive para poder revivirla.
-          const _Seccion('Conexiones'),
-          const ConexionSpotifyTile(),
-          if (MatixConfig.googleVisible) const ConexionGoogleTile(),
+          if (MatixConfig.cerebroActivo) ...[
+            const _Seccion('Conexiones'),
+            const ConexionSpotifyTile(),
+            if (MatixConfig.googleVisible) const ConexionGoogleTile(),
+          ],
 
           if (autoupdateDisponible) ...[
             const _Seccion('Versión'),
@@ -384,9 +399,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
                 'Estado de cada permiso del SO + prueba real con botones. '
                 'Útil en Honor/MagicOS: ves qué eslabón falla.',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const DiagnosticoNotisScreen(),
-              ),
+              MaterialPageRoute(builder: (_) => const DiagnosticoNotisScreen()),
             ),
           ),
           _Accion(
@@ -415,7 +428,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             subtitle: _notifsPendientes == null
                 ? (_zonaNotifs == null ? null : 'Zona horaria: $_zonaNotifs')
                 : '$_notifsPendientes programada(s) · zona: '
-                    '${_zonaNotifs ?? "?"}',
+                      '${_zonaNotifs ?? "?"}',
           ),
           _Accion(
             label: 'Cancelar todas las programadas',
@@ -440,12 +453,11 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
                       : Icons.battery_alert_outlined,
                   subtitle: exenta
                       ? 'Matix puede entregar pushes y los botones de acción '
-                          'funcionan aunque la app esté cerrada.'
+                            'funcionan aunque la app esté cerrada.'
                       : 'En Honor/MagicOS y otros OEM, el SO puede atrasar o '
-                          'cancelar pushes y los botones de acción si Matix '
-                          'está optimizada. Toca para conceder la exención.',
-                  subtitleColor:
-                      exenta ? MatixColors.green : MatixColors.amber,
+                            'cancelar pushes y los botones de acción si Matix '
+                            'está optimizada. Toca para conceder la exención.',
+                  subtitleColor: exenta ? MatixColors.green : MatixColors.amber,
                   onTap: exenta
                       ? null
                       : () async {
@@ -476,77 +488,87 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             label: 'Probar notificación AHORA',
             icon: Icons.notifications_paused_outlined,
             onTap: _probarAhora,
-            subtitle: 'Aviso inmediato. Si aparece, el canal y el permiso '
+            subtitle:
+                'Aviso inmediato. Si aparece, el canal y el permiso '
                 'están bien.',
           ),
           _Accion(
             label: _probando ? 'Programando…' : 'Probar EN 1 MINUTO',
             icon: Icons.timer_outlined,
             onTap: _probando ? null : _probarEn1Min,
-            subtitle: 'Programada con alarma exacta. Si la inmediata llega '
+            subtitle:
+                'Programada con alarma exacta. Si la inmediata llega '
                 'pero esta no, es la batería del OEM (Huawei/Honor).',
           ),
           _Accion(
             label: _probando ? 'Enviando…' : 'Enviar push de prueba (FCM)',
             icon: Icons.cloud_outlined,
             onTap: _probando ? null : _enviarPushPrueba,
-            subtitle: 'Push REAL desde el cerebro. Este SÍ debería llegar '
+            subtitle:
+                'Push REAL desde el cerebro. Este SÍ debería llegar '
                 'aunque el OEM mate la app.',
           ),
 
-          const _Seccion('Matix, tu compañía'),
-          const _MascotaTile(),
+          // Mascota, proactividad y nudges los calculaba el cerebro.
+          if (MatixConfig.cerebroActivo) ...[
+            const _Seccion('Matix, tu compañía'),
+            const _MascotaTile(),
 
-          const _Seccion('Proactividad'),
-          const _ProactividadTile(),
+            const _Seccion('Proactividad'),
+            const _ProactividadTile(),
 
-          const _Seccion('Nudges de urgencia'),
-          const _NudgesTile(),
+            const _Seccion('Nudges de urgencia'),
+            const _NudgesTile(),
+          ],
 
           const _Seccion('Intensidad de los avisos'),
           const _IntensidadAvisosTile(),
 
-          const _Seccion('Disponibilidad'),
-          const _DisponibilidadTile(),
+          // Planificador, rituales, briefing y cierre vivían en el cerebro.
+          if (MatixConfig.cerebroActivo) ...[
+            const _Seccion('Disponibilidad'),
+            const _DisponibilidadTile(),
 
-          const _Seccion('Rituales'),
-          _Accion(
-            label: 'Hacer el cierre de hoy',
-            icon: Icons.nightlight_outlined,
-            subtitle: '3 cosas que sí hiciste + descarga mental.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CierreDiaScreen()),
+            const _Seccion('Rituales'),
+            _Accion(
+              label: 'Hacer el cierre de hoy',
+              icon: Icons.nightlight_outlined,
+              subtitle: '3 cosas que sí hiciste + descarga mental.',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CierreDiaScreen()),
+              ),
             ),
-          ),
 
-          const _Seccion('Briefing matutino'),
-          const _BriefingMatutinoTile(),
-          _Accion(
-            label: 'Ver briefing de hoy',
-            icon: Icons.wb_sunny_outlined,
-            subtitle: 'Resumen del día: eventos, tareas, alertas.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BriefingScreen()),
+            const _Seccion('Briefing matutino'),
+            const _BriefingMatutinoTile(),
+            _Accion(
+              label: 'Ver briefing de hoy',
+              icon: Icons.wb_sunny_outlined,
+              subtitle: 'Resumen del día: eventos, tareas, alertas.',
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const BriefingScreen())),
             ),
-          ),
 
-          const _Seccion('Cierre del día'),
-          const _CierreDelDiaTile(),
-          _Accion(
-            label: 'Ver cierre de hoy',
-            icon: Icons.nightlight_outlined,
-            subtitle: 'Repaso: qué hiciste, qué queda, qué viene.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CierreScreen()),
+            const _Seccion('Cierre del día'),
+            const _CierreDelDiaTile(),
+            _Accion(
+              label: 'Ver cierre de hoy',
+              icon: Icons.nightlight_outlined,
+              subtitle: 'Repaso: qué hiciste, qué queda, qué viene.',
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const CierreScreen())),
             ),
-          ),
+          ],
 
           const _Seccion('Repaso semanal'),
           const _RepasoSemanalTile(),
           _Accion(
             label: 'Ver repaso de la semana',
             icon: Icons.calendar_view_week_outlined,
-            subtitle: 'Balance de la semana con Matix: qué se hizo, qué '
+            subtitle:
+                'Balance de la semana con Matix: qué se hizo, qué '
                 'quedó, qué priorizar.',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const RepasoSemanalScreen()),
@@ -692,11 +714,7 @@ class _Accion extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right,
-                  color: MatixColors.muted,
-                  size: 20,
-                ),
+                Icon(Icons.chevron_right, color: MatixColors.muted, size: 20),
               ],
             ),
           ),
@@ -741,11 +759,7 @@ class _BriefingMatutinoTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.wb_twilight,
-                color: MatixColors.accent,
-                size: 22,
-              ),
+              Icon(Icons.wb_twilight, color: MatixColors.accent, size: 22),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -762,10 +776,7 @@ class _BriefingMatutinoTile extends ConsumerWidget {
                     SizedBox(height: 2),
                     Text(
                       'Te aviso con el resumen del día.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: MatixColors.muted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
                     ),
                   ],
                 ),
@@ -781,18 +792,11 @@ class _BriefingMatutinoTile extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(36, 4, 8, 8),
             child: Row(
               children: [
-                Icon(
-                  Icons.access_time,
-                  color: MatixColors.muted,
-                  size: 16,
-                ),
+                Icon(Icons.access_time, color: MatixColors.muted, size: 16),
                 const SizedBox(width: 8),
                 Text(
                   'Hora: ${cfg.horaFormateada}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: MatixColors.text,
-                  ),
+                  style: TextStyle(fontSize: 13, color: MatixColors.text),
                 ),
                 const SizedBox(width: 12),
                 TextButton(
@@ -829,9 +833,7 @@ class _CierreDelDiaTile extends ConsumerWidget {
       helpText: 'Hora del cierre',
     );
     if (t == null) return;
-    await ref
-        .read(cierreConfigProvider.notifier)
-        .cambiarHora(t.hour, t.minute);
+    await ref.read(cierreConfigProvider.notifier).cambiarHora(t.hour, t.minute);
   }
 
   @override
@@ -848,11 +850,7 @@ class _CierreDelDiaTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.nightlight_round,
-                color: MatixColors.accent,
-                size: 22,
-              ),
+              Icon(Icons.nightlight_round, color: MatixColors.accent, size: 22),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -869,10 +867,7 @@ class _CierreDelDiaTile extends ConsumerWidget {
                     SizedBox(height: 2),
                     Text(
                       'Repaso amable antes de dormir.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: MatixColors.muted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
                     ),
                   ],
                 ),
@@ -888,18 +883,11 @@ class _CierreDelDiaTile extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(36, 4, 8, 8),
             child: Row(
               children: [
-                Icon(
-                  Icons.access_time,
-                  color: MatixColors.muted,
-                  size: 16,
-                ),
+                Icon(Icons.access_time, color: MatixColors.muted, size: 16),
                 const SizedBox(width: 8),
                 Text(
                   'Hora: ${cfg.horaFormateada}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: MatixColors.text,
-                  ),
+                  style: TextStyle(fontSize: 13, color: MatixColors.text),
                 ),
                 const SizedBox(width: 12),
                 TextButton(
@@ -1019,10 +1007,7 @@ class _RepasoSemanalTile extends ConsumerWidget {
                     Text(
                       'Te aviso una vez por semana para mirar atrás y '
                       'planear la próxima.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: MatixColors.muted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
                     ),
                   ],
                 ),
@@ -1038,19 +1023,12 @@ class _RepasoSemanalTile extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(36, 4, 8, 8),
             child: Row(
               children: [
-                Icon(
-                  Icons.event_outlined,
-                  color: MatixColors.muted,
-                  size: 16,
-                ),
+                Icon(Icons.event_outlined, color: MatixColors.muted, size: 16),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     '${cfg.diaNombre} · ${cfg.horaFormateada}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: MatixColors.text,
-                    ),
+                    style: TextStyle(fontSize: 13, color: MatixColors.text),
                   ),
                 ),
                 TextButton(
@@ -1134,14 +1112,16 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(
-            duration: Duration(seconds: 7),
-            content: Text(
-              'Concede "mostrar sobre otras apps" para que Matix te responda '
-              'en una ventanita encima del juego. Sin el permiso, abro Matix '
-              'completo (como hasta ahora).',
+          ..showSnackBar(
+            const SnackBar(
+              duration: Duration(seconds: 7),
+              content: Text(
+                'Concede "mostrar sobre otras apps" para que Matix te responda '
+                'en una ventanita encima del juego. Sin el permiso, abro Matix '
+                'completo (como hasta ahora).',
+              ),
             ),
-          ));
+          );
       }
     }
     await ref.read(wakeWordPrefsProvider).fijarOverlayVoz(v);
@@ -1212,22 +1192,26 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
     if (fase == FaseWakeWord.error) {
       // El mensaje de error trae el detalle (incluye en qué paso murió, si la
       // app se cerró en el intento anterior). Lo mostramos tal cual.
-      subtitulo = estado.error ??
+      subtitulo =
+          estado.error ??
           'No pude iniciar la escucha. Apágala y enciéndela otra vez.';
       subColor = MatixColors.red;
     } else if (!_activo) {
       subtitulo = 'Di "${WakeWordModelo.frase}" y Matix abre el modo de voz.';
     } else if (fase == FaseWakeWord.sinPermiso) {
-      subtitulo = 'Necesito permiso del micrófono. Concédelo y vuelve a '
+      subtitulo =
+          'Necesito permiso del micrófono. Concédelo y vuelve a '
           'activarla.';
       subColor = MatixColors.red;
     } else if (fase == FaseWakeWord.pausadoPorVoz) {
-      subtitulo = 'En pausa mientras usas el modo de voz. Vuelve sola al '
+      subtitulo =
+          'En pausa mientras usas el modo de voz. Vuelve sola al '
           'terminar.';
     } else if (_bgActivo) {
       // Con "segundo plano" ON el motor es el servicio NATIVO (fg + bg). El
       // readout de score vive en su notificación persistente, no aquí.
-      subtitulo = 'Escuchando en segundo plano (servicio nativo). El score y el '
+      subtitulo =
+          'Escuchando en segundo plano (servicio nativo). El score y el '
           'umbral aparecen en la notificación "Matix está escuchando".';
       subColor = MatixColors.green;
     } else {
@@ -1236,7 +1220,8 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
       // filtra).
       final maxS = estado.maxScore.toStringAsFixed(2);
       final ultS = estado.ultimoScore.toStringAsFixed(2);
-      subtitulo = 'Escuchando · score máx $maxS (ahora $ultS) · '
+      subtitulo =
+          'Escuchando · score máx $maxS (ahora $ultS) · '
           'umbral ${_umbral.toStringAsFixed(2)}.';
       subColor = MatixColors.green;
     }
@@ -1280,10 +1265,7 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
                   ],
                 ),
               ),
-              Switch(
-                value: _activo,
-                onChanged: _cargando ? null : _cambiar,
-              ),
+              Switch(value: _activo, onChanged: _cargando ? null : _cambiar),
             ],
           ),
           // Sensibilidad: slider para afinar el umbral en vivo. Visible cuando
@@ -1323,8 +1305,11 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
               padding: const EdgeInsets.fromLTRB(2, 0, 0, 2),
               child: Row(
                 children: [
-                  Icon(Icons.nights_stay_outlined,
-                      color: MatixColors.muted, size: 18),
+                  Icon(
+                    Icons.nights_stay_outlined,
+                    color: MatixColors.muted,
+                    size: 18,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -1348,8 +1333,11 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
               padding: const EdgeInsets.fromLTRB(2, 0, 0, 2),
               child: Row(
                 children: [
-                  Icon(Icons.picture_in_picture_alt_outlined,
-                      color: MatixColors.muted, size: 18),
+                  Icon(
+                    Icons.picture_in_picture_alt_outlined,
+                    color: MatixColors.muted,
+                    size: 18,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -1380,8 +1368,11 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
               padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2),
               child: Row(
                 children: [
-                  Icon(Icons.record_voice_over_outlined,
-                      color: MatixColors.purple, size: 18),
+                  Icon(
+                    Icons.record_voice_over_outlined,
+                    color: MatixColors.purple,
+                    size: 18,
+                  ),
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -1482,24 +1473,24 @@ class _BuscarActualizacionTile extends ConsumerWidget {
   }
 
   String _labelDeRazon(RazonFallo r) => switch (r) {
-        RazonFallo.sinRed => 'Sin conexión con el servidor',
-        RazonFallo.authInvalida => 'Error de autenticación',
-        RazonFallo.errorServidor => 'El servidor devolvió error',
-        RazonFallo.parseo => 'Respuesta inesperada del servidor',
-        RazonFallo.buildLocalAusente => 'Build local no inyectado',
-        RazonFallo.sinConfig => 'App compilada sin configuración',
-        RazonFallo.otro => 'Falló el chequeo',
-      };
+    RazonFallo.sinRed => 'Sin conexión con el servidor',
+    RazonFallo.authInvalida => 'Error de autenticación',
+    RazonFallo.errorServidor => 'El servidor devolvió error',
+    RazonFallo.parseo => 'Respuesta inesperada del servidor',
+    RazonFallo.buildLocalAusente => 'Build local no inyectado',
+    RazonFallo.sinConfig => 'App compilada sin configuración',
+    RazonFallo.otro => 'Falló el chequeo',
+  };
 
   Color _colorDeRazon(RazonFallo r) => switch (r) {
-        RazonFallo.sinRed => MatixColors.amber,
-        RazonFallo.authInvalida => MatixColors.red,
-        RazonFallo.errorServidor => MatixColors.red,
-        RazonFallo.parseo => MatixColors.red,
-        RazonFallo.buildLocalAusente => MatixColors.amber,
-        RazonFallo.sinConfig => MatixColors.amber,
-        RazonFallo.otro => MatixColors.amber,
-      };
+    RazonFallo.sinRed => MatixColors.amber,
+    RazonFallo.authInvalida => MatixColors.red,
+    RazonFallo.errorServidor => MatixColors.red,
+    RazonFallo.parseo => MatixColors.red,
+    RazonFallo.buildLocalAusente => MatixColors.amber,
+    RazonFallo.sinConfig => MatixColors.amber,
+    RazonFallo.otro => MatixColors.amber,
+  };
 }
 
 class _DiagnosticoLoading extends StatelessWidget {
@@ -1519,10 +1510,7 @@ class _DiagnosticoLoading extends StatelessWidget {
         const SizedBox(width: 12),
         Text(
           'Chequeando versión…',
-          style: TextStyle(
-            fontSize: 14,
-            color: MatixColors.text,
-          ),
+          style: TextStyle(fontSize: 14, color: MatixColors.text),
         ),
       ],
     );
@@ -1559,11 +1547,7 @@ class _DiagnosticoFila extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(
-              Icons.system_update_alt,
-              color: MatixColors.accent,
-              size: 20,
-            ),
+            Icon(Icons.system_update_alt, color: MatixColors.accent, size: 20),
             const SizedBox(width: 10),
             Text(
               'Versión',
@@ -1578,10 +1562,7 @@ class _DiagnosticoFila extends StatelessWidget {
               tooltip: 'Reintentar',
               icon: const Icon(Icons.refresh, size: 18),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
-              ),
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               onPressed: onReintentar,
             ),
           ],
@@ -1605,9 +1586,7 @@ class _DiagnosticoFila extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: estadoColor.withValues(alpha: 0.12),
-            border: Border.all(
-              color: estadoColor.withValues(alpha: 0.4),
-            ),
+            border: Border.all(color: estadoColor.withValues(alpha: 0.4)),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
@@ -1731,7 +1710,9 @@ class _FilaDisponibilidad extends ConsumerWidget {
       if (picked == null) return;
       await ctrl.cambiarDia(
         weekday,
-        inicio ? dia.copyWith(inicio: picked.hour) : dia.copyWith(fin: picked.hour),
+        inicio
+            ? dia.copyWith(inicio: picked.hour)
+            : dia.copyWith(fin: picked.hour),
       );
     }
 
@@ -1771,7 +1752,10 @@ class _FilaDisponibilidad extends ConsumerWidget {
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 4),
-                    child: Text('–', style: TextStyle(color: MatixColors.muted)),
+                    child: Text(
+                      '–',
+                      style: TextStyle(color: MatixColors.muted),
+                    ),
                   ),
                   Expanded(
                     child: OutlinedButton(
@@ -1788,8 +1772,10 @@ class _FilaDisponibilidad extends ConsumerWidget {
             )
           else
             Expanded(
-              child: Text('No disponible',
-                  style: TextStyle(fontSize: 12.5, color: MatixColors.muted)),
+              child: Text(
+                'No disponible',
+                style: TextStyle(fontSize: 12.5, color: MatixColors.muted),
+              ),
             ),
         ],
       ),
@@ -1842,10 +1828,7 @@ class _MascotaTile extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Switch(
-                value: cfg.habilitada,
-                onChanged: ctrl.setHabilitada,
-              ),
+              Switch(value: cfg.habilitada, onChanged: ctrl.setHabilitada),
             ],
           ),
           const SizedBox(height: 12),
@@ -1929,10 +1912,7 @@ class _ProactividadTile extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Switch(
-                value: cfg.activo,
-                onChanged: ctrl.cambiarActivo,
-              ),
+              Switch(value: cfg.activo, onChanged: ctrl.cambiarActivo),
             ],
           ),
           const SizedBox(height: 12),
@@ -2068,7 +2048,10 @@ class _IntensidadAvisosTile extends ConsumerWidget {
           Text(
             actual.descripcion,
             style: TextStyle(
-              fontSize: 12, color: MatixColors.text, height: 1.35),
+              fontSize: 12,
+              color: MatixColors.text,
+              height: 1.35,
+            ),
           ),
           if (actual == IntensidadNotif.maximo) ...[
             const SizedBox(height: 12),
@@ -2189,16 +2172,22 @@ class _GuiaMaximo extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.warning_amber_rounded,
-                  size: 16, color: MatixColors.amber),
+              Icon(
+                Icons.warning_amber_rounded,
+                size: 16,
+                color: MatixColors.amber,
+              ),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Para el modo máximo (alarma sobre la pantalla), el '
                   'fabricante (Honor/MagicOS) exige unos permisos extra. Sin '
                   'ellos, el sistema bloquea el full-screen.',
-                  style: TextStyle(fontSize: 12, color: MatixColors.text,
-                      height: 1.35),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: MatixColors.text,
+                    height: 1.35,
+                  ),
                 ),
               ),
             ],
@@ -2216,15 +2205,14 @@ class _GuiaMaximo extends ConsumerWidget {
             texto: 'Pantalla completa: concédele el permiso a Matix.',
             cta: 'Permitir',
             onCta: () async {
-              await ref
-                  .read(wakeWordBgServiceProvider)
-                  .pedirFullScreenIntent();
+              await ref.read(wakeWordBgServiceProvider).pedirFullScreenIntent();
             },
           ),
           const SizedBox(height: 8),
           const _PasoMaximo(
             ok: null,
-            texto: 'Honor/MagicOS: Ajustes > Batería > Lanzamiento de apps → '
+            texto:
+                'Honor/MagicOS: Ajustes > Batería > Lanzamiento de apps → '
                 'Matix en manual (Autoarranque + Ejecución en segundo plano). '
                 'Si no, el SO la frena.',
           ),
@@ -2260,8 +2248,11 @@ class _PasoMaximo extends StatelessWidget {
         Expanded(
           child: Text(
             texto,
-            style: TextStyle(fontSize: 12, color: MatixColors.muted,
-                height: 1.35),
+            style: TextStyle(
+              fontSize: 12,
+              color: MatixColors.muted,
+              height: 1.35,
+            ),
           ),
         ),
         if (cta != null && onCta != null)
@@ -2344,10 +2335,7 @@ class _NudgesTile extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Switch(
-                value: cfg.activo,
-                onChanged: ctrl.cambiarActivo,
-              ),
+              Switch(value: cfg.activo, onChanged: ctrl.cambiarActivo),
             ],
           ),
           const SizedBox(height: 14),

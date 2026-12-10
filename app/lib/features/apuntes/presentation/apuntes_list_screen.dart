@@ -8,6 +8,7 @@ import '../../captura_camara/presentation/captura_camara_screen.dart';
 import '../domain/apunte.dart';
 import '../providers/apuntes_providers.dart';
 import 'editor_apunte_screen.dart';
+import '../../../config.dart';
 
 class ApuntesListScreen extends ConsumerWidget {
   const ApuntesListScreen({super.key});
@@ -18,27 +19,26 @@ class ApuntesListScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Apuntes'),
         actions: [
-          IconButton(
-            tooltip: 'Cámara inteligente',
-            icon: const Icon(Icons.camera_alt_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()),
+          if (MatixConfig.cerebroActivo)
+            IconButton(
+              tooltip: 'Cámara inteligente',
+              icon: const Icon(Icons.camera_alt_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()),
+              ),
             ),
-          ),
           IconButton(
             tooltip: 'Nuevo apunte',
             icon: const Icon(Icons.add),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                  builder: (_) => const EditorApunteScreen()),
+              MaterialPageRoute(builder: (_) => const EditorApunteScreen()),
             ),
           ),
         ],
       ),
       body: apuntes.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
-        ),
+        loading: () =>
+            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
         error: (e, _) => Center(child: Text(e.toString())),
         data: (lista) => lista.isEmpty
             ? Center(
@@ -56,7 +56,11 @@ class ApuntesListScreen extends ConsumerWidget {
                 onRefresh: () async => ref.invalidate(apuntesListProvider),
                 child: ListView.builder(
                   padding: EdgeInsets.fromLTRB(
-                      16, 8, 16, MatixLayout.scrollBottom(context)),
+                    16,
+                    8,
+                    16,
+                    MatixLayout.scrollBottom(context),
+                  ),
                   itemCount: lista.length,
                   itemBuilder: (_, i) => _Card(apunte: lista[i]),
                 ),
@@ -80,8 +84,7 @@ class _Card extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) =>
-                  EditorApunteScreen(apunteId: apunte.id),
+              builder: (_) => EditorApunteScreen(apunteId: apunte.id),
             ),
           ),
           child: Padding(
@@ -114,23 +117,30 @@ class _Card extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      DateFormat("d MMM yyyy", 'es')
-                          .format(apunte.actualizadoEn.toLocal()),
+                      DateFormat(
+                        "d MMM yyyy",
+                        'es',
+                      ).format(apunte.actualizadoEn.toLocal()),
                       style: TextStyle(
                         fontSize: 11.5,
                         color: MatixColors.muted,
                       ),
                     ),
                     const Spacer(),
-                    ...apunte.etiquetas.take(3).map(
+                    ...apunte.etiquetas
+                        .take(3)
+                        .map(
                           (t) => Padding(
                             padding: const EdgeInsets.only(left: 6),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
-                                color: MatixColors.accent
-                                    .withValues(alpha: 0.14),
+                                color: MatixColors.accent.withValues(
+                                  alpha: 0.14,
+                                ),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(

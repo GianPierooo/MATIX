@@ -14,6 +14,7 @@ import '../providers/tareas_providers.dart';
 import 'nueva_tarea_screen.dart';
 import 'widgets/filtros_sheet.dart';
 import 'widgets/tarea_tile.dart';
+import '../../../config.dart';
 
 class TareasListScreen extends ConsumerWidget {
   const TareasListScreen({super.key});
@@ -50,11 +51,12 @@ class TareasListScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Capturar texto con la cámara',
-            onPressed: () => _abrirCaptura(context),
-            icon: const Icon(Icons.document_scanner_outlined),
-          ),
+          if (MatixConfig.cerebroActivo)
+            IconButton(
+              tooltip: 'Capturar texto con la cámara',
+              onPressed: () => _abrirCaptura(context),
+              icon: const Icon(Icons.document_scanner_outlined),
+            ),
           IconButton(
             tooltip: 'Filtros',
             onPressed: () => _abrirFiltros(context),
@@ -111,15 +113,19 @@ class TareasListScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(99),
                   onTap: () => ref.read(vistaTareasProvider.notifier).set(v),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: activo ? MatixColors.accent : MatixColors.card,
                       borderRadius: BorderRadius.circular(99),
                       boxShadow: activo
                           ? [
                               BoxShadow(
-                                color: MatixColors.accent.withValues(alpha: 0.35),
+                                color: MatixColors.accent.withValues(
+                                  alpha: 0.35,
+                                ),
                                 blurRadius: 14,
                                 offset: const Offset(0, 4),
                               ),
@@ -131,7 +137,9 @@ class TareasListScreen extends ConsumerWidget {
                         v.label,
                         style: TextStyle(
                           fontSize: 13.5,
-                          fontWeight: activo ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: activo
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           color: activo ? Colors.white : MatixColors.muted,
                         ),
                       ),
@@ -184,17 +192,15 @@ class TareasListScreen extends ConsumerWidget {
   }
 
   void _abrirNueva(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const NuevaTareaScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const NuevaTareaScreen()));
   }
 
   // Capa 7-A: por ahora solo abre la pantalla de captura + OCR
   // on-device. Convertir ese texto en tareas es 7-B.
   void _abrirCaptura(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()));
   }
 }
 
@@ -205,7 +211,8 @@ class _ListaPlana extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cursos = ref.watch(cursosProvider).valueOrNull ?? const <CursoRef>[];
-    final cats = ref.watch(categoriasProvider).valueOrNull ?? const <CategoriaRef>[];
+    final cats =
+        ref.watch(categoriasProvider).valueOrNull ?? const <CategoriaRef>[];
     final repo = ref.watch(tareasRepositoryProvider);
 
     return ListView.builder(
@@ -223,9 +230,7 @@ class _ListaPlana extends ConsumerWidget {
           tarea: t,
           metaSecundaria: meta,
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => NuevaTareaScreen(tareaId: t.id),
-            ),
+            MaterialPageRoute(builder: (_) => NuevaTareaScreen(tareaId: t.id)),
           ),
           onToggleCompletada: (v) async {
             await repo.marcarCompletada(t.id, completada: v);
@@ -261,7 +266,8 @@ class _ListaPorCurso extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cursos = ref.watch(cursosProvider).valueOrNull ?? const <CursoRef>[];
-    final cats = ref.watch(categoriasProvider).valueOrNull ?? const <CategoriaRef>[];
+    final cats =
+        ref.watch(categoriasProvider).valueOrNull ?? const <CategoriaRef>[];
     final repo = ref.watch(tareasRepositoryProvider);
 
     final mapaCursos = {for (final c in cursos) c.id: c};

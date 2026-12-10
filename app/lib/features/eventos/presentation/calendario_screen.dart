@@ -16,6 +16,7 @@ import '../domain/recurrencia.dart';
 import '../domain/semana.dart';
 import '../providers/eventos_providers.dart';
 import 'nuevo_evento_screen.dart';
+import '../../../config.dart';
 
 /// Modo de visualización del calendario.
 enum VistaCalendario { mes, semana, dia }
@@ -40,8 +41,7 @@ class CalendarioScreen extends ConsumerStatefulWidget {
 }
 
 class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
-  DateTime _mes =
-      DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime _mes = DateTime(DateTime.now().year, DateTime.now().month, 1);
   DateTime _dia = DateTime.now();
   VistaCalendario _vista = VistaCalendario.mes;
 
@@ -89,13 +89,14 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
             }),
             icon: const Icon(Icons.today),
           ),
-          IconButton(
-            tooltip: 'Cámara inteligente',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()),
+          if (MatixConfig.cerebroActivo)
+            IconButton(
+              tooltip: 'Cámara inteligente',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()),
+              ),
+              icon: const Icon(Icons.document_scanner_outlined),
             ),
-            icon: const Icon(Icons.document_scanner_outlined),
-          ),
           IconButton(
             tooltip: 'Nuevo evento',
             onPressed: () => Navigator.of(context).push(
@@ -106,9 +107,8 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
         ],
       ),
       body: eventos.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
-        ),
+        loading: () =>
+            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
         error: (e, _) => Center(child: Text(e.toString())),
         data: (todos) => Column(
           children: [
@@ -236,10 +236,8 @@ class _CabeceraMes extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(
-              onPressed: onPrev, icon: const Icon(Icons.chevron_left)),
-          IconButton(
-              onPressed: onNext, icon: const Icon(Icons.chevron_right)),
+          IconButton(onPressed: onPrev, icon: const Icon(Icons.chevron_left)),
+          IconButton(onPressed: onNext, icon: const Icon(Icons.chevron_right)),
         ],
       ),
     );
@@ -263,8 +261,7 @@ class _GridMes extends StatelessWidget {
     // Semana empieza en lunes.
     final firstDayOfMonth = DateTime(mes.year, mes.month, 1);
     final diaSemanaPrimero = (firstDayOfMonth.weekday + 6) % 7; // L=0..D=6
-    final diasEnMes =
-        DateTime(mes.year, mes.month + 1, 0).day;
+    final diasEnMes = DateTime(mes.year, mes.month + 1, 0).day;
     final celdas = <DateTime?>[];
     for (var i = 0; i < diaSemanaPrimero; i++) {
       celdas.add(null);
@@ -284,22 +281,24 @@ class _GridMes extends StatelessWidget {
         children: [
           Row(
             children: const ['L', 'M', 'X', 'J', 'V', 'S', 'D']
-                .map((s) => Expanded(
-                      child: Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 6),
-                          child: Text(
-                            s,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                              color: MatixColors.muted,
-                            ),
+                .map(
+                  (s) => Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 6),
+                        child: Text(
+                          s,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                            color: MatixColors.muted,
                           ),
                         ),
                       ),
-                    ))
+                    ),
+                  ),
+                )
                 .toList(),
           ),
           for (var r = 0; r < celdas.length / 7; r++)
@@ -309,14 +308,15 @@ class _GridMes extends StatelessWidget {
                   Expanded(
                     child: _CeldaDia(
                       dia: celdas[r * 7 + c],
-                      esHoy: celdas[r * 7 + c] != null &&
+                      esHoy:
+                          celdas[r * 7 + c] != null &&
                           _mismoDia(celdas[r * 7 + c]!, hoy),
-                      seleccionado: celdas[r * 7 + c] != null &&
-                          _mismoDia(
-                              celdas[r * 7 + c]!, diaSeleccionado),
-                      tieneEventos: celdas[r * 7 + c] != null &&
-                          eventos.any(
-                              (e) => e.ocurreEn(celdas[r * 7 + c]!)),
+                      seleccionado:
+                          celdas[r * 7 + c] != null &&
+                          _mismoDia(celdas[r * 7 + c]!, diaSeleccionado),
+                      tieneEventos:
+                          celdas[r * 7 + c] != null &&
+                          eventos.any((e) => e.ocurreEn(celdas[r * 7 + c]!)),
                       onTap: onTap,
                     ),
                   ),
@@ -498,10 +498,7 @@ class _ListaDelDia extends StatelessWidget {
           child: Text(
             'No hay eventos para ${DateFormat.yMMMMEEEEd('es').format(dia)}.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: MatixColors.muted,
-            ),
+            style: TextStyle(fontSize: 13, color: MatixColors.muted),
           ),
         ),
       );
@@ -513,7 +510,12 @@ class _ListaDelDia extends StatelessWidget {
     return ListView.builder(
       // Calendario vive en el HomeShell (extendBody): sin este guard
       // inferior los últimos eventos quedan tapados por la barra de nav.
-      padding: EdgeInsets.fromLTRB(0, 8, 0, MatixLayout.bottomNavGuard(context)),
+      padding: EdgeInsets.fromLTRB(
+        0,
+        8,
+        0,
+        MatixLayout.bottomNavGuard(context),
+      ),
       itemCount: filas.length + (mostrarAhora ? 1 : 0),
       itemBuilder: (context, i) {
         if (mostrarAhora && i == idxAhora) {
@@ -523,111 +525,115 @@ class _ListaDelDia extends StatelessWidget {
         final f = filas[fi];
         final tieneChoque = choca[fi];
         final contenido = Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: tieneChoque
-                  ? MatixColors.red.withValues(alpha: 0.10)
-                  : MatixColors.card,
-              borderRadius: BorderRadius.circular(12),
-              border: tieneChoque
-                  ? Border.all(color: MatixColors.red.withValues(alpha: 0.40))
-                  : null,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 52,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: tieneChoque
+                ? MatixColors.red.withValues(alpha: 0.10)
+                : MatixColors.card,
+            borderRadius: BorderRadius.circular(12),
+            border: tieneChoque
+                ? Border.all(color: MatixColors.red.withValues(alpha: 0.40))
+                : null,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 52,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      f.todoElDia
+                          ? 'Todo el día'
+                          : DateFormat.Hm().format(f.inicio),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: MatixColors.text,
+                      ),
+                    ),
+                    if (f.fin != null && !f.todoElDia)
                       Text(
-                        f.todoElDia
-                            ? 'Todo el día'
-                            : DateFormat.Hm().format(f.inicio),
+                        DateFormat.Hm().format(f.fin!),
                         style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: MatixColors.text,
+                          fontSize: 11,
+                          color: MatixColors.muted,
                         ),
                       ),
-                      if (f.fin != null && !f.todoElDia)
-                        Text(
-                          DateFormat.Hm().format(f.fin!),
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: MatixColors.muted,
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 4,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: f.color,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            f.titulo,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: MatixColors.text,
+                            ),
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  width: 4,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: f.color,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
+                        if (f.esRecurrente)
+                          Padding(
+                            padding: EdgeInsets.only(left: 6),
+                            child: Icon(
+                              Icons.repeat,
+                              size: 14,
+                              color: MatixColors.muted,
+                            ),
+                          ),
+                        if (f.esClase)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: f.color.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
                             child: Text(
-                              f.titulo,
+                              'SEMANAL',
                               style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: MatixColors.text,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: f.color,
                               ),
                             ),
                           ),
-                          if (f.esRecurrente)
-                            Padding(
-                              padding: EdgeInsets.only(left: 6),
-                              child: Icon(
-                                Icons.repeat,
-                                size: 14,
-                                color: MatixColors.muted,
-                              ),
-                            ),
-                          if (f.esClase)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: f.color.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text('SEMANAL',
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: f.color,
-                                  )),
-                            ),
-                        ],
-                      ),
-                      if (f.subtitulo != null)
-                        Text(
-                          f.subtitulo!,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: MatixColors.muted,
-                          ),
+                      ],
+                    ),
+                    if (f.subtitulo != null)
+                      Text(
+                        f.subtitulo!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: MatixColors.muted,
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
-          );
+              ),
+            ],
+          ),
+        );
         // Las clases son recurrentes (se editan en Universidad); solo
         // los eventos abren el editor para corregir o borrar.
         if (f.evento == null) {
@@ -774,7 +780,12 @@ class _VistaSemana extends StatelessWidget {
       key: const Key('cal-semana-lista'),
       // Vista semana en el HomeShell (extendBody): el guard inferior deja
       // bajar hasta el domingo sin que lo tape la barra de navegación.
-      padding: EdgeInsets.fromLTRB(0, 8, 0, MatixLayout.bottomNavGuard(context)),
+      padding: EdgeInsets.fromLTRB(
+        0,
+        8,
+        0,
+        MatixLayout.bottomNavGuard(context),
+      ),
       children: [
         for (final d in dias)
           _DiaSemanaSeccion(
@@ -833,36 +844,45 @@ class _DiaSemanaSeccion extends ConsumerWidget {
       final color = _colorEvento(e, cursosPorId);
       final regla = e.regla;
       if (regla == null) {
-        items.add(_ItemSemana(
-          inicio: e.iniciaEn.toLocal(),
-          titulo: e.titulo,
-          color: color,
-          todoElDia: e.todoElDia,
-          evento: e,
-        ));
-      } else {
-        final inicioSerie = e.iniciaEn.toLocal();
-        for (final occ in ocurrenciasEnDia(
-            regla: regla, inicioSerie: inicioSerie, dia: dia)) {
-          items.add(_ItemSemana(
-            inicio: occ,
+        items.add(
+          _ItemSemana(
+            inicio: e.iniciaEn.toLocal(),
             titulo: e.titulo,
             color: color,
             todoElDia: e.todoElDia,
             evento: e,
-            recurrente: true,
-          ));
+          ),
+        );
+      } else {
+        final inicioSerie = e.iniciaEn.toLocal();
+        for (final occ in ocurrenciasEnDia(
+          regla: regla,
+          inicioSerie: inicioSerie,
+          dia: dia,
+        )) {
+          items.add(
+            _ItemSemana(
+              inicio: occ,
+              titulo: e.titulo,
+              color: color,
+              todoElDia: e.todoElDia,
+              evento: e,
+              recurrente: true,
+            ),
+          );
         }
       }
     }
     for (final entry in clases) {
-      items.add(_ItemSemana(
-        inicio: entry.$1.inicioEn(dia),
-        titulo: '${entry.$2?.nombre ?? "Clase"} — Clase',
-        color: _colorCurso(entry.$2?.color),
-        todoElDia: false,
-        esClase: true,
-      ));
+      items.add(
+        _ItemSemana(
+          inicio: entry.$1.inicioEn(dia),
+          titulo: '${entry.$2?.nombre ?? "Clase"} — Clase',
+          color: _colorCurso(entry.$2?.color),
+          todoElDia: false,
+          esClase: true,
+        ),
+      );
     }
     items.sort((a, b) => a.inicio.compareTo(b.inicio));
 
@@ -914,8 +934,10 @@ class _DiaSemanaSeccion extends ConsumerWidget {
         if (items.isEmpty && !mostrarAhora)
           Padding(
             padding: EdgeInsets.fromLTRB(56, 0, 16, 8),
-            child: Text('Sin eventos',
-                style: TextStyle(fontSize: 12.5, color: MatixColors.muted)),
+            child: Text(
+              'Sin eventos',
+              style: TextStyle(fontSize: 12.5, color: MatixColors.muted),
+            ),
           )
         else ...[
           for (var k = 0; k < items.length; k++) ...[
@@ -978,9 +1000,9 @@ class _ItemSemanaTile extends StatelessWidget {
     final ev = item.evento;
     if (ev == null) return fila;
     return InkWell(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => NuevoEventoScreen(evento: ev)),
-      ),
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => NuevoEventoScreen(evento: ev))),
       child: fila,
     );
   }
@@ -1005,8 +1027,10 @@ class _Fila {
   final Color color;
   final bool esClase;
   final bool todoElDia;
+
   /// `true` si la fila es una ocurrencia de un evento recurrente (no clase).
   final bool esRecurrente;
+
   /// El evento de origen, o `null` si la fila es una clase recurrente.
   final Evento? evento;
 }

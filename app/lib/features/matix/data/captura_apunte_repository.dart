@@ -1,4 +1,5 @@
 import '../../../api/matix_client.dart';
+import '../../apuntes/data/apuntes_repository.dart';
 
 /// Ítem recién creado por la captura rápida desde "Tu día" / Inicio.
 ///
@@ -75,10 +76,33 @@ class CapturaApunteRepository {
   /// la tool fallaron). El caller NO debe crear nada si esto lanza:
   /// así no quedan apuntes huérfanos.
   Future<ApunteCapturado> capturar(String texto) async {
-    final j = await _client.post(
-      '/api/v1/matix/capturar-apunte',
-      {'texto': texto},
-    );
+    final j = await _client.post('/api/v1/matix/capturar-apunte', {
+      'texto': texto,
+    });
     return ApunteCapturado.fromJson(j);
+  }
+}
+
+/// Captura rápida SIN cerebro: guarda el texto tal cual como apunte general
+/// en Supabase (vía el repo de apuntes). Determinista, sin IA.
+class CapturaApunteLocal implements CapturaApunteRepository {
+  CapturaApunteLocal(this._apuntes);
+  final ApuntesRepository _apuntes;
+
+  /// Sin cerebro no hay cliente HTTP: nunca se usa.
+  @override
+  MatixClient get _client =>
+      throw UnsupportedError('La captura local no usa el cerebro');
+
+  @override
+  Future<ApunteCapturado> capturar(String texto) async {
+    final a = await _apuntes.crear(titulo: texto.trim());
+    return ApunteCapturado(
+      tipo: 'apunte',
+      id: a.id,
+      titulo: a.titulo,
+      etiquetas: const [],
+      general: true,
+    );
   }
 }

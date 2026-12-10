@@ -11,6 +11,7 @@ import '../../desglose/presentation/desglosar_screen.dart';
 import '../domain/selectores.dart';
 import '../domain/tarea.dart';
 import '../providers/tareas_providers.dart';
+import '../../../config.dart';
 
 class NuevaTareaScreen extends ConsumerStatefulWidget {
   const NuevaTareaScreen({super.key, this.tareaId});
@@ -65,7 +66,9 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
   Future<void> _cargarTarea() async {
     setState(() => _cargandoInicial = true);
     try {
-      final t = await ref.read(tareasRepositoryProvider).obtener(widget.tareaId!);
+      final t = await ref
+          .read(tareasRepositoryProvider)
+          .obtener(widget.tareaId!);
       setState(() {
         _tituloCtrl.text = t.titulo;
         _notaCtrl.text = t.nota ?? '';
@@ -90,8 +93,9 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     if (_recordarEn != null &&
         _venceEn != null &&
         _recordarEn!.isAfter(_venceEn!)) {
-      setState(() => _error =
-          'El recordatorio es posterior al vencimiento. Ajústalo.');
+      setState(
+        () => _error = 'El recordatorio es posterior al vencimiento. Ajústalo.',
+      );
       return;
     }
     setState(() {
@@ -240,25 +244,27 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                         // Desglose (Capa 7): partir una tarea grande o
                         // vaga en pasos accionables. Solo al editar (la
                         // tarea ya existe y conocemos su proyecto/curso).
-                        if (_esEdicion) ...[
+                        if (_esEdicion && MatixConfig.cerebroActivo) ...[
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
                             onPressed: _guardando
                                 ? null
                                 : () => Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => DesglosarScreen(
-                                          titulo: _tituloCtrl.text.trim(),
-                                          nota: _notaCtrl.text.trim().isEmpty
-                                              ? null
-                                              : _notaCtrl.text.trim(),
-                                          proyectoId: _proyectoId,
-                                          cursoId: _cursoId,
-                                        ),
+                                    MaterialPageRoute(
+                                      builder: (_) => DesglosarScreen(
+                                        titulo: _tituloCtrl.text.trim(),
+                                        nota: _notaCtrl.text.trim().isEmpty
+                                            ? null
+                                            : _notaCtrl.text.trim(),
+                                        proyectoId: _proyectoId,
+                                        cursoId: _cursoId,
                                       ),
                                     ),
-                            icon: const Icon(Icons.account_tree_outlined,
-                                size: 18),
+                                  ),
+                            icon: const Icon(
+                              Icons.account_tree_outlined,
+                              size: 18,
+                            ),
                             label: const Text('Desglosar con Matix'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: MatixColors.accent,
@@ -387,10 +393,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                       ),
                       child: Text(
                         _error!,
-                        style: TextStyle(
-                          color: MatixColors.red,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: MatixColors.red, fontSize: 13),
                       ),
                     ),
                   ],
@@ -548,7 +551,9 @@ class _DateTimeRow extends StatelessWidget {
       initialTime: TimeOfDay.fromDateTime(valor ?? ahora),
     );
     if (hora == null) return;
-    onPick(DateTime(fecha.year, fecha.month, fecha.day, hora.hour, hora.minute));
+    onPick(
+      DateTime(fecha.year, fecha.month, fecha.day, hora.hour, hora.minute),
+    );
   }
 
   @override
@@ -561,8 +566,7 @@ class _DateTimeRow extends StatelessWidget {
             onTap: () => _pick(context),
             borderRadius: BorderRadius.circular(12),
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               decoration: BoxDecoration(
                 color: MatixColors.card,
                 borderRadius: BorderRadius.circular(12),
@@ -573,8 +577,10 @@ class _DateTimeRow extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     hasVal
-                        ? DateFormat("EEE d MMM 'a las' HH:mm", 'es')
-                            .format(valor!)
+                        ? DateFormat(
+                            "EEE d MMM 'a las' HH:mm",
+                            'es',
+                          ).format(valor!)
                         : placeholder,
                     style: TextStyle(
                       fontSize: 14,
@@ -660,28 +666,20 @@ class _DropdownRef extends StatelessWidget {
                 value: null,
                 child: Text(
                   placeholder,
-                  style: TextStyle(
-                    color: MatixColors.muted,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: MatixColors.muted, fontSize: 14),
                 ),
               ),
-              ...items.map(
-                (it) {
-                  // cast genérico
-                  final raw = it as dynamic;
-                  return DropdownMenuItem<String?>(
-                    value: itemId(raw as Object),
-                    child: Text(
-                      itemNombre(raw),
-                      style: TextStyle(
-                        color: MatixColors.text,
-                        fontSize: 14,
-                      ),
-                    ),
-                  );
-                },
-              ),
+              ...items.map((it) {
+                // cast genérico
+                final raw = it as dynamic;
+                return DropdownMenuItem<String?>(
+                  value: itemId(raw as Object),
+                  child: Text(
+                    itemNombre(raw),
+                    style: TextStyle(color: MatixColors.text, fontSize: 14),
+                  ),
+                );
+              }),
             ],
             onChanged: onChanged,
           ),
@@ -716,8 +714,9 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
     setState(() => _agregando = true);
     final repo = ref.read(tareasRepositoryProvider);
     try {
-      final actuales =
-          await ref.read(subtareasDeProvider(widget.tareaId).future);
+      final actuales = await ref.read(
+        subtareasDeProvider(widget.tareaId).future,
+      );
       await repo.crearSubtarea(
         tareaId: widget.tareaId,
         titulo: t,
@@ -773,13 +772,10 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
                       children: [
                         GestureDetector(
                           onTap: () async {
-                            await repo.actualizarSubtarea(
-                              s.id,
-                              {'completada': !s.completada},
-                            );
-                            ref.invalidate(
-                              subtareasDeProvider(widget.tareaId),
-                            );
+                            await repo.actualizarSubtarea(s.id, {
+                              'completada': !s.completada,
+                            });
+                            ref.invalidate(subtareasDeProvider(widget.tareaId));
                           },
                           child: Container(
                             width: 20,
@@ -792,8 +788,9 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
                               border: s.completada
                                   ? null
                                   : Border.all(
-                                      color: Colors.white
-                                          .withValues(alpha: 0.18),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.18,
+                                      ),
                                       width: 1.6,
                                     ),
                             ),
@@ -826,9 +823,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
                           iconSize: 18,
                           onPressed: () async {
                             await repo.borrarSubtarea(s.id);
-                            ref.invalidate(
-                              subtareasDeProvider(widget.tareaId),
-                            );
+                            ref.invalidate(subtareasDeProvider(widget.tareaId));
                           },
                           icon: Icon(
                             Icons.delete_outline,

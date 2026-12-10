@@ -62,7 +62,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _pingCerebro());
+    // Sin cerebro (Railway ya no existe) no hay nada que pinguear.
+    if (MatixConfig.cerebroActivo) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pingCerebro());
+    }
   }
 
   /// Abre la sección que pidió Matix desde el chat. Las cuatro de la
@@ -82,21 +85,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       case SeccionMatix.proyectos:
         setState(() => _index = 4);
       case SeccionMatix.universidad:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const UniversidadScreen()),
-        );
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const UniversidadScreen()));
       case SeccionMatix.finanzas:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const FinanzasScreen()),
-        );
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const FinanzasScreen()));
       case SeccionMatix.apuntes:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const ApuntesListScreen()),
-        );
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const ApuntesListScreen()));
       case SeccionMatix.ajustes:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AjustesScreen()),
-        );
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const AjustesScreen()));
     }
   }
 
@@ -177,9 +176,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        final mostro =
-            await ref.read(mascotaControllerProvider.notifier).prepararDespedida();
-        if (mostro) await Future<void>.delayed(const Duration(milliseconds: 1300));
+        final mostro = await ref
+            .read(mascotaControllerProvider.notifier)
+            .prepararDespedida();
+        if (mostro)
+          await Future<void>.delayed(const Duration(milliseconds: 1300));
         await SystemNavigator.pop();
       },
       child: Scaffold(

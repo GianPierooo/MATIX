@@ -957,6 +957,18 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
 
 ### App (Flutter) — pantallas y secciones
 
+- SIN IA (10-dic-2026): flag `MatixConfig.cerebroActivo` (`MATIX_CEREBRO`,
+  apagado por defecto). Esconde todo lo que dependía del cerebro con IA:
+  Modelo, Sobre mí, Conexión (URL/API key/ping), PC, Spotify, wake word, leer
+  pantalla, mascota, proactividad, nudges, disponibilidad, rituales, briefing,
+  cierre, despertar y plan del día, medidor de OpenAI, modos, manos libres,
+  cámara en vivo, adjuntar en el chat, cámara inteligente (Tareas, Calendario,
+  Apuntes), desglose y sesión de estudio por voz. La captura rápida de Inicio
+  guarda local como apunte general (sin Whisper: se dicta con el teclado). Ya
+  no hay ping al cerebro al abrir. Chat, voz (dictado del sistema) y TTS ya
+  eran locales. Inicio tiene accesos directos a Universidad, Finanzas,
+  Nutrición y Apuntes. Pendiente: Calendario (eventos) y horario siguen
+  apuntando al cerebro; los porta CALENDARIO.
 - Tema (10-dic-2026): modo blanco por defecto con selector Claro / Oscuro /
   Sistema en Ajustes > Apariencia (`theme/modo_tema.dart`, guardado en
   SharedPreferences). `MatixColors` lee la paleta del modo activo (clara con

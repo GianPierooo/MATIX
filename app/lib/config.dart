@@ -80,8 +80,9 @@ class MatixConfig {
 
   static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 
-  static const String supabaseAnonKey =
-      String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+  );
 
   /// `true` si el build trae URL y anon key de Supabase.
   static bool get tieneSupabase =>
@@ -92,8 +93,9 @@ class MatixConfig {
   /// Por defecto vacío: todas van a Supabase, porque el cerebro ya no
   /// existe. Es el "flag cerebro/Supabase" del plan: permite volver una
   /// sección atrás con solo recompilar, sin tocar código.
-  static const String cerebroSecciones =
-      String.fromEnvironment('MATIX_CEREBRO_SECCIONES');
+  static const String cerebroSecciones = String.fromEnvironment(
+    'MATIX_CEREBRO_SECCIONES',
+  );
 
   /// ¿La sección [seccion] usa Supabase? Ver [backendDe].
   static bool usaSupabase(String seccion) =>
@@ -111,6 +113,13 @@ class MatixConfig {
         ? Backend.cerebro
         : Backend.supabase;
   }
+
+  /// ¿Hay un cerebro con IA vivo? Railway ya no existe y Matix va SIN IA
+  /// (todo determinista y gratis), así que por defecto es `false`: se
+  /// esconde todo lo que dependía del cerebro (modelo, claves, briefing,
+  /// cierre, cámara con IA, desglose, consumo de OpenAI, etc.) y nada lo
+  /// llama. Solo para revivirlo: `--dart-define MATIX_CEREBRO=true`.
+  static const bool cerebroActivo = bool.fromEnvironment('MATIX_CEREBRO');
 
   static bool get hasApiKey => apiKey.isNotEmpty;
 

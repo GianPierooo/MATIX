@@ -8,6 +8,7 @@ import '../../matix/presentation/manos_libres_screen.dart';
 import '../providers/universidad_providers.dart';
 import 'detalle_curso_screen.dart';
 import 'nuevo_curso_screen.dart';
+import '../../../config.dart';
 
 class UniversidadScreen extends ConsumerWidget {
   const UniversidadScreen({super.key});
@@ -23,32 +24,32 @@ class UniversidadScreen extends ConsumerWidget {
           // Sesión de estudio por voz (Capa 3 Paso 3). Abre manos
           // libres con un seed que pone a Matix en modo "tutor de
           // sesión": empieza preguntando qué repasar.
-          IconButton(
-            tooltip: 'Repasar (sesión de estudio)',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const ManosLibresScreen(
-                  seedMensaje:
-                      'Quiero una sesión de estudio. Pregúntame de qué '
-                      'apunte quieres tomarme examen.',
+          if (MatixConfig.cerebroActivo)
+            IconButton(
+              tooltip: 'Repasar (sesión de estudio)',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ManosLibresScreen(
+                    seedMensaje:
+                        'Quiero una sesión de estudio. Pregúntame de qué '
+                        'apunte quieres tomarme examen.',
+                  ),
                 ),
               ),
+              icon: const Icon(Icons.psychology_alt_outlined),
             ),
-            icon: const Icon(Icons.psychology_alt_outlined),
-          ),
           IconButton(
             tooltip: 'Nuevo curso',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const NuevoCursoScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const NuevoCursoScreen())),
             icon: const Icon(Icons.add),
           ),
         ],
       ),
       body: cursos.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
-        ),
+        loading: () =>
+            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
         error: (e, _) => Center(child: Text(e.toString())),
         data: (lista) => lista.isEmpty
             ? Center(

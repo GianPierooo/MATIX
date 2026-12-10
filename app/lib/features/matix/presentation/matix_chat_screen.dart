@@ -30,6 +30,7 @@ import 'manos_libres_screen.dart';
 import 'widgets/menu_adjuntar.dart';
 import 'widgets/opciones_interactivas.dart';
 import 'widgets/texto_con_enlaces.dart';
+import '../../../config.dart';
 
 /// Pantalla principal de Matix (Capa 2 Paso 1): chat solo texto.
 ///
@@ -129,7 +130,9 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       final bytes = await File(img.path).readAsBytes();
       if (bytes.length > _maxImagenBytes) {
         if (mounted) {
-          _mostrarAviso('Una imagen es muy pesada (máx 4 MB). Quítala o usa otra.');
+          _mostrarAviso(
+            'Una imagen es muy pesada (máx 4 MB). Quítala o usa otra.',
+          );
         }
         return;
       }
@@ -143,7 +146,9 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       _imagenesAdjuntas.clear();
       _documentoAdjunto = null;
     });
-    await ref.read(chatMatixProvider.notifier).enviar(
+    await ref
+        .read(chatMatixProvider.notifier)
+        .enviar(
           texto,
           imagenesDataUrl: dataUrls,
           imagenPaths: paths,
@@ -260,8 +265,11 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       final doc = await repo.extraer(File(ruta), nombre: nombre);
       if (!mounted) return;
       setState(() {
-        _documentoAdjunto =
-            (nombre: doc.nombre, texto: doc.texto, truncado: doc.truncado);
+        _documentoAdjunto = (
+          nombre: doc.nombre,
+          texto: doc.texto,
+          truncado: doc.truncado,
+        );
         _procesandoAdjunto = false;
       });
     } catch (e) {
@@ -294,8 +302,10 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
               onTap: () => Navigator.pop(ctx, 'grabar'),
             ),
             ListTile(
-              leading:
-                  Icon(Icons.audio_file_outlined, color: MatixColors.accent),
+              leading: Icon(
+                Icons.audio_file_outlined,
+                color: MatixColors.accent,
+              ),
               title: const Text('Elegir un audio'),
               onTap: () => Navigator.pop(ctx, 'elegir'),
             ),
@@ -419,15 +429,12 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     if (est.fase != FaseVoz.grabando) return;
     _inicioGrabacion = DateTime.now();
     _tickGrabacion?.cancel();
-    _tickGrabacion = Timer.periodic(
-      const Duration(milliseconds: 250),
-      (_) {
-        if (_inicioGrabacion == null) return;
-        ref.read(vozNotifierProvider.notifier).actualizarDuracion(
-              DateTime.now().difference(_inicioGrabacion!),
-            );
-      },
-    );
+    _tickGrabacion = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (_inicioGrabacion == null) return;
+      ref
+          .read(vozNotifierProvider.notifier)
+          .actualizarDuracion(DateTime.now().difference(_inicioGrabacion!));
+    });
   }
 
   Future<void> _detenerYTranscribir() async {
@@ -532,8 +539,10 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                   ),
                 ),
                 ListTile(
-                  leading: Icon(Icons.chat_bubble_outline,
-                      color: MatixColors.muted),
+                  leading: Icon(
+                    Icons.chat_bubble_outline,
+                    color: MatixColors.muted,
+                  ),
                   title: const Text('Modo normal'),
                   subtitle: const Text('Matix general, sin enfoque especial'),
                   trailing: modos.activo == null
@@ -553,7 +562,9 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                           : MatixColors.muted,
                     ),
                     title: Text(m.etiqueta),
-                    subtitle: m.descripcion.isEmpty ? null : Text(m.descripcion),
+                    subtitle: m.descripcion.isEmpty
+                        ? null
+                        : Text(m.descripcion),
                     trailing: modos.activo == m.nombre
                         ? Icon(Icons.check, color: MatixColors.accent)
                         : null,
@@ -598,25 +609,27 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       appBar: AppBar(
         title: const Text('Matix'),
         actions: [
-          IconButton(
-            tooltip: 'Modo de Matix',
-            icon: const Icon(Icons.tune),
-            onPressed: () => _mostrarModos(context),
-          ),
-          IconButton(
-            tooltip: 'Modo manos libres',
-            icon: const Icon(Icons.headphones),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ManosLibresScreen()),
+          if (MatixConfig.cerebroActivo) ...[
+            IconButton(
+              tooltip: 'Modo de Matix',
+              icon: const Icon(Icons.tune),
+              onPressed: () => _mostrarModos(context),
             ),
-          ),
-          IconButton(
-            tooltip: 'Cámara en vivo',
-            icon: const Icon(Icons.videocam_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const LiveCamaraScreen()),
+            IconButton(
+              tooltip: 'Modo manos libres',
+              icon: const Icon(Icons.headphones),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ManosLibresScreen()),
+              ),
             ),
-          ),
+            IconButton(
+              tooltip: 'Cámara en vivo',
+              icon: const Icon(Icons.videocam_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const LiveCamaraScreen()),
+              ),
+            ),
+          ],
           IconButton(
             tooltip: 'Limpiar conversación',
             icon: const Icon(Icons.delete_sweep_outlined),
@@ -627,8 +640,9 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       body: SafeArea(
         child: Column(
           children: [
-            const _MedidorBanner(),
-            _ModoIndicador(onTocar: () => _mostrarModos(context)),
+            if (MatixConfig.cerebroActivo) const _MedidorBanner(),
+            if (MatixConfig.cerebroActivo)
+              _ModoIndicador(onTocar: () => _mostrarModos(context)),
             Expanded(
               child: vacio
                   ? const _EstadoInicial()
@@ -640,7 +654,8 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                         MatixSpacing.xl,
                         MatixSpacing.m,
                       ),
-                      itemCount: estado.mensajes.length +
+                      itemCount:
+                          estado.mensajes.length +
                           (estado.enviando ? 1 : 0) +
                           (estado.reconectando ? 1 : 0) +
                           (estado.errorUltimoEnvio != null ? 1 : 0),
@@ -650,32 +665,35 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                           // Mostramos el chip de acciones SOLO bajo el
                           // último mensaje del asistente, y solo si
                           // hubo tool calls en ese turno.
-                          final esUltimoAsistente = m.rol ==
-                                  RolMensaje.matix &&
+                          final esUltimoAsistente =
+                              m.rol == RolMensaje.matix &&
                               i == estado.mensajes.length - 1;
-                          final mostrarChip = esUltimoAsistente &&
+                          final mostrarChip =
+                              esUltimoAsistente &&
                               estado.accionesUltimoTurno.isNotEmpty;
                           // Transparencia: bajo el último turno del
                           // asistente mostramos qué modelo respondió cuando
                           // lo eligió el modo Automático.
                           // Failover: el proveedor primario cayó / sin crédito
                           // y respondió el otro. Nota honesta (con su modelo).
-                          final mostrarFailover = esUltimoAsistente &&
+                          final mostrarFailover =
+                              esUltimoAsistente &&
                               estado.failoverUltimoTurno &&
                               estado.modeloUltimoTurno != null;
                           // El modelo "Automático · X" solo cuando NO hubo
                           // failover (si lo hubo, lo dice la nota de failover).
-                          final mostrarModelo = esUltimoAsistente &&
+                          final mostrarModelo =
+                              esUltimoAsistente &&
                               estado.autoUltimoTurno &&
                               !mostrarFailover &&
                               estado.modeloUltimoTurno != null;
                           // Opciones tocables (elicitación) bajo el último
                           // turno: chips/campo que mandan la respuesta.
-                          final mostrarOpciones = esUltimoAsistente &&
+                          final mostrarOpciones =
+                              esUltimoAsistente &&
                               estado.opcionesUltimoTurno != null;
                           return Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.stretch,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               _Burbuja(mensaje: m),
                               if (mostrarChip)
@@ -699,8 +717,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                             ],
                           );
                         }
-                        if (estado.enviando &&
-                            i == estado.mensajes.length) {
+                        if (estado.enviando && i == estado.mensajes.length) {
                           return const _PensandoBurbuja();
                         }
                         if (estado.reconectando) {
@@ -719,8 +736,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
             if (_imagenesAdjuntas.isNotEmpty)
               _PreviewImagenes(
                 paths: _imagenesAdjuntas.map((x) => x.path).toList(),
-                onQuitar: (i) =>
-                    setState(() => _imagenesAdjuntas.removeAt(i)),
+                onQuitar: (i) => setState(() => _imagenesAdjuntas.removeAt(i)),
               ),
             if (_procesandoAdjunto)
               const _PreviewProcesando()
@@ -1004,11 +1020,7 @@ class _ErrorInline extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.error_outline,
-              color: MatixColors.red,
-              size: 20,
-            ),
+            Icon(Icons.error_outline, color: MatixColors.red, size: 20),
             const SizedBox(width: MatixSpacing.l),
             Expanded(
               child: Text(
@@ -1172,47 +1184,75 @@ class _ChipAcciones extends StatelessWidget {
     // PC (agente local · Capa 6)
     'pc_listar_carpeta': (texto: 'Carpeta de la PC', icono: Icons.folder_open),
     'pc_buscar_archivos': (texto: 'Búsqueda en la PC', icono: Icons.search),
-    'pc_leer_archivo': (texto: 'Archivo leído', icono: Icons.description_outlined),
-    'pc_resumir_documento': (texto: 'Documento resumido', icono: Icons.summarize_outlined),
-    'pc_mover_archivo': (texto: 'Mover en la PC', icono: Icons.drive_file_move_outline),
-    'pc_renombrar_archivo': (texto: 'Renombrar en la PC', icono: Icons.drive_file_rename_outline),
-    'pc_crear_carpeta': (texto: 'Crear carpeta', icono: Icons.create_new_folder_outlined),
-    'pc_organizar_carpeta': (texto: 'Organizar carpeta', icono: Icons.auto_awesome_motion_outlined),
+    'pc_leer_archivo': (
+      texto: 'Archivo leído',
+      icono: Icons.description_outlined,
+    ),
+    'pc_resumir_documento': (
+      texto: 'Documento resumido',
+      icono: Icons.summarize_outlined,
+    ),
+    'pc_mover_archivo': (
+      texto: 'Mover en la PC',
+      icono: Icons.drive_file_move_outline,
+    ),
+    'pc_renombrar_archivo': (
+      texto: 'Renombrar en la PC',
+      icono: Icons.drive_file_rename_outline,
+    ),
+    'pc_crear_carpeta': (
+      texto: 'Crear carpeta',
+      icono: Icons.create_new_folder_outlined,
+    ),
+    'pc_organizar_carpeta': (
+      texto: 'Organizar carpeta',
+      icono: Icons.auto_awesome_motion_outlined,
+    ),
     // Crear
     'crear_tarea': (texto: 'Tarea creada', icono: Icons.checklist),
     'crear_evento': (texto: 'Evento agendado', icono: Icons.event),
     'crear_apunte': (texto: 'Apunte guardado', icono: Icons.sticky_note_2),
-    'crear_proyecto':
-        (texto: 'Proyecto creado', icono: Icons.flag_outlined),
+    'crear_proyecto': (texto: 'Proyecto creado', icono: Icons.flag_outlined),
     // Editar
     'editar_tarea': (texto: 'Tarea editada', icono: Icons.edit),
     'editar_evento': (texto: 'Evento editado', icono: Icons.edit_calendar),
     'editar_apunte': (texto: 'Apunte editado', icono: Icons.edit_note),
-    'editar_proyecto':
-        (texto: 'Proyecto editado', icono: Icons.edit),
+    'editar_proyecto': (texto: 'Proyecto editado', icono: Icons.edit),
     // Completar / reabrir
-    'completar_tarea':
-        (texto: 'Tarea completada', icono: Icons.check_circle),
-    'reabrir_tarea':
-        (texto: 'Tarea reabierta', icono: Icons.refresh),
+    'completar_tarea': (texto: 'Tarea completada', icono: Icons.check_circle),
+    'reabrir_tarea': (texto: 'Tarea reabierta', icono: Icons.refresh),
     // Eliminar (papelera)
-    'eliminar_tarea': (texto: 'Tarea a la papelera', icono: Icons.delete_outline),
-    'eliminar_evento':
-        (texto: 'Evento a la papelera', icono: Icons.delete_outline),
-    'eliminar_apunte':
-        (texto: 'Apunte a la papelera', icono: Icons.delete_outline),
+    'eliminar_tarea': (
+      texto: 'Tarea a la papelera',
+      icono: Icons.delete_outline,
+    ),
+    'eliminar_evento': (
+      texto: 'Evento a la papelera',
+      icono: Icons.delete_outline,
+    ),
+    'eliminar_apunte': (
+      texto: 'Apunte a la papelera',
+      icono: Icons.delete_outline,
+    ),
     // Proyectos
-    'aparcar_proyecto':
-        (texto: 'Proyecto aparcado', icono: Icons.pause_circle_outline),
-    'terminar_proyecto':
-        (texto: 'Proyecto terminado', icono: Icons.task_alt),
-    'reactivar_proyecto':
-        (texto: 'Proyecto reactivado', icono: Icons.play_circle_outline),
+    'aparcar_proyecto': (
+      texto: 'Proyecto aparcado',
+      icono: Icons.pause_circle_outline,
+    ),
+    'terminar_proyecto': (texto: 'Proyecto terminado', icono: Icons.task_alt),
+    'reactivar_proyecto': (
+      texto: 'Proyecto reactivado',
+      icono: Icons.play_circle_outline,
+    ),
     // Acción siguiente + cierre
-    'marcar_accion_siguiente_hecha':
-        (texto: 'Acción siguiente hecha', icono: Icons.flag),
-    'registrar_cierre':
-        (texto: 'Cierre del día registrado', icono: Icons.nightlight_round),
+    'marcar_accion_siguiente_hecha': (
+      texto: 'Acción siguiente hecha',
+      icono: Icons.flag,
+    ),
+    'registrar_cierre': (
+      texto: 'Cierre del día registrado',
+      icono: Icons.nightlight_round,
+    ),
   };
 
   @override
@@ -1286,7 +1326,11 @@ class _PreviewImagenes extends StatelessWidget {
     return Container(
       color: MatixColors.bg,
       padding: const EdgeInsets.fromLTRB(
-          MatixSpacing.xl, MatixSpacing.s, MatixSpacing.xl, 0),
+        MatixSpacing.xl,
+        MatixSpacing.s,
+        MatixSpacing.xl,
+        0,
+      ),
       child: SizedBox(
         height: 64,
         child: ListView.separated(
@@ -1305,8 +1349,10 @@ class _PreviewImagenes extends StatelessWidget {
                   errorBuilder: (context, error, stack) => SizedBox(
                     width: 56,
                     height: 56,
-                    child: Icon(Icons.broken_image_outlined,
-                        color: MatixColors.muted),
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: MatixColors.muted,
+                    ),
                   ),
                 ),
               ),
@@ -1321,7 +1367,11 @@ class _PreviewImagenes extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     padding: const EdgeInsets.all(2),
-                    child: const Icon(Icons.close, size: 14, color: Colors.white),
+                    child: const Icon(
+                      Icons.close,
+                      size: 14,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
@@ -1352,7 +1402,11 @@ class _PreviewDocumento extends StatelessWidget {
     return Container(
       color: MatixColors.bg,
       padding: const EdgeInsets.fromLTRB(
-          MatixSpacing.xl, MatixSpacing.s, MatixSpacing.xl, 0),
+        MatixSpacing.xl,
+        MatixSpacing.s,
+        MatixSpacing.xl,
+        0,
+      ),
       child: Row(
         children: [
           Container(
@@ -1362,8 +1416,11 @@ class _PreviewDocumento extends StatelessWidget {
               color: MatixColors.purple.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(Icons.description_outlined,
-                color: MatixColors.purple, size: 20),
+            child: Icon(
+              Icons.description_outlined,
+              color: MatixColors.purple,
+              size: 20,
+            ),
           ),
           const SizedBox(width: MatixSpacing.m),
           Expanded(
@@ -1391,8 +1448,10 @@ class _PreviewDocumento extends StatelessWidget {
           ),
           TextButton(
             onPressed: onGuardar,
-            child: Text('Guardar en apuntes',
-                style: TextStyle(fontSize: 11.5, color: MatixColors.accent)),
+            child: Text(
+              'Guardar en apuntes',
+              style: TextStyle(fontSize: 11.5, color: MatixColors.accent),
+            ),
           ),
           IconButton(
             tooltip: 'Quitar documento',
@@ -1414,14 +1473,20 @@ class _PreviewProcesando extends StatelessWidget {
     return Container(
       color: MatixColors.bg,
       padding: const EdgeInsets.fromLTRB(
-          MatixSpacing.xl, MatixSpacing.m, MatixSpacing.xl, MatixSpacing.s),
+        MatixSpacing.xl,
+        MatixSpacing.m,
+        MatixSpacing.xl,
+        MatixSpacing.s,
+      ),
       child: Row(
         children: [
           SizedBox(
             width: 16,
             height: 16,
             child: CircularProgressIndicator(
-                strokeWidth: 2, color: MatixColors.accent),
+              strokeWidth: 2,
+              color: MatixColors.accent,
+            ),
           ),
           const SizedBox(width: MatixSpacing.m),
           Text('Procesando el adjunto…', style: MatixText.small),
@@ -1470,9 +1535,7 @@ class _Composer extends StatelessWidget {
         MatixSpacing.xl,
         MatixSpacing.l,
       ),
-      child: _grabando || _transcribiendo
-          ? _composerVoz()
-          : _composerNormal(),
+      child: _grabando || _transcribiendo ? _composerVoz() : _composerNormal(),
     );
   }
 
@@ -1484,12 +1547,16 @@ class _Composer extends StatelessWidget {
       children: [
         _MicButton(onTap: enabled ? onEmpezarVoz : null),
         const SizedBox(width: MatixSpacing.s),
-        IconButton(
-          tooltip: 'Adjuntar',
-          onPressed: onAdjuntar,
-          icon: Icon(Icons.add, color: MatixColors.muted),
-        ),
-        const SizedBox(width: MatixSpacing.s),
+        // Adjuntar (documento, foto, audio, contacto) necesitaba el cerebro
+        // con IA; sin él se esconde.
+        if (MatixConfig.cerebroActivo) ...[
+          IconButton(
+            tooltip: 'Adjuntar',
+            onPressed: onAdjuntar,
+            icon: Icon(Icons.add, color: MatixColors.muted),
+          ),
+          const SizedBox(width: MatixSpacing.s),
+        ],
         Expanded(
           child: Container(
             decoration: BoxDecoration(
@@ -1657,8 +1724,7 @@ class _BotonRedondo extends StatelessWidget {
         onPressed: onTap,
         icon: Icon(
           icon,
-          color: iconColor ??
-              (usaGradiente ? Colors.white : MatixColors.muted),
+          color: iconColor ?? (usaGradiente ? Colors.white : MatixColors.muted),
           size: 20,
         ),
       ),
@@ -1716,8 +1782,7 @@ class _PuntoRojoPalpitanteState extends State<_PuntoRojoPalpitante>
         width: 10,
         height: 10,
         decoration: BoxDecoration(
-          color: MatixColors.red
-              .withValues(alpha: 0.5 + 0.5 * _c.value),
+          color: MatixColors.red.withValues(alpha: 0.5 + 0.5 * _c.value),
           shape: BoxShape.circle,
         ),
       ),
@@ -1762,8 +1827,7 @@ class _ModoIndicador extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                Icon(Icons.auto_awesome,
-                    size: 16, color: MatixColors.accent),
+                Icon(Icons.auto_awesome, size: 16, color: MatixColors.accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1776,12 +1840,15 @@ class _ModoIndicador extends ConsumerWidget {
                   ),
                 ),
                 InkWell(
-                  onTap: () =>
-                      ref.read(modosProvider.notifier).desactivar(),
+                  onTap: () => ref.read(modosProvider.notifier).desactivar(),
                   borderRadius: BorderRadius.circular(99),
                   child: Padding(
                     padding: EdgeInsets.all(2),
-                    child: Icon(Icons.close, size: 16, color: MatixColors.accent),
+                    child: Icon(
+                      Icons.close,
+                      size: 16,
+                      color: MatixColors.accent,
+                    ),
                   ),
                 ),
               ],

@@ -44,6 +44,7 @@ import '../theme/matix_colors.dart';
 import '../theme/matix_spacing.dart';
 import 'ajustes_screen.dart';
 import 'universidad_screen.dart';
+import '../config.dart';
 
 // ══════════════════════════════════════════════════════════════════
 // Lógica pura del tablero (testeable sin red ni widgets).
@@ -67,22 +68,25 @@ List<Tarea> tareasDeHoy(List<Tarea> todas, DateTime ahora) {
 
   bool vencida(DateTime? d) => d != null && d.isBefore(ahora);
 
-  final out = todas
-      .where((t) =>
-          !t.completada &&
-          (esHoy(t.plazoEfectivo) || vencida(t.plazoEfectivo)))
-      .toList()
-    ..sort((a, b) {
-      final av = vencida(a.plazoEfectivo) ? 0 : 1;
-      final bv = vencida(b.plazoEfectivo) ? 0 : 1;
-      if (av != bv) return av - bv;
-      final ae = a.plazoEfectivo;
-      final be = b.plazoEfectivo;
-      if (ae == null && be == null) return 0;
-      if (ae == null) return 1;
-      if (be == null) return -1;
-      return ae.compareTo(be);
-    });
+  final out =
+      todas
+          .where(
+            (t) =>
+                !t.completada &&
+                (esHoy(t.plazoEfectivo) || vencida(t.plazoEfectivo)),
+          )
+          .toList()
+        ..sort((a, b) {
+          final av = vencida(a.plazoEfectivo) ? 0 : 1;
+          final bv = vencida(b.plazoEfectivo) ? 0 : 1;
+          if (av != bv) return av - bv;
+          final ae = a.plazoEfectivo;
+          final be = b.plazoEfectivo;
+          if (ae == null && be == null) return 0;
+          if (ae == null) return 1;
+          if (be == null) return -1;
+          return ae.compareTo(be);
+        });
   return out;
 }
 
@@ -108,15 +112,18 @@ List<Apunte> ideasParaReflotar(
   int max = 3,
 }) {
   final umbral = ahora.subtract(Duration(days: dias));
-  final out = todos
-      .where((a) =>
-          a.archivadoEn == null &&
-          a.proyectoId == null &&
-          a.cursoId == null &&
-          a.cuadernoId == null &&
-          !a.actualizadoEn.isAfter(umbral))
-      .toList()
-    ..sort((a, b) => a.actualizadoEn.compareTo(b.actualizadoEn));
+  final out =
+      todos
+          .where(
+            (a) =>
+                a.archivadoEn == null &&
+                a.proyectoId == null &&
+                a.cursoId == null &&
+                a.cuadernoId == null &&
+                !a.actualizadoEn.isAfter(umbral),
+          )
+          .toList()
+        ..sort((a, b) => a.actualizadoEn.compareTo(b.actualizadoEn));
   return out.take(max).toList();
 }
 
@@ -156,8 +163,11 @@ ProximoUni? proximoUni(
   // sesión cuya hora de inicio aún no pasó da la clase más próxima.
   ProximoUni? clase;
   for (var i = 0; i < 14; i++) {
-    final dia =
-        DateTime(ahora.year, ahora.month, ahora.day).add(Duration(days: i));
+    final dia = DateTime(
+      ahora.year,
+      ahora.month,
+      ahora.day,
+    ).add(Duration(days: i));
     for (final s in sesiones) {
       if (!s.ocurreEn(dia)) continue;
       final inicio = s.inicioEn(dia);
@@ -265,16 +275,16 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
           IconButton(
             tooltip: 'Buscar',
             icon: const Icon(Icons.search),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BusquedaScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const BusquedaScreen())),
           ),
           IconButton(
             tooltip: 'Ajustes',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AjustesScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const AjustesScreen())),
           ),
         ],
       ),
@@ -309,10 +319,15 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
                 ),
               ),
               children: [
-                _BotonDespertar(onListo: _verMiDia),
-                const _BotonesRitual(),
+                // Despertar, briefing/cierre y el plan del día vivían en el
+                // cerebro con IA: sin él se esconden (Matix va sin IA).
+                if (MatixConfig.cerebroActivo)
+                  _BotonDespertar(onListo: _verMiDia),
+                if (MatixConfig.cerebroActivo) const _BotonesRitual(),
+                const _AccesosSecciones(),
                 const _CapturaApunte(),
-                KeyedSubtree(key: _planKey, child: const PlanDiaSection()),
+                if (MatixConfig.cerebroActivo)
+                  KeyedSubtree(key: _planKey, child: const PlanDiaSection()),
                 const _BloqueHoy(),
                 const _BloqueFinanzas(),
                 const _BloqueNutricion(),
@@ -324,7 +339,7 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
             ),
           ),
           // Presencia flotante: el robot vivo, siempre al día, abajo en Inicio.
-          PresenciaMatix(onVerMiDia: _verMiDia),
+          if (MatixConfig.cerebroActivo) PresenciaMatix(onVerMiDia: _verMiDia),
         ],
       ),
     );
@@ -379,8 +394,11 @@ class _BotonDespertarState extends ConsumerState<_BotonDespertar> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-            content: Text('¡Arriba! Aquí está tu día desde ahora.')));
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('¡Arriba! Aquí está tu día desde ahora.'),
+          ),
+        );
       widget.onListo(); // baja a «Tu día»
     } catch (e) {
       if (mounted) {
@@ -416,13 +434,19 @@ class _BotonDespertarState extends ConsumerState<_BotonDespertar> {
               children: [
                 if (_cargando)
                   SizedBox(
-                    width: 18, height: 18,
+                    width: 18,
+                    height: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: MatixColors.accent),
+                      strokeWidth: 2,
+                      color: MatixColors.accent,
+                    ),
                   )
                 else
-                  Icon(Icons.bedtime_off_outlined,
-                      color: MatixColors.accent, size: 20),
+                  Icon(
+                    Icons.bedtime_off_outlined,
+                    color: MatixColors.accent,
+                    size: 20,
+                  ),
                 const SizedBox(width: 10),
                 Text(
                   _cargando ? 'Armando tu día…' : 'Me acabo de levantar',
@@ -660,10 +684,12 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
       FocusScope.of(context).unfocus();
       setState(() => _estado = _EstadoCaptura.grabando);
     } on PermisoMicDenegado catch (e) {
-      _mostrar(e.permanente
-          ? 'Necesito el micrófono. Concédelo desde los ajustes del '
-              'sistema y vuelve a intentar.'
-          : 'Necesito permiso del micrófono para grabar.');
+      _mostrar(
+        e.permanente
+            ? 'Necesito el micrófono. Concédelo desde los ajustes del '
+                  'sistema y vuelve a intentar.'
+            : 'Necesito permiso del micrófono para grabar.',
+      );
     } catch (e) {
       _mostrar('No pude empezar a grabar: $e');
     }
@@ -703,8 +729,10 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
     if (bytes < 1024) {
       await _borrar(grab.archivo);
       _aIdle();
-      _mostrar('La grabación salió vacía. Revisa el permiso del micrófono '
-          'e intenta de nuevo.');
+      _mostrar(
+        'La grabación salió vacía. Revisa el permiso del micrófono '
+        'e intenta de nuevo.',
+      );
       return;
     }
 
@@ -734,8 +762,9 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
 
     // 2) Capturar clasificado (mismo flujo crear_apunte del Paso C).
     try {
-      final apunte =
-          await ref.read(capturaApunteRepoProvider).capturar(texto.trim());
+      final apunte = await ref
+          .read(capturaApunteRepoProvider)
+          .capturar(texto.trim());
       // Voz: puede ser tarea o apunte → invalidamos el hub + apuntes.
       invalidarHub(ref);
       ref.invalidate(apuntesListProvider);
@@ -845,12 +874,15 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
                 ),
               )
             else ...[
-              IconButton(
-                tooltip: grabando ? 'Terminar y guardar' : 'Dictar apunte',
-                icon: Icon(grabando ? Icons.stop_rounded : Icons.mic_none),
-                color: grabando ? MatixColors.red : MatixColors.muted,
-                onPressed: _toggleMic,
-              ),
+              // El dictado grababa y transcribía con Whisper. Sin IA se usa
+              // el micrófono del teclado del teléfono.
+              if (MatixConfig.cerebroActivo)
+                IconButton(
+                  tooltip: grabando ? 'Terminar y guardar' : 'Dictar apunte',
+                  icon: Icon(grabando ? Icons.stop_rounded : Icons.mic_none),
+                  color: grabando ? MatixColors.red : MatixColors.muted,
+                  onPressed: _toggleMic,
+                ),
               if (!grabando)
                 IconButton(
                   tooltip: 'Guardar apunte',
@@ -878,8 +910,10 @@ class _BloqueHoy extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ahora = DateTime.now();
     final tareasAsync = ref.watch(tareasProvider);
-    final tareas =
-        tareasDeHoy(tareasAsync.valueOrNull ?? const <Tarea>[], ahora);
+    final tareas = tareasDeHoy(
+      tareasAsync.valueOrNull ?? const <Tarea>[],
+      ahora,
+    );
     final cargando = !tareasAsync.hasValue;
 
     return Column(
@@ -917,9 +951,7 @@ class _TareaMini extends ConsumerWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => NuevaTareaScreen(tareaId: t.id),
-            ),
+            MaterialPageRoute(builder: (_) => NuevaTareaScreen(tareaId: t.id)),
           ),
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -982,8 +1014,7 @@ class _BloqueApuntesRecientes extends ConsumerWidget {
     final apuntesAsync = ref.watch(apuntesListProvider);
     final proyectos =
         ref.watch(proyectosListProvider).valueOrNull ?? const <Proyecto>[];
-    final cursos =
-        ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[];
+    final cursos = ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[];
     final proyMap = {for (final p in proyectos) p.id: p.nombre};
     final cursoMap = {for (final c in cursos) c.id: c.nombre};
 
@@ -993,9 +1024,9 @@ class _BloqueApuntesRecientes extends ConsumerWidget {
         _SectionLabel(
           label: 'Apuntes recientes',
           accionLabel: 'Ver todos',
-          onAccion: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const ApuntesListScreen()),
-          ),
+          onAccion: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const ApuntesListScreen())),
         ),
         apuntesAsync.when(
           loading: () => const _LoaderLinea(),
@@ -1082,7 +1113,9 @@ class _ApunteMini extends StatelessWidget {
                     constraints: const BoxConstraints(maxWidth: 120),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: MatixColors.accent.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(6),
@@ -1120,7 +1153,9 @@ class _BloqueReflote extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ideas = ref.watch(apuntesListProvider).maybeWhen(
+    final ideas = ref
+        .watch(apuntesListProvider)
+        .maybeWhen(
           data: (lista) => ideasParaReflotar(lista, DateTime.now()),
           orElse: () => const <Apunte>[],
         );
@@ -1248,18 +1283,24 @@ class _IdeaReflote extends ConsumerWidget {
           children: [
             const SizedBox(height: 12),
             ListTile(
-              leading: Icon(Icons.checklist_outlined,
-                  color: MatixColors.accent),
+              leading: Icon(
+                Icons.checklist_outlined,
+                color: MatixColors.accent,
+              ),
               title: const Text('Convertir en tarea'),
               subtitle: const Text('La paso a tu lista de tareas'),
               onTap: () => Navigator.pop(ctx, 'tarea'),
             ),
             ListTile(
-              leading: Icon(Icons.check_circle_outline,
-                  color: MatixColors.accent),
+              leading: Icon(
+                Icons.check_circle_outline,
+                color: MatixColors.accent,
+              ),
               title: const Text('Solo quitarla del reflote'),
-              subtitle: const Text('La marco como vista; vuelve si la dejas '
-                  'dormir otra vez'),
+              subtitle: const Text(
+                'La marco como vista; vuelve si la dejas '
+                'dormir otra vez',
+              ),
               onTap: () => Navigator.pop(ctx, 'tocar'),
             ),
             const SizedBox(height: 8),
@@ -1289,8 +1330,9 @@ class _IdeaReflote extends ConsumerWidget {
 
   Future<void> _convertirEnTarea(BuildContext context, WidgetRef ref) async {
     try {
-      final tarea =
-          await ref.read(tareasRepositoryProvider).crear(titulo: idea.titulo);
+      final tarea = await ref
+          .read(tareasRepositoryProvider)
+          .crear(titulo: idea.titulo);
       // Convertir cuenta como retomar: la idea sale del reflote.
       await ref.read(apuntesRepoProvider).retomar(idea.id);
       ref.invalidate(tareasProvider);
@@ -1353,11 +1395,11 @@ class _BloqueProyectosActivos extends ConsumerWidget {
           loading: () => const _LoaderLinea(),
           error: (_, _) => const _EmptyCard('No pude cargar tus proyectos.'),
           data: (lista) {
-            final activos = lista
-                .where((p) => p.estado == EstadoProyecto.activo)
-                .toList()
-              ..sort((a, b) =>
-                  (a.prioridad ?? 99).compareTo(b.prioridad ?? 99));
+            final activos =
+                lista.where((p) => p.estado == EstadoProyecto.activo).toList()
+                  ..sort(
+                    (a, b) => (a.prioridad ?? 99).compareTo(b.prioridad ?? 99),
+                  );
             final top = activos.take(3).toList();
             if (top.isEmpty) {
               return const _EmptyCard(
@@ -1407,8 +1449,7 @@ class _ProyectoMini extends StatelessWidget {
         decoration: BoxDecoration(
           color: MatixColors.card,
           borderRadius: BorderRadius.circular(14),
-          border:
-              Border.all(color: MatixColors.accent.withValues(alpha: 0.35)),
+          border: Border.all(color: MatixColors.accent.withValues(alpha: 0.35)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1421,16 +1462,19 @@ class _ProyectoMini extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: MatixColors.accent.withValues(alpha: 0.18),
                     border: Border.all(
-                        color: MatixColors.accent.withValues(alpha: 0.45)),
+                      color: MatixColors.accent.withValues(alpha: 0.45),
+                    ),
                     borderRadius: BorderRadius.circular(7),
                   ),
                   alignment: Alignment.center,
-                  child: Text('#${p.prioridad ?? "-"}',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: MatixColors.accent,
-                      )),
+                  child: Text(
+                    '#${p.prioridad ?? "-"}',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: MatixColors.accent,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -1446,7 +1490,9 @@ class _ProyectoMini extends StatelessWidget {
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 6, vertical: 2),
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: calorColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(6),
@@ -1479,8 +1525,11 @@ class _ProyectoMini extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.only(top: 1),
-            child: Icon(Icons.arrow_right_alt,
-                size: 15, color: MatixColors.accent),
+            child: Icon(
+              Icons.arrow_right_alt,
+              size: 15,
+              color: MatixColors.accent,
+            ),
           ),
           const SizedBox(width: 4),
           Expanded(
@@ -1503,11 +1552,7 @@ class _ProyectoMini extends StatelessWidget {
         p.lineaMeta!,
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 12,
-          color: MatixColors.muted,
-          height: 1.4,
-        ),
+        style: TextStyle(fontSize: 12, color: MatixColors.muted, height: 1.4),
       );
     }
     return Text(
@@ -1532,10 +1577,9 @@ class _BloqueUniversidad extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sesiones =
         ref.watch(sesionesClaseProvider).valueOrNull ?? const <SesionClase>[];
-    final cursos =
-        ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[];
-    final evals = ref.watch(evaluacionesListProvider).valueOrNull ??
-        const <Evaluacion>[];
+    final cursos = ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[];
+    final evals =
+        ref.watch(evaluacionesListProvider).valueOrNull ?? const <Evaluacion>[];
     final prox = proximoUni(sesiones, cursos, evals, DateTime.now());
 
     return Column(
@@ -1557,9 +1601,9 @@ class _BloqueUniversidad extends ConsumerWidget {
     );
   }
 
-  void _abrir(BuildContext context) => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const UniversidadScreen()),
-      );
+  void _abrir(BuildContext context) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const UniversidadScreen()));
 }
 
 class _UniMini extends StatelessWidget {
@@ -1568,11 +1612,14 @@ class _UniMini extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final fecha = DateFormat("EEE d MMM · HH:mm", 'es')
-        .format(prox.cuando.toLocal());
+    final fecha = DateFormat(
+      "EEE d MMM · HH:mm",
+      'es',
+    ).format(prox.cuando.toLocal());
     final color = prox.esClase ? MatixColors.teal : MatixColors.accent;
-    final etiqueta =
-        prox.esClase ? 'CLASE' : (prox.tipoLabel ?? 'Entrega').toUpperCase();
+    final etiqueta = prox.esClase
+        ? 'CLASE'
+        : (prox.tipoLabel ?? 'Entrega').toUpperCase();
     final subtitulo = [
       if (!prox.esClase && prox.cursoNombre != null) prox.cursoNombre!,
       fecha,
@@ -1590,8 +1637,10 @@ class _UniMini extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(6),
@@ -1632,8 +1681,7 @@ class _UniMini extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right,
-                    color: MatixColors.muted, size: 18),
+                Icon(Icons.chevron_right, color: MatixColors.muted, size: 18),
               ],
             ),
           ),
@@ -1656,9 +1704,9 @@ class _BloqueFinanzas extends ConsumerWidget {
     final ahora = DateTime.now();
     final movimientosAsync = ref.watch(movimientosListProvider);
 
-    void abrir() => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const FinanzasScreen()),
-        );
+    void abrir() => Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const FinanzasScreen()));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1694,9 +1742,9 @@ class _BloqueNutricion extends StatelessWidget {
         _SectionLabel(
           label: 'Nutrición',
           accionLabel: 'Ver todo',
-          onAccion: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const NutricionScreen()),
-          ),
+          onAccion: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const NutricionScreen())),
         ),
         const TarjetaNutricionInicio(),
       ],
@@ -1751,14 +1799,20 @@ class _FinanzasResumenCard extends StatelessWidget {
                   Text(
                     'Aún no registras movimientos este mes. Toca para empezar.',
                     style: TextStyle(
-                        fontSize: 12, color: MatixColors.muted, height: 1.3),
+                      fontSize: 12,
+                      color: MatixColors.muted,
+                      height: 1.3,
+                    ),
                   ),
                 ] else ...[
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Icon(Icons.north_east,
-                          size: 13, color: MatixColors.green),
+                      Icon(
+                        Icons.north_east,
+                        size: 13,
+                        color: MatixColors.green,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         montoSoles(resumen.ingresos),
@@ -1769,8 +1823,7 @@ class _FinanzasResumenCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 16),
-                      Icon(Icons.south_west,
-                          size: 13, color: MatixColors.red),
+                      Icon(Icons.south_west, size: 13, color: MatixColors.red),
                       const SizedBox(width: 4),
                       Text(
                         montoSoles(resumen.gastos),
@@ -1907,6 +1960,95 @@ class _EmptyCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Accesos directos a las secciones fuera de la barra ──────────
+/// Fila de accesos a Universidad, Finanzas, Nutrición y Apuntes, arriba de
+/// todo en Inicio: viven fuera de la barra inferior y, sin esto, solo se
+/// llegaba a ellas bajando hasta su tarjeta.
+class _AccesosSecciones extends StatelessWidget {
+  const _AccesosSecciones();
+
+  @override
+  Widget build(BuildContext context) {
+    void abrir(Widget pantalla) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => pantalla));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Row(
+        children: [
+          _AccesoSeccion(
+            icono: Icons.school_outlined,
+            label: 'Universidad',
+            onTap: () => abrir(const UniversidadScreen()),
+          ),
+          _AccesoSeccion(
+            icono: Icons.account_balance_wallet_outlined,
+            label: 'Finanzas',
+            onTap: () => abrir(const FinanzasScreen()),
+          ),
+          _AccesoSeccion(
+            icono: Icons.restaurant_outlined,
+            label: 'Nutrición',
+            onTap: () => abrir(const NutricionScreen()),
+          ),
+          _AccesoSeccion(
+            icono: Icons.sticky_note_2_outlined,
+            label: 'Apuntes',
+            onTap: () => abrir(const ApuntesListScreen()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccesoSeccion extends StatelessWidget {
+  const _AccesoSeccion({
+    required this.icono,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icono;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Material(
+          color: MatixColors.card,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icono, color: MatixColors.accent, size: 24),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: MatixColors.text,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
