@@ -140,6 +140,21 @@ class MatixColors {
   static Color get pink => _p.pink;
   static Color get teal => _p.teal;
 
+  /// Un color GUARDADO (curso, proyecto, categoría) listo para usarse como
+  /// texto o ícono: en modo claro lo oscurece hasta llegar a contraste AA
+  /// (4.5:1) sobre blanco. En oscuro lo deja igual.
+  static Color legible(Color c) {
+    if (esOscuro) return c;
+    var x = c;
+    for (var i = 0; i < 12 && _contrasteSobreBlanco(x) < 4.5; i++) {
+      x = Color.lerp(x, const Color(0xFF000000), 0.1)!;
+    }
+    return x;
+  }
+
+  static double _contrasteSobreBlanco(Color c) =>
+      1.05 / (c.computeLuminance() + 0.05);
+
   /// Colores para asignar a un curso / categoría. Se GUARDAN en la base, así
   /// que son fijos (no cambian con el modo) y siguen siendo `const`.
   static const List<Color> courseSwatches = [

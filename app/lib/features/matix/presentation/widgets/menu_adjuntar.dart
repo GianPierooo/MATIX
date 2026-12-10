@@ -14,7 +14,8 @@ class _OpcionVisual {
   final Color color;
 }
 
-final List<_OpcionVisual> _opciones = [
+/// Getter (no `final`): los colores siguen al modo Claro/Oscuro activo.
+List<_OpcionVisual> get _opciones => [
   _OpcionVisual(OpcionAdjuntar.documento, 'Documento',
       Icons.description_outlined, MatixColors.purple),
   _OpcionVisual(OpcionAdjuntar.fotoVideo, 'Foto/Video',

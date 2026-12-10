@@ -164,7 +164,7 @@ Color _colorProyecto(Proyecto p) {
   final hex = p.color!.substring(1);
   final v = int.tryParse(hex, radix: 16);
   if (v == null) return MatixColors.accent;
-  return Color(0xFF000000 | v);
+  return MatixColors.legible(Color(0xFF000000 | v));
 }
 
 class _ActivoCard extends StatelessWidget {

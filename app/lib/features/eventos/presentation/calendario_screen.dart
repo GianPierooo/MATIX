@@ -1038,7 +1038,9 @@ class _Fila {
 Color _colorCurso(String? hex) {
   if (hex == null || hex.length != 7) return MatixColors.accent;
   final v = int.tryParse(hex.substring(1), radix: 16);
-  return v == null ? MatixColors.accent : Color(0xFF000000 | v);
+  return v == null
+      ? MatixColors.accent
+      : MatixColors.legible(Color(0xFF000000 | v));
 }
 
 /// Color de la barra de un evento: su color propio si lo trae (p.ej.
