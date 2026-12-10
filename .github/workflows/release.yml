@@ -270,6 +270,10 @@ jobs:
       #
       # MATIX_BUILD_NUMBER es lo que compara el UpdateService con
       # app_versions (el versionCode del manifest no sirve para eso).
+      #
+      # --no-tree-shake-icons (release y patch, en las dos plataformas): con el
+      # recorte de íconos, cualquier ícono nuevo cambia MaterialIcons-Regular.otf
+      # y Shorebird rechaza el patch por cambio de assets.
       - name: Build (release o patch de Shorebird)
         id: build
         working-directory: app
@@ -303,7 +307,8 @@ jobs:
               --dart-define=MATIX_ENV=prod \
               --dart-define=MATIX_BUILD_NUMBER=$BUILD_NUMBER \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+              -- --no-tree-shake-icons
             APK=$(ls build/app/outputs/flutter-apk/*.apk | grep -v debug | head -1)
             ls -la "$APK"
             echo "apk=app/$APK" >> "$GITHUB_OUTPUT"
@@ -316,7 +321,8 @@ jobs:
               --dart-define=MATIX_ENV=prod \
               --dart-define=MATIX_BUILD_NUMBER=$N \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+              -- --no-tree-shake-icons
             echo "::notice::Patch de Android publicado sobre $BASE (llega por aire)."
           fi
 
@@ -663,7 +669,8 @@ jobs:
               --dart-define=MATIX_ENV=prod \
               --dart-define=MATIX_BUILD_NUMBER=$N \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+              -- --no-tree-shake-icons
             ls -la build/ios/ipa/
           else
             N="${BASE##*+}"
@@ -675,7 +682,8 @@ jobs:
               --dart-define=MATIX_ENV=prod \
               --dart-define=MATIX_BUILD_NUMBER=$N \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+              -- --no-tree-shake-icons
             echo "::notice::Patch de iOS publicado sobre $BASE (llega por aire)."
           fi
 
