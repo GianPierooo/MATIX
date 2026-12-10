@@ -316,7 +316,7 @@ class _AccionTexto extends StatelessWidget {
 }
 
 Color _colorTipo(String tipo, int? colorCurso) {
-  if (colorCurso != null) return Color(colorCurso);
+  if (colorCurso != null) return MatixColors.legible(Color(colorCurso));
   switch (tipo) {
     case 'clase':
       return MatixColors.teal;

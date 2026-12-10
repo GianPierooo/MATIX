@@ -788,7 +788,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
                               border: s.completada
                                   ? null
                                   : Border.all(
-                                      color: Colors.white.withValues(
+                                      color: MatixColors.tinte.withValues(
                                         alpha: 0.18,
                                       ),
                                       width: 1.6,

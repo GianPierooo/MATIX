@@ -18,7 +18,10 @@ class CategoriaRef {
         color: j['color'] as String?,
       );
 
-  Color get colorOrAccent => _parseHex(color) ?? MatixColors.accent;
+  Color get colorOrAccent {
+    final c = _parseHex(color);
+    return c == null ? MatixColors.accent : MatixColors.legible(c);
+  }
 }
 
 @immutable
@@ -34,7 +37,10 @@ class CursoRef {
         color: j['color'] as String?,
       );
 
-  Color get colorOrAccent => _parseHex(color) ?? MatixColors.accent;
+  Color get colorOrAccent {
+    final c = _parseHex(color);
+    return c == null ? MatixColors.accent : MatixColors.legible(c);
+  }
 }
 
 @immutable
@@ -59,7 +65,10 @@ class ProyectoRef {
         color: j['color'] as String?,
       );
 
-  Color get colorOrAccent => _parseHex(color) ?? MatixColors.accent;
+  Color get colorOrAccent {
+    final c = _parseHex(color);
+    return c == null ? MatixColors.accent : MatixColors.legible(c);
+  }
 }
 
 Color? _parseHex(String? hex) {
