@@ -14,8 +14,8 @@ la comprensión natural.
 >
 > Fase 0 sin servidor (BASE):
 > - ✅ 0.3 acceso anon: `0051_acceso_anon` (hub abierto a la app, internas cerradas).
-> - ✅ 0.5 cliente Supabase en la app (`app/lib/core/supabase/`, guía `docs/Guia_Repos_Supabase.md`; falta que el CI pase los defines).
-> - ⏳ 0.4 Edge Function `recordatorios` escrita y testeada; falta desplegar, aplicar `0056_cron_recordatorios` y el push real.
+> - ✅ 0.5 cliente Supabase en la app (`app/lib/core/supabase/`, guía `docs/Guia_Repos_Supabase.md`; el CI de Android e iPhone ya pasa los defines).
+> - ✅ 0.4 Edge Function `recordatorios` desplegada; `0056_cron_recordatorios` la llama cada minuto (pg_cron + pg_net). FCM aceptó el push de prueba; falta que Gian confirme que llegó al teléfono.
 >
 > Fase 4 sin servidor (UNIVERSIDAD):
 > - ✅ Reglas de proyectos en la base (`0054_proyectos_reglas` + `supabase/tests/proyectos_reglas_test.sql`).

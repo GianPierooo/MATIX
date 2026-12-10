@@ -1,5 +1,5 @@
 -- 0056_cron_recordatorios.sql — pg_cron llama a la Edge Function cada minuto.
--- ESTADO: escrita, PENDIENTE de aplicar hasta desplegar la Edge Function.
+-- ESTADO: aplicada el 10-dic-2026, con la Edge Function ya desplegada.
 --
 -- Plan sin servidor, Fase 0.4. Reemplaza al scheduler del cerebro (que vivía en
 -- Railway y ya no existe). La función `recordatorios` está en
