@@ -86,7 +86,7 @@ async function tickRecordatorios(base: Db, ahora: Date, toks: string[]) {
   const desde = isoZ(new Date(ahora.getTime() - LOOKBACK_MS));
   const [tareas, eventos, env] = await Promise.all([
     filas(base.from("tareas").select("id,titulo,recordar_en")
-      .gte("recordar_en", desde).eq("completada", false).is("eliminado_en", null).limit(500)),
+      .gte("recordar_en", desde).eq("completada", false).is("eliminado_en", null).is("archivada_en", null).limit(500)),
     filas(base.from("eventos").select("id,titulo,recordar_en,inicia_en,ubicacion")
       .gte("recordar_en", desde).is("eliminado_en", null).limit(500)),
     filas(base.from("recordatorios_enviados").select("tipo,entidad_id,recordar_en")
@@ -129,7 +129,7 @@ async function contenidoRitual(base: Db, ritual: string, ahora: Date): Promise<[
     filas(base.from("eventos").select("inicia_en").gte("inicia_en", desde)
       .lt("inicia_en", hasta).is("eliminado_en", null).limit(500)),
     filas(base.from("tareas").select("vence_en").gte("vence_en", desde)
-      .lt("vence_en", hasta).eq("completada", false).is("eliminado_en", null).limit(500)),
+      .lt("vence_en", hasta).eq("completada", false).is("eliminado_en", null).is("archivada_en", null).limit(500)),
   ]);
   return textoBriefing(contarHoy(eventos, "inicia_en", ahora), contarHoy(tareas, "vence_en", ahora));
 }
@@ -169,7 +169,7 @@ async function tickNudges(base: Db, ahora: Date, toks: string[]) {
   if (!cfg || !cfg.activo) return { nudges: 0, off: true };
   if (!permitidoAhora(enLima(ahora), cfg)) return { nudges: 0, fuera_de_ventana: true };
   const tareas = await filas(base.from("tareas").select("id,titulo,vence_en")
-    .not("vence_en", "is", null).eq("completada", false).is("eliminado_en", null)
+    .not("vence_en", "is", null).eq("completada", false).is("eliminado_en", null).is("archivada_en", null)
     .eq("nudges_silenciada", false).limit(500));
   if (!tareas.length || !toks.length) return { nudges: 0 };
   const desde = isoZ(new Date(ahora.getTime() - 48 * 3600_000));
