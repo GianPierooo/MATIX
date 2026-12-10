@@ -32,6 +32,34 @@ abstract class ProyectosRepository {
       actualizar(id, {'estado': nuevo.toJson()});
   Future<void> borrar(String id);
 
+  // ── Árbol editable (0066). Solo existe con Supabase. ──────────────────
+  /// Aplica una plantilla después de lo que ya haya. Devuelve nodos creados.
+  Future<int> aplicarPlantilla(
+    String proyectoId,
+    List<Map<String, dynamic>> fases,
+  ) => throw _soloSupabase;
+
+  /// Agrega una fase (`parentId` null) o un paso al final.
+  Future<void> agregarNodo(
+    String proyectoId,
+    String? parentId,
+    String titulo,
+  ) => throw _soloSupabase;
+
+  Future<void> editarNodo(String nodoId, Map<String, dynamic> cambios) =>
+      throw _soloSupabase;
+
+  /// Sube (-1) o baja (+1) un nodo entre sus hermanos.
+  Future<void> moverNodo(String nodoId, int delta) => throw _soloSupabase;
+
+  /// Borra un nodo (una fase arrastra sus pasos).
+  Future<void> borrarNodo(String nodoId) => throw _soloSupabase;
+
+  static final _soloSupabase = MatixApiException(
+    501,
+    'Editar el plan necesita la base nueva.',
+  );
+
   /// Fila de un proyecto nuevo. Pura (testeable).
   static Map<String, dynamic> filaProyecto({
     required String nombre,
@@ -213,5 +241,52 @@ class ProyectosRepositorySupabase extends ProyectosRepository {
   @override
   Future<void> borrar(String id) => conErroresLegibles(
     () async => _db.from('proyectos').delete().eq('id', id),
+  );
+
+  @override
+  Future<int> aplicarPlantilla(
+    String proyectoId,
+    List<Map<String, dynamic>> fases,
+  ) => conErroresLegibles(() async {
+    final n = await _db.rpc(
+      'arbol_aplicar_plantilla',
+      params: {'p_proyecto': proyectoId, 'p_fases': fases},
+    );
+    return (n as num?)?.toInt() ?? 0;
+  });
+
+  @override
+  Future<void> agregarNodo(
+    String proyectoId,
+    String? parentId,
+    String titulo,
+  ) => conErroresLegibles(
+    () async => _db.rpc(
+      'arbol_agregar_nodo',
+      params: {
+        'p_proyecto': proyectoId,
+        'p_parent': parentId,
+        'p_titulo': titulo,
+      },
+    ),
+  );
+
+  @override
+  Future<void> editarNodo(String nodoId, Map<String, dynamic> cambios) =>
+      conErroresLegibles(
+        () async => _db.from('arbol_nodos').update(cambios).eq('id', nodoId),
+      );
+
+  @override
+  Future<void> moverNodo(String nodoId, int delta) => conErroresLegibles(
+    () async => _db.rpc(
+      'arbol_mover_nodo',
+      params: {'p_nodo': nodoId, 'p_delta': delta},
+    ),
+  );
+
+  @override
+  Future<void> borrarNodo(String nodoId) => conErroresLegibles(
+    () async => _db.from('arbol_nodos').delete().eq('id', nodoId),
   );
 }

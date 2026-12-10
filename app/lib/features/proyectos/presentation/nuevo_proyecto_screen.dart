@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/matix_client.dart';
+import '../../../config.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../../matix/providers/matix_chat_providers.dart';
 import '../../matix/providers/navegacion_matix_provider.dart';
 import '../domain/proyecto.dart';
 import '../providers/proyectos_providers.dart';
+import 'detalle_proyecto_screen.dart';
 
-/// Crear proyecto. Si ya hay 3 activos, el cerebro devuelve 409 y la
+/// Crear proyecto. Si ya hay 3 activos, la base devuelve 409 y la
 /// pantalla muestra los 3 activos con acciones para liberar uno.
 class NuevoProyectoScreen extends ConsumerStatefulWidget {
   const NuevoProyectoScreen({super.key});
@@ -55,6 +57,14 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
           );
       ref.invalidate(proyectosListProvider);
       if (!mounted) return;
+      if (!MatixConfig.cerebroActivo) {
+        // Sin IA: abre el detalle, donde se arma el plan con una plantilla
+        // o a mano.
+        await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+          builder: (_) => DetalleProyectoScreen(proyectoId: creado.id),
+        ));
+        return;
+      }
       final estructurar = await _ofrecerEstructurar(creado.nombre);
       if (!mounted) return;
       if (estructurar) _lanzarIntake(creado.nombre);
