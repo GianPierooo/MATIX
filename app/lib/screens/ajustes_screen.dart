@@ -585,8 +585,13 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           ),
 
           const _Seccion('Información'),
-          const _Fila(label: 'Versión', value: '1.0.0+1'),
-          const _Fila(label: 'Plataforma', value: 'Android'),
+          // Build del instalable base (los patches por aire de Shorebird
+          // conservan el número del release sobre el que se aplican).
+          const _Fila(
+            label: 'Versión',
+            value: 'build ${MatixConfig.buildNumber}',
+          ),
+          _Fila(label: 'Plataforma', value: esAndroid ? 'Android' : 'iPhone'),
         ],
       ),
     );
