@@ -14,7 +14,11 @@ públicos. Los logs de Actions también son públicos: nunca imprimir llaves.
 
 Desde el 10-dic-2026 la app trae el actualizador de Shorebird (app `Matix`,
 `app/shorebird.yaml`; plan gratis Hobby, 5,000 instalaciones de patches al mes).
-El CI decide solo el modo en cada push que toca `app/`:
+**Publicar es a propósito** (decisión de Gian, 10-dic-2026: "mejoremos mucho antes
+de enviar"): un push a `main` corre solo el gate (analyze + tests) y no manda nada a
+los teléfonos. Se publica a mano (Actions → workflow → Run workflow → `modo`) o con
+un tag de versión: `git tag v1.1.0 && git push origin v1.1.0` (release completo).
+Al publicar, el modo es:
 
 - **patch** (lo normal): solo cambió código Dart o assets. Se publica un patch y
   la app lo baja sola al abrirse; se aplica la siguiente vez que se abre. No pasa
@@ -23,7 +27,7 @@ El CI decide solo el modo en cada push que toca `app/`:
 - **release**: cambió algo nativo (`app/android`, `app/ios`, `app/third_party`,
   `pubspec.lock`, `shorebird.yaml`). Build completo: APK al bucket privado +
   TestFlight, y queda registrado como base para los patches siguientes.
-- A mano: Actions → workflow → Run workflow → `modo` = release o patch.
+- A mano se elige `modo` = release o patch; con tag `v*` siempre es release.
 
 Si se agrega o cambia un plugin, el `pubspec.lock` cambia y va release. Un patch
 con cambios nativos lo rechaza Shorebird solo (no se fuerza con

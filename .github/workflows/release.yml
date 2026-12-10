@@ -30,7 +30,14 @@
 #   GOOGLE_SERVICE_INFO_PLIST_B64    → Firebase iOS.
 #   SHOREBIRD_TOKEN                  → clave de la cuenta de servicio `matix-ci`.
 #
-# ACTUALIZACIONES POR AIRE (Shorebird, 10-dic-2026). Cada corrida decide el modo
+# PUBLICAR ES A PROPÓSITO (decisión de Gian, 10-dic-2026: "mejoremos mucho antes
+# de enviar"). Un push a `main` corre SOLO el gate (analyze + tests). A los
+# teléfonos (APK al bucket, TestFlight, patches de Shorebird) se publica solo:
+#   - a mano: Actions → este workflow → Run workflow → modo release o patch;
+#   - con un tag de versión `v*` (p. ej. `git tag v1.1.0 && git push origin
+#     v1.1.0`): release completo.
+#
+# ACTUALIZACIONES POR AIRE (Shorebird, 10-dic-2026). Cada publicación decide el modo
 # (job `changes`, salida `modo`):
 #   - release: cambió algo nativo (app/android, app/ios, app/third_party,
 #     pubspec.lock, shorebird.yaml) o se lanzó a mano con modo=release. Build
@@ -46,6 +53,8 @@ name: CI · gate (analyze + tests) + Release APK
 on:
   push:
     branches: [main]
+    # Publicación por tag de versión (los filtros de paths no aplican a tags).
+    tags: ['v*']
     paths:
       - 'app/**'
       - 'cerebro/**'
@@ -76,7 +85,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
         id: filter
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
         with:
           filters: |
             app:
@@ -94,6 +103,9 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"
             MODO="${MODO_MANUAL:-release}"
+          elif [ "${{ startsWith(github.ref, 'refs/tags/v') }}" = "true" ]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            MODO=release
           else
             echo "app=${{ steps.filter.outputs.app }}" >> "$GITHUB_OUTPUT"
             if [ "${{ steps.filter.outputs.nativo }}" = "true" ]; then MODO=release; else MODO=patch; fi
@@ -169,8 +181,10 @@ jobs:
 
   build-and-publish:
     needs: [changes, gate-flutter, gate-cerebro, gate-agente-pc]
-    # Solo construye/publica en push (no en PRs) y solo si cambió la app.
-    if: github.event_name != 'pull_request' && needs.changes.outputs.app == 'true'
+    # Solo se publica a mano o con tag `v*`; un push a main corre solo el gate.
+    if: >-
+      needs.changes.outputs.app == 'true' &&
+      (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -509,8 +523,8 @@ jobs:
   ios-testflight:
     needs: [changes, gate-flutter, ios-config]
     if: >-
-      github.event_name != 'pull_request' &&
       needs.changes.outputs.app == 'true' &&
+      (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')) &&
       needs.ios-config.outputs.listo == 'true'
     runs-on: macos-15
     timeout-minutes: 60

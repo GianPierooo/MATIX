@@ -185,7 +185,7 @@ traiga Xcode 27 el aviso desaparece solo. Si para marzo 2027 el runner
 `macos-15` no lo tiene, cambiar `runs-on` a la imagen macOS más nueva y subir
 el mínimo del paso a 27. En iOS se
 quita `flutter_onnxruntime` del build (download.onnxruntime.ai murió; wake word es
-solo Android). Actualizaciones por aire con Shorebird: si un cambio es solo Dart, el CI
+solo Android). PUBLICAR ES A PROPÓSITO (decisión de Gian, 10-dic-2026): un push a `main` corre solo el gate; a los teléfonos (APK, TestFlight, patches de Shorebird) se publica solo a mano (workflow_dispatch) o con un tag `v*`. Actualizaciones por aire con Shorebird: si un cambio es solo Dart, el CI
 publica un patch que la app baja sola, sin pasar por TestFlight ni por el APK;
 si es nativo, hace el build completo. Base actual: release 1.0.0+242; el patch #1 salió verde en las dos plataformas. Todas las plataformas de un release usan el mismo Flutter (3.44.1) y se compila con `--no-tree-shake-icons`, porque si no, cualquier ícono nuevo rompe los patches. Guía: [`docs/DISTRIBUCION.md`](DISTRIBUCION.md).
 
