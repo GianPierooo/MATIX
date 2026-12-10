@@ -4,6 +4,7 @@ import '../../../core/comandos/fechas_es.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/nutricion_repository.dart';
 import '../domain/alimento.dart';
+import '../domain/consejos.dart';
 import '../domain/guardada.dart';
 import '../domain/perfil.dart';
 import '../domain/registro.dart';
@@ -72,6 +73,50 @@ final metasNutricionProvider = FutureProvider<MetasNutricion>((ref) async {
   );
 });
 
+/// El catálogo por id (para las etiquetas de lo registrado).
+final catalogoPorIdProvider = FutureProvider<Map<String, Alimento>>((
+  ref,
+) async {
+  final cat = await ref.watch(catalogoNutricionProvider.future);
+  return {for (final a in cat) a.id: a};
+});
+
+/// La nota de un día (N3): qué tal te fue y una sugerencia para mañana.
+final notaDiaProvider = FutureProvider.family<NotaDia, DateTime>((
+  ref,
+  dia,
+) async {
+  final r = await ref.watch(resumenDiaProvider(soloDia(dia)).future);
+  final metas = await ref.watch(metasNutricionProvider.future);
+  final cat = await ref.watch(catalogoPorIdProvider.future);
+  return notaDelDia(r, metas, cat);
+});
+
+/// El tip de hoy, según lo que más te falló en los últimos 7 días (sin
+/// contar hoy, que aún no termina).
+final tipDelDiaProvider = FutureProvider<Tip>((ref) async {
+  final hoy = hoyLima();
+  final historial = await ref.watch(historialNutricionProvider.future);
+  final metas = await ref.watch(metasNutricionProvider.future);
+  final cat = await ref.watch(catalogoPorIdProvider.future);
+  final porDia = <DateTime, List<RegistroComida>>{};
+  for (final r in historial) {
+    final d = soloDia(ahoraLima(r.comidoEn));
+    if (!d.isBefore(hoy) || hoy.difference(d).inDays > 7) continue;
+    (porDia[d] ??= []).add(r);
+  }
+  final fallas = [
+    for (final e in porDia.entries)
+      fallasDelDia(
+        ResumenDia(dia: e.key, registros: e.value, agua: const []),
+        metas,
+        cat,
+        conAgua: false,
+      ),
+  ];
+  return tipDelDia(hoy, fallaDeLaSemana(fallas));
+});
+
 /// Hoy en Lima, sin hora.
 DateTime hoyLima() => soloDia(ahoraLima());
 
@@ -79,4 +124,5 @@ DateTime hoyLima() => soloDia(ahoraLima());
 void refrescarDia(WidgetRef ref, DateTime dia) {
   ref.invalidate(resumenDiaProvider(soloDia(dia)));
   ref.invalidate(historialNutricionProvider);
+  ref.invalidate(notaDiaProvider(soloDia(dia)));
 }

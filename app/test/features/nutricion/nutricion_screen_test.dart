@@ -45,15 +45,16 @@ class _RepoFalso implements NutricionRepository {
 }
 
 Widget _app(NutricionRepository repo) => ProviderScope(
-      overrides: [nutricionRepoProvider.overrideWithValue(repo)],
-      child: const MaterialApp(home: NutricionScreen()),
-    );
+  overrides: [nutricionRepoProvider.overrideWithValue(repo)],
+  child: const MaterialApp(home: NutricionScreen()),
+);
 
 void main() {
   setUpAll(() => initializeDateFormatting('es'));
 
-  testWidgets('día vacío: comidas sin registros y meta de referencia',
-      (t) async {
+  testWidgets('día vacío: comidas sin registros y meta de referencia', (
+    t,
+  ) async {
     await t.pumpWidget(_app(_RepoFalso()));
     await t.pumpAndSettle();
     expect(find.text('Hoy'), findsOneWidget);
@@ -62,16 +63,18 @@ void main() {
   });
 
   testWidgets('con datos: muestra el registro y suma kcal', (t) async {
-    final repo = _RepoFalso(registros: [
-      RegistroComida(
-        id: 'r1',
-        comidoEn: DateTime.now().toUtc(),
-        comida: Comida.almuerzo,
-        nombre: 'Lomo saltado con arroz',
-        porcion: '1 plato',
-        macros: const Macros(kcal: 662, proteina: 23),
-      ),
-    ]);
+    final repo = _RepoFalso(
+      registros: [
+        RegistroComida(
+          id: 'r1',
+          comidoEn: DateTime.now().toUtc(),
+          comida: Comida.almuerzo,
+          nombre: 'Lomo saltado con arroz',
+          porcion: '1 plato',
+          macros: const Macros(kcal: 662, proteina: 23),
+        ),
+      ],
+    );
     await t.pumpWidget(_app(repo));
     await t.pumpAndSettle();
     expect(find.text('Lomo saltado con arroz'), findsOneWidget);

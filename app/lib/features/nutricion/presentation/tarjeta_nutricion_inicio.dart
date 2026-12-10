@@ -5,6 +5,7 @@ import '../../../theme/matix_colors.dart';
 import '../domain/perfil.dart';
 import '../providers/nutricion_providers.dart';
 import 'acciones_nutricion.dart';
+import 'nota_dia.dart';
 import 'nutricion_screen.dart';
 import 'widgets_nutricion.dart';
 
@@ -79,10 +80,7 @@ class TarjetaNutricionInicio extends ConsumerWidget {
                     const SizedBox(width: 4),
                     Text(
                       '${r.aguaMl} / ${metas.aguaMl} ml',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: MatixColors.muted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
                     ),
                     const Spacer(),
                     TextButton(
@@ -95,6 +93,7 @@ class TarjetaNutricionInicio extends ConsumerWidget {
                     ),
                   ],
                 ),
+                const TipDelDiaLinea(),
               ],
             );
           },

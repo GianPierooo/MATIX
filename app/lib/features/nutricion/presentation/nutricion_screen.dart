@@ -10,6 +10,7 @@ import '../domain/registro.dart';
 import '../domain/resumen_dia.dart';
 import '../providers/nutricion_providers.dart';
 import 'acciones_nutricion.dart';
+import 'nota_dia.dart';
 import 'peso_screen.dart';
 import 'perfil_nutricion_screen.dart';
 import 'widgets_nutricion.dart';
@@ -143,11 +144,7 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
             padding: const EdgeInsets.only(top: 60),
             child: Column(
               children: [
-                Icon(
-                  Icons.error_outline,
-                  color: MatixColors.red,
-                  size: 40,
-                ),
+                Icon(Icons.error_outline, color: MatixColors.red, size: 40),
                 const SizedBox(height: 12),
                 Text('No pude cargar tu día: $e', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
@@ -197,10 +194,7 @@ class _Dia extends ConsumerWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   _textoKcal(t.kcal, metas.kcal),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: MatixColors.muted,
-                  ),
+                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
                 ),
               ),
               const SizedBox(height: 12),
@@ -254,10 +248,7 @@ class _Dia extends ConsumerWidget {
                     ),
                     Text(
                       '${resumen.aguaMl} / ${metas.aguaMl} ml',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: MatixColors.muted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
                     ),
                   ],
                 ),
@@ -270,6 +261,7 @@ class _Dia extends ConsumerWidget {
             ],
           ),
         ),
+        TarjetaNotaDia(dia: dia),
         const SizedBox(height: 8),
         for (final c in Comida.values)
           _SeccionComida(comida: c, resumen: resumen, dia: dia),
@@ -359,10 +351,7 @@ class _SeccionComida extends ConsumerWidget {
               if (items.isNotEmpty)
                 Text(
                   '${total.kcal.round()} kcal · ${gTxt(total.proteina)} prot.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: MatixColors.muted,
-                  ),
+                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
                 ),
               const Spacer(),
               if (items.isNotEmpty)
@@ -384,10 +373,7 @@ class _SeccionComida extends ConsumerWidget {
                 ),
               IconButton(
                 tooltip: 'Registrar en ${comida.etiqueta.toLowerCase()}',
-                icon: Icon(
-                  Icons.add_circle_outline,
-                  color: MatixColors.accent,
-                ),
+                icon: Icon(Icons.add_circle_outline, color: MatixColors.accent),
                 onPressed: () =>
                     registrarComida(context, ref, dia: dia, comida: comida),
               ),

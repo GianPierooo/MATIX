@@ -5,30 +5,38 @@ import 'package:matix/features/nutricion/domain/perfil.dart';
 import 'package:matix/features/nutricion/domain/registro.dart';
 import 'package:matix/features/nutricion/domain/resumen_dia.dart';
 
-Alimento _a(String id, String nombre,
-        {List<String> sin = const [], double kcal = 100, bool fav = false}) =>
-    Alimento(
-      id: id,
-      nombre: nombre,
-      kcal: kcal,
-      proteina: 10,
-      carbos: 10,
-      grasa: 5,
-      sinonimos: sin,
-      favorito: fav,
-    );
+Alimento _a(
+  String id,
+  String nombre, {
+  List<String> sin = const [],
+  double kcal = 100,
+  bool fav = false,
+}) => Alimento(
+  id: id,
+  nombre: nombre,
+  kcal: kcal,
+  proteina: 10,
+  carbos: 10,
+  grasa: 5,
+  sinonimos: sin,
+  favorito: fav,
+);
 
-RegistroComida _r(String id, String? alimentoId, DateTime en,
-        {Comida comida = Comida.almuerzo, double kcal = 500}) =>
-    RegistroComida(
-      id: id,
-      comidoEn: en,
-      comida: comida,
-      alimentoId: alimentoId,
-      nombre: 'x',
-      porcion: '1 plato',
-      macros: Macros(kcal: kcal, proteina: 20),
-    );
+RegistroComida _r(
+  String id,
+  String? alimentoId,
+  DateTime en, {
+  Comida comida = Comida.almuerzo,
+  double kcal = 500,
+}) => RegistroComida(
+  id: id,
+  comidoEn: en,
+  comida: comida,
+  alimentoId: alimentoId,
+  nombre: 'x',
+  porcion: '1 plato',
+  macros: Macros(kcal: kcal, proteina: 20),
+);
 
 void main() {
   group('metas (Mifflin-St Jeor)', () {
@@ -172,8 +180,13 @@ void main() {
       final d = ResumenDia(
         dia: DateTime.utc(2026, 12, 10),
         registros: [
-          _r('1', 'a', DateTime.utc(2026, 12, 10, 13),
-              comida: Comida.desayuno, kcal: 400),
+          _r(
+            '1',
+            'a',
+            DateTime.utc(2026, 12, 10, 13),
+            comida: Comida.desayuno,
+            kcal: 400,
+          ),
           _r('2', 'b', DateTime.utc(2026, 12, 10, 18), kcal: 700),
         ],
         agua: [

@@ -16,8 +16,10 @@ void main() {
   });
 
   test('ritmo semanal: null con pocos datos, positivo si sube', () {
-    expect(ritmoSemanal([RegistroPeso(fecha: DateTime.utc(2026), kg: 60)]),
-        isNull);
+    expect(
+      ritmoSemanal([RegistroPeso(fecha: DateTime.utc(2026), kg: 60)]),
+      isNull,
+    );
     final pesos = [
       for (var d = 0; d <= 14; d++)
         RegistroPeso(fecha: DateTime.utc(2026, 11, 1 + d), kg: 60 + d * 0.05),

@@ -3,24 +3,36 @@ import 'package:matix/features/nutricion/domain/alimento.dart';
 import 'package:matix/features/nutricion/domain/comandos_nutricion.dart';
 import 'package:matix/features/nutricion/domain/registro.dart';
 
-Alimento _a(String id, String nombre, List<String> sin,
-        [List<Porcion> porciones = const []]) =>
-    Alimento(
-      id: id,
-      nombre: nombre,
-      kcal: 100,
-      sinonimos: sin,
-      porciones: porciones,
-    );
+Alimento _a(
+  String id,
+  String nombre,
+  List<String> sin, [
+  List<Porcion> porciones = const [],
+]) => Alimento(
+  id: id,
+  nombre: nombre,
+  kcal: 100,
+  sinonimos: sin,
+  porciones: porciones,
+);
 
 final _catalogo = [
-  _a('lomo', 'Lomo saltado con arroz', ['lomo'],
-      [const Porcion(id: 'p', nombre: '1 plato', gramos: 450)]),
+  _a(
+    'lomo',
+    'Lomo saltado con arroz',
+    ['lomo'],
+    [const Porcion(id: 'p', nombre: '1 plato', gramos: 450)],
+  ),
   _a('ayc', 'Arroz con pollo', []),
-  _a('arroz', 'Arroz blanco cocido', ['arroz'], [
-    const Porcion(id: 't', nombre: '1 taza', gramos: 170),
-    const Porcion(id: 'pl', nombre: '1 plato', gramos: 250, orden: 1),
-  ]),
+  _a(
+    'arroz',
+    'Arroz blanco cocido',
+    ['arroz'],
+    [
+      const Porcion(id: 't', nombre: '1 taza', gramos: 170),
+      const Porcion(id: 'pl', nombre: '1 plato', gramos: 250, orden: 1),
+    ],
+  ),
   _a('pan', 'Pan francés', ['pan', 'pan de mesa']),
   _a('pani', 'Pan integral', ['pan de molde integral']),
   _a('panch', 'Pan con chicharrón', []),
@@ -50,9 +62,11 @@ void main() {
     });
 
     test('varios alimentos, unidades y comida dicha', () {
-      final o = detectarNutricion(
-              'comí de cena un plato y medio de arroz, 2 huevos y palta')
-          as OrdenComer;
+      final o =
+          detectarNutricion(
+                'comí de cena un plato y medio de arroz, 2 huevos y palta',
+              )
+              as OrdenComer;
       expect(o.comida, Comida.cena);
       expect(o.items.map((i) => i.consulta), ['arroz', 'huevo', 'palta']);
       expect(o.items[0].cantidad, 1.5);
@@ -71,8 +85,10 @@ void main() {
       expect((detectarNutricion('un vaso de agua') as OrdenAgua).vasos, 1);
       expect((detectarNutricion('agua 500') as OrdenAgua).ml, 500);
       expect((detectarNutricion('tomé agua') as OrdenAgua).vasos, 1);
-      expect((detectarNutricion('me tomé 1 litro de agua') as OrdenAgua).ml,
-          1000);
+      expect(
+        (detectarNutricion('me tomé 1 litro de agua') as OrdenAgua).ml,
+        1000,
+      );
     });
 
     test('un vaso de leche no es agua', () {
@@ -124,10 +140,14 @@ void main() {
     });
 
     test('plato compuesto entero antes que partirlo', () {
-      expect((res('arroz con pollo') as Resuelto).items.single.alimento.id,
-          'ayc');
-      expect((res('pan con chicharron') as Resuelto).items.single.alimento.id,
-          'panch');
+      expect(
+        (res('arroz con pollo') as Resuelto).items.single.alimento.id,
+        'ayc',
+      );
+      expect(
+        (res('pan con chicharron') as Resuelto).items.single.alimento.id,
+        'panch',
+      );
     });
 
     test('si no existe junto, parte en "con"', () {

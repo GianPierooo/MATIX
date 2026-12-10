@@ -74,8 +74,17 @@ String _n(String s) {
 }
 
 const Map<String, double> _numeros = {
-  'un': 1, 'una': 1, 'uno': 1, 'medio': 0.5, 'media': 0.5, 'dos': 2,
-  'tres': 3, 'cuatro': 4, 'cinco': 5, 'seis': 6, 'par': 2,
+  'un': 1,
+  'una': 1,
+  'uno': 1,
+  'medio': 0.5,
+  'media': 0.5,
+  'dos': 2,
+  'tres': 3,
+  'cuatro': 4,
+  'cinco': 5,
+  'seis': 6,
+  'par': 2,
 };
 
 double? _numero(String w) =>
@@ -90,23 +99,49 @@ const Map<String, Comida> _verbos = {
 };
 
 final RegExp _comer = RegExp(
-    r'^(?:hoy\s+|ya\s+)?(?:(desayune|almorce|cene|merende|lonchee)|(?:me\s+)?(?:comi|tome|bebi|servi|serve))\b\s*(.*)$');
+  r'^(?:hoy\s+|ya\s+)?(?:(desayune|almorce|cene|merende|lonchee)|(?:me\s+)?(?:comi|tome|bebi|servi|serve))\b\s*(.*)$',
+);
 
 final RegExp _comidaDicha = RegExp(
-    r'\b(?:de|en el|en la|para el|al|como)\s+(desayuno|almuerzo|cena|lonche|snack|media manana|merienda)\b');
+  r'\b(?:de|en el|en la|para el|al|como)\s+(desayuno|almuerzo|cena|lonche|snack|media manana|merienda)\b',
+);
 
 Comida? _comidaDe(String w) => switch (w) {
-      'desayuno' => Comida.desayuno,
-      'almuerzo' => Comida.almuerzo,
-      'cena' => Comida.cena,
-      _ => Comida.snack,
-    };
+  'desayuno' => Comida.desayuno,
+  'almuerzo' => Comida.almuerzo,
+  'cena' => Comida.cena,
+  _ => Comida.snack,
+};
 
 const _unidades = {
-  'plato', 'platos', 'taza', 'tazas', 'vaso', 'vasos', 'unidad', 'unidades',
-  'porcion', 'porciones', 'tajada', 'tajadas', 'lata', 'latas', 'scoop',
-  'scoops', 'cucharada', 'cucharadas', 'cda', 'cdas', 'punado', 'punados',
-  'cuarto', 'pote', 'botella', 'filete', 'barra', 'paquete',
+  'plato',
+  'platos',
+  'taza',
+  'tazas',
+  'vaso',
+  'vasos',
+  'unidad',
+  'unidades',
+  'porcion',
+  'porciones',
+  'tajada',
+  'tajadas',
+  'lata',
+  'latas',
+  'scoop',
+  'scoops',
+  'cucharada',
+  'cucharadas',
+  'cda',
+  'cdas',
+  'punado',
+  'punados',
+  'cuarto',
+  'pote',
+  'botella',
+  'filete',
+  'barra',
+  'paquete',
 };
 
 String _singular(String w) {
@@ -141,9 +176,7 @@ ItemDicho? itemDeTexto(String texto) {
     if (unidad == 'cucharada') unidad = 'cda';
     palabras = palabras.sublist(1);
     // "un plato y medio de arroz"
-    if (palabras.length >= 2 &&
-        palabras[0] == 'y' &&
-        palabras[1] == 'medio') {
+    if (palabras.length >= 2 && palabras[0] == 'y' && palabras[1] == 'medio') {
       cantidad += 0.5;
       palabras = palabras.sublist(2);
     }
@@ -154,8 +187,10 @@ ItemDicho? itemDeTexto(String texto) {
   // "y medio" al final: "un plato y medio de lomo" ya se cubrió; aquí
   // "lomo y medio" no es común. Quitamos artículos sueltos.
   palabras = palabras
-      .where((w) => !const {'el', 'la', 'los', 'las', 'mi', 'unos', 'unas'}
-          .contains(w))
+      .where(
+        (w) =>
+            !const {'el', 'la', 'los', 'las', 'mi', 'unos', 'unas'}.contains(w),
+      )
       .map(_singularSiPlural)
       .toList();
   if (palabras.isEmpty) return null;
@@ -167,18 +202,23 @@ String _singularSiPlural(String w) =>
     const {'con', 'de', 'y', 'a', 'al'}.contains(w) ? w : _singular(w);
 
 final RegExp _peso = RegExp(
-    r'^(?:hoy\s+)?(?:mi\s+)?(?:peso|pese|me\s+pese|estoy\s+pesando|peso\s+de\s+hoy)\s*(?:es\s+|de\s+|:\s*)?(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:kg|kilos?)?\s*(y\s+medio)?\s*(?:kg|kilos?)?$');
+  r'^(?:hoy\s+)?(?:mi\s+)?(?:peso|pese|me\s+pese|estoy\s+pesando|peso\s+de\s+hoy)\s*(?:es\s+|de\s+|:\s*)?(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:kg|kilos?)?\s*(y\s+medio)?\s*(?:kg|kilos?)?$',
+);
 
 final RegExp _aguaCantidad = RegExp(
-    r'^(?:(?:me\s+)?(?:tome|bebi)\s+)?(\S+)\s+(vasos?|litros?|ml|mililitros|botellas?|tazas?)(?:\s+de\s+agua)?$');
+  r'^(?:(?:me\s+)?(?:tome|bebi)\s+)?(\S+)\s+(vasos?|litros?|ml|mililitros|botellas?|tazas?)(?:\s+de\s+agua)?$',
+);
 
-final RegExp _aguaSola =
-    RegExp(r'^(?:(?:me\s+)?(?:tome|bebi)\s+)?agua\s*(\d{2,4})?\s*(?:ml)?$');
+final RegExp _aguaSola = RegExp(
+  r'^(?:(?:me\s+)?(?:tome|bebi)\s+)?agua\s*(\d{2,4})?\s*(?:ml)?$',
+);
 
 final List<RegExp> _consultas = [
   RegExp(r'^cuanto\s+(?:llevo|he\s+comido|comi)\b'),
   RegExp(r'^cuantas?\s+(?:calorias|kcal|proteinas?|agua)\b'),
-  RegExp(r'^como\s+voy\s+(?:hoy\s+)?(?:con\s+)?(?:la\s+|las\s+|el\s+)?(?:comida|calorias|nutricion|proteina|agua|dieta)\b'),
+  RegExp(
+    r'^como\s+voy\s+(?:hoy\s+)?(?:con\s+)?(?:la\s+|las\s+|el\s+)?(?:comida|calorias|nutricion|proteina|agua|dieta)\b',
+  ),
   RegExp(r'^que\s+(?:he\s+)?comi(?:do)?\s+hoy\b'),
   RegExp(r'^(?:mi\s+)?resumen\s+de\s+(?:nutricion|comida|calorias)\b'),
 ];
@@ -229,8 +269,12 @@ OrdenNutricion? detectarNutricion(String mensaje) {
   resto = resto.replaceAll(RegExp(r'\b(?:hoy|ahorita|ahora)\b'), ' ').trim();
   resto = resto.replaceAll(RegExp(r'\s+'), ' ');
   if (RegExp(r'\blo\s+mismo\s+(?:de|que)\s+ayer\b').hasMatch(resto)) {
-    return OrdenComer(items: const [], comida: comida, mismoQueAyer: true,
-        texto: resto);
+    return OrdenComer(
+      items: const [],
+      comida: comida,
+      mismoQueAyer: true,
+      texto: resto,
+    );
   }
   if (resto.isEmpty) return null;
   final items = resto
@@ -302,8 +346,11 @@ Resolucion resolverItem(ItemDicho d, List<Alimento> catalogo) {
     final partes = d.consulta.split(' con ');
     final res = <ItemResuelto>[];
     for (var i = 0; i < partes.length; i++) {
-      final sub = ItemDicho(partes[i],
-          cantidad: i == 0 ? d.cantidad : 1, unidad: i == 0 ? d.unidad : null);
+      final sub = ItemDicho(
+        partes[i],
+        cantidad: i == 0 ? d.cantidad : 1,
+        unidad: i == 0 ? d.unidad : null,
+      );
       final r = resolverItem(sub, catalogo);
       if (r is! Resuelto) return candidatos.isEmpty ? r : Dudoso(d, candidatos);
       res.addAll(r.items);

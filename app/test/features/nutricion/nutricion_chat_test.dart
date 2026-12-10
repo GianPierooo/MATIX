@@ -16,16 +16,22 @@ class _Repo implements NutricionRepository {
   final pesosG = <DateTime, double>{};
   var _n = 0;
 
-  static Alimento _a(String id, String nombre, List<String> sin, double kcal,
-          double prot, String porcion, double g) =>
-      Alimento(
-        id: id,
-        nombre: nombre,
-        kcal: kcal,
-        proteina: prot,
-        sinonimos: sin,
-        porciones: [Porcion(id: 'p$id', nombre: porcion, gramos: g)],
-      );
+  static Alimento _a(
+    String id,
+    String nombre,
+    List<String> sin,
+    double kcal,
+    double prot,
+    String porcion,
+    double g,
+  ) => Alimento(
+    id: id,
+    nombre: nombre,
+    kcal: kcal,
+    proteina: prot,
+    sinonimos: sin,
+    porciones: [Porcion(id: 'p$id', nombre: porcion, gramos: g)],
+  );
 
   final cat = [
     _a('lomo', 'Lomo saltado con arroz', ['lomo'], 147, 5, '1 plato', 450),
@@ -41,10 +47,10 @@ class _Repo implements NutricionRepository {
 
   @override
   Future<List<RegistroComida>> insertarRegistros(
-      List<Map<String, dynamic>> filas) async {
+    List<Map<String, dynamic>> filas,
+  ) async {
     final rs = [
-      for (final f in filas)
-        RegistroComida.fromJson({...f, 'id': 'r${_n++}'}),
+      for (final f in filas) RegistroComida.fromJson({...f, 'id': 'r${_n++}'}),
     ];
     registros.addAll(rs);
     return rs;
@@ -111,7 +117,7 @@ void main() {
     expect(repo.registros.single.comida, Comida.almuerzo);
     expect(repo.registros.single.macros.kcal, 661.5);
     expect(t.respuesta, startsWith('Anoté en el almuerzo: Lomo saltado'));
-    expect(t.respuesta, contains('Tu meta') .or(contains('Hoy vas')));
+    expect(t.respuesta, contains('Tu meta').or(contains('Hoy vas')));
     expect(t.tablasCambiadas, ['nutri_registros']);
   });
 
@@ -150,13 +156,17 @@ void main() {
 
   test('lo mismo que ayer copia la comida de ayer', () async {
     await NutricionChat(
-            repo: repo, relojUtc: () => ahora.subtract(const Duration(days: 1)))
-        .intentar('almorcé lomo saltado');
+      repo: repo,
+      relojUtc: () => ahora.subtract(const Duration(days: 1)),
+    ).intentar('almorcé lomo saltado');
     final t = (await chat.intentar('almorcé lo mismo que ayer'))!;
     expect(repo.registros, hasLength(2));
     expect(t.respuesta, startsWith('Copié lo de ayer'));
     final sinAyer = (await chat.intentar('cené lo mismo que ayer'))!;
-    expect(sinAyer.respuesta, startsWith('Ayer no registraste nada en la cena'));
+    expect(
+      sinAyer.respuesta,
+      startsWith('Ayer no registraste nada en la cena'),
+    );
   });
 
   test('agua, peso y consulta', () async {

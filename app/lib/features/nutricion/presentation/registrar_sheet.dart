@@ -309,10 +309,17 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                     final p = a.porcionPorDefecto;
                     return ListTile(
                       title: Text(a.nombre),
-                      subtitle: Text(
-                        '${p.nombre} · ${kcalTxt(a.macrosPara(p.gramos).kcal)}'
-                        ' · ${gTxt(a.macrosPara(p.gramos).proteina)} proteína',
-                        style: TextStyle(color: MatixColors.muted),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${p.nombre} · '
+                            '${kcalTxt(a.macrosPara(p.gramos).kcal)} · '
+                            '${gTxt(a.macrosPara(p.gramos).proteina)} proteína',
+                            style: TextStyle(color: MatixColors.muted),
+                          ),
+                          PastillasEtiquetas(a.etiquetas),
+                        ],
                       ),
                       trailing: IconButton(
                         tooltip: a.favorito
@@ -476,10 +483,7 @@ class _SelectorComida extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              valor.etiqueta,
-              style: TextStyle(color: MatixColors.accent),
-            ),
+            Text(valor.etiqueta, style: TextStyle(color: MatixColors.accent)),
             Icon(Icons.arrow_drop_down, color: MatixColors.accent),
           ],
         ),

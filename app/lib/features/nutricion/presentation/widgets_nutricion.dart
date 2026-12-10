@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/matix_colors.dart';
+import '../domain/alimento.dart';
+import '../domain/consejos.dart';
 import '../domain/perfil.dart';
 
 /// Piezas visuales compartidas de Nutrición.
@@ -101,6 +103,53 @@ class TarjetaNutri extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(padding: const EdgeInsets.all(14), child: child),
+      ),
+    );
+  }
+}
+
+/// Las etiquetas útiles de un alimento como pastillas: verde lo que suma,
+/// ámbar lo que conviene limitar ("Plato" y "Bebida" no se muestran).
+class PastillasEtiquetas extends StatelessWidget {
+  const PastillasEtiquetas(this.etiquetas, {super.key});
+  final List<String> etiquetas;
+
+  @override
+  Widget build(BuildContext context) {
+    final visibles = [
+      for (final e in etiquetas)
+        if (etiquetasBuenas.contains(e) || etiquetasLimitar.contains(e)) e,
+    ];
+    if (visibles.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final e in visibles)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color:
+                    (etiquetasBuenas.contains(e)
+                            ? MatixColors.green
+                            : MatixColors.amber)
+                        .withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                etiquetaLegible(e),
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: etiquetasBuenas.contains(e)
+                      ? MatixColors.green
+                      : MatixColors.amber,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

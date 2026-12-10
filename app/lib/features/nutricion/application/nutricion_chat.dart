@@ -19,8 +19,8 @@ class NutricionChat implements ExtensionChatLocal {
   NutricionChat({
     required NutricionRepository repo,
     DateTime Function()? relojUtc,
-  })  : _repo = repo,
-        _reloj = relojUtc ?? (() => DateTime.now().toUtc());
+  }) : _repo = repo,
+       _reloj = relojUtc ?? (() => DateTime.now().toUtc());
 
   final NutricionRepository _repo;
   final DateTime Function() _reloj;
@@ -30,12 +30,12 @@ class NutricionChat implements ExtensionChatLocal {
   static const tablasComida = ['nutri_registros'];
 
   @override
-  String get ayuda => 'para tu comida: «almorcé lomo saltado», «desayuné 2 '
+  String get ayuda =>
+      'para tu comida: «almorcé lomo saltado», «desayuné 2 '
       'panes con palta», «cené lo mismo que ayer», «tomé 2 vasos de agua», '
       '«peso 63,5» o «cuánto llevo hoy».';
 
-  Future<List<Alimento>> _cat() async =>
-      _catalogo ??= await _repo.catalogo();
+  Future<List<Alimento>> _cat() async => _catalogo ??= await _repo.catalogo();
 
   @override
   Future<ChatTurno?> intentar(String mensaje) async {
@@ -67,8 +67,9 @@ class NutricionChat implements ExtensionChatLocal {
     _catalogo = null;
     if (o.comida == null) {
       final catalogo = await _cat();
-      final nada = o.items
-          .every((i) => resolverItem(i, catalogo) is NoEncontrado);
+      final nada = o.items.every(
+        (i) => resolverItem(i, catalogo) is NoEncontrado,
+      );
       if (nada) return null;
     }
     return _seguir(comida, const [], o.items, ahora);
@@ -120,8 +121,13 @@ class NutricionChat implements ExtensionChatLocal {
     final r = normalizar(respuesta);
     final ahora = _reloj();
     if (RegExp(r'^(ninguno|ninguna|nada|cancela|cancelar|no)$').hasMatch(r)) {
-      return _seguir(p.comida, p.listos, p.faltan, ahora,
-          noEncontrados: [...p.noEncontrados, p.dicho.consulta]);
+      return _seguir(
+        p.comida,
+        p.listos,
+        p.faltan,
+        ahora,
+        noEncontrados: [...p.noEncontrados, p.dicho.consulta],
+      );
     }
     Alimento? elegido;
     final n = int.tryParse(r);
@@ -129,8 +135,9 @@ class NutricionChat implements ExtensionChatLocal {
       elegido = p.opciones[n - 1];
     } else {
       final exacto = p.opciones.where((a) => normalizar(a.nombre) == r);
-      final match =
-          exacto.isNotEmpty ? exacto.toList() : buscarAlimentos(p.opciones, r);
+      final match = exacto.isNotEmpty
+          ? exacto.toList()
+          : buscarAlimentos(p.opciones, r);
       if (match.length == 1) elegido = match.single;
     }
     if (elegido == null) return null; // no respondió: turno normal
@@ -139,8 +146,13 @@ class NutricionChat implements ExtensionChatLocal {
       _porcion(elegido, p.dicho.unidad),
       p.dicho.cantidad,
     );
-    return _seguir(p.comida, [...p.listos, item], p.faltan, ahora,
-        noEncontrados: p.noEncontrados);
+    return _seguir(
+      p.comida,
+      [...p.listos, item],
+      p.faltan,
+      ahora,
+      noEncontrados: p.noEncontrados,
+    );
   }
 
   Porcion _porcion(Alimento a, String? unidad) {
@@ -152,16 +164,22 @@ class NutricionChat implements ExtensionChatLocal {
     return a.porcionPorDefecto;
   }
 
-  Future<ChatTurno> _registrar(Comida comida, List<ItemResuelto> items,
-      List<String> perdidos, DateTime ahora) async {
+  Future<ChatTurno> _registrar(
+    Comida comida,
+    List<ItemResuelto> items,
+    List<String> perdidos,
+    DateTime ahora,
+  ) async {
     final faltan = perdidos.isEmpty
         ? ''
         : ' No encontré ${perdidos.map((p) => '«$p»').join(', ')} en tu '
-            'catálogo: anótalo en Nutrición con el registro rápido.';
+              'catálogo: anótalo en Nutrición con el registro rápido.';
     if (items.isEmpty) {
-      return _turno('No encontré ${perdidos.map((p) => '«$p»').join(', ')} '
-          'en tu catálogo. Anótalo en Nutrición con el registro rápido '
-          '(solo kcal) o dime otro nombre.');
+      return _turno(
+        'No encontré ${perdidos.map((p) => '«$p»').join(', ')} '
+        'en tu catálogo. Anótalo en Nutrición con el registro rápido '
+        '(solo kcal) o dime otro nombre.',
+      );
     }
     final dia = soloDia(ahoraLima(ahora));
     final filas = [
@@ -177,9 +195,11 @@ class NutricionChat implements ExtensionChatLocal {
     final rs = await _repo.insertarRegistros(filas);
     final kcal = rs.fold<double>(0, (a, r) => a + r.macros.kcal).round();
     final lista = rs
-        .map((r) => r.descripcionPorcion.isEmpty
-            ? r.nombre
-            : '${r.nombre} (${r.descripcionPorcion})')
+        .map(
+          (r) => r.descripcionPorcion.isEmpty
+              ? r.nombre
+              : '${r.nombre} (${r.descripcionPorcion})',
+        )
         .join(', ');
     final hoy = await _textoHoy(ahora);
     return _turno(
@@ -192,18 +212,23 @@ class NutricionChat implements ExtensionChatLocal {
   Future<ChatTurno> _mismoQueAyer(Comida comida, DateTime ahora) async {
     final hoy = soloDia(ahoraLima(ahora));
     final r = rangoDiaLima(hoy.subtract(const Duration(days: 1)));
-    final ayer = (await _repo.registrosEntre(r.desde, r.hasta))
-        .where((x) => x.comida == comida)
-        .toList();
+    final ayer = (await _repo.registrosEntre(
+      r.desde,
+      r.hasta,
+    )).where((x) => x.comida == comida).toList();
     if (ayer.isEmpty) {
-      return _turno('Ayer no registraste nada en ${_articulo(comida)}. '
-          'Dime qué comiste, por ejemplo «${_ejemplo(comida)}».');
+      return _turno(
+        'Ayer no registraste nada en ${_articulo(comida)}. '
+        'Dime qué comiste, por ejemplo «${_ejemplo(comida)}».',
+      );
     }
-    final rs = await _repo.insertarRegistros(filasCopiaDeRegistros(
-      ayer,
-      comida: comida,
-      comidoEn: instanteParaRegistro(comida, hoy, ahora),
-    ));
+    final rs = await _repo.insertarRegistros(
+      filasCopiaDeRegistros(
+        ayer,
+        comida: comida,
+        comidoEn: instanteParaRegistro(comida, hoy, ahora),
+      ),
+    );
     final kcal = rs.fold<double>(0, (a, x) => a + x.macros.kcal).round();
     final texto = await _textoHoy(ahora);
     return _turno(
@@ -220,14 +245,18 @@ class NutricionChat implements ExtensionChatLocal {
     final perfil = await _repo.perfil();
     final ml = o.ml ?? ((o.vasos ?? 1) * perfil.vasoMl).round();
     if (ml <= 0 || ml > 5000) {
-      return _turno('Eso es mucha agua de golpe. Dímelo en vasos o en ml '
-          '(hasta 5000).');
+      return _turno(
+        'Eso es mucha agua de golpe. Dímelo en vasos o en ml '
+        '(hasta 5000).',
+      );
     }
     await _repo.agregarAgua(ml, ahora);
     final metas = await _metas(ahora, perfil: perfil);
     final r = rangoDiaLima(soloDia(ahoraLima(ahora)));
-    final total = (await _repo.aguaEntre(r.desde, r.hasta))
-        .fold<int>(0, (a, x) => a + x.ml);
+    final total = (await _repo.aguaEntre(
+      r.desde,
+      r.hasta,
+    )).fold<int>(0, (a, x) => a + x.ml);
     return _turno(
       'Sumé $ml ml de agua. Hoy llevas $total de ${metas.aguaMl} ml.',
       tablas: const ['nutri_agua'],
@@ -270,8 +299,9 @@ class NutricionChat implements ExtensionChatLocal {
       EstadoKcal.pasado => 'te pasaste ${kcal - metas.kcal}',
       EstadoKcal.faltaMucho => 'te faltan ${metas.kcal - kcal}',
     };
-    final agua =
-        conAgua ? ' Agua: ${resumen.aguaMl} de ${metas.aguaMl} ml.' : '';
+    final agua = conAgua
+        ? ' Agua: ${resumen.aguaMl} de ${metas.aguaMl} ml.'
+        : '';
     if (resumen.registros.isEmpty) {
       return 'Hoy aún no registras comida. Tu meta es ${metas.kcal} kcal y '
           '${metas.proteina} g de proteína.$agua';
@@ -280,29 +310,34 @@ class NutricionChat implements ExtensionChatLocal {
         '${t.proteina.round()} de ${metas.proteina} g de proteína.$agua';
   }
 
-  Future<MetasNutricion> _metas(DateTime ahora,
-      {PerfilNutricion? perfil}) async {
+  Future<MetasNutricion> _metas(
+    DateTime ahora, {
+    PerfilNutricion? perfil,
+  }) async {
     final p = perfil ?? await _repo.perfil();
     final pesos = await _repo.pesos(limite: 1);
-    return calcularMetas(p,
-        pesoKg: pesos.isEmpty ? null : pesos.first.kg, hoy: ahoraLima(ahora));
+    return calcularMetas(
+      p,
+      pesoKg: pesos.isEmpty ? null : pesos.first.kg,
+      hoy: ahoraLima(ahora),
+    );
   }
 
   // ── Texto ──────────────────────────────────────────────────────────────
 
   static String _articulo(Comida c) => switch (c) {
-        Comida.desayuno => 'el desayuno',
-        Comida.almuerzo => 'el almuerzo',
-        Comida.cena => 'la cena',
-        Comida.snack => 'snacks',
-      };
+    Comida.desayuno => 'el desayuno',
+    Comida.almuerzo => 'el almuerzo',
+    Comida.cena => 'la cena',
+    Comida.snack => 'snacks',
+  };
 
   static String _ejemplo(Comida c) => switch (c) {
-        Comida.desayuno => 'desayuné avena con plátano',
-        Comida.almuerzo => 'almorcé lomo saltado',
-        Comida.cena => 'cené pollo con arroz',
-        Comida.snack => 'me comí una manzana',
-      };
+    Comida.desayuno => 'desayuné avena con plátano',
+    Comida.almuerzo => 'almorcé lomo saltado',
+    Comida.cena => 'cené pollo con arroz',
+    Comida.snack => 'me comí una manzana',
+  };
 
   static String _kg(double kg) =>
       (kg == kg.roundToDouble() ? kg.toInt().toString() : kg.toStringAsFixed(1))
@@ -313,13 +348,12 @@ class NutricionChat implements ExtensionChatLocal {
     List<String> tablas = const [],
     List<String> tools = const [],
     BloqueOpciones? opciones,
-  }) =>
-      ChatTurno(
-        respuesta: respuesta,
-        toolsUsadas: tools,
-        tablasCambiadas: tablas,
-        opciones: opciones,
-      );
+  }) => ChatTurno(
+    respuesta: respuesta,
+    toolsUsadas: tools,
+    tablasCambiadas: tablas,
+    opciones: opciones,
+  );
 }
 
 class _Pendiente {

@@ -226,10 +226,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
               if (metas.mantenimiento != null)
                 Text(
                   'Tu mantenimiento: ${metas.mantenimiento} kcal',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: MatixColors.muted,
-                  ),
+                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
                 ),
               if (peso == null) ...[
                 const SizedBox(height: 8),
