@@ -5,6 +5,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../../api/matix_client.dart';
+import '../../../core/plataforma.dart';
 import '../../horario/data/horario_repository.dart';
 import '../../horario/domain/plan_dia.dart';
 import '../domain/widget_datos.dart';
@@ -27,6 +28,8 @@ class WidgetService {
   /// Empuja el plan al widget y refresca ambos. La SELECCIÓN es pura
   /// (`construirDatosWidget`); aquí solo persistimos + disparamos el update.
   static Future<void> actualizar(PlanDia? plan, DateTime ahora) async {
+    // Los widgets de inicio son nativos de Android (RemoteViews).
+    if (!esAndroid) return;
     try {
       final d = construirDatosWidget(plan, ahora);
       await _guardar(d);

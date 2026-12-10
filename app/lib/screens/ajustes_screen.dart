@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/matix_client.dart';
 import '../config.dart';
 import '../core/notificaciones_service.dart';
+import '../core/plataforma.dart';
 import '../core/providers.dart';
 import '../features/autoupdate/data/update_service.dart';
 import '../features/autoupdate/presentation/update_dialog.dart';
@@ -281,8 +282,10 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
               MaterialPageRoute(builder: (_) => const VozMatixScreen()),
             ),
           ),
-          const _WakeWordTile(),
-          _Accion(
+          // Solo Android: el wake word en segundo plano y la lectura de
+          // pantalla viven en servicios nativos de Kotlin.
+          if (esAndroid) const _WakeWordTile(),
+          if (esAndroid) _Accion(
             label: 'Leer la pantalla',
             icon: Icons.screen_search_desktop_outlined,
             subtitle: 'Permite que Matix lea la pantalla activa cuando se lo '
@@ -364,8 +367,10 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           const ConexionSpotifyTile(),
           if (MatixConfig.googleVisible) const ConexionGoogleTile(),
 
-          const _Seccion('Versión'),
-          _BuscarActualizacionTile(),
+          if (autoupdateDisponible) ...[
+            const _Seccion('Versión'),
+            _BuscarActualizacionTile(),
+          ],
 
           const _Seccion('Notificaciones'),
           _Accion(
@@ -1473,11 +1478,12 @@ class _BuscarActualizacionTile extends ConsumerWidget {
   }
 
   String _labelDeRazon(RazonFallo r) => switch (r) {
-        RazonFallo.sinRed => 'Sin conexión al cerebro',
+        RazonFallo.sinRed => 'Sin conexión con el servidor',
         RazonFallo.authInvalida => 'Error de autenticación',
-        RazonFallo.errorServidor => 'El cerebro devolvió error',
-        RazonFallo.parseo => 'Respuesta inesperada del cerebro',
+        RazonFallo.errorServidor => 'El servidor devolvió error',
+        RazonFallo.parseo => 'Respuesta inesperada del servidor',
         RazonFallo.buildLocalAusente => 'Build local no inyectado',
+        RazonFallo.sinConfig => 'App compilada sin configuración',
         RazonFallo.otro => 'Falló el chequeo',
       };
 
@@ -1487,6 +1493,7 @@ class _BuscarActualizacionTile extends ConsumerWidget {
         RazonFallo.errorServidor => MatixColors.red,
         RazonFallo.parseo => MatixColors.red,
         RazonFallo.buildLocalAusente => MatixColors.amber,
+        RazonFallo.sinConfig => MatixColors.amber,
         RazonFallo.otro => MatixColors.amber,
       };
 }

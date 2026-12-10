@@ -185,6 +185,11 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # iOS con CocoaPods (no Swift Package Manager): varios plugins (ML Kit,
+  # permission_handler con sus macros de permisos en el Podfile) solo van
+  # bien por Pods. Ver app/ios/Podfile.
+  config:
+    enable-swift-package-manager: false
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

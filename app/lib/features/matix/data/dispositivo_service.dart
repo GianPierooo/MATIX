@@ -75,6 +75,9 @@ class DispositivoService {
       }
     } on PlatformException catch (e) {
       return ResultadoDispositivo.fallo('No pude completar la acción: ${e.message}');
+    } on MissingPluginException {
+      // iPhone: el canal nativo es solo de Android.
+      return ResultadoDispositivo.fallo('Eso todavía no lo puedo hacer en este teléfono.');
     }
   }
 
@@ -90,8 +93,8 @@ class DispositivoService {
         try {
           final ruta = await _canal.invokeMethod<String>('leerUltimaFoto');
           if (ruta != null && ruta.isNotEmpty) return ruta;
-        } on PlatformException {
-          // cae al selector
+        } on Exception {
+          // cae al selector (PlatformException, o canal ausente en iPhone)
         }
       }
       // Permiso negado o sin foto reciente: degradación limpia al selector.

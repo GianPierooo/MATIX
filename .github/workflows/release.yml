@@ -1,32 +1,33 @@
 # Gate de calidad (flutter analyze + flutter test + tests puros del cerebro)
-# + Build APK release + publicar en Supabase Storage + registrar versión.
+# + Build APK release → bucket PRIVADO de Supabase + registrar versión
+# + Build iOS → TestFlight.
 #
-# El gate corre en CADA push (y en PRs), no solo el build. El APK NO se
-# construye ni publica si el gate falla: `build-and-publish` depende de los
-# jobs `gate-flutter`, `gate-cerebro` y `gate-agente-pc`. Así la calidad se
-# enforza sin importar desde qué máquina se codee.
+# El gate corre en CADA push (y en PRs). Nada se construye ni distribuye si el
+# gate falla: los jobs de build dependen de los gates.
 #
-# - gate-flutter: `flutter analyze` + `flutter test` en app/. Sin secretos.
-# - gate-cerebro: tests PUROS del cerebro (Python + uv). Sin secretos ni BD:
-#   los de integración (pytest contra Supabase) NO corren en CI — el conftest
-#   los omite sin `cerebro/.env.test`. Un SUPABASE_URL dummy (no secreto) basta
-#   para que la app importe.
-# - gate-agente-pc: tests del agente local (Python + uv) — rails de seguridad
-#   (allowlist/denylist), registry y la acción listar_carpeta. Sin secretos.
-# - build-and-publish: solo en push y solo si cambió app/** (evita republicar
-#   un APK idéntico en cambios solo-cerebro). Los secretos del build siguen
-#   viniendo de GitHub Secrets.
+# DISTRIBUCIÓN PRIVADA (repo PÚBLICO, 10-dic-2026). El instalable lleva la anon
+# key y no hay login, así que NINGÚN APK/IPA puede quedar público:
+#   - Android: el APK va al bucket PRIVADO `apks` (migración 0050). La app ya
+#     instalada pide una URL firmada de corta vida (lee `app_versions.apk_objeto`).
+#     Para la primera instalación se genera una URL firmada a mano (ver
+#     docs/DISTRIBUCION.md).
+#   - iPhone: el IPA se sube directo a App Store Connect (TestFlight, testers
+#     internos). No sale del runner.
+#   - PROHIBIDO `actions/upload-artifact` del APK/IPA y releases de GitHub: en un
+#     repo público los artefactos se descargan sin permisos especiales.
 #
-# Secrets requeridos (SOLO para el build, no para el gate):
-#
-#   MATIX_API_URL                 URL pública del cerebro en Railway.
-#   MATIX_API_KEY                 token X-Matix-Key del cerebro.
-#   GOOGLE_SERVICES_JSON_B64      contenido de google-services.json
-#                                 (firebase_core sigue compilando aunque
-#                                 ya no lo usemos para distribución).
-#   SUPABASE_URL                  https://<ref>.supabase.co
-#   SUPABASE_SERVICE_ROLE_KEY     service role (bypassa RLS y permite
-#                                 subir a Storage + insertar en BD).
+# Secrets:
+#   SUPABASE_URL, SUPABASE_ANON_KEY  → la app (dart-define). ANON_KEY la crea BASE.
+#   SUPABASE_SERVICE_ROLE_KEY        → solo el CI: subir el APK y registrar versión.
+#   GOOGLE_SERVICES_JSON_B64         → Firebase Android.
+#   ANDROID_KEYSTORE_B64, ANDROID_STORE_PASSWORD, ANDROID_KEY_PASSWORD,
+#   ANDROID_KEY_ALIAS                → firma estable del APK.
+#   MATIX_API_URL, MATIX_API_KEY     → cerebro (retirado; se pasan mientras haya
+#                                      secciones sin migrar, que degradan solas).
+#   iOS (si falta alguno, el job de iOS se salta sin romper el CI):
+#   APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_IDENTIFIER,
+#   APP_STORE_CONNECT_PRIVATE_KEY (.p8), IOS_CERTIFICATE_PRIVATE_KEY (RSA PEM),
+#   GOOGLE_SERVICE_INFO_PLIST_B64    → Firebase iOS.
 
 name: CI · gate (analyze + tests) + Release APK
 
@@ -223,6 +224,9 @@ jobs:
       - name: Build APK release (split-per-abi)
         working-directory: app
         run: |
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::warning::Falta el secret SUPABASE_ANON_KEY: la app no podrá hablar con Supabase (lo crea la sesión BASE)."
+          fi
           # --build-number setea el versionCode del manifest.
           # --dart-define MATIX_BUILD_NUMBER inyecta el mismo número
           # como constante de compile-time leíble desde Dart. Lo
@@ -235,11 +239,15 @@ jobs:
             --dart-define=MATIX_API_URL="$MATIX_API_URL" \
             --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
             --dart-define=MATIX_ENV=prod \
-            --dart-define=MATIX_BUILD_NUMBER=$BUILD_NUMBER
+            --dart-define=MATIX_BUILD_NUMBER=$BUILD_NUMBER \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
           ls -la build/app/outputs/flutter-apk/
         env:
           MATIX_API_URL: ${{ secrets.MATIX_API_URL }}
           MATIX_API_KEY: ${{ secrets.MATIX_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           BUILD_NUMBER: ${{ github.run_number }}
 
       - name: Extraer version del pubspec
@@ -268,8 +276,9 @@ jobs:
             echo "full_notes=Build manual ($SHA)" >> "$GITHUB_OUTPUT"
           fi
 
-      # Subimos el APK al bucket público `apks` de Supabase Storage.
-      # Path = matix-<build>-<sha7>.apk → estable por build, único.
+      # Subimos el APK al bucket PRIVADO `apks` de Supabase Storage (0050).
+      # Path = matix-<build>-<sha7>.apk → estable por build, único. NO hay URL
+      # pública: la app firma una URL temporal con `apk_objeto`.
       - name: Subir APK a Supabase Storage
         id: upload
         env:
@@ -296,10 +305,8 @@ jobs:
             echo "Upload falló" >&2
             exit 1
           fi
-          APK_URL="$SUPABASE_URL/storage/v1/object/public/apks/$OBJ"
-          echo "apk_url=$APK_URL" >> "$GITHUB_OUTPUT"
           echo "obj=$OBJ" >> "$GITHUB_OUTPUT"
-          echo "✓ APK público: $APK_URL"
+          echo "✓ APK subido (privado): apks/$OBJ"
 
       # Insertamos la fila en `app_versions`. PostgREST cast-ea el
       # body JSON directo.
@@ -309,7 +316,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           VERSION: ${{ steps.pubver.outputs.version }}
           BUILD_NUMBER: ${{ github.run_number }}
-          APK_URL: ${{ steps.upload.outputs.apk_url }}
+          APK_OBJETO: ${{ steps.upload.outputs.obj }}
           NOTAS: ${{ steps.notes.outputs.first_line }}
           SHA: ${{ github.sha }}
         run: |
@@ -320,7 +327,9 @@ jobs:
           print(json.dumps({
               'version': os.environ['VERSION'],
               'build_number': int(os.environ['BUILD_NUMBER']),
-              'apk_url': os.environ['APK_URL'],
+              # Sin URL pública: solo el objeto del bucket privado.
+              'apk_url': 'storage://apks/' + os.environ['APK_OBJETO'],
+              'apk_objeto': os.environ['APK_OBJETO'],
               'notas': os.environ['NOTAS'],
               'sha': os.environ['SHA'],
           }))
@@ -350,7 +359,12 @@ jobs:
       # misma URL. Corre DESPUÉS de registrar en `app_versions`: el release ya
       # está publicado, así que un fallo del prune no invalida el build (pero
       # se ve en rojo). Usa la Storage API (borra fila + bytes, sin huérfanos).
+      #
+      # PAUSADO hasta el OK de Gian (10-dic-2026): el bucket arrastra ~110 APKs
+      # viejos (~3 GB) y el primer prune los borraría todos. Se reactiva con la
+      # variable de repo PODAR_APKS=si.
       - name: Prune APKs viejos (dejar solo el nuevo)
+        if: vars.PODAR_APKS == 'si'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -385,3 +399,115 @@ jobs:
                       print(f'  fallo chunk: HTTP {e.code} :: {e.read().decode()[:200]}'); sys.exit(1)
           print('Bucket queda con 1 APK.')
           "
+
+  # ── iOS → TestFlight (macOS, gratis en repo público) ─────────────────────
+  # Firma 100% en la nube, sin Mac: codemagic-cli-tools (open source, pip) usa
+  # la API key de App Store Connect para registrar el bundle id, activar Push,
+  # crear certificado de distribución + perfil App Store, firmar el IPA y
+  # subirlo a TestFlight. El IPA NUNCA se guarda como artefacto.
+  # Si faltan los secrets de Apple, el job se salta (no rompe el CI).
+  ios-config:
+    runs-on: ubuntu-latest
+    outputs:
+      listo: ${{ steps.chk.outputs.listo }}
+    steps:
+      - id: chk
+        env:
+          A: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          B: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          C: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          D: ${{ secrets.IOS_CERTIFICATE_PRIVATE_KEY }}
+          E: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          if [ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ] && [ -n "$D" ] && [ -n "$E" ]; then
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::iOS en pausa: faltan secrets de Apple/Firebase (ver docs/DISTRIBUCION.md)."
+          fi
+
+  ios-testflight:
+    needs: [changes, gate-flutter, ios-config]
+    if: >-
+      github.event_name != 'pull_request' &&
+      needs.changes.outputs.app == 'true' &&
+      needs.ios-config.outputs.listo == 'true'
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      BUNDLE_ID: dev.matix.matix
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      CERTIFICATE_PRIVATE_KEY: ${{ secrets.IOS_CERTIFICATE_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Herramientas de firma (codemagic-cli-tools)
+        run: pip3 install --break-system-packages codemagic-cli-tools
+
+      - name: Firebase iOS (GoogleService-Info.plist desde secret)
+        env:
+          PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: echo "$PLIST_B64" | base64 --decode > app/ios/Runner/GoogleService-Info.plist
+
+      # Bundle id + capacidad Push (idempotente). La app en App Store Connect
+      # la crea Gian una vez, eligiendo este bundle id.
+      - name: Bundle id y Push
+        run: |
+          set -euo pipefail
+          ID=$(app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" \
+                 --strict-match-identifier --platform IOS --json \
+               | python3 -c "import json,sys; d=json.load(sys.stdin); print(d[0]['id'] if d else '')")
+          if [ -z "$ID" ]; then
+            ID=$(app-store-connect bundle-ids create "$BUNDLE_ID" --name Matix --platform IOS --json \
+                 | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")
+            echo "Bundle id creado"
+          fi
+          app-store-connect bundle-ids enable-capabilities "$ID" --capability "Push Notifications" \
+            || echo "::warning::No pude activar Push en el bundle id (¿ya activo?)"
+
+      - name: Certificado y perfil App Store
+        run: |
+          set -euo pipefail
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --platform IOS \
+            --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+
+      - name: Build IPA
+        working-directory: app
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          MATIX_API_URL: ${{ secrets.MATIX_API_URL }}
+          MATIX_API_KEY: ${{ secrets.MATIX_API_KEY }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          flutter pub get
+          flutter build ipa --release \
+            --build-number=$BUILD_NUMBER \
+            --export-options-plist=$HOME/export_options.plist \
+            --dart-define=MATIX_API_URL="$MATIX_API_URL" \
+            --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
+            --dart-define=MATIX_ENV=prod \
+            --dart-define=MATIX_BUILD_NUMBER=$BUILD_NUMBER \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          ls -la build/ios/ipa/
+
+      # Testers internos de TestFlight: la build les llega sola tras el
+      # procesado de Apple (sin revisión beta).
+      - name: Subir a TestFlight
+        run: app-store-connect publish --path "app/build/ios/ipa/*.ipa"
+
+      - name: Limpiar llavero
+        if: always()
+        run: keychain use-login || true

@@ -44,7 +44,7 @@ class AccesibilidadService {
   Future<bool> activa() async {
     try {
       return await _canal.invokeMethod<bool>('estaActivo') ?? false;
-    } on PlatformException {
+    } on Exception {
       return false;
     }
   }
@@ -53,7 +53,7 @@ class AccesibilidadService {
   Future<void> abrirAjustes() async {
     try {
       await _canal.invokeMethod('abrirAjustes');
-    } on PlatformException {
+    } on Exception {
       // sin-op: la pantalla de activación ya explica el camino manual
     }
   }
@@ -68,7 +68,7 @@ class AccesibilidadService {
     final String? crudo;
     try {
       crudo = await _canal.invokeMethod<String>('leerPantalla');
-    } on PlatformException {
+    } on Exception {
       return const LecturaPantalla(activo: true, ok: false, motivo: 'error');
     }
     if (crudo == null || crudo.isEmpty) {
@@ -97,7 +97,7 @@ class AccesibilidadService {
   Future<String?> leerTextoPorId(String viewId) async {
     try {
       return await _canal.invokeMethod<String>('leerTextoPorId', {'viewId': viewId});
-    } on PlatformException {
+    } on Exception {
       return null;
     }
   }
@@ -111,7 +111,7 @@ class AccesibilidadService {
       });
       if (crudo == null) return false;
       return (jsonDecode(crudo) as Map<String, dynamic>)['ok'] == true;
-    } on PlatformException {
+    } on Exception {
       return false;
     }
   }
@@ -121,7 +121,7 @@ class AccesibilidadService {
   Future<void> iniciarFlujo() async {
     try {
       await _canal.invokeMethod('iniciarFlujo');
-    } on PlatformException {
+    } on Exception {
       // sin-op
     }
   }
@@ -131,7 +131,7 @@ class AccesibilidadService {
   Future<void> actualizarFlujo(String texto) async {
     try {
       await _canal.invokeMethod('actualizarFlujo', {'texto': texto});
-    } on PlatformException {
+    } on Exception {
       // sin-op
     }
   }
@@ -141,7 +141,7 @@ class AccesibilidadService {
   Future<void> terminarFlujo([String texto = '']) async {
     try {
       await _canal.invokeMethod('terminarFlujo', {'texto': texto});
-    } on PlatformException {
+    } on Exception {
       // sin-op
     }
   }
@@ -150,7 +150,7 @@ class AccesibilidadService {
   Future<void> abortar() async {
     try {
       await _canal.invokeMethod('abortar');
-    } on PlatformException {
+    } on Exception {
       // sin-op
     }
   }
@@ -159,7 +159,7 @@ class AccesibilidadService {
   Future<bool> estaAbortado() async {
     try {
       return await _canal.invokeMethod<bool>('estaAbortado') ?? true;
-    } on PlatformException {
+    } on Exception {
       return true; // ante la duda, abortar
     }
   }
@@ -170,7 +170,7 @@ class AccesibilidadService {
     try {
       return await _canal.invokeMethod<String>('confirmarEnvio', {'resumen': resumen}) ??
           'cancelar';
-    } on PlatformException {
+    } on Exception {
       return 'cancelar';
     }
   }
