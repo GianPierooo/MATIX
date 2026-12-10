@@ -3,16 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
+import '../../cursos/domain/sesion_clase.dart';
 import '../providers/universidad_providers.dart';
 
-/// Diálogo para añadir una sesión de clase recurrente a un curso.
+/// Diálogo para añadir o editar una sesión de clase recurrente de un curso.
 /// Día de la semana + hora inicio + hora fin + ubicación opcional.
 class SesionClaseDialog extends ConsumerStatefulWidget {
-  const SesionClaseDialog({super.key, required this.cursoId});
+  const SesionClaseDialog({super.key, required this.cursoId, this.sesion});
   final String cursoId;
+
+  /// Clase a editar. `null` = alta.
+  final SesionClase? sesion;
   @override
-  ConsumerState<SesionClaseDialog> createState() =>
-      _SesionClaseDialogState();
+  ConsumerState<SesionClaseDialog> createState() => _SesionClaseDialogState();
 }
 
 class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
@@ -24,6 +27,27 @@ class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
   String? _error;
 
   static const _dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.sesion;
+    if (s != null) {
+      _dia = s.diaSemana;
+      _ini = _parse(s.horaInicio) ?? _ini;
+      _fin = _parse(s.horaFin) ?? _fin;
+      _ubicacion.text = s.ubicacion ?? '';
+    }
+  }
+
+  static TimeOfDay? _parse(String hhmmss) {
+    final p = hhmmss.split(':');
+    if (p.length < 2) return null;
+    final h = int.tryParse(p[0]);
+    final m = int.tryParse(p[1]);
+    if (h == null || m == null) return null;
+    return TimeOfDay(hour: h, minute: m);
+  }
 
   @override
   void dispose() {
@@ -44,15 +68,28 @@ class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
       _error = null;
     });
     try {
-      await ref.read(cursosRepoProvider).crearSesion(
-            cursoId: widget.cursoId,
-            diaSemana: _dia,
-            horaInicio: _fmt(_ini),
-            horaFin: _fmt(_fin),
-            ubicacion: _ubicacion.text.trim().isEmpty
-                ? null
-                : _ubicacion.text.trim(),
-          );
+      final repo = ref.read(cursosRepoProvider);
+      final ubic = _ubicacion.text.trim().isEmpty
+          ? null
+          : _ubicacion.text.trim();
+      final s = widget.sesion;
+      if (s != null) {
+        await repo.editarSesion(
+          s.id,
+          diaSemana: _dia,
+          horaInicio: _fmt(_ini),
+          horaFin: _fmt(_fin),
+          ubicacion: ubic,
+        );
+      } else {
+        await repo.crearSesion(
+          cursoId: widget.cursoId,
+          diaSemana: _dia,
+          horaInicio: _fmt(_ini),
+          horaFin: _fmt(_fin),
+          ubicacion: ubic,
+        );
+      }
       ref.invalidate(sesionesClaseProvider);
       if (mounted) Navigator.of(context).pop();
     } on MatixApiException catch (e) {
@@ -67,19 +104,21 @@ class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Nueva sesión'),
+      title: Text(widget.sesion == null ? 'Nueva sesión' : 'Editar sesión'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('DÍA',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.0,
-                  color: MatixColors.muted,
-                )),
+            Text(
+              'DÍA',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.0,
+                color: MatixColors.muted,
+              ),
+            ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
@@ -101,7 +140,9 @@ class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
                     label: Text('Inicio  ${_ini.format(context)}'),
                     onPressed: () async {
                       final t = await showTimePicker(
-                          context: context, initialTime: _ini);
+                        context: context,
+                        initialTime: _ini,
+                      );
                       if (t != null) setState(() => _ini = t);
                     },
                   ),
@@ -113,7 +154,9 @@ class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
                     label: Text('Fin  ${_fin.format(context)}'),
                     onPressed: () async {
                       final t = await showTimePicker(
-                          context: context, initialTime: _fin);
+                        context: context,
+                        initialTime: _fin,
+                      );
                       if (t != null) setState(() => _fin = t);
                     },
                   ),
@@ -124,12 +167,15 @@ class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
             TextField(
               controller: _ubicacion,
               decoration: const InputDecoration(
-                  labelText: 'Aula / ubicación (opcional)'),
+                labelText: 'Aula / ubicación (opcional)',
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!,
-                  style: TextStyle(color: MatixColors.red, fontSize: 12.5)),
+              Text(
+                _error!,
+                style: TextStyle(color: MatixColors.red, fontSize: 12.5),
+              ),
             ],
           ],
         ),
@@ -146,9 +192,11 @@ class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2.2),
+                    color: Colors.white,
+                    strokeWidth: 2.2,
+                  ),
                 )
-              : const Text('Añadir'),
+              : Text(widget.sesion == null ? 'Añadir' : 'Guardar'),
         ),
       ],
     );

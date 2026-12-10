@@ -53,21 +53,19 @@ class DetalleCursoScreen extends ConsumerWidget {
         ],
       ),
       body: evs.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
-        ),
+        loading: () =>
+            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
         error: (e, _) => Center(child: Text(e.toString())),
         data: (lista) {
           final promedio = promedioCurso(lista);
           final proximas = lista
-              .where((e) =>
-                  !e.tieneNota && e.fecha.isAfter(DateTime.now()))
+              .where((e) => !e.tieneNota && e.fecha.isAfter(DateTime.now()))
               .toList();
-          final pasadas = lista
-              .where((e) =>
-                  e.tieneNota || e.fecha.isBefore(DateTime.now()))
-              .toList()
-            ..sort((a, b) => b.fecha.compareTo(a.fecha));
+          final pasadas =
+              lista
+                  .where((e) => e.tieneNota || e.fecha.isBefore(DateTime.now()))
+                  .toList()
+                ..sort((a, b) => b.fecha.compareTo(a.fecha));
           final sesiones = ref.watch(sesionesDeCursoProvider(cursoId));
           return ListView(
             padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
@@ -92,20 +90,21 @@ class DetalleCursoScreen extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.star_rate_rounded,
-                          color: MatixColors.amber),
+                      Icon(Icons.star_rate_rounded, color: MatixColors.amber),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('PROMEDIO ACTUAL',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: MatixColors.muted,
-                                  letterSpacing: 1.0,
-                                )),
+                            Text(
+                              'PROMEDIO ACTUAL',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: MatixColors.muted,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
                             const SizedBox(height: 4),
                             Text(
                               promedio.toStringAsFixed(2),
@@ -122,8 +121,7 @@ class DetalleCursoScreen extends ConsumerWidget {
                   ),
                 ),
 
-              if (proximas.isNotEmpty)
-                const _Section('Próximas evaluaciones'),
+              if (proximas.isNotEmpty) const _Section('Próximas evaluaciones'),
               ...proximas.map((e) => _EvalRow(eval: e)),
 
               if (pasadas.isNotEmpty) const _Section('Historial'),
@@ -157,6 +155,13 @@ class _SeccionHorario extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (_) => SesionClaseDialog(cursoId: cursoId),
+    );
+  }
+
+  Future<void> _editar(BuildContext context, SesionClase s) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => SesionClaseDialog(cursoId: cursoId, sesion: s),
     );
   }
 
@@ -209,61 +214,72 @@ class _SeccionHorario extends ConsumerWidget {
         ...sesiones.map(
           (s) => Padding(
             padding: const EdgeInsets.fromLTRB(16, 3, 16, 3),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: MatixColors.card,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: MatixColors.accent.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      _dias[s.diaSemana],
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: MatixColors.accent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _editar(context, s),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: MatixColors.card,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: MatixColors.accent.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _dias[s.diaSemana],
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: MatixColors.accent,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${s.horaInicio.substring(0, 5)} – ${s.horaFin.substring(0, 5)}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: MatixColors.text,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${s.horaInicio.substring(0, 5)} – ${s.horaFin.substring(0, 5)}',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: MatixColors.text,
+                            ),
                           ),
-                        ),
-                        if (s.ubicacion != null)
-                          Text(s.ubicacion!,
+                          if (s.ubicacion != null)
+                            Text(
+                              s.ubicacion!,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: MatixColors.muted,
-                              )),
-                      ],
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Borrar',
-                    icon: Icon(Icons.delete_outline,
-                        color: MatixColors.red, size: 20),
-                    onPressed: () => _borrar(ref, s.id),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: 'Borrar',
+                      icon: Icon(
+                        Icons.delete_outline,
+                        color: MatixColors.red,
+                        size: 20,
+                      ),
+                      onPressed: () => _borrar(ref, s.id),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -278,17 +294,17 @@ class _Section extends StatelessWidget {
   final String t;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
-        child: Text(
-          t.toUpperCase(),
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.0,
-            color: MatixColors.muted,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
+    child: Text(
+      t.toUpperCase(),
+      style: TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.0,
+        color: MatixColors.muted,
+      ),
+    ),
+  );
 }
 
 class _EvalRow extends StatelessWidget {
@@ -296,10 +312,11 @@ class _EvalRow extends StatelessWidget {
   final Evaluacion eval;
   @override
   Widget build(BuildContext context) {
-    final fecha = DateFormat("EEE d MMM HH:mm", 'es')
-        .format(eval.fecha.toLocal());
-    final esVencida =
-        !eval.tieneNota && eval.fecha.isBefore(DateTime.now());
+    final fecha = DateFormat(
+      "EEE d MMM HH:mm",
+      'es',
+    ).format(eval.fecha.toLocal());
+    final esVencida = !eval.tieneNota && eval.fecha.isBefore(DateTime.now());
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Container(
@@ -314,8 +331,7 @@ class _EvalRow extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: MatixColors.accent.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(6),
@@ -334,12 +350,14 @@ class _EvalRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(eval.titulo,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: MatixColors.text,
-                      )),
+                  Text(
+                    eval.titulo,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: MatixColors.text,
+                    ),
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     fecha,

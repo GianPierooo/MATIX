@@ -31,6 +31,31 @@ abstract class CursosRepository {
   });
   Future<void> borrarSesion(String id);
 
+  /// Cambia el día, las horas o el aula de una clase del horario.
+  Future<SesionClase> editarSesion(
+    String id, {
+    required int diaSemana,
+    required String horaInicio,
+    required String horaFin,
+    String? ubicacion,
+  });
+
+  /// Cambios de una clase editada. Pura (testeable). Ubicación vacía = la
+  /// borra (null), a diferencia de [filaSesion], que la omite.
+  static Map<String, dynamic> cambiosSesion({
+    required int diaSemana,
+    required String horaInicio,
+    required String horaFin,
+    String? ubicacion,
+  }) => {
+    'dia_semana': diaSemana,
+    'hora_inicio': horaInicio,
+    'hora_fin': horaFin,
+    'ubicacion': (ubicacion == null || ubicacion.trim().isEmpty)
+        ? null
+        : ubicacion.trim(),
+  };
+
   /// Fila de un curso nuevo. Pura (testeable).
   static Map<String, dynamic> filaCurso({
     required String nombre,
@@ -133,6 +158,26 @@ class CursosRepositoryCerebro implements CursosRepository {
   @override
   Future<void> borrarSesion(String id) =>
       _client.delete('/api/v1/sesiones-clase/$id');
+
+  @override
+  Future<SesionClase> editarSesion(
+    String id, {
+    required int diaSemana,
+    required String horaInicio,
+    required String horaFin,
+    String? ubicacion,
+  }) async {
+    final j = await _client.patch(
+      '/api/v1/sesiones-clase/$id',
+      CursosRepository.cambiosSesion(
+        diaSemana: diaSemana,
+        horaInicio: horaInicio,
+        horaFin: horaFin,
+        ubicacion: ubicacion,
+      ),
+    );
+    return SesionClase.fromJson(j);
+  }
 }
 
 /// Implementación nueva: tablas `cursos` y `sesiones_clase` de Supabase.
@@ -217,4 +262,28 @@ class CursosRepositorySupabase implements CursosRepository {
   Future<void> borrarSesion(String id) => conErroresLegibles(
     () async => _db.from('sesiones_clase').delete().eq('id', id),
   );
+
+  @override
+  Future<SesionClase> editarSesion(
+    String id, {
+    required int diaSemana,
+    required String horaInicio,
+    required String horaFin,
+    String? ubicacion,
+  }) => conErroresLegibles(() async {
+    final j = await _db
+        .from('sesiones_clase')
+        .update(
+          CursosRepository.cambiosSesion(
+            diaSemana: diaSemana,
+            horaInicio: horaInicio,
+            horaFin: horaFin,
+            ubicacion: ubicacion,
+          ),
+        )
+        .eq('id', id)
+        .select()
+        .single();
+    return SesionClase.fromJson(j);
+  });
 }
