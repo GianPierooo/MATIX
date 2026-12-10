@@ -1,0 +1,178 @@
+# Nutrición — sección nueva de Matix (propuesta)
+
+Estado: **PROPUESTA EN REVISIÓN** (10-dic-2026). No hay código aún; se codea
+cuando Gian la apruebe. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
+habla directo con Supabase, costo cero, **sin llamadas de IA** (todo es lógica
+determinista en SQL o Dart) y funciona con la PC apagada.
+
+## Lo que Gian decidió (10-dic-2026)
+
+- Registrar **todo**: comidas, calorías y macros, agua y peso.
+- Objetivo: **ganar músculo y subir de peso**, y **aprender a comer bien**.
+- Registrar **hablándole o escribiéndole a Matix** (ruta rápida sin IA).
+- Para aprender a comer bien: **plan de comidas**, **nota del día**, **guía del
+  plato** y **tips cortos**.
+- Navegación: **tarjeta en Inicio** y **barra a elección** (en Ajustes eliges
+  qué 4 pestañas van junto a Matix; las que no estén siguen en Inicio).
+- Referencia: Fitia, adaptada a lo que le sirve, con lo mejor de otras apps.
+
+Los datos personales (peso, talla, edad) los carga Gian en la app y viven solo
+en Supabase. **Nunca** van al repo (es público) ni a los logs.
+
+## Lo que tomamos de otras apps (investigación del 10-dic-2026)
+
+| De | Idea | Cómo la hacemos sin IA |
+|---|---|---|
+| Fitia | Meta con Mifflin-St Jeor + actividad | fórmula en Dart, con tests |
+| Fitia | Barra de kcal con rango ±10 % (verde dentro, ámbar fuera) | regla fija; quita la culpa por 50 kcal |
+| Fitia | Plan de comidas: marcas con un toque lo que comiste | plan semanal armado por reglas desde el catálogo |
+| Fitia | Porciones con nombre ("1 plato = 450 g") | tabla de porciones por alimento |
+| Fitia | Peso con fecha estimada a la meta | aritmética sobre la tendencia |
+| MacroFactor | Peso tendencia (media móvil) y ajuste semanal de la meta según cómo subes de verdad | media móvil exponencial + balance energético |
+| MyFitnessPal | Copiar una comida a otro día; "recordar comida" como plantilla; Quick Add solo kcal | RPC `copiar_comida` y comidas guardadas |
+| Yazio | Agua con vasos de un toque | botón "+1 vaso" |
+| Lo que critican de Fitia | Las recetas guardadas cambian sus macros con el tiempo | cada registro guarda **copia** de kcal y macros: editar el catálogo no cambia el historial |
+
+## Datos: catálogo propio peruano
+
+- Fuente principal: **Tablas Peruanas de Composición de Alimentos (CENAN/INS)**,
+  valores por 100 g (alimentos y preparaciones) y la **TAFERA 2016** del INS para
+  medidas caseras (taza, unidad, cucharada). No tienen CSV ni API: se cargan a
+  mano unos 80 alimentos y platos frecuentes, cada uno con su fuente.
+- Lo que no salga del INS se marca `estimado` y se puede corregir en la app.
+- Semilla inicial (ejemplos, por 100 g del INS): lomo saltado con arroz,
+  seco de pollo con arroz, arroz chaufa, arroz con pollo (jardinera), ají de
+  gallina, papa a la huancaína, papa rellena, causa, ceviche, pollo a la brasa
+  (cuarto pecho / pierna), arroz blanco, menestras, huevo, pan francés, palta,
+  plátano, avena, leche, yogur, atún, pechuga, quinua, camote, choclo, frutas,
+  menú típico (estimado), y bases para subir de peso (maní, mantequilla de
+  maní, batidos de avena con plátano).
+- Cada alimento trae porciones con nombre: "1 plato (450 g)", "1 taza", "1
+  unidad", "1 cda", y gramos libres como opción avanzada.
+
+## Pantallas
+
+### Nutrición — "Hoy" (pantalla principal)
+- Arriba: barra de **kcal** (con el rango ±10 %), barras de **proteína**,
+  carbos y grasa, y el **agua** en vasos.
+- Las comidas del día: **desayuno, almuerzo, cena, snacks**. Cada una con su
+  total y un botón "+".
+- En cada comida vacía: **"Lo mismo que ayer"** (un toque) si ayer hubo algo.
+- Si hay plan para hoy: los platos del plan con un check para marcarlos.
+- Abajo: la **nota del día** y el **tip** del día.
+- Navegación entre días (ayer, anteayer…) para revisar y corregir.
+
+### Registrar (hoja que sube al tocar "+")
+1. Pestañas: **Recientes** (ordenados por lo que sueles comer a esa hora),
+   **Favoritos**, **Guardadas** (plantillas: "Mi desayuno de siempre") y
+   **Buscar**.
+2. Tocas el alimento: porción por defecto = la última que usaste; chips
+   **½ · 1 · 1½ · 2** y listo. Un toque más para guardar.
+3. Sale "Registrado: lomo saltado, 1 plato, 660 kcal · Deshacer".
+4. **Quick Add**: solo kcal (y proteína opcional) para cuando comes algo raro.
+- Búsqueda tolerante: sin tildes ni mayúsculas, sinónimos (cebiche/ceviche,
+  palta/aguacate) y errores de tipeo (`pg_trgm` en Supabase).
+- Meta: registrar una comida repetida en **2 toques**; una nueva en menos de
+  10 segundos.
+
+### Agua y peso
+- Agua: "+1 vaso" (tamaño configurable, 250 ml por defecto) desde Hoy, Inicio
+  y por voz. Deshacer el último.
+- Peso: un campo prellenado con el último valor. Gráfico con el peso del día
+  (puntos) y la **tendencia** (línea suavizada), y la fecha estimada a la meta.
+
+### Perfil y metas (una vez)
+- Sexo, fecha de nacimiento, talla, peso actual, nivel de actividad
+  (sedentario 1,2 · ligero 1,375 · moderado 1,55 · alto 1,725), objetivo y
+  ritmo.
+- Cálculo (Mifflin-St Jeor): `TMB = 10·kg + 6,25·cm − 5·edad + 5 (hombre) / −161
+  (mujer)`; `mantenimiento = TMB × actividad`.
+- Ganar músculo: **+300 kcal** sobre mantenimiento (ritmo de unos 0,25-0,5 kg
+  por semana; editable). **Proteína 1,8 g/kg**, **grasa 25 %** de las kcal, el
+  resto carbos. Agua: 35 ml/kg. Todo editable a mano.
+- **Ajuste semanal** (estilo MacroFactor): cada lunes compara la tendencia del
+  peso con el ritmo elegido; si en 2 semanas sube menos de lo previsto, propone
+  +100-150 kcal (tú aceptas). Sin IA: es aritmética.
+
+### Aprender a comer bien (sin IA)
+- **Guía del plato**: cada alimento lleva etiquetas (proteína alta, frito,
+  verduras, ultraprocesado, integral). En Registrar se ven como pastillas, y
+  la ayuda muestra el método del plato: mitad verduras, un cuarto proteína, un
+  cuarto carbos (para subir de peso: carbos un poco más).
+- **Nota del día** (reglas fijas, al final del día o al abrir el día
+  siguiente): llegaste o no a tu proteína y a tus kcal, comidas saltadas,
+  porciones de verduras, agua, cuántos fritos o ultraprocesados, y **una**
+  sugerencia concreta para mañana ("te faltaron 30 g de proteína: suma 2
+  huevos al desayuno").
+- **Tips cortos**: lista curada en la base (unos 60, escritos por nosotros en
+  tú peruano, sin emojis), uno al día en Inicio y en Hoy, elegido según lo que
+  más te falló esa semana.
+- **Plan de comidas**: un menú semanal armado **por reglas** desde el catálogo
+  (reparte tus kcal y proteína entre las comidas, elige platos que suelas comer
+  y que cumplan la guía del plato, sin repetir el mismo almuerzo 2 días
+  seguidos). Lo puedes cambiar plato por plato; al comer lo marcas con un
+  toque y se registra solo.
+
+### Inicio
+- **Tarjeta Nutrición** (como la de Finanzas): kcal y proteína de hoy contra
+  la meta, vasos de agua, la próxima comida del plan, y botones "+ agua" y
+  "Registrar". Al tocarla abre la sección.
+
+### Por voz o texto con Matix (ruta rápida, sin IA)
+Frases que entiende el parser en Dart (con tests de fixtures):
+- "desayuné 2 panes con palta", "almorcé lomo saltado", "cené lo mismo que
+  ayer", "me comí una manzana" (comida según la hora si no la dices).
+- "tomé 2 vasos de agua", "agua 500".
+- "peso 63,5" / "hoy pesé 63 y medio".
+- "¿cuánto llevo hoy?" → kcal, proteína y agua del día.
+Si no reconoce el alimento, responde con las 3 opciones más parecidas del
+catálogo para tocar una. Se engancha en el chat local de Matix
+(`app/lib/features/matix/data/matix_chat_local.dart`, de la sesión TAREAS):
+coordinar para añadir el bloque de nutrición sin pisar lo suyo.
+
+### Recordatorios
+- Opcionales: hora de cada comida y agua cada N horas en horario de vigilia;
+  peso semanal (lunes). Primero notificaciones locales; luego por el motor de
+  recordatorios de Supabase (sesión BASE) si las locales fallan en el Honor.
+
+## Navegación: barra a elección
+
+- La barra sigue siendo 2 + Matix al centro + 2. En **Ajustes → Barra** eliges
+  qué 4 pestañas van (Tareas, Calendario, Proyectos, Nutrición, Finanzas,
+  Universidad). Por defecto queda como hoy; Gian pone Nutrición donde quiera.
+- Las secciones que no estén en la barra siguen abriéndose desde su tarjeta en
+  Inicio y desde Matix.
+- Toca `app/lib/screens/home_shell.dart` (compartido): se hace en un paso
+  propio, mínimo, avisando a APP y a las demás sesiones.
+
+## Datos (migración nueva, todas con RLS + política `app_anon_todo`)
+
+| Tabla | Para qué |
+|---|---|
+| `nutri_alimentos` | catálogo: nombre, sinónimos, kcal/proteína/carbos/grasa/fibra por 100 g, etiquetas, fuente (`INS` / `estimado` / `propio`), favorito |
+| `nutri_porciones` | porciones con nombre por alimento y sus gramos |
+| `nutri_registros` | lo que comiste: fecha y hora, comida, alimento, porción, cantidad, gramos y **copia** de kcal y macros, plan_item opcional |
+| `nutri_guardadas` + `nutri_guardada_items` | comidas guardadas (plantillas) |
+| `nutri_agua` | ml por registro |
+| `nutri_peso` | peso por día |
+| `nutri_perfil` | una fila: datos para la meta, objetivo, ritmo, metas a mano, tamaño de vaso, recordatorios |
+| `nutri_plan` | plan semanal: fecha, comida, alimento o plantilla, porción, hecho |
+| `nutri_tips` | tips curados con su regla (qué falla los dispara) |
+
+RPC (`security invoker`, `grant execute to anon, authenticated`):
+`nutri_resumen_dia(fecha)`, `nutri_copiar_comida(desde, comida, hasta)`,
+`nutri_registrar_guardada(id, fecha, comida)`, `nutri_buscar(texto)` (con
+`unaccent` + `pg_trgm`) y `nutri_generar_plan(lunes)`. Fechas en UTC en la
+base; el día se corta en America/Lima.
+
+## Fases de construcción (un commit por paso)
+
+| Fase | Qué | Hecho cuando |
+|---|---|---|
+| N1 | Tablas + semilla del catálogo; perfil y metas; pantalla Hoy; Registrar (recientes, favoritos, buscar, porciones, deshacer, Quick Add); agua; peso; tarjeta en Inicio | registras lo que comes en segundos y ves el resumen del día |
+| N2 | "Lo mismo que ayer", comidas guardadas, ruta rápida por voz y texto en el chat de Matix | registras hablándole a Matix |
+| N3 | Guía del plato, nota del día, tips, plan de comidas semanal | Matix te enseña a comer mejor con reglas claras |
+| N4 | Barra a elección, recordatorios, tendencia de peso y ajuste semanal de la meta | la meta se ajusta sola a cómo subes |
+
+Fuera por ahora: escáner de código de barras (necesita una base externa),
+micronutrientes, ayuno y foto del plato (sería IA).
