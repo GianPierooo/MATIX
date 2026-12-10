@@ -1,0 +1,134 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/features/finanzas/application/finanzas_chat.dart';
+import 'package:matix/features/finanzas/data/catalogo_finanzas_repository.dart';
+import 'package:matix/features/finanzas/data/movimientos_repository.dart';
+import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
+import 'package:matix/features/finanzas/domain/movimiento.dart';
+
+/// Finanzas en el chat local (bloque B): registra, pregunta y borra el último
+/// sin IA, con repos falsos en memoria.
+
+const _g = TipoMovimiento.gasto;
+
+class _Movs extends Fake implements MovimientosRepository {
+  final lista = <Movimiento>[];
+  var n = 0;
+
+  @override
+  Future<List<Movimiento>> listar() async => List.of(lista);
+
+  @override
+  Future<Movimiento> crear({
+    required TipoMovimiento tipo,
+    required double monto,
+    required String categoria,
+    required DateTime fecha,
+    String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
+  }) async {
+    n++;
+    final m = Movimiento(
+      id: 'id$n',
+      tipo: tipo,
+      monto: monto,
+      categoria: categoria,
+      fecha: fecha,
+      nota: nota,
+      creadoEn: DateTime(2026, 12, 10, 0, 0, n),
+      actualizadoEn: DateTime(2026, 12, 10),
+      categoriaId: categoriaId,
+      cuentaId: cuentaId,
+      cuentaDestinoId: cuentaDestinoId,
+      etiquetas: etiquetas,
+    );
+    lista.insert(0, m);
+    return m;
+  }
+
+  @override
+  Future<void> borrar(String id) async => lista.removeWhere((m) => m.id == id);
+}
+
+class _Cat extends Fake implements CatalogoFinanzasRepository {
+  @override
+  Future<List<CategoriaFin>> listarCategorias() async => const [
+    CategoriaFin(id: 'comida', nombre: 'Comida', tipo: _g),
+    CategoriaFin(id: 'almuerzo', nombre: 'Almuerzo', tipo: _g, padreId: 'comida'),
+    CategoriaFin(id: 'otros', nombre: 'Otros', tipo: _g),
+    CategoriaFin(id: 'sueldo', nombre: 'Sueldo', tipo: TipoMovimiento.ingreso),
+  ];
+
+  @override
+  Future<List<Cuenta>> listarCuentas() async => const [
+    Cuenta(id: 'yape', nombre: 'Yape', tipo: TipoCuenta.billetera),
+    Cuenta(id: 'banco', nombre: 'Banco', tipo: TipoCuenta.banco),
+  ];
+}
+
+void main() {
+  late _Movs movs;
+  late FinanzasChat chat;
+
+  setUp(() {
+    movs = _Movs();
+    chat = FinanzasChat(
+      movimientos: movs,
+      catalogo: _Cat(),
+      hoy: () => DateTime(2026, 12, 10),
+    );
+  });
+
+  test('registra un gasto con verbo y avisa', () async {
+    final t = await chat.intentar('gasté 15 en almuerzo con yape');
+    expect(t, isNotNull);
+    expect(t!.respuesta,
+        'Listo, anoté un gasto de S/ 15.00 en Comida · Almuerzo, con Yape, hoy. '
+        'Si algo no va, dime «borra el último».');
+    expect(t.tablasCambiadas, ['movimientos']);
+    expect(movs.lista.single.categoria, 'Comida');
+    expect(movs.lista.single.cuentaId, 'yape');
+  });
+
+  test('sin monto lo pregunta y luego guarda', () async {
+    final t = await chat.intentar('pagué el almuerzo');
+    expect(t!.respuesta, contains('¿Cuánto fue?'));
+    expect(movs.lista, isEmpty);
+    final t2 = await chat.intentar('12.50 soles');
+    expect(t2!.respuesta, contains('S/ 12.50'));
+    expect(movs.lista.single.monto, 12.5);
+  });
+
+  test('frases que no son de plata pasan de largo', () async {
+    expect(await chat.intentar('crea tarea pagar la luz el 15'), isNull);
+    expect(await chat.intentar('almorcé lomo saltado'), isNull);
+    expect(await chat.intentar('qué tareas tengo hoy'), isNull);
+    expect(await chat.intentar('cuánto tengo que estudiar'), isNull);
+  });
+
+  test('responde cuánto gasté', () async {
+    await chat.intentar('gasté 15 en almuerzo');
+    await chat.intentar('gasté 5 en almuerzo');
+    final t = await chat.intentar('¿cuánto gasté en comida este mes?');
+    expect(t!.respuesta, 'Este mes gastaste S/ 20.00 en Comida (2 movimientos).');
+    expect(t.tablasCambiadas, isEmpty);
+  });
+
+  test('borra el último solo si confirma', () async {
+    await chat.intentar('gasté 15 en almuerzo');
+    await chat.intentar('me pagaron 500 de sueldo');
+    final t = await chat.intentar('borra el último gasto');
+    expect(t!.respuesta, contains('gasto de S/ 15.00'));
+    expect(t.opciones, isNotNull);
+    final no = await chat.intentar('no');
+    expect(no!.respuesta, contains('no borré'));
+    expect(movs.lista, hasLength(2));
+
+    await chat.intentar('borra el último');
+    final si = await chat.intentar('Sí, bórralo');
+    expect(si!.respuesta, startsWith('Borrado'));
+    expect(movs.lista.single.tipo, _g); // se fue el ingreso (el último)
+  });
+}

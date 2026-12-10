@@ -10,6 +10,7 @@ import '../../../core/providers.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../cierre/providers/cierres_providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
+import '../../finanzas/application/finanzas_chat.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../memoria/data/memoria_repository.dart';
 import '../../modos/providers/modos_providers.dart';
@@ -35,8 +36,15 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
       crearApunte: (titulo) async {
         await ref.read(apuntesRepoProvider).crear(titulo: titulo);
       },
-      // Frases de Nutrición ("almorcé lomo saltado", "tomé 2 vasos de agua").
-      extensiones: [NutricionChat(repo: ref.watch(nutricionRepoProvider))],
+      // Frases de Finanzas ("gasté 15 en almuerzo con yape", "cuánto gasté
+      // este mes") y de Nutrición ("almorcé lomo saltado").
+      extensiones: [
+        FinanzasChat(
+          movimientos: ref.watch(movimientosRepoProvider),
+          catalogo: ref.watch(catalogoFinanzasRepoProvider),
+        ),
+        NutricionChat(repo: ref.watch(nutricionRepoProvider)),
+      ],
       // Lo que no entiende lo pregunta y lo aprende como atajo (sin IA).
       atajos: ref.watch(atajosRepoProvider),
     );

@@ -19,6 +19,7 @@ import '../features/cursos/domain/sesion_clase.dart';
 import '../features/evaluaciones/domain/evaluacion.dart';
 import '../features/eventos/providers/eventos_providers.dart';
 import '../features/finanzas/domain/movimiento.dart';
+import '../features/finanzas/presentation/captura_rapida_finanzas.dart';
 import '../features/finanzas/presentation/finanzas_screen.dart';
 import '../features/finanzas/presentation/formato_finanzas.dart';
 import '../features/finanzas/providers/movimientos_providers.dart';
@@ -1885,6 +1886,11 @@ class _BloqueFinanzas extends ConsumerWidget {
             final resumen = resumenDeMes(lista, ahora.year, ahora.month);
             return _FinanzasResumenCard(resumen: resumen, onTap: abrir);
           },
+        ),
+        // Registrar un gasto en segundos sin entrar a Finanzas (bloque B).
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 2),
+          child: CapturaRapidaFinanzas(compacta: true),
         ),
       ],
     );

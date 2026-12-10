@@ -34,11 +34,19 @@
 > **Sin servidor, Fase 3 (FINANZAS, 10-dic-2026):** 3.1 movimientos por
 > Supabase HECHO: `MovimientosRepository` es interfaz con implementación
 > cerebro/Supabase (flag `finanzas`); CRUD probado con la anon key real.
-> Resúmenes y gráficos ya eran Dart puro. Falta: ruta rápida sin IA
-> ("gasté 15 en almuerzo") y filtros/consultas por categoría.
+> Resúmenes y gráficos ya eran Dart puro.
 > Bloque A (inspirado en Wallet) HECHO: migración `0062` con cuentas
 > (saldo por cuenta), categorías de dos niveles (17 principales, 30 subs),
 > etiquetas y transferencias; editor, lista, pantalla Cuentas y Categorías.
+> Bloque B (3.2) HECHO: captura rápida sin IA. Barra en Finanzas y en la
+> tarjeta de Inicio (texto o dictado del teléfono, vista previa de lo que
+> entendió, guarda al toque con Deshacer, "Ajustar" abre el editor
+> prellenado) y frecuentes de un toque (lo que repites). En el chat de Matix
+> (`FinanzasChat`): "gasté 15 en almuerzo con yape", "me pagaron 500 de
+> sueldo", "pasé 100 del banco a yape", "cuánto gasté en comida este mes",
+> "en qué gasté más", "cuánto tengo en yape", "mi balance", "borra el
+> último" (pregunta antes). Falta: presupuestos y pagos programados (C),
+> medidores y filtros (D), deudas (E); probar en el teléfono.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

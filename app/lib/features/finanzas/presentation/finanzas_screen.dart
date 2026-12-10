@@ -13,6 +13,7 @@ import '../../matix/providers/navegacion_matix_provider.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
+import 'captura_rapida_finanzas.dart';
 import 'categorias_finanzas_screen.dart';
 import 'cuentas_screen.dart';
 import 'dashboard_finanzas_screen.dart';
@@ -204,6 +205,8 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
               padding: const EdgeInsets.fromLTRB(
                   MatixSpacing.xl, MatixSpacing.l, MatixSpacing.xl, 96),
               children: [
+                const CapturaRapidaFinanzas(),
+                const SizedBox(height: MatixSpacing.l),
                 _SelectorMes(
                   mes: _mes,
                   onAnterior: () => _cambiarMes(-1),

@@ -7,6 +7,7 @@ import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../../../theme/matix_spacing.dart';
+import '../domain/captura_rapida.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
@@ -29,8 +30,11 @@ const List<String> _categoriasDefault = [
 /// Crea o edita un movimiento. Sin `movimientoId` es alta; con él, edición
 /// (y aparece el botón de borrar).
 class EditorMovimientoScreen extends ConsumerStatefulWidget {
-  const EditorMovimientoScreen({super.key, this.movimientoId});
+  const EditorMovimientoScreen({super.key, this.movimientoId, this.inicial});
   final String? movimientoId;
+
+  /// Movimiento nuevo prellenado (lo que entendió la captura rápida).
+  final BorradorMovimiento? inicial;
 
   @override
   ConsumerState<EditorMovimientoScreen> createState() =>
@@ -64,6 +68,17 @@ class _EditorMovimientoScreenState
       _cargar();
     } else {
       _cuentaId = _ultimaCuentaUsada();
+      final b = widget.inicial;
+      if (b != null) {
+        _tipo = b.tipo;
+        if (b.monto != null) _monto.text = b.monto!.toStringAsFixed(2);
+        _fecha = b.fecha;
+        _categoriaId = b.categoriaId;
+        _cuentaId = b.cuentaId ?? _cuentaId;
+        _cuentaDestinoId = b.cuentaDestinoId;
+        _nota.text = b.nota;
+        _etiquetas.text = b.etiquetas.join(', ');
+      }
     }
   }
 
@@ -193,7 +208,7 @@ class _EditorMovimientoScreenState
         );
       }
       ref.invalidate(movimientosListProvider);
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(true);
     } on MatixApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
