@@ -71,6 +71,7 @@ class ReglaRecurrencia {
     this.fin = FinRecurrencia.nunca,
     this.hasta,
     this.conteo,
+    this.excepciones = const <DateTime>{},
   });
 
   final FrecuenciaRecurrencia frecuencia;
@@ -89,6 +90,11 @@ class ReglaRecurrencia {
   /// [fin] == [FinRecurrencia.conteo]).
   final int? conteo;
 
+  /// Fechas (solo día) sacadas de la serie: ocurrencias borradas o editadas
+  /// con "solo esta" (columna `recurrencia_excepciones`). Siguen contando
+  /// para [conteo], pero no se muestran. Solo se leen: las escribe la base.
+  final Set<DateTime> excepciones;
+
   ReglaRecurrencia copyWith({
     FrecuenciaRecurrencia? frecuencia,
     Set<int>? diasSemana,
@@ -102,6 +108,7 @@ class ReglaRecurrencia {
         fin: fin ?? this.fin,
         hasta: hasta ?? this.hasta,
         conteo: conteo ?? this.conteo,
+        excepciones: excepciones,
       );
 
   /// Claves de columna para enviar al guardar. Solo manda lo que aplica a la
@@ -141,12 +148,19 @@ class ReglaRecurrencia {
         if (d is num) d.toInt(),
     };
     final hastaRaw = json['recurrencia_hasta'] as String?;
+    final excRaw = json['recurrencia_excepciones'] as List<dynamic>?;
+    final excepciones = <DateTime>{
+      for (final f in excRaw ?? const <dynamic>[])
+        if (f is String && DateTime.tryParse(f) != null)
+          _fechaDe(DateTime.parse(f)),
+    };
     return ReglaRecurrencia(
       frecuencia: freq,
       diasSemana: dias,
       fin: _finDesdeJson(json['recurrencia_fin_tipo'] as String?),
       hasta: hastaRaw == null ? null : DateTime.parse(hastaRaw),
       conteo: (json['recurrencia_conteo'] as num?)?.toInt(),
+      excepciones: excepciones,
     );
   }
 
@@ -157,11 +171,12 @@ class ReglaRecurrencia {
       setEquals(other.diasSemana, diasSemana) &&
       other.fin == fin &&
       other.hasta == hasta &&
-      other.conteo == conteo;
+      other.conteo == conteo &&
+      setEquals(other.excepciones, excepciones);
 
   @override
-  int get hashCode =>
-      Object.hash(frecuencia, fin, hasta, conteo, Object.hashAllUnordered(diasSemana));
+  int get hashCode => Object.hash(frecuencia, fin, hasta, conteo,
+      Object.hashAllUnordered(diasSemana), Object.hashAllUnordered(excepciones));
 }
 
 String _soloFecha(DateTime d) =>
@@ -189,7 +204,8 @@ DateTime? _sumaMesesEstricto(DateTime base, int meses) {
 ///
 /// El conteo de [FinRecurrencia.conteo] se cuenta desde el ancla, aunque las
 /// primeras ocurrencias queden antes de `desde`. Devuelve las ocurrencias
-/// ordenadas. Tiene un tope de iteraciones por seguridad.
+/// ordenadas. Las fechas de [ReglaRecurrencia.excepciones] cuentan para el
+/// conteo pero no se devuelven. Tiene un tope de iteraciones por seguridad.
 List<DateTime> ocurrenciasEntre({
   required ReglaRecurrencia regla,
   required DateTime inicioSerie,
@@ -214,7 +230,8 @@ List<DateTime> ocurrenciasEntre({
   /// Acepta una ocurrencia ya validada contra el fin. Devuelve `false` cuando
   /// se alcanzó el conteo (señal para cortar el bucle).
   bool registrar(DateTime occ) {
-    if (!occ.isBefore(desde) && !occ.isAfter(hasta)) {
+    final excluida = regla.excepciones.contains(_fechaDe(occ));
+    if (!excluida && !occ.isBefore(desde) && !occ.isAfter(hasta)) {
       fuera.add(occ);
     }
     emitidas++;

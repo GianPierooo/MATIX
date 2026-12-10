@@ -1,16 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../../core/providers.dart';
+import '../../../core/supabase/supabase_base.dart';
 import '../data/eventos_repository.dart';
 import '../domain/evento.dart';
 import '../domain/recurrencia.dart';
 
+/// Eventos del calendario: Supabase directo (por defecto) o el cerebro si se
+/// compila con `--dart-define MATIX_CEREBRO_SECCIONES=calendario`.
 final eventosRepositoryProvider = Provider<EventosRepository>((ref) {
-  return EventosRepository(
-    ref.watch(matixClientProvider),
-    ref.watch(notificacionesServiceProvider),
-  );
+  final notif = ref.watch(notificacionesServiceProvider);
+  if (MatixConfig.usaSupabase('calendario')) {
+    return EventosRepositorySupabase(
+      () => ref.read(supabaseClientProvider),
+      notif,
+    );
+  }
+  return EventosRepositoryCerebro(ref.watch(matixClientProvider), notif);
 });
 
 final eventosProvider = FutureProvider<List<Evento>>((ref) async {
@@ -19,7 +27,8 @@ final eventosProvider = FutureProvider<List<Evento>>((ref) async {
 
 /// Eventos que ocurren en `dia` (solo fecha, no hora). Para series recurrentes
 /// devuelve una ocurrencia desplazada por cada vez que la regla cae ese día
-/// (vía `copyConInicio`); para eventos únicos, el evento tal cual.
+/// (vía `copyConInicio`, que recuerda la serie de origen); para eventos
+/// únicos, el evento tal cual.
 final eventosDelDiaProvider =
     Provider.family<AsyncValue<List<Evento>>, DateTime>((ref, dia) {
   final base = ref.watch(eventosProvider);

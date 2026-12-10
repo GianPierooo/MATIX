@@ -5,8 +5,9 @@
 //     precargados y botón de borrar (a la papelera).
 //
 // El flujo real: tocar un evento en el Calendario abre esta pantalla con
-// el evento cargado (editar), y desde acá se borra. No metemos
-// excepciones por ocurrencia: editar/borrar es sobre la serie/evento.
+// el evento cargado (editar), y desde acá se borra. Las ocurrencias de una
+// serie (solo esta / esta y siguientes / toda) están en
+// eventos_supabase_test.dart.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

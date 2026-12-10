@@ -80,7 +80,7 @@ void main() {
   test('crear un evento con recordatorio no crashea aunque las notifs revienten',
       () async {
     final notif = _NotifQueRevienta();
-    final repo = EventosRepository(_FakeClient(), notif);
+    final repo = EventosRepositoryCerebro(_FakeClient(), notif);
 
     final e = await repo.crear(
       titulo: 'Examen final',
@@ -95,7 +95,7 @@ void main() {
 
   test('actualizar tampoco crashea aunque las notifs revienten', () async {
     final notif = _NotifQueRevienta();
-    final repo = EventosRepository(_FakeClient(), notif);
+    final repo = EventosRepositoryCerebro(_FakeClient(), notif);
 
     final e = await repo.actualizar('e1', {'titulo': 'Examen movido'});
     expect(e.id, isNotEmpty);

@@ -8,10 +8,12 @@ import '../../../core/urgencia.dart';
 import '../../../theme/matix_colors.dart';
 import '../../cursos/domain/curso.dart';
 import '../../universidad/providers/universidad_providers.dart';
+import '../data/eventos_repository.dart';
 import '../domain/evento.dart';
 import '../domain/recordatorio_evento.dart';
 import '../domain/recurrencia.dart';
 import '../providers/eventos_providers.dart';
+import 'alcance_serie_dialog.dart';
 
 /// Preset de frecuencia que ve el usuario. "Cada día de semana" no es una
 /// frecuencia propia: se guarda como semanal con días {lun..vie}.
@@ -56,6 +58,9 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
 
   bool get _editando => widget.evento != null;
 
+  /// Serie de origen si se abrió UNA ocurrencia de un evento recurrente.
+  Evento? get _serie => widget.evento?.serie;
+
   @override
   void initState() {
     super.initState();
@@ -69,9 +74,10 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
     _todoElDia = e?.todoElDia ?? false;
     _cursoId = e?.cursoId;
     _conteo = TextEditingController(
-      text: e?.regla?.conteo?.toString() ?? '10',
+      text: (e?.serie?.regla ?? e?.regla)?.conteo?.toString() ?? '10',
     );
-    _cargarRecurrencia(e?.regla);
+    // Una ocurrencia no trae regla: se muestra la de su serie.
+    _cargarRecurrencia(e?.serie?.regla ?? e?.regla);
   }
 
   /// Reconstruye el estado de la UI desde la regla guardada (o sin regla).
@@ -170,6 +176,14 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
       setState(() => _error = 'Elige la fecha en la que termina la repetición.');
       return;
     }
+    // Ocurrencia de una serie: ¿solo esta, esta y las siguientes, o todas?
+    var alcance = AlcanceSerie.todaSerie;
+    final serie = _serie;
+    if (_editando && serie != null) {
+      final elegido = await elegirAlcanceSerie(context, borrar: false);
+      if (elegido == null) return;
+      alcance = elegido;
+    }
     setState(() {
       _guardando = true;
       _error = null;
@@ -179,13 +193,27 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
         _ubicacion.text.trim().isEmpty ? null : _ubicacion.text.trim();
     try {
       if (_editando) {
+        var inicia = _inicia;
+        var termina = _termina;
+        if (serie != null && alcance == AlcanceSerie.todaSerie) {
+          // El cambio de hora/día de la ocurrencia se aplica al ancla.
+          final d = desplazarSerie(
+            inicioSerie: serie.iniciaEn.toLocal(),
+            inicioOcurrencia: widget.evento!.iniciaEn.toLocal(),
+            nuevoInicio: _inicia,
+            nuevoFin: _termina,
+          );
+          inicia = d.inicia;
+          termina = d.termina;
+        }
         // El offset manda; `recordar_en` se deriva (null lo limpia).
         final recordarEn =
-            momentoRecordatorio(_inicia, _recordatorioOffsetMin);
-        await repo.actualizar(widget.evento!.id, {
+            momentoRecordatorio(inicia, _recordatorioOffsetMin);
+        await repo.actualizar(widget.evento!.id, alcance: alcance,
+            fecha: serie != null ? widget.evento!.iniciaEn : null, {
           'titulo': _titulo.text.trim(),
-          'inicia_en': _inicia.toUtc().toIso8601String(),
-          'termina_en': _termina?.toUtc().toIso8601String(),
+          'inicia_en': inicia.toUtc().toIso8601String(),
+          'termina_en': termina?.toUtc().toIso8601String(),
           'todo_el_dia': _todoElDia,
           'ubicacion': ubic,
           'curso_id': _cursoId,
@@ -193,7 +221,9 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
           'recordar_en': recordarEn?.toUtc().toIso8601String(),
           // Editar la serie cambia todas: guardamos la regla en el ancla.
           // Sin recurrencia, limpiamos cualquier regla previa con nulls.
-          ...(regla?.toJson() ?? ReglaRecurrencia.jsonNulo()),
+          // "Solo este" no toca la regla (la base la ignora igual).
+          if (alcance != AlcanceSerie.soloEsta)
+            ...(regla?.toJson() ?? ReglaRecurrencia.jsonNulo()),
         });
       } else {
         await repo.crear(
@@ -219,6 +249,13 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
   }
 
   Future<void> _borrar() async {
+    final serie = _serie;
+    if (serie != null) {
+      final alcance = await elegirAlcanceSerie(context, borrar: true);
+      if (alcance == null) return;
+      await _ejecutarBorrado(alcance, widget.evento!.iniciaEn);
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -241,12 +278,18 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
       ),
     );
     if (ok != true) return;
+    await _ejecutarBorrado(AlcanceSerie.todaSerie, null);
+  }
+
+  Future<void> _ejecutarBorrado(AlcanceSerie alcance, DateTime? fecha) async {
     setState(() {
       _borrando = true;
       _error = null;
     });
     try {
-      await ref.read(eventosRepositoryProvider).borrar(widget.evento!.id);
+      await ref
+          .read(eventosRepositoryProvider)
+          .borrar(widget.evento!.id, alcance: alcance, fecha: fecha);
       ref.invalidate(eventosProvider);
       if (mounted) Navigator.of(context).pop();
     } on MatixApiException catch (e) {

@@ -18,6 +18,19 @@
 > minuto por pg_cron (`0056_cron_recordatorios`); manda los push FCM de tareas,
 > eventos, rituales y nudges sin el cerebro. Push de prueba aceptado por FCM.
 >
+> **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
+> HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase
+> (flag `calendario`). Migración `0063_eventos_rpc`: `editar_evento` y
+> `eliminar_evento` con alcance (toda la serie / solo esta / esta y las
+> siguientes), `restaurar_evento`, `marcar_asistencia_evento` y trigger que
+> valida la regla de repetición; test SQL como anon
+> (`supabase/tests/eventos_rpc_test.sql`). La app salta las fechas excluidas
+> de una serie y, al tocar una ocurrencia, pregunta el alcance (antes editar
+> una ocurrencia le borraba la repetición a toda la serie). La respuesta
+> "¿Fuiste?" va a la RPC. Horario de clases ya iba por Supabase
+> (UNIVERSIDAD). Falta: Google Calendar por Edge Function (al final) y
+> probarlo en el teléfono.
+>
 > **Sin servidor, Fase 3 (FINANZAS, 10-dic-2026):** 3.1 movimientos por
 > Supabase HECHO: `MovimientosRepository` es interfaz con implementación
 > cerebro/Supabase (flag `finanzas`); CRUD probado con la anon key real.

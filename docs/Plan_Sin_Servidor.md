@@ -113,7 +113,12 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
 ## Fases siguientes (una sección a la vez, mismo patrón)
 
 2. Calendario y eventos (recurrencia, asistencia; Google Calendar vía Edge
-   Function).
+   Function). **Avance 10-dic-2026 (CALENDARIO):** eventos por Supabase con
+   las RPCs de `0063_eventos_rpc` (alcances de serie, papelera, asistencia);
+   la app pregunta el alcance al tocar una ocurrencia y respeta las fechas
+   excluidas. Horario de clases ya iba por Supabase (UNIVERSIDAD). Falta:
+   Google Calendar por Edge Function (botón "Sincronizar", sin empuje en cada
+   edición) y la prueba en el teléfono.
 3. Finanzas (movimientos, categorías, consultas).
    | Paso | Qué | Estado |
    |---|---|---|

@@ -17,6 +17,14 @@ la comprensión natural.
 > - ✅ 0.5 cliente Supabase en la app (`app/lib/core/supabase/`, guía `docs/Guia_Repos_Supabase.md`; el CI de Android e iPhone ya pasa los defines).
 > - ✅ 0.4 Edge Function `recordatorios` desplegada; `0056_cron_recordatorios` la llama cada minuto (pg_cron + pg_net). FCM aceptó el push de prueba; falta que Gian confirme que llegó al teléfono.
 >
+> Fase 2 sin servidor (CALENDARIO):
+> - ✅ RPCs de eventos (`0063_eventos_rpc` + `supabase/tests/eventos_rpc_test.sql`): alcances de serie, papelera, asistencia, validación de la regla.
+> - ✅ Repo Supabase de eventos (flag `calendario`), excepciones de la serie en Dart, diálogo "solo este / este y los siguientes / todos".
+> - ✅ Respuesta de asistencia ("¿Fuiste?") por la RPC, sin cerebro.
+> - ⏳ Editar una clase del horario (hoy se borra y se crea de nuevo).
+> - ⏳ Google Calendar por Edge Function (conectar + sincronizar a mano).
+> - ⏳ Prueba en el teléfono con el cerebro apagado.
+>
 > Fase 4 sin servidor (UNIVERSIDAD):
 > - ✅ Reglas de proyectos en la base (`0054_proyectos_reglas` + `supabase/tests/proyectos_reglas_test.sql`).
 > - ✅ Repaso semanal determinista (`0055_repaso_semanal`, resumen por plantilla).

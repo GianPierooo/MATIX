@@ -23,6 +23,7 @@ class Evento {
     this.googleUpdatedAt,
     required this.creadoEn,
     required this.actualizadoEn,
+    this.serie,
   });
 
   final String id;
@@ -57,6 +58,15 @@ class Evento {
   final DateTime creadoEn;
   final DateTime actualizadoEn;
 
+  /// Si este objeto es UNA ocurrencia expandida de una serie recurrente, la
+  /// serie (fila ancla, con su regla). `null` en eventos sueltos y en la
+  /// propia serie. Sirve para editar o borrar "solo esta" / "esta y las
+  /// siguientes" / "toda la serie".
+  final Evento? serie;
+
+  /// `true` si es una ocurrencia de una serie (ver [serie]).
+  bool get esOcurrencia => serie != null;
+
   bool get esDeGoogle => origen == 'google';
 
   /// `true` cuando el evento existe a ambos lados (hub + Google).
@@ -68,7 +78,8 @@ class Evento {
   /// Copia el evento desplazado a la fecha/hora de una ocurrencia concreta,
   /// conservando la duración. Pensado para mostrar ocurrencias expandidas en
   /// el calendario sin tocar la serie; mantiene el mismo `id` (sigue
-  /// apuntando a la fila ancla) y limpia la regla porque ya es una instancia.
+  /// apuntando a la fila ancla), limpia la regla porque ya es una instancia
+  /// y guarda la serie de origen en [serie].
   Evento copyConInicio(DateTime nuevoInicio) {
     final fin = terminaEn != null
         ? nuevoInicio.add(terminaEn!.difference(iniciaEn))
@@ -92,6 +103,7 @@ class Evento {
       googleUpdatedAt: googleUpdatedAt,
       creadoEn: creadoEn,
       actualizadoEn: actualizadoEn,
+      serie: serie ?? this,
     );
   }
 

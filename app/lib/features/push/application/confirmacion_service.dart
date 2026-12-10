@@ -127,6 +127,24 @@ class ConfirmacionService {
     if (eventoId.isEmpty || !_accionesAsistencia.contains(accion)) {
       return const ResultadoConfirmacion(ok: false, mensaje: 'argumentos inválidos');
     }
+    // Sin cerebro: la RPC `marcar_asistencia_evento` (0063) por REST, con la
+    // anon key. Va por HTTP plano (no por el SupabaseClient) porque esto
+    // también corre en el isolate de background de la notificación.
+    if (MatixConfig.usaSupabase('calendario') && MatixConfig.tieneSupabase) {
+      return _post(
+        path: '/rest/v1/rpc/marcar_asistencia_evento',
+        base: MatixConfig.supabaseUrl,
+        headersExtra: const {
+          'apikey': MatixConfig.supabaseAnonKey,
+          'Authorization': 'Bearer ${MatixConfig.supabaseAnonKey}',
+        },
+        body: {'p_id': eventoId, 'p_accion': accion},
+        tipo: TipoConfirmacion.asistencia,
+        ref: eventoId,
+        accion: accion,
+        timeout: timeout,
+      );
+    }
     return _post(
       path: '/api/v1/push/asistencia/accion',
       body: {'evento_id': eventoId, 'accion': accion},
@@ -162,18 +180,22 @@ class ConfirmacionService {
     required String ref,
     required String accion,
     required Duration timeout,
+    String? base,
+    Map<String, String> headersExtra = const {},
   }) async {
-    if (MatixConfig.apiUrl.isEmpty) {
+    final raiz = base ?? MatixConfig.apiUrl;
+    if (raiz.isEmpty) {
       await _registrar(EntradaConfirmacion(
         cuando: DateTime.now(), tipo: tipo, ref: ref, accion: accion,
         ok: false, error: 'API URL vacía',
       ));
       return const ResultadoConfirmacion(ok: false, mensaje: 'API URL vacía');
     }
-    final uri = Uri.parse('${MatixConfig.apiUrl}$path');
+    final uri = Uri.parse('$raiz$path');
     final headers = <String, String>{
       'Content-Type': 'application/json',
-      if (MatixConfig.hasApiKey) 'X-Matix-Key': MatixConfig.apiKey,
+      if (base == null && MatixConfig.hasApiKey) 'X-Matix-Key': MatixConfig.apiKey,
+      ...headersExtra,
     };
     final ahora = DateTime.now();
     try {
