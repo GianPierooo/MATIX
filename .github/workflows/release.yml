@@ -28,6 +28,18 @@
 #   APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_IDENTIFIER,
 #   APP_STORE_CONNECT_PRIVATE_KEY (.p8), IOS_CERTIFICATE_PRIVATE_KEY (RSA PEM),
 #   GOOGLE_SERVICE_INFO_PLIST_B64    → Firebase iOS.
+#   SHOREBIRD_TOKEN                  → clave de la cuenta de servicio `matix-ci`.
+#
+# ACTUALIZACIONES POR AIRE (Shorebird, 10-dic-2026). Cada corrida decide el modo
+# (job `changes`, salida `modo`):
+#   - release: cambió algo nativo (app/android, app/ios, app/third_party,
+#     pubspec.lock, shorebird.yaml) o se lanzó a mano con modo=release. Build
+#     completo: APK al bucket privado + IPA a TestFlight, registrados en Shorebird.
+#   - patch: solo cambió Dart/assets. Nada pasa por el bucket ni por TestFlight:
+#     se publica un patch de Shorebird y la app lo baja sola al abrirse (se
+#     aplica en la siguiente apertura). Si una plataforma aún no tiene release en
+#     Shorebird, ese job cae a release. Los --dart-define del patch deben ser los
+#     del release, por eso MATIX_BUILD_NUMBER se toma del release base.
 
 name: CI · gate (analyze + tests) + Release APK
 
@@ -46,6 +58,12 @@ on:
       - 'agente_pc/**'
       - '.github/workflows/release.yml'
   workflow_dispatch:
+    inputs:
+      modo:
+        description: 'release = build completo (APK + TestFlight); patch = solo actualización por aire de Shorebird'
+        type: choice
+        options: [release, patch]
+        default: release
 
 jobs:
   # ── Detecta qué cambió, para no republicar el APK en cambios solo-cerebro ──
@@ -53,6 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       app: ${{ steps.decide.outputs.app }}
+      modo: ${{ steps.decide.outputs.modo }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -62,13 +81,25 @@ jobs:
           filters: |
             app:
               - 'app/**'
+            nativo:
+              - 'app/android/**'
+              - 'app/ios/**'
+              - 'app/third_party/**'
+              - 'app/pubspec.lock'
+              - 'app/shorebird.yaml'
       - id: decide
+        env:
+          MODO_MANUAL: ${{ inputs.modo }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"
+            MODO="${MODO_MANUAL:-release}"
           else
             echo "app=${{ steps.filter.outputs.app }}" >> "$GITHUB_OUTPUT"
+            if [ "${{ steps.filter.outputs.nativo }}" = "true" ]; then MODO=release; else MODO=patch; fi
           fi
+          echo "modo=$MODO" >> "$GITHUB_OUTPUT"
+          echo "Modo de esta corrida: $MODO"
 
   # ── GATE 1: análisis estático + tests de la app Flutter ──────────────────
   gate-flutter:
@@ -163,6 +194,11 @@ jobs:
           flutter-version: 3.44.1
           cache: true
 
+      - name: Setup Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
       - name: Cache Pub deps
         uses: actions/cache@v4
         with:
@@ -225,36 +261,67 @@ jobs:
       # usa el Huawei del usuario y la gran mayoría de Androids
       # modernos). Si en el futuro queremos cubrir más devices,
       # subimos los 3 y la app pide el suyo.
-      - name: Build APK release (split-per-abi)
+      # release: `shorebird release android` (mismo APK de siempre, solo
+      # arm64 — es el que se sube; el universal pasa los 50 MB del free de
+      # Supabase) + registro en Shorebird. patch: `shorebird patch android`
+      # contra el último release de Android, con los MISMOS --dart-define
+      # (MATIX_BUILD_NUMBER = build del release base). Sin release previo en
+      # Shorebird, cae a release.
+      #
+      # MATIX_BUILD_NUMBER es lo que compara el UpdateService con
+      # app_versions (el versionCode del manifest no sirve para eso).
+      - name: Build (release o patch de Shorebird)
+        id: build
         working-directory: app
-        run: |
-          if [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::warning::Falta el secret SUPABASE_ANON_KEY: la app no podrá hablar con Supabase (lo crea la sesión BASE)."
-          fi
-          # --build-number setea el versionCode del manifest.
-          # --dart-define MATIX_BUILD_NUMBER inyecta el mismo número
-          # como constante de compile-time leíble desde Dart. Lo
-          # segundo es lo que usa el UpdateService para comparar
-          # contra /version: el manifest, con --split-per-abi, viene
-          # con versionCode mutado (multiplicado por 1000 + offset
-          # de ABI), por eso no se puede usar.
-          flutter build apk --release --split-per-abi \
-            --build-number=$BUILD_NUMBER \
-            --dart-define=MATIX_API_URL="$MATIX_API_URL" \
-            --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
-            --dart-define=MATIX_ENV=prod \
-            --dart-define=MATIX_BUILD_NUMBER=$BUILD_NUMBER \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
-          ls -la build/app/outputs/flutter-apk/
         env:
+          MODO: ${{ needs.changes.outputs.modo }}
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
           MATIX_API_URL: ${{ secrets.MATIX_API_URL }}
           MATIX_API_KEY: ${{ secrets.MATIX_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::warning::Falta el secret SUPABASE_ANON_KEY: la app no podrá hablar con Supabase (lo crea la sesión BASE)."
+          fi
+          if [ "$MODO" = "patch" ]; then
+            BASE=$(shorebird releases list --platform android --json | python3 ../.github/scripts/ultimo_release.py)
+            if [ -z "$BASE" ]; then
+              echo "::notice::Android aún no tiene release en Shorebird: hago release."
+              MODO=release
+            fi
+          fi
+          echo "modo=$MODO" >> "$GITHUB_OUTPUT"
+          if [ "$MODO" = "release" ]; then
+            shorebird release android --artifact apk --target-platform android-arm64 \
+              --flutter-version=3.44.1 \
+              --build-number=$BUILD_NUMBER \
+              --dart-define=MATIX_API_URL="$MATIX_API_URL" \
+              --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
+              --dart-define=MATIX_ENV=prod \
+              --dart-define=MATIX_BUILD_NUMBER=$BUILD_NUMBER \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+            APK=$(ls build/app/outputs/flutter-apk/*.apk | grep -v debug | head -1)
+            ls -la "$APK"
+            echo "apk=app/$APK" >> "$GITHUB_OUTPUT"
+          else
+            N="${BASE##*+}"
+            echo "Patch contra el release $BASE"
+            shorebird patch android --release-version="$BASE" --track=stable \
+              --dart-define=MATIX_API_URL="$MATIX_API_URL" \
+              --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
+              --dart-define=MATIX_ENV=prod \
+              --dart-define=MATIX_BUILD_NUMBER=$N \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+            echo "::notice::Patch de Android publicado sobre $BASE (llega por aire)."
+          fi
 
       - name: Extraer version del pubspec
+        if: steps.build.outputs.modo == 'release'
         id: pubver
         run: |
           # pubspec: `version: 1.0.0+1` → quedamos con "1.0.0".
@@ -262,6 +329,7 @@ jobs:
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
       - name: Preparar release notes
+        if: steps.build.outputs.modo == 'release'
         id: notes
         env:
           COMMIT_MSG: ${{ github.event.head_commit.message }}
@@ -284,6 +352,7 @@ jobs:
       # Path = matix-<build>-<sha7>.apk → estable por build, único. NO hay URL
       # pública: la app firma una URL temporal con `apk_objeto`.
       - name: Subir APK a Supabase Storage
+        if: steps.build.outputs.modo == 'release'
         id: upload
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -294,7 +363,7 @@ jobs:
           SHA7="${SHA:0:7}"
           OBJ="matix-${BUILD_NUMBER}-${SHA7}.apk"
           echo "Subiendo $OBJ ..."
-          APK_PATH="app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+          APK_PATH="${{ steps.build.outputs.apk }}"
           ls -la "$APK_PATH"
           HTTP_CODE=$(curl -s -o /tmp/upload.log -w "%{http_code}" \
             -X POST \
@@ -315,6 +384,7 @@ jobs:
       # Insertamos la fila en `app_versions`. PostgREST cast-ea el
       # body JSON directo.
       - name: Registrar version en BD
+        if: steps.build.outputs.modo == 'release'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -368,7 +438,7 @@ jobs:
       # viejos (~3 GB) y el primer prune los borraría todos. Se reactiva con la
       # variable de repo PODAR_APKS=si.
       - name: Prune APKs viejos (dejar solo el nuevo)
-        if: vars.PODAR_APKS == 'si'
+        if: vars.PODAR_APKS == 'si' && steps.build.outputs.modo == 'release'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -447,11 +517,40 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Misma versión que usa Shorebird para el release de iOS (abajo): el paso
+      # de onnxruntime resuelve paquetes con este Flutter.
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.50.2
           cache: true
+
+      - name: Setup Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      # release o patch (ver cabecera). Sin release de iOS en Shorebird, release.
+      - name: Modo (release o patch)
+        id: modo
+        working-directory: app
+        env:
+          MODO: ${{ needs.changes.outputs.modo }}
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          set -euo pipefail
+          BASE=""
+          if [ "$MODO" = "patch" ]; then
+            BASE=$(shorebird releases list --platform ios --json | python3 ../.github/scripts/ultimo_release.py)
+            if [ -z "$BASE" ]; then
+              echo "::notice::iOS aún no tiene release en Shorebird: hago release."
+              MODO=release
+            fi
+          fi
+          echo "modo=$MODO" >> "$GITHUB_OUTPUT"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "Modo iOS: $MODO $BASE"
 
       # Apple rechaza (ITMS-90725) builds que no usan el SDK de iOS 26+
       # (Xcode 26); desde abril de 2027 pedirá Xcode 27. El Xcode por defecto
@@ -536,30 +635,52 @@ jobs:
           print("flutter_onnxruntime fuera del build iOS;", len(ios), "plugins iOS")
           PY
 
-      - name: Build IPA
+      # release: IPA firmado y registrado en Shorebird, luego a TestFlight.
+      # patch: solo el código Dart, por aire; no toca TestFlight. Mismos
+      # --dart-define que el release base (MATIX_BUILD_NUMBER incluido).
+      - name: Build (release o patch de Shorebird)
         working-directory: app
         env:
+          MODO: ${{ steps.modo.outputs.modo }}
+          BASE: ${{ steps.modo.outputs.base }}
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           MATIX_API_URL: ${{ secrets.MATIX_API_URL }}
           MATIX_API_KEY: ${{ secrets.MATIX_API_KEY }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          flutter pub get
-          flutter build ipa --release \
-            --build-number=$BUILD_NUMBER \
-            --export-options-plist=$HOME/export_options.plist \
-            --dart-define=MATIX_API_URL="$MATIX_API_URL" \
-            --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
-            --dart-define=MATIX_ENV=prod \
-            --dart-define=MATIX_BUILD_NUMBER=$BUILD_NUMBER \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
-          ls -la build/ios/ipa/
+          set -euo pipefail
+          if [ "$MODO" = "release" ]; then
+            N=$BUILD_NUMBER
+            shorebird release ios --flutter-version=3.50.2 \
+              --build-number=$N \
+              --export-options-plist=$HOME/export_options.plist \
+              --dart-define=MATIX_API_URL="$MATIX_API_URL" \
+              --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
+              --dart-define=MATIX_ENV=prod \
+              --dart-define=MATIX_BUILD_NUMBER=$N \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+            ls -la build/ios/ipa/
+          else
+            N="${BASE##*+}"
+            echo "Patch contra el release $BASE"
+            shorebird patch ios --release-version="$BASE" --track=stable \
+              --export-options-plist=$HOME/export_options.plist \
+              --dart-define=MATIX_API_URL="$MATIX_API_URL" \
+              --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
+              --dart-define=MATIX_ENV=prod \
+              --dart-define=MATIX_BUILD_NUMBER=$N \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+            echo "::notice::Patch de iOS publicado sobre $BASE (llega por aire)."
+          fi
 
       # Testers internos de TestFlight: la build les llega sola tras el
       # procesado de Apple (sin revisión beta).
       - name: Subir a TestFlight
+        if: steps.modo.outputs.modo == 'release'
         run: app-store-connect publish --path "app/build/ios/ipa/*.ipa"
 
       - name: Limpiar llavero

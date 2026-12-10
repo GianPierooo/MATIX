@@ -178,7 +178,9 @@ traiga Xcode 27 el aviso desaparece solo. Si para marzo 2027 el runner
 `macos-15` no lo tiene, cambiar `runs-on` a la imagen macOS más nueva y subir
 el mínimo del paso a 27. En iOS se
 quita `flutter_onnxruntime` del build (download.onnxruntime.ai murió; wake word es
-solo Android). Guía: [`docs/DISTRIBUCION.md`](DISTRIBUCION.md).
+solo Android). Actualizaciones por aire con Shorebird: si un cambio es solo Dart, el CI
+publica un patch que la app baja sola, sin pasar por TestFlight ni por el APK;
+si es nativo, hace el build completo. Guía: [`docs/DISTRIBUCION.md`](DISTRIBUCION.md).
 
 El norte de la 2.0 vive en [`docs/Matix_2.0_Norte_Capa_de_Comandos.md`](Matix_2.0_Norte_Capa_de_Comandos.md).
 

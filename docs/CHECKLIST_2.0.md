@@ -64,6 +64,9 @@ Sin servidor · App (Android + iPhone, sesión APP):
 - ✅ 5 secrets de iOS cargados; CI firma y compila el IPA (build 222, run 48584895708).
 - ✅ `flutter_onnxruntime` fuera del build iOS (su host de binarios murió en nov-2026).
 - ✅ App creada en App Store Connect; build 222 subido a TestFlight sin errores (10-dic-2026).
+- ✅ Crash al abrir en iOS (flutter_contacts + UIScene) arreglado con copia parchada; build 229.
+- ✅ Shorebird: actualizaciones por aire. El CI publica patch si solo cambió Dart y release si cambió algo nativo.
+- ⏳ Gian confirma que el 229 abre en el iPhone y que llega un patch de prueba.
 - ⏳ Instalado y abriendo en Android y en iPhone (TestFlight).
 
 Sin servidor · Tareas (Fase 1):

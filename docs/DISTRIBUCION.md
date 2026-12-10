@@ -10,6 +10,26 @@ eso **ningún APK ni IPA puede quedar en un sitio público**: nada de releases d
 GitHub, nada de `actions/upload-artifact` con el instalable, nada de buckets
 públicos. Los logs de Actions también son públicos: nunca imprimir llaves.
 
+## Actualizaciones por aire (Shorebird)
+
+Desde el 10-dic-2026 la app trae el actualizador de Shorebird (app `Matix`,
+`app/shorebird.yaml`; plan gratis Hobby, 5,000 instalaciones de patches al mes).
+El CI decide solo el modo en cada push que toca `app/`:
+
+- **patch** (lo normal): solo cambió código Dart o assets. Se publica un patch y
+  la app lo baja sola al abrirse; se aplica la siguiente vez que se abre. No pasa
+  por el bucket de APKs ni por TestFlight. Tarda lo que dura el job, sin el
+  procesado de Apple.
+- **release**: cambió algo nativo (`app/android`, `app/ios`, `app/third_party`,
+  `pubspec.lock`, `shorebird.yaml`). Build completo: APK al bucket privado +
+  TestFlight, y queda registrado como base para los patches siguientes.
+- A mano: Actions → workflow → Run workflow → `modo` = release o patch.
+
+Si se agrega o cambia un plugin, el `pubspec.lock` cambia y va release. Un patch
+con cambios nativos lo rechaza Shorebird solo (no se fuerza con
+`--allow-native-diffs`). El secret `SHOREBIRD_TOKEN` es la clave de la cuenta de
+servicio `matix-ci` (rol App Manager; vence en 1 año, dic-2027).
+
 ## Android
 
 - El CI (`.github/workflows/release.yml`, job `build-and-publish`) construye el
