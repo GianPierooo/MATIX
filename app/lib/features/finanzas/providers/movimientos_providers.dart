@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../config.dart';
 import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
+import '../data/catalogo_finanzas_repository.dart';
 import '../data/movimientos_repository.dart';
+import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
 
 /// Elige el repositorio: Supabase por defecto; el cerebro solo si el build
@@ -21,3 +23,27 @@ final movimientosRepoProvider = Provider<MovimientosRepository>((ref) {
 final movimientosListProvider = FutureProvider<List<Movimiento>>(
   (ref) => ref.watch(movimientosRepoProvider).listar(),
 );
+
+/// Cuentas y categorías (0060). Solo Supabase; en modo cerebro, vacío.
+final catalogoFinanzasRepoProvider = Provider<CatalogoFinanzasRepository>((ref) {
+  if (MatixConfig.usaSupabase('finanzas')) {
+    return CatalogoFinanzasRepositorySupabase(
+        () => ref.read(supabaseClientProvider));
+  }
+  return const CatalogoFinanzasRepositoryVacio();
+});
+
+/// Todas las cuentas (también archivadas: los movimientos viejos las nombran).
+final cuentasFinProvider = FutureProvider<List<Cuenta>>(
+  (ref) => ref.watch(catalogoFinanzasRepoProvider).listarCuentas(),
+);
+
+/// Todas las categorías (también archivadas, por la misma razón).
+final categoriasFinProvider = FutureProvider<List<CategoriaFin>>(
+  (ref) => ref.watch(catalogoFinanzasRepoProvider).listarCategorias(),
+);
+
+/// Árbol de categorías listo para navegar; vacío mientras carga o si falla
+/// (la UI cae al texto libre).
+final arbolCategoriasProvider = Provider<ArbolCategorias>((ref) =>
+    ArbolCategorias(ref.watch(categoriasFinProvider).valueOrNull ?? const []));

@@ -23,6 +23,10 @@ abstract class MovimientosRepository {
     required String categoria,
     required DateTime fecha,
     String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
   });
 
   Future<Movimiento> actualizar({
@@ -32,6 +36,10 @@ abstract class MovimientosRepository {
     required String categoria,
     required DateTime fecha,
     String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
   });
 
   /// Borrado definitivo (Finanzas no tiene papelera).
@@ -58,7 +66,37 @@ Map<String, dynamic> filaMovimiento({
       'nota': nota,
     };
 
-/// Implementación vieja: endpoints `/api/v1/movimientos` del cerebro.
+/// Fila completa para Supabase (0060): la base más categoría, cuentas y
+/// etiquetas. Siempre manda las cuatro claves para que editar también pueda
+/// QUITAR una categoría o cuenta. Una transferencia no lleva categoría y solo
+/// ella lleva cuenta destino.
+Map<String, dynamic> filaMovimientoCompleta({
+  required TipoMovimiento tipo,
+  required double monto,
+  required String categoria,
+  required DateTime fecha,
+  String nota = '',
+  String? categoriaId,
+  String? cuentaId,
+  String? cuentaDestinoId,
+  List<String> etiquetas = const [],
+}) =>
+    {
+      ...filaMovimiento(
+        tipo: tipo,
+        monto: monto,
+        categoria: tipo.esTransferencia ? 'Transferencia' : categoria,
+        fecha: fecha,
+        nota: nota,
+      ),
+      'categoria_id': tipo.esTransferencia ? null : categoriaId,
+      'cuenta_id': cuentaId,
+      'cuenta_destino_id': tipo.esTransferencia ? cuentaDestinoId : null,
+      'etiquetas': etiquetas,
+    };
+
+/// Implementación vieja (el cerebro no conoce cuentas, categorías ni
+/// etiquetas: esos campos se ignoran): endpoints `/api/v1/movimientos` del cerebro.
 class MovimientosRepositoryCerebro implements MovimientosRepository {
   MovimientosRepositoryCerebro(this._client);
   final MatixClient _client;
@@ -85,6 +123,10 @@ class MovimientosRepositoryCerebro implements MovimientosRepository {
     required String categoria,
     required DateTime fecha,
     String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
   }) async {
     final j = await _client.post(
       '/api/v1/movimientos',
@@ -102,6 +144,10 @@ class MovimientosRepositoryCerebro implements MovimientosRepository {
     required String categoria,
     required DateTime fecha,
     String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
   }) async {
     final j = await _client.patch(
       '/api/v1/movimientos/$id',
@@ -149,15 +195,23 @@ class MovimientosRepositorySupabase implements MovimientosRepository {
     required String categoria,
     required DateTime fecha,
     String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
   }) async {
     final fila = await _db
         .from(_tabla)
-        .insert(filaMovimiento(
+        .insert(filaMovimientoCompleta(
             tipo: tipo,
             monto: monto,
             categoria: categoria,
             fecha: fecha,
-            nota: nota))
+            nota: nota,
+            categoriaId: categoriaId,
+            cuentaId: cuentaId,
+            cuentaDestinoId: cuentaDestinoId,
+            etiquetas: etiquetas))
         .select()
         .single();
     return Movimiento.fromJson(fila);
@@ -171,15 +225,23 @@ class MovimientosRepositorySupabase implements MovimientosRepository {
     required String categoria,
     required DateTime fecha,
     String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
   }) async {
     final fila = await _db
         .from(_tabla)
-        .update(filaMovimiento(
+        .update(filaMovimientoCompleta(
             tipo: tipo,
             monto: monto,
             categoria: categoria,
             fecha: fecha,
-            nota: nota))
+            nota: nota,
+            categoriaId: categoriaId,
+            cuentaId: cuentaId,
+            cuentaDestinoId: cuentaDestinoId,
+            etiquetas: etiquetas))
         .eq('id', id)
         .select()
         .maybeSingle();

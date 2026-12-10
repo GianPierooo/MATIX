@@ -10,11 +10,15 @@ import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../matix/providers/matix_chat_providers.dart';
 import '../../matix/providers/navegacion_matix_provider.dart';
+import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
+import 'categorias_finanzas_screen.dart';
+import 'cuentas_screen.dart';
 import 'dashboard_finanzas_screen.dart';
 import 'editor_movimiento_screen.dart';
 import 'formato_finanzas.dart';
+import 'iconos_finanzas.dart';
 
 /// Sección de Finanzas (Finanzas-1): la lista de movimientos del mes y un
 /// resumen claro (ingresos, gastos, balance), con corte por mes. Vive
@@ -130,6 +134,9 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
   @override
   Widget build(BuildContext context) {
     final movimientosAsync = ref.watch(movimientosListProvider);
+    final arbol = ref.watch(arbolCategoriasProvider);
+    final cuentas = ref.watch(cuentasFinProvider).valueOrNull ?? const [];
+    final nombreCuenta = {for (final c in cuentas) c.id: c.nombre};
 
     return Scaffold(
       appBar: AppBar(
@@ -139,6 +146,14 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
             tooltip: 'Escanear recibo',
             icon: const Icon(Icons.receipt_long_outlined),
             onPressed: _escanearRecibo,
+          ),
+          IconButton(
+            tooltip: 'Categorías',
+            icon: const Icon(Icons.category_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => const CategoriasFinanzasScreen()),
+            ),
           ),
           IconButton(
             tooltip: 'Dashboard',
@@ -180,7 +195,11 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
           final resumen = resumenDeMes(todos, _mes.year, _mes.month);
           return RefreshIndicator(
             color: MatixColors.accent,
-            onRefresh: () async => ref.invalidate(movimientosListProvider),
+            onRefresh: () async {
+              ref.invalidate(movimientosListProvider);
+              ref.invalidate(cuentasFinProvider);
+              ref.invalidate(categoriasFinProvider);
+            },
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
                   MatixSpacing.xl, MatixSpacing.l, MatixSpacing.xl, 96),
@@ -192,6 +211,16 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 ),
                 const SizedBox(height: MatixSpacing.l),
                 _ResumenCard(resumen: resumen),
+                if (cuentas.any((c) => !c.archivada)) ...[
+                  const SizedBox(height: MatixSpacing.l),
+                  _CuentasCard(
+                    cuentas: cuentas.where((c) => !c.archivada).toList(),
+                    saldos: saldosPorCuenta(cuentas, todos),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const CuentasScreen()),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: MatixSpacing.xl),
                 if (delMes.isEmpty)
                   const _VacioMes()
@@ -199,6 +228,12 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                   for (final m in delMes)
                     _MovimientoTile(
                       movimiento: m,
+                      titulo: etiquetaCategoria(m, arbol),
+                      icono: arbol.porId(m.categoriaId)?.icono,
+                      cuenta: m.tipo.esTransferencia
+                          ? '${nombreCuenta[m.cuentaId] ?? '?'} → '
+                              '${nombreCuenta[m.cuentaDestinoId] ?? '?'}'
+                          : nombreCuenta[m.cuentaId],
                       onTap: () => _abrirEditor(id: m.id),
                     ),
               ],
@@ -363,14 +398,34 @@ class _TotalMini extends StatelessWidget {
 }
 
 class _MovimientoTile extends StatelessWidget {
-  const _MovimientoTile({required this.movimiento, required this.onTap});
+  const _MovimientoTile({
+    required this.movimiento,
+    required this.titulo,
+    this.icono,
+    this.cuenta,
+    required this.onTap,
+  });
   final Movimiento movimiento;
+  final String titulo;
+  final String? icono;
+  final String? cuenta;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final esIngreso = movimiento.tipo.esIngreso;
-    final color = esIngreso ? MatixColors.green : MatixColors.red;
+    final esTransf = movimiento.tipo.esTransferencia;
+    final color = esTransf
+        ? MatixColors.muted
+        : esIngreso
+            ? MatixColors.green
+            : MatixColors.red;
+    final detalle = [
+      DateFormat("d MMM", 'es').format(movimiento.fecha),
+      if (cuenta != null && cuenta!.isNotEmpty) cuenta!,
+      if (movimiento.nota.trim().isNotEmpty) movimiento.nota.trim(),
+      for (final e in movimiento.etiquetas) '#$e',
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: MatixSpacing.xs),
       child: Material(
@@ -391,7 +446,13 @@ class _MovimientoTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
-                    esIngreso ? Icons.north_east : Icons.south_west,
+                    esTransf
+                        ? Icons.swap_horiz
+                        : icono != null
+                            ? iconoCategoria(icono)
+                            : esIngreso
+                                ? Icons.north_east
+                                : Icons.south_west,
                     size: 18,
                     color: color,
                   ),
@@ -402,7 +463,7 @@ class _MovimientoTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        movimiento.categoria,
+                        titulo,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -413,9 +474,7 @@ class _MovimientoTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        movimiento.nota.trim().isNotEmpty
-                            ? '${DateFormat("d MMM", 'es').format(movimiento.fecha)} · ${movimiento.nota}'
-                            : DateFormat("d MMM", 'es').format(movimiento.fecha),
+                        detalle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -428,7 +487,9 @@ class _MovimientoTile extends StatelessWidget {
                 ),
                 const SizedBox(width: MatixSpacing.l),
                 Text(
-                  montoConSigno(movimiento.monto, esIngreso: esIngreso),
+                  esTransf
+                      ? montoSoles(movimiento.monto)
+                      : montoConSigno(movimiento.monto, esIngreso: esIngreso),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -467,6 +528,82 @@ class _VacioMes extends StatelessWidget {
             style: TextStyle(color: MatixColors.muted, height: 1.4),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Saldo de cada cuenta y el total, como el medidor de balance de Wallet.
+class _CuentasCard extends StatelessWidget {
+  const _CuentasCard({
+    required this.cuentas,
+    required this.saldos,
+    required this.onTap,
+  });
+  final List<Cuenta> cuentas;
+  final Map<String, double> saldos;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final total =
+        cuentas.fold<double>(0, (t, c) => t + (saldos[c.id] ?? 0));
+    return Material(
+      color: MatixColors.card,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(MatixSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text('Tus cuentas',
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+                  const Spacer(),
+                  Text(
+                    '${total < 0 ? '− ' : ''}${montoSoles(total)}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: total < 0 ? MatixColors.red : MatixColors.text,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: MatixSpacing.m),
+              for (final c in cuentas)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: [
+                      Icon(iconoCuenta(c.tipo),
+                          size: 16, color: MatixColors.muted),
+                      const SizedBox(width: MatixSpacing.m),
+                      Expanded(
+                        child: Text(c.nombre,
+                            style: TextStyle(
+                                fontSize: 13, color: MatixColors.text)),
+                      ),
+                      Text(
+                        '${(saldos[c.id] ?? 0) < 0 ? '− ' : ''}'
+                        '${montoSoles(saldos[c.id] ?? 0)}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: (saldos[c.id] ?? 0) < 0
+                              ? MatixColors.red
+                              : MatixColors.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

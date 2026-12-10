@@ -1,16 +1,26 @@
 import 'package:flutter/foundation.dart';
 
-/// Tipo de un movimiento: un ingreso suma al balance, un gasto resta.
+/// Tipo de un movimiento: un ingreso suma al balance, un gasto resta y una
+/// transferencia mueve plata entre tus cuentas (no es gasto ni ingreso).
 /// El signo lo da el tipo; el monto siempre es positivo.
-enum TipoMovimiento { ingreso, gasto }
+enum TipoMovimiento { ingreso, gasto, transferencia }
 
-TipoMovimiento tipoMovimientoDe(String? s) =>
-    s == 'ingreso' ? TipoMovimiento.ingreso : TipoMovimiento.gasto;
+TipoMovimiento tipoMovimientoDe(String? s) => switch (s) {
+      'ingreso' => TipoMovimiento.ingreso,
+      'transferencia' => TipoMovimiento.transferencia,
+      _ => TipoMovimiento.gasto,
+    };
 
 extension TipoMovimientoX on TipoMovimiento {
-  String get apiValue => this == TipoMovimiento.ingreso ? 'ingreso' : 'gasto';
-  String get label => this == TipoMovimiento.ingreso ? 'Ingreso' : 'Gasto';
+  String get apiValue => name;
+  String get label => switch (this) {
+        TipoMovimiento.ingreso => 'Ingreso',
+        TipoMovimiento.gasto => 'Gasto',
+        TipoMovimiento.transferencia => 'Transferencia',
+      };
   bool get esIngreso => this == TipoMovimiento.ingreso;
+  bool get esGasto => this == TipoMovimiento.gasto;
+  bool get esTransferencia => this == TipoMovimiento.transferencia;
 }
 
 /// Un movimiento de finanzas (Finanzas-1): ingreso o gasto, con monto,
@@ -27,6 +37,10 @@ class Movimiento {
     this.nota = '',
     required this.creadoEn,
     required this.actualizadoEn,
+    this.categoriaId,
+    this.cuentaId,
+    this.cuentaDestinoId,
+    this.etiquetas = const [],
   });
 
   final String id;
@@ -40,6 +54,19 @@ class Movimiento {
   final DateTime creadoEn;
   final DateTime actualizadoEn;
 
+  /// Categoría (principal o subcategoría) de `fin_categorias`. `null` en los
+  /// movimientos viejos: entonces manda el texto [categoria].
+  final String? categoriaId;
+
+  /// Cuenta de la que sale (gasto/transferencia) o a la que entra (ingreso).
+  final String? cuentaId;
+
+  /// Solo transferencias: la cuenta que recibe.
+  final String? cuentaDestinoId;
+
+  /// Etiquetas libres para agrupar ("viaje", "uni"), aparte de la categoría.
+  final List<String> etiquetas;
+
   factory Movimiento.fromJson(Map<String, dynamic> j) => Movimiento(
         id: j['id'] as String,
         tipo: tipoMovimientoDe(j['tipo'] as String?),
@@ -49,6 +76,13 @@ class Movimiento {
         nota: j['nota'] as String? ?? '',
         creadoEn: DateTime.parse(j['creado_en'] as String),
         actualizadoEn: DateTime.parse(j['actualizado_en'] as String),
+        categoriaId: j['categoria_id'] as String?,
+        cuentaId: j['cuenta_id'] as String?,
+        cuentaDestinoId: j['cuenta_destino_id'] as String?,
+        etiquetas: [
+          for (final e in (j['etiquetas'] as List?) ?? const [])
+            if (e is String) e,
+        ],
       );
 }
 
@@ -66,15 +100,19 @@ class ResumenFinanzas {
   bool get vacio => ingresos == 0 && gastos == 0;
 }
 
-/// Suma ingresos y gastos de una lista de movimientos (cualquiera).
+/// Suma ingresos y gastos de una lista de movimientos (cualquiera). Las
+/// transferencias no cuentan: solo mueven plata entre tus cuentas.
 ResumenFinanzas resumenDe(Iterable<Movimiento> movimientos) {
   var ingresos = 0.0;
   var gastos = 0.0;
   for (final m in movimientos) {
-    if (m.tipo == TipoMovimiento.ingreso) {
-      ingresos += m.monto;
-    } else {
-      gastos += m.monto;
+    switch (m.tipo) {
+      case TipoMovimiento.ingreso:
+        ingresos += m.monto;
+      case TipoMovimiento.gasto:
+        gastos += m.monto;
+      case TipoMovimiento.transferencia:
+        break;
     }
   }
   return ResumenFinanzas(ingresos: ingresos, gastos: gastos);
@@ -107,7 +145,8 @@ ResumenFinanzas resumenDeMes(List<Movimiento> todos, int anio, int mes) =>
 List<String> categoriasUsadas(List<Movimiento> todos) {
   final set = <String>{
     for (final m in todos)
-      if (m.categoria.trim().isNotEmpty) m.categoria.trim(),
+      if (!m.tipo.esTransferencia && m.categoria.trim().isNotEmpty)
+        m.categoria.trim(),
   };
   final out = set.toList()..sort();
   return out;

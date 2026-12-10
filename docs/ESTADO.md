@@ -23,6 +23,9 @@
 > cerebro/Supabase (flag `finanzas`); CRUD probado con la anon key real.
 > Resúmenes y gráficos ya eran Dart puro. Falta: ruta rápida sin IA
 > ("gasté 15 en almuerzo") y filtros/consultas por categoría.
+> Bloque A (inspirado en Wallet) HECHO: migración `0060` con cuentas
+> (saldo por cuenta), categorías de dos niveles (17 principales, 30 subs),
+> etiquetas y transferencias; editor, lista, pantalla Cuentas y Categorías.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

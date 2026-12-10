@@ -33,6 +33,10 @@ class _FakeMovRepo implements MovimientosRepository {
     required String categoria,
     required DateTime fecha,
     String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
   }) async {
     this.tipo = tipo;
     this.monto = monto;
@@ -66,6 +70,10 @@ class _FakeMovRepo implements MovimientosRepository {
     required String categoria,
     required DateTime fecha,
     String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
   }) =>
       throw UnimplementedError();
   @override
