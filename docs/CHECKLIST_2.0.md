@@ -99,7 +99,7 @@ Sin servidor · Finanzas (Fase 3):
 - ✅ 3.A cuentas con saldo, categorías con subcategorías, etiquetas y transferencias (0062).
 - ✅ 21 movimientos viejos reacomodados al catálogo nuevo (10-dic-2026, con visto bueno de Gian).
 - ✅ 3.2 captura rápida sin IA: barra en Finanzas e Inicio (texto o dictado, vista previa, Deshacer), frecuentes de un toque y chat de Matix («gasté 15 en almuerzo con yape», «pasé 100 del banco a yape», «cuánto gasté en comida este mes», «borra el último»).
-- ⏳ 3.3 filtros y consultas por categoría/mes en la pantalla.
+- ✅ 3.3 medidores (saldo total, cierre del mes proyectado con los pagos programados que faltan, comparación con el mes pasado), lupa con filtros (texto, rango, tipo, categoría, cuenta, etiqueta) y total; tocar una categoría del dashboard abre su lista; «cómo cierro el mes» en el chat.
 - ✅ 3.C pagos programados (0068: registrar/saltar por RPC sin duplicar entre teléfonos, aviso local el día antes y el día, «Por pagar» en Finanzas e Inicio, «qué me toca pagar» en el chat) y presupuestos por categoría (mensual o semanal, ritmo por día, aviso al 80 % y 100 % al guardar).
 
 Sin servidor · Nutrición (Fase 8, sección nueva, `docs/Nutricion.md`):

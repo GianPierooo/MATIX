@@ -9,6 +9,9 @@ import '../domain/analitica_finanzas.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'formato_finanzas.dart';
+import 'medidores_finanzas_widgets.dart';
+import 'movimientos_filtrados_screen.dart';
+import '../domain/medidores_finanzas.dart';
 
 /// Dashboard de Finanzas (Finanzas-3): pocos gráficos pero claros sobre
 /// los movimientos ya registrados. Gastos por categoría (en qué se te va
@@ -38,9 +41,8 @@ class _DashboardFinanzasScreenState
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard')),
       body: movimientosAsync.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
-        ),
+        loading: () =>
+            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(MatixSpacing.xl4),
@@ -55,26 +57,52 @@ class _DashboardFinanzasScreenState
           final delPeriodo = movimientosDelPeriodo(todos, ahora, _periodo);
           final resumen = resumenDe(delPeriodo);
           final porCategoria = gastosPorCategoria(delPeriodo);
-          final porMes =
-              ingresosVsGastosPorMes(todos, ahora, _periodo.meses);
+          final porMes = ingresosVsGastosPorMes(todos, ahora, _periodo.meses);
 
           return RefreshIndicator(
             color: MatixColors.accent,
             onRefresh: () async => ref.invalidate(movimientosListProvider),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  MatixSpacing.xl, MatixSpacing.l, MatixSpacing.xl, 32),
+                MatixSpacing.xl,
+                MatixSpacing.l,
+                MatixSpacing.xl,
+                32,
+              ),
               children: [
                 _SelectorPeriodo(
                   periodo: _periodo,
                   onChanged: (p) => setState(() => _periodo = p),
                 ),
                 const SizedBox(height: MatixSpacing.l),
+                if (_periodo == PeriodoFinanzas.mesActual) ...[
+                  const MedidoresMesCard(),
+                  const SizedBox(height: MatixSpacing.l),
+                ],
                 _BalancePeriodoCard(resumen: resumen),
                 const SizedBox(height: MatixSpacing.xl2),
                 const _TituloSeccion('Gastos por categoría'),
                 const SizedBox(height: MatixSpacing.l),
-                _GastosPorCategoria(datos: porCategoria, paleta: _paleta),
+                _GastosPorCategoria(
+                  datos: porCategoria,
+                  paleta: _paleta,
+                  onTap: (cat) => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => MovimientosFiltradosScreen(
+                        titulo: cat,
+                        inicial: FiltroMovimientos(
+                          tipo: TipoMovimiento.gasto,
+                          categoriaTexto: cat,
+                        ),
+                        rango: switch (_periodo) {
+                          PeriodoFinanzas.mesActual => RangoFiltro.mes,
+                          PeriodoFinanzas.ultimos3 => RangoFiltro.tresMeses,
+                          PeriodoFinanzas.ultimos6 => RangoFiltro.anio,
+                        },
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: MatixSpacing.xl2),
                 const _TituloSeccion('Ingresos vs gastos por mes'),
                 const SizedBox(height: MatixSpacing.l),
@@ -100,11 +128,17 @@ class _SelectorPeriodo extends StatelessWidget {
       child: SegmentedButton<PeriodoFinanzas>(
         segments: const [
           ButtonSegment(
-              value: PeriodoFinanzas.mesActual, label: Text('Este mes')),
+            value: PeriodoFinanzas.mesActual,
+            label: Text('Este mes'),
+          ),
           ButtonSegment(
-              value: PeriodoFinanzas.ultimos3, label: Text('3 meses')),
+            value: PeriodoFinanzas.ultimos3,
+            label: Text('3 meses'),
+          ),
           ButtonSegment(
-              value: PeriodoFinanzas.ultimos6, label: Text('6 meses')),
+            value: PeriodoFinanzas.ultimos6,
+            label: Text('6 meses'),
+          ),
         ],
         selected: {periodo},
         onSelectionChanged: (s) => onChanged(s.first),
@@ -157,15 +191,17 @@ class _BalancePeriodoCard extends StatelessWidget {
             children: [
               _Punto(color: MatixColors.green),
               const SizedBox(width: MatixSpacing.s),
-              Text('Ingresos ${montoSoles(resumen.ingresos)}',
-                  style: TextStyle(
-                      fontSize: 12.5, color: MatixColors.muted)),
+              Text(
+                'Ingresos ${montoSoles(resumen.ingresos)}',
+                style: TextStyle(fontSize: 12.5, color: MatixColors.muted),
+              ),
               const SizedBox(width: MatixSpacing.xl),
               _Punto(color: MatixColors.red),
               const SizedBox(width: MatixSpacing.s),
-              Text('Gastos ${montoSoles(resumen.gastos)}',
-                  style: TextStyle(
-                      fontSize: 12.5, color: MatixColors.muted)),
+              Text(
+                'Gastos ${montoSoles(resumen.gastos)}',
+                style: TextStyle(fontSize: 12.5, color: MatixColors.muted),
+              ),
             ],
           ),
         ],
@@ -193,9 +229,16 @@ class _TituloSeccion extends StatelessWidget {
 
 // ─── Gastos por categoría (torta + leyenda) ──────────────────────────
 class _GastosPorCategoria extends StatelessWidget {
-  const _GastosPorCategoria({required this.datos, required this.paleta});
+  const _GastosPorCategoria({
+    required this.datos,
+    required this.paleta,
+    required this.onTap,
+  });
   final List<CategoriaTotal> datos;
   final List<Color> paleta;
+
+  /// Tocar una categoría abre su lista filtrada con el total (bloque D).
+  final void Function(String categoria) onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -232,38 +275,45 @@ class _GastosPorCategoria extends StatelessWidget {
           ),
           const SizedBox(height: MatixSpacing.xl),
           for (var i = 0; i < datos.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(
-                children: [
-                  _Punto(color: paleta[i % paleta.length]),
-                  const SizedBox(width: MatixSpacing.m),
-                  Expanded(
-                    child: Text(
-                      datos[i].categoria,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+            InkWell(
+              onTap: () => onTap(datos[i].categoria),
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    _Punto(color: paleta[i % paleta.length]),
+                    const SizedBox(width: MatixSpacing.m),
+                    Expanded(
+                      child: Text(
+                        datos[i].categoria,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: MatixColors.text),
+                      ),
+                    ),
+                    Text(
+                      total > 0
+                          ? '${(datos[i].total / total * 100).round()}%'
+                          : '0%',
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                    ),
+                    const SizedBox(width: MatixSpacing.l),
+                    Text(
+                      montoSoles(datos[i].total),
                       style: TextStyle(
-                          fontSize: 13, color: MatixColors.text),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: MatixColors.text,
+                      ),
                     ),
-                  ),
-                  Text(
-                    total > 0
-                        ? '${(datos[i].total / total * 100).round()}%'
-                        : '0%',
-                    style: TextStyle(
-                        fontSize: 12, color: MatixColors.muted),
-                  ),
-                  const SizedBox(width: MatixSpacing.l),
-                  Text(
-                    montoSoles(datos[i].total),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: MatixColors.text,
+                    Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: MatixColors.muted,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
         ],
@@ -279,8 +329,7 @@ class _IngresosVsGastos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hayAlgo =
-        datos.any((m) => m.ingresos > 0 || m.gastos > 0);
+    final hayAlgo = datos.any((m) => m.ingresos > 0 || m.gastos > 0);
     if (!hayAlgo) {
       return const _CardVacia('No hay movimientos en este período.');
     }
@@ -293,7 +342,11 @@ class _IngresosVsGastos extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
-          MatixSpacing.l, MatixSpacing.xl, MatixSpacing.l, MatixSpacing.l),
+        MatixSpacing.l,
+        MatixSpacing.xl,
+        MatixSpacing.l,
+        MatixSpacing.l,
+      ),
       decoration: BoxDecoration(
         color: MatixColors.card,
         borderRadius: BorderRadius.circular(16),
@@ -311,25 +364,24 @@ class _IngresosVsGastos extends StatelessWidget {
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
-                  getDrawingHorizontalLine: (_) => FlLine(
-                    color: MatixColors.hairline,
-                    strokeWidth: 1,
-                  ),
+                  getDrawingHorizontalLine: (_) =>
+                      FlLine(color: MatixColors.hairline, strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                   rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 44,
                       getTitlesWidget: (value, meta) => Text(
                         NumberFormat.compact().format(value),
-                        style: TextStyle(
-                            fontSize: 9, color: MatixColors.muted),
+                        style: TextStyle(fontSize: 9, color: MatixColors.muted),
                       ),
                     ),
                   ),
@@ -346,10 +398,14 @@ class _IngresosVsGastos extends StatelessWidget {
                         return Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
-                            DateFormat('MMM', 'es')
-                                .format(DateTime(m.anio, m.mes)),
+                            DateFormat(
+                              'MMM',
+                              'es',
+                            ).format(DateTime(m.anio, m.mes)),
                             style: TextStyle(
-                                fontSize: 10, color: MatixColors.muted),
+                              fontSize: 10,
+                              color: MatixColors.muted,
+                            ),
                           ),
                         );
                       },
@@ -367,14 +423,16 @@ class _IngresosVsGastos extends StatelessWidget {
                           color: MatixColors.green,
                           width: 9,
                           borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(3)),
+                            top: Radius.circular(3),
+                          ),
                         ),
                         BarChartRodData(
                           toY: datos[i].gastos,
                           color: MatixColors.red,
                           width: 9,
                           borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(3)),
+                            top: Radius.circular(3),
+                          ),
                         ),
                       ],
                     ),
@@ -388,13 +446,17 @@ class _IngresosVsGastos extends StatelessWidget {
             children: [
               _Punto(color: MatixColors.green),
               const SizedBox(width: MatixSpacing.s),
-              Text('Ingresos',
-                  style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+              Text(
+                'Ingresos',
+                style: TextStyle(fontSize: 12, color: MatixColors.muted),
+              ),
               const SizedBox(width: MatixSpacing.xl),
               _Punto(color: MatixColors.red),
               const SizedBox(width: MatixSpacing.s),
-              Text('Gastos',
-                  style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+              Text(
+                'Gastos',
+                style: TextStyle(fontSize: 12, color: MatixColors.muted),
+              ),
             ],
           ),
         ],

@@ -7,6 +7,7 @@ import '../data/planificacion_repository.dart';
 import '../domain/captura_rapida.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/consultas_finanzas.dart';
+import '../domain/medidores_finanzas.dart';
 import '../domain/movimiento.dart';
 import '../domain/planificacion.dart';
 import '../presentation/formato_finanzas.dart';
@@ -52,8 +53,8 @@ class FinanzasChat implements ExtensionChatLocal {
   String get ayuda =>
       'para tu plata: «gasté 15 en almuerzo con yape», «me pagaron 500 de '
       'sueldo», «pasé 100 del banco a yape», «cuánto gasté en comida este '
-      'mes», «cuánto tengo en yape», «qué me toca pagar» o «borra el último '
-      'gasto».';
+      'mes», «cuánto tengo en yape», «qué me toca pagar», «cómo cierro el '
+      'mes» o «borra el último gasto».';
 
   @override
   Future<ChatTurno?> intentar(String mensaje) async {
@@ -69,6 +70,7 @@ class FinanzasChat implements ExtensionChatLocal {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     if (_rePorPagar.hasMatch(limpio)) return _porPagar();
+    if (_reCierreMes.hasMatch(limpio)) return _cierreMes();
 
     final consulta = detectarConsultaFinanzas(mensaje);
     if (consulta != null) return _consultar(consulta);
@@ -204,6 +206,33 @@ class FinanzasChat implements ExtensionChatLocal {
       return '${p.nombre} ${montoSoles(p.monto)} ($cuando)';
     }).join(', ');
     return _turno('En los próximos 7 días: $lista. Total ${montoSoles(total)}.');
+  }
+
+  // ── Proyección del mes ───────────────────────────────────────────────────
+
+  static final RegExp _reCierreMes = RegExp(
+    r'^(?:como|con\s+cuanto)\s+(?:cierro|termino|acabo|voy\s+a\s+cerrar|'
+    r'voy\s+a\s+terminar)\s+(?:el\s+)?mes\b|^(?:mi\s+)?proyeccion\b|'
+    r'^me\s+alcanza\s+(?:la\s+plata|el\s+dinero|para\s+el\s+mes)\b',
+  );
+
+  Future<ChatTurno> _cierreMes() async {
+    final ctx = await _contexto();
+    List<Programado> prog = const [];
+    try {
+      prog = await _plan?.listarProgramados() ?? const [];
+    } catch (_) {}
+    final p = proyeccionMes(ctx.movimientos, prog, _hoy());
+    final b = StringBuffer(
+      'Si sigues gastando ${montoSoles(p.variablePorDia)} al día, cierras el '
+      'mes con ${p.balanceFinal < 0 ? '- ' : ''}${montoSoles(p.balanceFinal)} '
+      '(entran ${montoSoles(p.ingresoFinal)}, salen ${montoSoles(p.gastoFinal)}).',
+    );
+    if (p.programadosGasto > 0) {
+      b.write(' Eso ya incluye ${montoSoles(p.programadosGasto)} de pagos '
+          'programados que faltan.');
+    }
+    return _turno(b.toString());
   }
 
   // ── Borrar el último ─────────────────────────────────────────────────────

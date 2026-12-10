@@ -41,6 +41,7 @@ class Movimiento {
     this.cuentaId,
     this.cuentaDestinoId,
     this.etiquetas = const [],
+    this.programadoId,
   });
 
   final String id;
@@ -67,6 +68,10 @@ class Movimiento {
   /// Etiquetas libres para agrupar ("viaje", "uni"), aparte de la categoría.
   final List<String> etiquetas;
 
+  /// Si vino de un pago programado (0068): no cuenta como gasto «variable» en
+  /// la proyección del mes.
+  final String? programadoId;
+
   factory Movimiento.fromJson(Map<String, dynamic> j) => Movimiento(
         id: j['id'] as String,
         tipo: tipoMovimientoDe(j['tipo'] as String?),
@@ -83,6 +88,7 @@ class Movimiento {
           for (final e in (j['etiquetas'] as List?) ?? const [])
             if (e is String) e,
         ],
+        programadoId: j['programado_id'] as String?,
       );
 }
 

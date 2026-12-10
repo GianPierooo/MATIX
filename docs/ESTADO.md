@@ -60,7 +60,12 @@
 > pagar" en Finanzas e Inicio; "qué me toca pagar" en el chat. Presupuestos
 > por categoría (mes o semana) con barra, marca de ritmo, cuánto queda por
 > día y aviso al cruzar 80 % / 100 % al guardar un gasto (barra y chat).
-> Falta: medidores y filtros (D), deudas (E); probar en el teléfono.
+> Bloque D HECHO: medidores en Finanzas y Dashboard (cuánto tienes,
+> con cuánto cierras el mes si sigues al ritmo de tu gasto variable más los
+> pagos programados que faltan, y si vas gastando más o menos que el mes
+> pasado a la misma altura); lupa con filtros y total; tocar una categoría
+> del dashboard abre su lista; "cómo cierro el mes" en el chat.
+> Falta: deudas (E); probar en el teléfono.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

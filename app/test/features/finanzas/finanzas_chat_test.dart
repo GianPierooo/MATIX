@@ -162,4 +162,13 @@ void main() {
     final t = await chat.intentar('gasté 85 en almuerzo');
     expect(t!.respuesta, contains('Ojo: ya vas 85 % del presupuesto de Comida'));
   });
+
+  test('cómo cierro el mes', () async {
+    await chat.intentar('me pagaron 1000 de sueldo');
+    await chat.intentar('gasté 100 en almuerzo');
+    final t = await chat.intentar('¿cómo cierro el mes?');
+    // 100 en 10 días = 10/día; faltan 21 días → 210; programados 924.90.
+    expect(t!.respuesta, startsWith('Si sigues gastando S/ 10.00 al día, cierras el mes con'));
+    expect(t.respuesta, contains('S/ 924.90 de pagos programados'));
+  });
 }

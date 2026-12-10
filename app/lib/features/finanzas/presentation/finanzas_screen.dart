@@ -17,6 +17,8 @@ import '../domain/planificacion.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart';
+import 'medidores_finanzas_widgets.dart';
+import 'movimientos_filtrados_screen.dart';
 import 'presupuestos_screen.dart';
 import 'programados_screen.dart';
 import 'categorias_finanzas_screen.dart';
@@ -164,6 +166,16 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
             onPressed: _escanearRecibo,
           ),
           IconButton(
+            tooltip: 'Buscar',
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => MovimientosFiltradosScreen(
+                        rango: RangoFiltro.tresMeses,
+                      )),
+            ),
+          ),
+          IconButton(
             tooltip: 'Dashboard',
             icon: const Icon(Icons.insights_outlined),
             onPressed: () => Navigator.of(context).push(
@@ -254,6 +266,11 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 ),
                 const SizedBox(height: MatixSpacing.l),
                 _ResumenCard(resumen: resumen),
+                if (_mes.year == DateTime.now().year &&
+                    _mes.month == DateTime.now().month) ...[
+                  const SizedBox(height: MatixSpacing.l),
+                  const MedidoresMesCard(),
+                ],
                 if (cuentas.any((c) => !c.archivada)) ...[
                   const SizedBox(height: MatixSpacing.l),
                   _CuentasCard(
@@ -271,7 +288,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                   const _VacioMes()
                 else
                   for (final m in delMes)
-                    _MovimientoTile(
+                    MovimientoTile(
                       movimiento: m,
                       titulo: etiquetaCategoria(m, arbol),
                       icono: arbol.porId(m.categoriaId)?.icono,
@@ -442,8 +459,9 @@ class _TotalMini extends StatelessWidget {
   }
 }
 
-class _MovimientoTile extends StatelessWidget {
-  const _MovimientoTile({
+class MovimientoTile extends StatelessWidget {
+  const MovimientoTile({
+    super.key,
     required this.movimiento,
     required this.titulo,
     this.icono,
