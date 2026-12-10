@@ -122,6 +122,11 @@ deterministas, y migraciones siempre aplicadas vía helper.
 
 ## Siguiente capítulo: 2.0
 
+Distribución (10-dic-2026, sesión APP): el APK ya no es público (bucket `apks`
+privado, URL firmada temporal leída con la anon key); existe `app/ios/` y un job
+de CI que firma y sube a TestFlight sin Mac (en pausa hasta tener los secrets de
+Apple). Guía: [`docs/DISTRIBUCION.md`](DISTRIBUCION.md).
+
 El norte de la 2.0 vive en [`docs/Matix_2.0_Norte_Capa_de_Comandos.md`](Matix_2.0_Norte_Capa_de_Comandos.md).
 
 Capa 7 (digitalización por cámara) — sobre la capa de comandos: HECHO. Generaliza

@@ -98,6 +98,18 @@ uso (la evita el uso diario + el keep-alive).
 repetir, borrar y restaurar tareas desde la app y por voz, y te llega el
 recordatorio push a la hora exacta.
 
+## App: distribución privada (sesión APP, 10-dic-2026)
+
+| Paso | Qué | Estado |
+|---|---|---|
+| A.1 | Bucket `apks` privado + autoupdate por URL firmada sin cerebro (0050) | ✅ hecho, verificado con la anon key |
+| A.2 | Borrar APKs viejos (3 GB > 1 GB free; subidas dan 402) | ⏳ OK de Gian |
+| A.3 | Plataforma iOS + aislar lo solo-Android | ✅ hecho |
+| A.4 | Build y firma iOS en GitHub Actions macOS → TestFlight | ✅ workflow listo; ⏳ secrets de Apple |
+| A.5 | Gian instala en Android y iPhone y abren sin errores | ⏳ |
+
+Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
+
 ## Fases siguientes (una sección a la vez, mismo patrón)
 
 2. Calendario y eventos (recurrencia, asistencia; Google Calendar vía Edge

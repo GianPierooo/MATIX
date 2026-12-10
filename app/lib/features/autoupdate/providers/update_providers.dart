@@ -5,19 +5,15 @@ import '../../../config.dart';
 import '../../../core/plataforma.dart';
 import '../data/update_service.dart';
 
-/// Conexión a Supabase inyectada por el CI (`--dart-define`), los mismos
-/// nombres que los secrets de GitHub. Vacías en dev local sin defines: el
-/// chequeo devuelve `RazonFallo.sinConfig` en vez de romperse.
-const String _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const String _supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
-
 final updateServiceProvider = Provider<UpdateService>((ref) {
   final client = http.Client();
   ref.onDispose(client.close);
   return UpdateService(
     client: client,
-    supabaseUrl: _supabaseUrl,
-    anonKey: _supabaseAnonKey,
+    // Vacías en dev local sin defines: el chequeo devuelve
+    // `RazonFallo.sinConfig` en vez de romperse.
+    supabaseUrl: MatixConfig.supabaseUrl,
+    anonKey: MatixConfig.supabaseAnonKey,
   );
 });
 

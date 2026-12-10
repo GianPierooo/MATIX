@@ -43,6 +43,16 @@ La base ya es buena: enrutador y clasificador por keywords sin LLM
 
 ## Estado (al día)
 
+Sin servidor · App (Android + iPhone, sesión APP):
+- ✅ APK privado: bucket `apks` privado (0050), autoupdate lee `app_versions` y
+  firma URL temporal con la anon key, sin cerebro; dart-defines de Supabase en CI.
+- ✅ Plataforma iOS creada (CocoaPods, `dev.matix.matix`, permisos, push) y lo
+  solo-Android aislado con `esAndroid`; app iOS registrada en Firebase.
+- ✅ Job `ios-testflight` (GitHub Actions macOS + codemagic-cli-tools).
+- ⏳ OK de Gian para borrar ~110 APKs viejos (3 GB, storage restringido → 402).
+- ⏳ Secrets de Apple (API key) + app en App Store Connect + `GOOGLE_SERVICE_INFO_PLIST_B64`.
+- ⏳ Instalado y abriendo en Android y en iPhone (TestFlight).
+
 Sin servidor · Finanzas (Fase 3):
 - ✅ 3.1 movimientos por Supabase (repo cerebro/Supabase, flag `finanzas`).
 - ⏳ 3.2 ruta rápida sin IA para registrar gastos/ingresos por texto o voz.

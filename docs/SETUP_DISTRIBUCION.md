@@ -1,3 +1,5 @@
+> **OBSOLETO (10-dic-2026)**: la distribución vigente está en [`DISTRIBUCION.md`](DISTRIBUCION.md).
+
 # Distribución automática del APK con Firebase App Distribution
 
 Guía paso a paso de la **Fase B**: configurar Firebase, conectarlo a
