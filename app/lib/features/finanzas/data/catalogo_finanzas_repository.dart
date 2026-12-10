@@ -4,7 +4,7 @@ import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
 
 /// Cuentas y categorías de Finanzas (tablas `fin_cuentas` y
-/// `fin_categorias`, migración 0060). Solo existen en Supabase: el cerebro
+/// `fin_categorias`, migración 0062). Solo existen en Supabase: el cerebro
 /// nunca las tuvo. Se archivan en vez de borrarse, para no dejar movimientos
 /// huérfanos.
 abstract class CatalogoFinanzasRepository {

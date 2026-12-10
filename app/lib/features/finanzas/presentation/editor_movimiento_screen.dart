@@ -46,7 +46,7 @@ class _EditorMovimientoScreenState
 
   TipoMovimiento _tipo = TipoMovimiento.gasto;
 
-  /// Categoría elegida del catálogo (0060). `null` = sin elegir.
+  /// Categoría elegida del catálogo (0062). `null` = sin elegir.
   String? _categoriaId;
   String? _cuentaId;
   String? _cuentaDestinoId;

@@ -24,7 +24,7 @@ final movimientosListProvider = FutureProvider<List<Movimiento>>(
   (ref) => ref.watch(movimientosRepoProvider).listar(),
 );
 
-/// Cuentas y categorías (0060). Solo Supabase; en modo cerebro, vacío.
+/// Cuentas y categorías (0062). Solo Supabase; en modo cerebro, vacío.
 final catalogoFinanzasRepoProvider = Provider<CatalogoFinanzasRepository>((ref) {
   if (MatixConfig.usaSupabase('finanzas')) {
     return CatalogoFinanzasRepositorySupabase(

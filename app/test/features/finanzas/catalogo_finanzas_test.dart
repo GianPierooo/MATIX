@@ -5,7 +5,7 @@ import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/finanzas/presentation/cuentas_screen.dart';
 
-/// Bloque A de Finanzas (0060): cuentas con saldo, categorías de dos
+/// Bloque A de Finanzas (0062): cuentas con saldo, categorías de dos
 /// niveles, etiquetas y transferencias. Todo puro.
 
 Movimiento _m(

@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0060 · Finanzas: cuentas, categorías con subcategorías, etiquetas y
+-- 0062 · Finanzas: cuentas, categorías con subcategorías, etiquetas y
 --        transferencias (Plan sin servidor, Fase 3 · bloque A)
 -- ----------------------------------------------------------------------------
 -- Inspirado en Wallet (BudgetBakers): categorías principales fijas con

@@ -118,7 +118,7 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
    | Paso | Qué | Estado |
    |---|---|---|
    | 3.1 | `MovimientosRepository` interfaz + Supabase (tabla `movimientos`, acceso anon de 0051) | ✅ 10-dic-2026, CRUD probado con la anon key |
-   | 3.A | Inspirado en Wallet: cuentas con saldo, categorías de 2 niveles, etiquetas, transferencias (0060) + pantallas Cuentas/Categorías | ✅ 10-dic-2026 |
+   | 3.A | Inspirado en Wallet: cuentas con saldo, categorías de 2 niveles, etiquetas, transferencias (0062) + pantallas Cuentas/Categorías | ✅ 10-dic-2026 |
    | 3.2 | Ruta rápida en Dart sin IA: "gasté 15 en almuerzo", "ayer 20 en taxi", "me pagaron 500 de sueldo" (fechas con el parser de TAREAS) | pendiente |
    | 3.3 | Consultas deterministas: tocar categoría → lista filtrada con total; buscador; filtros por mes/tipo | pendiente |
    | 3.4 | Presupuestos mensuales por categoría | decisión de Gian |

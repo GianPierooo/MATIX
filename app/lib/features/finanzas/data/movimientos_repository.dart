@@ -66,7 +66,7 @@ Map<String, dynamic> filaMovimiento({
       'nota': nota,
     };
 
-/// Fila completa para Supabase (0060): la base más categoría, cuentas y
+/// Fila completa para Supabase (0062): la base más categoría, cuentas y
 /// etiquetas. Siempre manda las cuatro claves para que editar también pueda
 /// QUITAR una categoría o cuenta. Una transferencia no lleva categoría y solo
 /// ella lleva cuenta destino.
