@@ -27,10 +27,17 @@ públicos. Los logs de Actions también son públicos: nunca imprimir llaves.
 
 ### Pendiente con Gian
 
-El bucket arrastra ~110 APKs viejos (~3 GB) que superan el GB del plan free;
-Supabase restringe las subidas (402) mientras siga así. El paso "Prune APKs
+El bucket arrastra ~110 APKs viejos (~3 GB) que superan el GB del plan free
+(en dic-2026 las subidas volvieron a funcionar, pero el exceso arriesga una
+restricción del proyecto). El paso "Prune APKs
 viejos" del CI está **pausado** hasta su OK; se reactiva creando la variable de
 repo `PODAR_APKS=si` (o borrándolos una vez a mano).
+
+### Versión de Flutter del build
+
+El job de Android fija Flutter 3.44.1 porque Flutter 3.50+ exige AGP 9.1.1,
+Gradle 9.3.1 y Kotlin 2.4.10, y `app/android` sigue en AGP 8.11 / Gradle 8.14.
+Al migrar `app/android` se quita el pin.
 
 ## iPhone (TestFlight)
 

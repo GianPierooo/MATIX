@@ -102,8 +102,8 @@ recordatorio push a la hora exacta.
 
 | Paso | Qué | Estado |
 |---|---|---|
-| A.1 | Bucket `apks` privado + autoupdate por URL firmada sin cerebro (0050) | ✅ hecho, verificado con la anon key |
-| A.2 | Borrar APKs viejos (3 GB > 1 GB free; subidas dan 402) | ⏳ OK de Gian |
+| A.1 | Bucket `apks` privado + autoupdate por URL firmada sin cerebro (0050) | ✅ hecho; build 219 publicado en privado por el CI |
+| A.2 | Borrar APKs viejos (3 GB > 1 GB free) | ⏳ OK de Gian |
 | A.3 | Plataforma iOS + aislar lo solo-Android | ✅ hecho |
 | A.4 | Build y firma iOS en GitHub Actions macOS → TestFlight | ✅ workflow listo; ⏳ secrets de Apple |
 | A.5 | Gian instala en Android y iPhone y abren sin errores | ⏳ |

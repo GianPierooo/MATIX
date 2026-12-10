@@ -57,7 +57,10 @@ Sin servidor · App (Android + iPhone, sesión APP):
 - ✅ Plataforma iOS creada (CocoaPods, `dev.matix.matix`, permisos, push) y lo
   solo-Android aislado con `esAndroid`; app iOS registrada en Firebase.
 - ✅ Job `ios-testflight` (GitHub Actions macOS + codemagic-cli-tools).
-- ⏳ OK de Gian para borrar ~110 APKs viejos (3 GB, storage restringido → 402).
+- ✅ CI verde de punta a punta: build 219 en el bucket privado (run 48552304516).
+- ⚠️ Build Android fijado a Flutter 3.44.1: falta migrar `app/android` a AGP 9.1+ /
+  Gradle 9.3.1+ / Kotlin 2.4.10+ (mínimos de Flutter 3.50).
+- ⏳ OK de Gian para borrar ~110 APKs viejos (3 GB > 1 GB free; prune pausado).
 - ⏳ Secrets de Apple (API key) + app en App Store Connect + `GOOGLE_SERVICE_INFO_PLIST_B64`.
 - ⏳ Instalado y abriendo en Android y en iPhone (TestFlight).
 
