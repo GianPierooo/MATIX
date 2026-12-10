@@ -82,7 +82,7 @@ Sin servidor · Tareas (Fase 1):
 Sin servidor · Finanzas (Fase 3):
 - ✅ 3.1 movimientos por Supabase (repo cerebro/Supabase, flag `finanzas`).
 - ✅ 3.A cuentas con saldo, categorías con subcategorías, etiquetas y transferencias (0062).
-- ⏳ Reacomodar los 21 movimientos viejos al catálogo nuevo (con visto bueno de Gian).
+- ✅ 21 movimientos viejos reacomodados al catálogo nuevo (10-dic-2026, con visto bueno de Gian).
 - ⏳ 3.2 ruta rápida sin IA para registrar gastos/ingresos por texto o voz.
 - ⏳ 3.3 filtros y consultas por categoría/mes en la pantalla.
 - ⏳ Presupuestos por categoría: pendiente de decisión de Gian.
