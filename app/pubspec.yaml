@@ -160,6 +160,14 @@ dependency_overrides:
   # platform_interface ≥ 1.5. Quitar cuando `record` actualice su
   # resolución.
   record_linux: 1.3.1
+  # flutter_contacts 1.1.9+2 parchado (copia MIT en third_party/): en iOS, con
+  # el ciclo de vida UIScene, su register() desenvolvía a la fuerza la window
+  # del AppDelegate (nil) y la app crasheaba al abrir (build 228, TestFlight).
+  # El parche busca el controlador en la escena activa al presentar. La 2.x ya
+  # lo arregla, pero trae AGP 9 y el build de Android sigue en AGP 8.11; al
+  # migrar Android, cambiar a flutter_contacts 2.x y borrar esta copia.
+  flutter_contacts:
+    path: third_party/flutter_contacts
 
 dev_dependencies:
   flutter_test:

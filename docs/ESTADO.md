@@ -170,7 +170,7 @@ Distribución (10-dic-2026, sesión APP): el APK ya no es público (bucket `apks
 privado, URL firmada temporal leída con la anon key); existe `app/ios/` y un job
 de CI que firma y sube a TestFlight sin Mac. Los 5 secrets de iOS están cargados;
 el CI ya registra el bundle id, crea certificado y perfil y compila el IPA (build
-222). Primer build aceptado por Apple: 228 (Xcode 26.3, SDK iOS 26.2; el 222
+222). El 228 crasheaba al abrir: `flutter_contacts` 1.x desenvolvía a la fuerza la window del AppDelegate, que con UIScene es nil; se usa una copia parchada en `app/third_party/flutter_contacts` (quitarla al migrar Android a AGP 9 y pasar a la 2.x). Primer build aceptado por Apple: 228 (Xcode 26.3, SDK iOS 26.2; el 222
 se rechazó por SDK 18.5, ITMS-90725). PENDIENTE con fecha límite ABRIL 2027:
 Apple exigirá el SDK de iOS 27 (Xcode 27). El job `ios-testflight` ya elige
 solo el Xcode más nuevo del runner (paso "Xcode 26 o más nuevo"); cuando GitHub
