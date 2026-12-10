@@ -89,8 +89,8 @@ uso (la evita el uso diario + el keep-alive).
 |---|---|---|
 | 1.1 | ✅ HECHO 10-dic-2026 (migración `0053_tareas_rpc`): RPCs `completar_tarea`, `reabrir_tarea`, `eliminar_tarea`, `restaurar_tarea`, `borrar_tarea_permanente`, `vaciar_papelera_tareas`. La repetición y el sync árbol/set del día van en un TRIGGER (`AFTER UPDATE OF completada`), así un UPDATE plano también los aplica; otro trigger borra el recuerdo al destruir la tarea | `bash tools/test-sql.sh supabase/tests/tareas_rpc_test.sql` corre como `anon` y revierte todo: PASA |
 | 1.2 | `TareasRepository` → interfaz + implementación Supabase (lista, papelera, CRUD, subtareas) detrás de flag; UI intacta | tests Dart con fake; device |
-| 1.3 | Parser `fechas_es` portado a Dart con fixtures compartidas (incluye disyunciones, meridiano inválido → no adivina) | mismas fixtures verdes en Python y Dart |
-| 1.4 | Ruta rápida portada a Dart ("crea tarea X mañana a las 5", "anota X"): captura por voz o texto sin IA | fixtures + device |
+| 1.3 | ✅ HECHO 10-dic-2026: `app/lib/core/comandos/fechas_es.dart` (compartido: FINANZAS lo reusa). 75 casos + 15 de señal en `docs/fixtures/fechas_es.json`, generadas desde el Python con `cerebro/scripts/generar_fixtures_comandos.py`. De paso se arregló el título cuando solo quedaba un conector ("a las", "el") | verde en pytest (`test_fixtures_compartidas.py`) y en `flutter test` (`test/core/comandos/`) |
+| 1.4 | Ruta rápida portada a Dart ("crea tarea X mañana a las 5pm", "anota X"): captura por voz o texto sin IA. ✅ Port: `app/lib/core/comandos/ruta_rapida.dart`, 72 casos en `docs/fixtures/ruta_rapida.json`. Falta conectarla a la captura (sin cerebro, "a las 5" sin am/pm se pregunta, no se adivina) | fixtures ✅ + device |
 | 1.5 | Voz: reconocimiento del teléfono como camino principal (hoy es respaldo de Whisper) | device |
 | 1.6 | Cierre: flag en Supabase por defecto, ESTADO/CHECKLIST, nota de sesión | uso real 2-3 días |
 

@@ -208,7 +208,7 @@ def _parse_fecha(norm: str, ahora: datetime):
 
     # Día de semana: "el viernes" / "este viernes" / "viernes" / "proximo viernes".
     m = re.search(
-        r"\b(?:(este|el|proximo|siguiente)\s+)?"
+        r"\b(?:el\s+)?(?:(este|el|proximo|siguiente)\s+)?"
         r"(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b",
         norm,
     )
@@ -326,4 +326,8 @@ def _quitar_spans(texto: str, spans: list[tuple[int, int]]) -> str:
     out = re.sub(r"^\s*(a\s+las|a\s+la|el|para)\s+", "", out,
                  flags=re.IGNORECASE).strip()
     out = out.strip(" ,.-—")
+    # Si solo quedó un conector suelto ("a las", "el", "para"), no hay título.
+    if re.fullmatch(r"(a\s+las|a\s+la|para\s+el|para\s+la|para|el|de|a)", out,
+                    flags=re.IGNORECASE):
+        return ""
     return out

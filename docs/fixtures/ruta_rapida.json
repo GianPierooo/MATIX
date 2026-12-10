@@ -1,0 +1,870 @@
+{
+  "_doc": "Generado por cerebro/scripts/generar_fixtures_comandos.py. esperado=null: no es ruta rápida (antes iba al LLM).",
+  "detectar": [
+    {
+      "mensaje": "hola",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "saludo",
+        "nombre": null,
+        "args": null,
+        "mensaje": "¡Hola, Gian Piero! ¿En qué te ayudo?",
+        "etiqueta_motivo": "saludo"
+      }
+    },
+    {
+      "mensaje": "HOLA!",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "saludo",
+        "nombre": null,
+        "args": null,
+        "mensaje": "¡Hola, Gian Piero! ¿En qué te ayudo?",
+        "etiqueta_motivo": "saludo"
+      }
+    },
+    {
+      "mensaje": "¡Hola!",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "saludo",
+        "nombre": null,
+        "args": null,
+        "mensaje": "¡Hola, Gian Piero! ¿En qué te ayudo?",
+        "etiqueta_motivo": "saludo"
+      }
+    },
+    {
+      "mensaje": "buenos días",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "saludo",
+        "nombre": null,
+        "args": null,
+        "mensaje": "¡Buenos días! ¿Por dónde arrancamos?",
+        "etiqueta_motivo": "saludo"
+      }
+    },
+    {
+      "mensaje": "gracias",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "saludo",
+        "nombre": null,
+        "args": null,
+        "mensaje": "¡De nada! Cualquier cosa, acá estoy.",
+        "etiqueta_motivo": "agradecimiento"
+      }
+    },
+    {
+      "mensaje": "ok",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "saludo",
+        "nombre": null,
+        "args": null,
+        "mensaje": "Va.",
+        "etiqueta_motivo": "afirmacion"
+      }
+    },
+    {
+      "mensaje": "hola, ¿qué tal?",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "hola agrega una tarea de comprar pan",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota: la idea del bot de bolsa",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_apunte",
+        "args": {
+          "titulo": "la idea del bot de bolsa"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "anota"
+      }
+    },
+    {
+      "mensaje": "anota probar una hipótesis",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_apunte",
+        "args": {
+          "titulo": "probar una hipótesis"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "anota"
+      }
+    },
+    {
+      "mensaje": "apunta probar una hipótesis",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_apunte",
+        "args": {
+          "titulo": "probar una hipótesis"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "anota"
+      }
+    },
+    {
+      "mensaje": "anotame probar una hipótesis",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_apunte",
+        "args": {
+          "titulo": "probar una hipótesis"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "anota"
+      }
+    },
+    {
+      "mensaje": "apúntame probar una hipótesis",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_apunte",
+        "args": {
+          "titulo": "probar una hipótesis"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "anota"
+      }
+    },
+    {
+      "mensaje": "toma nota de probar una hipótesis",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_apunte",
+        "args": {
+          "titulo": "probar una hipótesis"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "anota"
+      }
+    },
+    {
+      "mensaje": "guarda esto: probar una hipótesis",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_apunte",
+        "args": {
+          "titulo": "probar una hipótesis"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "anota"
+      }
+    },
+    {
+      "mensaje": "nota: probar una hipótesis",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_apunte",
+        "args": {
+          "titulo": "probar una hipótesis"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "anota"
+      }
+    },
+    {
+      "mensaje": "anota llamar a juan",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota comprar pan integral",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota la reunión mañana 10am",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota el examen el viernes",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota cita 14:00",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota: contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido contenido ",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota:",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "Anota: Idea para el TFG. Revisar luego",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "crea una tarea de comprar pan",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "comprar pan"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_simple"
+      }
+    },
+    {
+      "mensaje": "agrega una tarea: pasear al perro",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "pasear al perro"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_simple"
+      }
+    },
+    {
+      "mensaje": "añade tarea revisar el correo",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "revisar el correo"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_simple"
+      }
+    },
+    {
+      "mensaje": "pon una tarea de pasar al supermercado",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "pasar al supermercado"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_simple"
+      }
+    },
+    {
+      "mensaje": "nueva tarea: ordenar el escritorio",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "ordenar el escritorio"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_simple"
+      }
+    },
+    {
+      "mensaje": "recuérdame pasar por la farmacia",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "pasar por la farmacia"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_simple"
+      }
+    },
+    {
+      "mensaje": "crea una tarea de comprar pan mañana",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "recuérdame llamar al banco el viernes",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "agrega tarea: entregar informe a las 10am",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "nueva tarea: cita el 15 de marzo",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "recuérdame llamar al banco mañana a las 3pm",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "llamar al banco",
+          "vence_en": "2026-07-03T15:00:00"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_fecha"
+      }
+    },
+    {
+      "mensaje": "recuérdame llamar al banco a las 3",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "crea una tarea de comprar pan",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "comprar pan"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_simple"
+      }
+    },
+    {
+      "mensaje": "crea tarea estudiar cálculo mañana a las 5",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "crea tarea estudiar cálculo mañana a las 5pm",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "estudiar cálculo",
+          "vence_en": "2026-07-03T17:00:00"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_fecha"
+      }
+    },
+    {
+      "mensaje": "Créame una tarea: Pagar la luz el 15",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "Pagar la luz",
+          "vence_en": "2026-07-15T09:00:00"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_fecha"
+      }
+    },
+    {
+      "mensaje": "agenda tarea dentista el viernes en la tarde",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "dentista",
+          "vence_en": "2026-07-03T15:00:00"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_fecha"
+      }
+    },
+    {
+      "mensaje": "recuerdame que tengo que llamar a mamá hoy en la noche",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "crear_tarea",
+        "args": {
+          "titulo": "tengo que llamar a mamá",
+          "vence_en": "2026-07-02T20:00:00"
+        },
+        "mensaje": null,
+        "etiqueta_motivo": "crea_tarea_fecha"
+      }
+    },
+    {
+      "mensaje": "recuérdame regar las plantas cada lunes",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "qué tareas tengo hoy",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "consultar_tareas",
+        "args": {
+          "estado": "pendiente",
+          "vence_desde": "2026-07-02",
+          "vence_hasta": "2026-07-02"
+        },
+        "mensaje": "para hoy",
+        "etiqueta_motivo": "consulta_tareas"
+      }
+    },
+    {
+      "mensaje": "mis pendientes",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "consultar_tareas",
+        "args": {
+          "estado": "pendiente"
+        },
+        "mensaje": "",
+        "etiqueta_motivo": "consulta_tareas"
+      }
+    },
+    {
+      "mensaje": "qué tareas tengo esta semana",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "consultar_tareas",
+        "args": {
+          "estado": "pendiente",
+          "vence_desde": "2026-07-02",
+          "vence_hasta": "2026-07-05"
+        },
+        "mensaje": "para esta semana",
+        "etiqueta_motivo": "consulta_tareas"
+      }
+    },
+    {
+      "mensaje": "qué tengo hoy",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "qué tareas tengo del curso de cálculo",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "qué tareas tengo hoy de prioridad alta",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "qué eventos tengo hoy",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "qué tareas tengo hoy",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "que tareas tengo",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "consultar_tareas",
+        "args": {
+          "estado": "pendiente"
+        },
+        "mensaje": "",
+        "etiqueta_motivo": "consulta_tareas"
+      }
+    },
+    {
+      "mensaje": "tareas pendientes",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "consultar_tareas",
+        "args": {
+          "estado": "pendiente"
+        },
+        "mensaje": "",
+        "etiqueta_motivo": "consulta_tareas"
+      }
+    },
+    {
+      "mensaje": "que pendientes tengo",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "consultar_tareas",
+        "args": {
+          "estado": "pendiente"
+        },
+        "mensaje": "",
+        "etiqueta_motivo": "consulta_tareas"
+      }
+    },
+    {
+      "mensaje": "mis tareas de manana",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "consultar_tareas",
+        "args": {
+          "estado": "pendiente",
+          "vence_desde": "2026-07-03",
+          "vence_hasta": "2026-07-03"
+        },
+        "mensaje": "para mañana",
+        "etiqueta_motivo": "consulta_tareas"
+      }
+    },
+    {
+      "mensaje": "que tareas hay hoy",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "consultar_tareas",
+        "args": {
+          "estado": "pendiente",
+          "vence_desde": "2026-07-02",
+          "vence_hasta": "2026-07-02"
+        },
+        "mensaje": "para hoy",
+        "etiqueta_motivo": "consulta_tareas"
+      }
+    },
+    {
+      "mensaje": "que tengo que hacer manana",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": {
+        "tipo": "tool",
+        "nombre": "consultar_tareas",
+        "args": {
+          "estado": "pendiente",
+          "vence_desde": "2026-07-03",
+          "vence_hasta": "2026-07-03"
+        },
+        "mensaje": "para mañana",
+        "etiqueta_motivo": "consulta_tareas"
+      }
+    },
+    {
+      "mensaje": "que tareas tengo pendientes con juan",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "cuales son mis tareas de hoy",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "que tareas tengo hoy y manana",
+      "ahora": "2026-07-02T10:00:00",
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota: la idea",
+      "ahora": null,
+      "hay_imagen": true,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "hola",
+      "ahora": null,
+      "hay_imagen": true,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota: la idea",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": true,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "hola",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": "tesis",
+      "esperado": null
+    },
+    {
+      "mensaje": "anota: la idea",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": "estudio",
+      "esperado": null
+    },
+    {
+      "mensaje": "hola",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": "motivacion",
+      "esperado": {
+        "tipo": "saludo",
+        "nombre": null,
+        "args": null,
+        "mensaje": "¡Hola, Gian Piero! ¿En qué te ayudo?",
+        "etiqueta_motivo": "saludo"
+      }
+    },
+    {
+      "mensaje": "",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "   ",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "¿qué tengo hoy?",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "explícame las matrices",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    },
+    {
+      "mensaje": "anota la idea y crea una tarea de revisarla mañana",
+      "ahora": null,
+      "hay_imagen": false,
+      "hay_documento": false,
+      "modo_activo": null,
+      "esperado": null
+    }
+  ]
+}

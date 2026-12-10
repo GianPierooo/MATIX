@@ -1,0 +1,544 @@
+{
+  "_doc": "Generado por cerebro/scripts/generar_fixtures_comandos.py. Fechas en hora de pared de Lima, sin zona. esperado=null: delega/no adivina.",
+  "parsear": [
+    {
+      "texto": "comprar pan manana",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-03T09:00:00",
+        "texto_limpio": "comprar pan"
+      }
+    },
+    {
+      "texto": "mañana a las 3pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-03T15:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "pasado mañana en la noche",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-04T20:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "hoy en la noche",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-02T20:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "hoy al mediodia",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-02T12:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "en 2 semanas",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-16T09:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "en 3 dias",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-05T09:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "en 1 dia",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-03T09:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "recuerdame a las 8pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-02T20:00:00",
+        "texto_limpio": "recuerdame"
+      }
+    },
+    {
+      "texto": "a las 15:00",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-02T15:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "mañana 3 de la tarde",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-03T15:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "manana en la mañana",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-03T09:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "hoy 9:30pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-02T21:30:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "a las 8am",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-03T08:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "pagar la luz el 15",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-15T09:00:00",
+        "texto_limpio": "pagar la luz"
+      }
+    },
+    {
+      "texto": "pagar la luz el 15",
+      "ahora": "2026-07-20T10:00:00",
+      "esperado": {
+        "fecha": "2026-08-15T09:00:00",
+        "texto_limpio": "pagar la luz"
+      }
+    },
+    {
+      "texto": "reunion el 3 de agosto",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-08-03T09:00:00",
+        "texto_limpio": "reunion"
+      }
+    },
+    {
+      "texto": "comprar utiles el 2",
+      "ahora": "2026-12-31T10:00:00",
+      "esperado": {
+        "fecha": "2027-01-02T09:00:00",
+        "texto_limpio": "comprar utiles"
+      }
+    },
+    {
+      "texto": "el viernes 10am",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-03T10:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "el viernes 3pm",
+      "ahora": "2026-07-03T08:00:00",
+      "esperado": {
+        "fecha": "2026-07-03T15:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "el proximo viernes 10am",
+      "ahora": "2026-07-03T08:00:00",
+      "esperado": {
+        "fecha": "2026-07-10T10:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "comprar pan mañana a las 3pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-03T15:00:00",
+        "texto_limpio": "comprar pan"
+      }
+    },
+    {
+      "texto": "Llamar al Banco el Miércoles por la tarde",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-08T15:00:00",
+        "texto_limpio": "Llamar al Banco"
+      }
+    },
+    {
+      "texto": "entregar informe el 31 de diciembre",
+      "ahora": "2026-12-15T10:00:00",
+      "esperado": {
+        "fecha": "2026-12-31T09:00:00",
+        "texto_limpio": "entregar informe"
+      }
+    },
+    {
+      "texto": "el 1 de enero",
+      "ahora": "2026-12-15T10:00:00",
+      "esperado": {
+        "fecha": "2027-01-01T09:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "a las 12pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-02T12:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "a las 12am",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-03T00:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "cita 10:30 p.m.",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-02T22:30:00",
+        "texto_limpio": "cita"
+      }
+    },
+    {
+      "texto": "estudiar a las 9 de la noche",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-02T21:00:00",
+        "texto_limpio": "estudiar"
+      }
+    },
+    {
+      "texto": "gimnasio esta noche",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-02T20:00:00",
+        "texto_limpio": "gimnasio"
+      }
+    },
+    {
+      "texto": "el domingo",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-05T09:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "el 31",
+      "ahora": "2026-02-10T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "Pasado Mañana",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-04T09:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "para el sábado",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-07-04T09:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "el 15 de setiembre a las 4pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "fecha": "2026-09-15T16:00:00",
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "hoy a las 9am",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "a las 3",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "recuerdame algo mas tarde",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "nos vemos el finde",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "hablamos la proxima",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "todos los lunes revisar correo",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "cada mañana meditar",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "esta semana avanzar la tesis",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "comprar pan",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "llamar al banco pronto",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "en la madrugada",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "cuando pueda paso por ahi",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "reunion en un rato",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "   ",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "el lunes o el martes",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "el lunes o el martes 3pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "a las 3pm o a las 5pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "manana o pasado manana",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "el 15 o el 20",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "el lunes y el martes",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "hoy o manana",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "reunion a las 3pm y a las 6pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "manana y el viernes",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "a las 99pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "a las 13pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "el 3 de enero o el 5 de enero",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "a las 10 o a las 11 de la manana",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "manana temprano o el jueves",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "el lunes 3pm o manana",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "hoy a las 3pm y manana a las 4pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "el 15 a las 3pm o a las 5pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "manana o",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "a las 0am",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "el 00",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "el 31 de febrero",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "a la medianoche",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "el 29 de febrero",
+      "ahora": "2026-01-10T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "hoy a las 8am",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "crea tarea llamar mañana a las 5",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    }
+  ],
+  "hay_senal_de_fecha": [
+    {
+      "texto": "a las 3",
+      "esperado": true
+    },
+    {
+      "texto": "mañana",
+      "esperado": true
+    },
+    {
+      "texto": "el 15",
+      "esperado": true
+    },
+    {
+      "texto": "mas tarde",
+      "esperado": true
+    },
+    {
+      "texto": "cada lunes",
+      "esperado": true
+    },
+    {
+      "texto": "comprar pan",
+      "esperado": false
+    },
+    {
+      "texto": "llamar a mama",
+      "esperado": false
+    },
+    {
+      "texto": "revisar el correo",
+      "esperado": false
+    },
+    {
+      "texto": "a las 5",
+      "esperado": true
+    },
+    {
+      "texto": "en 3 dias",
+      "esperado": true
+    },
+    {
+      "texto": "10:30",
+      "esperado": true
+    },
+    {
+      "texto": "3pm",
+      "esperado": true
+    },
+    {
+      "texto": "el 4 de mayo",
+      "esperado": true
+    },
+    {
+      "texto": "por la tarde",
+      "esperado": true
+    },
+    {
+      "texto": "algún día",
+      "esperado": true
+    }
+  ]
+}
