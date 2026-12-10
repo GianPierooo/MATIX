@@ -453,6 +453,24 @@ jobs:
           channel: stable
           cache: true
 
+      # Apple rechaza (ITMS-90725) builds que no usan el SDK de iOS 26+
+      # (Xcode 26); desde abril de 2027 pedirá Xcode 27. El Xcode por defecto
+      # del runner puede quedar atrás: elegimos el más nuevo instalado y
+      # fallamos aquí si no llega al mínimo, antes de gastar el build.
+      - name: Xcode 26 o más nuevo
+        run: |
+          set -euo pipefail
+          ls -d /Applications/Xcode_*.app
+          XC=$(ls -d /Applications/Xcode_*.app | grep -E 'Xcode_[0-9]+(\.[0-9]+)*\.app$' | sort -V | tail -1)
+          MAYOR=$(basename "$XC" .app | sed 's/Xcode_//' | cut -d. -f1)
+          if [ "$MAYOR" -lt 26 ]; then
+            echo "::error::El runner no trae Xcode 26+ (el más nuevo es $XC). Cambia runs-on a una imagen más nueva."
+            exit 1
+          fi
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
       - name: Herramientas de firma (codemagic-cli-tools)
         run: pip3 install --break-system-packages codemagic-cli-tools
 
