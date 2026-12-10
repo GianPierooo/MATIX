@@ -12,6 +12,7 @@ import '../providers/nutricion_providers.dart';
 import 'acciones_nutricion.dart';
 import 'nota_dia.dart';
 import 'peso_screen.dart';
+import 'plan_screen.dart';
 import 'perfil_nutricion_screen.dart';
 import 'widgets_nutricion.dart';
 
@@ -61,6 +62,13 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
       appBar: AppBar(
         title: const Text('Nutrición'),
         actions: [
+          IconButton(
+            tooltip: 'Plan de comidas',
+            icon: const Icon(Icons.calendar_view_week),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const PlanScreen())),
+          ),
           IconButton(
             tooltip: 'Peso',
             icon: const Icon(Icons.monitor_weight_outlined),

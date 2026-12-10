@@ -42,7 +42,11 @@
 > con palta", "cené lo mismo que ayer", "tomé 2 vasos de agua", "peso 63,5",
 > "cuánto llevo hoy"); pregunta con opciones si un alimento es dudoso. Se
 > engancha por `ExtensionChatLocal` (`features/matix/data/`), sin tocar las
-> reglas de tareas. Falta: N3 (guía del plato, nota del día, tips, plan semanal), N4
+> reglas de tareas. N3 HECHA: guía
+> del plato (etiquetas como pastillas y pantalla de guía), nota del día con
+> una sugerencia concreta, 60 tips (el del día según lo que más falló en la
+> semana, también en Inicio) y plan de comidas semanal por reglas (`0061`,
+> "Lo comí" lo registra, "Cambiar por otro" plato por plato). Falta: N4
 > (barra a elección, recordatorios, ajuste semanal) y la prueba en device.
 >
 > **Sin servidor, Fase 1 (TAREAS, 10-dic-2026):** 1.1 RPCs y triggers de

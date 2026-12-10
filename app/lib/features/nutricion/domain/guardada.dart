@@ -97,7 +97,7 @@ List<Map<String, dynamic>> filasItemsDesdeRegistros(
     },
 ];
 
-Map<String, dynamic> _filaCopia({
+Map<String, dynamic> filaCopia({
   required String? alimentoId,
   required String nombre,
   required String porcion,
@@ -127,7 +127,7 @@ List<Map<String, dynamic>> filasRegistroDesdeGuardada(
   required DateTime comidoEn,
 }) => [
   for (final i in g.items)
-    _filaCopia(
+    filaCopia(
       alimentoId: i.alimentoId,
       nombre: i.nombre,
       porcion: i.porcion,
@@ -146,7 +146,7 @@ List<Map<String, dynamic>> filasCopiaDeRegistros(
   required DateTime comidoEn,
 }) => [
   for (final r in origen)
-    _filaCopia(
+    filaCopia(
       alimentoId: r.alimentoId,
       nombre: r.nombre,
       porcion: r.porcion,

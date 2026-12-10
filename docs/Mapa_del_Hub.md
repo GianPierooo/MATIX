@@ -136,10 +136,13 @@ bien. Detalle y fases en `docs/Nutricion.md`. Vive fuera de la barra
   tolerante, porciones con nombre ("1 plato"), comidas guardadas, "lo
   mismo que ayer" y deshacer. También hablándole a Matix: "almorcé lomo
   saltado", "tomé 2 vasos de agua", "peso 63,5", "cuánto llevo hoy".
+- Aprender a comer bien, sin IA: nota del día ("cómo te fue ayer" con
+  una sugerencia para mañana), tip del día, guía del plato y plan de
+  comidas semanal ("Lo comí" lo registra de un toque).
 - Peso con tendencia suavizada; perfil y metas calculadas sin IA
   (Mifflin-St Jeor).
 - Catálogo propio de platos peruanos (Tablas Peruanas del INS).
-- Tablas `nutri_*` (migración 0058).
+- Tablas `nutri_*` (migraciones 0058, 0059 y 0061).
 
 ---
 

@@ -1,7 +1,8 @@
 # Nutrición — sección nueva de Matix (propuesta)
 
-Estado: **APROBADA por Gian el 10-dic-2026. N1 y N2 HECHAS** (migraciones
-`0058` y `0059`, `app/lib/features/nutricion/`). Siguen N3 y N4. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
+Estado: **APROBADA por Gian el 10-dic-2026. N1, N2 y N3 HECHAS**
+(migraciones `0058`, `0059` y `0061`, `app/lib/features/nutricion/`). Sigue
+N4. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
 habla directo con Supabase, costo cero, **sin llamadas de IA** (todo es lógica
 determinista en SQL o Dart) y funciona con la PC apagada.
 
@@ -107,6 +108,15 @@ en Supabase. **Nunca** van al repo (es público) ni a los logs.
 - **Tips cortos**: lista curada en la base (unos 60, escritos por nosotros en
   tú peruano, sin emojis), uno al día en Inicio y en Hoy, elegido según lo que
   más te falló esa semana.
+- Hecho en N3: nota y sugerencia en `domain/consejos.dart` (tarjeta en Hoy:
+  "Cómo te fue ayer" más el tip del día; el tip también sale en la tarjeta
+  de Inicio), guía en `presentation/guia_plato_screen.dart` y las etiquetas
+  como pastillas en Registrar. Plan en `domain/plan.dart` (tabla
+  `nutri_plan`, `0061`): desayuno 25 %, almuerzo 35 %, cena 25 % y snack
+  15 % de las kcal; el plato o el carbo se ajusta en medias porciones;
+  máximo un frito por semana y nada ultraprocesado. Armar de nuevo cambia
+  solo lo pendiente desde hoy. Las RPC de abajo no hicieron falta: todo se
+  calcula en la app.
 - **Plan de comidas**: un menú semanal armado **por reglas** desde el catálogo
   (reparte tus kcal y proteína entre las comidas, elige platos que suelas comer
   y que cumplan la guía del plato, sin repetir el mismo almuerzo 2 días
@@ -161,7 +171,7 @@ coordinar para añadir el bloque de nutrición sin pisar lo suyo.
 | `nutri_peso` | peso por día |
 | `nutri_perfil` | una fila: datos para la meta, objetivo, ritmo, metas a mano, tamaño de vaso, recordatorios |
 | `nutri_plan` | plan semanal: fecha, comida, alimento o plantilla, porción, hecho |
-| `nutri_tips` | tips curados con su regla (qué falla los dispara) |
+| ~~`nutri_tips`~~ | al construir N3 los tips quedaron en el código (`domain/consejos.dart`, 60 tips con la falla que los dispara): no hay pantalla para editarlos y así sirven sin señal |
 
 RPC (`security invoker`, `grant execute to anon, authenticated`):
 `nutri_resumen_dia(fecha)`, `nutri_copiar_comida(desde, comida, hasta)`,

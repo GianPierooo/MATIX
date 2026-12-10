@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/alimento.dart';
 import '../domain/guardada.dart';
 import '../domain/perfil.dart';
+import '../domain/plan.dart';
 import '../domain/registro.dart';
 
 /// Datos de Nutrición (docs/Nutricion.md, migración 0058).
@@ -66,6 +67,25 @@ abstract class NutricionRepository {
   Future<PerfilNutricion> perfil();
 
   Future<void> guardarPerfil(PerfilNutricion perfil);
+
+  /// Plan de comidas (N3) entre dos días de Lima, ambos incluidos.
+  Future<List<ItemPlan>> planEntre(DateTime desde, DateTime hasta);
+
+  /// Reemplaza lo PENDIENTE del plan entre [desde] y [hasta] por [filas] (lo
+  /// ya registrado con "Lo comí" se queda).
+  Future<List<ItemPlan>> reemplazarPlan(
+    DateTime desde,
+    DateTime hasta,
+    List<Map<String, dynamic>> filas,
+  );
+
+  Future<void> actualizarItemPlan(String id, Map<String, dynamic> fila);
+
+  Future<void> borrarItemPlan(String id);
+
+  /// Marca ítems del plan como hechos con el registro que crearon (o los
+  /// desmarca con registroId null, para deshacer).
+  Future<void> marcarPlan(String id, {required bool hecho, String? registroId});
 }
 
 class NutricionRepositorySupabase implements NutricionRepository {
@@ -246,5 +266,56 @@ class NutricionRepositorySupabase implements NutricionRepository {
       'id': 1,
       ...perfil.toFila(),
     }, onConflict: 'id');
+  }
+
+  @override
+  Future<List<ItemPlan>> planEntre(DateTime desde, DateTime hasta) async {
+    final r = await _db
+        .from('nutri_plan')
+        .select()
+        .gte('fecha', fechaIso(desde))
+        .lte('fecha', fechaIso(hasta))
+        .order('fecha')
+        .order('orden');
+    return [for (final j in r) ItemPlan.fromJson(j)];
+  }
+
+  @override
+  Future<List<ItemPlan>> reemplazarPlan(
+    DateTime desde,
+    DateTime hasta,
+    List<Map<String, dynamic>> filas,
+  ) async {
+    await _db
+        .from('nutri_plan')
+        .delete()
+        .eq('hecho', false)
+        .gte('fecha', fechaIso(desde))
+        .lte('fecha', fechaIso(hasta));
+    if (filas.isEmpty) return const [];
+    final r = await _db.from('nutri_plan').insert(filas).select();
+    return [for (final j in r) ItemPlan.fromJson(j)];
+  }
+
+  @override
+  Future<void> actualizarItemPlan(String id, Map<String, dynamic> fila) async {
+    await _db.from('nutri_plan').update(fila).eq('id', id);
+  }
+
+  @override
+  Future<void> borrarItemPlan(String id) async {
+    await _db.from('nutri_plan').delete().eq('id', id);
+  }
+
+  @override
+  Future<void> marcarPlan(
+    String id, {
+    required bool hecho,
+    String? registroId,
+  }) async {
+    await _db
+        .from('nutri_plan')
+        .update({'hecho': hecho, 'registro_id': registroId})
+        .eq('id', id);
   }
 }

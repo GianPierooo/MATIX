@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../domain/perfil.dart';
+import '../domain/plan.dart';
 import '../providers/nutricion_providers.dart';
 import 'acciones_nutricion.dart';
 import 'nota_dia.dart';
 import 'nutricion_screen.dart';
+import 'plan_screen.dart';
 import 'widgets_nutricion.dart';
 
 /// Tarjeta de Nutrición en Inicio (como la de Finanzas): kcal y proteína de
@@ -93,11 +95,46 @@ class TarjetaNutricionInicio extends ConsumerWidget {
                     ),
                   ],
                 ),
+                const _ProximaDelPlan(),
                 const TipDelDiaLinea(),
               ],
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// "Plan · Almuerzo: Seco de pollo con arroz, Ensalada mixta  [Lo comí]".
+class _ProximaDelPlan extends ConsumerWidget {
+  const _ProximaDelPlan();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(proximaDelPlanProvider).valueOrNull;
+    if (p == null) return const SizedBox.shrink();
+    final nombres = p.items.map((i) => i.nombre).join(', ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Icon(Icons.calendar_view_week, size: 16, color: MatixColors.accent),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Plan · ${p.comida.etiqueta}: $nombres',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, height: 1.3),
+            ),
+          ),
+          TextButton(
+            onPressed: () =>
+                loComiDelPlan(context, ref, p.items, lunesDe(hoyLima())),
+            child: const Text('Lo comí'),
+          ),
+        ],
       ),
     );
   }

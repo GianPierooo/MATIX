@@ -135,7 +135,8 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
 8. Nutrición: sección NUEVA de Matix (decidida el 10-dic-2026). Diseño
    aprobado en `docs/Nutricion.md`; N1 hecha (registro, resumen, agua, peso,
    metas, tarjeta en Inicio) y N2 hecha (guardadas, lo mismo que ayer, voz y
-   texto con Matix); N3-N4 pendientes.
+   texto con Matix) y N3 hecha (guía del plato, nota del día, tips y plan
+   semanal); N4 pendiente.
 9. Retirar el cerebro: lo que quede de IA, solo como opción explícita.
 
 ## Qué se pierde o queda opcional

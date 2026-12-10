@@ -7,6 +7,7 @@ import '../domain/alimento.dart';
 import '../domain/consejos.dart';
 import '../domain/guardada.dart';
 import '../domain/perfil.dart';
+import '../domain/plan.dart';
 import '../domain/registro.dart';
 import '../domain/resumen_dia.dart';
 
@@ -116,6 +117,27 @@ final tipDelDiaProvider = FutureProvider<Tip>((ref) async {
   ];
   return tipDelDia(hoy, fallaDeLaSemana(fallas));
 });
+
+/// El plan de la semana que empieza en el lunes dado (clave: el lunes).
+final planSemanaProvider = FutureProvider.family<List<ItemPlan>, DateTime>((
+  ref,
+  lunes,
+) {
+  return ref
+      .watch(nutricionRepoProvider)
+      .planEntre(lunes, lunes.add(const Duration(days: 6)));
+});
+
+/// Para Inicio: la próxima comida del plan de hoy, si hay plan.
+final proximaDelPlanProvider =
+    FutureProvider<({Comida comida, List<ItemPlan> items})?>((ref) async {
+      final hoy = hoyLima();
+      final plan = await ref.watch(planSemanaProvider(lunesDe(hoy)).future);
+      return proximaDelPlan(
+        plan.where((i) => i.fecha == hoy).toList(),
+        ahoraLima(),
+      );
+    });
 
 /// Hoy en Lima, sin hora.
 DateTime hoyLima() => soloDia(ahoraLima());
