@@ -11,7 +11,7 @@
 > sin IA → `docs/Plan_Sin_Servidor.md`.
 >
 > **Sin servidor, Fase 0 (BASE, 10-dic-2026):** 0.3 acceso anon HECHO
-> (`0050_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
+> (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
 > cerradas, probado con la anon key real).
 
 ## Estado real por capa (gana el código)
@@ -27,7 +27,7 @@
 | 7 — Visión | HECHA | cámara en vivo + `/matix/digitalizar-captura` |
 | 8 — Proactividad | Base HECHA | `matix/proactividad.py` con detectores de riesgo |
 
-Última migración aplicada en prod: `0050_acceso_anon.sql` (las sesiones crean migraciones en paralelo: mira `supabase/migrations/` y usa el siguiente número libre).
+Última migración aplicada en prod: `0052_app_versions_lectura.sql` (las sesiones crean migraciones en paralelo: mira `supabase/migrations/` y usa el siguiente número libre).
 Migraciones 0038-0048 confirmadas aplicadas en prod.
 
 Bitácora viva del proyecto. Si la sesión se reinicia, lee primero
