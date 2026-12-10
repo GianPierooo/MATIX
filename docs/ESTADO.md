@@ -165,7 +165,7 @@ Distribución (10-dic-2026, sesión APP): el APK ya no es público (bucket `apks
 privado, URL firmada temporal leída con la anon key); existe `app/ios/` y un job
 de CI que firma y sube a TestFlight sin Mac. Los 5 secrets de iOS están cargados;
 el CI ya registra el bundle id, crea certificado y perfil y compila el IPA (build
-222). Falta crear la app en App Store Connect para que la subida pase. En iOS se
+222), y el build 222 ya subió a TestFlight. En iOS se
 quita `flutter_onnxruntime` del build (download.onnxruntime.ai murió; wake word es
 solo Android). Guía: [`docs/DISTRIBUCION.md`](DISTRIBUCION.md).
 

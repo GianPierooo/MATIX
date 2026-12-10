@@ -63,7 +63,7 @@ Sin servidor · App (Android + iPhone, sesión APP):
 - ⏳ OK de Gian para borrar ~110 APKs viejos (3 GB > 1 GB free; prune pausado).
 - ✅ 5 secrets de iOS cargados; CI firma y compila el IPA (build 222, run 48584895708).
 - ✅ `flutter_onnxruntime` fuera del build iOS (su host de binarios murió en nov-2026).
-- ⏳ Gian crea la app en App Store Connect (`dev.matix.matix`) para que suba a TestFlight.
+- ✅ App creada en App Store Connect; build 222 subido a TestFlight sin errores (10-dic-2026).
 - ⏳ Instalado y abriendo en Android y en iPhone (TestFlight).
 
 Sin servidor · Tareas (Fase 1):
