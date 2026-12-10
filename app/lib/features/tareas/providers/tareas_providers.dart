@@ -5,6 +5,7 @@ import '../../../config.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
+import '../data/archivo_tareas_repository.dart';
 import '../data/selectores_repository.dart';
 import '../data/tareas_repository.dart';
 import '../domain/selectores.dart';
@@ -258,4 +259,16 @@ final tareasFiltradasProvider = Provider<AsyncValue<List<Tarea>>>((ref) {
       });
     return lista;
   });
+});
+
+// ───────────────────── Archivo (0065) ─────────────────────────────────────
+
+/// Archivo de tareas: archivar no borra y se puede deshacer.
+final archivoTareasRepositoryProvider = Provider<ArchivoTareasRepository>(
+  (ref) => ArchivoTareasRepository(ref.watch(supabaseClientProvider)),
+);
+
+/// Las tareas archivadas (pantalla "Archivadas").
+final tareasArchivadasProvider = FutureProvider<List<Tarea>>((ref) {
+  return ref.watch(archivoTareasRepositoryProvider).listar();
 });

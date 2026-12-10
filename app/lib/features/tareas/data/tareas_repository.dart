@@ -315,6 +315,8 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
         .from(_tabla)
         .select()
         .isFilter('eliminado_en', null)
+        // Las archivadas (0065) no se listan: viven en el archivo.
+        .isFilter('archivada_en', null)
         .order('creada_en', ascending: false);
     return filas.map(Tarea.fromJson).toList(growable: false);
   }

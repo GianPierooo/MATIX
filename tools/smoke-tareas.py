@@ -78,6 +78,12 @@ def main() -> int:
         ok("aparece en la papelera", len(f) == 1)
         ok("rpc restaurar_tarea", rpc("restaurar_tarea", tid)["tarea"]["eliminado_en"] is None)
         ok("permanente NO borra una tarea viva", rpc("borrar_tarea_permanente", tid) is False)
+        n = _req(f"{base}/rpc/archivar_tareas", "POST", {"p_ids": [tid]}, h)[1]
+        ok("rpc archivar_tareas (0065)", n == 1)
+        _, f = _req(f"{base}/tareas?id=eq.{tid}&eliminado_en=is.null&archivada_en=is.null&select=id", headers=h)
+        ok("archivada no sale en la lista", f == [])
+        n = _req(f"{base}/rpc/desarchivar_tareas", "POST", {"p_ids": [tid]}, h)[1]
+        ok("rpc desarchivar_tareas (deshacer)", n == 1)
         try:
             rpc("eliminar_tarea", "00000000-0000-0000-0000-000000000000")
             ok("id inexistente da 404", False)

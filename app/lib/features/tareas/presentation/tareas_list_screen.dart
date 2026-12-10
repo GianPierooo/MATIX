@@ -1,3 +1,4 @@
+import 'archivadas_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -57,6 +58,13 @@ class TareasListScreen extends ConsumerWidget {
               onPressed: () => _abrirCaptura(context),
               icon: const Icon(Icons.document_scanner_outlined),
             ),
+          IconButton(
+            tooltip: 'Archivadas',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ArchivadasScreen()),
+            ),
+            icon: const Icon(Icons.archive_outlined),
+          ),
           IconButton(
             tooltip: 'Filtros',
             onPressed: () => _abrirFiltros(context),

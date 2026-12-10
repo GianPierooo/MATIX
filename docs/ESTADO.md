@@ -76,8 +76,13 @@
 > (`docs/fixtures/`). 1.4/1.5 sin cerebro el chat de Matix es local y sin
 > IA (`MatixChatLocal`: crear, consultar, completar, mover, borrar y
 > restaurar tareas por título; pregunta en vez de adivinar) y el mic usa el
-> dictado del teléfono. Falta: el rollover de Inicio (sigue en el cerebro) y
-> la prueba en device.
+> dictado del teléfono. Revisión de vencidas viejas (`0065`): en Inicio las
+> pendientes vencidas hace más de 30 días van en UNA fila ("Tienes N tareas
+> viejas, ¿las revisamos?") que abre una revisión una por una (Ya la hice /
+> Archivar / Reprogramar hoy, mañana o fecha / Mantener, con deshacer) y
+> "archivar todas las de más de 30/60/90/180 días" con deshacer. Archivar no
+> borra (`archivada_en`); Tareas > Archivadas las devuelve. Falta: el
+> rollover de Inicio (sigue en el cerebro) y la prueba en device.
 >
 > **Sin servidor, Fase 4 (UNIVERSIDAD, 10-dic-2026):** cursos, horario de
 > clases, evaluaciones, apuntes (papelera, archivar, retomar), proyectos y

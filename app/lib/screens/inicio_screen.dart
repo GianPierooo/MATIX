@@ -38,6 +38,8 @@ import '../features/proyectos/presentation/detalle_proyecto_screen.dart';
 import '../features/proyectos/providers/proyectos_providers.dart';
 import '../features/tareas/domain/tarea.dart';
 import '../features/tareas/presentation/nueva_tarea_screen.dart';
+import '../features/tareas/presentation/revision_vencidas_screen.dart';
+import '../features/tareas/domain/vencidas_viejas.dart';
 import '../features/tareas/providers/tareas_providers.dart';
 import '../features/universidad/providers/universidad_providers.dart';
 import '../theme/matix_colors.dart';
@@ -910,10 +912,14 @@ class _BloqueHoy extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ahora = DateTime.now();
     final tareasAsync = ref.watch(tareasProvider);
-    final tareas = tareasDeHoy(
+    final deHoy = tareasDeHoy(
       tareasAsync.valueOrNull ?? const <Tarea>[],
       ahora,
     );
+    // Las vencidas de hace más de un mes no se listan una por una: van en
+    // una sola fila que abre la revisión (archivar, reprogramar, hecha).
+    final viejas = deHoy.where((t) => esVencidaVieja(t, ahora)).length;
+    final tareas = deHoy.where((t) => !esVencidaVieja(t, ahora)).toList();
     final cargando = !tareasAsync.hasValue;
 
     return Column(
@@ -923,9 +929,10 @@ class _BloqueHoy extends ConsumerWidget {
           label: 'Pendientes',
           count: tareas.isEmpty ? null : tareas.length,
         ),
+        if (viejas > 0) _FilaTareasViejas(n: viejas),
         if (cargando && tareas.isEmpty)
           const _LoaderLinea()
-        else if (tareas.isEmpty)
+        else if (tareas.isEmpty && viejas == 0)
           const _EmptyCard(
             'Sin pendientes para hoy. Disfruta el día.',
             icono: Icons.check_circle_outline,
@@ -933,6 +940,62 @@ class _BloqueHoy extends ConsumerWidget {
         else
           ...tareas.map((t) => _TareaMini(t: t)),
       ],
+    );
+  }
+}
+
+/// Una sola fila para todas las vencidas de hace más de [kDiasVieja] días,
+/// en vez de llenar Inicio. Abre la revisión una por una.
+class _FilaTareasViejas extends StatelessWidget {
+  const _FilaTareasViejas({required this.n});
+  final int n;
+
+  @override
+  Widget build(BuildContext context) {
+    final texto = n == 1
+        ? 'Tienes 1 tarea vieja, vencida hace más de un mes. ¿La revisamos?'
+        : 'Tienes $n tareas viejas, vencidas hace más de un mes. '
+            '¿Las revisamos?';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 3, 16, 3),
+      child: Material(
+        color: MatixColors.card,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const RevisionVencidasScreen()),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Icon(Icons.history, size: 20, color: MatixColors.red),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    texto,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: MatixColors.text,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Revisar',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: MatixColors.accent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
