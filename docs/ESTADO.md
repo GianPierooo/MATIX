@@ -150,8 +150,11 @@ deterministas, y migraciones siempre aplicadas vía helper.
 
 Distribución (10-dic-2026, sesión APP): el APK ya no es público (bucket `apks`
 privado, URL firmada temporal leída con la anon key); existe `app/ios/` y un job
-de CI que firma y sube a TestFlight sin Mac (en pausa hasta tener los secrets de
-Apple). Guía: [`docs/DISTRIBUCION.md`](DISTRIBUCION.md).
+de CI que firma y sube a TestFlight sin Mac. Los 5 secrets de iOS están cargados;
+el CI ya registra el bundle id, crea certificado y perfil y compila el IPA (build
+222). Falta crear la app en App Store Connect para que la subida pase. En iOS se
+quita `flutter_onnxruntime` del build (download.onnxruntime.ai murió; wake word es
+solo Android). Guía: [`docs/DISTRIBUCION.md`](DISTRIBUCION.md).
 
 El norte de la 2.0 vive en [`docs/Matix_2.0_Norte_Capa_de_Comandos.md`](Matix_2.0_Norte_Capa_de_Comandos.md).
 

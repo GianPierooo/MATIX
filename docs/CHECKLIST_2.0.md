@@ -61,7 +61,9 @@ Sin servidor · App (Android + iPhone, sesión APP):
 - ⚠️ Build Android fijado a Flutter 3.44.1: falta migrar `app/android` a AGP 9.1+ /
   Gradle 9.3.1+ / Kotlin 2.4.10+ (mínimos de Flutter 3.50).
 - ⏳ OK de Gian para borrar ~110 APKs viejos (3 GB > 1 GB free; prune pausado).
-- ⏳ Secrets de Apple (API key) + app en App Store Connect + `GOOGLE_SERVICE_INFO_PLIST_B64`.
+- ✅ 5 secrets de iOS cargados; CI firma y compila el IPA (build 222, run 48584895708).
+- ✅ `flutter_onnxruntime` fuera del build iOS (su host de binarios murió en nov-2026).
+- ⏳ Gian crea la app en App Store Connect (`dev.matix.matix`) para que suba a TestFlight.
 - ⏳ Instalado y abriendo en Android y en iPhone (TestFlight).
 
 Sin servidor · Tareas (Fase 1):
