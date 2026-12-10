@@ -11,6 +11,11 @@ la comprensión natural.
 > Function, IA solo opcional. Plan completo y fases: `docs/Plan_Sin_Servidor.md`.
 > Estado: plan en revisión, Fase 0 sin empezar. Lo de abajo queda como
 > historia de la etapa anterior.
+>
+> Fase 0 sin servidor (BASE):
+> - ✅ 0.3 acceso anon: `0050_acceso_anon` (hub abierto a la app, internas cerradas).
+> - ⏳ 0.5 cliente Supabase en la app (`app/lib/core/supabase/`).
+> - ⏳ 0.4 Edge Function `recordatorios` + pg_cron + FCM.
 
 ## Filosofía (la escalera)
 
