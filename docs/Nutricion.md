@@ -2,7 +2,7 @@
 
 Estado: **APROBADA por Gian el 10-dic-2026. N1, N2 y N3 HECHAS; de N4
 están hechos los recordatorios y el ajuste semanal** (migraciones `0058`,
-`0059`, `0061` y `0063`, `app/lib/features/nutricion/`). Falta la barra a
+`0059`, `0061` y `0064`, `app/lib/features/nutricion/`). Falta la barra a
 elección, que toca `home_shell.dart` y Ajustes (de la sesión APP). Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
 habla directo con Supabase, costo cero, **sin llamadas de IA** (todo es lógica
 determinista en SQL o Dart) y funciona con la PC apagada.

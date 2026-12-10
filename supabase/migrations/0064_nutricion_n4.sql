@@ -1,4 +1,4 @@
--- 0063_nutricion_n4.sql — Nutrición, fase N4 (docs/Nutricion.md).
+-- 0064_nutricion_n4.sql — Nutrición, fase N4 (docs/Nutricion.md).
 --
 -- Columnas nuevas en nutri_perfil (una fila, sin datos personales):
 -- - ritmo_kg_semana: cuánto quieres subir (o bajar) por semana; el ajuste

@@ -47,7 +47,7 @@
 > una sugerencia concreta, 60 tips (el del día según lo que más falló en la
 > semana, también en Inicio) y plan de comidas semanal por reglas (`0061`,
 > "Lo comí" lo registra, "Cambiar por otro" plato por plato). N4
-> casi hecha (`0063`): recordatorios de comidas y agua (se activan en Perfil
+> casi hecha (`0064`): recordatorios de comidas y agua (se activan en Perfil
 > y metas) y ajuste semanal de la meta según la pendiente del peso (tarjeta
 > en Hoy, tú aceptas). Falta la barra a elección (coordinada con APP) y la
 > prueba en device.
