@@ -81,8 +81,16 @@
 > viejas, ¿las revisamos?") que abre una revisión una por una (Ya la hice /
 > Archivar / Reprogramar hoy, mañana o fecha / Mantener, con deshacer) y
 > "archivar todas las de más de 30/60/90/180 días" con deshacer. Archivar no
-> borra (`archivada_en`); Tareas > Archivadas las devuelve. Falta: el
-> rollover de Inicio (sigue en el cerebro) y la prueba en device.
+> borra (`archivada_en`); Tareas > Archivadas las devuelve. Uso diario:
+> Inicio abre con HOY (lo de hoy primero, "+ Tarea" en un toque); crear tarea
+> en segundos escribiendo o dictando con el teclado ("pagar luz mañana a las
+> 5", muestra cómo entendió la fecha y si supuso a. m./p. m. un toque la
+> cambia); deslizar una tarea a la derecha la pasa a hoy y a la izquierda a
+> mañana, con deshacer (Inicio y Tareas). Rollover sin cerebro: lo que quedó
+> sin hacer (hasta 30 días) sale aparte en Inicio con "Todas a hoy",
+> "Revisar una por una" y el aviso honesto si se arrastra mucho
+> (`veces_reprogramada`). Falta: proponer el siguiente hueco libre del horario
+> (vuelve con el planificador, Fase 5) y la prueba en device.
 >
 > **Sin servidor, Fase 4 (UNIVERSIDAD, 10-dic-2026):** cursos, horario de
 > clases, evaluaciones, apuntes (papelera, archivar, retomar), proyectos y

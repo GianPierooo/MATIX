@@ -76,7 +76,7 @@ void main() {
   group('tareasDeHoy', () {
     final ahora = DateTime(2026, 5, 28, 12, 0);
 
-    test('incluye vencidas y las de hoy; vencidas primero', () {
+    test('incluye vencidas y las de hoy; lo de hoy primero', () {
       final vencidaAyer = _tarea(
         id: 'vencida',
         venceEn: DateTime(2026, 5, 27, 9, 0),
@@ -101,7 +101,7 @@ void main() {
         ahora,
       );
 
-      expect(out.map((t) => t.id), ['vencida', 'hoy']);
+      expect(out.map((t) => t.id), ['hoy', 'vencida']);
     });
 
     test('entre dos vencidas, la más antigua va primero', () {

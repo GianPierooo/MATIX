@@ -15,7 +15,12 @@ import 'tarea.dart';
 enum AccionTarea { completar, reabrir, mover, borrar, restaurar }
 
 class OrdenTarea {
-  const OrdenTarea(this.accion, this.consulta, {this.nuevaFecha, this.fechaAmbigua = false});
+  const OrdenTarea(
+    this.accion,
+    this.consulta, {
+    this.nuevaFecha,
+    this.fechaAmbigua = false,
+  });
 
   final AccionTarea accion;
 
@@ -29,7 +34,8 @@ class OrdenTarea {
   final bool fechaAmbigua;
 
   @override
-  String toString() => 'OrdenTarea($accion, "$consulta", $nuevaFecha, ambigua=$fechaAmbigua)';
+  String toString() =>
+      'OrdenTarea($accion, "$consulta", $nuevaFecha, ambigua=$fechaAmbigua)';
 }
 
 const String _objeto = r'\s+(?:(?:la|el|mi)\s+)?(?:tarea\s+)?(?:de\s+)?(.+?)';
@@ -44,9 +50,7 @@ final Map<AccionTarea, RegExp> _patrones = {
   AccionTarea.reabrir: RegExp(
     '^(?:reabre|reabrir|desmarca|desmarcar)$_objeto\$',
   ),
-  AccionTarea.borrar: RegExp(
-    '^(?:borra|borrar|elimina|eliminar)$_objeto\$',
-  ),
+  AccionTarea.borrar: RegExp('^(?:borra|borrar|elimina|eliminar)$_objeto\$'),
   AccionTarea.restaurar: RegExp(
     '^(?:restaura|restaurar|recupera|recuperar)$_objeto\$',
   ),
@@ -77,8 +81,11 @@ OrdenTarea? detectarOrdenTarea(String mensaje, DateTime ahora) {
     final r = fechas.parsear(resto, ahora);
     if (r == null) {
       if (!fechas.haySenalDeFecha(resto)) return null; // "cambia X" sin fecha
-      return OrdenTarea(AccionTarea.mover, _sinConectorFinal(resto),
-          fechaAmbigua: true);
+      return OrdenTarea(
+        AccionTarea.mover,
+        _sinConectorFinal(resto),
+        fechaAmbigua: true,
+      );
     }
     final consulta = _sinConectorFinal(r.textoLimpio);
     if (consulta.isEmpty) return null;
@@ -87,19 +94,34 @@ OrdenTarea? detectarOrdenTarea(String mensaje, DateTime ahora) {
   return null;
 }
 
-final RegExp _conectorFinal =
-    RegExp(r'\s+(?:para|a|al|hasta|en)(?:\s+(?:el|la))?$');
+final RegExp _conectorFinal = RegExp(
+  r'\s+(?:para|a|al|hasta|en)(?:\s+(?:el|la))?$',
+);
 
 String _sinConectorFinal(String s) => s.replaceFirst(_conectorFinal, '').trim();
 
-String _clave(String s) => normRuta(s)
-    .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();
+String _clave(String s) => normRuta(
+  s,
+).replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 
 const Set<String> _vacias = {
-  'el', 'la', 'los', 'las', 'de', 'del', 'a', 'al', 'y', 'en', 'un', 'una',
-  'mi', 'que', 'con', 'por', 'para',
+  'el',
+  'la',
+  'los',
+  'las',
+  'de',
+  'del',
+  'a',
+  'al',
+  'y',
+  'en',
+  'un',
+  'una',
+  'mi',
+  'que',
+  'con',
+  'por',
+  'para',
 };
 
 /// Tareas cuyo título encaja con [consulta], de la más a la menos precisa:
@@ -113,8 +135,10 @@ List<Tarea> buscarTareas(Iterable<Tarea> tareas, String consulta) {
   if (iguales.isNotEmpty) return iguales;
   final contienen = lista.where((t) => _clave(t.titulo).contains(q)).toList();
   if (contienen.isNotEmpty) return contienen;
-  final palabras =
-      q.split(' ').where((p) => p.length > 2 && !_vacias.contains(p)).toList();
+  final palabras = q
+      .split(' ')
+      .where((p) => p.length > 2 && !_vacias.contains(p))
+      .toList();
   if (palabras.isEmpty) return const [];
   return lista.where((t) {
     final tit = _clave(t.titulo).split(' ').toSet();
@@ -123,11 +147,27 @@ List<Tarea> buscarTareas(Iterable<Tarea> tareas, String consulta) {
 }
 
 const List<String> _diasSemana = [
-  'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo',
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
+  'domingo',
 ];
 const List<String> _mesesNombre = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
-  'setiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'setiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 
 /// "hoy a las 3 p. m.", "mañana a las 9 a. m.", "el viernes 10 de julio a las
@@ -142,12 +182,15 @@ String fraseFecha(DateTime pared, DateTime ahora) {
   } else if (dif == 1) {
     cuando = 'mañana';
   } else {
-    cuando = 'el ${_diasSemana[pared.weekday - 1]} ${pared.day} de '
+    cuando =
+        'el ${_diasSemana[pared.weekday - 1]} ${pared.day} de '
         '${_mesesNombre[pared.month - 1]}'
         '${pared.year != ahora.year ? ' de ${pared.year}' : ''}';
   }
   final h12 = pared.hour % 12 == 0 ? 12 : pared.hour % 12;
-  final mm = pared.minute == 0 ? '' : ':${pared.minute.toString().padLeft(2, '0')}';
+  final mm = pared.minute == 0
+      ? ''
+      : ':${pared.minute.toString().padLeft(2, '0')}';
   final suf = pared.hour < 12 ? 'a. m.' : 'p. m.';
   final art = h12 == 1 ? 'a la' : 'a las';
   return '$cuando $art $h12$mm $suf';

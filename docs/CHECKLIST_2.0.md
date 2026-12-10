@@ -85,7 +85,9 @@ Sin servidor · Tareas (Fase 1):
 - ✅ 1.4 ruta rápida en Dart + chat local sin IA (crear, consultar, completar, mover, borrar, restaurar por título).
 - ✅ 1.5 voz: dictado del teléfono como camino principal sin cerebro.
 - ✅ Revisión de vencidas viejas: fila agrupada en Inicio, revisión una por una, archivar todas con deshacer, Archivadas (`0065`, archivar no borra).
-- ⏳ Rollover de Inicio (decidir/posponer) sigue en el cerebro.
+- ✅ Uso diario: Inicio con lo de hoy primero, crear tarea en segundos (texto o dictado), deslizar a hoy/mañana con deshacer.
+- ✅ Rollover de Inicio sin cerebro: todas a hoy, revisar una por una, aviso honesto por arrastre.
+- ⏳ Rollover al siguiente hueco libre del horario (necesita el planificador, Fase 5).
 - ⏳ 1.6 prueba en device y uso real 2-3 días.
 
 Sin servidor · Finanzas (Fase 3):

@@ -1,3 +1,5 @@
+import 'widgets/captura_tarea_rapida.dart';
+import 'widgets/deslizar_tarea.dart';
 import 'archivadas_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,9 +62,9 @@ class TareasListScreen extends ConsumerWidget {
             ),
           IconButton(
             tooltip: 'Archivadas',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ArchivadasScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const ArchivadasScreen())),
             icon: const Icon(Icons.archive_outlined),
           ),
           IconButton(
@@ -157,6 +159,8 @@ class TareasListScreen extends ConsumerWidget {
               },
             ),
           ),
+          // Crear una tarea en segundos, sin salir de la lista.
+          const CapturaTareaRapida(margen: EdgeInsets.fromLTRB(16, 0, 16, 6)),
           Expanded(
             child: filtradas.when(
               loading: () => Center(
@@ -200,15 +204,17 @@ class TareasListScreen extends ConsumerWidget {
   }
 
   void _abrirNueva(BuildContext context) {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const NuevaTareaScreen()));
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const NuevaTareaScreen()));
   }
 
   // Capa 7-A: por ahora solo abre la pantalla de captura + OCR
   // on-device. Convertir ese texto en tareas es 7-B.
   void _abrirCaptura(BuildContext context) {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()));
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()));
   }
 }
 
@@ -234,33 +240,38 @@ class _ListaPlana extends ConsumerWidget {
       itemBuilder: (_, i) {
         final t = tareas[i];
         final meta = _metaSecundaria(t, cursos, cats);
-        return TareaTile(
+        return DeslizarTarea(
           tarea: t,
-          metaSecundaria: meta,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => NuevaTareaScreen(tareaId: t.id)),
+          child: TareaTile(
+            tarea: t,
+            metaSecundaria: meta,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => NuevaTareaScreen(tareaId: t.id),
+              ),
+            ),
+            onToggleCompletada: (v) async {
+              await repo.marcarCompletada(t.id, completada: v);
+              // Una tarea es UNA entidad: completarla acá tiene que reflejarse
+              // también en "Tu día" y en el rollover (el bloque desaparece, no
+              // queda como pendiente arrastrado al día siguiente).
+              invalidarHub(ref);
+              // Solo ofrecemos deshacer al completar (la mayoría de
+              // los toques son éste). Al "des-completar" manualmente,
+              // el usuario ya está deshaciendo algo: no metemos un
+              // segundo snackbar.
+              if (v && context.mounted) {
+                mostrarSnackbarDeshacer(
+                  context,
+                  mensaje: '«${t.titulo}» completada',
+                  onUndo: () async {
+                    await repo.marcarCompletada(t.id, completada: false);
+                    invalidarHub(ref);
+                  },
+                );
+              }
+            },
           ),
-          onToggleCompletada: (v) async {
-            await repo.marcarCompletada(t.id, completada: v);
-            // Una tarea es UNA entidad: completarla acá tiene que reflejarse
-            // también en "Tu día" y en el rollover (el bloque desaparece, no
-            // queda como pendiente arrastrado al día siguiente).
-            invalidarHub(ref);
-            // Solo ofrecemos deshacer al completar (la mayoría de
-            // los toques son éste). Al "des-completar" manualmente,
-            // el usuario ya está deshaciendo algo: no metemos un
-            // segundo snackbar.
-            if (v && context.mounted) {
-              mostrarSnackbarDeshacer(
-                context,
-                mensaje: '«${t.titulo}» completada',
-                onUndo: () async {
-                  await repo.marcarCompletada(t.id, completada: false);
-                  invalidarHub(ref);
-                },
-              );
-            }
-          },
         );
       },
     );

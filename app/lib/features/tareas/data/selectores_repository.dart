@@ -52,15 +52,19 @@ class SelectoresRepositorySupabase implements SelectoresRepository {
 
   @override
   Future<List<CategoriaRef>> categorias() async {
-    final filas =
-        await _db.from('categorias').select('id, nombre, color').order('nombre');
+    final filas = await _db
+        .from('categorias')
+        .select('id, nombre, color')
+        .order('nombre');
     return filas.map(CategoriaRef.fromJson).toList(growable: false);
   }
 
   @override
   Future<List<CursoRef>> cursos() async {
-    final filas =
-        await _db.from('cursos').select('id, nombre, color').order('nombre');
+    final filas = await _db
+        .from('cursos')
+        .select('id, nombre, color')
+        .order('nombre');
     return filas.map(CursoRef.fromJson).toList(growable: false);
   }
 

@@ -20,8 +20,11 @@ class ArchivadasScreen extends ConsumerWidget {
       ref.invalidate(tareasArchivadasProvider);
       m.showSnackBar(const SnackBar(content: Text('Volvió a tus tareas.')));
     } catch (_) {
-      m.showSnackBar(const SnackBar(
-          content: Text('No pude sacarla del archivo. Revisa tu conexión.')));
+      m.showSnackBar(
+        const SnackBar(
+          content: Text('No pude sacarla del archivo. Revisa tu conexión.'),
+        ),
+      );
     }
   }
 
@@ -36,8 +39,10 @@ class ArchivadasScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('No pude cargar el archivo. Revisa tu conexión.',
-                  style: TextStyle(color: MatixColors.text)),
+              Text(
+                'No pude cargar el archivo. Revisa tu conexión.',
+                style: TextStyle(color: MatixColors.text),
+              ),
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: () => ref.invalidate(tareasArchivadasProvider),
@@ -64,11 +69,16 @@ class ArchivadasScreen extends ConsumerWidget {
                   final t = lista[i];
                   final v = t.venceEn == null ? null : ahoraLima(t.venceEn!);
                   return ListTile(
-                    title: Text(t.titulo,
-                        maxLines: 2, overflow: TextOverflow.ellipsis),
+                    title: Text(
+                      t.titulo,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     subtitle: v == null
                         ? null
-                        : Text('Vencía el ${DateFormat("d 'de' MMMM 'de' y", 'es').format(DateTime(v.year, v.month, v.day))}'),
+                        : Text(
+                            'Vencía el ${DateFormat("d 'de' MMMM 'de' y", 'es').format(DateTime(v.year, v.month, v.day))}',
+                          ),
                     trailing: TextButton(
                       onPressed: () => _sacar(context, ref, t),
                       child: const Text('Sacar'),

@@ -17,17 +17,16 @@ Tarea _t(
   bool hecha = false,
   DateTime? recordar,
   DateTime? bloqueFin,
-}) =>
-    Tarea(
-      id: id,
-      titulo: 'Tarea $id',
-      venceEn: vence,
-      recordarEn: recordar,
-      completada: hecha,
-      bloqueFin: bloqueFin,
-      creadaEn: DateTime.utc(2026),
-      actualizadaEn: DateTime.utc(2026),
-    );
+}) => Tarea(
+  id: id,
+  titulo: 'Tarea $id',
+  venceEn: vence,
+  recordarEn: recordar,
+  completada: hecha,
+  bloqueFin: bloqueFin,
+  creadaEn: DateTime.utc(2026),
+  actualizadaEn: DateTime.utc(2026),
+);
 
 class _FakeTareas extends Fake implements TareasRepository {
   final completadas = <String>[];
@@ -82,12 +81,17 @@ void main() {
         _t('sinfecha', null),
       ];
       expect(vencidasViejas(lista, ahora).map((t) => t.id), ['vieja', 'borde']);
-      expect(vencidasViejas(lista, ahora, dias: 90).map((t) => t.id), ['vieja']);
+      expect(vencidasViejas(lista, ahora, dias: 90).map((t) => t.id), [
+        'vieja',
+      ]);
     });
 
     test('un bloque del plan de hoy la saca de las viejas', () {
-      final t = _t('x', ahora.subtract(const Duration(days: 100)),
-          bloqueFin: ahora.add(const Duration(hours: 1)));
+      final t = _t(
+        'x',
+        ahora.subtract(const Duration(days: 100)),
+        bloqueFin: ahora.add(const Duration(hours: 1)),
+      );
       expect(esVencidaVieja(t, ahora), isFalse);
     });
 
@@ -99,19 +103,27 @@ void main() {
       expect(fraseVencida(45), 'Venció hace 45 días');
     });
 
-    test('reprogramar a mañana conserva la hora de Lima y mueve el recordatorio',
-        () {
-      // Vencía 13-jun 10:00 Lima, recordaba 1 h antes.
-      final t = _t('x', DateTime.utc(2026, 6, 13, 15),
-          recordar: DateTime.utc(2026, 6, 13, 14));
-      final r = reprogramarA(t, DateTime.utc(2026, 12, 11), ahora);
-      expect(r.venceEn, DateTime.utc(2026, 12, 11, 15)); // 10:00 Lima
-      expect(r.recordarEn, DateTime.utc(2026, 12, 11, 14));
-    });
+    test(
+      'reprogramar a mañana conserva la hora de Lima y mueve el recordatorio',
+      () {
+        // Vencía 13-jun 10:00 Lima, recordaba 1 h antes.
+        final t = _t(
+          'x',
+          DateTime.utc(2026, 6, 13, 15),
+          recordar: DateTime.utc(2026, 6, 13, 14),
+        );
+        final r = reprogramarA(t, DateTime.utc(2026, 12, 11), ahora);
+        expect(r.venceEn, DateTime.utc(2026, 12, 11, 15)); // 10:00 Lima
+        expect(r.recordarEn, DateTime.utc(2026, 12, 11, 14));
+      },
+    );
 
     test('reprogramar a hoy con hora ya pasada la deja a las 11:59 p. m.', () {
-      final t = _t('x', DateTime.utc(2026, 6, 13, 15),
-          recordar: DateTime.utc(2026, 6, 13, 14));
+      final t = _t(
+        'x',
+        DateTime.utc(2026, 6, 13, 15),
+        recordar: DateTime.utc(2026, 6, 13, 14),
+      );
       final r = reprogramarA(t, DateTime.utc(2026, 12, 10), ahora);
       expect(r.venceEn, DateTime.utc(2026, 12, 11, 4, 59)); // 23:59 Lima
       expect(r.recordarEn, isNotNull);
@@ -120,7 +132,10 @@ void main() {
 
     test('los cambios quitan el bloque viejo del plan del día', () {
       final c = cambiosReprogramar(
-          _t('x', DateTime.utc(2026, 6, 13, 15)), DateTime.utc(2026, 12, 11), ahora);
+        _t('x', DateTime.utc(2026, 6, 13, 15)),
+        DateTime.utc(2026, 12, 11),
+        ahora,
+      );
       expect(c.containsKey('bloque_fin'), isTrue);
       expect(c['bloque_fin'], isNull);
       expect(c['vence_en'], '2026-12-11T15:00:00.000Z');
@@ -135,15 +150,16 @@ void main() {
     late List<Tarea> lista;
 
     Widget app() => ProviderScope(
-          overrides: [
-            tareasProvider.overrideWith((ref) async => lista
-                .where((t) => !archivo.archivadas.contains(t.id))
-                .toList()),
-            tareasRepositoryProvider.overrideWithValue(tareas),
-            archivoTareasRepositoryProvider.overrideWithValue(archivo),
-          ],
-          child: const MaterialApp(home: RevisionVencidasScreen()),
-        );
+      overrides: [
+        tareasProvider.overrideWith(
+          (ref) async =>
+              lista.where((t) => !archivo.archivadas.contains(t.id)).toList(),
+        ),
+        tareasRepositoryProvider.overrideWithValue(tareas),
+        archivoTareasRepositoryProvider.overrideWithValue(archivo),
+      ],
+      child: const MaterialApp(home: RevisionVencidasScreen()),
+    );
 
     setUp(() {
       tareas = _FakeTareas();
@@ -175,7 +191,10 @@ void main() {
 
       await t.tap(find.text('Mantener así y pasar a la siguiente'));
       await t.pumpAndSettle();
-      expect(find.text('Listo, revisaste todas. Buen trabajo.'), findsOneWidget);
+      expect(
+        find.text('Listo, revisaste todas. Buen trabajo.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('deshacer un archivado la devuelve a la revisión', (t) async {

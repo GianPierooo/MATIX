@@ -40,6 +40,9 @@ import '../features/tareas/domain/tarea.dart';
 import '../features/tareas/presentation/nueva_tarea_screen.dart';
 import '../features/tareas/presentation/revision_vencidas_screen.dart';
 import '../features/tareas/domain/vencidas_viejas.dart';
+import '../features/tareas/domain/mover_tareas.dart';
+import '../features/tareas/presentation/widgets/captura_tarea_rapida.dart';
+import '../features/tareas/presentation/widgets/deslizar_tarea.dart';
 import '../features/tareas/providers/tareas_providers.dart';
 import '../features/universidad/providers/universidad_providers.dart';
 import '../theme/matix_colors.dart';
@@ -53,8 +56,8 @@ import '../config.dart';
 // ══════════════════════════════════════════════════════════════════
 
 /// Tareas que entran al bloque "Hoy": sin completar y que vencen hoy
-/// o ya vencieron. Ordena vencidas primero, luego por hora de
-/// vencimiento ascendente.
+/// o ya vencieron. Lo de HOY primero (por hora), después lo vencido (lo más
+/// viejo primero), que Inicio muestra aparte como rollover.
 ///
 /// Usa `ahora` para todo el cálculo (en vez de `Tarea.estaVencida`,
 /// que lee `DateTime.now()` internamente) para que la función sea
@@ -79,8 +82,8 @@ List<Tarea> tareasDeHoy(List<Tarea> todas, DateTime ahora) {
           )
           .toList()
         ..sort((a, b) {
-          final av = vencida(a.plazoEfectivo) ? 0 : 1;
-          final bv = vencida(b.plazoEfectivo) ? 0 : 1;
+          final av = vencida(a.plazoEfectivo) ? 1 : 0;
+          final bv = vencida(b.plazoEfectivo) ? 1 : 0;
           if (av != bv) return av - bv;
           final ae = a.plazoEfectivo;
           final be = b.plazoEfectivo;
@@ -326,11 +329,12 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
                 if (MatixConfig.cerebroActivo)
                   _BotonDespertar(onListo: _verMiDia),
                 if (MatixConfig.cerebroActivo) const _BotonesRitual(),
+                // Lo de hoy primero: pendientes, rollover y crear tarea.
+                const _BloqueHoy(),
                 const _AccesosSecciones(),
                 const _CapturaApunte(),
                 if (MatixConfig.cerebroActivo)
                   KeyedSubtree(key: _planKey, child: const PlanDiaSection()),
-                const _BloqueHoy(),
                 const _BloqueFinanzas(),
                 const _BloqueNutricion(),
                 const _BloqueApuntesRecientes(),
@@ -908,6 +912,24 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
 class _BloqueHoy extends ConsumerWidget {
   const _BloqueHoy();
 
+  void _nuevaTarea(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: MatixColors.bg,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 12,
+          top: 12,
+        ),
+        child: CapturaTareaRapida(
+          autofocus: true,
+          onCreada: () => Navigator.of(ctx).pop(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ahora = DateTime.now();
@@ -916,30 +938,107 @@ class _BloqueHoy extends ConsumerWidget {
       tareasAsync.valueOrNull ?? const <Tarea>[],
       ahora,
     );
-    // Las vencidas de hace más de un mes no se listan una por una: van en
-    // una sola fila que abre la revisión (archivar, reprogramar, hecha).
+    bool vencida(Tarea t) => t.plazoEfectivo!.isBefore(ahora);
+    // Lo de hoy, aparte de lo que quedó sin hacer (rollover) y de lo viejo
+    // (más de un mes), que va en una sola fila para no llenar Inicio.
+    final hoy = deHoy.where((t) => !vencida(t)).toList();
+    final recientes = vencidasRecientes(deHoy, ahora);
     final viejas = deHoy.where((t) => esVencidaVieja(t, ahora)).length;
-    final tareas = deHoy.where((t) => !esVencidaVieja(t, ahora)).toList();
     final cargando = !tareasAsync.hasValue;
+    final nada = hoy.isEmpty && recientes.isEmpty && viejas == 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionLabel(
-          label: 'Pendientes',
-          count: tareas.isEmpty ? null : tareas.length,
+          label: 'Hoy',
+          count: hoy.isEmpty ? null : hoy.length,
+          accionLabel: '+ Tarea',
+          onAccion: () => _nuevaTarea(context),
         ),
-        if (viejas > 0) _FilaTareasViejas(n: viejas),
-        if (cargando && tareas.isEmpty)
+        if (cargando && deHoy.isEmpty)
           const _LoaderLinea()
-        else if (tareas.isEmpty && viejas == 0)
+        else if (nada)
           const _EmptyCard(
             'Sin pendientes para hoy. Disfruta el día.',
             icono: Icons.check_circle_outline,
           )
-        else
-          ...tareas.map((t) => _TareaMini(t: t)),
+        else ...[
+          ...hoy.map(
+            (t) => DeslizarTarea(
+              tarea: t,
+              child: _TareaMini(t: t),
+            ),
+          ),
+          if (recientes.isNotEmpty) _Rollover(tareas: recientes),
+          ...recientes.map(
+            (t) => DeslizarTarea(
+              tarea: t,
+              child: _TareaMini(t: t),
+            ),
+          ),
+          if (viejas > 0) _FilaTareasViejas(n: viejas),
+        ],
       ],
+    );
+  }
+}
+
+/// Rollover sin cerebro: lo que quedó sin hacer, con "todas a hoy" (con
+/// deshacer), "revisar una por una" y el aviso honesto si se arrastra mucho.
+class _Rollover extends ConsumerWidget {
+  const _Rollover({required this.tareas});
+  final List<Tarea> tareas;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = tareas.length;
+    final aviso = avisoArrastre(tareas);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 3),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
+        decoration: BoxDecoration(
+          color: MatixColors.red.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              n == 1 ? 'Quedó 1 cosa sin hacer' : 'Quedaron $n cosas sin hacer',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: MatixColors.text,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              aviso ??
+                  'Desliza a la derecha para pasarla a hoy, a la izquierda '
+                      'para mañana.',
+              style: TextStyle(fontSize: 12.5, color: MatixColors.muted),
+            ),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () => moverVariasAHoy(context, ref, tareas),
+                  child: Text(n == 1 ? 'Pasarla a hoy' : 'Todas a hoy'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const RevisionVencidasScreen(dias: 0),
+                    ),
+                  ),
+                  child: const Text('Revisar una por una'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -955,7 +1054,7 @@ class _FilaTareasViejas extends StatelessWidget {
     final texto = n == 1
         ? 'Tienes 1 tarea vieja, vencida hace más de un mes. ¿La revisamos?'
         : 'Tienes $n tareas viejas, vencidas hace más de un mes. '
-            '¿Las revisamos?';
+              '¿Las revisamos?';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 3, 16, 3),
       child: Material(

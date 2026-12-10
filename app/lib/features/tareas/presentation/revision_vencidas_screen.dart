@@ -18,7 +18,11 @@ import 'archivadas_screen.dart';
 /// Desde el menú: "Archivar todas las de más de X días" (con deshacer) y
 /// "Ver archivadas".
 class RevisionVencidasScreen extends ConsumerStatefulWidget {
-  const RevisionVencidasScreen({super.key});
+  const RevisionVencidasScreen({super.key, this.dias = kDiasVieja});
+
+  /// Revisa las vencidas de hace más de [dias] días. Con 0, todo lo que
+  /// quedó sin hacer (el rollover de Inicio).
+  final int dias;
 
   @override
   ConsumerState<RevisionVencidasScreen> createState() =>
@@ -31,10 +35,11 @@ class _RevisionVencidasScreenState
   final Set<String> _vistas = {};
   bool _ocupado = false;
 
-  List<Tarea> _pendientes(List<Tarea> todas, DateTime ahora) =>
-      vencidasViejas(todas, ahora)
-          .where((t) => !_vistas.contains(t.id))
-          .toList();
+  List<Tarea> _pendientes(List<Tarea> todas, DateTime ahora) => vencidasViejas(
+    todas,
+    ahora,
+    dias: widget.dias,
+  ).where((t) => !_vistas.contains(t.id)).toList();
 
   // ─── Acciones ──────────────────────────────────────────────────────
 
@@ -79,13 +84,15 @@ class _RevisionVencidasScreenState
   void _avisar(String texto, VoidCallback? deshacer) {
     final m = ScaffoldMessenger.of(context);
     m.hideCurrentSnackBar();
-    m.showSnackBar(SnackBar(
-      content: Text(texto),
-      duration: const Duration(seconds: 5),
-      action: deshacer == null
-          ? null
-          : SnackBarAction(label: 'Deshacer', onPressed: deshacer),
-    ));
+    m.showSnackBar(
+      SnackBar(
+        content: Text(texto),
+        duration: const Duration(seconds: 5),
+        action: deshacer == null
+            ? null
+            : SnackBarAction(label: 'Deshacer', onPressed: deshacer),
+      ),
+    );
   }
 
   void _hecha(Tarea t) {
@@ -125,7 +132,8 @@ class _RevisionVencidasScreenState
       t,
       accion: () => repo.actualizar(t.id, cambios),
       deshacer: () => repo.actualizar(t.id, antes),
-      aviso: 'Reprogramada para ${fraseFecha(ahoraLima(nueva), ahoraLima(ahora))}.',
+      aviso:
+          'Reprogramada para ${fraseFecha(ahoraLima(nueva), ahoraLima(ahora))}.',
       fallo: 'No pude reprogramarla. Revisa tu conexión.',
     );
   }
@@ -161,23 +169,28 @@ class _RevisionVencidasScreenState
               subtitle: Text('No se borran. Las puedes sacar del archivo.'),
             ),
             for (final d in kOpcionesArchivar)
-              Builder(builder: (_) {
-                final n = vencidasViejas(todas, ahora, dias: d).length;
-                return ListTile(
-                  enabled: n > 0,
-                  leading: const Icon(Icons.archive_outlined),
-                  title: Text('$d días'),
-                  trailing: Text(n == 1 ? '1 tarea' : '$n tareas'),
-                  onTap: () => Navigator.of(ctx).pop(d),
-                );
-              }),
+              Builder(
+                builder: (_) {
+                  final n = vencidasViejas(todas, ahora, dias: d).length;
+                  return ListTile(
+                    enabled: n > 0,
+                    leading: const Icon(Icons.archive_outlined),
+                    title: Text('$d días'),
+                    trailing: Text(n == 1 ? '1 tarea' : '$n tareas'),
+                    onTap: () => Navigator.of(ctx).pop(d),
+                  );
+                },
+              ),
           ],
         ),
       ),
     );
     if (dias == null || !mounted) return;
-    final ids =
-        vencidasViejas(todas, ahora, dias: dias).map((t) => t.id).toList();
+    final ids = vencidasViejas(
+      todas,
+      ahora,
+      dias: dias,
+    ).map((t) => t.id).toList();
     if (ids.isEmpty) return;
     final archivo = ref.read(archivoTareasRepositoryProvider);
     try {
@@ -185,20 +198,17 @@ class _RevisionVencidasScreenState
       ref.invalidate(tareasProvider);
       ref.invalidate(tareasArchivadasProvider);
       if (!mounted) return;
-      _avisar(
-        n == 1 ? 'Archivé 1 tarea.' : 'Archivé $n tareas.',
-        () async {
-          try {
-            await archivo.desarchivar(ids);
-            ref.invalidate(tareasProvider);
-            ref.invalidate(tareasArchivadasProvider);
-          } catch (_) {
-            if (mounted) {
-              _avisar('No pude deshacerlo. Revisa tu conexión.', null);
-            }
+      _avisar(n == 1 ? 'Archivé 1 tarea.' : 'Archivé $n tareas.', () async {
+        try {
+          await archivo.desarchivar(ids);
+          ref.invalidate(tareasProvider);
+          ref.invalidate(tareasArchivadasProvider);
+        } catch (_) {
+          if (mounted) {
+            _avisar('No pude deshacerlo. Revisa tu conexión.', null);
           }
-        },
-      );
+        }
+      });
     } catch (_) {
       if (mounted) _avisar('No pude archivarlas. Revisa tu conexión.', null);
     }
@@ -214,14 +224,17 @@ class _RevisionVencidasScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tareas viejas'),
+        title: Text(
+          widget.dias == 0 ? 'Lo que quedó sin hacer' : 'Tareas viejas',
+        ),
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) {
               if (v == 'todas') _archivarTodas();
               if (v == 'archivadas') {
-                Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const ArchivadasScreen()));
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ArchivadasScreen()),
+                );
               }
             },
             itemBuilder: (_) => const [
@@ -245,7 +258,9 @@ class _RevisionVencidasScreenState
           data: (_) => pendientes.isEmpty
               ? _Mensaje(
                   _vistas.isEmpty
-                      ? 'No tienes tareas vencidas de hace más de $kDiasVieja días.'
+                      ? (widget.dias == 0
+                            ? 'No tienes tareas vencidas. Vas al día.'
+                            : 'No tienes tareas vencidas de hace más de ${widget.dias} días.')
                       : 'Listo, revisaste todas. Buen trabajo.',
                   accion: 'Volver',
                   onTap: () => Navigator.of(context).maybePop(),
@@ -294,8 +309,10 @@ class _Revision extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = tarea;
     final venc = ahoraLima(t.plazoEfectivo!);
-    final fecha = DateFormat("d 'de' MMMM 'de' y", 'es')
-        .format(DateTime(venc.year, venc.month, venc.day));
+    final fecha = DateFormat(
+      "d 'de' MMMM 'de' y",
+      'es',
+    ).format(DateTime(venc.year, venc.month, venc.day));
     final hoy = ahoraLima(ahora);
     final dHoy = DateTime.utc(hoy.year, hoy.month, hoy.day);
     final dManana = dHoy.add(const Duration(days: 1));

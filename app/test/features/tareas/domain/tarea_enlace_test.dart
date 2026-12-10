@@ -29,10 +29,7 @@ void main() {
     test('true sólo si tiene bloque_inicio', () {
       expect(_t().estaAgendada, isFalse);
       expect(_t(venceEn: DateTime(2026, 6, 6)).estaAgendada, isFalse);
-      expect(
-        _t(bloqueInicio: DateTime(2026, 6, 5, 14)).estaAgendada,
-        isTrue,
-      );
+      expect(_t(bloqueInicio: DateTime(2026, 6, 5, 14)).estaAgendada, isTrue);
     });
   });
 
@@ -46,10 +43,7 @@ void main() {
     });
 
     test('false si está agendada (tiene bloque)', () {
-      expect(
-        _t(bloqueInicio: DateTime(2026, 6, 5, 14)).esBacklog,
-        isFalse,
-      );
+      expect(_t(bloqueInicio: DateTime(2026, 6, 5, 14)).esBacklog, isFalse);
     });
 
     test('false si está completada', () {

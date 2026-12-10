@@ -21,24 +21,26 @@ void main() {
   setUpAll(() async => initializeDateFormatting('es', null));
 
   Widget bajoScope() => ProviderScope(
-        overrides: [
-          tareasProvider.overrideWith((ref) async => const <Tarea>[]),
-          categoriasProvider.overrideWith((ref) async => const <CategoriaRef>[]),
-          cursosProvider.overrideWith((ref) async => const <CursoRef>[]),
-          proyectosProvider.overrideWith((ref) async => const <ProyectoRef>[]),
-        ],
-        child: const MaterialApp(home: TareasListScreen()),
-      );
+    overrides: [
+      tareasProvider.overrideWith((ref) async => const <Tarea>[]),
+      categoriasProvider.overrideWith((ref) async => const <CategoriaRef>[]),
+      cursosProvider.overrideWith((ref) async => const <CursoRef>[]),
+      proyectosProvider.overrideWith((ref) async => const <ProyectoRef>[]),
+    ],
+    child: const MaterialApp(home: TareasListScreen()),
+  );
 
-  testWidgets('la pantalla de Tareas no usa FAB (quedaría tapado por la nav)',
-      (tester) async {
+  testWidgets('la pantalla de Tareas no usa FAB (quedaría tapado por la nav)', (
+    tester,
+  ) async {
     await tester.pumpWidget(bajoScope());
     await tester.pumpAndSettle();
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 
-  testWidgets('el botón "Nueva tarea" del AppBar abre el formulario de alta',
-      (tester) async {
+  testWidgets('el botón "Nueva tarea" del AppBar abre el formulario de alta', (
+    tester,
+  ) async {
     await tester.pumpWidget(bajoScope());
     await tester.pumpAndSettle();
 

@@ -44,8 +44,7 @@ final tareasProvider = FutureProvider<List<Tarea>>((ref) async {
 });
 
 /// Tarea por id — deriva de la lista para no hacer fetch extra.
-final tareaPorIdProvider =
-    Provider.family<Tarea?, String>((ref, id) {
+final tareaPorIdProvider = Provider.family<Tarea?, String>((ref, id) {
   final lista = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
   for (final t in lista) {
     if (t.id == id) return t;
@@ -54,8 +53,10 @@ final tareaPorIdProvider =
 });
 
 /// Tareas pertenecientes a un proyecto, ordenadas por vencimiento.
-final tareasDeProyectoProvider =
-    Provider.family<List<Tarea>, String>((ref, proyectoId) {
+final tareasDeProyectoProvider = Provider.family<List<Tarea>, String>((
+  ref,
+  proyectoId,
+) {
   final lista = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
   final out = lista.where((t) => t.proyectoId == proyectoId).toList()
     ..sort((a, b) {
@@ -71,8 +72,10 @@ final tareasDeProyectoProvider =
 /// Subtareas de UNA tarea concreta — se usa en NuevaTareaScreen.
 /// El filtro se aplica en el cerebro (query `?tarea_id=`); la app
 /// solo recibe las que necesita.
-final subtareasDeProvider =
-    FutureProvider.family<List<Subtarea>, String>((ref, tareaId) async {
+final subtareasDeProvider = FutureProvider.family<List<Subtarea>, String>((
+  ref,
+  tareaId,
+) async {
   final repo = ref.watch(tareasRepositoryProvider);
   final lista = await repo.listarSubtareasDe(tareaId);
   // El cerebro ya las devuelve ordenadas por `orden` (Postgres lo hace
@@ -103,16 +106,17 @@ enum VistaTareas {
   porCurso;
 
   String get label => switch (this) {
-        VistaTareas.hoy => 'Hoy',
-        VistaTareas.semana => 'Esta semana',
-        VistaTareas.todas => 'Todas',
-        VistaTareas.completadas => 'Completadas',
-        VistaTareas.porCurso => 'Por curso',
-      };
+    VistaTareas.hoy => 'Hoy',
+    VistaTareas.semana => 'Esta semana',
+    VistaTareas.todas => 'Todas',
+    VistaTareas.completadas => 'Completadas',
+    VistaTareas.porCurso => 'Por curso',
+  };
 }
 
-final vistaTareasProvider =
-    NotifierProvider<VistaTareasNotifier, VistaTareas>(VistaTareasNotifier.new);
+final vistaTareasProvider = NotifierProvider<VistaTareasNotifier, VistaTareas>(
+  VistaTareasNotifier.new,
+);
 
 class VistaTareasNotifier extends Notifier<VistaTareas> {
   @override
@@ -146,12 +150,12 @@ class FiltrosTareas {
       venceEnDias == null;
 
   int get activos => [
-        categoriaId,
-        cursoId,
-        proyectoId,
-        prioridad,
-        venceEnDias,
-      ].where((e) => e != null).length;
+    categoriaId,
+    cursoId,
+    proyectoId,
+    prioridad,
+    venceEnDias,
+  ].where((e) => e != null).length;
 
   FiltrosTareas copyWith({
     Object? categoriaId = _kSentinel,
@@ -164,7 +168,9 @@ class FiltrosTareas {
       categoriaId: identical(categoriaId, _kSentinel)
           ? this.categoriaId
           : categoriaId as String?,
-      cursoId: identical(cursoId, _kSentinel) ? this.cursoId : cursoId as String?,
+      cursoId: identical(cursoId, _kSentinel)
+          ? this.cursoId
+          : cursoId as String?,
       proyectoId: identical(proyectoId, _kSentinel)
           ? this.proyectoId
           : proyectoId as String?,
@@ -182,7 +188,8 @@ class FiltrosTareas {
 
 final filtrosTareasProvider =
     NotifierProvider<FiltrosTareasNotifier, FiltrosTareas>(
-        FiltrosTareasNotifier.new);
+      FiltrosTareasNotifier.new,
+    );
 
 class FiltrosTareasNotifier extends Notifier<FiltrosTareas> {
   @override
@@ -212,10 +219,12 @@ final tareasFiltradasProvider = Provider<AsyncValue<List<Tarea>>>((ref) {
       case VistaTareas.hoy:
         out = out.where((t) => !t.completada && t.venceHoy(ahora));
       case VistaTareas.semana:
-        out = out.where((t) =>
-            !t.completada &&
-            t.venceEn != null &&
-            t.venceEn!.isBefore(finSemana));
+        out = out.where(
+          (t) =>
+              !t.completada &&
+              t.venceEn != null &&
+              t.venceEn!.isBefore(finSemana),
+        );
       case VistaTareas.todas:
         out = out.where((t) => !t.completada);
       case VistaTareas.completadas:
@@ -239,9 +248,7 @@ final tareasFiltradasProvider = Provider<AsyncValue<List<Tarea>>>((ref) {
     }
     if (f.venceEnDias != null) {
       final limite = ahora.add(Duration(days: f.venceEnDias!));
-      out = out.where((t) =>
-          t.venceEn != null &&
-          t.venceEn!.isBefore(limite));
+      out = out.where((t) => t.venceEn != null && t.venceEn!.isBefore(limite));
     }
 
     // Orden: vencidas primero, luego por fecha de vencimiento, luego prioridad.

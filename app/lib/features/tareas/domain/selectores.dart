@@ -13,10 +13,10 @@ class CategoriaRef {
   final String? color;
 
   factory CategoriaRef.fromJson(Map<String, dynamic> j) => CategoriaRef(
-        id: j['id'] as String,
-        nombre: j['nombre'] as String,
-        color: j['color'] as String?,
-      );
+    id: j['id'] as String,
+    nombre: j['nombre'] as String,
+    color: j['color'] as String?,
+  );
 
   Color get colorOrAccent {
     final c = _parseHex(color);
@@ -32,10 +32,10 @@ class CursoRef {
   final String? color;
 
   factory CursoRef.fromJson(Map<String, dynamic> j) => CursoRef(
-        id: j['id'] as String,
-        nombre: j['nombre'] as String,
-        color: j['color'] as String?,
-      );
+    id: j['id'] as String,
+    nombre: j['nombre'] as String,
+    color: j['color'] as String?,
+  );
 
   Color get colorOrAccent {
     final c = _parseHex(color);
@@ -59,11 +59,11 @@ class ProyectoRef {
   bool get esActivo => estado == 'activo';
 
   factory ProyectoRef.fromJson(Map<String, dynamic> j) => ProyectoRef(
-        id: j['id'] as String,
-        nombre: j['nombre'] as String,
-        estado: j['estado'] as String,
-        color: j['color'] as String?,
-      );
+    id: j['id'] as String,
+    nombre: j['nombre'] as String,
+    estado: j['estado'] as String,
+    color: j['color'] as String?,
+  );
 
   Color get colorOrAccent {
     final c = _parseHex(color);

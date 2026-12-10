@@ -44,62 +44,64 @@ class FiltrosSheet extends ConsumerWidget {
         const SizedBox(height: 8),
 
         _Seccion(
-              titulo: 'Prioridad',
-              child: _ChipsRow(
-                opciones: const [
-                  ('Alta', Prioridad.alta),
-                  ('Media', Prioridad.media),
-                  ('Baja', Prioridad.baja),
-                ],
-                seleccionado: f.prioridad,
-                onTap: (p) => notifier
-                    .set(f.copyWith(prioridad: f.prioridad == p ? null : p)),
-              ),
+          titulo: 'Prioridad',
+          child: _ChipsRow(
+            opciones: const [
+              ('Alta', Prioridad.alta),
+              ('Media', Prioridad.media),
+              ('Baja', Prioridad.baja),
+            ],
+            seleccionado: f.prioridad,
+            onTap: (p) => notifier.set(
+              f.copyWith(prioridad: f.prioridad == p ? null : p),
             ),
+          ),
+        ),
 
-            _Seccion(
-              titulo: 'Vencimiento',
-              child: _ChipsRow(
-                opciones: const [
-                  ('Hoy', 1),
-                  ('3 días', 3),
-                  ('Semana', 7),
-                  ('Mes', 30),
-                ],
-                seleccionado: f.venceEnDias,
-                onTap: (d) => notifier.set(
-                  f.copyWith(venceEnDias: f.venceEnDias == d ? null : d),
-                ),
-              ),
+        _Seccion(
+          titulo: 'Vencimiento',
+          child: _ChipsRow(
+            opciones: const [
+              ('Hoy', 1),
+              ('3 días', 3),
+              ('Semana', 7),
+              ('Mes', 30),
+            ],
+            seleccionado: f.venceEnDias,
+            onTap: (d) => notifier.set(
+              f.copyWith(venceEnDias: f.venceEnDias == d ? null : d),
             ),
+          ),
+        ),
 
-            _SeccionAsync(
-              titulo: 'Curso',
-              datos: cursos,
-              seleccionadoId: f.cursoId,
-              builder: (c) => (c.nombre, c.id),
-              onTap: (id) => notifier
-                  .set(f.copyWith(cursoId: f.cursoId == id ? null : id)),
-            ),
+        _SeccionAsync(
+          titulo: 'Curso',
+          datos: cursos,
+          seleccionadoId: f.cursoId,
+          builder: (c) => (c.nombre, c.id),
+          onTap: (id) =>
+              notifier.set(f.copyWith(cursoId: f.cursoId == id ? null : id)),
+        ),
 
-            _SeccionAsync(
-              titulo: 'Categoría',
-              datos: cats,
-              seleccionadoId: f.categoriaId,
-              builder: (c) => (c.nombre, c.id),
-              onTap: (id) => notifier.set(
-                f.copyWith(categoriaId: f.categoriaId == id ? null : id),
-              ),
-            ),
+        _SeccionAsync(
+          titulo: 'Categoría',
+          datos: cats,
+          seleccionadoId: f.categoriaId,
+          builder: (c) => (c.nombre, c.id),
+          onTap: (id) => notifier.set(
+            f.copyWith(categoriaId: f.categoriaId == id ? null : id),
+          ),
+        ),
 
-            _SeccionAsync(
-              titulo: 'Proyecto',
-              datos: proys,
-              seleccionadoId: f.proyectoId,
-              builder: (p) => (p.nombre, p.id),
-              onTap: (id) => notifier
-                  .set(f.copyWith(proyectoId: f.proyectoId == id ? null : id)),
-            ),
+        _SeccionAsync(
+          titulo: 'Proyecto',
+          datos: proys,
+          seleccionadoId: f.proyectoId,
+          builder: (p) => (p.nombre, p.id),
+          onTap: (id) => notifier.set(
+            f.copyWith(proyectoId: f.proyectoId == id ? null : id),
+          ),
+        ),
 
         const SizedBox(height: 16),
         FilledButton(
@@ -208,12 +210,10 @@ class _SeccionAsync<T> extends StatelessWidget {
       ),
       data: (items) {
         if (items.isEmpty) return const SizedBox();
-        final opciones = items
-            .map((item) {
-              final (nombre, id) = builder(item);
-              return (nombre, id);
-            })
-            .toList();
+        final opciones = items.map((item) {
+          final (nombre, id) = builder(item);
+          return (nombre, id);
+        }).toList();
         return _Seccion(
           titulo: titulo,
           child: _ChipsRow<String>(

@@ -20,10 +20,8 @@ class _NotifQueRevienta implements NotificacionesService {
   int cancelarLlamadas = 0;
   int programarLlamadas = 0;
 
-  PlatformException _boom() => PlatformException(
-        code: 'error',
-        message: 'Missing type parameter.',
-      );
+  PlatformException _boom() =>
+      PlatformException(code: 'error', message: 'Missing type parameter.');
 
   @override
   Future<void> cancelar(int id) async {
@@ -58,32 +56,32 @@ class _FakeClient implements MatixClient {
     String titulo = 'Avanzar tesis',
     String? bloqueInicio,
     String? bloqueFin,
-  }) =>
-      {
-        'id': id,
-        'titulo': titulo,
-        'prioridad': 'media',
-        'completada': false,
-        'creada_en': '2026-05-30T10:00:00Z',
-        'actualizada_en': '2026-05-30T10:00:00Z',
-        if (bloqueInicio != null) 'bloque_inicio': bloqueInicio,
-        if (bloqueFin != null) 'bloque_fin': bloqueFin,
-      };
+  }) => {
+    'id': id,
+    'titulo': titulo,
+    'prioridad': 'media',
+    'completada': false,
+    'creada_en': '2026-05-30T10:00:00Z',
+    'actualizada_en': '2026-05-30T10:00:00Z',
+    if (bloqueInicio != null) 'bloque_inicio': bloqueInicio,
+    if (bloqueFin != null) 'bloque_fin': bloqueFin,
+  };
 
   @override
-  Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) async =>
-      _tarea(
-        bloqueInicio: body['bloque_inicio'] as String?,
-        bloqueFin: body['bloque_fin'] as String?,
-      );
+  Future<Map<String, dynamic>> patch(
+    String path,
+    Map<String, dynamic> body,
+  ) async => _tarea(
+    bloqueInicio: body['bloque_inicio'] as String?,
+    bloqueFin: body['bloque_fin'] as String?,
+  );
 
   @override
   Future<Map<String, dynamic>> post(
     String path,
     Map<String, dynamic> body, {
     Duration? timeout,
-  }) async =>
-      _tarea(titulo: body['titulo'] as String? ?? 'Nueva');
+  }) async => _tarea(titulo: body['titulo'] as String? ?? 'Nueva');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -93,21 +91,23 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('aplicar bloque (actualizar) no crashea aunque las notifs revienten',
-      () async {
-    final notif = _NotifQueRevienta();
-    final repo = TareasRepositoryCerebro(_FakeClient(), notif);
+  test(
+    'aplicar bloque (actualizar) no crashea aunque las notifs revienten',
+    () async {
+      final notif = _NotifQueRevienta();
+      final repo = TareasRepositoryCerebro(_FakeClient(), notif);
 
-    final t = await repo.actualizar('t1', {
-      'bloque_inicio': '2026-05-30T14:00:00Z',
-      'bloque_fin': '2026-05-30T15:00:00Z',
-    });
+      final t = await repo.actualizar('t1', {
+        'bloque_inicio': '2026-05-30T14:00:00Z',
+        'bloque_fin': '2026-05-30T15:00:00Z',
+      });
 
-    // El bloque quedó aplicado pese a que cancelar/programar lanzaron.
-    expect(t.bloqueInicio, isNotNull);
-    expect(t.bloqueFin, isNotNull);
-    expect(notif.cancelarLlamadas, greaterThan(0)); // se intentó, y se tragó
-  });
+      // El bloque quedó aplicado pese a que cancelar/programar lanzaron.
+      expect(t.bloqueInicio, isNotNull);
+      expect(t.bloqueFin, isNotNull);
+      expect(notif.cancelarLlamadas, greaterThan(0)); // se intentó, y se tragó
+    },
+  );
 
   test('crear tampoco crashea aunque las notifs revienten', () async {
     final notif = _NotifQueRevienta();

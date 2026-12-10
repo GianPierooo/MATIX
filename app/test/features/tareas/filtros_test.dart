@@ -32,35 +32,37 @@ Tarea _tarea({
 }
 
 ProviderContainer _contenedor(List<Tarea> tareas) {
-  final c = ProviderContainer(overrides: [
-    tareasProvider.overrideWith((_) async => tareas),
-  ]);
+  final c = ProviderContainer(
+    overrides: [tareasProvider.overrideWith((_) async => tareas)],
+  );
   return c;
 }
 
 void main() {
   group('tareasFiltradasProvider', () {
-    test('vista=hoy deja solo las que vencen hoy y no están completadas',
-        () async {
-      // Usar las 12:00 del día actual evita falsos negativos a la
-      // medianoche (ahora+2h podría caer en el día siguiente).
-      final ahora = DateTime.now();
-      final hoy = DateTime(ahora.year, ahora.month, ahora.day, 12, 0);
-      final manana = hoy.add(const Duration(days: 1));
-      final tareas = [
-        _tarea(id: '1', venceEn: hoy),
-        _tarea(id: '2', venceEn: manana),
-        _tarea(id: '3', venceEn: hoy, completada: true),
-        _tarea(id: '4'), // sin fecha
-      ];
-      final c = _contenedor(tareas);
-      addTearDown(c.dispose);
-      await c.read(tareasProvider.future);
-      c.read(vistaTareasProvider.notifier).set(VistaTareas.hoy);
+    test(
+      'vista=hoy deja solo las que vencen hoy y no están completadas',
+      () async {
+        // Usar las 12:00 del día actual evita falsos negativos a la
+        // medianoche (ahora+2h podría caer en el día siguiente).
+        final ahora = DateTime.now();
+        final hoy = DateTime(ahora.year, ahora.month, ahora.day, 12, 0);
+        final manana = hoy.add(const Duration(days: 1));
+        final tareas = [
+          _tarea(id: '1', venceEn: hoy),
+          _tarea(id: '2', venceEn: manana),
+          _tarea(id: '3', venceEn: hoy, completada: true),
+          _tarea(id: '4'), // sin fecha
+        ];
+        final c = _contenedor(tareas);
+        addTearDown(c.dispose);
+        await c.read(tareasProvider.future);
+        c.read(vistaTareasProvider.notifier).set(VistaTareas.hoy);
 
-      final out = c.read(tareasFiltradasProvider).value!;
-      expect(out.map((t) => t.id), ['1']);
-    });
+        final out = c.read(tareasFiltradasProvider).value!;
+        expect(out.map((t) => t.id), ['1']);
+      },
+    );
 
     test('vista=todas excluye completadas', () async {
       final tareas = [
@@ -92,8 +94,7 @@ void main() {
       expect(out.map((t) => t.id).toSet(), {'b', 'c'});
     });
 
-    test('filtro por prioridad solo deja la prioridad indicada',
-        () async {
+    test('filtro por prioridad solo deja la prioridad indicada', () async {
       final tareas = [
         _tarea(id: 'a', prioridad: Prioridad.alta),
         _tarea(id: 'b', prioridad: Prioridad.media),
@@ -103,16 +104,15 @@ void main() {
       addTearDown(c.dispose);
       await c.read(tareasProvider.future);
       c.read(vistaTareasProvider.notifier).set(VistaTareas.todas);
-      c.read(filtrosTareasProvider.notifier).set(
-            const FiltrosTareas(prioridad: Prioridad.alta),
-          );
+      c
+          .read(filtrosTareasProvider.notifier)
+          .set(const FiltrosTareas(prioridad: Prioridad.alta));
 
       final out = c.read(tareasFiltradasProvider).value!;
       expect(out.map((t) => t.id), ['a']);
     });
 
-    test('filtro por proyecto solo deja las del proyecto pedido',
-        () async {
+    test('filtro por proyecto solo deja las del proyecto pedido', () async {
       final tareas = [
         _tarea(id: 'a', proyectoId: 'matix'),
         _tarea(id: 'b', proyectoId: 'onexotic'),
@@ -122,7 +122,8 @@ void main() {
       addTearDown(c.dispose);
       await c.read(tareasProvider.future);
       c.read(vistaTareasProvider.notifier).set(VistaTareas.todas);
-      c.read(filtrosTareasProvider.notifier)
+      c
+          .read(filtrosTareasProvider.notifier)
           .set(const FiltrosTareas(proyectoId: 'matix'));
 
       final out = c.read(tareasFiltradasProvider).value!;
@@ -149,10 +150,9 @@ void main() {
     test('limpiar() borra todos los filtros', () {
       final c = _contenedor([]);
       addTearDown(c.dispose);
-      c.read(filtrosTareasProvider.notifier).set(const FiltrosTareas(
-            prioridad: Prioridad.alta,
-            venceEnDias: 3,
-          ));
+      c
+          .read(filtrosTareasProvider.notifier)
+          .set(const FiltrosTareas(prioridad: Prioridad.alta, venceEnDias: 3));
       expect(c.read(filtrosTareasProvider).activos, 2);
 
       c.read(filtrosTareasProvider.notifier).limpiar();

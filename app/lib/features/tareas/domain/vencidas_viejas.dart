@@ -34,9 +34,11 @@ int diasVencida(Tarea t, DateTime ahora) {
   if (p == null) return 0;
   final a = ahoraLima(ahora);
   final v = ahoraLima(p);
-  final d = DateTime.utc(a.year, a.month, a.day)
-      .difference(DateTime.utc(v.year, v.month, v.day))
-      .inDays;
+  final d = DateTime.utc(
+    a.year,
+    a.month,
+    a.day,
+  ).difference(DateTime.utc(v.year, v.month, v.day)).inDays;
   return d < 0 ? 0 : d;
 }
 
@@ -86,11 +88,7 @@ String fraseVencida(int dias) {
 
 /// Cambios para `TareasRepository.actualizar` al reprogramar. Quita el
 /// bloque del plan del día viejo: si no, el plazo efectivo seguiría vencido.
-Map<String, dynamic> cambiosReprogramar(
-  Tarea t,
-  DateTime dia,
-  DateTime ahora,
-) {
+Map<String, dynamic> cambiosReprogramar(Tarea t, DateTime dia, DateTime ahora) {
   final r = reprogramarA(t, dia, ahora);
   return {
     'vence_en': r.venceEn.toUtc().toIso8601String(),

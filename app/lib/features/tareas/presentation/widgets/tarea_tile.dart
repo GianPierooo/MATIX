@@ -152,7 +152,11 @@ class _Chip extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w500),
+        style: TextStyle(
+          fontSize: 12,
+          color: color,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }
@@ -173,8 +177,7 @@ class _VenceLabel extends StatelessWidget {
       final texto = _etiquetaFecha(local, agendada: true);
       return Row(
         children: [
-          Icon(Icons.event_available,
-              size: 12, color: MatixColors.accent),
+          Icon(Icons.event_available, size: 12, color: MatixColors.accent),
           const SizedBox(width: 4),
           Text(
             texto,
@@ -247,7 +250,7 @@ class _VenceLabel extends StatelessWidget {
 }
 
 Color _colorPrioridad(Prioridad p) => switch (p) {
-      Prioridad.alta => MatixColors.red,
-      Prioridad.media => MatixColors.amber,
-      Prioridad.baja => MatixColors.accent,
-    };
+  Prioridad.alta => MatixColors.red,
+  Prioridad.media => MatixColors.amber,
+  Prioridad.baja => MatixColors.accent,
+};

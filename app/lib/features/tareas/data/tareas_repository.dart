@@ -82,18 +82,17 @@ Map<String, dynamic> filaNuevaTarea({
   String? proyectoId,
   Repeticion? repeticion,
   DateTime? recordarEn,
-}) =>
-    <String, dynamic>{
-      'titulo': titulo,
-      'prioridad': prioridad.toJson(),
-      if (nota != null && nota.isNotEmpty) 'nota': nota,
-      if (venceEn != null) 'vence_en': venceEn.toUtc().toIso8601String(),
-      if (categoriaId != null) 'categoria_id': categoriaId,
-      if (cursoId != null) 'curso_id': cursoId,
-      if (proyectoId != null) 'proyecto_id': proyectoId,
-      if (repeticion != null) 'repeticion': repeticion.toJson(),
-      if (recordarEn != null) 'recordar_en': recordarEn.toUtc().toIso8601String(),
-    };
+}) => <String, dynamic>{
+  'titulo': titulo,
+  'prioridad': prioridad.toJson(),
+  if (nota != null && nota.isNotEmpty) 'nota': nota,
+  if (venceEn != null) 'vence_en': venceEn.toUtc().toIso8601String(),
+  if (categoriaId != null) 'categoria_id': categoriaId,
+  if (cursoId != null) 'curso_id': cursoId,
+  if (proyectoId != null) 'proyecto_id': proyectoId,
+  if (repeticion != null) 'repeticion': repeticion.toJson(),
+  if (recordarEn != null) 'recordar_en': recordarEn.toUtc().toIso8601String(),
+};
 
 /// Limpieza de alarmas locales viejas: el recordatorio y los nudges ya los
 /// manda el servidor por push (FCM). Común a las dos implementaciones.
@@ -129,9 +128,9 @@ mixin _LimpiezaNotif {
   }
 
   Future<void> _olvidarAlarmas(String id) => _notifSeguro(() async {
-        await _notif.cancelar(notifIdDe(id));
-        await _cancelarNudges(id);
-      });
+    await _notif.cancelar(notifIdDe(id));
+    await _cancelarNudges(id);
+  });
 }
 
 /// Wrapper sobre `MatixClient` para las rutas `/api/v1/tareas` y
@@ -220,8 +219,9 @@ class TareasRepositoryCerebro with _LimpiezaNotif implements TareasRepository {
   Future<Tarea> marcarCompletada(String id, {required bool completada}) async {
     return actualizar(id, {
       'completada': completada,
-      'completada_en':
-          completada ? DateTime.now().toUtc().toIso8601String() : null,
+      'completada_en': completada
+          ? DateTime.now().toUtc().toIso8601String()
+          : null,
     });
   }
 
@@ -351,17 +351,19 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
   }) async {
     final fila = await _db
         .from(_tabla)
-        .insert(filaNuevaTarea(
-          titulo: titulo,
-          nota: nota,
-          venceEn: venceEn,
-          prioridad: prioridad,
-          categoriaId: categoriaId,
-          cursoId: cursoId,
-          proyectoId: proyectoId,
-          repeticion: repeticion,
-          recordarEn: recordarEn,
-        ))
+        .insert(
+          filaNuevaTarea(
+            titulo: titulo,
+            nota: nota,
+            venceEn: venceEn,
+            prioridad: prioridad,
+            categoriaId: categoriaId,
+            cursoId: cursoId,
+            proyectoId: proyectoId,
+            repeticion: repeticion,
+            recordarEn: recordarEn,
+          ),
+        )
         .select()
         .single();
     final t = Tarea.fromJson(fila);
@@ -411,7 +413,8 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
   @override
   Future<Tarea> restaurar(String id) async {
     final t = tareaDeRpc(
-        await _db.rpc('restaurar_tarea', params: {'p_id': id}));
+      await _db.rpc('restaurar_tarea', params: {'p_id': id}),
+    );
     await _reprogramarRecordatorio(t);
     await _reprogramarNudges(t);
     return t;
@@ -419,8 +422,10 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
 
   @override
   Future<void> borrarPermanente(String id) async {
-    final borrada =
-        await _db.rpc('borrar_tarea_permanente', params: {'p_id': id});
+    final borrada = await _db.rpc(
+      'borrar_tarea_permanente',
+      params: {'p_id': id},
+    );
     await _olvidarAlarmas(id);
     if (borrada != true) {
       throw StateError('Esa tarea ya no está en la papelera.');
