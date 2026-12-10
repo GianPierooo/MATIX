@@ -957,6 +957,13 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
 
 ### App (Flutter) — pantallas y secciones
 
+- Atajos aprendidos (10-dic-2026, migración 0060): cuando el chat local no
+  entiende una frase, pregunta qué quiso decir (crear tarea, apunte, ver
+  pendientes, otra frase o nada) y la guarda en `atajos_aprendidos` (frase
+  normalizada → comando + parámetros). La próxima vez la reconoce directo.
+  Offline-first: copia local en SharedPreferences con cola de cambios que se
+  sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
+  Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
 - SIN IA (10-dic-2026): flag `MatixConfig.cerebroActivo` (`MATIX_CEREBRO`,
   apagado por defecto). Esconde todo lo que dependía del cerebro con IA:
   Modelo, Sobre mí, Conexión (URL/API key/ping), PC, Spotify, wake word, leer

@@ -1,5 +1,7 @@
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../../core/comandos/ruta_rapida.dart' as ruta;
+import '../../atajos/data/atajos_repository.dart';
+import '../../atajos/domain/atajo.dart';
 import '../../tareas/data/tareas_repository.dart';
 import '../../tareas/domain/ordenes_tareas.dart';
 import '../../tareas/domain/tarea.dart';
@@ -29,10 +31,12 @@ class MatixChatLocal implements MatixChatRepository {
     CrearApunte? crearApunte,
     DateTime Function()? reloj,
     List<ExtensionChatLocal> extensiones = const [],
-  })  : _tareas = tareas,
-        _crearApunte = crearApunte,
-        _reloj = reloj ?? fechas.ahoraLima,
-        _extensiones = extensiones;
+    AtajosRepository? atajos,
+  }) : _tareas = tareas,
+       _atajos = atajos,
+       _crearApunte = crearApunte,
+       _reloj = reloj ?? fechas.ahoraLima,
+       _extensiones = extensiones;
 
   final TareasRepository _tareas;
   final CrearApunte? _crearApunte;
@@ -41,6 +45,10 @@ class MatixChatLocal implements MatixChatRepository {
   /// Secciones que enseñan frases propias (Nutrición...). Ver
   /// `extension_chat_local.dart`.
   final List<ExtensionChatLocal> _extensiones;
+
+  /// Atajos que Matix aprendió de Gian (sin IA). Si es null, lo que no
+  /// entiende solo muestra la ayuda.
+  final AtajosRepository? _atajos;
 
   /// Pregunta abierta del turno anterior (meridiano o elegir tarea).
   _Espera? _espera;
@@ -63,8 +71,10 @@ class MatixChatLocal implements MatixChatRepository {
   }) async {
     if (imagenes.isNotEmpty || (documentoTexto?.isNotEmpty ?? false)) {
       _espera = null;
-      return _turno('Sin el cerebro todavía no puedo leer imágenes ni '
-          'documentos. Cuéntame en una frase qué quieres anotar.');
+      return _turno(
+        'Sin el cerebro todavía no puedo leer imágenes ni '
+        'documentos. Cuéntame en una frase qué quieres anotar.',
+      );
     }
     final ahora = _reloj();
     final espera = _espera;
@@ -74,6 +84,27 @@ class MatixChatLocal implements MatixChatRepository {
       if (r != null) return r;
     }
 
+    final atajo = await _buscarAtajo(mensaje);
+    if (atajo != null) {
+      final t = await _usarAtajo(atajo, ahora);
+      if (t != null) return t;
+    }
+
+    final entendido = await _entender(mensaje, ahora);
+    if (entendido != null) return entendido;
+
+    if (fechas.haySenalDeFecha(mensaje) && _pareceCrear(mensaje)) {
+      return _turno(
+        'No me quedó clara la fecha y prefiero no adivinar. '
+        'Dímela así: «mañana a las 5pm», «el viernes» o «el 15 de agosto».',
+      );
+    }
+    return _preguntarQueQuiso(mensaje);
+  }
+
+  /// Las reglas fijas (extensiones, ruta rápida, órdenes, meridiano). null si
+  /// ninguna entiende la frase. No mira atajos.
+  Future<ChatTurno?> _entender(String mensaje, DateTime ahora) async {
     for (final e in _extensiones) {
       final turno = await e.intentar(mensaje);
       if (turno != null) return turno;
@@ -85,14 +116,189 @@ class MatixChatLocal implements MatixChatRepository {
     final orden = detectarOrdenTarea(mensaje, ahora);
     if (orden != null) return _ordenar(orden, ahora);
 
-    final meridiano = _preguntarMeridiano(mensaje, ahora);
-    if (meridiano != null) return meridiano;
+    return _preguntarMeridiano(mensaje, ahora);
+  }
 
-    if (fechas.haySenalDeFecha(mensaje) && _pareceCrear(mensaje)) {
-      return _turno('No me quedó clara la fecha y prefiero no adivinar. '
-          'Dímela así: «mañana a las 5pm», «el viernes» o «el 15 de agosto».');
+  // ── Atajos aprendidos (sin IA) ───────────────────────────────────────────
+
+  /// Opciones que ofrece Matix cuando no entiende. El orden importa: también
+  /// se puede responder con el número.
+  static const opcionTarea = 'Crear una tarea con eso';
+  static const opcionApunte = 'Guardarlo como apunte';
+  static const opcionPendientes = 'Ver mis pendientes';
+  static const opcionOtraFrase = 'Te lo digo con otra frase';
+  static const opcionNada = 'Nada, déjalo';
+  static const opcionesAprender = [
+    opcionTarea,
+    opcionApunte,
+    opcionPendientes,
+    opcionOtraFrase,
+    opcionNada,
+  ];
+
+  /// Frases más largas que esto no se guardan como atajo (no son atajos).
+  static const largoMaxAtajo = 120;
+
+  Future<Atajo?> _buscarAtajo(String mensaje) async {
+    final repo = _atajos;
+    if (repo == null) return null;
+    try {
+      return await repo.buscar(mensaje);
+    } catch (_) {
+      return null; // un fallo de la copia local no puede dejar mudo al chat
     }
-    return _turno(_ayudaCompleta);
+  }
+
+  Future<ChatTurno?> _usarAtajo(Atajo a, DateTime ahora) async {
+    final p = a.parametros;
+    ChatTurno? t;
+    switch (a.comando) {
+      case Atajo.cmdFrase:
+        final frase = (p['frase'] ?? '').toString();
+        if (frase.isNotEmpty) t = await _entender(frase, ahora);
+      case Atajo.cmdCrearTarea:
+        final titulo = (p['titulo'] ?? '').toString();
+        if (titulo.isNotEmpty) t = await _crearTarea(titulo, null, ahora);
+      case Atajo.cmdCrearApunte:
+        final titulo = (p['titulo'] ?? '').toString();
+        if (titulo.isNotEmpty) t = await _guardarApunte(titulo);
+    }
+    if (t != null) {
+      try {
+        await _atajos?.marcarUso(a);
+      } catch (_) {}
+    }
+    return t;
+  }
+
+  ChatTurno _preguntarQueQuiso(String mensaje) {
+    final frase = normalizarFrase(mensaje);
+    if (_atajos == null || frase.isEmpty || mensaje.length > largoMaxAtajo) {
+      return _turno(_ayudaCompleta);
+    }
+    _espera = _EsperaAtajo(mensaje);
+    const pregunta = '¿Qué quisiste decir?';
+    return _turno(
+      'No entendí «${mensaje.trim()}». ¿Qué quisiste decir? Elige una opción '
+      'y la recuerdo para la próxima.',
+      opciones: const BloqueOpciones(
+        pregunta: pregunta,
+        opciones: opcionesAprender,
+        tipo: 'seleccion_unica',
+      ),
+    );
+  }
+
+  /// Respuesta a «¿Qué quisiste decir?». null si no eligió ninguna opción
+  /// (entonces el mensaje se procesa normal y no se aprende nada).
+  Future<ChatTurno?> _resolverAtajo(
+    _EsperaAtajo e,
+    String respuesta,
+    DateTime ahora,
+  ) async {
+    final elegida = _opcionElegida(respuesta);
+    final original = e.frase.trim();
+    switch (elegida) {
+      case opcionTarea:
+        await _aprender(e.frase, Atajo.cmdCrearTarea, {'titulo': original});
+        return _conAviso(await _crearTarea(original, null, ahora), e.frase);
+      case opcionApunte:
+        if (_crearApunte == null) return _turno(ayuda);
+        await _aprender(e.frase, Atajo.cmdCrearApunte, {'titulo': original});
+        return _conAviso(await _guardarApunte(original), e.frase);
+      case opcionPendientes:
+        const frase = 'mis pendientes';
+        await _aprender(e.frase, Atajo.cmdFrase, {'frase': frase});
+        final t = await _entender(frase, ahora);
+        return t == null ? _turno(ayuda) : _conAviso(t, e.frase);
+      case opcionOtraFrase:
+        _espera = _EsperaFrase(e.frase);
+        return _turno(
+          'Dale. Escríbeme cómo lo dirías con una frase que ya '
+          'entienda, por ejemplo «qué tareas tengo hoy» o «crea tarea pagar '
+          'la luz». La guardo para «$original».',
+        );
+      case opcionNada:
+        return _turno('Listo, no guardo nada.');
+    }
+    return null;
+  }
+
+  /// Gian escribió la frase equivalente. Si la entiendo, la aprendo y la
+  /// ejecuto; si no, se lo digo y sigo esperando.
+  Future<ChatTurno?> _resolverFrase(
+    _EsperaFrase e,
+    String respuesta,
+    DateTime ahora,
+  ) async {
+    if (_opcionElegida(respuesta) == opcionNada) {
+      return _turno('Listo, no guardo nada.');
+    }
+    final t = await _entender(respuesta, ahora);
+    if (t == null) {
+      _espera = e;
+      return _turno(
+        'Esa tampoco la entiendo. Prueba con algo como «qué '
+        'tareas tengo hoy», «crea tarea X» o «anota: X». Si prefieres, '
+        'dime «nada».',
+      );
+    }
+    await _aprender(e.frase, Atajo.cmdFrase, {'frase': respuesta.trim()});
+    return _conAviso(t, e.frase);
+  }
+
+  String? _opcionElegida(String respuesta) {
+    final r = normalizarFrase(respuesta);
+    final n = int.tryParse(r);
+    if (n != null && n >= 1 && n <= opcionesAprender.length) {
+      return opcionesAprender[n - 1];
+    }
+    for (final o in opcionesAprender) {
+      if (normalizarFrase(o) == r) return o;
+    }
+    if (RegExp(r'^(nada|dejalo|olvidalo|ninguna|no)$').hasMatch(r)) {
+      return opcionNada;
+    }
+    return null;
+  }
+
+  Future<void> _aprender(
+    String original,
+    String comando,
+    Map<String, dynamic> parametros,
+  ) async {
+    try {
+      await _atajos?.guardar(
+        Atajo(
+          frase: normalizarFrase(original),
+          fraseOriginal: original.trim(),
+          comando: comando,
+          parametros: parametros,
+        ),
+      );
+    } catch (_) {
+      // Si no se pudo guardar, igual se hace lo que pidió.
+    }
+  }
+
+  ChatTurno _conAviso(ChatTurno t, String original) => ChatTurno(
+    respuesta:
+        '${t.respuesta} La próxima vez que digas «${original.trim()}» '
+        'lo hago directo.',
+    toolsUsadas: t.toolsUsadas,
+    tablasCambiadas: t.tablasCambiadas,
+    opciones: t.opciones,
+  );
+
+  Future<ChatTurno> _guardarApunte(String titulo) async {
+    final crear = _crearApunte;
+    if (crear == null) return _turno(ayuda);
+    await crear(titulo);
+    return _turno(
+      'Guardé el apunte «$titulo».',
+      tablas: const ['apuntes'],
+      tools: const ['crear_apunte'],
+    );
   }
 
   String get _ayudaCompleta => _extensiones.isEmpty
@@ -106,15 +312,13 @@ class MatixChatLocal implements MatixChatRepository {
     final args = i.args ?? const <String, dynamic>{};
     switch (i.nombre) {
       case 'crear_tarea':
-        return _crearTarea(args['titulo'] as String,
-            args['vence_en'] as String?, ahora);
+        return _crearTarea(
+          args['titulo'] as String,
+          args['vence_en'] as String?,
+          ahora,
+        );
       case 'crear_apunte':
-        final crear = _crearApunte;
-        if (crear == null) return _turno(ayuda);
-        final titulo = args['titulo'] as String;
-        await crear(titulo);
-        return _turno('Guardé el apunte «$titulo».',
-            tablas: const ['apuntes'], tools: const ['crear_apunte']);
+        return _guardarApunte(args['titulo'] as String);
       case 'consultar_tareas':
         return _consultar(args, i.mensaje ?? '');
     }
@@ -122,37 +326,48 @@ class MatixChatLocal implements MatixChatRepository {
   }
 
   Future<ChatTurno> _crearTarea(
-      String titulo, String? venceIso, DateTime ahora) async {
+    String titulo,
+    String? venceIso,
+    DateTime ahora,
+  ) async {
     final vence = venceIso == null ? null : DateTime.parse(venceIso);
     await _tareas.crear(titulo: titulo, venceEn: vence);
     // fraseFecha termina en "a. m."/"p. m.": ya trae el punto final.
     final cuando = vence == null
         ? ''
         : ' para ${fraseFecha(fechas.ahoraLima(vence), ahora)}';
-    return _turno('Listo, anoté «$titulo»${cuando.isEmpty ? '.' : cuando}',
-        tablas: const ['tareas'], tools: const ['crear_tarea']);
+    return _turno(
+      'Listo, anoté «$titulo»${cuando.isEmpty ? '.' : cuando}',
+      tablas: const ['tareas'],
+      tools: const ['crear_tarea'],
+    );
   }
 
-  Future<ChatTurno> _consultar(Map<String, dynamic> args, String periodo) async {
+  Future<ChatTurno> _consultar(
+    Map<String, dynamic> args,
+    String periodo,
+  ) async {
     final desde = args['vence_desde'] as String?;
     final hasta = args['vence_hasta'] as String?;
-    final pendientes = (await _tareas.listar()).where((t) {
-      if (t.completada) return false;
-      if (desde == null) return true;
-      final v = t.venceEn;
-      if (v == null) return false;
-      final dia = fechas.isoPared(fechas.ahoraLima(v)).substring(0, 10);
-      return dia.compareTo(desde) >= 0 && dia.compareTo(hasta!) <= 0;
-    }).toList()
-      ..sort((a, b) {
-        final va = a.venceEn, vb = b.venceEn;
-        if (va == null && vb == null) return 0;
-        if (va == null) return 1;
-        if (vb == null) return -1;
-        return va.compareTo(vb);
-      });
-    return _turno(fraseConsulta(pendientes.map((t) => t.titulo).toList(), periodo),
-        tools: const ['consultar_tareas']);
+    final pendientes =
+        (await _tareas.listar()).where((t) {
+          if (t.completada) return false;
+          if (desde == null) return true;
+          final v = t.venceEn;
+          if (v == null) return false;
+          final dia = fechas.isoPared(fechas.ahoraLima(v)).substring(0, 10);
+          return dia.compareTo(desde) >= 0 && dia.compareTo(hasta!) <= 0;
+        }).toList()..sort((a, b) {
+          final va = a.venceEn, vb = b.venceEn;
+          if (va == null && vb == null) return 0;
+          if (va == null) return 1;
+          if (vb == null) return -1;
+          return va.compareTo(vb);
+        });
+    return _turno(
+      fraseConsulta(pendientes.map((t) => t.titulo).toList(), periodo),
+      tools: const ['consultar_tareas'],
+    );
   }
 
   /// Resumen sin IA (igual que `_frase_consulta_tareas` del cerebro).
@@ -171,25 +386,31 @@ class MatixChatLocal implements MatixChatRepository {
 
   Future<ChatTurno> _ordenar(OrdenTarea o, DateTime ahora) async {
     if (o.fechaAmbigua) {
-      return _turno('¿Para cuándo muevo «${o.consulta}»? Dímelo con día y '
-          'hora clara, por ejemplo «para el viernes a las 4pm».');
+      return _turno(
+        '¿Para cuándo muevo «${o.consulta}»? Dímelo con día y '
+        'hora clara, por ejemplo «para el viernes a las 4pm».',
+      );
     }
     final universo = o.accion == AccionTarea.restaurar
         ? await _tareas.listarPapelera()
-        : (await _tareas.listar()).where((t) => switch (o.accion) {
+        : (await _tareas.listar()).where(
+            (t) => switch (o.accion) {
               AccionTarea.completar || AccionTarea.mover => !t.completada,
               AccionTarea.reabrir => t.completada,
               _ => true,
-            });
+            },
+          );
     final candidatas = buscarTareas(universo, o.consulta);
     if (candidatas.isEmpty) {
       final donde = o.accion == AccionTarea.restaurar
           ? 'en la papelera'
           : o.accion == AccionTarea.reabrir
-              ? 'entre las completadas'
-              : 'entre tus pendientes';
-      return _turno('No encontré «${o.consulta}» $donde. Dime el título como '
-          'aparece en Tareas.');
+          ? 'entre las completadas'
+          : 'entre tus pendientes';
+      return _turno(
+        'No encontré «${o.consulta}» $donde. Dime el título como '
+        'aparece en Tareas.',
+      );
     }
     if (candidatas.length > 1) {
       final opciones = candidatas.take(5).toList();
@@ -213,35 +434,52 @@ class MatixChatLocal implements MatixChatRepository {
         final rep = t.repeticion != null && t.venceEn != null
             ? ' Como se repite, ya quedó la siguiente.'
             : '';
-        return _turno('Hecho: «${t.titulo}».$rep',
-            tablas: const ['tareas'], tools: const ['completar_tarea']);
+        return _turno(
+          'Hecho: «${t.titulo}».$rep',
+          tablas: const ['tareas'],
+          tools: const ['completar_tarea'],
+        );
       case AccionTarea.reabrir:
         await _tareas.marcarCompletada(t.id, completada: false);
-        return _turno('Reabrí «${t.titulo}».',
-            tablas: const ['tareas'], tools: const ['reabrir_tarea']);
+        return _turno(
+          'Reabrí «${t.titulo}».',
+          tablas: const ['tareas'],
+          tools: const ['reabrir_tarea'],
+        );
       case AccionTarea.mover:
         final f = o.nuevaFecha!;
         await _tareas.actualizar(t.id, {
           'vence_en': fechas.limaAInstante(f).toIso8601String(),
         });
-        return _turno('Moví «${t.titulo}» para ${fraseFecha(f, ahora)}',
-            tablas: const ['tareas'], tools: const ['editar_tarea']);
+        return _turno(
+          'Moví «${t.titulo}» para ${fraseFecha(f, ahora)}',
+          tablas: const ['tareas'],
+          tools: const ['editar_tarea'],
+        );
       case AccionTarea.borrar:
         await _tareas.borrar(t.id);
-        return _turno('Mandé «${t.titulo}» a la papelera. Si te arrepientes, '
-            'dime «restaura la tarea ${t.titulo}».',
-            tablas: const ['tareas'], tools: const ['eliminar_tarea']);
+        return _turno(
+          'Mandé «${t.titulo}» a la papelera. Si te arrepientes, '
+          'dime «restaura la tarea ${t.titulo}».',
+          tablas: const ['tareas'],
+          tools: const ['eliminar_tarea'],
+        );
       case AccionTarea.restaurar:
         await _tareas.restaurar(t.id);
-        return _turno('Listo, «${t.titulo}» volvió a tus tareas.',
-            tablas: const ['tareas'], tools: const ['restaurar_tarea']);
+        return _turno(
+          'Listo, «${t.titulo}» volvió a tus tareas.',
+          tablas: const ['tareas'],
+          tools: const ['restaurar_tarea'],
+        );
     }
   }
 
   // ── Preguntas abiertas ───────────────────────────────────────────────────
 
-  static final RegExp _aLasN = RegExp(r'\ba\s+la?s?\s+(\d{1,2})(?::(\d{2}))?\b',
-      caseSensitive: false);
+  static final RegExp _aLasN = RegExp(
+    r'\ba\s+la?s?\s+(\d{1,2})(?::(\d{2}))?\b',
+    caseSensitive: false,
+  );
 
   /// "crea tarea X mañana a las 5": la hora no dice a. m./p. m. Si con
   /// cualquiera de las dos la frase se entiende, lo preguntamos.
@@ -250,7 +488,8 @@ class MatixChatLocal implements MatixChatRepository {
     if (m == null) return null;
     final h = int.parse(m.group(1)!);
     if (h < 1 || h > 12) return null;
-    String con(String mer) => mensaje.replaceRange(m.start, m.end, '${m.group(0)}$mer');
+    String con(String mer) =>
+        mensaje.replaceRange(m.start, m.end, '${m.group(0)}$mer');
     final am = ruta.detectar(con('am'), ahora: ahora);
     final pm = ruta.detectar(con('pm'), ahora: ahora);
     final ordenAm = am == null ? detectarOrdenTarea(con('am'), ahora) : null;
@@ -271,7 +510,10 @@ class MatixChatLocal implements MatixChatRepository {
   }
 
   Future<ChatTurno?> _resolverEspera(
-      _Espera e, String respuesta, DateTime ahora) async {
+    _Espera e,
+    String respuesta,
+    DateTime ahora,
+  ) async {
     final r = ruta.normRuta(respuesta);
     switch (e) {
       case _EsperaMeridiano():
@@ -290,26 +532,31 @@ class MatixChatLocal implements MatixChatRepository {
         }
         if (elegida == null) return null;
         return _aplicar(e.orden, elegida, ahora);
+      case _EsperaAtajo():
+        return _resolverAtajo(e, respuesta, ahora);
+      case _EsperaFrase():
+        return _resolverFrase(e, respuesta, ahora);
     }
   }
 
   static final RegExp _verboCrear = RegExp(
-      r'^(?:crea|creame|agrega|anade|pon|nueva|agenda|recuerda|recuerdame)\b');
+    r'^(?:crea|creame|agrega|anade|pon|nueva|agenda|recuerda|recuerdame)\b',
+  );
 
-  bool _pareceCrear(String mensaje) => _verboCrear.hasMatch(ruta.normRuta(mensaje));
+  bool _pareceCrear(String mensaje) =>
+      _verboCrear.hasMatch(ruta.normRuta(mensaje));
 
   ChatTurno _turno(
     String respuesta, {
     List<String> tablas = const [],
     List<String> tools = const [],
     BloqueOpciones? opciones,
-  }) =>
-      ChatTurno(
-        respuesta: respuesta,
-        toolsUsadas: tools,
-        tablasCambiadas: tablas,
-        opciones: opciones,
-      );
+  }) => ChatTurno(
+    respuesta: respuesta,
+    toolsUsadas: tools,
+    tablasCambiadas: tablas,
+    opciones: opciones,
+  );
 }
 
 sealed class _Espera {
@@ -326,4 +573,16 @@ class _EsperaEleccion extends _Espera {
   const _EsperaEleccion(this.orden, this.opciones);
   final OrdenTarea orden;
   final List<Tarea> opciones;
+}
+
+/// Esperando que diga qué quiso decir con [frase].
+class _EsperaAtajo extends _Espera {
+  const _EsperaAtajo(this.frase);
+  final String frase;
+}
+
+/// Esperando la frase equivalente para [frase].
+class _EsperaFrase extends _Espera {
+  const _EsperaFrase(this.frase);
+  final String frase;
 }

@@ -17,6 +17,7 @@ import '../../nutricion/application/nutricion_chat.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
+import '../../atajos/providers/atajos_providers.dart';
 import '../data/matix_chat_local.dart';
 import '../data/matix_chat_repository.dart';
 import '../domain/mensaje.dart';
@@ -36,6 +37,8 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
       },
       // Frases de Nutrición ("almorcé lomo saltado", "tomé 2 vasos de agua").
       extensiones: [NutricionChat(repo: ref.watch(nutricionRepoProvider))],
+      // Lo que no entiende lo pregunta y lo aprende como atajo (sin IA).
+      atajos: ref.watch(atajosRepoProvider),
     );
   }
   return MatixChatRepository(ref.watch(matixClientProvider));
@@ -125,9 +128,9 @@ class EstadoChatMatix {
   static const _kSentinel = Object();
 }
 
-final chatMatixProvider =
-    NotifierProvider<ChatMatixNotifier, EstadoChatMatix>(
-        ChatMatixNotifier.new);
+final chatMatixProvider = NotifierProvider<ChatMatixNotifier, EstadoChatMatix>(
+  ChatMatixNotifier.new,
+);
 
 /// Notifier de la conversación.
 ///
@@ -288,7 +291,8 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
       // Acción de teléfono propuesta este turno (Capa 6 · Fase 1): la UI la
       // confirma (si hace falta) y lanza el Intent nativo. One-shot.
       if (turno.accionDispositivo != null) {
-        ref.read(accionDispositivoProvider.notifier).state = turno.accionDispositivo;
+        ref.read(accionDispositivoProvider.notifier).state =
+            turno.accionDispositivo;
       }
       ref.read(modosProvider.notifier).sincronizar(turno.modoActivo);
       ref.invalidate(usoSnapshotProvider);
@@ -383,12 +387,11 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
     }
     final ultimo = state.mensajes.lastOrNull;
     if (ultimo == null || ultimo.rol != RolMensaje.usuario) return;
-    final historialPrevio =
-        state.mensajes.sublist(0, state.mensajes.length - 1);
-    state = state.copyWith(
-      mensajes: historialPrevio,
-      errorUltimoEnvio: null,
+    final historialPrevio = state.mensajes.sublist(
+      0,
+      state.mensajes.length - 1,
     );
+    state = state.copyWith(mensajes: historialPrevio, errorUltimoEnvio: null);
     await enviar(ultimo.contenido);
   }
 }

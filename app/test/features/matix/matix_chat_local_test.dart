@@ -2,7 +2,10 @@
 // mover, borrar y restaurar tareas por texto o voz, sin adivinar.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/core/comandos/fechas_es.dart' as fechas;
+import 'package:matix/features/atajos/data/atajos_repository.dart';
+import 'package:matix/features/atajos/domain/atajo.dart';
 import 'package:matix/features/matix/data/matix_chat_local.dart';
+import 'package:matix/features/matix/data/matix_chat_repository.dart';
 import 'package:matix/features/tareas/data/tareas_repository.dart';
 import 'package:matix/features/tareas/domain/ordenes_tareas.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
@@ -185,4 +188,123 @@ void main() {
           'el viernes 10 de julio a las 9:30 a. m.');
     });
   });
+
+  group('atajos aprendidos (sin IA)', () {
+    late _RemotoMem remoto;
+    late _AlmacenMem almacen;
+    late MatixChatLocal conAtajos;
+
+    MatixChatLocal nuevoChat() => MatixChatLocal(
+          tareas: mem,
+          crearApunte: (t) async => apuntes.add(t),
+          reloj: () => ahora,
+          atajos: AtajosRepository(remoto: remoto, almacen: almacen),
+        );
+
+    setUp(() {
+      remoto = _RemotoMem();
+      almacen = _AlmacenMem();
+      conAtajos = nuevoChat();
+    });
+
+    Future<ChatTurno> di(String m) =>
+        conAtajos.enviar(historial: const [], mensaje: m);
+
+    test('lo que no entiende lo pregunta con opciones', () async {
+      final t = await di('lo de la luz');
+      expect(t.respuesta, contains('No entendí'));
+      expect(t.opciones!.opciones, MatixChatLocal.opcionesAprender);
+    });
+
+    test('elegir "crear tarea" la crea y la recuerda (también en Supabase)',
+        () async {
+      await di('lo de la luz');
+      final t = await di(MatixChatLocal.opcionTarea);
+      expect(t.respuesta, contains('La próxima vez'));
+      expect(mem.filas.values.single.titulo, 'lo de la luz');
+      expect(remoto.filas['lo de la luz']!.comando, Atajo.cmdCrearTarea);
+
+      // La próxima vez: directo, sin preguntar (y con otra puntuación).
+      final otra = await di('¡Lo de la LUZ!');
+      expect(otra.opciones, isNull);
+      expect(mem.filas.length, 2);
+    });
+
+    test('con otra frase: aprende la equivalente y la reevalúa', () async {
+      await di('que hay pa hoy');
+      await di('4'); // "Te lo digo con otra frase"
+      final t = await di('qué tareas tengo hoy');
+      expect(t.respuesta, contains('No tienes tareas pendientes'));
+      expect(remoto.filas['que hay pa hoy']!.parametros['frase'],
+          'qué tareas tengo hoy');
+      final otra = await di('Qué hay pa hoy?');
+      expect(otra.respuesta, contains('No tienes tareas pendientes'));
+    });
+
+    test('"nada" no guarda nada', () async {
+      await di('blablabla');
+      final t = await di('nada');
+      expect(t.respuesta, contains('no guardo'));
+      expect(remoto.filas, isEmpty);
+    });
+
+    test('offline: guarda local, lo usa y lo sube al volver la red', () async {
+      remoto.caido = true;
+      await di('lo de siempre');
+      await di(MatixChatLocal.opcionApunte);
+      expect(remoto.filas, isEmpty);
+      // Otra instancia (app reabierta) lo lee de la copia local.
+      conAtajos = nuevoChat();
+      await di('lo de siempre');
+      expect(apuntes, ['lo de siempre', 'lo de siempre']);
+      remoto.caido = false;
+      final repo = AtajosRepository(remoto: remoto, almacen: almacen);
+      final lista = await repo.listar();
+      expect(lista.single.usos, 1);
+      expect(remoto.filas['lo de siempre']!.comando, Atajo.cmdCrearApunte);
+      await repo.borrar('lo de siempre');
+      expect(remoto.filas, isEmpty);
+      expect(await repo.buscar('lo de siempre'), isNull);
+    });
+  });
+
+  test('normalizarFrase quita tildes, signos y espacios de más', () {
+    expect(normalizarFrase("  ¿Qué hay  pa' HOY?"), 'que hay pa hoy');
+  });
+}
+
+class _RemotoMem implements AtajosRemoto {
+  final Map<String, Atajo> filas = {};
+  bool caido = false;
+
+  void _red() {
+    if (caido) throw Exception('sin red');
+  }
+
+  @override
+  Future<List<Atajo>> listar() async {
+    _red();
+    return filas.values.toList();
+  }
+
+  @override
+  Future<void> upsert(Atajo a) async {
+    _red();
+    filas[a.frase] = a;
+  }
+
+  @override
+  Future<void> borrar(String frase) async {
+    _red();
+    filas.remove(frase);
+  }
+}
+
+class _AlmacenMem implements AtajosAlmacen {
+  final Map<String, String> datos = {};
+  @override
+  Future<String?> leer(String clave) async => datos[clave];
+  @override
+  Future<void> escribir(String clave, String valor) async =>
+      datos[clave] = valor;
 }

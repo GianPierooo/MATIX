@@ -21,6 +21,8 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 
 ## ✅ Hecho (capacidades cerradas)
 
+- [x] Sin IA: nada pide claves ni llama al cerebro (`MatixConfig.cerebroActivo` apagado) y el chat local aprende atajos de Gian (0060, Ajustes > Lo que Matix aprendió).
+
 ### Hub diario y CRUD
 - ✅ Esquema de datos completo (`supabase/migrations/0001 → 0048`).
 - ✅ Navegación principal (`home_shell` · 5 pestañas + secciones fuera de barra).

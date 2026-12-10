@@ -8,6 +8,7 @@ import '../config.dart';
 import '../core/notificaciones_service.dart';
 import '../core/plataforma.dart';
 import '../core/providers.dart';
+import '../features/atajos/presentation/atajos_screen.dart';
 import '../features/autoupdate/data/update_service.dart';
 import '../features/autoupdate/presentation/update_dialog.dart';
 import '../features/autoupdate/providers/update_providers.dart';
@@ -266,6 +267,14 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           const _AparienciaTile(),
 
           const _Seccion('Matix'),
+          _Accion(
+            label: 'Lo que Matix aprendió',
+            icon: Icons.school_outlined,
+            subtitle: 'Frases que le enseñaste en el chat. Míralas o bórralas.',
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const AtajosScreen())),
+          ),
           if (MatixConfig.cerebroActivo)
             _Accion(
               label: 'Sobre mí',
