@@ -523,7 +523,8 @@ jobs:
           p = sys.argv[1]
           txt = open(p).read()
           nuevo = re.sub(r"^      (ios|macos):\n(?:        .*\n)+", "", txt, flags=re.M)
-          assert nuevo != txt, "no encontré el bloque ios del plugin"
+          # Idempotente: la caché de pub puede traer el plugin ya parchado.
+          print("parchado ahora" if nuevo != txt else "ya venía parchado (caché)")
           open(p, "w").write(nuevo)
           PY
           flutter pub get
