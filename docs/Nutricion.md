@@ -1,8 +1,9 @@
 # Nutrición — sección nueva de Matix (propuesta)
 
-Estado: **APROBADA por Gian el 10-dic-2026. N1, N2 y N3 HECHAS**
-(migraciones `0058`, `0059` y `0061`, `app/lib/features/nutricion/`). Sigue
-N4. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
+Estado: **APROBADA por Gian el 10-dic-2026. N1, N2 y N3 HECHAS; de N4
+están hechos los recordatorios y el ajuste semanal** (migraciones `0058`,
+`0059`, `0061` y `0063`, `app/lib/features/nutricion/`). Falta la barra a
+elección, que toca `home_shell.dart` y Ajustes (de la sesión APP). Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
 habla directo con Supabase, costo cero, **sin llamadas de IA** (todo es lógica
 determinista en SQL o Dart) y funciona con la PC apagada.
 
@@ -94,6 +95,16 @@ en Supabase. **Nunca** van al repo (es público) ni a los logs.
 - **Ajuste semanal** (estilo MacroFactor): cada lunes compara la tendencia del
   peso con el ritmo elegido; si en 2 semanas sube menos de lo previsto, propone
   +100-150 kcal (tú aceptas). Sin IA: es aritmética.
+  Hecho en N4 (`domain/ajuste.dart`): el ritmo real es la pendiente de una
+  recta sobre los pesos de las últimas 4 semanas (la media móvil va con
+  retraso y haría proponer kcal de más). Pide 2 semanas y 4 pesos, y el último
+  de esta semana. Si vas 0,1 kg/semana por debajo, +100 kcal (+150 si vas
+  0,2 por debajo); si vas 0,2 por encima, −100. Tarjeta en Hoy con "Subir" o
+  "Ahora no"; cualquiera de las dos la calla 7 días. Si tienes meta de kcal a
+  mano, ajusta esa.
+- **Recordatorios** (N4, `application/recordatorios_nutricion.dart`): avisos
+  locales diarios que se activan en Perfil y metas. Comidas a las 8:30, 13:30
+  y 20:30; agua a las 10, 12, 15, 17 y 19 h.
 
 ### Aprender a comer bien (sin IA)
 - **Guía del plato**: cada alimento lleva etiquetas (proteína alta, frito,

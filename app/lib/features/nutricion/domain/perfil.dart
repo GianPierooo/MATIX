@@ -58,6 +58,10 @@ class PerfilNutricion {
     this.metaProteinaManual,
     this.metaAguaMlManual,
     this.vasoMl = 250,
+    this.ritmoKgSemana = 0.25,
+    this.ajusteRevisadoEn,
+    this.recordatorioComidas = false,
+    this.recordatorioAgua = false,
   });
 
   factory PerfilNutricion.fromJson(Map<String, dynamic> j) => PerfilNutricion(
@@ -75,6 +79,12 @@ class PerfilNutricion {
     metaProteinaManual: (j['meta_proteina_manual'] as num?)?.toInt(),
     metaAguaMlManual: (j['meta_agua_ml_manual'] as num?)?.toInt(),
     vasoMl: (j['vaso_ml'] as num?)?.toInt() ?? 250,
+    ritmoKgSemana: (j['ritmo_kg_semana'] as num?)?.toDouble() ?? 0.25,
+    ajusteRevisadoEn: j['ajuste_revisado_en'] == null
+        ? null
+        : _dia(DateTime.parse(j['ajuste_revisado_en'] as String)),
+    recordatorioComidas: (j['recordatorio_comidas'] as bool?) ?? false,
+    recordatorioAgua: (j['recordatorio_agua'] as bool?) ?? false,
   );
 
   /// `hombre` o `mujer`.
@@ -90,6 +100,45 @@ class PerfilNutricion {
   final int? metaProteinaManual;
   final int? metaAguaMlManual;
   final int vasoMl;
+
+  /// Cuánto quieres cambiar por semana (siempre positivo; el signo lo da el
+  /// objetivo).
+  final double ritmoKgSemana;
+
+  /// Último día en que decidiste sobre el ajuste semanal.
+  final DateTime? ajusteRevisadoEn;
+  final bool recordatorioComidas;
+  final bool recordatorioAgua;
+
+  /// Ritmo con signo: + para ganar, − para bajar, 0 para mantener.
+  double get ritmoObjetivo => switch (objetivo) {
+    Objetivo.ganar => ritmoKgSemana,
+    Objetivo.bajar => -ritmoKgSemana,
+    Objetivo.mantener => 0,
+  };
+
+  PerfilNutricion copyWith({
+    int? ajusteKcal,
+    int? metaKcalManual,
+    DateTime? ajusteRevisadoEn,
+  }) => PerfilNutricion(
+    sexo: sexo,
+    nacimiento: nacimiento,
+    tallaCm: tallaCm,
+    actividad: actividad,
+    objetivo: objetivo,
+    ajusteKcal: ajusteKcal ?? this.ajusteKcal,
+    proteinaGKg: proteinaGKg,
+    grasaPct: grasaPct,
+    metaKcalManual: metaKcalManual ?? this.metaKcalManual,
+    metaProteinaManual: metaProteinaManual,
+    metaAguaMlManual: metaAguaMlManual,
+    vasoMl: vasoMl,
+    ritmoKgSemana: ritmoKgSemana,
+    ajusteRevisadoEn: ajusteRevisadoEn ?? this.ajusteRevisadoEn,
+    recordatorioComidas: recordatorioComidas,
+    recordatorioAgua: recordatorioAgua,
+  );
 
   bool get completo => sexo != null && nacimiento != null && tallaCm != null;
 
@@ -110,6 +159,12 @@ class PerfilNutricion {
     'meta_proteina_manual': metaProteinaManual,
     'meta_agua_ml_manual': metaAguaMlManual,
     'vaso_ml': vasoMl,
+    'ritmo_kg_semana': ritmoKgSemana,
+    'ajuste_revisado_en': ajusteRevisadoEn == null
+        ? null
+        : _iso(ajusteRevisadoEn!),
+    'recordatorio_comidas': recordatorioComidas,
+    'recordatorio_agua': recordatorioAgua,
   };
 }
 
@@ -215,3 +270,10 @@ EstadoKcal estadoKcal(double consumidas, int meta) {
   if (consumidas > meta * 1.1) return EstadoKcal.pasado;
   return EstadoKcal.enRango;
 }
+
+DateTime _dia(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+
+String _iso(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';

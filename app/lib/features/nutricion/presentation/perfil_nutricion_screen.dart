@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/comandos/fechas_es.dart';
+import '../../../core/notificaciones_service.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
+import '../application/recordatorios_nutricion.dart';
 import '../domain/perfil.dart';
 import '../providers/nutricion_providers.dart';
 import 'peso_screen.dart';
@@ -75,6 +77,11 @@ class _FormularioState extends ConsumerState<_Formulario> {
     text: widget.inicial.proteinaGKg.toString(),
   );
   late final _vaso = TextEditingController(text: '${widget.inicial.vasoMl}');
+  late final _ritmo = TextEditingController(
+    text: widget.inicial.ritmoKgSemana.toString().replaceAll('.', ','),
+  );
+  late bool _recComidas = widget.inicial.recordatorioComidas;
+  late bool _recAgua = widget.inicial.recordatorioAgua;
   late final _kcalManual = TextEditingController(
     text: widget.inicial.metaKcalManual?.toString() ?? '',
   );
@@ -93,6 +100,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
       _ajuste,
       _protKg,
       _vaso,
+      _ritmo,
       _kcalManual,
       _protManual,
       _aguaManual,
@@ -119,6 +127,10 @@ class _FormularioState extends ConsumerState<_Formulario> {
     metaProteinaManual: _i(_protManual),
     metaAguaMlManual: _i(_aguaManual),
     vasoMl: _i(_vaso) ?? 250,
+    ritmoKgSemana: _d(_ritmo) ?? 0.25,
+    ajusteRevisadoEn: widget.inicial.ajusteRevisadoEn,
+    recordatorioComidas: _recComidas,
+    recordatorioAgua: _recAgua,
   );
 
   String? _validar(PerfilNutricion p) {
@@ -131,6 +143,9 @@ class _FormularioState extends ConsumerState<_Formulario> {
     }
     if (p.proteinaGKg < 0.8 || p.proteinaGKg > 3) {
       return 'La proteína va entre 0,8 y 3 g por kilo.';
+    }
+    if (p.ritmoKgSemana < 0 || p.ritmoKgSemana > 1) {
+      return 'El ritmo va entre 0 y 1 kg por semana.';
     }
     if (p.vasoMl < 100 || p.vasoMl > 1000) {
       return 'El vaso va entre 100 y 1000 ml.';
@@ -163,6 +178,11 @@ class _FormularioState extends ConsumerState<_Formulario> {
     try {
       await ref.read(nutricionRepoProvider).guardarPerfil(p);
       ref.invalidate(perfilNutricionProvider);
+      final notis = ref.read(notificacionesServiceProvider);
+      if (p.recordatorioComidas || p.recordatorioAgua) {
+        await notis.pedirPermisos();
+      }
+      await aplicarRecordatoriosNutricion(notis, p);
       if (!mounted) return;
       Navigator.of(context).pop();
     } catch (e) {
@@ -336,6 +356,32 @@ class _FormularioState extends ConsumerState<_Formulario> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _ritmo,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Ritmo por semana (para el ajuste semanal)',
+            suffixText: 'kg',
+            helperText: 'Para ganar músculo: entre 0,25 y 0,5 kg.',
+          ),
+        ),
+        const SizedBox(height: 20),
+        const _Titulo('Recordatorios'),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Comidas'),
+          subtitle: const Text('8:30, 13:30 y 20:30'),
+          value: _recComidas,
+          onChanged: (v) => setState(() => _recComidas = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Agua'),
+          subtitle: const Text('10, 12, 15, 17 y 19 h'),
+          value: _recAgua,
+          onChanged: (v) => setState(() => _recAgua = v),
         ),
         const SizedBox(height: 20),
         const _Titulo('Agua'),

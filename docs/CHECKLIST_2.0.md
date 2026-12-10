@@ -92,7 +92,8 @@ Sin servidor · Nutrición (Fase 8, sección nueva, `docs/Nutricion.md`):
 - ✅ N1 tablas + catálogo peruano (`0058`), Hoy, Registrar, agua, peso, perfil y metas, tarjeta en Inicio.
 - ✅ N2 lo mismo que ayer, comidas guardadas (`0059`), registro por voz o texto con Matix (`NutricionChat`).
 - ✅ N3 guía del plato, nota del día, tips, plan de comidas semanal (`0061`).
-- ⏳ N4 barra a elección, recordatorios, tendencia y ajuste semanal de la meta.
+- ✅ N4 recordatorios de comidas y agua, ajuste semanal de la meta (`0063`).
+- ⏳ N4 barra a elección (toca `home_shell.dart` y Ajustes: coordinada con APP).
 - ⏳ Confirmar a mano los valores del INS del catálogo; prueba en device.
 
 Primera racha (telemetría + determinismo + handlers):

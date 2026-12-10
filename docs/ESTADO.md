@@ -46,8 +46,11 @@
 > del plato (etiquetas como pastillas y pantalla de guía), nota del día con
 > una sugerencia concreta, 60 tips (el del día según lo que más falló en la
 > semana, también en Inicio) y plan de comidas semanal por reglas (`0061`,
-> "Lo comí" lo registra, "Cambiar por otro" plato por plato). Falta: N4
-> (barra a elección, recordatorios, ajuste semanal) y la prueba en device.
+> "Lo comí" lo registra, "Cambiar por otro" plato por plato). N4
+> casi hecha (`0063`): recordatorios de comidas y agua (se activan en Perfil
+> y metas) y ajuste semanal de la meta según la pendiente del peso (tarjeta
+> en Hoy, tú aceptas). Falta la barra a elección (coordinada con APP) y la
+> prueba en device.
 >
 > **Sin servidor, Fase 1 (TAREAS, 10-dic-2026):** 1.1 RPCs y triggers de
 > tareas en Postgres HECHO (`0053`, `0057`: completar/reabrir con repetición +

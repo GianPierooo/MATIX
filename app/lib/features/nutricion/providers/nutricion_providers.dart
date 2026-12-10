@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/nutricion_repository.dart';
+import '../domain/ajuste.dart';
 import '../domain/alimento.dart';
 import '../domain/consejos.dart';
 import '../domain/guardada.dart';
@@ -138,6 +139,13 @@ final proximaDelPlanProvider =
         ahoraLima(),
       );
     });
+
+/// La propuesta de ajuste semanal de la meta (null si no toca).
+final propuestaAjusteProvider = FutureProvider<PropuestaAjuste?>((ref) async {
+  final perfil = await ref.watch(perfilNutricionProvider.future);
+  final pesos = await ref.watch(pesosProvider.future);
+  return proponerAjuste(pesos: pesos, perfil: perfil, hoy: hoyLima());
+});
 
 /// Hoy en Lima, sin hora.
 DateTime hoyLima() => soloDia(ahoraLima());
