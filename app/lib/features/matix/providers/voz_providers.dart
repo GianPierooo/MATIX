@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/matix_client.dart';
+import '../../../config.dart';
 import '../data/dictado_nativo_service.dart';
 import '../data/grabacion_voz_service.dart';
 import '../data/matix_transcribir_repository.dart';
@@ -81,12 +82,33 @@ class VozNotifier extends AutoDisposeNotifier<EstadoVoz> {
   @override
   EstadoVoz build() => const EstadoVoz();
 
+  /// Sin cerebro (flag `voz`, por defecto) el dictado del TELÉFONO es el
+  /// camino principal (Plan_Sin_Servidor 1.5): escucha en vivo mientras el
+  /// mic está activo y no sube audio a ningún lado. Con el cerebro
+  /// (`MATIX_CEREBRO_SECCIONES=voz`) se graba y transcribe con Whisper.
+  bool get _nativoPrincipal => MatixConfig.usaSupabase('voz');
+  bool _sesionNativa = false;
+
   /// Empieza a grabar. Si el permiso falta, lo pide. Si lo deniega,
   /// el estado pasa a `error` con un mensaje claro y opcionalmente
   /// la UI ofrece abrir Ajustes (cuando `permanente` es true).
   Future<void> iniciar() async {
     if (state.fase == FaseVoz.grabando ||
         state.fase == FaseVoz.transcribiendo) {
+      return;
+    }
+    if (_nativoPrincipal) {
+      final ok = await _nativo.iniciarSesion();
+      if (!ok) {
+        state = const EstadoVoz(
+          fase: FaseVoz.error,
+          error: 'No pude usar el reconocimiento de voz del teléfono. Revisa '
+              'el permiso del micrófono y que tengas el dictado de Google.',
+        );
+        return;
+      }
+      _sesionNativa = true;
+      state = const EstadoVoz(fase: FaseVoz.grabando);
       return;
     }
     try {
@@ -125,11 +147,26 @@ class VozNotifier extends AutoDisposeNotifier<EstadoVoz> {
     if (state.fase != FaseVoz.grabando) return null;
     state = state.copyWith(fase: FaseVoz.transcribiendo);
 
+    if (_sesionNativa) {
+      _sesionNativa = false;
+      final texto = await _nativo.terminarSesion();
+      if (texto.isEmpty) {
+        state = const EstadoVoz(
+          fase: FaseVoz.error,
+          error: 'No te escuché bien. Vuelve a intentar, más cerca del '
+              'teléfono.',
+        );
+        return null;
+      }
+      state = const EstadoVoz();
+      return texto;
+    }
+
     final grab = await _svc.detener();
     if (grab == null) {
       state = const EstadoVoz(
         fase: FaseVoz.error,
-        error: 'No quedó nada grabado. Volvé a intentar.',
+        error: 'No quedó nada grabado. Vuelve a intentar.',
       );
       return null;
     }
@@ -198,6 +235,12 @@ class VozNotifier extends AutoDisposeNotifier<EstadoVoz> {
   /// Aborta sin transcribir (usuario tocó la X).
   Future<void> cancelar() async {
     if (state.fase == FaseVoz.transcribiendo) return; // ya está en vuelo
+    if (_sesionNativa) {
+      _sesionNativa = false;
+      await _nativo.cancelarSesion();
+      state = const EstadoVoz();
+      return;
+    }
     await _svc.cancelar();
     state = const EstadoVoz();
   }

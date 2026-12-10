@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/matix_client.dart';
+import '../../../config.dart';
 import '../../../core/providers.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../cierre/providers/cierres_providers.dart';
@@ -14,13 +15,25 @@ import '../../memoria/data/memoria_repository.dart';
 import '../../modos/providers/modos_providers.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
+import '../data/matix_chat_local.dart';
 import '../data/matix_chat_repository.dart';
 import '../domain/mensaje.dart';
 import 'dispositivo_providers.dart';
 import 'navegacion_matix_provider.dart';
 import 'uso_providers.dart';
 
+/// Sin cerebro (flag `matix`, por defecto): el chat local y determinista
+/// (Plan_Sin_Servidor, Fase 1.4). `MATIX_CEREBRO_SECCIONES=matix` vuelve al
+/// chat con IA del cerebro.
 final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
+  if (MatixConfig.usaSupabase('matix')) {
+    return MatixChatLocal(
+      tareas: ref.watch(tareasRepositoryProvider),
+      crearApunte: (titulo) async {
+        await ref.read(apuntesRepoProvider).crear(titulo: titulo);
+      },
+    );
+  }
   return MatixChatRepository(ref.watch(matixClientProvider));
 });
 

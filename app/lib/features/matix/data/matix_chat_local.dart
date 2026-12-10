@@ -1,0 +1,313 @@
+import '../../../core/comandos/fechas_es.dart' as fechas;
+import '../../../core/comandos/ruta_rapida.dart' as ruta;
+import '../../tareas/data/tareas_repository.dart';
+import '../../tareas/domain/ordenes_tareas.dart';
+import '../../tareas/domain/tarea.dart';
+import '../domain/mensaje.dart';
+import 'matix_chat_repository.dart';
+
+/// Crea un apunte (lo inyecta el provider; vive en la sección de apuntes).
+typedef CrearApunte = Future<void> Function(String titulo);
+
+/// El chat de Matix SIN cerebro y SIN IA (Plan_Sin_Servidor, Fase 1.4/1.5).
+///
+/// Entiende frases cortas y deterministas, por texto o por voz:
+/// - crear: "crea tarea X mañana a las 5pm", "recuérdame X el viernes";
+/// - consultar: "qué tareas tengo hoy", "mis pendientes";
+/// - sobre una tarea existente: completar, reabrir, mover de fecha, borrar
+///   (a la papelera) y restaurar, buscándola por su título;
+/// - "anota: X" (apunte) y saludos.
+///
+/// Nunca adivina: si la hora no dice a. m./p. m. lo pregunta con opciones, y
+/// si el título encaja con varias tareas pide elegir. Lo que no entiende lo
+/// dice claro y explica qué frases sí funcionan. Las reglas de las tareas
+/// (repetición, papelera) las pone la base, no este archivo.
+class MatixChatLocal implements MatixChatRepository {
+  MatixChatLocal({
+    required TareasRepository tareas,
+    CrearApunte? crearApunte,
+    DateTime Function()? reloj,
+  })  : _tareas = tareas,
+        _crearApunte = crearApunte,
+        _reloj = reloj ?? fechas.ahoraLima;
+
+  final TareasRepository _tareas;
+  final CrearApunte? _crearApunte;
+  final DateTime Function() _reloj;
+
+  /// Pregunta abierta del turno anterior (meridiano o elegir tarea).
+  _Espera? _espera;
+
+  static const String ayuda =
+      'Sin el cerebro entiendo frases cortas como: «crea tarea pagar la luz el '
+      '15», «recuérdame llamar al banco mañana a las 3pm», «qué tareas tengo '
+      'hoy», «completa la tarea pagar la luz», «mueve la tarea dentista para el '
+      'viernes», «borra la tarea X», «restaura la tarea X» o «anota: una idea». '
+      'Para lo demás, usa las secciones del hub.';
+
+  @override
+  Future<ChatTurno> enviar({
+    required List<Mensaje> historial,
+    required String mensaje,
+    List<String> imagenes = const [],
+    String? documentoNombre,
+    String? documentoTexto,
+    String? idempotencyKey,
+  }) async {
+    if (imagenes.isNotEmpty || (documentoTexto?.isNotEmpty ?? false)) {
+      _espera = null;
+      return _turno('Sin el cerebro todavía no puedo leer imágenes ni '
+          'documentos. Cuéntame en una frase qué quieres anotar.');
+    }
+    final ahora = _reloj();
+    final espera = _espera;
+    _espera = null;
+    if (espera != null) {
+      final r = await _resolverEspera(espera, mensaje, ahora);
+      if (r != null) return r;
+    }
+
+    final intencion = ruta.detectar(mensaje, ahora: ahora);
+    if (intencion != null) return _ejecutar(intencion, ahora);
+
+    final orden = detectarOrdenTarea(mensaje, ahora);
+    if (orden != null) return _ordenar(orden, ahora);
+
+    final meridiano = _preguntarMeridiano(mensaje, ahora);
+    if (meridiano != null) return meridiano;
+
+    if (fechas.haySenalDeFecha(mensaje) && _pareceCrear(mensaje)) {
+      return _turno('No me quedó clara la fecha y prefiero no adivinar. '
+          'Dímela así: «mañana a las 5pm», «el viernes» o «el 15 de agosto».');
+    }
+    return _turno(ayuda);
+  }
+
+  // ── Ruta rápida ──────────────────────────────────────────────────────────
+
+  Future<ChatTurno> _ejecutar(ruta.IntencionRapida i, DateTime ahora) async {
+    if (i.tipo == 'saludo') return _turno(i.mensaje ?? 'Aquí estoy.');
+    final args = i.args ?? const <String, dynamic>{};
+    switch (i.nombre) {
+      case 'crear_tarea':
+        return _crearTarea(args['titulo'] as String,
+            args['vence_en'] as String?, ahora);
+      case 'crear_apunte':
+        final crear = _crearApunte;
+        if (crear == null) return _turno(ayuda);
+        final titulo = args['titulo'] as String;
+        await crear(titulo);
+        return _turno('Guardé el apunte «$titulo».',
+            tablas: const ['apuntes'], tools: const ['crear_apunte']);
+      case 'consultar_tareas':
+        return _consultar(args, i.mensaje ?? '');
+    }
+    return _turno(ayuda);
+  }
+
+  Future<ChatTurno> _crearTarea(
+      String titulo, String? venceIso, DateTime ahora) async {
+    final vence = venceIso == null ? null : DateTime.parse(venceIso);
+    await _tareas.crear(titulo: titulo, venceEn: vence);
+    // fraseFecha termina en "a. m."/"p. m.": ya trae el punto final.
+    final cuando = vence == null
+        ? ''
+        : ' para ${fraseFecha(fechas.ahoraLima(vence), ahora)}';
+    return _turno('Listo, anoté «$titulo»${cuando.isEmpty ? '.' : cuando}',
+        tablas: const ['tareas'], tools: const ['crear_tarea']);
+  }
+
+  Future<ChatTurno> _consultar(Map<String, dynamic> args, String periodo) async {
+    final desde = args['vence_desde'] as String?;
+    final hasta = args['vence_hasta'] as String?;
+    final pendientes = (await _tareas.listar()).where((t) {
+      if (t.completada) return false;
+      if (desde == null) return true;
+      final v = t.venceEn;
+      if (v == null) return false;
+      final dia = fechas.isoPared(fechas.ahoraLima(v)).substring(0, 10);
+      return dia.compareTo(desde) >= 0 && dia.compareTo(hasta!) <= 0;
+    }).toList()
+      ..sort((a, b) {
+        final va = a.venceEn, vb = b.venceEn;
+        if (va == null && vb == null) return 0;
+        if (va == null) return 1;
+        if (vb == null) return -1;
+        return va.compareTo(vb);
+      });
+    return _turno(fraseConsulta(pendientes.map((t) => t.titulo).toList(), periodo),
+        tools: const ['consultar_tareas']);
+  }
+
+  /// Resumen sin IA (igual que `_frase_consulta_tareas` del cerebro).
+  static String fraseConsulta(List<String> titulos, String periodo) {
+    final suf = periodo.isEmpty ? '' : ' $periodo';
+    if (titulos.isEmpty) return 'No tienes tareas pendientes$suf.';
+    final mostrados = titulos.take(8).toList();
+    var lista = unirEs(mostrados);
+    final resto = titulos.length - mostrados.length;
+    if (resto > 0) lista = '$lista, y $resto más';
+    final plural = titulos.length == 1 ? 'tarea' : 'tareas';
+    return 'Tienes ${titulos.length} $plural$suf: $lista.';
+  }
+
+  // ── Órdenes sobre tareas existentes ──────────────────────────────────────
+
+  Future<ChatTurno> _ordenar(OrdenTarea o, DateTime ahora) async {
+    if (o.fechaAmbigua) {
+      return _turno('¿Para cuándo muevo «${o.consulta}»? Dímelo con día y '
+          'hora clara, por ejemplo «para el viernes a las 4pm».');
+    }
+    final universo = o.accion == AccionTarea.restaurar
+        ? await _tareas.listarPapelera()
+        : (await _tareas.listar()).where((t) => switch (o.accion) {
+              AccionTarea.completar || AccionTarea.mover => !t.completada,
+              AccionTarea.reabrir => t.completada,
+              _ => true,
+            });
+    final candidatas = buscarTareas(universo, o.consulta);
+    if (candidatas.isEmpty) {
+      final donde = o.accion == AccionTarea.restaurar
+          ? 'en la papelera'
+          : o.accion == AccionTarea.reabrir
+              ? 'entre las completadas'
+              : 'entre tus pendientes';
+      return _turno('No encontré «${o.consulta}» $donde. Dime el título como '
+          'aparece en Tareas.');
+    }
+    if (candidatas.length > 1) {
+      final opciones = candidatas.take(5).toList();
+      _espera = _EsperaEleccion(o, opciones);
+      return _turno(
+        'Encontré varias. ¿Cuál?',
+        opciones: BloqueOpciones(
+          pregunta: '¿Cuál?',
+          opciones: [for (final t in opciones) t.titulo],
+          tipo: 'seleccion_unica',
+        ),
+      );
+    }
+    return _aplicar(o, candidatas.single, ahora);
+  }
+
+  Future<ChatTurno> _aplicar(OrdenTarea o, Tarea t, DateTime ahora) async {
+    switch (o.accion) {
+      case AccionTarea.completar:
+        await _tareas.marcarCompletada(t.id, completada: true);
+        final rep = t.repeticion != null && t.venceEn != null
+            ? ' Como se repite, ya quedó la siguiente.'
+            : '';
+        return _turno('Hecho: «${t.titulo}».$rep',
+            tablas: const ['tareas'], tools: const ['completar_tarea']);
+      case AccionTarea.reabrir:
+        await _tareas.marcarCompletada(t.id, completada: false);
+        return _turno('Reabrí «${t.titulo}».',
+            tablas: const ['tareas'], tools: const ['reabrir_tarea']);
+      case AccionTarea.mover:
+        final f = o.nuevaFecha!;
+        await _tareas.actualizar(t.id, {
+          'vence_en': fechas.limaAInstante(f).toIso8601String(),
+        });
+        return _turno('Moví «${t.titulo}» para ${fraseFecha(f, ahora)}',
+            tablas: const ['tareas'], tools: const ['editar_tarea']);
+      case AccionTarea.borrar:
+        await _tareas.borrar(t.id);
+        return _turno('Mandé «${t.titulo}» a la papelera. Si te arrepientes, '
+            'dime «restaura la tarea ${t.titulo}».',
+            tablas: const ['tareas'], tools: const ['eliminar_tarea']);
+      case AccionTarea.restaurar:
+        await _tareas.restaurar(t.id);
+        return _turno('Listo, «${t.titulo}» volvió a tus tareas.',
+            tablas: const ['tareas'], tools: const ['restaurar_tarea']);
+    }
+  }
+
+  // ── Preguntas abiertas ───────────────────────────────────────────────────
+
+  static final RegExp _aLasN = RegExp(r'\ba\s+la?s?\s+(\d{1,2})(?::(\d{2}))?\b',
+      caseSensitive: false);
+
+  /// "crea tarea X mañana a las 5": la hora no dice a. m./p. m. Si con
+  /// cualquiera de las dos la frase se entiende, lo preguntamos.
+  ChatTurno? _preguntarMeridiano(String mensaje, DateTime ahora) {
+    final m = _aLasN.firstMatch(mensaje);
+    if (m == null) return null;
+    final h = int.parse(m.group(1)!);
+    if (h < 1 || h > 12) return null;
+    String con(String mer) => mensaje.replaceRange(m.start, m.end, '${m.group(0)}$mer');
+    final am = ruta.detectar(con('am'), ahora: ahora);
+    final pm = ruta.detectar(con('pm'), ahora: ahora);
+    final ordenAm = am == null ? detectarOrdenTarea(con('am'), ahora) : null;
+    final ordenPm = pm == null ? detectarOrdenTarea(con('pm'), ahora) : null;
+    final hayAm = am?.nombre == 'crear_tarea' || (ordenAm?.nuevaFecha != null);
+    final hayPm = pm?.nombre == 'crear_tarea' || (ordenPm?.nuevaFecha != null);
+    if (!hayAm || !hayPm) return null;
+    final hora = m.group(2) == null ? '$h' : '$h:${m.group(2)}';
+    _espera = _EsperaMeridiano(con('am'), con('pm'));
+    return _turno(
+      '¿A las $hora de la mañana o de la tarde?',
+      opciones: BloqueOpciones(
+        pregunta: '¿A las $hora de la mañana o de la tarde?',
+        opciones: ['$hora a. m.', '$hora p. m.'],
+        tipo: 'seleccion_unica',
+      ),
+    );
+  }
+
+  Future<ChatTurno?> _resolverEspera(
+      _Espera e, String respuesta, DateTime ahora) async {
+    final r = ruta.normRuta(respuesta);
+    switch (e) {
+      case _EsperaMeridiano():
+        final pm = RegExp(r'\bp\.?\s?m\b|\btarde\b|\bnoche\b').hasMatch(r);
+        final am = RegExp(r'\ba\.?\s?m\b|\bmanana\b|\bmadrugada\b').hasMatch(r);
+        if (pm == am) return null; // no respondió la pregunta: turno normal
+        return enviar(historial: const [], mensaje: pm ? e.conPm : e.conAm);
+      case _EsperaEleccion():
+        final n = int.tryParse(r.trim());
+        Tarea? elegida;
+        if (n != null && n >= 1 && n <= e.opciones.length) {
+          elegida = e.opciones[n - 1];
+        } else {
+          final match = buscarTareas(e.opciones, respuesta);
+          if (match.length == 1) elegida = match.single;
+        }
+        if (elegida == null) return null;
+        return _aplicar(e.orden, elegida, ahora);
+    }
+  }
+
+  static final RegExp _verboCrear = RegExp(
+      r'^(?:crea|creame|agrega|anade|pon|nueva|agenda|recuerda|recuerdame)\b');
+
+  bool _pareceCrear(String mensaje) => _verboCrear.hasMatch(ruta.normRuta(mensaje));
+
+  ChatTurno _turno(
+    String respuesta, {
+    List<String> tablas = const [],
+    List<String> tools = const [],
+    BloqueOpciones? opciones,
+  }) =>
+      ChatTurno(
+        respuesta: respuesta,
+        toolsUsadas: tools,
+        tablasCambiadas: tablas,
+        opciones: opciones,
+      );
+}
+
+sealed class _Espera {
+  const _Espera();
+}
+
+class _EsperaMeridiano extends _Espera {
+  const _EsperaMeridiano(this.conAm, this.conPm);
+  final String conAm;
+  final String conPm;
+}
+
+class _EsperaEleccion extends _Espera {
+  const _EsperaEleccion(this.orden, this.opciones);
+  final OrdenTarea orden;
+  final List<Tarea> opciones;
+}

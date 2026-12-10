@@ -28,9 +28,11 @@
 > implementación cerebro/Supabase (flag `tareas`), probados con la anon key
 > real (`tools/smoke-tareas.py`). 1.3/1.4 parser de fechas y ruta rápida en
 > Dart (`app/lib/core/comandos/`), paridad con Python por fixtures
-> (`docs/fixtures/`). Falta: conectar la ruta rápida a la captura y la voz
-> del teléfono (1.4/1.5), el rollover de Inicio (sigue en el cerebro) y la
-> prueba en device.
+> (`docs/fixtures/`). 1.4/1.5 sin cerebro el chat de Matix es local y sin
+> IA (`MatixChatLocal`: crear, consultar, completar, mover, borrar y
+> restaurar tareas por título; pregunta en vez de adivinar) y el mic usa el
+> dictado del teléfono. Falta: el rollover de Inicio (sigue en el cerebro) y
+> la prueba en device.
 >
 > **Sin servidor, Fase 4 (UNIVERSIDAD, 10-dic-2026):** cursos, horario de
 > clases, evaluaciones, apuntes (papelera, archivar, retomar), proyectos y

@@ -65,8 +65,8 @@ Sin servidor · Tareas (Fase 1):
 - ✅ 1.1 RPCs + triggers de tareas en Postgres (`0053`, `0057`), tests SQL como anon.
 - ✅ 1.2 repos de tareas y selectores por Supabase (flag `tareas`), smoke real OK.
 - ✅ 1.3 parser de fechas en Dart, paridad con Python por fixtures.
-- ✅ 1.4a ruta rápida portada a Dart (fixtures). ⏳ 1.4b conectarla a la captura.
-- ⏳ 1.5 voz del teléfono como camino principal.
+- ✅ 1.4 ruta rápida en Dart + chat local sin IA (crear, consultar, completar, mover, borrar, restaurar por título).
+- ✅ 1.5 voz: dictado del teléfono como camino principal sin cerebro.
 - ⏳ Rollover de Inicio (decidir/posponer) sigue en el cerebro.
 - ⏳ 1.6 prueba en device y uso real 2-3 días.
 

@@ -8,7 +8,8 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 /// Dictado con el reconocimiento de voz NATIVO de Android (speech_to_text).
 ///
-/// Es el RESPALDO del dictado cuando Whisper (OpenAI, vía el cerebro) no está
+/// Sin cerebro (Plan_Sin_Servidor 1.5) es el camino PRINCIPAL (ver
+/// [iniciarSesion]). Con cerebro, es el RESPALDO de Whisper cuando no está
 /// disponible (sin crédito / caído). El dictado no debe morir por falta de GPT:
 /// si el cloud falla, el usuario vuelve a hablar y el teléfono lo transcribe.
 ///
@@ -66,6 +67,62 @@ class DictadoNativoService {
       await _stt.stop();
     } catch (_) {}
     return texto.trim();
+  }
+
+  // ── Sesión abierta: empezar al tocar el mic, terminar al soltarlo ───────
+
+  Completer<String>? _sesion;
+  String _ultimoSesion = '';
+
+  /// Empieza a escuchar (Plan_Sin_Servidor 1.5: el dictado del teléfono es el
+  /// camino PRINCIPAL sin cerebro). Devuelve `false` si no hay reconocedor o
+  /// falta el permiso del micrófono. El texto se recoge con [terminarSesion].
+  Future<bool> iniciarSesion({
+    Duration limite = const Duration(seconds: 60),
+  }) async {
+    if (!await _asegurarInit()) return false;
+    final c = Completer<String>();
+    _sesion = c;
+    _ultimoSesion = '';
+    try {
+      await _stt.listen(
+        localeId: 'es_ES',
+        listenFor: limite,
+        pauseFor: const Duration(seconds: 5),
+        onResult: (r) {
+          _ultimoSesion = r.recognizedWords;
+          if (r.finalResult && !c.isCompleted) c.complete(_ultimoSesion);
+        },
+      );
+    } catch (_) {
+      _sesion = null;
+      return false;
+    }
+    return true;
+  }
+
+  /// Para la sesión y devuelve lo reconocido. No espera más de [espera] al
+  /// resultado final: si no llega, usa lo último que se escuchó.
+  Future<String> terminarSesion({
+    Duration espera = const Duration(milliseconds: 1500),
+  }) async {
+    final c = _sesion;
+    _sesion = null;
+    try {
+      await _stt.stop();
+    } catch (_) {}
+    if (c == null) return '';
+    final texto = await c.future
+        .timeout(espera, onTimeout: () => _ultimoSesion);
+    return texto.trim();
+  }
+
+  /// Aborta la sesión sin devolver nada.
+  Future<void> cancelarSesion() async {
+    _sesion = null;
+    try {
+      await _stt.cancel();
+    } catch (_) {}
   }
 
   Future<void> detener() async {
