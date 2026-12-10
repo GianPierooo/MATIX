@@ -99,8 +99,14 @@
 > (`0054_proyectos_reglas`: tope de 3 activos, prioridad única, acción
 > siguiente coherente, `inactivo_desde`/`ultima_actividad_en`; tests SQL como
 > anon). Repaso semanal sin IA (`0055_repaso_semanal` + plantillas en Dart).
-> % de avance portado a Dart con paridad de casos. Pendiente: editar el árbol
-> de fases sin IA (decisión de Gian) y ocultar los botones que abren el chat.
+> % de avance portado a Dart con paridad de casos. Plan del proyecto editable
+> sin IA (`0066_arbol_editable`): plantillas por tipo (app, estudio, negocio,
+> contenido, evento, simple), fases y pasos a mano (agregar, renombrar,
+> subir/bajar, borrar, tocar para avanzar estado); crear un proyecto abre su
+> plan. Universidad para el día a día: panel con clases de hoy, lo que se
+> viene en 3 semanas (hoy/mañana/en N días), "¿cómo te fue?" para poner notas,
+> promedio sobre 20 y nota que necesitas para aprobar (10.5), editar/borrar
+> cursos y evaluaciones, horario de la semana. Falta probar en el teléfono.
 
 ## Estado real por capa (gana el código)
 

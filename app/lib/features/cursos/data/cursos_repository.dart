@@ -19,6 +19,9 @@ abstract class CursosRepository {
     String? color,
   });
 
+  /// Edita nombre, profesor o color.
+  Future<Curso> actualizar(String id, Map<String, dynamic> cambios);
+
   /// Borrado duro: sus evaluaciones y sesiones caen en cascada en la base.
   Future<void> borrar(String id);
   Future<List<SesionClase>> listarSesiones();
@@ -123,6 +126,10 @@ class CursosRepositoryCerebro implements CursosRepository {
   }
 
   @override
+  Future<Curso> actualizar(String id, Map<String, dynamic> cambios) async =>
+      Curso.fromJson(await _client.patch('/api/v1/cursos/$id', cambios));
+
+  @override
   Future<void> borrar(String id) => _client.delete('/api/v1/cursos/$id');
 
   @override
@@ -219,6 +226,18 @@ class CursosRepositorySupabase implements CursosRepository {
         .single();
     return Curso.fromJson(j);
   });
+
+  @override
+  Future<Curso> actualizar(String id, Map<String, dynamic> cambios) =>
+      conErroresLegibles(() async {
+        final j = await _db
+            .from('cursos')
+            .update(cambios)
+            .eq('id', id)
+            .select()
+            .single();
+        return Curso.fromJson(j);
+      });
 
   @override
   Future<void> borrar(String id) =>

@@ -7,16 +7,21 @@ import '../../../theme/matix_colors.dart';
 import '../../evaluaciones/domain/evaluacion.dart';
 import '../providers/universidad_providers.dart';
 
+/// Crear o editar (si pasas [evaluacion]) una evaluación.
 class NuevaEvaluacionScreen extends ConsumerStatefulWidget {
-  const NuevaEvaluacionScreen({super.key, required this.cursoId});
+  const NuevaEvaluacionScreen({
+    super.key,
+    required this.cursoId,
+    this.evaluacion,
+  });
   final String cursoId;
+  final Evaluacion? evaluacion;
   @override
   ConsumerState<NuevaEvaluacionScreen> createState() =>
       _NuevaEvaluacionScreenState();
 }
 
-class _NuevaEvaluacionScreenState
-    extends ConsumerState<NuevaEvaluacionScreen> {
+class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titulo = TextEditingController();
   final _peso = TextEditingController();
@@ -25,6 +30,23 @@ class _NuevaEvaluacionScreenState
   DateTime? _recordar;
   bool _guardando = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.evaluacion;
+    if (e != null) {
+      _titulo.text = e.titulo;
+      _tipo = e.tipo;
+      _fecha = e.fecha.toLocal();
+      _recordar = e.recordarEn?.toLocal();
+      if (e.peso != null) {
+        _peso.text = e.peso! % 1 == 0
+            ? e.peso!.toStringAsFixed(0)
+            : e.peso!.toString();
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -56,14 +78,27 @@ class _NuevaEvaluacionScreenState
       _error = null;
     });
     try {
-      await ref.read(evaluacionesRepoProvider).crear(
-            cursoId: widget.cursoId,
-            titulo: _titulo.text.trim(),
-            tipo: _tipo,
-            fecha: _fecha,
-            peso: double.tryParse(_peso.text.replaceAll(',', '.')),
-            recordarEn: _recordar,
-          );
+      final repo = ref.read(evaluacionesRepoProvider);
+      final peso = double.tryParse(_peso.text.replaceAll(',', '.'));
+      final e = widget.evaluacion;
+      if (e == null) {
+        await repo.crear(
+          cursoId: widget.cursoId,
+          titulo: _titulo.text.trim(),
+          tipo: _tipo,
+          fecha: _fecha,
+          peso: peso,
+          recordarEn: _recordar,
+        );
+      } else {
+        await repo.actualizar(e.id, {
+          'titulo': _titulo.text.trim(),
+          'tipo': _tipo.toJson(),
+          'fecha': _fecha.toUtc().toIso8601String(),
+          'peso': peso,
+          'recordar_en': _recordar?.toUtc().toIso8601String(),
+        });
+      }
       ref.invalidate(evaluacionesListProvider);
       if (mounted) Navigator.of(context).pop();
     } on MatixApiException catch (e) {
@@ -78,7 +113,11 @@ class _NuevaEvaluacionScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nueva evaluación')),
+      appBar: AppBar(
+        title: Text(
+          widget.evaluacion == null ? 'Nueva evaluación' : 'Editar evaluación',
+        ),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -88,7 +127,7 @@ class _NuevaEvaluacionScreenState
               TextFormField(
                 controller: _titulo,
                 decoration: const InputDecoration(labelText: 'Título'),
-                autofocus: true,
+                autofocus: widget.evaluacion == null,
                 validator: (s) =>
                     (s == null || s.trim().isEmpty) ? 'Pon un título' : null,
               ),
@@ -96,11 +135,13 @@ class _NuevaEvaluacionScreenState
               Wrap(
                 spacing: 8,
                 children: TipoEvaluacion.values
-                    .map((t) => ChoiceChip(
-                          label: Text(t.label),
-                          selected: _tipo == t,
-                          onSelected: (_) => setState(() => _tipo = t),
-                        ))
+                    .map(
+                      (t) => ChoiceChip(
+                        label: Text(t.label),
+                        selected: _tipo == t,
+                        onSelected: (_) => setState(() => _tipo = t),
+                      ),
+                    )
                     .toList(),
               ),
               const SizedBox(height: 12),
@@ -108,7 +149,8 @@ class _NuevaEvaluacionScreenState
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Fecha'),
                 subtitle: Text(
-                    DateFormat("EEE d MMM HH:mm", 'es').format(_fecha)),
+                  DateFormat("EEE d MMM HH:mm", 'es').format(_fecha),
+                ),
                 trailing: const Icon(Icons.event),
                 onTap: () async {
                   final d = await _pick(_fecha);
@@ -118,10 +160,11 @@ class _NuevaEvaluacionScreenState
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Recordatorio'),
-                subtitle: Text(_recordar == null
-                    ? 'Sin recordatorio'
-                    : DateFormat("EEE d MMM HH:mm", 'es')
-                        .format(_recordar!)),
+                subtitle: Text(
+                  _recordar == null
+                      ? 'Sin recordatorio'
+                      : DateFormat("EEE d MMM HH:mm", 'es').format(_recordar!),
+                ),
                 trailing: _recordar == null
                     ? const Icon(Icons.notifications_none)
                     : IconButton(
@@ -130,7 +173,8 @@ class _NuevaEvaluacionScreenState
                       ),
                 onTap: () async {
                   final d = await _pick(
-                      _recordar ?? _fecha.subtract(const Duration(days: 1)));
+                    _recordar ?? _fecha.subtract(const Duration(days: 1)),
+                  );
                   if (d != null) setState(() => _recordar = d);
                 },
               ),
@@ -138,13 +182,13 @@ class _NuevaEvaluacionScreenState
               TextFormField(
                 controller: _peso,
                 decoration: const InputDecoration(
-                    labelText: 'Peso % (opcional)'),
+                  labelText: 'Peso % (opcional)',
+                ),
                 keyboardType: TextInputType.number,
               ),
               if (_error != null) ...[
                 const SizedBox(height: 16),
-                Text(_error!,
-                    style: TextStyle(color: MatixColors.red)),
+                Text(_error!, style: TextStyle(color: MatixColors.red)),
               ],
               const SizedBox(height: 24),
               FilledButton(
@@ -154,9 +198,15 @@ class _NuevaEvaluacionScreenState
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2.2),
+                          color: Colors.white,
+                          strokeWidth: 2.2,
+                        ),
                       )
-                    : const Text('Crear evaluación'),
+                    : Text(
+                        widget.evaluacion == null
+                            ? 'Crear evaluación'
+                            : 'Guardar',
+                      ),
               ),
             ],
           ),

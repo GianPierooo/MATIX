@@ -131,8 +131,8 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
 4. Universidad, apuntes y proyectos (árbol, fases). EN CURSO (UNIVERSIDAD,
    10-dic-2026): reglas de proyectos en la base (0054), repaso semanal sin IA
    (0055) y los repos de cursos, evaluaciones, apuntes, proyectos y repaso ya
-   van directo a Supabase. Falta: árbol editable sin IA (decisión de Gian),
-   quitar los botones que abren el chat y probar en el teléfono.
+   van directo a Supabase. Plan del proyecto editable sin IA con plantillas
+   (0066) y Universidad pulida para el día a día. Falta: probar en el teléfono.
 5. Inicio y horario automático (portar `horario.py` / `planificador.py`).
 6. Modo sin conexión: copia local + cola de cambios que se sube al volver la
    señal.

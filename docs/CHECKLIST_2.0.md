@@ -29,8 +29,9 @@ la comprensión natural.
 > - ✅ Reglas de proyectos en la base (`0054_proyectos_reglas` + `supabase/tests/proyectos_reglas_test.sql`).
 > - ✅ Repaso semanal determinista (`0055_repaso_semanal`, resumen por plantilla).
 > - ✅ Repos Supabase: cursos, sesiones, evaluaciones, apuntes, proyectos (con % de avance en Dart), repaso.
-> - ⏳ Árbol de fases editable sin IA (espera decisión de Gian).
-> - ⏳ Ocultar botones que abren el chat (intake de proyecto, sesión de estudio).
+> - ✅ Plan del proyecto editable sin IA: plantillas por tipo + fases y pasos a mano (`0066_arbol_editable`, test SQL como anon).
+> - ✅ Botones que abrían el chat fuera (sesión de estudio: SIN IA; intake: crear proyecto abre su plan).
+> - ✅ Universidad diaria: clases de hoy, próximas entregas/exámenes, poner notas, promedio y nota necesaria, editar/borrar cursos y evaluaciones, horario semanal.
 > - ⏳ Prueba en el teléfono con el cerebro apagado.
 
 ## Filosofía (la escalera)

@@ -75,22 +75,3 @@ final evaluacionesDeCursoProvider =
         return lista;
       });
     });
-
-/// Promedio ponderado de un curso (sobre 20 por defecto del cerebro).
-double? promedioCurso(List<Evaluacion> evs) {
-  final cal = evs.where((e) => e.tieneNota).toList();
-  if (cal.isEmpty) return null;
-  // Si hay pesos, promedio ponderado; si no, simple.
-  final tienenPeso = cal.every((e) => e.peso != null);
-  if (tienenPeso) {
-    final sumaPeso = cal.fold<double>(0, (acc, e) => acc + (e.peso ?? 0));
-    if (sumaPeso == 0) return null;
-    final sum = cal.fold<double>(
-      0,
-      (acc, e) => acc + ((e.notaObtenida ?? 0) * (e.peso ?? 0) / sumaPeso),
-    );
-    return sum;
-  }
-  final suma = cal.fold<double>(0, (acc, e) => acc + (e.notaObtenida ?? 0));
-  return suma / cal.length;
-}

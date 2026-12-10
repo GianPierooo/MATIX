@@ -4,13 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
+import '../../cursos/domain/curso.dart';
 import '../providers/universidad_providers.dart';
 
+/// Crear o editar (si pasas [curso]) un curso.
 class NuevoCursoScreen extends ConsumerStatefulWidget {
-  const NuevoCursoScreen({super.key});
+  const NuevoCursoScreen({super.key, this.curso});
+  final Curso? curso;
   @override
-  ConsumerState<NuevoCursoScreen> createState() =>
-      _NuevoCursoScreenState();
+  ConsumerState<NuevoCursoScreen> createState() => _NuevoCursoScreenState();
 }
 
 class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
@@ -32,6 +34,17 @@ class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    final c = widget.curso;
+    if (c != null) {
+      _nombre.text = c.nombre;
+      _profesor.text = c.profesor ?? '';
+      _color = c.color;
+    }
+  }
+
+  @override
   void dispose() {
     _nombre.dispose();
     _profesor.dispose();
@@ -45,13 +58,24 @@ class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
       _error = null;
     });
     try {
-      await ref.read(cursosRepoProvider).crear(
-            nombre: _nombre.text.trim(),
-            profesor: _profesor.text.trim().isEmpty
-                ? null
-                : _profesor.text.trim(),
-            color: _color,
-          );
+      final repo = ref.read(cursosRepoProvider);
+      final profesor = _profesor.text.trim().isEmpty
+          ? null
+          : _profesor.text.trim();
+      final c = widget.curso;
+      if (c == null) {
+        await repo.crear(
+          nombre: _nombre.text.trim(),
+          profesor: profesor,
+          color: _color,
+        );
+      } else {
+        await repo.actualizar(c.id, {
+          'nombre': _nombre.text.trim(),
+          'profesor': profesor,
+          'color': _color,
+        });
+      }
       ref.invalidate(cursosListProvider);
       if (mounted) Navigator.of(context).pop();
     } on MatixApiException catch (e) {
@@ -68,7 +92,9 @@ class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
     // PantallaScroll garantiza el scroll, el safe area y el colchón inferior
     // (incluido el teclado); solo le pasamos el contenido del formulario.
     return PantallaScroll(
-      appBar: AppBar(title: const Text('Nuevo curso')),
+      appBar: AppBar(
+        title: Text(widget.curso == null ? 'Nuevo curso' : 'Editar curso'),
+      ),
       formKey: _formKey,
       padding: const EdgeInsets.all(20),
       children: [
@@ -82,24 +108,26 @@ class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
         const SizedBox(height: 12),
         TextFormField(
           controller: _profesor,
-          decoration:
-              const InputDecoration(labelText: 'Profesor/a (opcional)'),
+          decoration: const InputDecoration(labelText: 'Profesor/a (opcional)'),
         ),
         const SizedBox(height: 20),
-        Text('COLOR',
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.0,
-              color: MatixColors.muted,
-            )),
+        Text(
+          'COLOR',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.0,
+            color: MatixColors.muted,
+          ),
+        ),
         const SizedBox(height: 10),
         Wrap(
           spacing: 12,
           children: _colores.map((c) {
             final sel = _color == c;
-            final color =
-                Color(0xFF000000 | int.parse(c.substring(1), radix: 16));
+            final color = Color(
+              0xFF000000 | int.parse(c.substring(1), radix: 16),
+            );
             return GestureDetector(
               onTap: () => setState(() => _color = sel ? null : c),
               child: Container(
@@ -108,8 +136,9 @@ class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
-                  border:
-                      sel ? Border.all(color: Colors.white, width: 3) : null,
+                  border: sel
+                      ? Border.all(color: Colors.white, width: 3)
+                      : null,
                 ),
               ),
             );
@@ -127,9 +156,11 @@ class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2.2),
+                    color: Colors.white,
+                    strokeWidth: 2.2,
+                  ),
                 )
-              : const Text('Crear curso'),
+              : Text(widget.curso == null ? 'Crear curso' : 'Guardar'),
         ),
       ],
     );
