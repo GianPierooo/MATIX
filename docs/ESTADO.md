@@ -170,7 +170,13 @@ Distribución (10-dic-2026, sesión APP): el APK ya no es público (bucket `apks
 privado, URL firmada temporal leída con la anon key); existe `app/ios/` y un job
 de CI que firma y sube a TestFlight sin Mac. Los 5 secrets de iOS están cargados;
 el CI ya registra el bundle id, crea certificado y perfil y compila el IPA (build
-222), y el build 222 ya subió a TestFlight. En iOS se
+222). Primer build aceptado por Apple: 228 (Xcode 26.3, SDK iOS 26.2; el 222
+se rechazó por SDK 18.5, ITMS-90725). PENDIENTE con fecha límite ABRIL 2027:
+Apple exigirá el SDK de iOS 27 (Xcode 27). El job `ios-testflight` ya elige
+solo el Xcode más nuevo del runner (paso "Xcode 26 o más nuevo"); cuando GitHub
+traiga Xcode 27 el aviso desaparece solo. Si para marzo 2027 el runner
+`macos-15` no lo tiene, cambiar `runs-on` a la imagen macOS más nueva y subir
+el mínimo del paso a 27. En iOS se
 quita `flutter_onnxruntime` del build (download.onnxruntime.ai murió; wake word es
 solo Android). Guía: [`docs/DISTRIBUCION.md`](DISTRIBUCION.md).
 
