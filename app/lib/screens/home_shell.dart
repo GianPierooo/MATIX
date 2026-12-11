@@ -23,6 +23,7 @@ import 'ajustes_screen.dart';
 import '../widgets/matix_personaje.dart';
 import 'agenda_screen.dart';
 import '../features/hoy/presentation/hoy_screen.dart';
+import '../features/captura/presentation/captura_sheet.dart';
 import 'pestana_provider.dart';
 import 'universidad_screen.dart';
 import '../core/universidad_activa.dart';
@@ -216,6 +217,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         bottomNavigationBar: _MatixBottomNav(
           currentIndex: ref.watch(pestanaProvider),
           onTap: _ir,
+          onCapturar: () => abrirCaptura(context),
         ),
       ),
     );
@@ -253,9 +255,16 @@ class _NavItem {
 }
 
 class _MatixBottomNav extends StatelessWidget {
-  const _MatixBottomNav({required this.currentIndex, required this.onTap});
+  const _MatixBottomNav({
+    required this.currentIndex,
+    required this.onTap,
+    required this.onCapturar,
+  });
   final int currentIndex;
   final ValueChanged<int> onTap;
+
+  /// Toque en Matix: la hoja de anotar. Mantener presionado abre el chat.
+  final VoidCallback onCapturar;
 
   static const items = <_NavItem>[
     _NavItem(
@@ -305,7 +314,8 @@ class _MatixBottomNav extends StatelessWidget {
                   child: items[i].isCenter
                       ? _CenterTab(
                           active: i == currentIndex,
-                          onTap: () => onTap(i),
+                          onTap: onCapturar,
+                          onLongPress: () => onTap(i),
                         )
                       : _SideTab(
                           item: items[i],
@@ -376,17 +386,26 @@ class _SideTab extends StatelessWidget {
 }
 
 class _CenterTab extends StatelessWidget {
-  const _CenterTab({required this.active, required this.onTap});
+  const _CenterTab({
+    required this.active,
+    required this.onTap,
+    required this.onLongPress,
+  });
   final bool active;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Matix: anotar algo',
+      label: 'Matix: anotar algo. Mantén presionado para conversar',
       child: InkResponse(
         onTap: onTap,
+        onLongPress: () {
+          HapticFeedback.mediumImpact();
+          onLongPress();
+        },
         radius: 40,
         // El personaje sobresale ~24 px por encima de la barra.
         child: Transform.translate(

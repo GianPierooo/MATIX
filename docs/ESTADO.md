@@ -33,6 +33,13 @@
 > cierre del día (personaje duerme), que ya guarda directo en Supabase
 > (`cierres_dia`). `InicioScreen` queda fuera de la barra.
 >
+> Paso 4 HECHO: el botón Matix es la captura universal (`features/captura/`):
+> toque = hoja con una caja (y dictado), vista previa del área antes de
+> guardar, chips Tarea / Evento / Gasto / Comida / Agua / Apunte para
+> cambiarla, y Deshacer al guardar. Reusa los parsers de cada área (tareas,
+> fechas, finanzas, nutrición con su catálogo) y los atajos aprendidos.
+> Mantener presionado abre el chat.
+>
 > **Sin servidor, Fase 0 (BASE, 10-dic-2026):** 0.3 acceso anon HECHO
 > (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
 > cerradas, probado con la anon key real). 0.5 cliente Supabase en la app
