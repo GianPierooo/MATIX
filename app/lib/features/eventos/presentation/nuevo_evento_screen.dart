@@ -15,6 +15,7 @@ import '../domain/recordatorio_evento.dart';
 import '../domain/recurrencia.dart';
 import '../providers/eventos_providers.dart';
 import 'alcance_serie_dialog.dart';
+import '../../../core/universidad_activa.dart';
 
 /// Preset de frecuencia que ve el usuario. "Cada día de semana" no es una
 /// frecuencia propia: se guarda como semanal con días {lun..vie}.
@@ -431,7 +432,9 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cursos = ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[];
+    final cursos = ref.watch(universidadActivaProvider)
+        ? ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[]
+        : const <Curso>[];
     return Scaffold(
       appBar: AppBar(
         title: Text(_editando ? 'Editar evento' : 'Nuevo evento'),
@@ -508,12 +511,14 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
               const SizedBox(height: 12),
               _seccionRecurrencia(),
               const SizedBox(height: 12),
-              _SelectorCurso(
-                cursos: cursos,
-                cursoId: _cursoId,
-                onChanged: (v) => setState(() => _cursoId = v),
-              ),
-              const SizedBox(height: 12),
+              if (cursos.isNotEmpty) ...[
+                _SelectorCurso(
+                  cursos: cursos,
+                  cursoId: _cursoId,
+                  onChanged: (v) => setState(() => _cursoId = v),
+                ),
+                const SizedBox(height: 12),
+              ],
               TextFormField(
                 controller: _ubicacion,
                 decoration:

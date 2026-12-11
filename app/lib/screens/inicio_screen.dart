@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../core/universidad_activa.dart';
 import '../api/matix_client.dart';
 import '../core/hub_refresh.dart';
 import '../core/urgencia.dart';
@@ -333,7 +334,6 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
                 if (MatixConfig.cerebroActivo) const _BotonesRitual(),
                 // Lo de hoy primero: pendientes, rollover y crear tarea.
                 const _BloqueHoy(),
-                const _AccesosSecciones(),
                 const _CapturaApunte(),
                 if (MatixConfig.cerebroActivo)
                   KeyedSubtree(key: _planKey, child: const PlanDiaSection()),
@@ -342,7 +342,8 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
                 const _BloqueApuntesRecientes(),
                 const _BloqueReflote(),
                 const _BloqueProyectosActivos(),
-                const _BloqueUniversidad(),
+                if (ref.watch(universidadActivaProvider))
+                  const _BloqueUniversidad(),
               ],
             ),
           ),
@@ -2134,95 +2135,6 @@ class _EmptyCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Accesos directos a las secciones fuera de la barra ──────────
-/// Fila de accesos a Universidad, Finanzas, Nutrición y Apuntes, arriba de
-/// todo en Inicio: viven fuera de la barra inferior y, sin esto, solo se
-/// llegaba a ellas bajando hasta su tarjeta.
-class _AccesosSecciones extends StatelessWidget {
-  const _AccesosSecciones();
-
-  @override
-  Widget build(BuildContext context) {
-    void abrir(Widget pantalla) =>
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => pantalla));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      child: Row(
-        children: [
-          _AccesoSeccion(
-            icono: Icons.school_outlined,
-            label: 'Universidad',
-            onTap: () => abrir(const UniversidadScreen()),
-          ),
-          _AccesoSeccion(
-            icono: Icons.account_balance_wallet_outlined,
-            label: 'Finanzas',
-            onTap: () => abrir(const FinanzasScreen()),
-          ),
-          _AccesoSeccion(
-            icono: Icons.restaurant_outlined,
-            label: 'Nutrición',
-            onTap: () => abrir(const NutricionScreen()),
-          ),
-          _AccesoSeccion(
-            icono: Icons.sticky_note_2_outlined,
-            label: 'Apuntes',
-            onTap: () => abrir(const ApuntesListScreen()),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AccesoSeccion extends StatelessWidget {
-  const _AccesoSeccion({
-    required this.icono,
-    required this.label,
-    required this.onTap,
-  });
-  final IconData icono;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Material(
-          color: MatixColors.card,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icono, color: MatixColors.accent, size: 24),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: MatixColors.text,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

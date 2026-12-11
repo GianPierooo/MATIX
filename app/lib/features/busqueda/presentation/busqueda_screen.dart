@@ -14,6 +14,7 @@ import '../../tareas/presentation/nueva_tarea_screen.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../../universidad/presentation/detalle_curso_screen.dart';
 import '../../universidad/providers/universidad_providers.dart';
+import '../../../core/universidad_activa.dart';
 
 /// Búsqueda global por texto sobre todo lo cargado en cliente.
 /// Filtra sobre los providers cacheados — no hace queries extra al
@@ -42,8 +43,9 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
         ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
     final apuntes =
         ref.watch(apuntesListProvider).valueOrNull ?? const <Apunte>[];
-    final cursos =
-        ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[];
+    final cursos = ref.watch(universidadActivaProvider)
+        ? ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[]
+        : const <Curso>[];
 
     final q = _q.trim().toLowerCase();
     final pMatch = q.isEmpty
@@ -270,7 +272,7 @@ class _Hint extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.all(32),
           child: Text(
-            'Escribe para buscar en proyectos, tareas, apuntes y cursos.',
+            'Escribe para buscar en proyectos, tareas y apuntes.',
             textAlign: TextAlign.center,
             style: TextStyle(color: MatixColors.muted),
           ),

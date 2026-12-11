@@ -17,6 +17,9 @@ import '../../nutricion/providers/nutricion_providers.dart';
 import '../../proyectos/presentation/proyectos_list_screen.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
 import '../domain/resumen_vida.dart';
+import '../../../core/universidad_activa.dart';
+import '../../../screens/universidad_screen.dart';
+import '../../universidad/providers/universidad_providers.dart';
 
 /// Vida: ¿cómo voy en cada área? Una tarjeta por área con su número clave;
 /// tocarla abre la pantalla propia del área.
@@ -73,6 +76,8 @@ class VidaScreen extends ConsumerWidget {
                 ],
               ),
               const _FilaSkills(),
+              if (ref.watch(universidadActivaProvider))
+                const _TarjetaUniversidad(),
             ],
           ),
         ),
@@ -443,6 +448,32 @@ class _FilaSkills extends ConsumerWidget {
               ),
             ),
             Icon(Icons.chevron_right, color: MatixColors.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TarjetaUniversidad extends ConsumerWidget {
+  const _TarjetaUniversidad();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(cursosListProvider).valueOrNull?.length;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: TarjetaVida(
+        onTap: () => _abrir(context, const UniversidadScreen()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _Cabecera(AreaMatix.universidad, 'Universidad'),
+            const SizedBox(height: 8),
+            Text(
+              n == null ? 'Cargando…' : (n == 1 ? '1 curso' : '$n cursos'),
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
           ],
         ),
       ),

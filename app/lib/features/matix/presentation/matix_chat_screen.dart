@@ -802,9 +802,8 @@ class _EstadoInicial extends StatelessWidget {
             Text('Hablemos.', style: MatixText.title),
             const SizedBox(height: MatixSpacing.m),
             Text(
-              'Matix conoce tu hub: proyectos activos, tareas de hoy, '
-              'eventos y evaluaciones cercanas. Por ahora solo conversa '
-              '— pronto también podrá crear y editar.',
+              'Escríbeme lo que quieras anotar o pregúntame por tus '
+              'tareas, eventos, gastos y comidas.',
               style: MatixText.small,
               textAlign: TextAlign.center,
             ),

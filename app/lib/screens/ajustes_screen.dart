@@ -46,6 +46,7 @@ import '../theme/matix_colors.dart';
 import '../theme/matix_button_styles.dart';
 import '../theme/matix_spacing.dart';
 import '../theme/modo_tema.dart';
+import '../features/universidad/application/universidad_interruptor.dart';
 
 /// Pantalla de Ajustes — informativa en Capa 1.
 ///
@@ -584,6 +585,9 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
               MaterialPageRoute(builder: (_) => const RepasoSemanalScreen()),
             ),
           ),
+
+          const _Seccion('Avanzado'),
+          const UniversidadSwitchTile(),
 
           const _Seccion('Información'),
           // Build del instalable base (los patches por aire de Shorebird

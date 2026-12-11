@@ -9,6 +9,7 @@ import '../../cursos/domain/curso.dart';
 import '../../cursos/domain/sesion_clase.dart';
 import '../../evaluaciones/data/evaluaciones_repository.dart';
 import '../../evaluaciones/domain/evaluacion.dart';
+import '../../../core/universidad_activa.dart';
 
 final cursosRepoProvider = Provider<CursosRepository>((ref) {
   if (MatixConfig.usaSupabase('universidad')) {
@@ -39,6 +40,8 @@ final sesionesClaseProvider = FutureProvider<List<SesionClase>>(
 /// Sesiones que ocurren el día `d`, ya enriquecidas con el curso.
 final sesionesDelDiaProvider =
     Provider.family<List<(SesionClase, Curso?)>, DateTime>((ref, d) {
+      // Universidad apagada: no hay clases en Hoy, Agenda ni el plan.
+      if (!ref.watch(universidadActivaProvider)) return const [];
       final ses = ref.watch(sesionesClaseProvider).valueOrNull ?? const [];
       final cursos =
           ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[];

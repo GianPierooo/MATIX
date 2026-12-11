@@ -19,6 +19,12 @@
 > el mes, Nutrición kcal y vasos, Proyectos activos y el más atrasado,
 > Apuntes, Skills). Agenda junta Tareas y Calendario con un selector.
 >
+> Paso 2 HECHO: Universidad DESACTIVADA por defecto (`core/universidad_activa.dart`,
+> preferencia del teléfono). Apagada no sale en Vida, Hoy, Agenda (sin
+> clases), búsqueda ni el selector de curso de eventos, y sus avisos locales
+> de evaluaciones se cancelan; los datos no se borran. Interruptor en Ajustes
+> > Avanzado (reprograma los avisos al encenderla).
+>
 > **Sin servidor, Fase 0 (BASE, 10-dic-2026):** 0.3 acceso anon HECHO
 > (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
 > cerradas, probado con la anon key real). 0.5 cliente Supabase en la app

@@ -24,6 +24,8 @@ import '../widgets/matix_personaje.dart';
 import 'agenda_screen.dart';
 import 'inicio_screen.dart';
 import 'universidad_screen.dart';
+import '../core/universidad_activa.dart';
+import '../features/universidad/application/universidad_interruptor.dart';
 
 /// Cáscara principal: barra inferior fija + IndexedStack que preserva el
 /// estado de cada sección al cambiar de pestaña.
@@ -50,6 +52,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => limpiarAvisosSiUniversidadApagada(ref),
+    );
     // Sin cerebro (Railway ya no existe) no hay nada que pinguear.
     if (MatixConfig.cerebroActivo) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _pingCerebro());
@@ -82,7 +87,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       case SeccionMatix.apuntes:
         push(const ApuntesListScreen());
       case SeccionMatix.universidad:
-        push(const UniversidadScreen());
+        if (ref.read(universidadActivaProvider)) {
+          push(const UniversidadScreen());
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Universidad está apagada. La activas en Más, Avanzado.',
+              ),
+            ),
+          );
+        }
     }
   }
 
