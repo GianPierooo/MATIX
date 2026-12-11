@@ -6,8 +6,17 @@ import '../../../api/matix_client.dart';
 import '../../../config.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../theme/matix_colors.dart';
-import '../../../theme/matix_button_styles.dart';
+import '../../../widgets/matix_personaje.dart';
+import '../../eventos/providers/eventos_providers.dart';
+import '../../finanzas/domain/movimiento.dart';
+import '../../finanzas/presentation/captura_rapida_finanzas.dart' as fin;
+import '../../finanzas/presentation/formato_finanzas.dart';
+import '../../finanzas/providers/movimientos_providers.dart';
+import '../../hoy/domain/hoy.dart';
+import '../../nutricion/providers/nutricion_providers.dart';
 import '../../push/presentation/confirmar_pendientes_card.dart';
+import '../../tareas/domain/tarea.dart';
+import '../../tareas/providers/tareas_providers.dart';
 import '../domain/cierre_dia.dart';
 import '../providers/cierres_providers.dart';
 
@@ -121,171 +130,304 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
     }
   }
 
+  static const _fondo = Color(0xFF1B1640);
+  static const _suave = Color(0xFFB9B4E8);
+
+  InputDecoration _deco(String hint) => InputDecoration(
+    hintText: hint,
+    hintStyle: const TextStyle(color: _suave),
+    filled: true,
+    fillColor: Colors.white.withValues(alpha: 0.06),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: _suave),
+    ),
+  );
+
+  Widget _etiqueta(String t) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      t,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.6,
+        color: _suave,
+      ),
+    ),
+  );
+
+  Future<void> _listo() async {
+    await _guardar();
+    if (mounted && _error == null) Navigator.of(context).maybePop();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final fecha = DateFormat("EEEE d 'de' MMMM", 'es').format(_hoy);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Cierre del día')),
-      body: _cargandoInicial
-          ? Center(child: CircularProgressIndicator(color: MatixColors.accent))
-          : SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                children: [
-                  Text(
-                    fecha,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: MatixColors.muted,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '3 cosas que sí hice hoy',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: MatixColors.text,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'No tiene que ser épico. Cualquier paso real cuenta. '
-                    'Lo importante es no irse a dormir creyendo que no '
-                    'hiciste nada.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: MatixColors.muted,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Cierra lo que pasó hoy: tareas/eventos sin confirmar. Vive
-                  // ANTES de las "3 cosas que sí hice" para que el repaso del día
-                  // tenga datos reales (no depende solo de las notis, que en
-                  // Honor/MagicOS pueden no entregar).
-                  if (MatixConfig.cerebroActivo)
-                    const ConfirmarPendientesCard(),
-                  const SizedBox(height: 16),
-                  for (var i = 0; i < _items.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 28,
-                            height: 28,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: MatixColors.accent.withValues(alpha: 0.16),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              '${i + 1}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: MatixColors.accent,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextField(
-                              controller: _items[i],
-                              decoration: InputDecoration(
-                                hintText: 'Cosa #${i + 1}…',
-                                isDense: true,
-                              ),
-                              maxLines: null,
-                            ),
-                          ),
-                          if (_items.length > 1)
-                            IconButton(
-                              tooltip: 'Quitar',
-                              onPressed: () => _quitarItem(i),
-                              icon: Icon(
-                                Icons.close,
-                                color: MatixColors.muted,
-                                size: 20,
-                              ),
-                            ),
-                        ],
+    final f = DateFormat("EEEE d 'de' MMMM", 'es').format(_hoy);
+    final fecha = f[0].toUpperCase() + f.substring(1);
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textSelectionTheme: const TextSelectionThemeData(cursorColor: _suave),
+      ),
+      child: Scaffold(
+        backgroundColor: _fondo,
+        appBar: AppBar(
+          backgroundColor: _fondo,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
+        body: _cargandoInicial
+            ? const Center(child: CircularProgressIndicator(color: _suave))
+            : SafeArea(
+                top: false,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  children: [
+                    const Center(
+                      child: MatixPersonaje(
+                        gesto: GestoMatix.duerme,
+                        size: 110,
+                        semanticLabel: 'Matix con sueño',
                       ),
                     ),
-                  TextButton.icon(
-                    onPressed: _agregarItem,
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Añadir otra'),
-                  ),
-                  const SizedBox(height: 20),
-                  TextField(
-                    controller: _nota,
-                    decoration: const InputDecoration(
-                      labelText: 'Algo que te haya rondado (opcional)',
-                      alignLabelWithHint: true,
-                      hintText:
-                          'Espacio para descargar lo que da vueltas antes '
-                          'de dormir.',
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Cerremos el día',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
-                    minLines: 3,
-                    maxLines: 8,
-                  ),
-                  if (_error != null) ...[
+                    Text(
+                      fecha,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 14, color: _suave),
+                    ),
                     const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: MatixColors.red.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        _error!,
-                        style: TextStyle(color: MatixColors.red, fontSize: 13),
-                      ),
-                    ),
-                  ],
-                  if (_ok != null) ...[
+                    if (MatixConfig.cerebroActivo)
+                      const ConfirmarPendientesCard(),
+                    _Logros(dia: _hoy),
                     const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: MatixColors.green.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        _ok!,
-                        style: TextStyle(
-                          color: MatixColors.green,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                    _etiqueta('3 COSAS QUE SÍ HICE'),
+                    for (var i = 0; i < _items.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: TextField(
+                          controller: _items[i],
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                          ),
+                          decoration: _deco('Algo que hiciste hoy').copyWith(
+                            suffixIcon: _items.length > 3
+                                ? IconButton(
+                                    tooltip: 'Quitar',
+                                    onPressed: () => _quitarItem(i),
+                                    icon: const Icon(
+                                      Icons.close,
+                                      color: _suave,
+                                      size: 18,
+                                    ),
+                                  )
+                                : null,
+                          ),
                         ),
                       ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _agregarItem,
+                        style: TextButton.styleFrom(foregroundColor: _suave),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Añadir otra'),
+                      ),
                     ),
+                    const SizedBox(height: 8),
+                    _etiqueta('SÁCALO DE TU CABEZA'),
+                    TextField(
+                      controller: _nota,
+                      minLines: 3,
+                      maxLines: 6,
+                      style: const TextStyle(color: Colors.white, fontSize: 15),
+                      decoration: _deco(
+                        'Lo que te preocupa o no quieres olvidar mañana',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const _PrimeroManana(),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _error!,
+                        style: const TextStyle(
+                          color: Color(0xFFFFB4B4),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                    if (_ok != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _ok!,
+                        style: const TextStyle(color: _suave, fontSize: 13),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      height: 52,
+                      child: FilledButton(
+                        onPressed: _guardando ? null : _listo,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF2A1F7A),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        child: _guardando
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                ),
+                              )
+                            : const Text('Listo, a dormir'),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const _CierresAnteriores(),
                   ],
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: _guardando ? null : _guardar,
-                    style: MatixButtonStyles.primarioAlto,
-                    child: _guardando
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.2,
-                            ),
-                          )
-                        : const Text('Guardar cierre'),
-                  ),
-                  const SizedBox(height: 24),
-                  const _CierresAnteriores(),
-                  const SizedBox(height: 8),
-                ],
+                ),
               ),
+      ),
+    );
+  }
+}
+
+/// Lo que lograste hoy: tareas cerradas, vasos de agua y lo gastado.
+class _Logros extends ConsumerWidget {
+  const _Logros({required this.dia});
+  final DateTime dia;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const suave = Color(0xFFB9B4E8);
+    final tareas = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
+    final hechas = completadasHoy(tareas, DateTime.now());
+    final r = ref.watch(resumenDiaProvider(fin.hoyLima())).valueOrNull;
+    final vasoMl =
+        ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250;
+    final vasos = r == null || vasoMl <= 0 ? 0 : r.aguaMl ~/ vasoMl;
+    final movs =
+        ref.watch(movimientosListProvider).valueOrNull ?? const <Movimiento>[];
+    final hoy = fin.hoyLima();
+    final gastado = movs
+        .where(
+          (m) =>
+              m.tipo.esGasto &&
+              m.fecha.year == hoy.year &&
+              m.fecha.month == hoy.month &&
+              m.fecha.day == hoy.day,
+        )
+        .fold<double>(0, (t, m) => t + m.monto);
+    Widget dato(String v, String l) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            v,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
             ),
+          ),
+          Text(l, style: const TextStyle(fontSize: 12, color: suave)),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'HOY LOGRASTE',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
+              color: suave,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              dato('$hechas', hechas == 1 ? 'tarea' : 'tareas'),
+              dato('$vasos', vasos == 1 ? 'vaso' : 'vasos'),
+              dato(montoSoles(gastado), 'gastado'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lo primero de mañana: el primer evento con hora o, si no hay, la primera
+/// tarea que vence mañana.
+class _PrimeroManana extends ConsumerWidget {
+  const _PrimeroManana();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final h = fin.hoyLima();
+    final manana = DateTime(h.year, h.month, h.day + 1);
+    final eventos =
+        ref.watch(eventosDelDiaProvider(manana)).valueOrNull ?? const [];
+    final conHora = eventos.where((e) => !e.todoElDia).toList()
+      ..sort((a, b) => a.iniciaEn.compareTo(b.iniciaEn));
+    String? texto;
+    if (conHora.isNotEmpty) {
+      final e = conHora.first;
+      texto = '${e.titulo}, ${horaCorta(e.iniciaEn)}';
+    } else {
+      final tareas = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
+      final deManana = tareas.where((t) {
+        final p = t.plazoEfectivo;
+        if (t.completada || p == null) return false;
+        final l = pared(p);
+        return l.year == manana.year &&
+            l.month == manana.month &&
+            l.day == manana.day;
+      }).toList()..sort((a, b) => a.plazoEfectivo!.compareTo(b.plazoEfectivo!));
+      if (deManana.isNotEmpty) texto = deManana.first.titulo;
+    }
+    return Text(
+      texto == null
+          ? 'Mañana tienes la agenda libre por ahora.'
+          : 'Mañana a primera hora: $texto.',
+      style: const TextStyle(fontSize: 13, color: Color(0xFFB9B4E8)),
     );
   }
 }

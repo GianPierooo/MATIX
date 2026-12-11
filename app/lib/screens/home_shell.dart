@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/matix_client.dart';
 import '../config.dart';
+import '../features/avisos/avisos_locales.dart';
 import '../features/autoupdate/data/update_service.dart';
 import '../features/autoupdate/presentation/update_dialog.dart';
 import '../features/autoupdate/providers/update_providers.dart';
@@ -54,7 +55,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => limpiarAvisosSiUniversidadApagada(ref),
+      (_) {
+        limpiarAvisosSiUniversidadApagada(ref);
+        ref.read(avisosLocalesProvider.notifier).iniciar();
+      },
     );
     // Sin cerebro (Railway ya no existe) no hay nada que pinguear.
     if (MatixConfig.cerebroActivo) {

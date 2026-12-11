@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/areas_visibles.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
@@ -28,6 +29,8 @@ class VidaScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ocultas = ref.watch(areasOcultasProvider);
+    bool ver(AreaMatix a) => areaVisible(ocultas, a);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -63,19 +66,27 @@ class VidaScreen extends ConsumerWidget {
                 style: TextStyle(fontSize: 14, color: MatixColors.muted),
               ),
               const SizedBox(height: 16),
-              const _TarjetaFinanzas(),
-              const SizedBox(height: 12),
-              const _TarjetaNutricion(),
-              const SizedBox(height: 12),
-              const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: _TarjetaProyectos()),
-                  SizedBox(width: 12),
-                  Expanded(child: _TarjetaApuntes()),
-                ],
-              ),
-              const _FilaSkills(),
+              if (ver(AreaMatix.finanzas)) ...[
+                const _TarjetaFinanzas(),
+                const SizedBox(height: 12),
+              ],
+              if (ver(AreaMatix.nutricion)) ...[
+                const _TarjetaNutricion(),
+                const SizedBox(height: 12),
+              ],
+              if (ver(AreaMatix.proyectos) || ver(AreaMatix.apuntes))
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (ver(AreaMatix.proyectos))
+                      const Expanded(child: _TarjetaProyectos()),
+                    if (ver(AreaMatix.proyectos) && ver(AreaMatix.apuntes))
+                      const SizedBox(width: 12),
+                    if (ver(AreaMatix.apuntes))
+                      const Expanded(child: _TarjetaApuntes()),
+                  ],
+                ),
+              if (ver(AreaMatix.proyectos)) const _FilaSkills(),
               if (ref.watch(universidadActivaProvider))
                 const _TarjetaUniversidad(),
             ],

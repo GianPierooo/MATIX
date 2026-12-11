@@ -55,6 +55,13 @@
 > con vacío de ejemplo y error con Reintentar (`widgets/estados.dart`);
 > notificaciones programadas siempre en hora de Lima.
 >
+> Bocetos fila 2 y 3 (en curso): Más agrupado en Tú (perfil, apariencia),
+> Matix, Avisos (resumen de la mañana y cierre del día programados en el
+> teléfono, agua), Áreas que ves (interruptores por área, `core/areas_visibles.dart`),
+> Cuentas y datos (Google, Papelera, Exportar mis datos a un JSON) y Avanzado
+> en su propia pantalla. Nuevas: Resumen de la mañana (`features/manana/`) y
+> Cierre del día en pantalla de noche.
+>
 > **Sin servidor, Fase 0 (BASE, 10-dic-2026):** 0.3 acceso anon HECHO
 > (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
 > cerradas, probado con la anon key real). 0.5 cliente Supabase en la app

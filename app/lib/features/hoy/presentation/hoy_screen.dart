@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/areas_visibles.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../screens/pestana_provider.dart';
 import '../../../theme/area_colors.dart';
@@ -702,6 +703,8 @@ class _PendientePorArea extends ConsumerWidget {
       );
     }
 
+    final ocultas = ref.watch(areasOcultasProvider);
+    filas.removeWhere((w) => w is _FilaArea && ocultas.contains(w.area));
     if (filas.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/areas_visibles.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/hub_refresh.dart';
 import '../../../theme/area_colors.dart';
@@ -556,6 +557,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
               runSpacing: 8,
               children: [
                 for (final t in TipoCaptura.values)
+                  if (!ref.watch(areasOcultasProvider).contains(areaDe(t)))
                   ChoiceChip(
                     avatar: Icon(iconoDe(t), size: 18, color: areaDe(t).fg),
                     label: Text(t.etiqueta),

@@ -16,7 +16,9 @@ import 'features/finanzas/presentation/finanzas_screen.dart';
 import 'features/apuntes/presentation/editor_apunte_screen.dart';
 import 'features/apuntes/providers/apuntes_providers.dart';
 import 'features/briefing/presentation/briefing_screen.dart';
+import 'features/cierre/presentation/cierre_dia_screen.dart';
 import 'features/cierre/presentation/cierre_screen.dart';
+import 'features/manana/presentation/resumen_manana_screen.dart';
 import 'features/repaso/presentation/repaso_semanal_screen.dart';
 import 'features/compartir/data/share_intent_service.dart';
 import 'features/eventos/presentation/nuevo_evento_screen.dart';
@@ -529,6 +531,14 @@ class _MatixAppState extends ConsumerState<MatixApp>
     if (payload == 'briefing') {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const BriefingScreen()),
+      );
+    } else if (payload == 'cierre_dia') {
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const CierreDiaScreen()),
+      );
+    } else if (payload == 'manana') {
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const ResumenMananaScreen()),
       );
     } else if (payload == 'cierre') {
       _navigatorKey.currentState?.push(

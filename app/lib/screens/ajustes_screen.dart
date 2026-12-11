@@ -47,6 +47,17 @@ import '../theme/matix_button_styles.dart';
 import '../theme/matix_spacing.dart';
 import '../theme/modo_tema.dart';
 import '../features/universidad/application/universidad_interruptor.dart';
+import '../core/areas_visibles.dart';
+import '../core/universidad_activa.dart';
+import '../features/atajos/providers/atajos_providers.dart';
+import '../features/avisos/avisos_locales.dart';
+import '../features/exportar/exportar_datos.dart';
+import '../features/nutricion/application/recordatorios_nutricion.dart';
+import '../features/nutricion/domain/perfil.dart';
+import '../features/nutricion/presentation/perfil_nutricion_screen.dart';
+import '../features/nutricion/providers/nutricion_providers.dart';
+import '../theme/area_colors.dart';
+import '../widgets/matix_personaje.dart';
 
 /// Pantalla de Ajustes — informativa en Capa 1.
 ///
@@ -56,7 +67,10 @@ import '../features/universidad/application/universidad_interruptor.dart';
 /// son operativas: probar el ping al cerebro, pedir permiso de
 /// notificaciones, ver/cancelar las programadas.
 class AjustesScreen extends ConsumerStatefulWidget {
-  const AjustesScreen({super.key});
+  const AjustesScreen({super.key, this.avanzado = false});
+
+  /// Pantalla "Avanzado" (lo técnico) en vez de Más.
+  final bool avanzado;
 
   @override
   ConsumerState<AjustesScreen> createState() => _AjustesScreenState();
@@ -253,9 +267,13 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => widget.avanzado
+      ? _avanzada(context)
+      : MasPrincipal(onProbar: _probarAhora);
+
+  Widget _avanzada(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Más')),
+      appBar: AppBar(title: const Text('Avanzado')),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           0,
@@ -264,38 +282,6 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           MatixLayout.scrollBottom(context),
         ),
         children: [
-          const _Seccion('Apariencia'),
-          const _AparienciaTile(),
-
-          const _Seccion('Matix'),
-          _Accion(
-            label: 'Lo que Matix aprendió',
-            icon: Icons.school_outlined,
-            subtitle: 'Frases que le enseñaste en el chat. Míralas o bórralas.',
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const AtajosScreen())),
-          ),
-          if (MatixConfig.cerebroActivo)
-            _Accion(
-              label: 'Sobre mí',
-              icon: Icons.psychology_outlined,
-              subtitle: 'Lo que Matix sabe de ti. Míralo, edítalo o bórralo.',
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const SobreMiScreen())),
-            ),
-          _Accion(
-            label: 'Voz de Matix',
-            icon: Icons.record_voice_over_outlined,
-            subtitle:
-                'La voz del dispositivo que usa Matix en todos lados. '
-                'Elígela y ajusta tono y velocidad.',
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const VozMatixScreen())),
-          ),
-
           const _Seccion('Notificaciones'),
           _Accion(
             label: 'Pedir permiso (Android 13+)',
@@ -383,23 +369,12 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             ),
           ],
 
-          const _Seccion('Tus datos'),
-          _Accion(
-            label: 'Papelera',
-            icon: Icons.delete_outline,
-            subtitle: 'Lo que borres aparece acá. Restaurar o vaciar.',
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const PapeleraScreen())),
-          ),
-
           // Conexiones. Spotify (Capa 6) va con el cerebro; Google
           // Calendar ya no lo necesita (Edge Function `google-calendar`)
           // y sigue tras su flag hasta activarlo en el servidor.
-          if (MatixConfig.cerebroActivo || MatixConfig.googleVisible) ...[
+          if (MatixConfig.cerebroActivo) ...[
             const _Seccion('Conexiones'),
-            if (MatixConfig.cerebroActivo) const ConexionSpotifyTile(),
-            if (MatixConfig.googleVisible) const ConexionGoogleTile(),
+            const ConexionSpotifyTile(),
           ],
 
           if (autoupdateDisponible) ...[
@@ -407,209 +382,198 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             _BuscarActualizacionTile(),
           ],
 
-          const _Seccion('Hora'),
-          const _Fila(label: 'Zona horaria', value: 'America/Lima (Perú)'),
-
-          const _Seccion('Avanzado'),
-          ExpansionTile(
-            leading: const Icon(Icons.tune),
-            title: const Text('Opciones técnicas'),
-            subtitle: const Text(
-              'Universidad, diagnósticos y alarmas exactas.',
+          if (MatixConfig.cerebroActivo) ...[
+            const _Seccion('Memoria'),
+            _Accion(
+              label: 'Sobre mí',
+              icon: Icons.psychology_outlined,
+              subtitle: 'Lo que Matix sabe de ti. Míralo, edítalo o bórralo.',
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SobreMiScreen())),
             ),
-            children: [
-              const UniversidadSwitchTile(),
-              _Accion(
-                label: 'Diagnóstico de notificaciones',
-                icon: Icons.health_and_safety_outlined,
-                subtitle:
-                    'Estado de cada permiso del SO + prueba real con botones. '
-                    'Útil en Honor/MagicOS: ves qué eslabón falla.',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const DiagnosticoNotisScreen(),
-                  ),
-                ),
-              ),
-              _Accion(
-                label: 'Permitir alarmas exactas (Android 12+)',
-                icon: Icons.alarm_on_outlined,
-                onTap: _pedirExactas,
-                subtitle:
-                    'Necesario para que las programadas disparen al minuto.',
-              ),
-              _Accion(
-                label: _consultandoNotifs
-                    ? 'Consultando…'
-                    : 'Ver pendientes programadas',
-                icon: Icons.list_alt,
-                onTap: _consultandoNotifs ? null : _contarNotifs,
-                subtitle: _notifsPendientes == null
-                    ? (_zonaNotifs == null
-                          ? null
-                          : 'Zona horaria: $_zonaNotifs')
-                    : '$_notifsPendientes programada(s) · zona: '
-                          '${_zonaNotifs ?? "?"}',
-              ),
-              _Accion(
-                label: 'Cancelar todas las programadas',
-                icon: Icons.notifications_off_outlined,
-                onTap: _cancelarTodas,
-                destructive: true,
-              ),
-
-              // Entrega en background — crítico en MagicOS/Honor, donde el SO
-              // mata apps de fondo agresivamente y los pushes / botones de
-              // acción se vuelven poco confiables sin esta exención.
-              Consumer(
-                builder: (context, ref, _) {
-                  final estado = ref.watch(exencionBateriaProvider);
-                  return estado.when(
-                    data: (exenta) => _Accion(
-                      label: exenta
-                          ? 'Entrega en background: OK'
-                          : 'Entrega en background: optimizada',
-                      icon: exenta
-                          ? Icons.battery_charging_full
-                          : Icons.battery_alert_outlined,
-                      subtitle: exenta
-                          ? 'Matix puede entregar pushes y los botones de acción '
-                                'funcionan aunque la app esté cerrada.'
-                          : 'En Honor/MagicOS y otros OEM, el SO puede atrasar o '
-                                'cancelar pushes y los botones de acción si Matix '
-                                'está optimizada. Toca para conceder la exención.',
-                      subtitleColor: exenta
-                          ? MatixColors.green
-                          : MatixColors.amber,
-                      onTap: exenta
-                          ? null
-                          : () async {
-                              await ref
-                                  .read(entregaBackgroundServiceProvider)
-                                  .pedirExencion();
-                              ref.invalidate(exencionBateriaProvider);
-                            },
-                    ),
-                    loading: () => const _Accion(
-                      label: 'Entrega en background',
-                      icon: Icons.battery_unknown,
-                      subtitle: 'Comprobando…',
-                      onTap: null,
-                    ),
-                    error: (_, _) => const _Accion(
-                      label: 'Entrega en background',
-                      icon: Icons.battery_unknown,
-                      subtitle: 'No pude comprobar el estado.',
-                      onTap: null,
-                    ),
-                  );
-                },
-              ),
-
-              _Accion(
-                label: _probando ? 'Programando…' : 'Probar EN 1 MINUTO',
-                icon: Icons.timer_outlined,
-                onTap: _probando ? null : _probarEn1Min,
-                subtitle:
-                    'Programada con alarma exacta. Si la inmediata llega '
-                    'pero esta no, es la batería del OEM (Huawei/Honor).',
-              ),
-              _Accion(
-                label: _probando ? 'Enviando…' : 'Enviar push de prueba (FCM)',
-                icon: Icons.cloud_outlined,
-                onTap: _probando ? null : _enviarPushPrueba,
-                subtitle:
-                    'Push REAL desde el cerebro. Este SÍ debería llegar '
-                    'aunque el OEM mate la app.',
-              ),
-
-              if (MatixConfig.cerebroActivo)
-                _Accion(
-                  label: 'Modelo',
-                  icon: Icons.memory_outlined,
-                  subtitle: 'Qué modelo de IA usa Matix para conversar.',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ModeloScreen()),
-                  ),
-                ),
-              // Solo Android: el wake word en segundo plano y la lectura de
-              // pantalla viven en servicios nativos de Kotlin.
-              if (esAndroid && MatixConfig.cerebroActivo) const _WakeWordTile(),
-              if (esAndroid && MatixConfig.cerebroActivo)
-                _Accion(
-                  label: 'Leer la pantalla',
-                  icon: Icons.screen_search_desktop_outlined,
-                  subtitle:
-                      'Permite que Matix lea la pantalla activa cuando se lo '
-                      'pides (solo lectura, bajo demanda).',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AccesibilidadScreen(),
-                    ),
-                  ),
-                ),
-
-              // Cerebro, claves y PC: solo si hay cerebro con IA (por defecto no).
-              if (MatixConfig.cerebroActivo) ...[
-                const _Seccion('Conexión'),
-                _Fila(
-                  label: 'URL del cerebro',
-                  value: MatixConfig.apiUrl,
-                  mono: true,
-                ),
-                _Fila(label: 'Entorno', value: MatixConfig.env),
-                _Fila(
-                  label: 'API key',
-                  value: MatixConfig.hasApiKey
-                      ? '••• configurada'
-                      : 'sin configurar',
-                  valueColor: MatixConfig.hasApiKey
-                      ? MatixColors.green
-                      : MatixColors.red,
-                ),
-                _Accion(
-                  label: _pingando ? 'Pinging…' : 'Reintentar ping',
-                  icon: Icons.wifi_find,
-                  onTap: _pingando ? null : _ping,
-                  subtitle: _pingResultado,
-                ),
-
-                const _Seccion('PC (agente local)'),
-                _Fila(
-                  label: 'PC',
-                  value: _comprobandoPc
-                      ? 'comprobando…'
-                      : _pcConectada == null
-                      ? 'sin datos'
-                      : _pcConectada!
-                      ? 'conectada'
-                      : 'desconectada',
-                  valueColor: _comprobandoPc
-                      ? MatixColors.muted
-                      : _pcConectada == true
-                      ? MatixColors.green
-                      : _pcConectada == false
-                      ? MatixColors.red
-                      : MatixColors.muted,
-                ),
-                _Accion(
-                  label: _comprobandoPc ? 'Comprobando…' : 'Recomprobar PC',
-                  icon: Icons.computer,
-                  onTap: _comprobandoPc ? null : _recomprobarPc,
-                  subtitle:
-                      _pcMotivo ??
-                      'El agente debe estar corriendo en tu compu.',
-                  subtitleColor: _comprobandoPc
-                      ? null
-                      : _pcConectada == true
-                      ? MatixColors.green
-                      : _pcMotivo != null
-                      ? MatixColors.red
-                      : null,
-                ),
-              ],
-            ],
+          ],
+          const _Seccion('Universidad'),
+          const UniversidadSwitchTile(),
+          _Accion(
+            label: 'Diagnóstico de notificaciones',
+            icon: Icons.health_and_safety_outlined,
+            subtitle:
+                'Estado de cada permiso del SO + prueba real con botones. '
+                'Útil en Honor/MagicOS: ves qué eslabón falla.',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const DiagnosticoNotisScreen()),
+            ),
           ),
+          _Accion(
+            label: 'Permitir alarmas exactas (Android 12+)',
+            icon: Icons.alarm_on_outlined,
+            onTap: _pedirExactas,
+            subtitle: 'Necesario para que las programadas disparen al minuto.',
+          ),
+          _Accion(
+            label: _consultandoNotifs
+                ? 'Consultando…'
+                : 'Ver pendientes programadas',
+            icon: Icons.list_alt,
+            onTap: _consultandoNotifs ? null : _contarNotifs,
+            subtitle: _notifsPendientes == null
+                ? (_zonaNotifs == null ? null : 'Zona horaria: $_zonaNotifs')
+                : '$_notifsPendientes programada(s) · zona: '
+                      '${_zonaNotifs ?? "?"}',
+          ),
+          _Accion(
+            label: 'Cancelar todas las programadas',
+            icon: Icons.notifications_off_outlined,
+            onTap: _cancelarTodas,
+            destructive: true,
+          ),
+
+          // Entrega en background — crítico en MagicOS/Honor, donde el SO
+          // mata apps de fondo agresivamente y los pushes / botones de
+          // acción se vuelven poco confiables sin esta exención.
+          Consumer(
+            builder: (context, ref, _) {
+              final estado = ref.watch(exencionBateriaProvider);
+              return estado.when(
+                data: (exenta) => _Accion(
+                  label: exenta
+                      ? 'Entrega en background: OK'
+                      : 'Entrega en background: optimizada',
+                  icon: exenta
+                      ? Icons.battery_charging_full
+                      : Icons.battery_alert_outlined,
+                  subtitle: exenta
+                      ? 'Matix puede entregar pushes y los botones de acción '
+                            'funcionan aunque la app esté cerrada.'
+                      : 'En Honor/MagicOS y otros OEM, el SO puede atrasar o '
+                            'cancelar pushes y los botones de acción si Matix '
+                            'está optimizada. Toca para conceder la exención.',
+                  subtitleColor: exenta ? MatixColors.green : MatixColors.amber,
+                  onTap: exenta
+                      ? null
+                      : () async {
+                          await ref
+                              .read(entregaBackgroundServiceProvider)
+                              .pedirExencion();
+                          ref.invalidate(exencionBateriaProvider);
+                        },
+                ),
+                loading: () => const _Accion(
+                  label: 'Entrega en background',
+                  icon: Icons.battery_unknown,
+                  subtitle: 'Comprobando…',
+                  onTap: null,
+                ),
+                error: (_, _) => const _Accion(
+                  label: 'Entrega en background',
+                  icon: Icons.battery_unknown,
+                  subtitle: 'No pude comprobar el estado.',
+                  onTap: null,
+                ),
+              );
+            },
+          ),
+
+          _Accion(
+            label: _probando ? 'Programando…' : 'Probar EN 1 MINUTO',
+            icon: Icons.timer_outlined,
+            onTap: _probando ? null : _probarEn1Min,
+            subtitle:
+                'Programada con alarma exacta. Si la inmediata llega '
+                'pero esta no, es la batería del OEM (Huawei/Honor).',
+          ),
+          _Accion(
+            label: _probando ? 'Enviando…' : 'Enviar push de prueba (FCM)',
+            icon: Icons.cloud_outlined,
+            onTap: _probando ? null : _enviarPushPrueba,
+            subtitle:
+                'Push REAL desde el cerebro. Este SÍ debería llegar '
+                'aunque el OEM mate la app.',
+          ),
+
+          if (MatixConfig.cerebroActivo)
+            _Accion(
+              label: 'Modelo',
+              icon: Icons.memory_outlined,
+              subtitle: 'Qué modelo de IA usa Matix para conversar.',
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const ModeloScreen())),
+            ),
+          // Solo Android: el wake word en segundo plano y la lectura de
+          // pantalla viven en servicios nativos de Kotlin.
+          if (esAndroid && MatixConfig.cerebroActivo) const _WakeWordTile(),
+          if (esAndroid && MatixConfig.cerebroActivo)
+            _Accion(
+              label: 'Leer la pantalla',
+              icon: Icons.screen_search_desktop_outlined,
+              subtitle:
+                  'Permite que Matix lea la pantalla activa cuando se lo '
+                  'pides (solo lectura, bajo demanda).',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AccesibilidadScreen()),
+              ),
+            ),
+
+          // Cerebro, claves y PC: solo si hay cerebro con IA (por defecto no).
+          if (MatixConfig.cerebroActivo) ...[
+            const _Seccion('Conexión'),
+            _Fila(
+              label: 'URL del cerebro',
+              value: MatixConfig.apiUrl,
+              mono: true,
+            ),
+            _Fila(label: 'Entorno', value: MatixConfig.env),
+            _Fila(
+              label: 'API key',
+              value: MatixConfig.hasApiKey
+                  ? '••• configurada'
+                  : 'sin configurar',
+              valueColor: MatixConfig.hasApiKey
+                  ? MatixColors.green
+                  : MatixColors.red,
+            ),
+            _Accion(
+              label: _pingando ? 'Pinging…' : 'Reintentar ping',
+              icon: Icons.wifi_find,
+              onTap: _pingando ? null : _ping,
+              subtitle: _pingResultado,
+            ),
+
+            const _Seccion('PC (agente local)'),
+            _Fila(
+              label: 'PC',
+              value: _comprobandoPc
+                  ? 'comprobando…'
+                  : _pcConectada == null
+                  ? 'sin datos'
+                  : _pcConectada!
+                  ? 'conectada'
+                  : 'desconectada',
+              valueColor: _comprobandoPc
+                  ? MatixColors.muted
+                  : _pcConectada == true
+                  ? MatixColors.green
+                  : _pcConectada == false
+                  ? MatixColors.red
+                  : MatixColors.muted,
+            ),
+            _Accion(
+              label: _comprobandoPc ? 'Comprobando…' : 'Recomprobar PC',
+              icon: Icons.computer,
+              onTap: _comprobandoPc ? null : _recomprobarPc,
+              subtitle:
+                  _pcMotivo ?? 'El agente debe estar corriendo en tu compu.',
+              subtitleColor: _comprobandoPc
+                  ? null
+                  : _pcConectada == true
+                  ? MatixColors.green
+                  : _pcMotivo != null
+                  ? MatixColors.red
+                  : null,
+            ),
+          ],
 
           const _Seccion('Información'),
           // Build del instalable base (los patches por aire de Shorebird
@@ -2419,4 +2383,378 @@ class _NudgesTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+// ── Más (rediseño) ───────────────────────────────────────────────────────
+
+/// Más: Tú, Matix, Avisos, Áreas que ves, Cuentas y datos y, aparte,
+/// Avanzado (lo técnico, en su propia pantalla).
+class MasPrincipal extends ConsumerWidget {
+  const MasPrincipal({super.key, required this.onProbar});
+
+  final Future<void> Function() onProbar;
+
+  void _ir(BuildContext context, Widget w) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+
+  Future<void> _hora(
+    BuildContext context,
+    int h,
+    int m,
+    void Function(int, int) listo,
+  ) async {
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: h, minute: m),
+    );
+    if (t != null) listo(t.hour, t.minute);
+  }
+
+  Future<void> _agua(WidgetRef ref, PerfilNutricion p, bool v) async {
+    final nuevo = PerfilNutricion.fromJson({
+      ...p.toFila(),
+      'recordatorio_agua': v,
+    });
+    await ref.read(nutricionRepoProvider).guardarPerfil(nuevo);
+    ref.invalidate(perfilNutricionProvider);
+    final n = ref.read(notificacionesServiceProvider);
+    if (v) await n.pedirPermisos();
+    await aplicarRecordatoriosNutricion(n, nuevo);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final avisos = ref.watch(avisosLocalesProvider);
+    final avisosN = ref.read(avisosLocalesProvider.notifier);
+    final perfil = ref.watch(perfilNutricionProvider).valueOrNull;
+    final ocultas = ref.watch(areasOcultasProvider);
+    final uni = ref.watch(universidadActivaProvider);
+    final atajos = ref.watch(_numAtajosProvider).valueOrNull;
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            24,
+            20,
+            MatixLayout.scrollBottom(context),
+          ),
+          children: [
+            Row(
+              children: [
+                const MatixPersonaje(size: 48),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Más',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        color: MatixColors.text,
+                      ),
+                    ),
+                    Text(
+                      'Configura Matix a tu manera',
+                      style: TextStyle(fontSize: 13, color: MatixColors.muted),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const _TituloMas('TÚ'),
+            _GrupoMas([
+              _FilaMas(
+                titulo: 'Perfil',
+                sub: 'Peso, talla y metas',
+                onTap: () => _ir(context, const PerfilNutricionScreen()),
+              ),
+              const _AparienciaTile(),
+            ]),
+            const _TituloMas('MATIX'),
+            _GrupoMas([
+              _FilaMas(
+                titulo: 'Lo que Matix aprendió',
+                sub: atajos == null || atajos == 0
+                    ? 'Frases que le enseñaste'
+                    : atajos == 1
+                    ? '1 atajo que le enseñaste'
+                    : '$atajos atajos que le enseñaste',
+                onTap: () => _ir(context, const AtajosScreen()),
+              ),
+              _FilaMas(
+                titulo: 'Voz de Matix',
+                sub: 'Voz del teléfono, tono y velocidad',
+                onTap: () => _ir(context, const VozMatixScreen()),
+              ),
+            ]),
+            const _TituloMas('AVISOS'),
+            _GrupoMas([
+              _InterruptorMas(
+                titulo: 'Resumen de la mañana',
+                sub:
+                    'Todos los días a las '
+                    '${horaAviso(avisos.mananaHora, avisos.mananaMin)}',
+                valor: avisos.manana,
+                onCambio: (v) => avisosN.cambiar(avisos.copyWith(manana: v)),
+                onTap: () => _hora(
+                  context,
+                  avisos.mananaHora,
+                  avisos.mananaMin,
+                  (h, m) => avisosN.cambiar(
+                    avisos.copyWith(mananaHora: h, mananaMin: m),
+                  ),
+                ),
+              ),
+              _InterruptorMas(
+                titulo: 'Cierre del día',
+                sub:
+                    'A las ${horaAviso(avisos.cierreHora, avisos.cierreMin)}, '
+                    'con Matix dormilón',
+                valor: avisos.cierre,
+                onCambio: (v) => avisosN.cambiar(avisos.copyWith(cierre: v)),
+                onTap: () => _hora(
+                  context,
+                  avisos.cierreHora,
+                  avisos.cierreMin,
+                  (h, m) => avisosN.cambiar(
+                    avisos.copyWith(cierreHora: h, cierreMin: m),
+                  ),
+                ),
+              ),
+              _FilaMas(
+                titulo: 'Recordatorios de tareas y eventos',
+                sub: 'A la hora que pongas en cada una',
+              ),
+              if (perfil != null)
+                _InterruptorMas(
+                  titulo: 'Agua cada 2 horas',
+                  sub: 'De 10:00 a 19:00',
+                  valor: perfil.recordatorioAgua,
+                  onCambio: (v) => _agua(ref, perfil, v),
+                ),
+              _FilaMas(
+                titulo: 'Probar una notificación',
+                acento: true,
+                onTap: onProbar,
+              ),
+            ]),
+            const _TituloMas('ÁREAS QUE VES'),
+            _GrupoMas([
+              for (final a in areasConInterruptor)
+                _InterruptorMas(
+                  punto: a.fg,
+                  titulo: a.etiqueta,
+                  sub: _subArea(a),
+                  valor: !ocultas.contains(a),
+                  onCambio: (v) =>
+                      ref.read(areasOcultasProvider.notifier).mostrar(a, v),
+                ),
+              _InterruptorMas(
+                punto: MatixColors.muted,
+                titulo: 'Universidad',
+                sub: uni
+                    ? 'Cursos, horario y evaluaciones'
+                    : 'Terminada. Tus datos quedan guardados',
+                valor: uni,
+                onCambio: (v) => cambiarUniversidad(ref, v),
+              ),
+            ]),
+            const _TituloMas('CUENTAS Y DATOS'),
+            _GrupoMas([
+              if (MatixConfig.googleVisible) const ConexionGoogleTile(),
+              _FilaMas(
+                titulo: 'Papelera',
+                sub: 'Restaura lo que borraste',
+                onTap: () => _ir(context, const PapeleraScreen()),
+              ),
+              _FilaMas(
+                titulo: 'Exportar mis datos',
+                sub: 'Un archivo con todo lo tuyo',
+                onTap: () => exportarDatos(context, ref),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            Material(
+              color: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: MatixColors.hairline),
+              ),
+              child: _FilaMas(
+                titulo: 'Avanzado',
+                sub: 'Diagnóstico de avisos, alarmas exactas, Universidad',
+                onTap: () => _ir(context, const AjustesScreen(avanzado: true)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Matix build ${MatixConfig.buildNumber} · '
+              '${esAndroid ? 'Android' : 'iPhone'} · hora de Lima',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _subArea(AreaMatix a) => switch (a) {
+  AreaMatix.finanzas => 'Cuentas, gastos y pagos',
+  AreaMatix.nutricion => 'Comidas, agua y peso',
+  AreaMatix.proyectos => 'Tus 3 activos y skills',
+  AreaMatix.apuntes => 'Notas con etiquetas',
+  _ => '',
+};
+
+final _numAtajosProvider = FutureProvider.autoDispose<int>(
+  (ref) async => (await ref.read(atajosRepoProvider).listar()).length,
+);
+
+class _TituloMas extends StatelessWidget {
+  const _TituloMas(this.t);
+  final String t;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 20, bottom: 8),
+    child: Text(
+      t,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.6,
+        color: MatixColors.muted,
+      ),
+    ),
+  );
+}
+
+class _GrupoMas extends StatelessWidget {
+  const _GrupoMas(this.hijos);
+  final List<Widget> hijos;
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: MatixColors.card,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: MatixColors.hairline),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      children: [
+        for (var i = 0; i < hijos.length; i++) ...[
+          if (i > 0) Divider(height: 1, color: MatixColors.hairline),
+          hijos[i],
+        ],
+      ],
+    ),
+  );
+}
+
+class _FilaMas extends StatelessWidget {
+  const _FilaMas({
+    required this.titulo,
+    this.sub,
+    this.onTap,
+    this.acento = false,
+  });
+  final String titulo;
+  final String? sub;
+  final VoidCallback? onTap;
+  final bool acento;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titulo,
+                  style: TextStyle(
+                    fontSize: acento ? 14 : 15,
+                    fontWeight: FontWeight.w600,
+                    color: acento ? MatixColors.accent : MatixColors.text,
+                  ),
+                ),
+                if (sub != null)
+                  Text(
+                    sub!,
+                    style: TextStyle(fontSize: 13, color: MatixColors.muted),
+                  ),
+              ],
+            ),
+          ),
+          if (onTap != null && !acento)
+            Icon(Icons.chevron_right, color: MatixColors.muted),
+        ],
+      ),
+    ),
+  );
+}
+
+class _InterruptorMas extends StatelessWidget {
+  const _InterruptorMas({
+    required this.titulo,
+    required this.sub,
+    required this.valor,
+    required this.onCambio,
+    this.onTap,
+    this.punto,
+  });
+  final String titulo;
+  final String sub;
+  final bool valor;
+  final ValueChanged<bool> onCambio;
+  final VoidCallback? onTap;
+  final Color? punto;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+      child: Row(
+        children: [
+          if (punto != null) ...[
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: punto, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titulo,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: MatixColors.text,
+                  ),
+                ),
+                Text(
+                  sub,
+                  style: TextStyle(fontSize: 13, color: MatixColors.muted),
+                ),
+              ],
+            ),
+          ),
+          Switch(value: valor, onChanged: onCambio),
+        ],
+      ),
+    ),
+  );
 }
