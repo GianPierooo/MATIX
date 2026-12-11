@@ -1,0 +1,216 @@
+import '../../../core/comandos/fechas_es.dart';
+import '../../eventos/domain/evento.dart';
+import '../../proyectos/domain/proyecto.dart';
+import '../../tareas/domain/tarea.dart';
+
+/// Lógica pura de la pantalla Hoy (rediseño): qué toca ahora, qué hay para
+/// hoy y qué quedó atrás. Todo en hora de Lima.
+
+/// Hora de pared de Lima de un instante.
+DateTime pared(DateTime instante) => ahoraLima(instante);
+
+bool _mismoDia(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// Una tarea "sin hora" vence al final del día (23:59) o a medianoche.
+bool tareaTieneHora(Tarea t) {
+  final p = t.plazoEfectivo;
+  if (p == null) return false;
+  final l = pared(p);
+  final finDia = l.hour == 23 && l.minute == 59;
+  final medianoche = l.hour == 0 && l.minute == 0;
+  return !finDia && !medianoche;
+}
+
+String horaCorta(DateTime instante) {
+  final l = pared(instante);
+  return '${l.hour.toString().padLeft(2, '0')}:'
+      '${l.minute.toString().padLeft(2, '0')}';
+}
+
+/// Pendientes cuyo plazo cae hoy (Lima) y todavía no pasó, ordenadas: con
+/// hora primero (por hora), luego las sin hora.
+List<Tarea> tareasParaHoy(List<Tarea> todas, DateTime ahora) {
+  final hoy = pared(ahora);
+  final out = todas.where((t) {
+    final p = t.plazoEfectivo;
+    if (t.completada || p == null) return false;
+    if (!_mismoDia(pared(p), hoy)) return false;
+    return !p.isBefore(ahora) || !tareaTieneHora(t);
+  }).toList();
+  out.sort((a, b) {
+    final ha = tareaTieneHora(a), hb = tareaTieneHora(b);
+    if (ha != hb) return ha ? -1 : 1;
+    return a.plazoEfectivo!.compareTo(b.plazoEfectivo!);
+  });
+  return out;
+}
+
+/// Completadas hoy (Lima), para saber si se terminó todo lo del día.
+int completadasHoy(List<Tarea> todas, DateTime ahora) {
+  final hoy = pared(ahora);
+  return todas
+      .where(
+        (t) =>
+            t.completada &&
+            t.completadaEn != null &&
+            _mismoDia(pared(t.completadaEn!), hoy),
+      )
+      .length;
+}
+
+class Atrasadas {
+  const Atrasadas({required this.semana, required this.viejas});
+
+  /// Vencidas hace 7 días o menos (incluye las de hoy con hora ya pasada).
+  final List<Tarea> semana;
+
+  /// Vencidas hace más de 7 días.
+  final int viejas;
+
+  bool get vacio => semana.isEmpty && viejas == 0;
+  int get total => semana.length + viejas;
+
+  /// "4 de esta semana · 22 viejas".
+  String get texto {
+    final partes = <String>[
+      if (semana.isNotEmpty)
+        semana.length == 1
+            ? '1 de esta semana'
+            : '${semana.length} de esta semana',
+      if (viejas > 0) viejas == 1 ? '1 vieja' : '$viejas viejas',
+    ];
+    return partes.join(' · ');
+  }
+}
+
+Atrasadas atrasadas(List<Tarea> todas, DateTime ahora) {
+  final hoy = pared(ahora);
+  final hoySolo = DateTime.utc(hoy.year, hoy.month, hoy.day);
+  final semana = <Tarea>[];
+  var viejas = 0;
+  for (final t in todas) {
+    final p = t.plazoEfectivo;
+    if (t.completada || p == null || !p.isBefore(ahora)) continue;
+    final l = pared(p);
+    // Lo de hoy sin hora no está atrasado: vence al final del día.
+    if (_mismoDia(l, hoy) && !tareaTieneHora(t)) continue;
+    final dias = hoySolo
+        .difference(DateTime.utc(l.year, l.month, l.day))
+        .inDays;
+    if (dias <= 7) {
+      semana.add(t);
+    } else {
+      viejas++;
+    }
+  }
+  semana.sort((a, b) => a.plazoEfectivo!.compareTo(b.plazoEfectivo!));
+  return Atrasadas(semana: semana, viejas: viejas);
+}
+
+enum TipoSiguiente { evento, tarea }
+
+class Siguiente {
+  const Siguiente({
+    required this.tipo,
+    required this.titulo,
+    required this.inicio,
+    this.fin,
+    this.evento,
+    this.tarea,
+  });
+
+  final TipoSiguiente tipo;
+  final String titulo;
+  final DateTime inicio;
+  final DateTime? fin;
+  final Evento? evento;
+  final Tarea? tarea;
+
+  bool enCurso(DateTime ahora) =>
+      !inicio.isAfter(ahora) && fin != null && fin!.isAfter(ahora);
+
+  /// "16:00 a 16:30" o "16:00".
+  String get franja => fin == null
+      ? horaCorta(inicio)
+      : '${horaCorta(inicio)} a ${horaCorta(fin!)}';
+
+  /// "ahora", "en 45 min", "en 2 h", "en 1 h 10 min".
+  String cuanto(DateTime ahora) {
+    if (enCurso(ahora) || !inicio.isAfter(ahora)) return 'ahora';
+    final m = (inicio.difference(ahora).inSeconds + 59) ~/ 60;
+    if (m < 60) return 'en $m min';
+    final h = m ~/ 60, r = m % 60;
+    return r == 0 ? 'en $h h' : 'en $h h $r min';
+  }
+}
+
+/// Lo que toca ahora o lo próximo de hoy: el evento en curso, si no el
+/// evento o la tarea con hora más cercana. Eventos de todo el día no
+/// cuentan. `null` si no queda nada con hora hoy.
+Siguiente? siguienteDeHoy(
+  List<Evento> eventosHoy,
+  List<Tarea> tareasHoy,
+  DateTime ahora,
+) {
+  final hoy = pared(ahora);
+  Siguiente? mejor;
+  void considerar(Siguiente s) {
+    if (s.enCurso(ahora)) {
+      if (mejor == null || !mejor!.enCurso(ahora)) mejor = s;
+      return;
+    }
+    if (mejor != null && mejor!.enCurso(ahora)) return;
+    if (mejor == null || s.inicio.isBefore(mejor!.inicio)) mejor = s;
+  }
+
+  for (final e in eventosHoy) {
+    if (e.todoElDia) continue;
+    final ini = e.iniciaEn;
+    final fin = e.terminaEn;
+    if (!_mismoDia(pared(ini), hoy)) continue;
+    final terminado = fin != null ? !fin.isAfter(ahora) : ini.isBefore(ahora);
+    if (terminado) continue;
+    considerar(
+      Siguiente(
+        tipo: TipoSiguiente.evento,
+        titulo: e.titulo,
+        inicio: ini,
+        fin: fin,
+        evento: e,
+      ),
+    );
+  }
+  for (final t in tareasHoy) {
+    if (!tareaTieneHora(t)) continue;
+    final p = t.plazoEfectivo!;
+    final ini = t.bloqueInicio ?? p;
+    final fin = t.bloqueInicio != null ? t.bloqueFin : null;
+    if ((fin ?? ini).isBefore(ahora)) continue;
+    considerar(
+      Siguiente(
+        tipo: TipoSiguiente.tarea,
+        titulo: t.titulo,
+        inicio: ini,
+        fin: fin,
+        tarea: t,
+      ),
+    );
+  }
+  return mejor;
+}
+
+/// Proyectos activos (sin skills) que no tienen paso siguiente.
+List<Proyecto> proyectosSinPaso(List<Proyecto> todos) => todos
+    .where((p) => p.esActivo && !p.esSkill && p.tareaSiguienteId == null)
+    .toList();
+
+/// De noche en Lima (desde las 19:00) aparece el cierre del día.
+bool esNoche(DateTime ahora) => pared(ahora).hour >= 19;
+
+String saludo(DateTime ahora) {
+  final h = pared(ahora).hour;
+  if (h < 12) return 'Buenos días';
+  if (h < 19) return 'Buenas tardes';
+  return 'Buenas noches';
+}

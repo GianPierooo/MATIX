@@ -22,7 +22,8 @@ import '../theme/matix_colors.dart';
 import 'ajustes_screen.dart';
 import '../widgets/matix_personaje.dart';
 import 'agenda_screen.dart';
-import 'inicio_screen.dart';
+import '../features/hoy/presentation/hoy_screen.dart';
+import 'pestana_provider.dart';
 import 'universidad_screen.dart';
 import '../core/universidad_activa.dart';
 import '../features/universidad/application/universidad_interruptor.dart';
@@ -46,7 +47,6 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell> {
-  int _index = 0;
   bool _dialogoUpdateMostrado = false;
 
   @override
@@ -64,22 +64,24 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// Abre la sección que pidió Matix desde el chat. Si está en la barra
   /// (la que eligió el usuario) es un cambio de pestaña; si no, se empuja
   /// como ruta, igual que cuando se abre desde Inicio.
+  void _ir(int i) => ref.read(pestanaProvider.notifier).state = i;
+
   void _navegarMatix(SeccionMatix seccion) {
     void push(Widget w) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     switch (seccion) {
       case SeccionMatix.inicio:
-        setState(() => _index = 0);
+        _ir(0);
       case SeccionMatix.tareas:
         ref.read(vistaAgendaProvider.notifier).state = VistaAgenda.tareas;
-        setState(() => _index = 1);
+        _ir(1);
       case SeccionMatix.calendario:
         ref.read(vistaAgendaProvider.notifier).state = VistaAgenda.calendario;
-        setState(() => _index = 1);
+        _ir(1);
       case SeccionMatix.matix:
-        setState(() => _index = 2);
+        _ir(2);
       case SeccionMatix.ajustes:
-        setState(() => _index = 4);
+        _ir(4);
       case SeccionMatix.proyectos:
         push(const ProyectosListScreen());
       case SeccionMatix.finanzas:
@@ -192,9 +194,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         body: Stack(
           children: [
             IndexedStack(
-              index: _index,
+              index: ref.watch(pestanaProvider),
               children: const [
-                InicioScreen(),
+                HoyScreen(),
                 AgendaScreen(),
                 MatixChatScreen(),
                 VidaScreen(),
@@ -212,8 +214,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ],
         ),
         bottomNavigationBar: _MatixBottomNav(
-          currentIndex: _index,
-          onTap: (i) => setState(() => _index = i),
+          currentIndex: ref.watch(pestanaProvider),
+          onTap: _ir,
         ),
       ),
     );

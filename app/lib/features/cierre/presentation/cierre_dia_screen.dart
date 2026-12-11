@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../api/matix_client.dart';
+import '../../../config.dart';
+import '../../../core/comandos/fechas_es.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../../push/presentation/confirmar_pendientes_card.dart';
@@ -29,7 +31,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
   String? _error;
   String? _ok;
   DateTime get _hoy {
-    final n = DateTime.now();
+    final n = ahoraLima();
     return DateTime(n.year, n.month, n.day);
   }
 
@@ -88,8 +90,10 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
         .where((s) => s.isNotEmpty)
         .toList();
     if (items.isEmpty) {
-      setState(() => _error =
-          'Pon al menos una cosa que sí hiciste hoy. No es trampa: cuenta cualquier paso real.');
+      setState(
+        () => _error =
+            'Pon al menos una cosa que sí hiciste hoy. No es trampa: cuenta cualquier paso real.',
+      );
       return;
     }
     setState(() {
@@ -98,7 +102,9 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
       _ok = null;
     });
     try {
-      await ref.read(cierresRepoProvider).guardar(
+      await ref
+          .read(cierresRepoProvider)
+          .guardar(
             fecha: _hoy,
             items: items,
             notaExtra: _nota.text.trim().isEmpty ? null : _nota.text.trim(),
@@ -117,14 +123,11 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fecha =
-        DateFormat("EEEE d 'de' MMMM", 'es').format(_hoy);
+    final fecha = DateFormat("EEEE d 'de' MMMM", 'es').format(_hoy);
     return Scaffold(
       appBar: AppBar(title: const Text('Cierre del día')),
       body: _cargandoInicial
-          ? Center(
-              child: CircularProgressIndicator(color: MatixColors.accent),
-            )
+          ? Center(child: CircularProgressIndicator(color: MatixColors.accent))
           : SafeArea(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -163,7 +166,8 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                   // ANTES de las "3 cosas que sí hice" para que el repaso del día
                   // tenga datos reales (no depende solo de las notis, que en
                   // Honor/MagicOS pueden no entregar).
-                  const ConfirmarPendientesCard(),
+                  if (MatixConfig.cerebroActivo)
+                    const ConfirmarPendientesCard(),
                   const SizedBox(height: 16),
                   for (var i = 0; i < _items.length; i++)
                     Padding(
@@ -175,8 +179,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                             height: 28,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color:
-                                  MatixColors.accent.withValues(alpha: 0.16),
+                              color: MatixColors.accent.withValues(alpha: 0.16),
                               shape: BoxShape.circle,
                             ),
                             child: Text(
@@ -240,10 +243,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                       ),
                       child: Text(
                         _error!,
-                        style: TextStyle(
-                          color: MatixColors.red,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: MatixColors.red, fontSize: 13),
                       ),
                     ),
                   ],
@@ -295,12 +295,10 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
 class _CierresAnteriores extends ConsumerStatefulWidget {
   const _CierresAnteriores();
   @override
-  ConsumerState<_CierresAnteriores> createState() =>
-      _CierresAnterioresState();
+  ConsumerState<_CierresAnteriores> createState() => _CierresAnterioresState();
 }
 
-class _CierresAnterioresState
-    extends ConsumerState<_CierresAnteriores> {
+class _CierresAnterioresState extends ConsumerState<_CierresAnteriores> {
   bool _expandido = false;
 
   @override
@@ -316,8 +314,7 @@ class _CierresAnterioresState
           return !(f.year == hoy.year &&
               f.month == hoy.month &&
               f.day == hoy.day);
-        }).toList()
-          ..sort((a, b) => b.fecha.compareTo(a.fecha));
+        }).toList()..sort((a, b) => b.fecha.compareTo(a.fecha));
         if (anteriores.isEmpty) return const SizedBox.shrink();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

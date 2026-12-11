@@ -25,6 +25,14 @@
 > de evaluaciones se cancelan; los datos no se borran. Interruptor en Ajustes
 > > Avanzado (reprograma los avisos al encenderla).
 >
+> Paso 3 HECHO: Hoy rehecho (`features/hoy/`): saludo con el personaje
+> (feliz; celebra si terminaste todo), tarjeta Siguiente (evento en curso o
+> lo próximo con hora), tareas de hoy (máx. 5, con hora primero), atrasadas
+> en una fila gris plegada (esta semana / viejas), pendiente por área solo si
+> hay algo (Nutrición, Finanzas por pagar, Proyectos sin paso) y de noche el
+> cierre del día (personaje duerme), que ya guarda directo en Supabase
+> (`cierres_dia`). `InicioScreen` queda fuera de la barra.
+>
 > **Sin servidor, Fase 0 (BASE, 10-dic-2026):** 0.3 acceso anon HECHO
 > (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
 > cerradas, probado con la anon key real). 0.5 cliente Supabase en la app

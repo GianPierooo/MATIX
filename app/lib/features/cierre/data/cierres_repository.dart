@@ -1,44 +1,53 @@
-// ignore_for_file: use_null_aware_elements
-
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
 import '../domain/cierre_dia.dart';
 
+/// Cierre del día directo a Supabase (tabla `cierres_dia`, abierta a la app
+/// en `0051_acceso_anon`). Una fila por fecha: guardar hace UPSERT por fecha.
 class CierresRepository {
-  CierresRepository(this._client);
-  final MatixClient _client;
+  CierresRepository(this._db);
+  final SupabaseClient Function() _db;
+
+  static final _f = DateFormat('yyyy-MM-dd');
 
   Future<List<CierreDia>> listar() async {
-    final raw = await _client.getList('/api/v1/cierres_dia');
-    return raw
-        .cast<Map<String, dynamic>>()
-        .map(CierreDia.fromJson)
-        .toList(growable: false);
+    final raw = await _db()
+        .from('cierres_dia')
+        .select()
+        .order('fecha', ascending: false)
+        .limit(60);
+    return raw.map(CierreDia.fromJson).toList(growable: false);
   }
 
   Future<CierreDia?> obtenerDe(DateTime fecha) async {
-    final f = DateFormat('yyyy-MM-dd').format(fecha);
-    final raw = await _client.getList('/api/v1/cierres_dia?fecha=$f');
-    if (raw.isEmpty) return null;
-    return CierreDia.fromJson(raw.first as Map<String, dynamic>);
+    final raw = await _db()
+        .from('cierres_dia')
+        .select()
+        .eq('fecha', _f.format(fecha))
+        .maybeSingle();
+    return raw == null ? null : CierreDia.fromJson(raw);
   }
 
-  /// Crea o sobreescribe el cierre del día. El cerebro hace el UPSERT.
   Future<CierreDia> guardar({
     required DateTime fecha,
     required List<String> items,
     String? notaExtra,
   }) async {
-    final body = <String, dynamic>{
-      'fecha': DateFormat('yyyy-MM-dd').format(fecha),
-      'items': items,
-      if (notaExtra != null && notaExtra.isNotEmpty) 'nota_extra': notaExtra,
-    };
-    final j = await _client.post('/api/v1/cierres_dia', body);
+    final j = await _db()
+        .from('cierres_dia')
+        .upsert({
+          'fecha': _f.format(fecha),
+          'items': items,
+          'nota_extra': (notaExtra == null || notaExtra.isEmpty)
+              ? null
+              : notaExtra,
+        }, onConflict: 'fecha')
+        .select()
+        .single();
     return CierreDia.fromJson(j);
   }
 
   Future<void> borrar(String id) =>
-      _client.delete('/api/v1/cierres_dia/$id');
+      _db().from('cierres_dia').delete().eq('id', id);
 }
