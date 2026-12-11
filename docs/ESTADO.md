@@ -95,9 +95,9 @@
 > aviso 10 min antes por defecto; mantener presionado un día también crea),
 > vista Día con lo pasado atenuado y "Todo el día" arriba. `0067`: los
 > eventos que se repiten avisan CADA vez (antes solo la primera). Google
-> Calendar: Edge Function `google-calendar` + app listas y probadas; falta
-> activarlo (secretos, despliegue y URI en Google Cloud) →
-> `docs/Google_Calendar.md`. Falta probarlo en el teléfono.
+> Calendar: Edge Function `google-calendar` desplegada con sus secretos
+> (11-dic) y tile visible en Ajustes; falta solo la URI en Google Cloud
+> (Gian) y reconectar → `docs/Google_Calendar.md`. Falta probarlo en el teléfono.
 >
 > **Sin servidor, Fase 3 (FINANZAS, 10-dic-2026):** 3.1 movimientos por
 > Supabase HECHO: `MovimientosRepository` es interfaz con implementación

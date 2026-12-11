@@ -120,7 +120,7 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
    edita. Uso diario pulido (evento en dos toques, vista Día) y avisos de
    series en cada ocurrencia (`0067`). Google Calendar: Edge Function
    `google-calendar` lista (botón "Sincronizar", sin empuje en cada edición);
-   falta activarla, ver `docs/Google_Calendar.md`. Falta la prueba en el
+   desplegada (11-dic); falta la URI en Google Cloud (Gian) y reconectar, ver `docs/Google_Calendar.md`. Falta la prueba en el
    teléfono.
 3. Finanzas (movimientos, categorías, consultas).
    | Paso | Qué | Estado |

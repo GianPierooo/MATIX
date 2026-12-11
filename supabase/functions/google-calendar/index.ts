@@ -32,7 +32,14 @@ type Db = SupabaseClient;
 const CLIENT_ID = Deno.env.get("GOOGLE_CLIENT_ID") ?? "";
 const CLIENT_SECRET = Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+// Claves públicas que la app puede mandar: la que el runtime expone como
+// SUPABASE_ANON_KEY (en este proyecto es la "publishable") y, por si el build
+// trae la anon antigua (JWT), las que se listen en el secret MATIX_ANON_KEYS
+// separadas por comas. Son claves públicas: van dentro de la app.
+const CLAVES_APP = [
+  Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+  ...(Deno.env.get("MATIX_ANON_KEYS") ?? "").split(","),
+].map((k) => k.trim()).filter((k) => k.length > 0);
 const REDIRECT = `${SUPABASE_URL}/functions/v1/google-calendar/callback`;
 const API = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 
@@ -305,10 +312,10 @@ async function callback(url: URL): Promise<Response> {
 // ─── Entrada ─────────────────────────────────────────────────────────────
 
 function autorizado(req: Request): boolean {
-  if (!ANON) return false;
+  if (CLAVES_APP.length === 0) return false;
   const apikey = req.headers.get("apikey") ?? "";
   const bearer = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  return apikey === ANON || bearer === ANON;
+  return CLAVES_APP.includes(apikey) || CLAVES_APP.includes(bearer);
 }
 
 Deno.serve(async (req) => {

@@ -21,9 +21,13 @@ La app la llama con `GoogleRepositorySupabase` (flag `calendario`).
 ## Estado
 
 - Código y tests: HECHOS (función + app).
-- La conexión vieja (mayo 2026, solo lectura) está vencida (`invalid_grant`).
-- Falta activarlo (3 pasos, abajo). Hasta entonces el tile de Ajustes sigue
-  oculto tras `MATIX_GOOGLE_VISIBLE`.
+- 11-dic-2026: secretos `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y
+  `MATIX_ANON_KEYS` subidos y función desplegada (con OK de Gian).
+  `estado` responde 200 con la anon antigua y con la publishable.
+- La app muestra el tile por defecto (`MATIX_GOOGLE_VISIBLE` = true).
+- La conexión vieja (mayo 2026, solo lectura) está vencida (`invalid_grant`):
+  hay que reconectar.
+- Falta solo el paso 2 (Google Cloud Console), que hace Gian.
 
 ## Para activarlo
 
@@ -39,9 +43,11 @@ La app la llama con `GoogleRepositorySupabase` (flag `calendario`).
    ```
 
    `--no-verify-jwt` es porque Google llama al callback sin JWT; las demás
-   rutas exigen la anon key de la app.
+   rutas exigen una clave pública de la app: la que el runtime expone como
+   `SUPABASE_ANON_KEY` (aquí, la publishable) o las del secreto
+   `MATIX_ANON_KEYS` (la anon antigua, JWT).
 2. **Google Cloud Console** (solo Gian): en el cliente OAuth de Matix, añadir
    como URI de redirección autorizada
    `https://jtxlkwhgqeubvgfwmwcd.supabase.co/functions/v1/google-calendar/callback`.
-3. **En la app**: compilar con `MATIX_GOOGLE_VISIBLE=true` (o cambiar su
-   valor por defecto), Ajustes > Conexiones > Google Calendar > Conectar.
+3. **En la app**: Ajustes > Conexiones > Google Calendar > Conectar, aceptar
+   en Google, volver a Matix y tocar Sincronizar.

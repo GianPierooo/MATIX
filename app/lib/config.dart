@@ -60,14 +60,14 @@ class MatixConfig {
     defaultValue: 0,
   );
 
-  /// Capa 4 (Google Calendar) quedó dormida: el calendario nativo es
-  /// EL calendario de Matix. Este flag esconde toda la UI de conectar
-  /// y sincronizar Google sin borrar el código de Capa 4 — sigue ahí,
-  /// listo para revivir. Para volver a mostrarla, compilar con
-  /// `--dart-define MATIX_GOOGLE_VISIBLE=true`.
+  /// Google Calendar en Ajustes > Conexiones: visible por defecto desde que
+  /// la Edge Function google-calendar está desplegada (dic-2026). El
+  /// calendario nativo sigue siendo la fuente. Para esconderla,
+  /// compilar con
+  /// `--dart-define MATIX_GOOGLE_VISIBLE=false`.
   static const bool googleVisible = bool.fromEnvironment(
     'MATIX_GOOGLE_VISIBLE',
-    defaultValue: false,
+    defaultValue: true,
   );
 
   // ---------------------------------------------------------------------

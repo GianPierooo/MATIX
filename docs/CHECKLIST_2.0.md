@@ -25,7 +25,8 @@ la comprensión natural.
 > - ✅ Uso diario: evento en dos toques con fecha escrita, vista Día clara, aviso 10 min por defecto.
 > - ✅ Recordatorios de series: avisan cada ocurrencia (`0067` + test SQL).
 > - ✅ Google Calendar: Edge Function `google-calendar` + app (tests verdes).
-> - ⏳ Activar Google: secretos + despliegue (OK de Gian) y URI de redirección en Google Cloud (`docs/Google_Calendar.md`).
+> - ✅ Google: secretos subidos y función `google-calendar` desplegada (11-dic, OK de Gian); tile visible por defecto.
+> - ⏳ Google: Gian añade la URI de redirección en Google Cloud y reconecta (`docs/Google_Calendar.md`).
 > - ⏳ Prueba en el teléfono con el cerebro apagado.
 >
 > Fase 4 sin servidor (UNIVERSIDAD):
