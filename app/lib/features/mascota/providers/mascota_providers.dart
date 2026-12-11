@@ -5,6 +5,7 @@ import '../../matix/providers/navegacion_matix_provider.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../data/mascota_prefs.dart';
+import '../../proyectos/providers/foco_provider.dart';
 import '../domain/dosificacion.dart';
 import '../domain/personalidad.dart';
 
@@ -33,7 +34,7 @@ final contextoMascotaProvider = Provider<ContextoMascota>((ref) {
   final activos = proyectos.where((p) => p.esActivo && !p.esSkill).toList()
     ..sort((a, b) => (a.prioridad ?? 99).compareTo(b.prioridad ?? 99));
   final enRiesgo = activos.where((p) => p.enRiesgo).length;
-  final foco = activos.isEmpty ? null : activos.first.nombre;
+  final foco = proyectoFoco(activos, ref.watch(focoProvider))?.nombre;
   String? sinSiguiente;
   for (final p in activos) {
     if (p.tareaSiguienteId == null) {

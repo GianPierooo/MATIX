@@ -1,12 +1,7 @@
+import '../../../core/comandos/fechas_es.dart' show normFecha;
 import 'apunte.dart';
 
-String _norm(String s) => s
-    .toLowerCase()
-    .replaceAll('á', 'a')
-    .replaceAll('é', 'e')
-    .replaceAll('í', 'i')
-    .replaceAll('ó', 'o')
-    .replaceAll('ú', 'u');
+String _norm(String s) => normFecha(s);
 
 /// Las etiquetas que usan tus apuntes, de la más usada a la menos.
 List<String> etiquetasDe(Iterable<Apunte> apuntes) {

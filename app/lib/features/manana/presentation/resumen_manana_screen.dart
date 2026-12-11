@@ -19,6 +19,7 @@ import '../../nutricion/domain/perfil.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../proyectos/domain/proyecto.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
+import '../../proyectos/providers/foco_provider.dart';
 import '../../tareas/domain/tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/resumen_manana.dart';
@@ -89,7 +90,11 @@ class ResumenMananaScreen extends ConsumerWidget {
       if (areaVisible(ocultas, AreaMatix.nutricion) && metaVasos > 0)
         (AreaMatix.nutricion.fg, 'Meta de agua', '$metaVasos vasos'),
       if (areaVisible(ocultas, AreaMatix.proyectos) && proys.isNotEmpty)
-        (AreaMatix.proyectos.fg, 'Proyecto foco', proys.first.nombre),
+        (
+          AreaMatix.proyectos.fg,
+          'Proyecto foco',
+          proyectoFoco(proys, ref.watch(focoProvider))!.nombre,
+        ),
     ];
     final f = DateFormat("EEEE d · ", 'es').format(l) + horaCorta(ahora);
 

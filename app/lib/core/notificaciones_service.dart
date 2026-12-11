@@ -276,6 +276,58 @@ class NotificacionesService {
     return true;
   }
 
+  /// Programa una notificación SEMANAL el día [diaSemana] (1 = lunes,
+  /// 7 = domingo) a [hora]:[minuto], hora local (Lima). Mismo trato que
+  /// [programarDiaria]: idempotente por `id` y sin abortar si falla.
+  Future<void> programarSemanal({
+    required int id,
+    required String titulo,
+    required String cuerpo,
+    required int diaSemana,
+    required int hora,
+    required int minuto,
+    String? payload,
+  }) async {
+    if (!_inicializado) await inicializar();
+    final ahora = tz.TZDateTime.now(tz.local);
+    var primera = tz.TZDateTime(
+      tz.local,
+      ahora.year,
+      ahora.month,
+      ahora.day,
+      hora,
+      minuto,
+    );
+    while (primera.weekday != diaSemana || !primera.isAfter(ahora)) {
+      primera = primera.add(const Duration(days: 1));
+    }
+    const detalles = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _canalId,
+        _canalNombre,
+        channelDescription: _canalDescripcion,
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+    );
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        titulo,
+        cuerpo,
+        primera,
+        detalles,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+        payload: payload,
+      );
+    } catch (e) {
+      debugPrint('Notif: no pude programar la semanal $id ($e).');
+    }
+  }
+
   /// Programa una notificación que se repite **cada día a la misma
   /// hora local**. Idempotente: re-programar con el mismo `id`
   /// sustituye la programación previa.

@@ -19,6 +19,7 @@ import 'features/briefing/presentation/briefing_screen.dart';
 import 'features/cierre/presentation/cierre_dia_screen.dart';
 import 'features/cierre/presentation/cierre_screen.dart';
 import 'features/manana/presentation/resumen_manana_screen.dart';
+import 'features/semana/presentation/tu_semana_screen.dart';
 import 'features/repaso/presentation/repaso_semanal_screen.dart';
 import 'features/compartir/data/share_intent_service.dart';
 import 'features/eventos/presentation/nuevo_evento_screen.dart';
@@ -535,6 +536,10 @@ class _MatixAppState extends ConsumerState<MatixApp>
     } else if (payload == 'cierre_dia') {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const CierreDiaScreen()),
+      );
+    } else if (payload == 'semana') {
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const TuSemanaScreen()),
       );
     } else if (payload == 'manana') {
       _navigatorKey.currentState?.push(

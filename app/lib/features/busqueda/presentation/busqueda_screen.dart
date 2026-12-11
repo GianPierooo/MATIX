@@ -1,7 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:intl/intl.dart';
+
+import '../../../core/areas_visibles.dart';
+import '../../../core/comandos/fechas_es.dart' show normFecha, ahoraLima;
+import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
+import '../../eventos/domain/evento.dart';
+import '../../eventos/presentation/nuevo_evento_screen.dart';
+import '../../eventos/providers/eventos_providers.dart';
+import '../../finanzas/domain/movimiento.dart';
+import '../../finanzas/presentation/editor_movimiento_screen.dart';
+import '../../finanzas/presentation/formato_finanzas.dart';
+import '../../finanzas/providers/movimientos_providers.dart';
 import '../../apuntes/domain/apunte.dart';
 import '../../apuntes/presentation/editor_apunte_screen.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
@@ -37,52 +49,94 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final proyectos =
-        ref.watch(proyectosListProvider).valueOrNull ?? const <Proyecto>[];
-    final tareas =
-        ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
-    final apuntes =
-        ref.watch(apuntesListProvider).valueOrNull ?? const <Apunte>[];
+    final ocultas = ref.watch(areasOcultasProvider);
+    bool ver(AreaMatix a) => areaVisible(ocultas, a);
+    final proyectos = ver(AreaMatix.proyectos)
+        ? ref.watch(proyectosListProvider).valueOrNull ?? const <Proyecto>[]
+        : const <Proyecto>[];
+    final tareas = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
+    final eventos = ref.watch(eventosProvider).valueOrNull ?? const <Evento>[];
+    final movs = ver(AreaMatix.finanzas)
+        ? ref.watch(movimientosListProvider).valueOrNull ?? const <Movimiento>[]
+        : const <Movimiento>[];
+    final apuntes = ver(AreaMatix.apuntes)
+        ? ref.watch(apuntesListProvider).valueOrNull ?? const <Apunte>[]
+        : const <Apunte>[];
     final cursos = ref.watch(universidadActivaProvider)
         ? ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[]
         : const <Curso>[];
 
-    final q = _q.trim().toLowerCase();
-    final pMatch = q.isEmpty
-        ? const <Proyecto>[]
-        : proyectos
-            .where((p) =>
-                p.nombre.toLowerCase().contains(q) ||
-                (p.descripcion ?? '').toLowerCase().contains(q) ||
-                (p.lineaMeta ?? '').toLowerCase().contains(q))
-            .toList();
-    final tMatch = q.isEmpty
-        ? const <Tarea>[]
-        : tareas
-            .where((t) =>
-                t.titulo.toLowerCase().contains(q) ||
-                (t.nota ?? '').toLowerCase().contains(q))
-            .toList();
-    final aMatch = q.isEmpty
-        ? const <Apunte>[]
-        : apuntes
-            .where((a) =>
-                a.titulo.toLowerCase().contains(q) ||
-                a.contenido.toLowerCase().contains(q) ||
-                a.etiquetas.any((e) => e.toLowerCase().contains(q)))
-            .toList();
-    final cMatch = q.isEmpty
-        ? const <Curso>[]
-        : cursos
-            .where((c) =>
-                c.nombre.toLowerCase().contains(q) ||
-                (c.profesor ?? '').toLowerCase().contains(q))
-            .toList();
+    final q = normFecha(_q.trim());
+    bool hay(String? t) => t != null && normFecha(t).contains(q);
+    final dia = DateFormat('d MMM', 'es');
+    final hora = DateFormat("d MMM · HH:mm", 'es');
+    void abrir(Widget w) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
 
-    final hayAlgo = pMatch.isNotEmpty ||
-        tMatch.isNotEmpty ||
-        aMatch.isNotEmpty ||
-        cMatch.isNotEmpty;
+    final grupos = q.isEmpty
+        ? const <_Grupo>[]
+        : <_Grupo>[
+            _Grupo('TAREAS', AreaMatix.tareas, [
+              for (final t in tareas)
+                if (hay(t.titulo) || hay(t.nota))
+                  _Res(
+                    t.titulo,
+                    t.completada
+                        ? 'Hecha'
+                        : t.venceEn == null
+                        ? 'Sin fecha'
+                        : hora.format(ahoraLima(t.venceEn!)),
+                    () => abrir(NuevaTareaScreen(tareaId: t.id)),
+                  ),
+            ]),
+            _Grupo('EVENTOS', AreaMatix.agenda, [
+              for (final e in eventos)
+                if (hay(e.titulo) || hay(e.ubicacion))
+                  _Res(
+                    e.titulo,
+                    hora.format(ahoraLima(e.iniciaEn)),
+                    () => abrir(NuevoEventoScreen(evento: e)),
+                  ),
+            ]),
+            _Grupo('FINANZAS', AreaMatix.finanzas, [
+              for (final m in movs)
+                if (hay(m.nota) || hay(m.categoria))
+                  _Res(
+                    m.nota.isEmpty ? m.categoria : m.nota,
+                    '${dia.format(m.fecha)} · ${montoSoles(m.monto)}',
+                    () => abrir(EditorMovimientoScreen(movimientoId: m.id)),
+                  ),
+            ]),
+            _Grupo('PROYECTOS', AreaMatix.proyectos, [
+              for (final p in proyectos)
+                if (hay(p.nombre) || hay(p.descripcion) || hay(p.lineaMeta))
+                  _Res(
+                    p.nombre,
+                    p.avance == null
+                        ? p.estado.label
+                        : '${p.estado.label} · ${p.avance} %',
+                    () => abrir(DetalleProyectoScreen(proyectoId: p.id)),
+                  ),
+            ]),
+            _Grupo('APUNTES', AreaMatix.apuntes, [
+              for (final a in apuntes)
+                if (hay(a.titulo) || hay(a.contenido) || a.etiquetas.any(hay))
+                  _Res(
+                    a.titulo,
+                    a.contenido.isEmpty ? null : a.contenido,
+                    () => abrir(EditorApunteScreen(apunteId: a.id)),
+                  ),
+            ]),
+            _Grupo('CURSOS', AreaMatix.universidad, [
+              for (final c in cursos)
+                if (hay(c.nombre) || hay(c.profesor))
+                  _Res(
+                    c.nombre,
+                    c.profesor,
+                    () => abrir(DetalleCursoScreen(cursoId: c.id)),
+                  ),
+            ]),
+          ].where((g) => g.items.isNotEmpty).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -90,7 +144,7 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
           controller: _ctrl,
           autofocus: true,
           decoration: const InputDecoration(
-            hintText: 'Buscar en todo Matix…',
+            hintText: 'Busca en todo Matix',
             border: InputBorder.none,
           ),
           style: TextStyle(fontSize: 16, color: MatixColors.text),
@@ -109,109 +163,49 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
       ),
       body: q.isEmpty
           ? const _Hint()
-          : !hayAlgo
-              ? const _SinResultados()
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
-                  children: [
-                    if (pMatch.isNotEmpty)
-                      _Section('Proyectos · ${pMatch.length}'),
-                    ...pMatch.map(
-                      (p) => _Tile(
-                        icon: Icons.flag,
-                        titulo: p.nombre,
-                        subtitulo: p.lineaMeta ?? p.estado.label,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                DetalleProyectoScreen(proyectoId: p.id),
-                          ),
-                        ),
-                      ),
+          : grupos.isEmpty
+          ? const _SinResultados()
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
+              children: [
+                for (final g in grupos) ...[
+                  _Section('${g.titulo} · ${g.items.length}'),
+                  for (final r in g.items)
+                    _Tile(
+                      area: g.area,
+                      titulo: r.titulo,
+                      subtitulo: r.sub,
+                      onTap: r.onTap,
                     ),
-                    if (tMatch.isNotEmpty)
-                      _Section('Tareas · ${tMatch.length}'),
-                    ...tMatch.map(
-                      (t) => _Tile(
-                        icon: Icons.checklist,
-                        titulo: t.titulo,
-                        subtitulo: t.completada ? 'Completada' : null,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                NuevaTareaScreen(tareaId: t.id),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (aMatch.isNotEmpty)
-                      _Section('Apuntes · ${aMatch.length}'),
-                    ...aMatch.map(
-                      (a) => _Tile(
-                        icon: Icons.note_alt,
-                        titulo: a.titulo,
-                        subtitulo: a.contenido.isEmpty
-                            ? null
-                            : a.contenido.length > 80
-                                ? '${a.contenido.substring(0, 80)}…'
-                                : a.contenido,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                EditorApunteScreen(apunteId: a.id),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (cMatch.isNotEmpty)
-                      _Section('Cursos · ${cMatch.length}'),
-                    ...cMatch.map(
-                      (c) => _Tile(
-                        icon: Icons.school,
-                        titulo: c.nombre,
-                        subtitulo: c.profesor,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                DetalleCursoScreen(cursoId: c.id),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                ],
+              ],
+            ),
     );
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section(this.t);
-  final String t;
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 16, 22, 6),
-      child: Text(
-        t.toUpperCase(),
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.0,
-          color: MatixColors.muted,
-        ),
-      ),
-    );
-  }
+class _Grupo {
+  const _Grupo(this.titulo, this.area, this.items);
+  final String titulo;
+  final AreaMatix area;
+  final List<_Res> items;
+}
+
+class _Res {
+  const _Res(this.titulo, this.sub, this.onTap);
+  final String titulo;
+  final String? sub;
+  final VoidCallback onTap;
 }
 
 class _Tile extends StatelessWidget {
   const _Tile({
-    required this.icon,
+    required this.area,
     required this.titulo,
     required this.onTap,
     this.subtitulo,
   });
-  final IconData icon;
+  final AreaMatix area;
   final String titulo;
   final String? subtitulo;
   final VoidCallback onTap;
@@ -229,18 +223,27 @@ class _Tile extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                Icon(icon, color: MatixColors.accent, size: 20),
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: area.fg,
+                    shape: BoxShape.circle,
+                  ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(titulo,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: MatixColors.text,
-                          )),
+                      Text(
+                        titulo,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: MatixColors.text,
+                        ),
+                      ),
                       if (subtitulo != null) ...[
                         const SizedBox(height: 2),
                         Text(
@@ -269,27 +272,47 @@ class _Hint extends StatelessWidget {
   const _Hint();
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: EdgeInsets.all(32),
-          child: Text(
-            'Escribe para buscar en proyectos, tareas y apuntes.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: MatixColors.muted),
-          ),
-        ),
-      );
+    child: Padding(
+      padding: EdgeInsets.all(32),
+      child: Text(
+        'Busca tareas, eventos, gastos, apuntes y proyectos.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: MatixColors.muted),
+      ),
+    ),
+  );
 }
 
 class _SinResultados extends StatelessWidget {
   const _SinResultados();
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: EdgeInsets.all(32),
-          child: Text(
-            'No hay coincidencias.',
-            style: TextStyle(color: MatixColors.muted),
-          ),
+    child: Padding(
+      padding: EdgeInsets.all(32),
+      child: Text(
+        'No hay coincidencias.',
+        style: TextStyle(color: MatixColors.muted),
+      ),
+    ),
+  );
+}
+
+class _Section extends StatelessWidget {
+  const _Section(this.t);
+  final String t;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 16, 22, 6),
+      child: Text(
+        t.toUpperCase(),
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.0,
+          color: MatixColors.muted,
         ),
-      );
+      ),
+    );
+  }
 }

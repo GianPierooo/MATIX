@@ -16,6 +16,7 @@ class AvisosLocales {
     this.cierre = true,
     this.cierreHora = 22,
     this.cierreMin = 0,
+    this.semana = true,
   });
 
   final bool manana;
@@ -25,6 +26,9 @@ class AvisosLocales {
   final int cierreHora;
   final int cierreMin;
 
+  /// Tu semana: el domingo a las 7 p. m.
+  final bool semana;
+
   AvisosLocales copyWith({
     bool? manana,
     int? mananaHora,
@@ -32,6 +36,7 @@ class AvisosLocales {
     bool? cierre,
     int? cierreHora,
     int? cierreMin,
+    bool? semana,
   }) => AvisosLocales(
     manana: manana ?? this.manana,
     mananaHora: mananaHora ?? this.mananaHora,
@@ -39,6 +44,7 @@ class AvisosLocales {
     cierre: cierre ?? this.cierre,
     cierreHora: cierreHora ?? this.cierreHora,
     cierreMin: cierreMin ?? this.cierreMin,
+    semana: semana ?? this.semana,
   );
 }
 
@@ -47,6 +53,7 @@ String horaAviso(int h, int m) => '$h:${m.toString().padLeft(2, '0')}';
 const _k = 'matix.avisos_locales';
 final int idAvisoManana = notifIdDeNudge('rediseno-manana', 0);
 final int idAvisoCierre = notifIdDeNudge('rediseno-cierre', 0);
+final int idAvisoSemana = notifIdDeNudge('rediseno-semana', 0);
 
 class AvisosLocalesNotifier extends Notifier<AvisosLocales> {
   @override
@@ -59,7 +66,8 @@ class AvisosLocalesNotifier extends Notifier<AvisosLocales> {
     try {
       final p = await SharedPreferences.getInstance();
       final l = p.getStringList(_k);
-      if (l == null || l.length != 6) return;
+      // 6 campos (antes de Tu semana) o 7.
+      if (l == null || (l.length != 6 && l.length != 7)) return;
       state = AvisosLocales(
         manana: l[0] == '1',
         mananaHora: int.parse(l[1]),
@@ -67,6 +75,7 @@ class AvisosLocalesNotifier extends Notifier<AvisosLocales> {
         cierre: l[3] == '1',
         cierreHora: int.parse(l[4]),
         cierreMin: int.parse(l[5]),
+        semana: l.length < 7 || l[6] == '1',
       );
     } catch (_) {
       // Sin preferencias: quedan los de fábrica.
@@ -84,6 +93,7 @@ class AvisosLocalesNotifier extends Notifier<AvisosLocales> {
         nuevo.cierre ? '1' : '0',
         '${nuevo.cierreHora}',
         '${nuevo.cierreMin}',
+        nuevo.semana ? '1' : '0',
       ]);
     } catch (_) {
       // Si no se puede guardar, vale hasta cerrar la app.
@@ -125,6 +135,19 @@ class AvisosLocalesNotifier extends Notifier<AvisosLocales> {
         );
       } else {
         await n.cancelar(idAvisoCierre);
+      }
+      if (c.semana) {
+        await n.programarSemanal(
+          id: idAvisoSemana,
+          titulo: 'Tu semana',
+          cuerpo: 'Mira cómo te fue y elige el foco de la próxima.',
+          diaSemana: DateTime.sunday,
+          hora: 19,
+          minuto: 0,
+          payload: 'semana',
+        );
+      } else {
+        await n.cancelar(idAvisoSemana);
       }
     } catch (_) {
       // Sin permiso de notificaciones: se reintenta la próxima vez.

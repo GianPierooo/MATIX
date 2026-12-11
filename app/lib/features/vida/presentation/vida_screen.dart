@@ -1,3 +1,4 @@
+import '../../semana/presentation/tu_semana_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -89,6 +90,7 @@ class VidaScreen extends ConsumerWidget {
               if (ver(AreaMatix.proyectos)) const _FilaSkills(),
               if (ref.watch(universidadActivaProvider))
                 const _TarjetaUniversidad(),
+              const _FilaSemana(),
             ],
           ),
         ),
@@ -427,6 +429,38 @@ class _TarjetaApuntes extends ConsumerWidget {
       titulo: 'Apuntes',
       linea: linea,
       onTap: () => _abrir(context, const ApuntesListScreen()),
+    );
+  }
+}
+
+/// Abre Tu semana (el repaso del domingo).
+class _FilaSemana extends StatelessWidget {
+  const _FilaSemana();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: TarjetaVida(
+        onTap: () => _abrir(context, const TuSemanaScreen()),
+        child: Row(
+          children: [
+            Icon(Icons.insights_outlined, color: AreaMatix.matix.fg),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Tu semana',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: MatixColors.text,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right, color: MatixColors.muted),
+          ],
+        ),
+      ),
     );
   }
 }

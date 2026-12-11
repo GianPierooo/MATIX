@@ -8,6 +8,7 @@ import '../config.dart';
 import '../core/notificaciones_service.dart';
 import '../core/plataforma.dart';
 import '../core/providers.dart';
+import '../features/semana/presentation/tu_semana_screen.dart';
 import '../features/atajos/presentation/atajos_screen.dart';
 import '../features/autoupdate/data/update_service.dart';
 import '../features/autoupdate/presentation/update_dialog.dart';
@@ -2524,6 +2525,15 @@ class MasPrincipal extends ConsumerWidget {
                   (h, m) => avisosN.cambiar(
                     avisos.copyWith(cierreHora: h, cierreMin: m),
                   ),
+                ),
+              ),
+              _InterruptorMas(
+                titulo: 'Tu semana',
+                sub: 'Los domingos a las 19:00',
+                valor: avisos.semana,
+                onCambio: (v) => avisosN.cambiar(avisos.copyWith(semana: v)),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const TuSemanaScreen()),
                 ),
               ),
               _FilaMas(

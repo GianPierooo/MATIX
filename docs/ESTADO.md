@@ -55,12 +55,21 @@
 > con vacío de ejemplo y error con Reintentar (`widgets/estados.dart`);
 > notificaciones programadas siempre en hora de Lima.
 >
-> Bocetos fila 2 y 3 (en curso): Más agrupado en Tú (perfil, apariencia),
-> Matix, Avisos (resumen de la mañana y cierre del día programados en el
-> teléfono, agua), Áreas que ves (interruptores por área, `core/areas_visibles.dart`),
-> Cuentas y datos (Google, Papelera, Exportar mis datos a un JSON) y Avanzado
-> en su propia pantalla. Nuevas: Resumen de la mañana (`features/manana/`) y
-> Cierre del día en pantalla de noche.
+> Bocetos fila 2 y 3 (hechos, falta probar en el teléfono): Más agrupado en
+> Tú, Matix, Avisos (mañana, cierre del día y Tu semana del domingo
+> programados en el teléfono, agua), Áreas que ves (`core/areas_visibles.dart`),
+> Cuentas y datos (Google, Papelera, Exportar mis datos a JSON) y Avanzado
+> aparte. Resumen de la mañana (`features/manana/`), Cierre del día de noche,
+> Proyectos con meta, barra y SIGUIENTE ("Sin avance N días"), detalle con
+> tarjeta de meta y notas y tareas. Chat sin IA con sugerencias y "Lo guardé
+> así" (Deshacer, Editar). Apuntes con buscador y etiquetas como filtro.
+> Tareas agrupadas (Atrasadas, Hoy, Esta semana, Sin fecha) con fila Limpiar;
+> Limpiar atrasadas una tarjeta a la vez (Ya no va va a la papelera). Alta con
+> selector Tarea o Evento y chips de Cuándo. Buscar en todo agrupado por área
+> (tareas, eventos, finanzas, proyectos, apuntes, cursos). Tu semana
+> (`features/semana/`): números, tareas hechas por día y foco de la próxima
+> semana (`proyectos/providers/foco_provider.dart`, lo usan la mañana y la
+> mascota).
 >
 > **Sin servidor, Fase 0 (BASE, 10-dic-2026):** 0.3 acceso anon HECHO
 > (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
