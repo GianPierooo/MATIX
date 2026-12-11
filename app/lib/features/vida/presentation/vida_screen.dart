@@ -1,0 +1,451 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/comandos/fechas_es.dart';
+import '../../../theme/area_colors.dart';
+import '../../../theme/matix_colors.dart';
+import '../../../theme/matix_spacing.dart';
+import '../../apuntes/presentation/apuntes_list_screen.dart';
+import '../../apuntes/providers/apuntes_providers.dart';
+import '../../finanzas/domain/medidores_finanzas.dart';
+import '../../finanzas/presentation/finanzas_screen.dart';
+import '../../finanzas/presentation/formato_finanzas.dart';
+import '../../finanzas/providers/movimientos_providers.dart';
+import '../../nutricion/domain/perfil.dart';
+import '../../nutricion/presentation/nutricion_screen.dart';
+import '../../nutricion/providers/nutricion_providers.dart';
+import '../../proyectos/presentation/proyectos_list_screen.dart';
+import '../../proyectos/providers/proyectos_providers.dart';
+import '../domain/resumen_vida.dart';
+
+/// Vida: ¿cómo voy en cada área? Una tarjeta por área con su número clave;
+/// tocarla abre la pantalla propia del área.
+class VidaScreen extends ConsumerWidget {
+  const VidaScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(movimientosListProvider);
+            ref.invalidate(cuentasFinProvider);
+            ref.invalidate(programadosProvider);
+            ref.invalidate(proyectosListProvider);
+            ref.invalidate(apuntesListProvider);
+            ref.invalidate(resumenDiaProvider(hoyLima()));
+          },
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              MatixLayout.scrollBottom(context),
+            ),
+            children: [
+              Text(
+                'Vida',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                  color: MatixColors.text,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Cómo vas en cada área',
+                style: TextStyle(fontSize: 14, color: MatixColors.muted),
+              ),
+              const SizedBox(height: 16),
+              const _TarjetaFinanzas(),
+              const SizedBox(height: 12),
+              const _TarjetaNutricion(),
+              const SizedBox(height: 12),
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _TarjetaProyectos()),
+                  SizedBox(width: 12),
+                  Expanded(child: _TarjetaApuntes()),
+                ],
+              ),
+              const _FilaSkills(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _abrir(BuildContext context, Widget pantalla) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => pantalla));
+
+/// Tarjeta blanca de borde suave, esquinas 20, toda tocable.
+class TarjetaVida extends StatelessWidget {
+  const TarjetaVida({super.key, required this.onTap, required this.child});
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: MatixColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: MatixColors.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: const EdgeInsets.all(16), child: child),
+      ),
+    );
+  }
+}
+
+class _Cabecera extends StatelessWidget {
+  const _Cabecera(this.area, this.titulo, {this.extra});
+  final AreaMatix area;
+  final String titulo;
+  final String? extra;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconoArea(area),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            titulo,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: MatixColors.text,
+            ),
+          ),
+        ),
+        if (extra != null) ...[
+          const Spacer(),
+          Text(
+            extra!,
+            style: TextStyle(fontSize: 13, color: MatixColors.muted),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+Widget _cargando() => Padding(
+  padding: const EdgeInsets.symmetric(vertical: 10),
+  child: LinearProgressIndicator(
+    minHeight: 3,
+    color: MatixColors.accent,
+    backgroundColor: MatixColors.hairline,
+  ),
+);
+
+Widget _errorTexto(String t) => Padding(
+  padding: const EdgeInsets.only(top: 10),
+  child: Text(t, style: TextStyle(fontSize: 13, color: MatixColors.muted)),
+);
+
+class _TarjetaFinanzas extends ConsumerWidget {
+  const _TarjetaFinanzas();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cuentasAsync = ref.watch(cuentasFinProvider);
+    final movs = ref.watch(movimientosListProvider);
+    final prog = ref.watch(programadosProvider).valueOrNull ?? const [];
+    final saldos = ref.watch(saldosCuentasProvider);
+
+    Widget cuerpo;
+    if (cuentasAsync.isLoading || movs.isLoading) {
+      cuerpo = _cargando();
+    } else if (cuentasAsync.hasError || movs.hasError) {
+      cuerpo = _errorTexto(
+        'No pude cargar tus finanzas. Desliza para reintentar.',
+      );
+    } else {
+      final p = proyeccionMes(movs.value!, prog, ahoraLima());
+      final r = resumenFinanzasVida(cuentasAsync.value!, saldos, p);
+      if (!r.hayCuentas) {
+        cuerpo = _errorTexto('Agrega tus cuentas para ver cuánto tienes.');
+      } else {
+        cuerpo = Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tienes',
+                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      r.sinSaldo ? 'Poner saldo' : _signo(r.tienes),
+                      style: TextStyle(
+                        fontSize: r.sinSaldo ? 20 : 28,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        color: r.sinSaldo
+                            ? AreaMatix.finanzas.fg
+                            : MatixColors.text,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (!r.sinSaldo)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'Cierras el mes con',
+                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                  ),
+                  Text(
+                    _signo(r.cierras),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: r.cierras < 0
+                          ? MatixColors.amber
+                          : AreaMatix.finanzas.fg,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        );
+      }
+    }
+    return TarjetaVida(
+      onTap: () => _abrir(context, const FinanzasScreen()),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _Cabecera(AreaMatix.finanzas, 'Finanzas'),
+          const SizedBox(height: 10),
+          cuerpo,
+        ],
+      ),
+    );
+  }
+
+  static String _signo(double v) => v < 0 ? '-${montoSoles(v)}' : montoSoles(v);
+}
+
+class _TarjetaNutricion extends ConsumerWidget {
+  const _TarjetaNutricion();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hoy = hoyLima();
+    final resumen = ref.watch(resumenDiaProvider(hoy));
+    final metas =
+        ref.watch(metasNutricionProvider).valueOrNull ??
+        MetasNutricion.porDefecto;
+    final vasoMl =
+        ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250;
+
+    String? extra;
+    Widget cuerpo;
+    if (resumen.isLoading && !resumen.hasValue) {
+      cuerpo = _cargando();
+    } else if (resumen.hasError) {
+      cuerpo = _errorTexto('No pude cargar tu día. Desliza para reintentar.');
+    } else {
+      final r = resumen.value!;
+      final kcal = r.total.kcal.round();
+      final meta = metas.kcal.round();
+      final vasos = vasoMl <= 0 ? 0 : (r.aguaMl / vasoMl).floor();
+      final metaVasos = vasoMl <= 0 ? 0 : (metas.aguaMl / vasoMl).round();
+      extra = '$vasos de $metaVasos vasos';
+      final frac = meta <= 0 ? 0.0 : (kcal / meta).clamp(0.0, 1.0);
+      cuerpo = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '$kcal',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                  color: MatixColors.text,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'de $meta kcal',
+                style: TextStyle(fontSize: 14, color: MatixColors.muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: frac,
+              minHeight: 8,
+              color: AreaMatix.nutricion.fg,
+              backgroundColor: AreaMatix.nutricion.bg,
+            ),
+          ),
+        ],
+      );
+    }
+    return TarjetaVida(
+      onTap: () => _abrir(context, const NutricionScreen()),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Cabecera(AreaMatix.nutricion, 'Nutrición', extra: extra),
+          const SizedBox(height: 10),
+          cuerpo,
+        ],
+      ),
+    );
+  }
+}
+
+class _TarjetaChica extends StatelessWidget {
+  const _TarjetaChica({
+    required this.area,
+    required this.titulo,
+    required this.linea,
+    required this.onTap,
+  });
+  final AreaMatix area;
+  final String titulo;
+  final String linea;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TarjetaVida(
+      onTap: onTap,
+      child: SizedBox(
+        height: 116,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            IconoArea(area),
+            const SizedBox(height: 10),
+            Text(
+              titulo,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: MatixColors.text,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              linea,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.35,
+                color: MatixColors.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TarjetaProyectos extends ConsumerWidget {
+  const _TarjetaProyectos();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(proyectosListProvider);
+    final linea = a.when(
+      loading: () => 'Cargando…',
+      error: (_, _) => 'No pude cargarlos',
+      data: (l) => resumenProyectosVida(l).linea,
+    );
+    return _TarjetaChica(
+      area: AreaMatix.proyectos,
+      titulo: 'Proyectos',
+      linea: linea,
+      onTap: () => _abrir(context, const ProyectosListScreen()),
+    );
+  }
+}
+
+class _TarjetaApuntes extends ConsumerWidget {
+  const _TarjetaApuntes();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(apuntesListProvider);
+    final linea = a.when(
+      loading: () => 'Cargando…',
+      error: (_, _) => 'No pude cargarlos',
+      data: (l) => resumenApuntesVida(l).linea,
+    );
+    return _TarjetaChica(
+      area: AreaMatix.apuntes,
+      titulo: 'Apuntes',
+      linea: linea,
+      onTap: () => _abrir(context, const ApuntesListScreen()),
+    );
+  }
+}
+
+class _FilaSkills extends ConsumerWidget {
+  const _FilaSkills();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = ref.watch(proyectosListProvider).valueOrNull;
+    if (l == null) return const SizedBox.shrink();
+    final skills = resumenProyectosVida(l).skills;
+    if (skills.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: TarjetaVida(
+        onTap: () => _abrir(context, const ProyectosListScreen()),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Skills: ${skills.join(', ')}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: MatixColors.text,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right, color: MatixColors.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}

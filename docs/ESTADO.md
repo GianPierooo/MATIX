@@ -10,6 +10,15 @@
 > 2-dic con los datos intactos. Rumbo decidido: Matix sin servidor propio y
 > sin IA → `docs/Plan_Sin_Servidor.md`.
 >
+> **REDISEÑO (11-dic-2026, en curso):** estructura nueva aprobada por Gian
+> (nota `Proyectos/Matix/Rediseno/Rediseno.md` de la biblioteca). Paso 1 HECHO:
+> barra fija Hoy · Agenda · [Matix] · Vida · Más (se retiró la barra
+> configurable de Ajustes); Matix al centro es el personaje (PNG en
+> `app/assets/mascota/`, widget `MatixPersonaje`); Vida (`features/vida/`)
+> muestra una tarjeta por área con su número clave (Finanzas tienes / cierras
+> el mes, Nutrición kcal y vasos, Proyectos activos y el más atrasado,
+> Apuntes, Skills). Agenda junta Tareas y Calendario con un selector.
+>
 > **Sin servidor, Fase 0 (BASE, 10-dic-2026):** 0.3 acceso anon HECHO
 > (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
 > cerradas, probado con la anon key real). 0.5 cliente Supabase en la app

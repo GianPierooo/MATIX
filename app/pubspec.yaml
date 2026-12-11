@@ -211,6 +211,7 @@ flutter:
   # respaldo de la palabra de prueba en inglés.
   assets:
     - assets/models/wakeword/
+    - assets/mascota/
     - shorebird.yaml
 
   # An image asset can refer to one or more resolution-specific "variants", see

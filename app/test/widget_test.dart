@@ -11,26 +11,25 @@ void main() {
     await initializeDateFormatting('es', null);
   });
 
-  testWidgets('La app arranca y muestra el bottom nav con 5 pestañas',
+  testWidgets('La app arranca con la barra fija Hoy, Agenda, Matix, Vida, Más',
       (WidgetTester tester) async {
     await tester.pumpWidget(_appBajoScope());
-
-    // Los 5 labels del bottom nav (Inicio aparece también como
-    // título de la pantalla activa por defecto, de ahí `findsWidgets`).
-    expect(find.text('Inicio'), findsWidgets);
-    expect(find.text('Tareas'), findsOneWidget);
-    expect(find.text('Matix'), findsOneWidget);
-    expect(find.text('Calendario'), findsOneWidget);
-    expect(find.text('Proyectos'), findsOneWidget);
+    for (final l in ['Hoy', 'Agenda', 'Matix', 'Vida', 'Más']) {
+      expect(find.text(l), findsWidgets, reason: l);
+    }
   });
 
-  testWidgets('Tocar Proyectos abre la pantalla real (AppBar + loading)',
+  testWidgets('Vida muestra las áreas y Proyectos abre su pantalla',
       (WidgetTester tester) async {
     await tester.pumpWidget(_appBajoScope());
-    await tester.tap(find.text('Proyectos'));
+    await tester.tap(find.text('Vida').last);
     await tester.pump();
-    // El AppBar tiene el título y un botón de "nuevo proyecto" (Icons.add).
-    expect(find.text('Proyectos'), findsWidgets);
+    expect(find.text('Cómo vas en cada área'), findsOneWidget);
+    expect(find.text('Finanzas'), findsWidgets);
+    expect(find.text('Nutrición'), findsWidgets);
+    await tester.tap(find.text('Proyectos').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.byIcon(Icons.add), findsWidgets);
   });
 }

@@ -46,7 +46,6 @@ import '../theme/matix_colors.dart';
 import '../theme/matix_button_styles.dart';
 import '../theme/matix_spacing.dart';
 import '../theme/modo_tema.dart';
-import 'barra_pestanas.dart';
 
 /// Pantalla de Ajustes — informativa en Capa 1.
 ///
@@ -266,9 +265,6 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
         children: [
           const _Seccion('Apariencia'),
           const _AparienciaTile(),
-
-          const _Seccion('Barra inferior'),
-          const BarraPestanasTile(),
 
           const _Seccion('Matix'),
           _Accion(

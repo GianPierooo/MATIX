@@ -8,6 +8,9 @@ import '../features/autoupdate/data/update_service.dart';
 import '../features/autoupdate/presentation/update_dialog.dart';
 import '../features/autoupdate/providers/update_providers.dart';
 import '../features/apuntes/presentation/apuntes_list_screen.dart';
+import '../features/finanzas/presentation/finanzas_screen.dart';
+import '../features/proyectos/presentation/proyectos_list_screen.dart';
+import '../features/vida/presentation/vida_screen.dart';
 import '../features/matix/data/accion_dispositivo.dart';
 import '../features/matix/presentation/dispositivo_confirmacion.dart';
 import '../features/matix/presentation/matix_chat_screen.dart';
@@ -17,25 +20,20 @@ import '../features/mascota/presentation/mascota_burbuja.dart';
 import '../features/mascota/providers/mascota_providers.dart';
 import '../theme/matix_colors.dart';
 import 'ajustes_screen.dart';
-import 'barra_pestanas.dart';
+import '../widgets/matix_personaje.dart';
+import 'agenda_screen.dart';
+import 'inicio_screen.dart';
+import 'universidad_screen.dart';
 
-/// Cáscara principal: bottom nav personalizado + IndexedStack que preserva
-/// el estado de cada sección al cambiar de pestaña.
+/// Cáscara principal: barra inferior fija + IndexedStack que preserva el
+/// estado de cada sección al cambiar de pestaña.
 ///
-/// La barra inferior tiene **cinco pestañas** con Matix elevado en el
-/// centro (estilo FAB):
+/// Barra fija del rediseño (11-dic-2026):
 ///
-///   Inicio · Tareas · Matix(centro) · Calendario · Proyectos
+///   Hoy · Agenda · [Matix] · Vida · Más
 ///
-/// Esa es la barra por defecto: las 4 de los lados se eligen en Ajustes
-/// (`barra_pestanas.dart`); Matix siempre queda al centro.
-///
-/// Universidad y Apuntes son secciones del hub pero no viven en la barra:
-/// se alcanzan desde sus tarjetas en Inicio (Universidad por la tarjeta
-/// "Universidad"; la lista completa de Apuntes por "Ver todos").
-///
-/// Al arrancar, hace un ping al cerebro vía `/health`. Si falla, muestra
-/// un `SnackBar` con el detalle.
+/// Matix al centro es el personaje (esfera violeta). Las áreas (Finanzas,
+/// Nutrición, Proyectos, Apuntes) se abren desde Vida.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key, required this.client});
 
@@ -48,13 +46,6 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
   bool _dialogoUpdateMostrado = false;
-
-  /// Posición en la barra (0-1 izquierda, 2 Matix, 3-4 derecha).
-  static int _posicion(List<PestanaBarra> barra, PestanaBarra p) {
-    final i = barra.indexOf(p);
-    if (i < 0) return -1;
-    return i < 2 ? i : i + 1;
-  }
 
   @override
   void initState() {
@@ -69,39 +60,29 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// (la que eligió el usuario) es un cambio de pestaña; si no, se empuja
   /// como ruta, igual que cuando se abre desde Inicio.
   void _navegarMatix(SeccionMatix seccion) {
-    final pestana = switch (seccion) {
-      SeccionMatix.inicio => PestanaBarra.inicio,
-      SeccionMatix.tareas => PestanaBarra.tareas,
-      SeccionMatix.calendario => PestanaBarra.calendario,
-      SeccionMatix.proyectos => PestanaBarra.proyectos,
-      SeccionMatix.universidad => PestanaBarra.universidad,
-      SeccionMatix.finanzas => PestanaBarra.finanzas,
-      _ => null,
-    };
-    if (pestana != null) {
-      final pos = _posicion(ref.read(barraPestanasProvider), pestana);
-      if (pos >= 0) {
-        setState(() => _index = pos);
-      } else {
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => pestana.pantalla()));
-      }
-      return;
-    }
+    void push(Widget w) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     switch (seccion) {
+      case SeccionMatix.inicio:
+        setState(() => _index = 0);
+      case SeccionMatix.tareas:
+        ref.read(vistaAgendaProvider.notifier).state = VistaAgenda.tareas;
+        setState(() => _index = 1);
+      case SeccionMatix.calendario:
+        ref.read(vistaAgendaProvider.notifier).state = VistaAgenda.calendario;
+        setState(() => _index = 1);
       case SeccionMatix.matix:
         setState(() => _index = 2);
-      case SeccionMatix.apuntes:
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const ApuntesListScreen()));
       case SeccionMatix.ajustes:
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const AjustesScreen()));
-      default:
-        break;
+        setState(() => _index = 4);
+      case SeccionMatix.proyectos:
+        push(const ProyectosListScreen());
+      case SeccionMatix.finanzas:
+        push(const FinanzasScreen());
+      case SeccionMatix.apuntes:
+        push(const ApuntesListScreen());
+      case SeccionMatix.universidad:
+        push(const UniversidadScreen());
     }
   }
 
@@ -175,8 +156,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       });
     });
 
-    final barra = ref.watch(barraPestanasProvider);
-
     // Despedida al salir (dosificada): al intentar cerrar la app desde la raíz,
     // si toca, la mascota se despide un instante antes de cerrar. Si no toca
     // (silencio / muy seguido / apagada), cierra al toque, sin fricción.
@@ -199,17 +178,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           children: [
             IndexedStack(
               index: _index,
-              children: [
-                // La llave conserva el estado de cada sección aunque cambie
-                // de lugar en la barra.
-                for (final p in barra.take(2))
-                  KeyedSubtree(key: ValueKey(p), child: p.pantalla()),
-                const KeyedSubtree(
-                  key: ValueKey('matix'),
-                  child: MatixChatScreen(),
-                ),
-                for (final p in barra.skip(2))
-                  KeyedSubtree(key: ValueKey(p), child: p.pantalla()),
+              children: const [
+                InicioScreen(),
+                AgendaScreen(),
+                MatixChatScreen(),
+                VidaScreen(),
+                AjustesScreen(),
               ],
             ),
             // Burbuja de la mascota: flota sobre el contenido, encima de la
@@ -223,7 +197,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ],
         ),
         bottomNavigationBar: _MatixBottomNav(
-          barra: barra,
           currentIndex: _index,
           onTap: (i) => setState(() => _index = i),
         ),
@@ -263,30 +236,41 @@ class _NavItem {
 }
 
 class _MatixBottomNav extends StatelessWidget {
-  const _MatixBottomNav({
-    required this.barra,
-    required this.currentIndex,
-    required this.onTap,
-  });
-  final List<PestanaBarra> barra;
+  const _MatixBottomNav({required this.currentIndex, required this.onTap});
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  static _NavItem _item(PestanaBarra p) =>
-      _NavItem(label: p.etiqueta, icon: p.icono, activeIcon: p.iconoActivo);
+  static const items = <_NavItem>[
+    _NavItem(
+      label: 'Hoy',
+      icon: Icons.wb_sunny_outlined,
+      activeIcon: Icons.wb_sunny,
+    ),
+    _NavItem(
+      label: 'Agenda',
+      icon: Icons.calendar_today_outlined,
+      activeIcon: Icons.calendar_today,
+    ),
+    _NavItem(
+      label: 'Matix',
+      icon: Icons.auto_awesome,
+      activeIcon: Icons.auto_awesome,
+      isCenter: true,
+    ),
+    _NavItem(
+      label: 'Vida',
+      icon: Icons.grid_view_outlined,
+      activeIcon: Icons.grid_view_rounded,
+    ),
+    _NavItem(
+      label: 'Más',
+      icon: Icons.more_horiz,
+      activeIcon: Icons.more_horiz,
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final items = <_NavItem>[
-      for (final p in barra.take(2)) _item(p),
-      const _NavItem(
-        label: 'Matix',
-        icon: Icons.auto_awesome,
-        activeIcon: Icons.auto_awesome,
-        isCenter: true,
-      ),
-      for (final p in barra.skip(2)) _item(p),
-    ];
     return Container(
       decoration: BoxDecoration(
         color: MatixColors.bg,
@@ -381,51 +365,43 @@ class _CenterTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkResponse(
-      onTap: onTap,
-      // El círculo se eleva ~22 px por encima de la barra (efecto FAB).
-      child: Transform.translate(
-        offset: const Offset(0, -22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [MatixColors.accent, MatixColors.purple],
+    return Semantics(
+      button: true,
+      label: 'Matix: anotar algo',
+      child: InkResponse(
+        onTap: onTap,
+        radius: 40,
+        // El personaje sobresale ~24 px por encima de la barra.
+        child: Transform.translate(
+          offset: const Offset(0, -24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: MatixColors.purple.withValues(alpha: 0.30),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: MatixColors.accent.withValues(alpha: 0.50),
-                    blurRadius: 28,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
-                // "Hueco" oscuro alrededor del círculo, como en los mockups.
-                border: Border.all(color: MatixColors.bg, width: 5),
+                child: const MatixPersonaje(size: 62),
               ),
-              child: const Icon(
-                Icons.auto_awesome,
-                color: Colors.white,
-                size: 26,
+              const SizedBox(height: 2),
+              Text(
+                'Matix',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                  color: active ? MatixColors.purple : MatixColors.muted,
+                ),
               ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              'Matix',
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.2,
-                color: active ? MatixColors.accent : MatixColors.muted,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
