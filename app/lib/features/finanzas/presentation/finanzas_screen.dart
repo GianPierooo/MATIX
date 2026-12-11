@@ -14,6 +14,7 @@ import '../../matix/providers/navegacion_matix_provider.dart';
 import '../../../core/notificaciones_service.dart';
 import '../application/avisos_programados.dart';
 import '../domain/catalogo_finanzas.dart';
+import '../domain/medidores_finanzas.dart';
 import '../domain/planificacion.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
@@ -646,6 +647,7 @@ class _CuentasCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = cuentas.fold<double>(0, (t, c) => t + (saldos[c.id] ?? 0));
+    final faltan = cuentas.any((c) => faltaSaldo(c, saldos[c.id] ?? 0));
     return Material(
       color: MatixColors.card,
       borderRadius: BorderRadius.circular(16),
@@ -669,7 +671,9 @@ class _CuentasCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: total < 0 ? MatixColors.red : MatixColors.text,
+                      color: total < 0 && !faltan
+                          ? MatixColors.red
+                          : MatixColors.text,
                     ),
                   ),
                 ],
@@ -695,16 +699,26 @@ class _CuentasCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Text(
-                        '${(saldos[c.id] ?? 0) < 0 ? '− ' : ''}'
-                        '${montoSoles(saldos[c.id] ?? 0)}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: (saldos[c.id] ?? 0) < 0
-                              ? MatixColors.red
-                              : MatixColors.text,
+                      if (faltaSaldo(c, saldos[c.id] ?? 0))
+                        Text(
+                          'Poner saldo',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: MatixColors.accent,
+                          ),
+                        )
+                      else
+                        Text(
+                          '${(saldos[c.id] ?? 0) < 0 ? '− ' : ''}'
+                          '${montoSoles(saldos[c.id] ?? 0)}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: (saldos[c.id] ?? 0) < 0
+                                ? MatixColors.red
+                                : MatixColors.text,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

@@ -27,6 +27,7 @@ class MedidoresMesCard extends ConsumerWidget {
     final saldos = ref.watch(saldosCuentasProvider);
     final activas = cuentas.where((c) => !c.archivada);
     final saldoTotal = activas.fold<double>(0, (s, c) => s + (saldos[c.id] ?? 0));
+    final sinSaldo = activas.where((c) => faltaSaldo(c, saldos[c.id] ?? 0)).toList();
     final vsAnt = diferenciaVsMesPasado(movs, hoy);
     final deudas = totalesDeudas(ref.watch(deudasProvider).valueOrNull ?? const []);
 
@@ -71,12 +72,22 @@ class MedidoresMesCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (activas.isNotEmpty) ...[
-                medidor(
-                  'Tienes',
-                  '${saldoTotal < 0 ? '- ' : ''}${montoSoles(saldoTotal)}',
-                  saldoTotal < 0 ? MatixColors.red : MatixColors.text,
-                  'en ${activas.length} ${activas.length == 1 ? 'cuenta' : 'cuentas'}',
-                ),
+                if (sinSaldo.isNotEmpty)
+                  medidor(
+                    'Tienes',
+                    'Poner saldo',
+                    MatixColors.accent,
+                    sinSaldo.length == 1
+                        ? 'a ${sinSaldo.first.nombre} le falta su saldo'
+                        : 'a ${sinSaldo.length} cuentas les falta su saldo',
+                  )
+                else
+                  medidor(
+                    'Tienes',
+                    '${saldoTotal < 0 ? '- ' : ''}${montoSoles(saldoTotal)}',
+                    saldoTotal < 0 ? MatixColors.red : MatixColors.text,
+                    'en ${activas.length} ${activas.length == 1 ? 'cuenta' : 'cuentas'}',
+                  ),
                 const SizedBox(width: 12),
               ],
               medidor(

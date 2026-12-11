@@ -10,7 +10,7 @@
 > 2-dic con los datos intactos. Rumbo decidido: Matix sin servidor propio y
 > sin IA → `docs/Plan_Sin_Servidor.md`.
 >
-> **REDISEÑO (11-dic-2026, en curso):** estructura nueva aprobada por Gian
+> **REDISEÑO (11-dic-2026, 6 pasos hechos):** estructura nueva aprobada por Gian
 > (nota `Proyectos/Matix/Rediseno/Rediseno.md` de la biblioteca). Paso 1 HECHO:
 > barra fija Hoy · Agenda · [Matix] · Vida · Más (se retiró la barra
 > configurable de Ajustes); Matix al centro es el personaje (PNG en
@@ -45,6 +45,15 @@
 > tareas sin hora deslizables, próximos días), Semana (7 días) y Mes
 > (cuadrícula con puntos y lista del día). Filtro Todo / Tareas / Eventos;
 > la lista completa de tareas queda en el botón Todas las tareas.
+>
+> Paso 6 HECHO: Más ordenado (Apariencia, Matix, Notificaciones simples, Tus
+> datos con Papelera, zona horaria fija America/Lima) y lo técnico plegado en
+> Avanzado (Universidad, diagnósticos, alarmas exactas, pendientes
+> programados). Calidad: Proyectos en riesgo solo con 14 días quietos Y fecha
+> meta (columna `fecha_meta`, migración 0070; si no, gris "Sin actividad");
+> cuentas sin saldo inicial muestran "Poner saldo" en vez de rojo; Apuntes
+> con vacío de ejemplo y error con Reintentar (`widgets/estados.dart`);
+> notificaciones programadas siempre en hora de Lima.
 >
 > **Sin servidor, Fase 0 (BASE, 10-dic-2026):** 0.3 acceso anon HECHO
 > (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas

@@ -121,6 +121,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 
 ### Apariencia
 - ✅ Modo blanco por defecto + selector Claro / Oscuro / Sistema en Ajustes > Apariencia (10-dic-2026). Falta verlo en el teléfono.
+- ✅ Rediseño (11-dic-2026): barra Hoy · Agenda · Matix · Vida · Más, Hoy rehecho, captura universal en el botón Matix, Agenda en línea de tiempo, Más ordenado con Avanzado plegado, Universidad apagada por defecto. Falta probarlo en el teléfono con datos reales.
 
 ### Teléfono (Capa 6)
 - ✅ Fase 1: intents (abrir, llamar, SMS/correo prellenado, leer galería).

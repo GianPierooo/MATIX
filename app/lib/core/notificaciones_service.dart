@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -88,22 +87,10 @@ class NotificacionesService {
     try {
       // 1) Timezone — sin esto, `zonedSchedule` no puede programar.
       tz_data.initializeTimeZones();
-      // Usamos la zona REAL del dispositivo. Si quedara mal (UTC o sin
-      // setear), una notificación "en 2 min" se calcularía contra otra
-      // zona. Fallback: Lima (zona por defecto del usuario).
-      var zona = 'America/Lima';
-      try {
-        zona = await FlutterTimezone.getLocalTimezone();
-      } catch (_) {
-        // El plugin de timezone no respondió: nos quedamos con Lima.
-      }
-      try {
-        tz.setLocalLocation(tz.getLocation(zona));
-      } catch (_) {
-        // El nombre IANA no está en la base: caemos a Lima.
-        tz.setLocalLocation(tz.getLocation('America/Lima'));
-        zona = 'America/Lima';
-      }
+      // Matix vive en hora de Lima (regla del proyecto): todo se programa en
+      // America/Lima aunque el teléfono tenga otra zona configurada.
+      const zona = 'America/Lima';
+      tz.setLocalLocation(tz.getLocation(zona));
       _zonaHoraria = zona;
 
       // 2) Plugin — con handler de tap para deep-links (briefing matutino,

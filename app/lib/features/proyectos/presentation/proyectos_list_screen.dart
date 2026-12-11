@@ -29,24 +29,27 @@ class ProyectosListScreen extends ConsumerWidget {
         ],
       ),
       body: lista.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
-        ),
+        loading: () =>
+            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
         error: (e, _) => _Error(
           mensaje: e is MatixApiException ? e.message : e.toString(),
           onRetry: () => ref.invalidate(proyectosListProvider),
         ),
         data: (proyectos) {
-          final activosTrabajo = proyectos
-              .where((p) => p.estado == EstadoProyecto.activo && !p.esSkill)
-              .toList()
-            ..sort((a, b) => (a.prioridad ?? 99).compareTo(b.prioridad ?? 99));
+          final activosTrabajo =
+              proyectos
+                  .where((p) => p.estado == EstadoProyecto.activo && !p.esSkill)
+                  .toList()
+                ..sort(
+                  (a, b) => (a.prioridad ?? 99).compareTo(b.prioridad ?? 99),
+                );
           // Las skills (es_skill=true) son su propio grupo: NO consumen el
           // tope de 3. Acá van las activas; las parqueadas caen en "Aparcados".
-          final skills = proyectos
-              .where((p) => p.estado == EstadoProyecto.activo && p.esSkill)
-              .toList()
-            ..sort((a, b) => a.nombre.compareTo(b.nombre));
+          final skills =
+              proyectos
+                  .where((p) => p.estado == EstadoProyecto.activo && p.esSkill)
+                  .toList()
+                ..sort((a, b) => a.nombre.compareTo(b.nombre));
           final aparcados = proyectos
               .where((p) => p.estado == EstadoProyecto.aparcado)
               .toList();
@@ -70,13 +73,19 @@ class ProyectosListScreen extends ConsumerWidget {
                   const _Vacio('Aún no has activado ningún proyecto.'),
                 ...activosTrabajo.map((p) => _ActivoCard(proyecto: p)),
                 if (skills.isNotEmpty) ...[
-                  _Seccion('Skills', '${skills.length}',
-                      right: 'No consumen el tope'),
+                  _Seccion(
+                    'Skills',
+                    '${skills.length}',
+                    right: 'No consumen el tope',
+                  ),
                   ...skills.map((p) => _ActivoCard(proyecto: p)),
                 ],
                 if (aparcados.isNotEmpty) ...[
-                  _Seccion('Aparcados', '${aparcados.length}',
-                      right: 'En pausa consciente'),
+                  _Seccion(
+                    'Aparcados',
+                    '${aparcados.length}',
+                    right: 'En pausa consciente',
+                  ),
                   ...aparcados.map((p) => _CompactCard(proyecto: p)),
                 ],
                 if (terminados.isNotEmpty) ...[
@@ -92,9 +101,9 @@ class ProyectosListScreen extends ConsumerWidget {
   }
 
   void _abrirNuevo(BuildContext context, WidgetRef ref) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const NuevoProyectoScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const NuevoProyectoScreen()));
   }
 }
 
@@ -133,10 +142,7 @@ class _Seccion extends StatelessWidget {
           if (right != null)
             Text(
               right!,
-              style: TextStyle(
-                fontSize: 12,
-                color: MatixColors.muted,
-              ),
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
             ),
         ],
       ),
@@ -174,7 +180,11 @@ class _ActivoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _colorProyecto(proyecto);
-    final calorColor = proyecto.enRiesgo ? MatixColors.red : MatixColors.green;
+    final calorColor = proyecto.enRiesgo
+        ? MatixColors.red
+        : proyecto.sinActividad
+        ? MatixColors.muted
+        : MatixColors.green;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Material(
@@ -184,8 +194,7 @@ class _ActivoCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) =>
-                  DetalleProyectoScreen(proyectoId: proyecto.id),
+              builder: (_) => DetalleProyectoScreen(proyectoId: proyecto.id),
             ),
           ),
           child: Container(
@@ -204,7 +213,9 @@ class _ActivoCard extends StatelessWidget {
                       height: 30,
                       decoration: BoxDecoration(
                         color: color.withValues(alpha: 0.18),
-                        border: Border.all(color: color.withValues(alpha: 0.45)),
+                        border: Border.all(
+                          color: color.withValues(alpha: 0.45),
+                        ),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,
@@ -231,17 +242,18 @@ class _ActivoCard extends StatelessWidget {
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 4),
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: calorColor.withValues(alpha: 0.14),
                         border: Border.all(
-                            color: calorColor.withValues(alpha: 0.35)),
+                          color: calorColor.withValues(alpha: 0.35),
+                        ),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        proyecto.enRiesgo
-                            ? '${proyecto.etiquetaCalor} · RIESGO'
-                            : proyecto.etiquetaCalor,
+                        proyecto.etiquetaEstado,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -314,13 +326,11 @@ class _CompactCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) =>
-                  DetalleProyectoScreen(proyectoId: proyecto.id),
+              builder: (_) => DetalleProyectoScreen(proyectoId: proyecto.id),
             ),
           ),
           child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
                 Container(
@@ -347,8 +357,7 @@ class _CompactCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(Icons.chevron_right,
-                    color: MatixColors.muted, size: 20),
+                Icon(Icons.chevron_right, color: MatixColors.muted, size: 20),
               ],
             ),
           ),
@@ -370,8 +379,7 @@ class _Error extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline,
-                color: MatixColors.red, size: 40),
+            Icon(Icons.error_outline, color: MatixColors.red, size: 40),
             const SizedBox(height: 12),
             Text(mensaje, textAlign: TextAlign.center),
             const SizedBox(height: 16),

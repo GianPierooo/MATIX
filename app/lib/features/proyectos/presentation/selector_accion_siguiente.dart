@@ -1,3 +1,4 @@
+import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -64,10 +65,7 @@ class SelectorAccionSiguiente extends ConsumerWidget {
                     'Este proyecto no tiene tareas pendientes.\n'
                     'Crea una desde la pestaña Tareas y vuelve aquí.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: MatixColors.muted,
-                    ),
+                    style: TextStyle(fontSize: 13, color: MatixColors.muted),
                   ),
                 ),
               )
@@ -91,8 +89,7 @@ class SelectorAccionSiguiente extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextButton(
-                    onPressed: () =>
-                        Navigator.of(context).pop<String?>(''),
+                    onPressed: () => Navigator.of(context).pop<String?>(''),
                     child: const Text('Quitar siguiente'),
                   ),
                 ),
@@ -112,7 +109,7 @@ class _TareaTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final vence = t.venceEn == null
         ? '—'
-        : DateFormat("EEE d MMM HH:mm", 'es').format(t.venceEn!.toLocal());
+        : DateFormat("EEE d MMM HH:mm", 'es').format(ahoraLima(t.venceEn!));
     final color = t.estaVencida ? MatixColors.red : MatixColors.muted;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -148,15 +145,11 @@ class _TareaTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        vence,
-                        style: TextStyle(fontSize: 12, color: color),
-                      ),
+                      Text(vence, style: TextStyle(fontSize: 12, color: color)),
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right,
-                    color: MatixColors.muted, size: 20),
+                Icon(Icons.chevron_right, color: MatixColors.muted, size: 20),
               ],
             ),
           ),
@@ -167,7 +160,7 @@ class _TareaTile extends StatelessWidget {
 }
 
 Color _colorPrio(Prioridad p) => switch (p) {
-      Prioridad.alta => MatixColors.red,
-      Prioridad.media => MatixColors.amber,
-      Prioridad.baja => MatixColors.accent,
-    };
+  Prioridad.alta => MatixColors.red,
+  Prioridad.media => MatixColors.amber,
+  Prioridad.baja => MatixColors.accent,
+};

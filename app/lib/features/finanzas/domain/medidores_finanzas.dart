@@ -12,6 +12,10 @@ import 'planificacion.dart';
 
 DateTime _d(DateTime f) => DateTime(f.year, f.month, f.day);
 
+/// Una cuenta sin saldo inicial que da negativo no está en rojo de verdad:
+/// solo le falta su saldo. Se muestra "Poner saldo" en vez de rojo.
+bool faltaSaldo(Cuenta c, double saldo) => c.saldoInicial == 0 && saldo < 0;
+
 class ProyeccionMes {
   const ProyeccionMes({
     required this.ingresos,

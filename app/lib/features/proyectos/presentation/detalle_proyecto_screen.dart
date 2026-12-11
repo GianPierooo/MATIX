@@ -1,3 +1,4 @@
+import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -32,9 +33,8 @@ class DetalleProyectoScreen extends ConsumerWidget {
         ],
       ),
       body: p.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
-        ),
+        loading: () =>
+            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
         error: (e, _) => Center(
           child: Text(
             e is MatixApiException ? e.message : e.toString(),
@@ -52,8 +52,9 @@ class DetalleProyectoScreen extends ConsumerWidget {
       builder: (_) => AlertDialog(
         title: const Text('Borrar proyecto'),
         content: const Text(
-            'Las tareas, apuntes y eventos asociados se quedan sin proyecto '
-            '(no se borran). ¿Continuar?'),
+          'Las tareas, apuntes y eventos asociados se quedan sin proyecto '
+          '(no se borran). ¿Continuar?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -79,7 +80,10 @@ class _Cuerpo extends ConsumerWidget {
   final Proyecto proyecto;
 
   Future<void> _cambiarEstado(
-      BuildContext context, WidgetRef ref, EstadoProyecto nuevo) async {
+    BuildContext context,
+    WidgetRef ref,
+    EstadoProyecto nuevo,
+  ) async {
     try {
       await ref
           .read(proyectosRepositoryProvider)
@@ -88,17 +92,20 @@ class _Cuerpo extends ConsumerWidget {
       ref.invalidate(proyectoProvider(proyecto.id));
     } on MatixApiException catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final calorColor =
-        proyecto.enRiesgo ? MatixColors.red : MatixColors.green;
+    final calorColor = proyecto.enRiesgo
+        ? MatixColors.red
+        : proyecto.sinActividad
+        ? MatixColors.muted
+        : MatixColors.green;
     return ListView(
       padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
       children: [
@@ -115,19 +122,16 @@ class _Cuerpo extends ConsumerWidget {
                       '${proyecto.estado.label}'
                       '${proyecto.prioridad != null ? ' · #${proyecto.prioridad}' : ''}',
                     ),
-                    backgroundColor:
-                        MatixColors.accent.withValues(alpha: 0.14),
+                    backgroundColor: MatixColors.accent.withValues(alpha: 0.14),
                     side: BorderSide(
-                        color: MatixColors.accent.withValues(alpha: 0.35)),
+                      color: MatixColors.accent.withValues(alpha: 0.35),
+                    ),
                     labelStyle: TextStyle(color: MatixColors.accent),
                   ),
                   Chip(
-                    label: Text(proyecto.enRiesgo
-                        ? '${proyecto.etiquetaCalor} · RIESGO'
-                        : proyecto.etiquetaCalor),
+                    label: Text(proyecto.etiquetaEstado),
                     backgroundColor: calorColor.withValues(alpha: 0.14),
-                    side: BorderSide(
-                        color: calorColor.withValues(alpha: 0.35)),
+                    side: BorderSide(color: calorColor.withValues(alpha: 0.35)),
                     labelStyle: TextStyle(color: calorColor),
                   ),
                 ],
@@ -169,24 +173,25 @@ class _Cuerpo extends ConsumerWidget {
         ArbolEditable(proyectoId: proyecto.id),
 
         if (proyecto.lineaMeta != null)
-          _BloqueInfo(
-            titulo: 'LÍNEA DE META',
-            cuerpo: proyecto.lineaMeta!,
-          ),
+          _BloqueInfo(titulo: 'LÍNEA DE META', cuerpo: proyecto.lineaMeta!),
+
+        _FechaMeta(proyecto: proyecto),
 
         _BloqueInfo(
           titulo: 'ÚLTIMA ACTIVIDAD',
-          cuerpo:
-              DateFormat("EEEE d 'de' MMMM 'a las' HH:mm", 'es').format(
-            proyecto.ultimaActividadEn.toLocal(),
-          ),
+          cuerpo: DateFormat(
+            "EEEE d 'de' MMMM 'a las' HH:mm",
+            'es',
+          ).format(ahoraLima(proyecto.ultimaActividadEn)),
         ),
 
         if (proyecto.inactivoDesde != null)
           _BloqueInfo(
             titulo: 'INACTIVO DESDE',
-            cuerpo: DateFormat("d MMM yyyy", 'es')
-                .format(proyecto.inactivoDesde!.toLocal()),
+            cuerpo: DateFormat(
+              "d MMM yyyy",
+              'es',
+            ).format(ahoraLima(proyecto.inactivoDesde!)),
             color: MatixColors.amber,
           ),
 
@@ -196,8 +201,7 @@ class _Cuerpo extends ConsumerWidget {
         if (BloqueProtegido.parse(proyecto.bloqueProtegido) != null)
           _BloqueInfo(
             titulo: 'BLOQUE PROTEGIDO',
-            cuerpo:
-                BloqueProtegido.parse(proyecto.bloqueProtegido)!.legible(),
+            cuerpo: BloqueProtegido.parse(proyecto.bloqueProtegido)!.legible(),
             color: MatixColors.accent,
           ),
 
@@ -209,30 +213,36 @@ class _Cuerpo extends ConsumerWidget {
               if (proyecto.estado != EstadoProyecto.activo)
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _cambiarEstado(
-                        context, ref, EstadoProyecto.activo),
-                    icon: Icon(Icons.play_arrow_rounded,
-                        color: MatixColors.green),
+                    onPressed: () =>
+                        _cambiarEstado(context, ref, EstadoProyecto.activo),
+                    icon: Icon(
+                      Icons.play_arrow_rounded,
+                      color: MatixColors.green,
+                    ),
                     label: const Text('Activar'),
                   ),
                 ),
               if (proyecto.estado == EstadoProyecto.activo) ...[
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _cambiarEstado(
-                        context, ref, EstadoProyecto.aparcado),
-                    icon: Icon(Icons.pause_circle_outline,
-                        color: MatixColors.amber),
+                    onPressed: () =>
+                        _cambiarEstado(context, ref, EstadoProyecto.aparcado),
+                    icon: Icon(
+                      Icons.pause_circle_outline,
+                      color: MatixColors.amber,
+                    ),
                     label: const Text('Aparcar'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _cambiarEstado(
-                        context, ref, EstadoProyecto.terminado),
-                    icon: Icon(Icons.check_circle_outline,
-                        color: MatixColors.green),
+                    onPressed: () =>
+                        _cambiarEstado(context, ref, EstadoProyecto.terminado),
+                    icon: Icon(
+                      Icons.check_circle_outline,
+                      color: MatixColors.green,
+                    ),
                     label: const Text('Terminar'),
                   ),
                 ),
@@ -269,17 +279,16 @@ class _BloqueAccionSiguiente extends ConsumerWidget {
     // res == '' significa "quitar"; res no vacío = id de tarea.
     final repo = ref.read(proyectosRepositoryProvider);
     try {
-      await repo.actualizar(
-        proyecto.id,
-        {'tarea_siguiente_id': res.isEmpty ? null : res},
-      );
+      await repo.actualizar(proyecto.id, {
+        'tarea_siguiente_id': res.isEmpty ? null : res,
+      });
       ref.invalidate(proyectosListProvider);
       ref.invalidate(proyectoProvider(proyecto.id));
     } on MatixApiException catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
   }
@@ -293,9 +302,9 @@ class _BloqueAccionSiguiente extends ConsumerWidget {
       ref.invalidate(tareasProvider);
       // Limpiar la acción siguiente del proyecto y abrir el selector
       // para que el usuario elija la próxima.
-      await ref
-          .read(proyectosRepositoryProvider)
-          .actualizar(proyecto.id, {'tarea_siguiente_id': null});
+      await ref.read(proyectosRepositoryProvider).actualizar(proyecto.id, {
+        'tarea_siguiente_id': null,
+      });
       ref.invalidate(proyectoProvider(proyecto.id));
       ref.invalidate(proyectosListProvider);
       if (context.mounted) {
@@ -303,9 +312,9 @@ class _BloqueAccionSiguiente extends ConsumerWidget {
       }
     } on MatixApiException catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
   }
@@ -330,8 +339,7 @@ class _BloqueAccionSiguiente extends ConsumerWidget {
               : accentColor.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(14),
           border: tarea == null
-              ? Border.all(
-                  color: MatixColors.tinte.withValues(alpha: 0.04))
+              ? Border.all(color: MatixColors.tinte.withValues(alpha: 0.04))
               : Border.all(color: accentColor.withValues(alpha: 0.30)),
         ),
         child: Column(
@@ -459,3 +467,76 @@ class _BloqueInfo extends StatelessWidget {
   }
 }
 
+/// Fecha meta opcional. Con fecha meta, 14 días sin actividad lo ponen en
+/// riesgo (rojo); sin ella, solo se marca en gris.
+class _FechaMeta extends ConsumerWidget {
+  const _FechaMeta({required this.proyecto});
+  final Proyecto proyecto;
+
+  Future<void> _guardar(
+    BuildContext context,
+    WidgetRef ref,
+    DateTime? fecha,
+  ) async {
+    try {
+      await ref.read(proyectosRepositoryProvider).actualizar(proyecto.id, {
+        'fecha_meta': fecha == null
+            ? null
+            : DateFormat('yyyy-MM-dd').format(fecha),
+      });
+      ref.invalidate(proyectoProvider(proyecto.id));
+      ref.invalidate(proyectosListProvider);
+    } on MatixApiException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final f = proyecto.fechaMeta;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Material(
+        color: MatixColors.card,
+        borderRadius: BorderRadius.circular(14),
+        child: ListTile(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          leading: const Icon(Icons.flag_outlined),
+          title: Text(
+            f == null
+                ? 'Sin fecha meta'
+                : 'Meta: ${DateFormat("d 'de' MMMM 'de' y", 'es').format(f)}',
+          ),
+          subtitle: const Text(
+            'Con fecha meta, 14 días sin avanzar lo marcan en riesgo.',
+          ),
+          trailing: f == null
+              ? null
+              : IconButton(
+                  tooltip: 'Quitar fecha meta',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => _guardar(context, ref, null),
+                ),
+          onTap: () async {
+            final hoy = DateTime.now();
+            final elegida = await showDatePicker(
+              context: context,
+              initialDate: f ?? hoy.add(const Duration(days: 30)),
+              firstDate: DateTime(hoy.year - 1),
+              lastDate: DateTime(hoy.year + 10),
+            );
+            if (elegida != null && context.mounted) {
+              await _guardar(context, ref, elegida);
+            }
+          },
+        ),
+      ),
+    );
+  }
+}

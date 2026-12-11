@@ -255,7 +255,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajustes')),
+      appBar: AppBar(title: const Text('Más')),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           0,
@@ -285,15 +285,6 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
                 context,
               ).push(MaterialPageRoute(builder: (_) => const SobreMiScreen())),
             ),
-          if (MatixConfig.cerebroActivo)
-            _Accion(
-              label: 'Modelo',
-              icon: Icons.memory_outlined,
-              subtitle: 'Qué modelo de IA usa Matix para conversar.',
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const ModeloScreen())),
-            ),
           _Accion(
             label: 'Voz de Matix',
             icon: Icons.record_voice_over_outlined,
@@ -304,115 +295,8 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
               context,
             ).push(MaterialPageRoute(builder: (_) => const VozMatixScreen())),
           ),
-          // Solo Android: el wake word en segundo plano y la lectura de
-          // pantalla viven en servicios nativos de Kotlin.
-          if (esAndroid && MatixConfig.cerebroActivo) const _WakeWordTile(),
-          if (esAndroid && MatixConfig.cerebroActivo)
-            _Accion(
-              label: 'Leer la pantalla',
-              icon: Icons.screen_search_desktop_outlined,
-              subtitle:
-                  'Permite que Matix lea la pantalla activa cuando se lo '
-                  'pides (solo lectura, bajo demanda).',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const AccesibilidadScreen()),
-              ),
-            ),
-
-          // Cerebro, claves y PC: solo si hay cerebro con IA (por defecto no).
-          if (MatixConfig.cerebroActivo) ...[
-            const _Seccion('Conexión'),
-            _Fila(
-              label: 'URL del cerebro',
-              value: MatixConfig.apiUrl,
-              mono: true,
-            ),
-            _Fila(label: 'Entorno', value: MatixConfig.env),
-            _Fila(
-              label: 'API key',
-              value: MatixConfig.hasApiKey
-                  ? '••• configurada'
-                  : 'sin configurar',
-              valueColor: MatixConfig.hasApiKey
-                  ? MatixColors.green
-                  : MatixColors.red,
-            ),
-            _Accion(
-              label: _pingando ? 'Pinging…' : 'Reintentar ping',
-              icon: Icons.wifi_find,
-              onTap: _pingando ? null : _ping,
-              subtitle: _pingResultado,
-            ),
-
-            const _Seccion('PC (agente local)'),
-            _Fila(
-              label: 'PC',
-              value: _comprobandoPc
-                  ? 'comprobando…'
-                  : _pcConectada == null
-                  ? 'sin datos'
-                  : _pcConectada!
-                  ? 'conectada'
-                  : 'desconectada',
-              valueColor: _comprobandoPc
-                  ? MatixColors.muted
-                  : _pcConectada == true
-                  ? MatixColors.green
-                  : _pcConectada == false
-                  ? MatixColors.red
-                  : MatixColors.muted,
-            ),
-            _Accion(
-              label: _comprobandoPc ? 'Comprobando…' : 'Recomprobar PC',
-              icon: Icons.computer,
-              onTap: _comprobandoPc ? null : _recomprobarPc,
-              subtitle:
-                  _pcMotivo ?? 'El agente debe estar corriendo en tu compu.',
-              subtitleColor: _comprobandoPc
-                  ? null
-                  : _pcConectada == true
-                  ? MatixColors.green
-                  : _pcMotivo != null
-                  ? MatixColors.red
-                  : null,
-            ),
-          ],
-
-          const _Seccion('Hub'),
-          _Accion(
-            label: 'Papelera',
-            icon: Icons.delete_outline,
-            subtitle: 'Lo que borres aparece acá. Restaurar o vaciar.',
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const PapeleraScreen())),
-          ),
-
-          // Conexiones. Spotify (Capa 6) va con el cerebro; Google
-          // Calendar ya no lo necesita (Edge Function `google-calendar`)
-          // y sigue tras su flag hasta activarlo en el servidor.
-          if (MatixConfig.cerebroActivo || MatixConfig.googleVisible) ...[
-            const _Seccion('Conexiones'),
-            if (MatixConfig.cerebroActivo) const ConexionSpotifyTile(),
-            if (MatixConfig.googleVisible) const ConexionGoogleTile(),
-          ],
-
-          if (autoupdateDisponible) ...[
-            const _Seccion('Versión'),
-            _BuscarActualizacionTile(),
-          ],
 
           const _Seccion('Notificaciones'),
-          _Accion(
-            label: 'Diagnóstico de notificaciones',
-            icon: Icons.health_and_safety_outlined,
-            subtitle:
-                'Estado de cada permiso del SO + prueba real con botones. '
-                'Útil en Honor/MagicOS: ves qué eslabón falla.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const DiagnosticoNotisScreen()),
-            ),
-          ),
           _Accion(
             label: 'Pedir permiso (Android 13+)',
             icon: Icons.notifications_active_outlined,
@@ -425,77 +309,6 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
                 : (_permisoNotifs! ? MatixColors.green : MatixColors.red),
           ),
           _Accion(
-            label: 'Permitir alarmas exactas (Android 12+)',
-            icon: Icons.alarm_on_outlined,
-            onTap: _pedirExactas,
-            subtitle: 'Necesario para que las programadas disparen al minuto.',
-          ),
-          _Accion(
-            label: _consultandoNotifs
-                ? 'Consultando…'
-                : 'Ver pendientes programadas',
-            icon: Icons.list_alt,
-            onTap: _consultandoNotifs ? null : _contarNotifs,
-            subtitle: _notifsPendientes == null
-                ? (_zonaNotifs == null ? null : 'Zona horaria: $_zonaNotifs')
-                : '$_notifsPendientes programada(s) · zona: '
-                      '${_zonaNotifs ?? "?"}',
-          ),
-          _Accion(
-            label: 'Cancelar todas las programadas',
-            icon: Icons.notifications_off_outlined,
-            onTap: _cancelarTodas,
-            destructive: true,
-          ),
-
-          // Entrega en background — crítico en MagicOS/Honor, donde el SO
-          // mata apps de fondo agresivamente y los pushes / botones de
-          // acción se vuelven poco confiables sin esta exención.
-          Consumer(
-            builder: (context, ref, _) {
-              final estado = ref.watch(exencionBateriaProvider);
-              return estado.when(
-                data: (exenta) => _Accion(
-                  label: exenta
-                      ? 'Entrega en background: OK'
-                      : 'Entrega en background: optimizada',
-                  icon: exenta
-                      ? Icons.battery_charging_full
-                      : Icons.battery_alert_outlined,
-                  subtitle: exenta
-                      ? 'Matix puede entregar pushes y los botones de acción '
-                            'funcionan aunque la app esté cerrada.'
-                      : 'En Honor/MagicOS y otros OEM, el SO puede atrasar o '
-                            'cancelar pushes y los botones de acción si Matix '
-                            'está optimizada. Toca para conceder la exención.',
-                  subtitleColor: exenta ? MatixColors.green : MatixColors.amber,
-                  onTap: exenta
-                      ? null
-                      : () async {
-                          await ref
-                              .read(entregaBackgroundServiceProvider)
-                              .pedirExencion();
-                          ref.invalidate(exencionBateriaProvider);
-                        },
-                ),
-                loading: () => const _Accion(
-                  label: 'Entrega en background',
-                  icon: Icons.battery_unknown,
-                  subtitle: 'Comprobando…',
-                  onTap: null,
-                ),
-                error: (_, _) => const _Accion(
-                  label: 'Entrega en background',
-                  icon: Icons.battery_unknown,
-                  subtitle: 'No pude comprobar el estado.',
-                  onTap: null,
-                ),
-              );
-            },
-          ),
-
-          const _Seccion('Probar notificaciones (diagnóstico)'),
-          _Accion(
             label: 'Probar notificación AHORA',
             icon: Icons.notifications_paused_outlined,
             onTap: _probarAhora,
@@ -503,21 +316,21 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
                 'Aviso inmediato. Si aparece, el canal y el permiso '
                 'están bien.',
           ),
+
+          const _Seccion('Intensidad de los avisos'),
+          const _IntensidadAvisosTile(),
+
+          const _Seccion('Repaso semanal'),
+          const _RepasoSemanalTile(),
           _Accion(
-            label: _probando ? 'Programando…' : 'Probar EN 1 MINUTO',
-            icon: Icons.timer_outlined,
-            onTap: _probando ? null : _probarEn1Min,
+            label: 'Ver repaso de la semana',
+            icon: Icons.calendar_view_week_outlined,
             subtitle:
-                'Programada con alarma exacta. Si la inmediata llega '
-                'pero esta no, es la batería del OEM (Huawei/Honor).',
-          ),
-          _Accion(
-            label: _probando ? 'Enviando…' : 'Enviar push de prueba (FCM)',
-            icon: Icons.cloud_outlined,
-            onTap: _probando ? null : _enviarPushPrueba,
-            subtitle:
-                'Push REAL desde el cerebro. Este SÍ debería llegar '
-                'aunque el OEM mate la app.',
+                'Balance de la semana con Matix: qué se hizo, qué '
+                'quedó, qué priorizar.',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const RepasoSemanalScreen()),
+            ),
           ),
 
           // Mascota, proactividad y nudges los calculaba el cerebro.
@@ -531,9 +344,6 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             const _Seccion('Nudges de urgencia'),
             const _NudgesTile(),
           ],
-
-          const _Seccion('Intensidad de los avisos'),
-          const _IntensidadAvisosTile(),
 
           // Planificador, rituales, briefing y cierre vivían en el cerebro.
           if (MatixConfig.cerebroActivo) ...[
@@ -573,21 +383,233 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             ),
           ],
 
-          const _Seccion('Repaso semanal'),
-          const _RepasoSemanalTile(),
+          const _Seccion('Tus datos'),
           _Accion(
-            label: 'Ver repaso de la semana',
-            icon: Icons.calendar_view_week_outlined,
-            subtitle:
-                'Balance de la semana con Matix: qué se hizo, qué '
-                'quedó, qué priorizar.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const RepasoSemanalScreen()),
-            ),
+            label: 'Papelera',
+            icon: Icons.delete_outline,
+            subtitle: 'Lo que borres aparece acá. Restaurar o vaciar.',
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const PapeleraScreen())),
           ),
 
+          // Conexiones. Spotify (Capa 6) va con el cerebro; Google
+          // Calendar ya no lo necesita (Edge Function `google-calendar`)
+          // y sigue tras su flag hasta activarlo en el servidor.
+          if (MatixConfig.cerebroActivo || MatixConfig.googleVisible) ...[
+            const _Seccion('Conexiones'),
+            if (MatixConfig.cerebroActivo) const ConexionSpotifyTile(),
+            if (MatixConfig.googleVisible) const ConexionGoogleTile(),
+          ],
+
+          if (autoupdateDisponible) ...[
+            const _Seccion('Versión'),
+            _BuscarActualizacionTile(),
+          ],
+
+          const _Seccion('Hora'),
+          const _Fila(label: 'Zona horaria', value: 'America/Lima (Perú)'),
+
           const _Seccion('Avanzado'),
-          const UniversidadSwitchTile(),
+          ExpansionTile(
+            leading: const Icon(Icons.tune),
+            title: const Text('Opciones técnicas'),
+            subtitle: const Text(
+              'Universidad, diagnósticos y alarmas exactas.',
+            ),
+            children: [
+              const UniversidadSwitchTile(),
+              _Accion(
+                label: 'Diagnóstico de notificaciones',
+                icon: Icons.health_and_safety_outlined,
+                subtitle:
+                    'Estado de cada permiso del SO + prueba real con botones. '
+                    'Útil en Honor/MagicOS: ves qué eslabón falla.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const DiagnosticoNotisScreen(),
+                  ),
+                ),
+              ),
+              _Accion(
+                label: 'Permitir alarmas exactas (Android 12+)',
+                icon: Icons.alarm_on_outlined,
+                onTap: _pedirExactas,
+                subtitle:
+                    'Necesario para que las programadas disparen al minuto.',
+              ),
+              _Accion(
+                label: _consultandoNotifs
+                    ? 'Consultando…'
+                    : 'Ver pendientes programadas',
+                icon: Icons.list_alt,
+                onTap: _consultandoNotifs ? null : _contarNotifs,
+                subtitle: _notifsPendientes == null
+                    ? (_zonaNotifs == null
+                          ? null
+                          : 'Zona horaria: $_zonaNotifs')
+                    : '$_notifsPendientes programada(s) · zona: '
+                          '${_zonaNotifs ?? "?"}',
+              ),
+              _Accion(
+                label: 'Cancelar todas las programadas',
+                icon: Icons.notifications_off_outlined,
+                onTap: _cancelarTodas,
+                destructive: true,
+              ),
+
+              // Entrega en background — crítico en MagicOS/Honor, donde el SO
+              // mata apps de fondo agresivamente y los pushes / botones de
+              // acción se vuelven poco confiables sin esta exención.
+              Consumer(
+                builder: (context, ref, _) {
+                  final estado = ref.watch(exencionBateriaProvider);
+                  return estado.when(
+                    data: (exenta) => _Accion(
+                      label: exenta
+                          ? 'Entrega en background: OK'
+                          : 'Entrega en background: optimizada',
+                      icon: exenta
+                          ? Icons.battery_charging_full
+                          : Icons.battery_alert_outlined,
+                      subtitle: exenta
+                          ? 'Matix puede entregar pushes y los botones de acción '
+                                'funcionan aunque la app esté cerrada.'
+                          : 'En Honor/MagicOS y otros OEM, el SO puede atrasar o '
+                                'cancelar pushes y los botones de acción si Matix '
+                                'está optimizada. Toca para conceder la exención.',
+                      subtitleColor: exenta
+                          ? MatixColors.green
+                          : MatixColors.amber,
+                      onTap: exenta
+                          ? null
+                          : () async {
+                              await ref
+                                  .read(entregaBackgroundServiceProvider)
+                                  .pedirExencion();
+                              ref.invalidate(exencionBateriaProvider);
+                            },
+                    ),
+                    loading: () => const _Accion(
+                      label: 'Entrega en background',
+                      icon: Icons.battery_unknown,
+                      subtitle: 'Comprobando…',
+                      onTap: null,
+                    ),
+                    error: (_, _) => const _Accion(
+                      label: 'Entrega en background',
+                      icon: Icons.battery_unknown,
+                      subtitle: 'No pude comprobar el estado.',
+                      onTap: null,
+                    ),
+                  );
+                },
+              ),
+
+              _Accion(
+                label: _probando ? 'Programando…' : 'Probar EN 1 MINUTO',
+                icon: Icons.timer_outlined,
+                onTap: _probando ? null : _probarEn1Min,
+                subtitle:
+                    'Programada con alarma exacta. Si la inmediata llega '
+                    'pero esta no, es la batería del OEM (Huawei/Honor).',
+              ),
+              _Accion(
+                label: _probando ? 'Enviando…' : 'Enviar push de prueba (FCM)',
+                icon: Icons.cloud_outlined,
+                onTap: _probando ? null : _enviarPushPrueba,
+                subtitle:
+                    'Push REAL desde el cerebro. Este SÍ debería llegar '
+                    'aunque el OEM mate la app.',
+              ),
+
+              if (MatixConfig.cerebroActivo)
+                _Accion(
+                  label: 'Modelo',
+                  icon: Icons.memory_outlined,
+                  subtitle: 'Qué modelo de IA usa Matix para conversar.',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ModeloScreen()),
+                  ),
+                ),
+              // Solo Android: el wake word en segundo plano y la lectura de
+              // pantalla viven en servicios nativos de Kotlin.
+              if (esAndroid && MatixConfig.cerebroActivo) const _WakeWordTile(),
+              if (esAndroid && MatixConfig.cerebroActivo)
+                _Accion(
+                  label: 'Leer la pantalla',
+                  icon: Icons.screen_search_desktop_outlined,
+                  subtitle:
+                      'Permite que Matix lea la pantalla activa cuando se lo '
+                      'pides (solo lectura, bajo demanda).',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AccesibilidadScreen(),
+                    ),
+                  ),
+                ),
+
+              // Cerebro, claves y PC: solo si hay cerebro con IA (por defecto no).
+              if (MatixConfig.cerebroActivo) ...[
+                const _Seccion('Conexión'),
+                _Fila(
+                  label: 'URL del cerebro',
+                  value: MatixConfig.apiUrl,
+                  mono: true,
+                ),
+                _Fila(label: 'Entorno', value: MatixConfig.env),
+                _Fila(
+                  label: 'API key',
+                  value: MatixConfig.hasApiKey
+                      ? '••• configurada'
+                      : 'sin configurar',
+                  valueColor: MatixConfig.hasApiKey
+                      ? MatixColors.green
+                      : MatixColors.red,
+                ),
+                _Accion(
+                  label: _pingando ? 'Pinging…' : 'Reintentar ping',
+                  icon: Icons.wifi_find,
+                  onTap: _pingando ? null : _ping,
+                  subtitle: _pingResultado,
+                ),
+
+                const _Seccion('PC (agente local)'),
+                _Fila(
+                  label: 'PC',
+                  value: _comprobandoPc
+                      ? 'comprobando…'
+                      : _pcConectada == null
+                      ? 'sin datos'
+                      : _pcConectada!
+                      ? 'conectada'
+                      : 'desconectada',
+                  valueColor: _comprobandoPc
+                      ? MatixColors.muted
+                      : _pcConectada == true
+                      ? MatixColors.green
+                      : _pcConectada == false
+                      ? MatixColors.red
+                      : MatixColors.muted,
+                ),
+                _Accion(
+                  label: _comprobandoPc ? 'Comprobando…' : 'Recomprobar PC',
+                  icon: Icons.computer,
+                  onTap: _comprobandoPc ? null : _recomprobarPc,
+                  subtitle:
+                      _pcMotivo ??
+                      'El agente debe estar corriendo en tu compu.',
+                  subtitleColor: _comprobandoPc
+                      ? null
+                      : _pcConectada == true
+                      ? MatixColors.green
+                      : _pcMotivo != null
+                      ? MatixColors.red
+                      : null,
+                ),
+              ],
+            ],
+          ),
 
           const _Seccion('Información'),
           // Build del instalable base (los patches por aire de Shorebird

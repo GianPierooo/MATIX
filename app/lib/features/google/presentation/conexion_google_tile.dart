@@ -1,3 +1,4 @@
+import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -409,7 +410,7 @@ class _ConectadoBody extends StatelessWidget {
         Text(
           status.ultimoSyncEn == null
               ? 'Sin sincronizar todavía.'
-              : 'Último sync: ${fmt.format(status.ultimoSyncEn!.toLocal())}',
+              : 'Último sync: ${fmt.format(ahoraLima(status.ultimoSyncEn!))}',
           style: TextStyle(
             fontSize: 11.5,
             color: MatixColors.muted,

@@ -1,3 +1,5 @@
+import '../../../widgets/estados.dart';
+import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -39,16 +41,19 @@ class ApuntesListScreen extends ConsumerWidget {
       body: apuntes.when(
         loading: () =>
             Center(child: CircularProgressIndicator(color: MatixColors.accent)),
-        error: (e, _) => Center(child: Text(e.toString())),
+        error: (_, _) => EstadoError(
+          texto: 'No pude cargar tus apuntes.',
+          onReintentar: () => ref.invalidate(apuntesListProvider),
+        ),
         data: (lista) => lista.isEmpty
-            ? Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Text(
-                    'Tu primer apunte arranca aquí.\nUsa el + para crear uno.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: MatixColors.muted),
-                  ),
+            ? EstadoVacio(
+                texto: 'Aún no tienes apuntes.',
+                ejemplo:
+                    'Por ejemplo: toca el botón Matix y escribe '
+                    '"idea: app de recetas".',
+                accion: 'Crear apunte',
+                onAccion: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const EditorApunteScreen()),
                 ),
               )
             : RefreshIndicator(
@@ -120,7 +125,7 @@ class _Card extends StatelessWidget {
                       DateFormat(
                         "d MMM yyyy",
                         'es',
-                      ).format(apunte.actualizadoEn.toLocal()),
+                      ).format(ahoraLima(apunte.actualizadoEn)),
                       style: TextStyle(
                         fontSize: 11.5,
                         color: MatixColors.muted,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../domain/catalogo_finanzas.dart';
+import '../domain/medidores_finanzas.dart';
 import '../domain/deudas.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
@@ -162,13 +163,22 @@ class _CuentaTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              '${saldo < 0 ? '− ' : ''}${montoSoles(saldo)}',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: saldo < 0 ? MatixColors.red : MatixColors.text,
+            if (faltaSaldo(cuenta, saldo))
+              Text(
+                'Poner saldo',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: MatixColors.accent,
+                ),
+              )
+            else
+              Text(
+                '${saldo < 0 ? '− ' : ''}${montoSoles(saldo)}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: saldo < 0 ? MatixColors.red : MatixColors.text,
+                ),
               ),
-            ),
             IconButton(
               tooltip: cuenta.archivada ? 'Desarchivar' : 'Archivar',
               icon: Icon(cuenta.archivada

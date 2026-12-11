@@ -1,3 +1,4 @@
+import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -429,8 +430,8 @@ class _FilaLog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hora = DateFormat('HH:mm:ss').format(entrada.cuando.toLocal());
-    final fecha = DateFormat('d MMM', 'es').format(entrada.cuando.toLocal());
+    final hora = DateFormat('HH:mm:ss').format(ahoraLima(entrada.cuando));
+    final fecha = DateFormat('d MMM', 'es').format(ahoraLima(entrada.cuando));
     final tipo = switch (entrada.tipo) {
       TipoConfirmacion.tarea => 'tarea',
       TipoConfirmacion.asistencia => 'evento',
