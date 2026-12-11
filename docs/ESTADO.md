@@ -40,6 +40,12 @@
 > fechas, finanzas, nutrición con su catálogo) y los atajos aprendidos.
 > Mantener presionado abre el chat.
 >
+> Paso 5 HECHO: Agenda une Tareas y Calendario en una línea de tiempo
+> (`features/agenda/`): Hoy (hora, línea roja de Ahora, todo el día arriba,
+> tareas sin hora deslizables, próximos días), Semana (7 días) y Mes
+> (cuadrícula con puntos y lista del día). Filtro Todo / Tareas / Eventos;
+> la lista completa de tareas queda en el botón Todas las tareas.
+>
 > **Sin servidor, Fase 0 (BASE, 10-dic-2026):** 0.3 acceso anon HECHO
 > (`0051_acceso_anon`: 25 tablas del hub abiertas a la app, 22 internas
 > cerradas, probado con la anon key real). 0.5 cliente Supabase en la app

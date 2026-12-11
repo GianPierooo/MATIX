@@ -1,70 +1,826 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
-import '../features/eventos/presentation/calendario_screen.dart';
+import '../features/agenda/domain/linea_tiempo.dart';
+import '../features/eventos/domain/evento.dart';
+import '../features/eventos/presentation/evento_rapido_sheet.dart';
+import '../features/eventos/presentation/nuevo_evento_screen.dart';
+import '../features/eventos/providers/eventos_providers.dart';
+import '../features/hoy/domain/hoy.dart';
+import '../features/hoy/presentation/hoy_screen.dart';
+import '../features/tareas/domain/tarea.dart';
+import '../features/tareas/presentation/nueva_tarea_screen.dart';
 import '../features/tareas/presentation/tareas_list_screen.dart';
+import '../features/tareas/presentation/widgets/deslizar_tarea.dart';
+import '../features/tareas/providers/tareas_providers.dart';
+import '../theme/area_colors.dart';
 import '../theme/matix_colors.dart';
+import '../theme/matix_spacing.dart';
 
-/// Qué parte de la Agenda se ve. La cáscara lo cambia cuando el chat pide
-/// "llévame a tareas" o "al calendario".
-enum VistaAgenda { tareas, calendario }
+/// Qué rango muestra la Agenda. La cáscara lo cambia cuando el chat pide
+/// "llévame a tareas" (Hoy) o "al calendario" (Mes).
+enum VistaAgenda {
+  hoy('Hoy'),
+  semana('Semana'),
+  mes('Mes');
 
-final vistaAgendaProvider = StateProvider<VistaAgenda>(
-  (_) => VistaAgenda.tareas,
+  const VistaAgenda(this.etiqueta);
+  final String etiqueta;
+}
+
+final vistaAgendaProvider = StateProvider<VistaAgenda>((_) => VistaAgenda.hoy);
+final filtroAgendaProvider = StateProvider<FiltroAgenda>(
+  (_) => FiltroAgenda.todo,
 );
 
-/// Agenda: ¿cuándo? Tareas y Calendario en una sola pestaña.
+/// Día de hoy en Lima, sin hora (como lo esperan los providers de eventos).
+DateTime _hoy() {
+  final l = pared(DateTime.now());
+  return DateTime(l.year, l.month, l.day);
+}
+
+DiaAgenda _dia(WidgetRef ref, DateTime d) {
+  final eventos = ref.watch(eventosDelDiaProvider(d)).valueOrNull ?? const [];
+  final tareas = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
+  return armarDia(d, eventos, tareas, filtro: ref.watch(filtroAgendaProvider));
+}
+
+/// Agenda: ¿cuándo? Tareas y eventos en una sola línea de tiempo.
 class AgendaScreen extends ConsumerWidget {
   const AgendaScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vista = ref.watch(vistaAgendaProvider);
+    final filtro = ref.watch(filtroAgendaProvider);
+    final cargando =
+        !ref.watch(tareasProvider).hasValue ||
+        !ref.watch(eventosProvider).hasValue;
+    final error =
+        ref.watch(tareasProvider).hasError ||
+        ref.watch(eventosProvider).hasError;
     return Scaffold(
-      body: Column(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<VistaAgenda>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(
-                      value: VistaAgenda.tareas,
-                      label: Text('Tareas'),
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(tareasProvider);
+            ref.invalidate(eventosProvider);
+          },
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              MatixLayout.scrollBottom(context),
+            ),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Agenda',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        color: MatixColors.text,
+                      ),
                     ),
-                    ButtonSegment(
-                      value: VistaAgenda.calendario,
-                      label: Text('Calendario'),
-                    ),
-                  ],
-                  selected: {vista},
-                  onSelectionChanged: (s) =>
-                      ref.read(vistaAgendaProvider.notifier).state = s.first,
-                  style: SegmentedButton.styleFrom(
-                    selectedBackgroundColor: MatixColors.accent.withValues(
-                      alpha: 0.14,
-                    ),
-                    selectedForegroundColor: MatixColors.accent,
                   ),
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const TareasListScreen(),
+                      ),
+                    ),
+                    child: const Text('Todas las tareas'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<VistaAgenda>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final v in VistaAgenda.values)
+                    ButtonSegment(value: v, label: Text(v.etiqueta)),
+                ],
+                selected: {vista},
+                onSelectionChanged: (s) =>
+                    ref.read(vistaAgendaProvider.notifier).state = s.first,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final f in FiltroAgenda.values)
+                    ChoiceChip(
+                      label: Text(f.etiqueta),
+                      selected: filtro == f,
+                      showCheckmark: false,
+                      onSelected: (_) =>
+                          ref.read(filtroAgendaProvider.notifier).state = f,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (error && cargando)
+                _Aviso(
+                  texto: 'No pude cargar tu agenda.',
+                  accion: 'Reintentar',
+                  onAccion: () {
+                    ref.invalidate(tareasProvider);
+                    ref.invalidate(eventosProvider);
+                  },
+                )
+              else if (cargando)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else
+                switch (vista) {
+                  VistaAgenda.hoy => const _VistaHoy(),
+                  VistaAgenda.semana => const _VistaSemana(),
+                  VistaAgenda.mes => const _VistaMes(),
+                },
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _fechaLarga(DateTime d) {
+  final s = DateFormat("EEEE d 'de' MMMM", 'es').format(d);
+  return s[0].toUpperCase() + s.substring(1);
+}
+
+class _Etiqueta extends StatelessWidget {
+  const _Etiqueta(this.texto);
+  final String texto;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4, bottom: 8),
+    child: Text(
+      texto,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.6,
+        color: MatixColors.muted,
+      ),
+    ),
+  );
+}
+
+BoxDecoration _caja() => BoxDecoration(
+  color: MatixColors.card,
+  borderRadius: BorderRadius.circular(16),
+  border: Border.all(color: MatixColors.hairline),
+);
+
+class _Aviso extends StatelessWidget {
+  const _Aviso({required this.texto, this.accion, this.onAccion});
+  final String texto;
+  final String? accion;
+  final VoidCallback? onAccion;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+    decoration: _caja(),
+    child: Row(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              texto,
+              style: TextStyle(fontSize: 14, color: MatixColors.muted),
+            ),
+          ),
+        ),
+        if (accion != null)
+          TextButton(onPressed: onAccion, child: Text(accion!)),
+      ],
+    ),
+  );
+}
+
+// ── Hoy ──────────────────────────────────────────────────────────────────
+
+class _VistaHoy extends ConsumerWidget {
+  const _VistaHoy();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hoy = _hoy();
+    final d = _dia(ref, hoy);
+    final ahora = DateTime.now();
+    final iAhora = indiceAhora(d.conHora, ahora);
+    final proximos = [
+      for (final dia in diasDesde(hoy.add(const Duration(days: 1)), 6))
+        _dia(ref, dia),
+    ].where((x) => !x.vacio).take(3).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _fechaLarga(hoy),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: MatixColors.text,
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final e in d.todoElDia) _FilaTodoElDia(e),
+        Container(
+          decoration: _caja(),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            children: [
+              if (d.conHora.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    'Nada con hora hoy. Anota algo con el botón Matix.',
+                    style: TextStyle(fontSize: 14, color: MatixColors.muted),
+                  ),
+                ),
+              for (var i = 0; i < d.conHora.length; i++) ...[
+                if (i == iAhora) const _LineaAhora(),
+                _FilaHora(d.conHora[i], pasado: d.conHora[i].pasado(ahora)),
+              ],
+              if (d.conHora.isNotEmpty && iAhora == d.conHora.length)
+                const _LineaAhora(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _SinHora(d.sinHora),
+        if (proximos.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const _Etiqueta('PRÓXIMOS DÍAS'),
+          for (final p in proximos) _ResumenDia(p),
+        ],
+      ],
+    );
+  }
+}
+
+class _LineaAhora extends StatelessWidget {
+  const _LineaAhora();
+  @override
+  Widget build(BuildContext context) {
+    final rojo = MatixColors.red;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 48,
+            child: Text(
+              horaCorta(DateTime.now()),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: rojo,
+              ),
+            ),
+          ),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: rojo, shape: BoxShape.circle),
+          ),
+          Expanded(child: Container(height: 2, color: rojo)),
+          const SizedBox(width: 6),
+          Text(
+            'Ahora',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: rojo,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Color? _hex(String? h) {
+  if (h == null) return null;
+  final v = int.tryParse(h.replaceFirst('#', ''), radix: 16);
+  if (v == null) return null;
+  return Color(h.replaceFirst('#', '').length == 6 ? 0xFF000000 | v : v);
+}
+
+void _abrirItem(BuildContext context, ItemAgenda it) {
+  final e = it.evento;
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => e != null
+          ? NuevoEventoScreen(evento: e)
+          : NuevaTareaScreen(tareaId: it.tarea!.id),
+    ),
+  );
+}
+
+class _FilaHora extends StatelessWidget {
+  const _FilaHora(this.it, {required this.pasado});
+  final ItemAgenda it;
+  final bool pasado;
+
+  @override
+  Widget build(BuildContext context) {
+    final tono = it.esEvento
+        ? (_hex(it.evento!.color) ?? AreaMatix.matix.fg)
+        : AreaMatix.tareas.fg;
+    final sub = it.esEvento
+        ? [
+            if (it.fin != null) 'hasta ${horaCorta(it.fin!)}',
+            if (it.evento!.ubicacion?.isNotEmpty ?? false)
+              it.evento!.ubicacion!,
+            if (it.evento!.regla != null) 'se repite',
+          ].join(' · ')
+        : 'Tarea';
+    final fila = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 48,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                horaCorta(it.cuando),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: MatixColors.muted,
                 ),
               ),
             ),
           ),
           Expanded(
-            child: MediaQuery.removePadding(
-              context: context,
-              removeTop: true,
-              child: IndexedStack(
-                index: vista.index,
-                children: const [TareasListScreen(), CalendarioScreen()],
+            child: Material(
+              color: tono.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _abrirItem(context, it),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: tono,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              it.titulo,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: MatixColors.text,
+                              ),
+                            ),
+                            if (sub.isNotEmpty)
+                              Text(
+                                sub,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: MatixColors.muted,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
         ],
+      ),
+    );
+    final cuerpo = pasado ? Opacity(opacity: 0.5, child: fila) : fila;
+    final t = it.tarea;
+    return t == null ? cuerpo : DeslizarTarea(tarea: t, child: cuerpo);
+  }
+}
+
+class _FilaTodoElDia extends StatelessWidget {
+  const _FilaTodoElDia(this.e);
+  final Evento e;
+  @override
+  Widget build(BuildContext context) {
+    final tono = _hex(e.color) ?? AreaMatix.matix.fg;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: tono.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _abrirItem(context, ItemAgenda.evento(e)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Text(
+                  'Todo el día',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: tono,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    e.titulo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: MatixColors.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SinHora extends StatelessWidget {
+  const _SinHora(this.tareas);
+  final List<Tarea> tareas;
+  @override
+  Widget build(BuildContext context) {
+    if (tareas.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Etiqueta('SIN HORA · ${tareas.length}'),
+        Container(
+          decoration: _caja(),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final t in tareas)
+                DeslizarTarea(
+                  tarea: t,
+                  child: FilaTareaCheck(t: t),
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 8),
+          child: Text(
+            'Desliza una tarea a la derecha para hoy, a la izquierda para '
+            'mañana.',
+            style: TextStyle(fontSize: 12, color: MatixColors.muted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Un día compacto: encabezado y sus ítems en una línea cada uno.
+class _ResumenDia extends StatelessWidget {
+  const _ResumenDia(this.d, {this.titulo});
+  final DiaAgenda d;
+  final String? titulo;
+
+  @override
+  Widget build(BuildContext context) {
+    final cab = titulo ?? _fechaLarga(d.dia);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        decoration: _caja(),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+              child: Text(
+                cab,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: MatixColors.text,
+                ),
+              ),
+            ),
+            if (d.vacio)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                child: Text(
+                  'Libre',
+                  style: TextStyle(fontSize: 13, color: MatixColors.muted),
+                ),
+              ),
+            for (final e in d.todoElDia)
+              _LineaCompacta(
+                hora: 'Día',
+                titulo: e.titulo,
+                tono: _hex(e.color) ?? AreaMatix.matix.fg,
+                onTap: () => _abrirItem(context, ItemAgenda.evento(e)),
+              ),
+            for (final it in d.conHora)
+              _LineaCompacta(
+                hora: horaCorta(it.cuando),
+                titulo: it.titulo,
+                tono: it.esEvento
+                    ? (_hex(it.evento!.color) ?? AreaMatix.matix.fg)
+                    : AreaMatix.tareas.fg,
+                onTap: () => _abrirItem(context, it),
+              ),
+            for (final t in d.sinHora)
+              _LineaCompacta(
+                hora: '',
+                titulo: t.titulo,
+                tono: AreaMatix.tareas.fg,
+                onTap: () => _abrirItem(context, ItemAgenda.tarea(t)),
+              ),
+            if (!d.vacio) const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LineaCompacta extends StatelessWidget {
+  const _LineaCompacta({
+    required this.hora,
+    required this.titulo,
+    required this.tono,
+    required this.onTap,
+  });
+  final String hora;
+  final String titulo;
+  final Color tono;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 44,
+              child: Text(
+                hora,
+                style: TextStyle(fontSize: 12, color: MatixColors.muted),
+              ),
+            ),
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: tono, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                titulo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, color: MatixColors.text),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Semana ───────────────────────────────────────────────────────────────
+
+class _VistaSemana extends ConsumerWidget {
+  const _VistaSemana();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hoy = _hoy();
+    final dias = diasDesde(hoy, 7);
+    return Column(
+      children: [
+        for (var i = 0; i < dias.length; i++)
+          _ResumenDia(
+            _dia(ref, dias[i]),
+            titulo: i == 0
+                ? 'Hoy · ${_fechaLarga(dias[i])}'
+                : i == 1
+                ? 'Mañana · ${_fechaLarga(dias[i])}'
+                : null,
+          ),
+      ],
+    );
+  }
+}
+
+// ── Mes ──────────────────────────────────────────────────────────────────
+
+class _VistaMes extends ConsumerStatefulWidget {
+  const _VistaMes();
+  @override
+  ConsumerState<_VistaMes> createState() => _VistaMesState();
+}
+
+class _VistaMesState extends ConsumerState<_VistaMes> {
+  late DateTime _mes;
+  late DateTime _sel;
+
+  @override
+  void initState() {
+    super.initState();
+    _sel = _hoy();
+    _mes = DateTime(_sel.year, _sel.month);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hoy = _hoy();
+    final titulo = DateFormat("MMMM 'de' y", 'es').format(_mes);
+    final celdas = celdasMes(_mes);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: _caja(),
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Mes anterior',
+                    icon: const Icon(Icons.chevron_left),
+                    onPressed: () => setState(
+                      () => _mes = DateTime(_mes.year, _mes.month - 1),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      titulo[0].toUpperCase() + titulo.substring(1),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: MatixColors.text,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Mes siguiente',
+                    icon: const Icon(Icons.chevron_right),
+                    onPressed: () => setState(
+                      () => _mes = DateTime(_mes.year, _mes.month + 1),
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  for (final l in ['L', 'M', 'M', 'J', 'V', 'S', 'D'])
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          l,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: MatixColors.muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              for (var f = 0; f < celdas.length; f += 7)
+                Row(
+                  children: [
+                    for (final c in celdas.sublist(f, f + 7))
+                      Expanded(
+                        child: c == null
+                            ? const SizedBox(height: 44)
+                            : _CeldaDia(
+                                dia: c,
+                                hay: _dia(ref, c).total,
+                                esHoy: c == hoy,
+                                elegido: c == _sel,
+                                onTap: () => setState(() => _sel = c),
+                              ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _ResumenDia(_dia(ref, _sel)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => abrirEventoRapido(context, dia: _sel),
+            icon: const Icon(Icons.add),
+            label: const Text('Evento este día'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CeldaDia extends StatelessWidget {
+  const _CeldaDia({
+    required this.dia,
+    required this.hay,
+    required this.esHoy,
+    required this.elegido,
+    required this.onTap,
+  });
+  final DateTime dia;
+  final int hay;
+  final bool esHoy;
+  final bool elegido;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final acento = AreaMatix.matix.fg;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: SizedBox(
+        height: 44,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: elegido ? acento : null,
+                border: esHoy && !elegido ? Border.all(color: acento) : null,
+              ),
+              child: Text(
+                '${dia.day}',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: esHoy ? FontWeight.w700 : FontWeight.w500,
+                  color: elegido ? Colors.white : MatixColors.text,
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: hay > 0 ? acento : Colors.transparent,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

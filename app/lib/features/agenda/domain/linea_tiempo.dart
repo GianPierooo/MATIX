@@ -1,0 +1,130 @@
+import '../../eventos/domain/evento.dart';
+import '../../hoy/domain/hoy.dart';
+import '../../tareas/domain/tarea.dart';
+
+/// Agenda = Tareas + Calendario en una línea de tiempo (rediseño). Lógica
+/// pura: qué va en cada día, en qué orden y qué no tiene hora.
+
+enum FiltroAgenda {
+  todo('Todo'),
+  tareas('Tareas'),
+  eventos('Eventos');
+
+  const FiltroAgenda(this.etiqueta);
+  final String etiqueta;
+}
+
+class ItemAgenda {
+  const ItemAgenda.evento(Evento this.evento) : tarea = null;
+  const ItemAgenda.tarea(Tarea this.tarea) : evento = null;
+
+  final Evento? evento;
+  final Tarea? tarea;
+
+  bool get esEvento => evento != null;
+  String get titulo => evento?.titulo ?? tarea!.titulo;
+
+  /// Instante en que empieza (evento) o vence (tarea).
+  DateTime get cuando => evento?.iniciaEn ?? tarea!.plazoEfectivo!;
+  DateTime? get fin => evento?.terminaEn;
+
+  /// Ya pasó: el evento terminó o la tarea con hora venció.
+  bool pasado(DateTime ahora) => (fin ?? cuando).isBefore(ahora);
+}
+
+class DiaAgenda {
+  const DiaAgenda({
+    required this.dia,
+    required this.todoElDia,
+    required this.conHora,
+    required this.sinHora,
+  });
+
+  /// El día (fecha de Lima, sin hora).
+  final DateTime dia;
+  final List<Evento> todoElDia;
+
+  /// Eventos y tareas con hora, por hora.
+  final List<ItemAgenda> conHora;
+
+  /// Tareas del día sin hora.
+  final List<Tarea> sinHora;
+
+  bool get vacio => todoElDia.isEmpty && conHora.isEmpty && sinHora.isEmpty;
+  int get total => todoElDia.length + conHora.length + sinHora.length;
+}
+
+bool _mismoDia(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// Arma un día: [eventosDelDia] ya trae las ocurrencias de las series;
+/// [tareas] es la lista completa (se filtran las pendientes de ese día).
+DiaAgenda armarDia(
+  DateTime dia,
+  List<Evento> eventosDelDia,
+  List<Tarea> tareas, {
+  FiltroAgenda filtro = FiltroAgenda.todo,
+}) {
+  final verEventos = filtro != FiltroAgenda.tareas;
+  final verTareas = filtro != FiltroAgenda.eventos;
+  final todoElDia = <Evento>[];
+  final conHora = <ItemAgenda>[];
+  final sinHora = <Tarea>[];
+  if (verEventos) {
+    for (final e in eventosDelDia) {
+      if (e.todoElDia) {
+        todoElDia.add(e);
+      } else {
+        conHora.add(ItemAgenda.evento(e));
+      }
+    }
+  }
+  if (verTareas) {
+    for (final t in tareas) {
+      final p = t.plazoEfectivo;
+      if (t.completada || p == null || !_mismoDia(pared(p), dia)) continue;
+      if (tareaTieneHora(t)) {
+        conHora.add(ItemAgenda.tarea(t));
+      } else {
+        sinHora.add(t);
+      }
+    }
+  }
+  conHora.sort((a, b) => a.cuando.compareTo(b.cuando));
+  return DiaAgenda(
+    dia: dia,
+    todoElDia: todoElDia,
+    conHora: conHora,
+    sinHora: sinHora,
+  );
+}
+
+/// Dónde va la línea roja de "Ahora": el índice del primer ítem que todavía
+/// no empezó (o el largo de la lista si ya pasaron todos).
+int indiceAhora(List<ItemAgenda> items, DateTime ahora) {
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].cuando.isAfter(ahora)) return i;
+  }
+  return items.length;
+}
+
+/// Los N días desde [desde] (fechas de Lima, sin hora).
+List<DateTime> diasDesde(DateTime desde, int n) => [
+  for (var i = 0; i < n; i++) DateTime(desde.year, desde.month, desde.day + i),
+];
+
+/// Las celdas de la cuadrícula de un mes, de lunes a domingo: null para los
+/// huecos antes del día 1 y después del último.
+List<DateTime?> celdasMes(DateTime mes) {
+  final primero = DateTime(mes.year, mes.month, 1);
+  final dias = DateTime(mes.year, mes.month + 1, 0).day;
+  final hueco = primero.weekday - 1; // lunes = 0
+  final out = <DateTime?>[
+    for (var i = 0; i < hueco; i++) null,
+    for (var d = 1; d <= dias; d++) DateTime(mes.year, mes.month, d),
+  ];
+  while (out.length % 7 != 0) {
+    out.add(null);
+  }
+  return out;
+}

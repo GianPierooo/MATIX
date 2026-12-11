@@ -346,7 +346,7 @@ class _TareasDeHoy extends ConsumerWidget {
           for (final t in hoy.take(HoyScreen.maxTareas))
             DeslizarTarea(
               tarea: t,
-              child: _FilaTarea(t: t),
+              child: FilaTareaCheck(t: t),
             ),
           if (hoy.length > HoyScreen.maxTareas)
             _FilaMensaje(
@@ -375,8 +375,8 @@ class _TareasDeHoy extends ConsumerWidget {
   }
 }
 
-class _FilaTarea extends ConsumerWidget {
-  const _FilaTarea({required this.t});
+class FilaTareaCheck extends ConsumerWidget {
+  const FilaTareaCheck({required this.t});
   final Tarea t;
 
   Future<void> _completar(BuildContext context, WidgetRef ref) async {
@@ -587,7 +587,7 @@ class _AtrasadasState extends ConsumerState<_Atrasadas> {
               for (final t in a.semana.take(8))
                 DeslizarTarea(
                   tarea: t,
-                  child: _FilaTarea(t: t),
+                  child: FilaTareaCheck(t: t),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 0, 6, 4),

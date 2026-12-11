@@ -74,10 +74,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       case SeccionMatix.inicio:
         _ir(0);
       case SeccionMatix.tareas:
-        ref.read(vistaAgendaProvider.notifier).state = VistaAgenda.tareas;
+        ref.read(vistaAgendaProvider.notifier).state = VistaAgenda.hoy;
         _ir(1);
       case SeccionMatix.calendario:
-        ref.read(vistaAgendaProvider.notifier).state = VistaAgenda.calendario;
+        ref.read(vistaAgendaProvider.notifier).state = VistaAgenda.mes;
         _ir(1);
       case SeccionMatix.matix:
         _ir(2);
