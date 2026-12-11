@@ -4,6 +4,7 @@ import 'package:matix/features/captura_camara/application/extraccion_recibo_cont
 import 'package:matix/features/captura_camara/data/extraccion_recibo_repository.dart';
 import 'package:matix/features/captura_camara/domain/recibo_propuesto.dart';
 import 'package:matix/features/finanzas/data/movimientos_repository.dart';
+import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/finanzas/providers/movimientos_providers.dart';
 
@@ -24,6 +25,8 @@ class _FakeMovRepo implements MovimientosRepository {
   String? categoria;
   DateTime? fecha;
   String? nota;
+  String? categoriaId;
+  String? cuentaId;
   int creados = 0;
 
   @override
@@ -43,6 +46,8 @@ class _FakeMovRepo implements MovimientosRepository {
     this.categoria = categoria;
     this.fecha = fecha;
     this.nota = nota;
+    this.categoriaId = categoriaId;
+    this.cuentaId = cuentaId;
     creados++;
     return Movimiento(
       id: 'm1',
@@ -165,5 +170,36 @@ void main() {
     final estado = c.read(extraccionReciboControllerProvider);
     expect(estado.fase, FaseRecibo.revision);
     expect(estado.error, isNotNull);
+  });
+
+  test('un Yape recibido se guarda como INGRESO en su cuenta y categoría', () async {
+    final mov = _FakeMovRepo();
+    final c = ProviderContainer(overrides: [
+      movimientosRepoProvider.overrideWithValue(mov),
+      categoriasFinProvider.overrideWith((_) async => const [
+            CategoriaFin(id: 'otros-in', nombre: 'Otros ingresos', tipo: TipoMovimiento.ingreso),
+          ]),
+      cuentasFinProvider.overrideWith((_) async => const [
+            Cuenta(id: 'yape', nombre: 'Yape', tipo: TipoCuenta.billetera),
+          ]),
+    ]);
+    addTearDown(c.dispose);
+    await c.read(categoriasFinProvider.future);
+    final ctrl = c.read(extraccionReciboControllerProvider.notifier);
+    await ctrl.interpretar('Ana Torres te yapeó S/ 20.50\n8 dic. 2026 - 09:05 a. m.');
+    final p = c.read(extraccionReciboControllerProvider).propuesta!;
+    expect((p.tipo, p.monto, p.cuentaId), (TipoMovimiento.ingreso, 20.5, 'yape'));
+    await ctrl.crear(
+      monto: p.monto!,
+      tipo: p.tipo,
+      cuentaId: p.cuentaId,
+      fecha: p.fecha!,
+      nota: p.comercio!,
+    );
+    expect(mov.tipo, TipoMovimiento.ingreso);
+    expect(mov.cuentaId, 'yape');
+    expect(mov.categoriaId, 'otros-in');
+    expect(mov.categoria, 'Otros ingresos');
+    expect(mov.nota, 'Ana Torres');
   });
 }

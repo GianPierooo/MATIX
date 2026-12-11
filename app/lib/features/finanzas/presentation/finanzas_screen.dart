@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,6 +18,7 @@ import '../domain/planificacion.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart';
+import '../../captura_camara/presentation/captura_camara_screen.dart';
 import 'deudas_screen.dart';
 import 'medidores_finanzas_widgets.dart';
 import 'movimientos_filtrados_screen.dart';
@@ -49,13 +51,17 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
     _mes = DateTime(hoy.year, hoy.month);
     // Avisos locales de los pagos programados: se reprograman cada vez que
     // llega la lista (idempotente).
-    ref.listenManual<AsyncValue<List<Programado>>>(programadosProvider,
-        (_, next) {
-      next.whenData((lista) => aplicarAvisosProgramados(
-            ref.read(notificacionesServiceProvider),
-            lista,
-            soles: montoSoles,
-          ));
+    ref.listenManual<AsyncValue<List<Programado>>>(programadosProvider, (
+      _,
+      next,
+    ) {
+      next.whenData(
+        (lista) => aplicarAvisosProgramados(
+          ref.read(notificacionesServiceProvider),
+          lista,
+          soles: montoSoles,
+        ),
+      );
     }, fireImmediately: true);
   }
 
@@ -88,14 +94,18 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
           children: [
             const SizedBox(height: 12),
             ListTile(
-              leading: Icon(Icons.photo_camera_outlined,
-                  color: MatixColors.accent),
+              leading: Icon(
+                Icons.photo_camera_outlined,
+                color: MatixColors.accent,
+              ),
               title: const Text('Tomar foto del recibo'),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
-              leading: Icon(Icons.photo_library_outlined,
-                  color: MatixColors.accent),
+              leading: Icon(
+                Icons.photo_library_outlined,
+                color: MatixColors.accent,
+              ),
               title: const Text('Elegir de la galería'),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
@@ -138,7 +148,9 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
     // Disparamos el turno (el provider del chat es global) con la instrucción
     // de finanzas, y abrimos la pestaña de Matix para ver la clasificación y
     // confirmar.
-    ref.read(chatMatixProvider.notifier).enviar(
+    ref
+        .read(chatMatixProvider.notifier)
+        .enviar(
           'Te paso la foto de un recibo. Léelo y dime qué gasto registrarías '
           '(monto y categoría); espera mi confirmación antes de guardarlo.',
           imagenesDataUrl: [dataUrl],
@@ -171,9 +183,9 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                  builder: (_) => MovimientosFiltradosScreen(
-                        rango: RangoFiltro.tresMeses,
-                      )),
+                builder: (_) =>
+                    MovimientosFiltradosScreen(rango: RangoFiltro.tresMeses),
+              ),
             ),
           ),
           IconButton(
@@ -181,13 +193,15 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
             icon: const Icon(Icons.insights_outlined),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                  builder: (_) => const DashboardFinanzasScreen()),
+                builder: (_) => const DashboardFinanzasScreen(),
+              ),
             ),
           ),
           PopupMenuButton<Widget Function()>(
             tooltip: 'Más',
-            onSelected: (crear) => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => crear())),
+            onSelected: (crear) => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => crear())),
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: () => const ProgramadosScreen(),
@@ -203,6 +217,14 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                   title: Text('Presupuestos'),
                 ),
               ),
+              if (!kIsWeb)
+                PopupMenuItem(
+                  value: () => const CapturaCamaraScreen(),
+                  child: const ListTile(
+                    leading: Icon(Icons.document_scanner_outlined),
+                    title: Text('Leer recibo o Yape'),
+                  ),
+                ),
               PopupMenuItem(
                 value: () => const DeudasScreen(),
                 child: const ListTile(
@@ -235,9 +257,8 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
         child: const Icon(Icons.add),
       ),
       body: movimientosAsync.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
-        ),
+        loading: () =>
+            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(MatixSpacing.xl4),
@@ -263,7 +284,11 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
             },
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  MatixSpacing.xl, MatixSpacing.l, MatixSpacing.xl, 96),
+                MatixSpacing.xl,
+                MatixSpacing.l,
+                MatixSpacing.xl,
+                96,
+              ),
               children: [
                 const CapturaRapidaFinanzas(),
                 const SizedBox(height: MatixSpacing.l),
@@ -303,7 +328,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                       icono: arbol.porId(m.categoriaId)?.icono,
                       cuenta: m.tipo.esTransferencia
                           ? '${nombreCuenta[m.cuentaId] ?? '?'} → '
-                              '${nombreCuenta[m.cuentaDestinoId] ?? '?'}'
+                                '${nombreCuenta[m.cuentaDestinoId] ?? '?'}'
                           : nombreCuenta[m.cuentaId],
                       onTap: () => _abrirEditor(id: m.id),
                     ),
@@ -367,8 +392,7 @@ class _ResumenCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final balance = resumen.balance;
-    final colorBalance =
-        balance >= 0 ? MatixColors.green : MatixColors.red;
+    final colorBalance = balance >= 0 ? MatixColors.green : MatixColors.red;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(MatixSpacing.xl2),
@@ -490,8 +514,8 @@ class MovimientoTile extends StatelessWidget {
     final color = esTransf
         ? MatixColors.muted
         : esIngreso
-            ? MatixColors.green
-            : MatixColors.red;
+        ? MatixColors.green
+        : MatixColors.red;
     final detalle = [
       DateFormat("d MMM", 'es').format(movimiento.fecha),
       if (cuenta != null && cuenta!.isNotEmpty) cuenta!,
@@ -521,10 +545,10 @@ class MovimientoTile extends StatelessWidget {
                     esTransf
                         ? Icons.swap_horiz
                         : icono != null
-                            ? iconoCategoria(icono)
-                            : esIngreso
-                                ? Icons.north_east
-                                : Icons.south_west,
+                        ? iconoCategoria(icono)
+                        : esIngreso
+                        ? Icons.north_east
+                        : Icons.south_west,
                     size: 18,
                     color: color,
                   ),
@@ -591,8 +615,11 @@ class _VacioMes extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(Icons.account_balance_wallet_outlined,
-              color: MatixColors.muted, size: 28),
+          Icon(
+            Icons.account_balance_wallet_outlined,
+            color: MatixColors.muted,
+            size: 28,
+          ),
           SizedBox(height: MatixSpacing.l),
           Text(
             'No hay movimientos este mes.\nToca + para registrar un ingreso o un gasto.',
@@ -618,8 +645,7 @@ class _CuentasCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total =
-        cuentas.fold<double>(0, (t, c) => t + (saldos[c.id] ?? 0));
+    final total = cuentas.fold<double>(0, (t, c) => t + (saldos[c.id] ?? 0));
     return Material(
       color: MatixColors.card,
       borderRadius: BorderRadius.circular(16),
@@ -633,8 +659,10 @@ class _CuentasCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text('Tus cuentas',
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+                  Text(
+                    'Tus cuentas',
+                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                  ),
                   const Spacer(),
                   Text(
                     '${total < 0 ? '− ' : ''}${montoSoles(total)}',
@@ -652,13 +680,20 @@ class _CuentasCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Row(
                     children: [
-                      Icon(iconoCuenta(c.tipo),
-                          size: 16, color: MatixColors.muted),
+                      Icon(
+                        iconoCuenta(c.tipo),
+                        size: 16,
+                        color: MatixColors.muted,
+                      ),
                       const SizedBox(width: MatixSpacing.m),
                       Expanded(
-                        child: Text(c.nombre,
-                            style: TextStyle(
-                                fontSize: 13, color: MatixColors.text)),
+                        child: Text(
+                          c.nombre,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: MatixColors.text,
+                          ),
+                        ),
                       ),
                       Text(
                         '${(saldos[c.id] ?? 0) < 0 ? '− ' : ''}'

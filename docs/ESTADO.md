@@ -108,6 +108,19 @@
 > a Ana", "le pagué 30 a Ana" (abono si hay deuda; si no, gasto), "quién me
 > debe". Falta: probar todo Finanzas en el teléfono con el cerebro apagado.
 >
+> Recibos y Yape con la cámara, SIN cerebro (11-dic-2026): Finanzas > Más >
+> "Leer recibo o Yape" abre la cámara inteligente (ML Kit en el teléfono).
+> El texto lo interpreta `captura_camara/domain/lector_recibo.dart` (reglas
+> del lector de Raztrea portadas a Dart: TOTAL etiquetado que no confunde
+> subtotal/IGV/efectivo/vuelto, base + IGV = total con aviso si no cuadra,
+> RUC del emisor con dígito verificador, fecha, comercio con su marca
+> "Tambo"/"Plaza Vea"); capturas de Yape/Plin enviadas (gasto) y recibidas
+> (ingreso) con persona, fecha, hora y cuenta. Categoría con las mismas
+> pistas de la captura rápida. La clasificación (recibo / eventos / tareas
+> / apunte) y la extracción de tareas y eventos también son locales cuando
+> el cerebro está apagado (`lectura_local.dart`). Nada se guarda sin pasar
+> por la hoja de revisión. Falta: probarlo en el teléfono con fotos reales.
+>
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración
 > `0058_nutricion` (6 tablas con acceso anon + catálogo semilla de 76

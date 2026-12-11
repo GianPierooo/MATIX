@@ -1,4 +1,5 @@
 import '../../../api/matix_client.dart';
+import '../domain/lectura_local.dart';
 import '../domain/tarea_propuesta.dart';
 
 /// Llama al cerebro para convertir el texto del OCR (ya corregido por
@@ -28,4 +29,14 @@ class ExtraccionTareasRepository {
         .where((t) => t.titulo.isNotEmpty)
         .toList(growable: false);
   }
+}
+
+/// Sin cerebro: una tarea por renglón, con su fecha si la dice.
+class ExtraccionTareasLocal implements ExtraccionTareasRepository {
+  @override
+  MatixClient get _client => throw UnsupportedError('Sin cerebro.');
+  ExtraccionTareasLocal({DateTime Function()? ahora}) : _ahora = ahora ?? DateTime.now;
+  final DateTime Function() _ahora;
+  @override
+  Future<List<TareaPropuesta>> extraer(String texto) async => tareasDeTexto(texto, _ahora());
 }

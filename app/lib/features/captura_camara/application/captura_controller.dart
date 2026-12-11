@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config.dart';
 import '../../../core/providers.dart';
 import '../data/clasificacion_repository.dart';
 import '../data/ocr_service.dart';
 import '../domain/destino_ocr.dart';
+import '../domain/lectura_local.dart';
 
 /// Fases del flujo de la cámara inteligente (Capa 7-A · unificado).
 ///
@@ -64,16 +66,18 @@ class CapturaController extends Notifier<EstadoCaptura> {
         );
         return;
       }
-      // El texto ya está; Matix decide a qué flujo va. Es best-effort:
-      // si la clasificación falla (sin red, sin API key), seguimos con
-      // apunte — la captura nunca se queda atascada y el usuario puede
+      // El texto ya está; se decide a qué flujo va (con reglas locales, o
+      // con el cerebro si está prendido). Best-effort: si falla, las reglas
+      // locales; la captura nunca se queda atascada y el usuario puede
       // corregir el tipo en la pantalla siguiente.
       state = EstadoCaptura(fase: FaseCaptura.clasificando, texto: texto);
       var destino = DestinoOcr.apunte;
       try {
         destino =
             await ref.read(clasificacionRepositoryProvider).clasificar(texto);
-      } catch (_) {}
+      } catch (_) {
+        destino = clasificarCaptura(texto);
+      }
       state = EstadoCaptura(
         fase: FaseCaptura.listo,
         texto: texto,
@@ -106,7 +110,9 @@ final ocrServiceProvider = Provider<OcrService>((ref) {
 /// Repo de clasificación de capturas (cámara inteligente). Lo
 /// sobreescriben los tests con un fake para no pegar al cerebro.
 final clasificacionRepositoryProvider = Provider<ClasificacionRepository>(
-  (ref) => ClasificacionRepository(ref.watch(matixClientProvider)),
+  (ref) => MatixConfig.cerebroActivo
+      ? ClasificacionRepository(ref.watch(matixClientProvider))
+      : const ClasificacionLocal(),
 );
 
 final capturaControllerProvider =

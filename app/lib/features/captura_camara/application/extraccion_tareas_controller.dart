@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/matix_client.dart';
+import '../../../config.dart';
 import '../../../core/providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../data/extraccion_tareas_repository.dart';
@@ -175,6 +176,8 @@ class ExtraccionTareasController extends Notifier<EstadoExtraccion> {
 
 final extraccionTareasRepositoryProvider =
     Provider<ExtraccionTareasRepository>((ref) {
+  // Sin cerebro (lo normal ahora): reglas locales, sin red.
+  if (!MatixConfig.cerebroActivo) return ExtraccionTareasLocal();
   return ExtraccionTareasRepository(ref.watch(matixClientProvider));
 });
 

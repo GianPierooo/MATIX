@@ -6,26 +6,17 @@ import 'package:intl/intl.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../../../theme/matix_spacing.dart';
+import '../../finanzas/domain/catalogo_finanzas.dart';
 import '../../finanzas/domain/movimiento.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../application/extraccion_recibo_controller.dart';
+import '../domain/recibo_propuesto.dart';
 
-/// Categorías de gasto sugeridas por defecto (texto libre editable).
-const List<String> _categoriasDefault = [
-  'Comida',
-  'Transporte',
-  'Hogar',
-  'Salud',
-  'Ocio',
-  'Estudios',
-  'Otros',
-];
-
-/// Hoja de revisión del recibo → gasto (Finanzas-2). Llega con lo que el
-/// cerebro extrajo (monto, fecha, comercio, categoría); el usuario lo
-/// edita y, al confirmar, se guarda como gasto en Finanzas. Si no hubo
-/// monto claro, el campo arranca vacío con un aviso: se escribe a mano,
-/// no se inventan cifras.
+/// Hoja de revisión del recibo o la captura de Yape/Plin. Llega con lo que
+/// leyó el lector local (monto, fecha, comercio o persona, tipo, cuenta,
+/// categoría); el usuario lo corrige y, solo al confirmar, se guarda en
+/// Finanzas. Si no hubo monto claro, el campo arranca vacío con un aviso:
+/// se escribe a mano, no se inventan cifras.
 class RevisionReciboScreen extends ConsumerStatefulWidget {
   const RevisionReciboScreen({super.key});
 
@@ -39,16 +30,24 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
   final _categoria = TextEditingController();
   final _nota = TextEditingController();
   DateTime _fecha = DateTime.now();
+  TipoMovimiento _tipo = TipoMovimiento.gasto;
+  String? _categoriaId;
+  String? _cuentaId;
   String? _errorLocal;
   bool _sinMonto = false;
+  ReciboPropuesto? _p;
 
   @override
   void initState() {
     super.initState();
     final p = ref.read(extraccionReciboControllerProvider).propuesta;
+    _p = p;
     _sinMonto = p?.monto == null;
     _monto.text = p?.monto != null ? p!.monto!.toStringAsFixed(2) : '';
     _categoria.text = p?.categoria ?? '';
+    _categoriaId = p?.categoriaId;
+    _cuentaId = p?.cuentaId;
+    _tipo = p?.tipo ?? TipoMovimiento.gasto;
     _nota.text = p?.comercio ?? '';
     _fecha = p?.fecha ?? DateTime.now();
   }
@@ -86,10 +85,23 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
     setState(() => _errorLocal = null);
     ref.read(extraccionReciboControllerProvider.notifier).crear(
           monto: monto,
+          tipo: _tipo,
           categoria: _categoria.text,
+          categoriaId: _categoriaId,
+          cuentaId: _cuentaId,
           fecha: _fecha,
           nota: _nota.text,
         );
+  }
+
+  void _cambiarTipo(TipoMovimiento t) {
+    if (t == _tipo) return;
+    setState(() {
+      _tipo = t;
+      // La categoría de gasto no sirve para un ingreso (y al revés).
+      _categoriaId = null;
+      _categoria.text = '';
+    });
   }
 
   @override
@@ -100,7 +112,11 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
       if (next.fase == FaseRecibo.creado) {
         Navigator.of(context).popUntil((r) => r.isFirst);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gasto guardado en Finanzas.')),
+          SnackBar(
+            content: Text(_tipo.esIngreso
+                ? 'Ingreso guardado en Finanzas.'
+                : 'Gasto guardado en Finanzas.'),
+          ),
         );
       }
     });
@@ -108,27 +124,49 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
     final estado = ref.watch(extraccionReciboControllerProvider);
     final guardando = estado.fase == FaseRecibo.creando;
     final error = _errorLocal ?? estado.error;
-
+    final arbol = ref.watch(arbolCategoriasProvider);
+    final cuentas = (ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[])
+        .where((c) => !c.archivada)
+        .toList();
+    final principales = arbol.principales(_tipo);
     final sugerencias = <String>{
-      ...(ref.watch(movimientosListProvider).valueOrNull != null
-          ? categoriasUsadas(ref.watch(movimientosListProvider).value!)
-          : const <String>[]),
-      ..._categoriasDefault,
+      if (_categoriaId != null && arbol.porId(_categoriaId) != null)
+        arbol.porId(_categoriaId)!.nombre,
+      for (final c in principales) c.nombre,
+      if (principales.isEmpty) ..._categoriasDefault,
     }.toList();
+    final p = _p;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Revisar gasto')),
+      appBar: AppBar(title: const Text('Revisar movimiento')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(MatixSpacing.xl2),
           children: [
-            if (_sinMonto) ...[
-              _AvisoBanner(
-                mensaje: 'No detecté un monto claro en el recibo. '
-                    'Escríbelo a mano.',
-              ),
+            if (p != null && !p.vacia) ...[
+              _LoQueLei(p: p),
               const SizedBox(height: MatixSpacing.l),
             ],
+            for (final a in p?.avisos ?? const <String>[]) ...[
+              _AvisoBanner(mensaje: a),
+              const SizedBox(height: MatixSpacing.m),
+            ],
+            if (_sinMonto && (p?.avisos.isEmpty ?? true)) ...[
+              _AvisoBanner(
+                mensaje: 'No detecté un monto claro. Escríbelo a mano.',
+              ),
+              const SizedBox(height: MatixSpacing.m),
+            ],
+            const SizedBox(height: MatixSpacing.s),
+            SegmentedButton<TipoMovimiento>(
+              segments: const [
+                ButtonSegment(value: TipoMovimiento.gasto, label: Text('Gasto')),
+                ButtonSegment(value: TipoMovimiento.ingreso, label: Text('Ingreso')),
+              ],
+              selected: {_tipo},
+              onSelectionChanged: (s) => _cambiarTipo(s.first),
+            ),
+            const SizedBox(height: MatixSpacing.xl),
             TextField(
               controller: _monto,
               autofocus: _sinMonto,
@@ -146,6 +184,7 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
             TextField(
               controller: _categoria,
               textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => _categoriaId = null,
               decoration: const InputDecoration(
                 labelText: 'Categoría',
                 hintText: 'Comida, Transporte…',
@@ -157,23 +196,51 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
               runSpacing: MatixSpacing.s,
               children: [
                 for (final c in sugerencias)
-                  ActionChip(
+                  ChoiceChip(
                     label: Text(c),
-                    backgroundColor: MatixColors.card,
-                    side: BorderSide(color: MatixColors.hairline),
-                    labelStyle: TextStyle(
-                        fontSize: 12, color: MatixColors.text),
-                    onPressed: () => setState(() => _categoria.text = c),
+                    selected: normalizarTexto(_categoria.text) == normalizarTexto(c),
+                    onSelected: (_) => setState(() {
+                      _categoria.text = c;
+                      _categoriaId = arbol.buscar(c, _tipo)?.id;
+                    }),
                   ),
               ],
             ),
+            if (cuentas.isNotEmpty) ...[
+              const SizedBox(height: MatixSpacing.xl),
+              Text('Cuenta',
+                  style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+              const SizedBox(height: MatixSpacing.s),
+              Wrap(
+                spacing: MatixSpacing.m,
+                runSpacing: MatixSpacing.s,
+                children: [
+                  for (final c in cuentas)
+                    ChoiceChip(
+                      label: Text(c.nombre),
+                      selected: _cuentaId == c.id,
+                      onSelected: (sel) =>
+                          setState(() => _cuentaId = sel ? c.id : null),
+                    ),
+                ],
+              ),
+              if (_cuentaId == null)
+                Padding(
+                  padding: const EdgeInsets.only(top: MatixSpacing.s),
+                  child: Text('Si no eliges, va a la última cuenta que usaste.',
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+                ),
+            ],
             const SizedBox(height: MatixSpacing.xl),
             _FilaFecha(fecha: _fecha, onTap: _elegirFecha),
             const SizedBox(height: MatixSpacing.xl),
             TextField(
               controller: _nota,
-              decoration: const InputDecoration(
-                labelText: 'Comercio / nota (opcional)',
+              decoration: InputDecoration(
+                labelText: p?.origen == OrigenRecibo.yape ||
+                        p?.origen == OrigenRecibo.plin
+                    ? 'Persona / nota (opcional)'
+                    : 'Comercio / nota (opcional)',
               ),
               minLines: 1,
               maxLines: 3,
@@ -193,11 +260,84 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
                           color: Colors.white, strokeWidth: 2.2),
                     )
                   : const Icon(Icons.savings_outlined, size: 18),
-              label: Text(guardando ? 'Guardando…' : 'Guardar gasto'),
+              label: Text(guardando
+                  ? 'Guardando…'
+                  : _tipo.esIngreso
+                      ? 'Guardar ingreso'
+                      : 'Guardar gasto'),
               style: MatixButtonStyles.primarioMedio,
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Categorías por si el catálogo de Finanzas aún no carga.
+const List<String> _categoriasDefault = [
+  'Comida',
+  'Transporte',
+  'Hogar',
+  'Salud',
+  'Ocio',
+  'Estudios',
+  'Otros',
+];
+
+/// Resumen de lo que se leyó: de dónde viene y, en un recibo, si la base
+/// más el IGV da el total.
+class _LoQueLei extends StatelessWidget {
+  const _LoQueLei({required this.p});
+  final ReciboPropuesto p;
+
+  @override
+  Widget build(BuildContext context) {
+    String s(double v) => 'S/ ${v.toStringAsFixed(2)}';
+    final titulo = switch (p.origen) {
+      OrigenRecibo.yape => p.tipo.esIngreso ? 'Yape recibido' : 'Yape enviado',
+      OrigenRecibo.plin => p.tipo.esIngreso ? 'Plin recibido' : 'Plin enviado',
+      _ => 'Recibo',
+    };
+    final lineas = <String>[
+      if (p.comercio != null) p.comercio!,
+      if (p.ruc != null) 'RUC ${p.ruc}',
+      if (p.subtotal != null && p.igv != null)
+        'Base ${s(p.subtotal!)} + IGV ${s(p.igv!)}'
+            '${p.cuadra == true ? ' = total, cuadra' : ''}',
+      if (p.hora != null) 'Hora ${p.hora}',
+    ];
+    return Container(
+      padding: const EdgeInsets.all(MatixSpacing.l),
+      decoration: BoxDecoration(
+        color: MatixColors.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: MatixColors.hairline),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            p.origen == OrigenRecibo.recibo
+                ? Icons.receipt_long_outlined
+                : Icons.phone_iphone,
+            size: 20,
+            color: MatixColors.muted,
+          ),
+          const SizedBox(width: MatixSpacing.l),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Leí: $titulo',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                for (final l in lineas)
+                  Text(l,
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,5 +1,6 @@
 import '../../../api/matix_client.dart';
 import '../domain/destino_ocr.dart';
+import '../domain/lectura_local.dart';
 
 /// Llama al cerebro para clasificar el texto de una captura (OCR
 /// on-device) en uno de los tres destinos de la cámara inteligente:
@@ -22,4 +23,13 @@ class ClasificacionRepository {
     );
     return destinoDesdeTipo(j['tipo'] as String?);
   }
+}
+
+/// Sin cerebro: la misma decisión con reglas fijas ([clasificarCaptura]).
+class ClasificacionLocal implements ClasificacionRepository {
+  const ClasificacionLocal();
+  @override
+  MatixClient get _client => throw UnsupportedError('Sin cerebro.');
+  @override
+  Future<DestinoOcr> clasificar(String texto) async => clasificarCaptura(texto);
 }

@@ -130,6 +130,7 @@ Detalle y pasos de Gian: `docs/DISTRIBUCION.md`.
    | 3.2 | Ruta rápida en Dart sin IA: "gasté 15 en almuerzo", "ayer 20 en taxi", "me pagaron 500 de sueldo"; barra en Finanzas/Inicio + frecuentes + extensión del chat (`FinanzasChat`) con consultas. Fechas PASADAS con parser propio (el de TAREAS solo mira al futuro) | ✅ 10-dic-2026 |
    | 3.3 | Bloque D: medidores (saldo, proyección de fin de mes con programados, vs mes pasado), buscador y filtros con total, categoría tocable en el dashboard | ✅ 10-dic-2026 |
    | 3.4 | Bloque C: pagos programados (`fin_programados`, RPC `fin_registrar_programado`/`fin_saltar_programado` con candado por fecha) con avisos locales + presupuestos por categoría (`fin_presupuestos`) con ritmo diario y avisos 80/100 % (0068) | ✅ 10-dic-2026 |
+   | 3.6 | Recibos y Yape/Plin por cámara sin IA: lector local en Dart (reglas de Raztrea), clasificación y extracción locales de la cámara inteligente | ✅ 11-dic-2026 |
    | 3.5 | Bloque E: deudas con abonos (`fin_deudas`, `fin_deuda_abonos`, cierre por trigger), ajustan saldos por cuenta; frases en el chat (0069) | ✅ 10-dic-2026 |
    El recibo por cámara usa IA: queda fuera o como botón opcional.
 4. Universidad, apuntes y proyectos (árbol, fases). EN CURSO (UNIVERSIDAD,
