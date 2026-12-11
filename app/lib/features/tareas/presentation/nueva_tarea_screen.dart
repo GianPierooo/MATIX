@@ -8,13 +8,19 @@ import '../../../core/urgencia.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../../desglose/presentation/desglosar_screen.dart';
+import '../../eventos/presentation/nuevo_evento_screen.dart';
+import '../domain/cuando_tarea.dart';
 import '../domain/selectores.dart';
 import '../domain/tarea.dart';
 import '../providers/tareas_providers.dart';
 import '../../../config.dart';
+import 'widgets/selector_tarea_evento.dart';
 
 class NuevaTareaScreen extends ConsumerStatefulWidget {
-  const NuevaTareaScreen({super.key, this.tareaId});
+  const NuevaTareaScreen({super.key, this.tareaId, this.tituloInicial});
+
+  /// Título de arranque de un alta (viene del selector Tarea/Evento).
+  final String? tituloInicial;
 
   /// Si viene, la pantalla edita una tarea existente. Si es null, crea
   /// una nueva.
@@ -52,7 +58,11 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
   @override
   void initState() {
     super.initState();
-    if (_esEdicion) _cargarTarea();
+    if (_esEdicion) {
+      _cargarTarea();
+    } else if (widget.tituloInicial != null) {
+      _tituloCtrl.text = widget.tituloInicial!;
+    }
   }
 
   @override
@@ -221,6 +231,22 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (!_esEdicion) ...[
+                          SelectorTareaEvento(
+                            esEvento: false,
+                            onCambiar: () {
+                              final t = _tituloCtrl.text.trim();
+                              Navigator.of(context).pushReplacement(
+                                MaterialPageRoute(
+                                  builder: (_) => NuevoEventoScreen(
+                                    tituloInicial: t.isEmpty ? null : t,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         TextFormField(
                           controller: _tituloCtrl,
                           decoration: const InputDecoration(
@@ -279,12 +305,17 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                           onChanged: (p) => setState(() => _prioridad = p),
                         ),
 
-                        const _SeccionTitulo('Vencimiento'),
+                        const _SeccionTitulo('Cuándo'),
+                        _ChipsCuando(
+                          valor: _venceEn,
+                          onCambiar: (v) => setState(() => _venceEn = v),
+                        ),
+                        const SizedBox(height: 8),
                         _DateTimeRow(
                           valor: _venceEn,
                           onPick: (v) => setState(() => _venceEn = v),
                           onClear: () => setState(() => _venceEn = null),
-                          placeholder: 'Sin fecha',
+                          placeholder: 'Elegir día y hora',
                         ),
                         // Cuenta regresiva viva: la presión se ve en el
                         // detalle, no se grita.
@@ -326,7 +357,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                             ),
                           ),
 
-                        const _SeccionTitulo('Recordatorio'),
+                        const _SeccionTitulo('Avisarme'),
                         _DateTimeRow(
                           valor: _recordarEn,
                           onPick: (v) => setState(() => _recordarEn = v),
@@ -334,7 +365,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                           placeholder: 'Sin recordatorio',
                         ),
 
-                        const _SeccionTitulo('Repetición'),
+                        const _SeccionTitulo('Se repite'),
                         _RepeticionSelector(
                           actual: _repeticion,
                           onChanged: (r) => setState(() => _repeticion = r),
@@ -416,6 +447,54 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Hoy, Mañana, el próximo viernes (o lunes) y Sin fecha, a un toque.
+class _ChipsCuando extends StatelessWidget {
+  const _ChipsCuando({required this.valor, required this.onCambiar});
+  final DateTime? valor;
+  final ValueChanged<DateTime?> onCambiar;
+
+  @override
+  Widget build(BuildContext context) {
+    final ahora = DateTime.now();
+    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final manana = DateTime(hoy.year, hoy.month, hoy.day + 1);
+    final otro = diaAtajo(ahora);
+    bool esDia(DateTime d) =>
+        valor != null &&
+        valor!.year == d.year &&
+        valor!.month == d.month &&
+        valor!.day == d.day;
+    final opciones = <(String, DateTime?)>[
+      ('Hoy', hoy),
+      ('Mañana', manana),
+      (nombreDia(otro), otro),
+      ('Sin fecha', null),
+    ];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (n, d) in opciones)
+          ChoiceChip(
+            label: Text(n),
+            selected: d == null ? valor == null : esDia(d),
+            showCheckmark: false,
+            selectedColor: MatixColors.accent.withValues(alpha: 0.14),
+            labelStyle: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: (d == null ? valor == null : esDia(d))
+                  ? MatixColors.accent
+                  : MatixColors.text,
+            ),
+            onSelected: (_) => onCambiar(
+              d == null ? null : fechaCuando(d, ahora, previa: valor),
+            ),
+          ),
+      ],
     );
   }
 }

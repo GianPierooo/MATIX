@@ -32,6 +32,18 @@ class _FakeTareas extends Fake implements TareasRepository {
   final completadas = <String>[];
   final reabiertas = <String>[];
   final cambios = <String, Map<String, dynamic>>{};
+  final borradas = <String>{};
+  final restauradas = <String>[];
+
+  @override
+  Future<void> borrar(String id) async => borradas.add(id);
+
+  @override
+  Future<Tarea> restaurar(String id) async {
+    borradas.remove(id);
+    restauradas.add(id);
+    return _t(id, null);
+  }
 
   @override
   Future<Tarea> marcarCompletada(String id, {required bool completada}) async {
@@ -152,8 +164,13 @@ void main() {
     Widget app() => ProviderScope(
       overrides: [
         tareasProvider.overrideWith(
-          (ref) async =>
-              lista.where((t) => !archivo.archivadas.contains(t.id)).toList(),
+          (ref) async => lista
+              .where(
+                (t) =>
+                    !archivo.archivadas.contains(t.id) &&
+                    !tareas.borradas.contains(t.id),
+              )
+              .toList(),
         ),
         tareasRepositoryProvider.overrideWithValue(tareas),
         archivoTareasRepositoryProvider.overrideWithValue(archivo),
@@ -173,23 +190,24 @@ void main() {
       ];
     });
 
-    testWidgets('revisa una por una: archivar, hecha, mantener', (t) async {
+    testWidgets('una por una: ya no va, hecha, saltar', (t) async {
       await t.pumpWidget(app());
       await t.pumpAndSettle();
       expect(find.text('Tarea a'), findsOneWidget);
-      expect(find.text('Quedan 3 por revisar'), findsOneWidget);
+      expect(find.text('1 de 3 · decide rápido, sin culpa'), findsOneWidget);
 
-      await t.tap(find.text('Archivar (no se borra)'));
+      await t.tap(find.text('Ya no va'));
       await t.pumpAndSettle();
-      expect(archivo.archivadas, {'a'});
+      expect(tareas.borradas, {'a'});
       expect(find.text('Tarea b'), findsOneWidget);
+      expect(find.text('2 de 3 · decide rápido, sin culpa'), findsOneWidget);
 
       await t.tap(find.text('Ya la hice'));
       await t.pumpAndSettle();
       expect(tareas.completadas, ['b']);
       expect(find.text('Tarea c'), findsOneWidget);
 
-      await t.tap(find.text('Mantener así y pasar a la siguiente'));
+      await t.tap(find.text('Saltar por ahora'));
       await t.pumpAndSettle();
       expect(
         find.text('Listo, revisaste todas. Buen trabajo.'),
@@ -197,21 +215,21 @@ void main() {
       );
     });
 
-    testWidgets('deshacer un archivado la devuelve a la revisión', (t) async {
+    testWidgets('deshacer la papelera la devuelve a la revisión', (t) async {
       await t.pumpWidget(app());
       await t.pumpAndSettle();
-      await t.tap(find.text('Archivar (no se borra)'));
+      await t.tap(find.text('Ya no va'));
       await t.pumpAndSettle();
       await t.tap(find.text('Deshacer'));
       await t.pumpAndSettle();
-      expect(archivo.desarchivadas, ['a']);
+      expect(tareas.restauradas, ['a']);
       expect(find.text('Tarea a'), findsOneWidget);
     });
 
-    testWidgets('reprogramar a mañana manda vence_en nuevo', (t) async {
+    testWidgets('Hoy la reprograma con vence_en nuevo', (t) async {
       await t.pumpWidget(app());
       await t.pumpAndSettle();
-      await t.tap(find.text('Mañana'));
+      await t.tap(find.text('Hoy'));
       await t.pumpAndSettle();
       expect(tareas.cambios['a']!['vence_en'], isNotNull);
       expect(find.text('Tarea b'), findsOneWidget);

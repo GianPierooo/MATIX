@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/comandos/fechas_es.dart';
 import '../../../theme/matix_colors.dart';
@@ -10,10 +9,9 @@ import '../domain/vencidas_viejas.dart';
 import '../providers/tareas_providers.dart';
 import 'archivadas_screen.dart';
 
-/// Revisión una por una de las tareas vencidas hace más de [kDiasVieja]
-/// días. Por cada una: Ya la hice / Archivar / Reprogramar (hoy, mañana o
-/// elegir fecha) / Mantener. Todo se puede deshacer y nada se borra: archivar
-/// solo la saca de la vista (ver `0065_tareas_archivo.sql`).
+/// Limpiar atrasadas: las vencidas de hace más de [kDiasVieja] días, una
+/// tarjeta a la vez. Por cada una: Hoy / Otro día / Ya la hice / Ya no va (a
+/// la papelera, 30 días), o saltarla. Todo se puede deshacer.
 ///
 /// Desde el menú: "Archivar todas las de más de X días" (con deshacer) y
 /// "Ver archivadas".
@@ -106,17 +104,6 @@ class _RevisionVencidasScreenState
     );
   }
 
-  void _archivar(Tarea t) {
-    final archivo = ref.read(archivoTareasRepositoryProvider);
-    _hacer(
-      t,
-      accion: () => archivo.archivar([t.id]),
-      deshacer: () => archivo.desarchivar([t.id]),
-      aviso: 'Archivada. No se borró, la ves en Archivadas.',
-      fallo: 'No pude archivarla. Revisa tu conexión.',
-    );
-  }
-
   void _reprogramar(Tarea t, DateTime dia) {
     final repo = ref.read(tareasRepositoryProvider);
     final ahora = DateTime.now();
@@ -135,6 +122,19 @@ class _RevisionVencidasScreenState
       aviso:
           'Reprogramada para ${fraseFecha(ahoraLima(nueva), ahoraLima(ahora))}.',
       fallo: 'No pude reprogramarla. Revisa tu conexión.',
+    );
+  }
+
+  void _papelera(Tarea t) {
+    final repo = ref.read(tareasRepositoryProvider);
+    _hacer(
+      t,
+      accion: () => repo.borrar(t.id),
+      deshacer: () async {
+        await repo.restaurar(t.id);
+      },
+      aviso: 'A la papelera. Ahí queda 30 días.',
+      fallo: 'No pude mandarla a la papelera. Revisa tu conexión.',
     );
   }
 
@@ -225,7 +225,7 @@ class _RevisionVencidasScreenState
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.dias == 0 ? 'Lo que quedó sin hacer' : 'Tareas viejas',
+          widget.dias == 0 ? 'Lo que quedó sin hacer' : 'Limpiar atrasadas',
         ),
         actions: [
           PopupMenuButton<String>(
@@ -268,10 +268,11 @@ class _RevisionVencidasScreenState
               : _Revision(
                   tarea: pendientes.first,
                   quedan: pendientes.length,
+                  total: pendientes.length + _vistas.length,
                   ahora: ahora,
                   ocupado: _ocupado,
                   onHecha: _hecha,
-                  onArchivar: _archivar,
+                  onPapelera: _papelera,
                   onReprogramar: _reprogramar,
                   onElegirFecha: _elegirFecha,
                   onMantener: _mantener,
@@ -286,10 +287,11 @@ class _Revision extends StatelessWidget {
   const _Revision({
     required this.tarea,
     required this.quedan,
+    required this.total,
     required this.ahora,
     required this.ocupado,
     required this.onHecha,
-    required this.onArchivar,
+    required this.onPapelera,
     required this.onReprogramar,
     required this.onElegirFecha,
     required this.onMantener,
@@ -297,10 +299,11 @@ class _Revision extends StatelessWidget {
 
   final Tarea tarea;
   final int quedan;
+  final int total;
   final DateTime ahora;
   final bool ocupado;
   final void Function(Tarea) onHecha;
-  final void Function(Tarea) onArchivar;
+  final void Function(Tarea) onPapelera;
   final void Function(Tarea, DateTime) onReprogramar;
   final void Function(Tarea) onElegirFecha;
   final void Function(Tarea) onMantener;
@@ -308,50 +311,95 @@ class _Revision extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = tarea;
-    final venc = ahoraLima(t.plazoEfectivo!);
-    final fecha = DateFormat(
-      "d 'de' MMMM 'de' y",
-      'es',
-    ).format(DateTime(venc.year, venc.month, venc.day));
     final hoy = ahoraLima(ahora);
     final dHoy = DateTime.utc(hoy.year, hoy.month, hoy.day);
-    final dManana = dHoy.add(const Duration(days: 1));
+    final vas = total - quedan + 1;
+    final violeta = MatixColors.accent;
+
+    Widget boton(
+      String n,
+      String s,
+      VoidCallback onTap, {
+      required Color bg,
+      required Color fg,
+      required Color borde,
+    }) => SizedBox(
+      height: 64,
+      child: OutlinedButton(
+        onPressed: ocupado ? null : onTap,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          side: BorderSide(color: borde),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          padding: EdgeInsets.zero,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              n,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+            Text(s, style: const TextStyle(fontSize: 12)),
+          ],
+        ),
+      ),
+    );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         Text(
-          quedan == 1 ? 'Queda 1 por revisar' : 'Quedan $quedan por revisar',
+          '$vas de $total · decide rápido, sin culpa',
           style: TextStyle(fontSize: 13, color: MatixColors.muted),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: total == 0 ? 0 : vas / total,
+            minHeight: 6,
+            color: violeta,
+            backgroundColor: MatixColors.hairline,
+          ),
+        ),
+        const SizedBox(height: 24),
         Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
             color: MatixColors.card,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: MatixColors.hairline),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                t.titulo,
+                fraseVencida(diasVencida(t, ahora)).toUpperCase(),
                 style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: MatixColors.text,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: MatixColors.muted,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                '${fraseVencida(diasVencida(t, ahora))} ($fecha)',
-                style: TextStyle(fontSize: 14, color: MatixColors.red),
+                t.titulo,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  height: 1.3,
+                  color: MatixColors.text,
+                ),
               ),
               if (t.nota != null && t.nota!.trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   t.nota!.trim(),
-                  maxLines: 4,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 14, color: MatixColors.muted),
                 ),
@@ -366,52 +414,68 @@ class _Revision extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        FilledButton.icon(
-          onPressed: ocupado ? null : () => onHecha(t),
-          icon: const Icon(Icons.check),
-          label: const Text('Ya la hice'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: ocupado ? null : () => onArchivar(t),
-          icon: const Icon(Icons.archive_outlined),
-          label: const Text('Archivar (no se borra)'),
-        ),
         const SizedBox(height: 16),
-        Text(
-          'Reprogramar para',
-          style: TextStyle(fontSize: 13, color: MatixColors.muted),
-        ),
-        const SizedBox(height: 6),
         Row(
           children: [
             Expanded(
-              child: OutlinedButton(
-                onPressed: ocupado ? null : () => onReprogramar(t, dHoy),
-                child: const Text('Hoy'),
+              child: boton(
+                'Hoy',
+                'la hago',
+                () => onReprogramar(t, dHoy),
+                bg: violeta,
+                fg: Colors.white,
+                borde: violeta,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
-              child: OutlinedButton(
-                onPressed: ocupado ? null : () => onReprogramar(t, dManana),
-                child: const Text('Mañana'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: ocupado ? null : () => onElegirFecha(t),
-                child: const Text('Elegir'),
+              child: boton(
+                'Otro día',
+                'elige fecha',
+                () => onElegirFecha(t),
+                bg: MatixColors.card,
+                fg: MatixColors.text,
+                borde: MatixColors.hairline,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: boton(
+                'Ya la hice',
+                'marcar hecha',
+                () => onHecha(t),
+                bg: const Color(0xFFE1F4E6),
+                fg: const Color(0xFF17703A),
+                borde: const Color(0xFFE1F4E6),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: boton(
+                'Ya no va',
+                'a la papelera',
+                () => onPapelera(t),
+                bg: MatixColors.card,
+                fg: const Color(0xFFB42318),
+                borde: const Color(0xFFF3D3CF),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         TextButton(
           onPressed: ocupado ? null : () => onMantener(t),
-          child: const Text('Mantener así y pasar a la siguiente'),
+          child: const Text('Saltar por ahora'),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Lo que borres va a la papelera 30 días.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, color: MatixColors.muted),
         ),
       ],
     );

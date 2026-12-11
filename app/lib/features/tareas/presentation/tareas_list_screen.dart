@@ -3,7 +3,6 @@ import 'widgets/deslizar_tarea.dart';
 import 'archivadas_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../api/matix_client.dart';
 import '../../../core/hub_refresh.dart';
@@ -11,7 +10,10 @@ import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../captura_camara/presentation/captura_camara_screen.dart';
+import '../domain/grupos_tareas.dart';
 import '../domain/selectores.dart';
+import '../domain/vencidas_viejas.dart';
+import 'revision_vencidas_screen.dart';
 import '../domain/tarea.dart';
 import '../providers/tareas_providers.dart';
 import 'nueva_tarea_screen.dart';
@@ -27,6 +29,9 @@ class TareasListScreen extends ConsumerWidget {
     final filtros = ref.watch(filtrosTareasProvider);
     final vista = ref.watch(vistaTareasProvider);
     final filtradas = ref.watch(tareasFiltradasProvider);
+    final todas = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
+    final pendientes = todas.where((t) => !t.completada).length;
+    final viejas = vencidasViejas(todas, DateTime.now()).length;
 
     return Scaffold(
       appBar: AppBar(
@@ -35,7 +40,7 @@ class TareasListScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              DateFormat.yMMMMEEEEd('es').format(DateTime.now()),
+              pendientes == 1 ? '1 pendiente' : '$pendientes pendientes',
               style: TextStyle(
                 fontSize: 12,
                 color: MatixColors.muted,
@@ -177,6 +182,11 @@ class TareasListScreen extends ConsumerWidget {
                       onRefresh: () async => ref.invalidate(tareasProvider),
                       child: vista == VistaTareas.porCurso
                           ? _ListaPorCurso(tareas: lista)
+                          : vista == VistaTareas.todas
+                          ? _ListaAgrupada(
+                              grupos: agruparTareas(lista, DateTime.now()),
+                              viejas: viejas,
+                            )
                           : _ListaPlana(tareas: lista),
                     ),
             ),
@@ -218,17 +228,12 @@ class TareasListScreen extends ConsumerWidget {
   }
 }
 
-class _ListaPlana extends ConsumerWidget {
+class _ListaPlana extends StatelessWidget {
   const _ListaPlana({required this.tareas});
   final List<Tarea> tareas;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cursos = ref.watch(cursosProvider).valueOrNull ?? const <CursoRef>[];
-    final cats =
-        ref.watch(categoriasProvider).valueOrNull ?? const <CategoriaRef>[];
-    final repo = ref.watch(tareasRepositoryProvider);
-
+  Widget build(BuildContext context) {
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(
         0,
@@ -237,43 +242,134 @@ class _ListaPlana extends ConsumerWidget {
         MatixLayout.bottomNavGuard(context),
       ),
       itemCount: tareas.length,
-      itemBuilder: (_, i) {
-        final t = tareas[i];
-        final meta = _metaSecundaria(t, cursos, cats);
-        return DeslizarTarea(
-          tarea: t,
-          child: TareaTile(
-            tarea: t,
-            metaSecundaria: meta,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => NuevaTareaScreen(tareaId: t.id),
+      itemBuilder: (_, i) => _FilaTarea(tarea: tareas[i]),
+    );
+  }
+}
+
+/// Las pendientes en grupos (Hoy, Esta semana, Sin fecha...) y, al final,
+/// la fila de las viejas que abre Limpiar atrasadas.
+class _ListaAgrupada extends StatelessWidget {
+  const _ListaAgrupada({required this.grupos, required this.viejas});
+  final List<GrupoTareas> grupos;
+  final int viejas;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        0,
+        4,
+        0,
+        MatixLayout.bottomNavGuard(context),
+      ),
+      children: [
+        for (final g in grupos) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+            child: Text(
+              g.titulo,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.6,
+                color: g.titulo == 'ATRASADAS'
+                    ? MatixColors.red
+                    : MatixColors.muted,
               ),
             ),
-            onToggleCompletada: (v) async {
-              await repo.marcarCompletada(t.id, completada: v);
-              // Una tarea es UNA entidad: completarla acá tiene que reflejarse
-              // también en "Tu día" y en el rollover (el bloque desaparece, no
-              // queda como pendiente arrastrado al día siguiente).
-              invalidarHub(ref);
-              // Solo ofrecemos deshacer al completar (la mayoría de
-              // los toques son éste). Al "des-completar" manualmente,
-              // el usuario ya está deshaciendo algo: no metemos un
-              // segundo snackbar.
-              if (v && context.mounted) {
-                mostrarSnackbarDeshacer(
-                  context,
-                  mensaje: '«${t.titulo}» completada',
-                  onUndo: () async {
-                    await repo.marcarCompletada(t.id, completada: false);
-                    invalidarHub(ref);
-                  },
-                );
-              }
-            },
           ),
-        );
-      },
+          for (final t in g.tareas) _FilaTarea(tarea: t),
+        ],
+        if (viejas > 0) _FilaLimpiar(viejas: viejas),
+      ],
+    );
+  }
+}
+
+class _FilaLimpiar extends StatelessWidget {
+  const _FilaLimpiar({required this.viejas});
+  final int viejas;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Material(
+        color: MatixColors.hairline,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const RevisionVencidasScreen()),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    viejas == 1
+                        ? '1 tarea vieja sin hacer'
+                        : '$viejas tareas viejas sin hacer',
+                    style: TextStyle(fontSize: 14, color: MatixColors.text),
+                  ),
+                ),
+                Text(
+                  'Limpiar',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: MatixColors.accent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilaTarea extends ConsumerWidget {
+  const _FilaTarea({required this.tarea});
+  final Tarea tarea;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cursos = ref.watch(cursosProvider).valueOrNull ?? const <CursoRef>[];
+    final cats =
+        ref.watch(categoriasProvider).valueOrNull ?? const <CategoriaRef>[];
+    final repo = ref.watch(tareasRepositoryProvider);
+    final t = tarea;
+    final meta = _metaSecundaria(t, cursos, cats);
+    return DeslizarTarea(
+      tarea: t,
+      child: TareaTile(
+        tarea: t,
+        metaSecundaria: meta,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => NuevaTareaScreen(tareaId: t.id)),
+        ),
+        onToggleCompletada: (v) async {
+          await repo.marcarCompletada(t.id, completada: v);
+          // Una tarea es UNA entidad: completarla acá tiene que reflejarse
+          // también en "Tu día" y en el rollover.
+          invalidarHub(ref);
+          // Solo ofrecemos deshacer al completar.
+          if (v && context.mounted) {
+            mostrarSnackbarDeshacer(
+              context,
+              mensaje: '«${t.titulo}» completada',
+              onUndo: () async {
+                await repo.marcarCompletada(t.id, completada: false);
+                invalidarHub(ref);
+              },
+            );
+          }
+        },
+      ),
     );
   }
 }

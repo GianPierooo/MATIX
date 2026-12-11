@@ -99,9 +99,9 @@ final proyectosProvider = FutureProvider<List<ProyectoRef>>((ref) {
 // ───────────────────── Vista activa y filtros ─────────────────────────────
 
 enum VistaTareas {
+  todas,
   hoy,
   semana,
-  todas,
   completadas,
   porCurso;
 
@@ -109,7 +109,7 @@ enum VistaTareas {
     VistaTareas.hoy => 'Hoy',
     VistaTareas.semana => 'Esta semana',
     VistaTareas.todas => 'Todas',
-    VistaTareas.completadas => 'Completadas',
+    VistaTareas.completadas => 'Hechas',
     VistaTareas.porCurso => 'Por curso',
   };
 }
@@ -120,7 +120,7 @@ final vistaTareasProvider = NotifierProvider<VistaTareasNotifier, VistaTareas>(
 
 class VistaTareasNotifier extends Notifier<VistaTareas> {
   @override
-  VistaTareas build() => VistaTareas.hoy;
+  VistaTareas build() => VistaTareas.todas;
 
   void set(VistaTareas v) => state = v;
 }

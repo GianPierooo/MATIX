@@ -16,6 +16,8 @@ import '../domain/recurrencia.dart';
 import '../providers/eventos_providers.dart';
 import 'alcance_serie_dialog.dart';
 import '../../../core/universidad_activa.dart';
+import '../../tareas/presentation/nueva_tarea_screen.dart';
+import '../../tareas/presentation/widgets/selector_tarea_evento.dart';
 
 /// Preset de frecuencia que ve el usuario. "Cada día de semana" no es una
 /// frecuencia propia: se guarda como semanal con días {lun..vie}.
@@ -460,6 +462,22 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
+              if (!_editando) ...[
+                SelectorTareaEvento(
+                  esEvento: true,
+                  onCambiar: () {
+                    final t = _titulo.text.trim();
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) => NuevaTareaScreen(
+                          tituloInicial: t.isEmpty ? null : t,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+              ],
               TextFormField(
                 controller: _titulo,
                 decoration: const InputDecoration(labelText: 'Título'),
