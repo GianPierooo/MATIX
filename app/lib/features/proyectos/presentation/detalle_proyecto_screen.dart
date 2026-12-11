@@ -5,13 +5,17 @@ import 'package:intl/intl.dart';
 
 import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
+import '../../../theme/area_colors.dart';
+import '../../../widgets/estados.dart';
+import '../../apuntes/presentation/editor_apunte_screen.dart';
+import '../../apuntes/providers/apuntes_providers.dart';
+import '../../tareas/presentation/nueva_tarea_screen.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/bloque_protegido.dart';
 import '../domain/proyecto.dart';
 import '../providers/proyectos_providers.dart';
 import 'selector_accion_siguiente.dart';
 import 'widgets/arbol_editable.dart';
-import 'widgets/barra_avance.dart';
 
 class DetalleProyectoScreen extends ConsumerWidget {
   const DetalleProyectoScreen({super.key, required this.proyectoId});
@@ -102,7 +106,7 @@ class _Cuerpo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final calorColor = proyecto.enRiesgo
-        ? MatixColors.red
+        ? const Color(0xFF8A5A00)
         : proyecto.sinActividad
         ? MatixColors.muted
         : MatixColors.green;
@@ -114,29 +118,6 @@ class _Cuerpo extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 8,
-                children: [
-                  Chip(
-                    label: Text(
-                      '${proyecto.estado.label}'
-                      '${proyecto.prioridad != null ? ' · #${proyecto.prioridad}' : ''}',
-                    ),
-                    backgroundColor: MatixColors.accent.withValues(alpha: 0.14),
-                    side: BorderSide(
-                      color: MatixColors.accent.withValues(alpha: 0.35),
-                    ),
-                    labelStyle: TextStyle(color: MatixColors.accent),
-                  ),
-                  Chip(
-                    label: Text(proyecto.etiquetaEstado),
-                    backgroundColor: calorColor.withValues(alpha: 0.14),
-                    side: BorderSide(color: calorColor.withValues(alpha: 0.35)),
-                    labelStyle: TextStyle(color: calorColor),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
               Text(
                 proyecto.nombre,
                 style: TextStyle(
@@ -145,6 +126,11 @@ class _Cuerpo extends ConsumerWidget {
                   letterSpacing: -0.7,
                   color: MatixColors.text,
                 ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${proyecto.estado.label} · ${proyecto.etiquetaEstado}',
+                style: TextStyle(fontSize: 13, color: calorColor),
               ),
               if (proyecto.descripcion != null) ...[
                 const SizedBox(height: 6),
@@ -163,19 +149,14 @@ class _Cuerpo extends ConsumerWidget {
 
         _BloqueAccionSiguiente(proyecto: proyecto),
 
-        if (proyecto.avance != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: BarraAvance(porcentaje: proyecto.avance!),
-          ),
+        _TarjetaMeta(proyecto: proyecto),
 
         // Plan (árbol): fases → pasos, editable a mano o desde plantilla.
         ArbolEditable(proyectoId: proyecto.id),
 
-        if (proyecto.lineaMeta != null)
-          _BloqueInfo(titulo: 'LÍNEA DE META', cuerpo: proyecto.lineaMeta!),
-
         _FechaMeta(proyecto: proyecto),
+
+        _NotasYTareas(proyectoId: proyecto.id),
 
         _BloqueInfo(
           titulo: 'ÚLTIMA ACTIVIDAD',
@@ -231,7 +212,7 @@ class _Cuerpo extends ConsumerWidget {
                       Icons.pause_circle_outline,
                       color: MatixColors.amber,
                     ),
-                    label: const Text('Aparcar'),
+                    label: const Text('Pausar'),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -536,6 +517,196 @@ class _FechaMeta extends ConsumerWidget {
             }
           },
         ),
+      ),
+    );
+  }
+}
+
+/// La meta con su fecha, la barra y cuántos pasos van.
+class _TarjetaMeta extends ConsumerWidget {
+  const _TarjetaMeta({required this.proyecto});
+  final Proyecto proyecto;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final nodos =
+        ref.watch(arbolProyectoProvider(proyecto.id)).valueOrNull ??
+        const <NodoArbol>[];
+    final hijos = nodos.where((n) => !n.esRaiz).toList();
+    final pasos = hijos.isEmpty ? nodos : hijos;
+    final hechos = pasos.where((n) => n.hecho).length;
+    final f = proyecto.fechaMeta;
+    final hoy = DateTime.now();
+    final faltan = f == null
+        ? null
+        : DateTime(
+            f.year,
+            f.month,
+            f.day,
+          ).difference(DateTime(hoy.year, hoy.month, hoy.day)).inDays;
+    final naranja = AreaMatix.proyectos.fg;
+    final linea = [
+      if (pasos.isNotEmpty) '$hechos de ${pasos.length} pasos',
+      if (faltan != null)
+        faltan > 1
+            ? 'faltan $faltan días'
+            : faltan == 1
+            ? 'falta 1 día'
+            : faltan == 0
+            ? 'es hoy'
+            : 'la fecha ya pasó',
+    ].join(' · ');
+    if (proyecto.lineaMeta == null && f == null && proyecto.avance == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AreaMatix.proyectos.bg,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              f == null
+                  ? 'META'
+                  : 'META · ${DateFormat("d 'de' MMMM", 'es').format(f).toUpperCase()}',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: naranja,
+              ),
+            ),
+            if (proyecto.lineaMeta != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                proyecto.lineaMeta!,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: MatixColors.text,
+                ),
+              ),
+            ],
+            if (proyecto.avance != null) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: proyecto.avance! / 100,
+                  minHeight: 8,
+                  color: naranja,
+                  backgroundColor: MatixColors.card,
+                ),
+              ),
+            ],
+            if (linea.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                linea,
+                style: TextStyle(fontSize: 13, color: MatixColors.text),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Apuntes y tareas pendientes del proyecto, cada uno con su lista.
+class _NotasYTareas extends ConsumerWidget {
+  const _NotasYTareas({required this.proyectoId});
+  final String proyectoId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final apuntes = (ref.watch(apuntesListProvider).valueOrNull ?? const [])
+        .where((a) => a.proyectoId == proyectoId)
+        .toList();
+    final tareas = (ref.watch(tareasProvider).valueOrNull ?? const [])
+        .where((t) => t.proyectoId == proyectoId && !t.completada)
+        .toList();
+    Widget fila(String texto, List<(String, Widget)> items, String vacio) =>
+        ListTile(
+          title: Text(texto),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => Scaffold(
+                appBar: AppBar(title: Text(texto)),
+                body: items.isEmpty
+                    ? EstadoVacio(texto: vacio)
+                    : ListView(
+                        children: [
+                          for (final (t, destino) in items)
+                            ListTile(
+                              title: Text(t),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => destino),
+                              ),
+                            ),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              'NOTAS Y TAREAS DEL PROYECTO',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.6,
+                color: MatixColors.muted,
+              ),
+            ),
+          ),
+          Material(
+            color: MatixColors.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: MatixColors.hairline),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                fila(
+                  apuntes.length == 1
+                      ? '1 apunte'
+                      : '${apuntes.length} apuntes',
+                  [
+                    for (final a in apuntes)
+                      (a.titulo, EditorApunteScreen(apunteId: a.id)),
+                  ],
+                  'Este proyecto aún no tiene apuntes.',
+                ),
+                Divider(height: 1, color: MatixColors.hairline),
+                fila(
+                  tareas.length == 1
+                      ? '1 tarea pendiente'
+                      : '${tareas.length} tareas pendientes',
+                  [
+                    for (final t in tareas)
+                      (t.titulo, NuevaTareaScreen(tareaId: t.id)),
+                  ],
+                  'No hay tareas pendientes en este proyecto.',
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

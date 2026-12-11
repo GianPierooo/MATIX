@@ -27,9 +27,9 @@ void main() {
   test('sin fecha meta y quieto queda en gris "Sin actividad"', () {
     final p = _p(diasQuieto: 20);
     expect(p.sinActividad, isTrue);
-    expect(p.etiquetaEstado, 'Sin actividad');
+    expect(p.etiquetaEstado, startsWith('Sin avance '));
     expect(_p(diasQuieto: 5).sinActividad, isFalse);
-    expect(_p(diasQuieto: 20, meta: meta).etiquetaEstado, contains('En riesgo'));
+    expect(_p(diasQuieto: 3).etiquetaEstado, 'Al día');
   });
 
   test('fromJson lee la fecha meta', () {

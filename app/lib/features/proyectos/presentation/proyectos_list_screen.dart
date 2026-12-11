@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
+import '../../../widgets/estados.dart';
+import '../../tareas/domain/tarea.dart';
+import '../../tareas/providers/tareas_providers.dart';
 import '../domain/proyecto.dart';
 import '../providers/proyectos_providers.dart';
 import 'detalle_proyecto_screen.dart';
 import 'nuevo_proyecto_screen.dart';
-import 'widgets/barra_avance.dart';
 
+/// Proyectos (rediseño): los 3 activos con su meta, avance y SIGUIENTE; las
+/// skills aparte; en pausa y terminados plegados en dos filas.
 class ProyectosListScreen extends ConsumerWidget {
   const ProyectosListScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lista = ref.watch(proyectosListProvider);
+    final tareas = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
 
     return Scaffold(
       appBar: AppBar(
@@ -23,7 +29,9 @@ class ProyectosListScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Nuevo proyecto',
-            onPressed: () => _abrirNuevo(context, ref),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NuevoProyectoScreen()),
+            ),
             icon: const Icon(Icons.add),
           ),
         ],
@@ -31,67 +39,108 @@ class ProyectosListScreen extends ConsumerWidget {
       body: lista.when(
         loading: () =>
             Center(child: CircularProgressIndicator(color: MatixColors.accent)),
-        error: (e, _) => _Error(
-          mensaje: e is MatixApiException ? e.message : e.toString(),
-          onRetry: () => ref.invalidate(proyectosListProvider),
+        error: (_, _) => EstadoError(
+          texto: 'No pude cargar tus proyectos.',
+          onReintentar: () => ref.invalidate(proyectosListProvider),
         ),
         data: (proyectos) {
-          final activosTrabajo =
-              proyectos
-                  .where((p) => p.estado == EstadoProyecto.activo && !p.esSkill)
-                  .toList()
-                ..sort(
-                  (a, b) => (a.prioridad ?? 99).compareTo(b.prioridad ?? 99),
-                );
-          // Las skills (es_skill=true) son su propio grupo: NO consumen el
-          // tope de 3. Acá van las activas; las parqueadas caen en "Aparcados".
+          final activos =
+              proyectos.where((p) => p.esActivo && !p.esSkill).toList()..sort(
+                (a, b) => (a.prioridad ?? 99).compareTo(b.prioridad ?? 99),
+              );
           final skills =
-              proyectos
-                  .where((p) => p.estado == EstadoProyecto.activo && p.esSkill)
-                  .toList()
+              proyectos.where((p) => p.esActivo && p.esSkill).toList()
                 ..sort((a, b) => a.nombre.compareTo(b.nombre));
-          final aparcados = proyectos
+          final pausa = proyectos
               .where((p) => p.estado == EstadoProyecto.aparcado)
               .toList();
           final terminados = proyectos
               .where((p) => p.estado == EstadoProyecto.terminado)
               .toList();
+          String? siguiente(Proyecto p) {
+            final id = p.tareaSiguienteId;
+            if (id == null) return null;
+            for (final t in tareas) {
+              if (t.id == id) return t.titulo;
+            }
+            return null;
+          }
+
           return RefreshIndicator(
             color: MatixColors.accent,
             onRefresh: () async => ref.invalidate(proyectosListProvider),
             child: ListView(
               padding: EdgeInsets.fromLTRB(
-                0,
-                8,
-                0,
+                20,
+                4,
+                20,
                 MatixLayout.bottomNavGuard(context),
               ),
               children: [
-                // El tope de 3 cuenta SOLO trabajo; las skills van aparte.
-                _Seccion('Activos', '${activosTrabajo.length} / 3'),
-                if (activosTrabajo.isEmpty)
-                  const _Vacio('Aún no has activado ningún proyecto.'),
-                ...activosTrabajo.map((p) => _ActivoCard(proyecto: p)),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '${activos.length} de 3 activos',
+                    style: TextStyle(fontSize: 13, color: MatixColors.muted),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (activos.isEmpty)
+                  SizedBox(
+                    height: 220,
+                    child: EstadoVacio(
+                      texto: 'Aún no tienes proyectos activos.',
+                      ejemplo: 'Puedes tener hasta 3 a la vez.',
+                      accion: 'Nuevo proyecto',
+                      onAccion: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const NuevoProyectoScreen(),
+                        ),
+                      ),
+                    ),
+                  ),
+                for (final p in activos)
+                  TarjetaProyecto(proyecto: p, siguiente: siguiente(p)),
                 if (skills.isNotEmpty) ...[
-                  _Seccion(
-                    'Skills',
-                    '${skills.length}',
-                    right: 'No consumen el tope',
+                  const _Titulo('SKILLS'),
+                  for (final p in skills)
+                    TarjetaProyecto(proyecto: p, siguiente: siguiente(p)),
+                ],
+                if (pausa.isNotEmpty || terminados.isNotEmpty) ...[
+                  const _Titulo('EN PAUSA Y TERMINADOS'),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: MatixColors.card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: MatixColors.hairline),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        _FilaGrupo(
+                          'En pausa',
+                          pausa,
+                          'Nada en pausa por ahora.',
+                        ),
+                        Divider(height: 1, color: MatixColors.hairline),
+                        _FilaGrupo(
+                          'Terminados',
+                          terminados,
+                          'Aún no terminas ninguno.',
+                        ),
+                      ],
+                    ),
                   ),
-                  ...skills.map((p) => _ActivoCard(proyecto: p)),
                 ],
-                if (aparcados.isNotEmpty) ...[
-                  _Seccion(
-                    'Aparcados',
-                    '${aparcados.length}',
-                    right: 'En pausa consciente',
+                if (activos.length >= 3)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: Text(
+                      'Para empezar otro, pausa o termina uno de los 3.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: MatixColors.muted),
+                    ),
                   ),
-                  ...aparcados.map((p) => _CompactCard(proyecto: p)),
-                ],
-                if (terminados.isNotEmpty) ...[
-                  _Seccion('Terminados', '${terminados.length}'),
-                  ...terminados.map((p) => _CompactCard(proyecto: p)),
-                ],
               ],
             ),
           );
@@ -99,265 +148,160 @@ class ProyectosListScreen extends ConsumerWidget {
       ),
     );
   }
-
-  void _abrirNuevo(BuildContext context, WidgetRef ref) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const NuevoProyectoScreen()));
-  }
 }
 
-class _Seccion extends StatelessWidget {
-  const _Seccion(this.label, this.count, {this.right});
-  final String label;
-  final String count;
-  final String? right;
+class _Titulo extends StatelessWidget {
+  const _Titulo(this.t);
+  final String t;
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 18, 22, 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Text(
-            label.toUpperCase(),
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.0,
-              color: MatixColors.muted,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            count,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: MatixColors.muted,
-            ),
-          ),
-          const Spacer(),
-          if (right != null)
-            Text(
-              right!,
-              style: TextStyle(fontSize: 12, color: MatixColors.muted),
-            ),
-        ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 8),
+    child: Text(
+      t,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.6,
+        color: MatixColors.muted,
       ),
-    );
-  }
+    ),
+  );
 }
 
-class _Vacio extends StatelessWidget {
-  const _Vacio(this.msg);
-  final String msg;
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
-      child: Text(
-        msg,
-        style: TextStyle(fontSize: 13, color: MatixColors.muted),
-      ),
-    );
-  }
+/// "Meta: línea de meta · 20 dic".
+String? textoMeta(Proyecto p) {
+  final f = p.fechaMeta == null
+      ? null
+      : DateFormat('d MMM', 'es').format(p.fechaMeta!);
+  final partes = [?p.lineaMeta, ?f];
+  return partes.isEmpty ? null : partes.join(' · ');
 }
 
-Color _colorProyecto(Proyecto p) {
-  if (p.color == null || p.color!.length != 7) return MatixColors.accent;
-  final hex = p.color!.substring(1);
-  final v = int.tryParse(hex, radix: 16);
-  if (v == null) return MatixColors.accent;
-  return MatixColors.legible(Color(0xFF000000 | v));
-}
-
-class _ActivoCard extends StatelessWidget {
-  const _ActivoCard({required this.proyecto});
+class TarjetaProyecto extends StatelessWidget {
+  const TarjetaProyecto({super.key, required this.proyecto, this.siguiente});
   final Proyecto proyecto;
+  final String? siguiente;
 
   @override
   Widget build(BuildContext context) {
-    final color = _colorProyecto(proyecto);
-    final calorColor = proyecto.enRiesgo
-        ? MatixColors.red
-        : proyecto.sinActividad
-        ? MatixColors.muted
+    final p = proyecto;
+    final naranja = AreaMatix.proyectos.fg;
+    final quieto = p.diasQuieto >= 14;
+    final tagBg = quieto
+        ? (p.enRiesgo ? const Color(0xFFFFF1D6) : MatixColors.hairline)
+        : MatixColors.green.withValues(alpha: 0.14);
+    final tagFg = quieto
+        ? (p.enRiesgo ? const Color(0xFF8A5A00) : MatixColors.muted)
         : MatixColors.green;
+    final meta = textoMeta(p);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: MatixColors.card,
-        borderRadius: BorderRadius.circular(18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: MatixColors.hairline),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => DetalleProyectoScreen(proyectoId: proyecto.id),
+              builder: (_) => DetalleProyectoScreen(proyectoId: p.id),
             ),
           ),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: color.withValues(alpha: 0.35)),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.18),
-                        border: Border.all(
-                          color: color.withValues(alpha: 0.45),
-                        ),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '#${proyecto.prioridad ?? '-'}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: color,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        proyecto.nombre,
+                        p.nombre,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: MatixColors.text,
-                          letterSpacing: -0.3,
                         ),
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
+                        horizontal: 8,
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: calorColor.withValues(alpha: 0.14),
-                        border: Border.all(
-                          color: calorColor.withValues(alpha: 0.35),
-                        ),
+                        color: tagBg,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        proyecto.etiquetaEstado,
+                        p.etiquetaEstado,
                         style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: calorColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: tagFg,
                         ),
                       ),
                     ),
                   ],
                 ),
-                if (proyecto.avance != null) ...[
-                  const SizedBox(height: 12),
-                  BarraAvance(porcentaje: proyecto.avance!),
+                if (meta != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Meta: $meta',
+                    style: TextStyle(fontSize: 13, color: MatixColors.muted),
+                  ),
                 ],
-                if (proyecto.lineaMeta != null) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: MatixColors.tinte.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'LÍNEA DE META',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
-                            color: MatixColors.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          proyecto.lineaMeta!,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            color: MatixColors.text,
-                            fontWeight: FontWeight.w500,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
+                if (p.avance != null) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: p.avance! / 100,
+                      minHeight: 6,
+                      color: naranja,
+                      backgroundColor: AreaMatix.proyectos.bg,
                     ),
                   ),
                 ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CompactCard extends StatelessWidget {
-  const _CompactCard({required this.proyecto});
-  final Proyecto proyecto;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _colorProyecto(proyecto);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 3, 16, 3),
-      child: Material(
-        color: MatixColors.card,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => DetalleProyectoScreen(proyectoId: proyecto.id),
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
+                const SizedBox(height: 10),
                 Container(
-                  width: 8,
-                  height: 8,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
+                    color: AreaMatix.proyectos.bg,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        'SIGUIENTE',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: naranja,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          siguiente ?? 'Definir qué sigue',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: siguiente == null
+                                ? MatixColors.muted
+                                : MatixColors.text,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    proyecto.nombre,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: proyecto.estado == EstadoProyecto.terminado
-                          ? MatixColors.muted
-                          : MatixColors.text,
-                      decoration: proyecto.estado == EstadoProyecto.terminado
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
-                    ),
-                  ),
-                ),
-                Icon(Icons.chevron_right, color: MatixColors.muted, size: 20),
               ],
             ),
           ),
@@ -367,26 +311,74 @@ class _CompactCard extends StatelessWidget {
   }
 }
 
-class _Error extends StatelessWidget {
-  const _Error({required this.mensaje, required this.onRetry});
-  final String mensaje;
-  final VoidCallback onRetry;
+class _FilaGrupo extends StatelessWidget {
+  const _FilaGrupo(this.titulo, this.lista, this.vacio);
+  final String titulo;
+  final List<Proyecto> lista;
+  final String vacio;
+
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, color: MatixColors.red, size: 40),
-            const SizedBox(height: 12),
-            Text(mensaje, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
-          ],
-        ),
+  Widget build(BuildContext context) => InkWell(
+    onTap: () => Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            _ListaSimple(titulo: titulo, lista: lista, vacio: vacio),
       ),
-    );
-  }
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              titulo,
+              style: TextStyle(fontSize: 15, color: MatixColors.text),
+            ),
+          ),
+          Text(
+            '${lista.length}',
+            style: TextStyle(fontSize: 14, color: MatixColors.muted),
+          ),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_right, color: MatixColors.muted),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ListaSimple extends StatelessWidget {
+  const _ListaSimple({
+    required this.titulo,
+    required this.lista,
+    required this.vacio,
+  });
+  final String titulo;
+  final List<Proyecto> lista;
+  final String vacio;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(titulo)),
+    body: lista.isEmpty
+        ? EstadoVacio(texto: vacio)
+        : ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              for (final p in lista)
+                Card(
+                  child: ListTile(
+                    title: Text(p.nombre),
+                    subtitle: textoMeta(p) == null ? null : Text(textoMeta(p)!),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => DetalleProyectoScreen(proyectoId: p.id),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+  );
 }

@@ -15,7 +15,7 @@ enum EstadoProyecto {
 
   String get label => switch (this) {
     EstadoProyecto.activo => 'Activo',
-    EstadoProyecto.aparcado => 'Aparcado',
+    EstadoProyecto.aparcado => 'En pausa',
     EstadoProyecto.terminado => 'Terminado',
   };
 }
@@ -78,12 +78,9 @@ class Proyecto {
   /// Activo, 14+ días quieto y sin fecha meta: se marca en gris.
   bool get sinActividad => esActivo && !enRiesgo && diasQuieto >= 14;
 
-  /// Etiqueta corta del estado de calor para chips.
-  String get etiquetaEstado => enRiesgo
-      ? '$etiquetaCalor · En riesgo'
-      : sinActividad
-      ? 'Sin actividad'
-      : etiquetaCalor;
+  /// Etiqueta del estado: "Al día" o "Sin avance N días" (14+ días quieto).
+  String get etiquetaEstado =>
+      diasQuieto >= 14 ? 'Sin avance $diasQuieto días' : 'Al día';
 
   /// Texto humano del calor.
   String get etiquetaCalor {
