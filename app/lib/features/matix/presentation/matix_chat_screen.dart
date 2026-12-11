@@ -10,6 +10,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../../core/areas_visibles.dart';
+import '../../../theme/area_colors.dart';
+import '../../../widgets/matix_personaje.dart';
+import '../../apuntes/presentation/editor_apunte_screen.dart';
+import '../../../core/hub_refresh.dart';
+import '../../tareas/presentation/nueva_tarea_screen.dart';
+import '../../tareas/providers/tareas_providers.dart';
 import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
@@ -607,7 +614,23 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Matix'),
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            const MatixPersonaje(size: 40),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Matix'),
+                Text(
+                  'Entiende frases cortas, sin IA',
+                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                ),
+              ],
+            ),
+          ],
+        ),
         actions: [
           if (MatixConfig.cerebroActivo) ...[
             IconButton(
@@ -696,6 +719,8 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               _Burbuja(mensaje: m),
+                              if (m.guardado != null)
+                                TarjetaGuardado(guardado: m.guardado!),
                               if (mostrarChip)
                                 _ChipAcciones(
                                   acciones: estado.accionesUltimoTurno,
@@ -746,6 +771,13 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                 truncado: _documentoAdjunto!.truncado,
                 onGuardar: _guardarDocEnApuntes,
                 onQuitar: () => setState(() => _documentoAdjunto = null),
+              ),
+            if (!(estado.enviando || estado.reconectando))
+              _Sugerencias(
+                onTocar: (t) {
+                  _controller.text = t;
+                  _enviar();
+                },
               ),
             _Composer(
               controller: _controller,
@@ -1941,4 +1973,160 @@ String _formatoTokens(int n) {
   if (n < 1000) return '$n tk';
   if (n < 1_000_000) return '${(n / 1000).toStringAsFixed(1)}k tk';
   return '${(n / 1_000_000).toStringAsFixed(2)}M tk';
+}
+
+// ─── Lo guardé así ─────────────────────────────────────────────────────
+
+/// Tarjeta bajo la respuesta cuando el chat guardó algo: qué guardó, con
+/// Deshacer (a la papelera) y Editar.
+class TarjetaGuardado extends ConsumerStatefulWidget {
+  const TarjetaGuardado({super.key, required this.guardado});
+  final GuardadoChat guardado;
+
+  @override
+  ConsumerState<TarjetaGuardado> createState() => _TarjetaGuardadoState();
+}
+
+class _TarjetaGuardadoState extends ConsumerState<TarjetaGuardado> {
+  bool _deshecho = false;
+
+  Future<void> _deshacer() async {
+    final g = widget.guardado;
+    try {
+      if (g.tipo == 'apunte') {
+        await ref.read(apuntesRepoProvider).borrar(g.id);
+        ref.invalidate(apuntesListProvider);
+      } else {
+        await ref.read(tareasRepositoryProvider).borrar(g.id);
+        invalidarHub(ref);
+      }
+      if (mounted) setState(() => _deshecho = true);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No pude deshacerlo. Prueba otra vez.')),
+        );
+      }
+    }
+  }
+
+  void _editar() {
+    final g = widget.guardado;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => g.tipo == 'apunte'
+            ? EditorApunteScreen(apunteId: g.id)
+            : NuevaTareaScreen(tareaId: g.id),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.guardado;
+    ButtonStyle estilo() => TextButton.styleFrom(
+      backgroundColor: MatixColors.hairline,
+      foregroundColor: MatixColors.text,
+      minimumSize: const Size(0, 34),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+    );
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(top: 4, bottom: 8),
+        padding: const EdgeInsets.all(12),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.82,
+        ),
+        decoration: BoxDecoration(
+          color: MatixColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: MatixColors.hairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _deshecho ? 'Lo deshice. No quedó guardado.' : 'Lo guardé así:',
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
+            if (!_deshecho) ...[
+              const SizedBox(height: 4),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: g.etiqueta,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    TextSpan(text: ' · ${g.resumen}'),
+                  ],
+                ),
+                style: TextStyle(fontSize: 14, color: MatixColors.text),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  TextButton(
+                    style: estilo(),
+                    onPressed: _deshacer,
+                    child: const Text('Deshacer'),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    style: estilo(),
+                    onPressed: _editar,
+                    child: const Text('Editar'),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Frases de ejemplo que el chat sin IA entiende, a un toque.
+class _Sugerencias extends ConsumerWidget {
+  const _Sugerencias({required this.onTocar});
+  final ValueChanged<String> onTocar;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ocultas = ref.watch(areasOcultasProvider);
+    final frases = [
+      'Qué tareas tengo hoy',
+      'Mis pendientes',
+      if (!ocultas.contains(AreaMatix.finanzas)) 'Cuánto gasté este mes',
+    ];
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        children: [
+          for (final f in frases)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ActionChip(
+                label: Text(f),
+                onPressed: () => onTocar(f),
+                backgroundColor: AreaMatix.matix.bg,
+                labelStyle: TextStyle(
+                  color: AreaMatix.matix.fg,
+                  fontWeight: FontWeight.w600,
+                ),
+                side: BorderSide.none,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

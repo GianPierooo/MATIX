@@ -7,16 +7,31 @@ import 'package:intl/intl.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../captura_camara/presentation/captura_camara_screen.dart';
+import '../../../theme/area_colors.dart';
 import '../domain/apunte.dart';
+import '../domain/filtro_apuntes.dart';
 import '../providers/apuntes_providers.dart';
 import 'editor_apunte_screen.dart';
 import '../../../config.dart';
 
-class ApuntesListScreen extends ConsumerWidget {
+class ApuntesListScreen extends ConsumerStatefulWidget {
   const ApuntesListScreen({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ApuntesListScreen> createState() => _ApuntesListScreenState();
+}
+
+class _ApuntesListScreenState extends ConsumerState<ApuntesListScreen> {
+  String _texto = '';
+  String? _etiqueta;
+
+  void _nuevo() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const EditorApunteScreen()));
+
+  @override
+  Widget build(BuildContext context) {
     final apuntes = ref.watch(apuntesListProvider);
+    final amarillo = AreaMatix.apuntes.fg;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Apuntes'),
@@ -29,14 +44,14 @@ class ApuntesListScreen extends ConsumerWidget {
                 MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()),
               ),
             ),
-          IconButton(
-            tooltip: 'Nuevo apunte',
-            icon: const Icon(Icons.add),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const EditorApunteScreen()),
-            ),
-          ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'nuevo-apunte',
+        onPressed: _nuevo,
+        backgroundColor: amarillo,
+        foregroundColor: Colors.white,
+        label: const Text('Nuevo apunte'),
       ),
       body: apuntes.when(
         loading: () =>
@@ -45,31 +60,90 @@ class ApuntesListScreen extends ConsumerWidget {
           texto: 'No pude cargar tus apuntes.',
           onReintentar: () => ref.invalidate(apuntesListProvider),
         ),
-        data: (lista) => lista.isEmpty
-            ? EstadoVacio(
-                texto: 'Aún no tienes apuntes.',
-                ejemplo:
-                    'Por ejemplo: toca el botón Matix y escribe '
-                    '"idea: app de recetas".',
-                accion: 'Crear apunte',
-                onAccion: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const EditorApunteScreen()),
-                ),
-              )
-            : RefreshIndicator(
-                color: MatixColors.accent,
-                onRefresh: () async => ref.invalidate(apuntesListProvider),
-                child: ListView.builder(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    8,
-                    16,
-                    MatixLayout.scrollBottom(context),
-                  ),
-                  itemCount: lista.length,
-                  itemBuilder: (_, i) => _Card(apunte: lista[i]),
-                ),
+        data: (lista) {
+          if (lista.isEmpty) {
+            return EstadoVacio(
+              texto: 'Aún no tienes apuntes.',
+              ejemplo:
+                  'Por ejemplo: toca el botón Matix y escribe '
+                  '"idea: app de recetas".',
+              accion: 'Crear apunte',
+              onAccion: _nuevo,
+            );
+          }
+          final tags = etiquetasDe(lista);
+          final vistos = filtrarApuntes(
+            lista,
+            texto: _texto,
+            etiqueta: _etiqueta,
+          );
+          return RefreshIndicator(
+            color: MatixColors.accent,
+            onRefresh: () async => ref.invalidate(apuntesListProvider),
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                8,
+                16,
+                MatixLayout.scrollBottom(context) + 72,
               ),
+              children: [
+                TextField(
+                  onChanged: (v) => setState(() => _texto = v),
+                  decoration: InputDecoration(
+                    hintText: 'Buscar en tus apuntes',
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                if (tags.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 36,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        for (final t in [null, ...tags])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(t ?? 'Todos'),
+                              selected: _etiqueta == t,
+                              showCheckmark: false,
+                              selectedColor: amarillo,
+                              backgroundColor: AreaMatix.apuntes.bg,
+                              labelStyle: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: _etiqueta == t
+                                    ? Colors.white
+                                    : MatixColors.text,
+                              ),
+                              side: BorderSide.none,
+                              onSelected: (_) => setState(() => _etiqueta = t),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                if (vistos.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Nada coincide con tu búsqueda.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: MatixColors.muted),
+                    ),
+                  ),
+                for (final a in vistos) _Card(apunte: a),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -143,17 +217,15 @@ class _Card extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: MatixColors.accent.withValues(
-                                  alpha: 0.14,
-                                ),
+                                color: AreaMatix.apuntes.bg,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                '#$t',
+                                t,
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: MatixColors.accent,
+                                  color: AreaMatix.apuntes.fg,
                                 ),
                               ),
                             ),

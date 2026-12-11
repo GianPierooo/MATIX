@@ -7,9 +7,28 @@ enum RolMensaje {
 
   /// Serializa al string que espera el cerebro (`user` / `assistant`).
   String toJsonRol() => switch (this) {
-        RolMensaje.usuario => 'user',
-        RolMensaje.matix => 'assistant',
-      };
+    RolMensaje.usuario => 'user',
+    RolMensaje.matix => 'assistant',
+  };
+}
+
+/// Algo que el chat guardó: una tarea o un apunte.
+@immutable
+class GuardadoChat {
+  const GuardadoChat({
+    required this.tipo,
+    required this.id,
+    required this.resumen,
+  });
+
+  /// 'tarea' o 'apunte'.
+  final String tipo;
+  final String id;
+
+  /// "Pagar internet · viernes 9:00".
+  final String resumen;
+
+  String get etiqueta => tipo == 'apunte' ? 'Apunte' : 'Tarea';
 }
 
 /// Un mensaje en la conversación con Matix.
@@ -24,7 +43,12 @@ class Mensaje {
     required this.contenido,
     required this.enviadoEn,
     this.imagenPaths = const [],
+    this.guardado,
   });
+
+  /// Lo que Matix guardó este turno (para "Lo guardé así" con Deshacer y
+  /// Editar). null si no guardó nada.
+  final GuardadoChat? guardado;
 
   final RolMensaje rol;
   final String contenido;
@@ -39,7 +63,7 @@ class Mensaje {
   /// Forma que entiende el cerebro en `POST /matix/chat`:
   /// `{"rol": "user"|"assistant", "contenido": "..."}`.
   Map<String, dynamic> toJsonParaCerebro() => {
-        'rol': rol.toJsonRol(),
-        'contenido': contenido,
-      };
+    'rol': rol.toJsonRol(),
+    'contenido': contenido,
+  };
 }

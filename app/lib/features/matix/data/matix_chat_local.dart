@@ -10,7 +10,7 @@ import 'extension_chat_local.dart';
 import 'matix_chat_repository.dart';
 
 /// Crea un apunte (lo inyecta el provider; vive en la sección de apuntes).
-typedef CrearApunte = Future<void> Function(String titulo);
+typedef CrearApunte = Future<String?> Function(String titulo);
 
 /// El chat de Matix SIN cerebro y SIN IA (Plan_Sin_Servidor, Fase 1.4/1.5).
 ///
@@ -293,11 +293,14 @@ class MatixChatLocal implements MatixChatRepository {
   Future<ChatTurno> _guardarApunte(String titulo) async {
     final crear = _crearApunte;
     if (crear == null) return _turno(ayuda);
-    await crear(titulo);
+    final id = await crear(titulo);
     return _turno(
       'Guardé el apunte «$titulo».',
       tablas: const ['apuntes'],
       tools: const ['crear_apunte'],
+      guardado: id == null
+          ? null
+          : GuardadoChat(tipo: 'apunte', id: id, resumen: titulo),
     );
   }
 
@@ -331,15 +334,21 @@ class MatixChatLocal implements MatixChatRepository {
     DateTime ahora,
   ) async {
     final vence = venceIso == null ? null : DateTime.parse(venceIso);
-    await _tareas.crear(titulo: titulo, venceEn: vence);
+    final t = await _tareas.crear(titulo: titulo, venceEn: vence);
     // fraseFecha termina en "a. m."/"p. m.": ya trae el punto final.
-    final cuando = vence == null
-        ? ''
-        : ' para ${fraseFecha(fechas.ahoraLima(vence), ahora)}';
+    final frase = vence == null
+        ? null
+        : fraseFecha(fechas.ahoraLima(vence), ahora);
+    final cuando = frase == null ? '' : ' para $frase';
     return _turno(
       'Listo, anoté «$titulo»${cuando.isEmpty ? '.' : cuando}',
       tablas: const ['tareas'],
       tools: const ['crear_tarea'],
+      guardado: GuardadoChat(
+        tipo: 'tarea',
+        id: t.id,
+        resumen: frase == null ? titulo : '$titulo · $frase',
+      ),
     );
   }
 
@@ -551,11 +560,13 @@ class MatixChatLocal implements MatixChatRepository {
     List<String> tablas = const [],
     List<String> tools = const [],
     BloqueOpciones? opciones,
+    GuardadoChat? guardado,
   }) => ChatTurno(
     respuesta: respuesta,
     toolsUsadas: tools,
     tablasCambiadas: tablas,
     opciones: opciones,
+    guardado: guardado,
   );
 }
 

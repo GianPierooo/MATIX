@@ -38,13 +38,13 @@ class BloqueOpciones {
   bool get esMultiple => tipo == 'seleccion_multiple';
 
   factory BloqueOpciones.fromJson(Map<String, dynamic> j) => BloqueOpciones(
-        pregunta: (j['pregunta'] as String?) ?? '',
-        opciones: (j['opciones'] as List? ?? const [])
-            .map((e) => e.toString())
-            .toList(growable: false),
-        tipo: (j['tipo'] as String?) ?? 'seleccion_unica',
-        permiteTexto: j['permite_texto'] as bool? ?? true,
-      );
+    pregunta: (j['pregunta'] as String?) ?? '',
+    opciones: (j['opciones'] as List? ?? const [])
+        .map((e) => e.toString())
+        .toList(growable: false),
+    tipo: (j['tipo'] as String?) ?? 'seleccion_unica',
+    permiteTexto: j['permite_texto'] as bool? ?? true,
+  );
 }
 
 class ChatTurno {
@@ -59,7 +59,11 @@ class ChatTurno {
     this.modeloUsado,
     this.auto = false,
     this.failover = false,
+    this.guardado,
   });
+
+  /// Lo que se guardó este turno (chat sin cerebro), para "Lo guardé así".
+  final GuardadoChat? guardado;
 
   final String respuesta;
   final List<String> toolsUsadas;

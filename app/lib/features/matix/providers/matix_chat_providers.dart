@@ -33,9 +33,8 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
   if (MatixConfig.usaSupabase('matix')) {
     return MatixChatLocal(
       tareas: ref.watch(tareasRepositoryProvider),
-      crearApunte: (titulo) async {
-        await ref.read(apuntesRepoProvider).crear(titulo: titulo);
-      },
+      crearApunte: (titulo) async =>
+          (await ref.read(apuntesRepoProvider).crear(titulo: titulo)).id,
       // Frases de Finanzas ("gasté 15 en almuerzo con yape", "cuánto gasté
       // este mes") y de Nutrición ("almorcé lomo saltado").
       extensiones: [
@@ -282,6 +281,7 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
         rol: RolMensaje.matix,
         contenido: turno.respuesta,
         enviadoEn: DateTime.now(),
+        guardado: turno.guardado,
       );
       state = state.copyWith(
         mensajes: [...state.mensajes, ans],

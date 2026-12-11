@@ -49,8 +49,7 @@ class _MemTareas implements TareasRepository {
     String? proyectoId,
     Repeticion? repeticion,
     DateTime? recordarEn,
-  }) async =>
-      _nueva(titulo, vence: venceEn, rep: repeticion);
+  }) async => _nueva(titulo, vence: venceEn, rep: repeticion);
 
   @override
   Future<Tarea> marcarCompletada(String id, {required bool completada}) async {
@@ -80,14 +79,14 @@ class _MemTareas implements TareasRepository {
 }
 
 Tarea _con(Tarea t, {bool? completada, DateTime? venceEn}) => Tarea(
-      id: t.id,
-      titulo: t.titulo,
-      venceEn: venceEn ?? t.venceEn,
-      repeticion: t.repeticion,
-      completada: completada ?? t.completada,
-      creadaEn: t.creadaEn,
-      actualizadaEn: t.actualizadaEn,
-    );
+  id: t.id,
+  titulo: t.titulo,
+  venceEn: venceEn ?? t.venceEn,
+  repeticion: t.repeticion,
+  completada: completada ?? t.completada,
+  creadaEn: t.creadaEn,
+  actualizadaEn: t.actualizadaEn,
+);
 
 void main() {
   // Jueves 2-jul-2026 10:00 en Lima.
@@ -101,7 +100,10 @@ void main() {
     apuntes.clear();
     chat = MatixChatLocal(
       tareas: mem,
-      crearApunte: (t) async => apuntes.add(t),
+      crearApunte: (t) async {
+        apuntes.add(t);
+        return null;
+      },
       reloj: () => ahora,
     );
   });
@@ -118,9 +120,22 @@ void main() {
     expect(t.venceEn!.toUtc(), DateTime.utc(2026, 7, 3, 20));
   });
 
+  test('dice qué guardó para Lo guardé así', () async {
+    final turno = await chat.enviar(
+      historial: const [],
+      mensaje: 'recuérdame llamar al banco mañana a las 3pm',
+    );
+    final g = turno.guardado!;
+    expect(g.tipo, 'tarea');
+    expect(g.id, mem.filas.values.single.id);
+    expect(g.resumen, 'llamar al banco · mañana a las 3 p. m.');
+  });
+
   test('hora sin a. m./p. m.: pregunta y crea con la respuesta', () async {
     final turno = await chat.enviar(
-        historial: const [], mensaje: 'crea tarea estudiar cálculo mañana a las 5');
+      historial: const [],
+      mensaje: 'crea tarea estudiar cálculo mañana a las 5',
+    );
     expect(turno.respuesta, '¿A las 5 de la mañana o de la tarde?');
     expect(turno.opciones!.opciones, ['5 a. m.', '5 p. m.']);
     expect(mem.filas, isEmpty);
@@ -129,63 +144,100 @@ void main() {
   });
 
   test('consulta las pendientes de hoy', () async {
-    mem._nueva('pagar la luz', vence: fechas.limaAInstante(DateTime.utc(2026, 7, 2, 18)));
-    mem._nueva('otra semana', vence: fechas.limaAInstante(DateTime.utc(2026, 7, 9, 9)));
-    expect(await decir('qué tareas tengo hoy'), 'Tienes 1 tarea para hoy: pagar la luz.');
+    mem._nueva(
+      'pagar la luz',
+      vence: fechas.limaAInstante(DateTime.utc(2026, 7, 2, 18)),
+    );
+    mem._nueva(
+      'otra semana',
+      vence: fechas.limaAInstante(DateTime.utc(2026, 7, 9, 9)),
+    );
+    expect(
+      await decir('qué tareas tengo hoy'),
+      'Tienes 1 tarea para hoy: pagar la luz.',
+    );
   });
 
   test('completa por título; si hay varias, pide elegir', () async {
     mem._nueva('Pagar la luz');
     mem._nueva('Comprar pan');
-    expect(await decir('completa la tarea pagar la luz'), 'Hecho: «Pagar la luz».');
+    expect(
+      await decir('completa la tarea pagar la luz'),
+      'Hecho: «Pagar la luz».',
+    );
     expect(mem.filas['t1']!.completada, isTrue);
 
     mem._nueva('Comprar pan integral');
-    final t = await chat.enviar(historial: const [], mensaje: 'ya hice comprar');
+    final t = await chat.enviar(
+      historial: const [],
+      mensaje: 'ya hice comprar',
+    );
     expect(t.respuesta, 'Encontré varias. ¿Cuál?');
     expect(await decir('2'), 'Hecho: «Comprar pan integral».');
   });
 
   test('mueve de fecha, borra a la papelera y restaura', () async {
     mem._nueva('Dentista');
-    expect(await decir('mueve la tarea dentista para el viernes a las 4pm'),
-        'Moví «Dentista» para mañana a las 4 p. m.');
+    expect(
+      await decir('mueve la tarea dentista para el viernes a las 4pm'),
+      'Moví «Dentista» para mañana a las 4 p. m.',
+    );
     expect(mem.filas['t1']!.venceEn!.toUtc(), DateTime.utc(2026, 7, 3, 21));
-    expect(await decir('borra la tarea dentista'),
-        startsWith('Mandé «Dentista» a la papelera.'));
+    expect(
+      await decir('borra la tarea dentista'),
+      startsWith('Mandé «Dentista» a la papelera.'),
+    );
     expect(mem.papelera, {'t1'});
-    expect(await decir('restaura la tarea dentista'),
-        'Listo, «Dentista» volvió a tus tareas.');
+    expect(
+      await decir('restaura la tarea dentista'),
+      'Listo, «Dentista» volvió a tus tareas.',
+    );
     expect(mem.papelera, isEmpty);
   });
 
   test('anota va a apuntes; lo que no entiende lo dice claro', () async {
-    expect(await decir('anota: idea del bot'), 'Guardé el apunte «idea del bot».');
+    expect(
+      await decir('anota: idea del bot'),
+      'Guardé el apunte «idea del bot».',
+    );
     expect(apuntes, ['idea del bot']);
     expect(await decir('explícame las matrices'), MatixChatLocal.ayuda);
-    expect(await decir('completa la tarea inexistente'),
-        startsWith('No encontré «inexistente»'));
+    expect(
+      await decir('completa la tarea inexistente'),
+      startsWith('No encontré «inexistente»'),
+    );
   });
 
   group('ordenes_tareas', () {
     test('detecta órdenes y no adivina', () {
-      expect(detectarOrdenTarea('marca pagar la luz como hecha', ahora)!.consulta,
-          'pagar la luz');
-      expect(detectarOrdenTarea('Terminé el informe', ahora)!.accion,
-          AccionTarea.completar);
+      expect(
+        detectarOrdenTarea('marca pagar la luz como hecha', ahora)!.consulta,
+        'pagar la luz',
+      );
+      expect(
+        detectarOrdenTarea('Terminé el informe', ahora)!.accion,
+        AccionTarea.completar,
+      );
       final mover = detectarOrdenTarea('pasa el dentista al lunes', ahora)!;
       expect(mover.consulta, 'dentista');
       expect(fechas.isoPared(mover.nuevaFecha!), '2026-07-06T09:00:00');
-      expect(detectarOrdenTarea('mueve el dentista más tarde', ahora)!.fechaAmbigua,
-          isTrue);
+      expect(
+        detectarOrdenTarea('mueve el dentista más tarde', ahora)!.fechaAmbigua,
+        isTrue,
+      );
       expect(detectarOrdenTarea('cambia el color', ahora), isNull);
       expect(detectarOrdenTarea('hola', ahora), isNull);
     });
 
     test('fraseFecha en peruano', () {
-      expect(fraseFecha(DateTime.utc(2026, 7, 2, 13), ahora), 'hoy a la 1 p. m.');
-      expect(fraseFecha(DateTime.utc(2026, 7, 10, 9, 30), ahora),
-          'el viernes 10 de julio a las 9:30 a. m.');
+      expect(
+        fraseFecha(DateTime.utc(2026, 7, 2, 13), ahora),
+        'hoy a la 1 p. m.',
+      );
+      expect(
+        fraseFecha(DateTime.utc(2026, 7, 10, 9, 30), ahora),
+        'el viernes 10 de julio a las 9:30 a. m.',
+      );
     });
   });
 
@@ -195,11 +247,14 @@ void main() {
     late MatixChatLocal conAtajos;
 
     MatixChatLocal nuevoChat() => MatixChatLocal(
-          tareas: mem,
-          crearApunte: (t) async => apuntes.add(t),
-          reloj: () => ahora,
-          atajos: AtajosRepository(remoto: remoto, almacen: almacen),
-        );
+      tareas: mem,
+      crearApunte: (t) async {
+        apuntes.add(t);
+        return null;
+      },
+      reloj: () => ahora,
+      atajos: AtajosRepository(remoto: remoto, almacen: almacen),
+    );
 
     setUp(() {
       remoto = _RemotoMem();
@@ -216,27 +271,31 @@ void main() {
       expect(t.opciones!.opciones, MatixChatLocal.opcionesAprender);
     });
 
-    test('elegir "crear tarea" la crea y la recuerda (también en Supabase)',
-        () async {
-      await di('lo de la luz');
-      final t = await di(MatixChatLocal.opcionTarea);
-      expect(t.respuesta, contains('La próxima vez'));
-      expect(mem.filas.values.single.titulo, 'lo de la luz');
-      expect(remoto.filas['lo de la luz']!.comando, Atajo.cmdCrearTarea);
+    test(
+      'elegir "crear tarea" la crea y la recuerda (también en Supabase)',
+      () async {
+        await di('lo de la luz');
+        final t = await di(MatixChatLocal.opcionTarea);
+        expect(t.respuesta, contains('La próxima vez'));
+        expect(mem.filas.values.single.titulo, 'lo de la luz');
+        expect(remoto.filas['lo de la luz']!.comando, Atajo.cmdCrearTarea);
 
-      // La próxima vez: directo, sin preguntar (y con otra puntuación).
-      final otra = await di('¡Lo de la LUZ!');
-      expect(otra.opciones, isNull);
-      expect(mem.filas.length, 2);
-    });
+        // La próxima vez: directo, sin preguntar (y con otra puntuación).
+        final otra = await di('¡Lo de la LUZ!');
+        expect(otra.opciones, isNull);
+        expect(mem.filas.length, 2);
+      },
+    );
 
     test('con otra frase: aprende la equivalente y la reevalúa', () async {
       await di('que hay pa hoy');
       await di('4'); // "Te lo digo con otra frase"
       final t = await di('qué tareas tengo hoy');
       expect(t.respuesta, contains('No tienes tareas pendientes'));
-      expect(remoto.filas['que hay pa hoy']!.parametros['frase'],
-          'qué tareas tengo hoy');
+      expect(
+        remoto.filas['que hay pa hoy']!.parametros['frase'],
+        'qué tareas tengo hoy',
+      );
       final otra = await di('Qué hay pa hoy?');
       expect(otra.respuesta, contains('No tienes tareas pendientes'));
     });
