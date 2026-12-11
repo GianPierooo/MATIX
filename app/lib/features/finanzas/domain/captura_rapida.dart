@@ -472,6 +472,14 @@ Cuenta? _cuentaPorVerbo(String verbo, List<Cuenta> cuentas) {
   return null;
 }
 
+/// La categoría que sugiere un texto suelto (nombre de comercio, glosa de
+/// un recibo): mismo criterio que la captura rápida. null si nada calza.
+CategoriaFin? categoriaDeTexto(
+  String texto,
+  ArbolCategorias arbol,
+  TipoMovimiento tipo,
+) => _categoria(_tokens(texto), arbol, tipo)?.$1;
+
 /// Si nada calzó: la categoría que Gian ya usó con esa misma nota
 /// («pensión de Lucía» → la que eligió la vez pasada).
 String? _categoriaPorHistorial(
