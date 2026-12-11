@@ -29,9 +29,8 @@ principios:
 - Una pantalla de Inicio que es tu panel del día.
 - El hub tiene **siete secciones** en total. La **barra inferior** muestra
   cinco: Inicio · Proyectos · **Matix (centro)** · Tareas · Universidad.
-  (Hoy la barra se elige en Ajustes → "Barra inferior": 2 + Matix + 2 entre
-  Inicio, Tareas, Proyectos, Universidad, Calendario, Finanzas y Nutrición;
-  por defecto Inicio · Tareas · Matix · Calendario · Proyectos.)
+  (Desde el rediseño, 7f9fca5, la barra es fija: Hoy · Agenda · Matix ·
+  Vida · Más. Nutrición se abre desde su tarjeta en Vida.)
 - Las otras dos (**Calendario** y **Apuntes**) son secciones del hub pero
   viven fuera de la barra: Calendario se abre desde Inicio (botón en el
   header y "Ver agenda" del bloque "Tu día"); Apuntes se abre desde
@@ -132,7 +131,7 @@ que sí hice. Se accede desde el icono de luna en el header de Inicio.
 ### 9. Nutrición  (sin servidor, sección nueva de dic-2026)
 Lo que comes, el agua y tu peso, para ganar músculo y aprender a comer
 bien. Detalle y fases en `docs/Nutricion.md`. Se abre desde su
-tarjeta en Inicio, o desde la barra si la pones ahí en Ajustes.
+tarjeta en Vida (rediseño).
 - Hoy: kcal contra la meta (verde si vas dentro del ±10 %), proteína,
   carbos, grasa, agua en vasos y las 4 comidas del día.
 - Registrar en segundos: recientes según la hora, favoritos, búsqueda

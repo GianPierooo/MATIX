@@ -110,7 +110,7 @@ Sin servidor · Nutrición (Fase 8, sección nueva, `docs/Nutricion.md`):
 - ✅ N2 lo mismo que ayer, comidas guardadas (`0059`), registro por voz o texto con Matix (`NutricionChat`).
 - ✅ N3 guía del plato, nota del día, tips, plan de comidas semanal (`0061`).
 - ✅ N4 recordatorios de comidas y agua, ajuste semanal de la meta (`0064`).
-- ✅ N4 barra a elección: Ajustes → Barra inferior (`screens/barra_pestanas.dart`).
+- ✅ N4 barra a elección hecha y luego retirada en el rediseño (7f9fca5): barra fija; Nutrición se abre desde Vida.
 - ⏳ Confirmar a mano los valores del INS del catálogo; prueba en device.
 
 Primera racha (telemetría + determinismo + handlers):

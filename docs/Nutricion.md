@@ -1,9 +1,8 @@
 # Nutrición — sección nueva de Matix (propuesta)
 
 Estado: **APROBADA por Gian el 10-dic-2026. N1, N2, N3 y N4 HECHAS**
-(migraciones `0058`, `0059`, `0061` y `0064`, `app/lib/features/nutricion/`
-y la barra a elección en `app/lib/screens/barra_pestanas.dart`). Falta
-probarla en el teléfono. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
+(migraciones `0058`, `0059`, `0061` y `0064`, `app/lib/features/nutricion/`).
+(La barra configurable se retiró en el rediseño, 7f9fca5: la barra es fija, Hoy · Agenda · Matix · Vida · Más, y Nutrición se abre desde su tarjeta en Vida.) Falta probarla en el teléfono. Encaja en `docs/Plan_Sin_Servidor.md` (fase 8): la app
 habla directo con Supabase, costo cero, **sin llamadas de IA** (todo es lógica
 determinista en SQL o Dart) y funciona con la PC apagada.
 
@@ -160,7 +159,10 @@ coordinar para añadir el bloque de nutrición sin pisar lo suyo.
   peso semanal (lunes). Primero notificaciones locales; luego por el motor de
   recordatorios de Supabase (sesión BASE) si las locales fallan en el Honor.
 
-## Navegación: barra a elección
+## Navegación: barra a elección (RETIRADA en el rediseño, 7f9fca5)
+
+(La barra configurable se retiró en el rediseño, 7f9fca5: la barra es fija, Hoy · Agenda · Matix · Vida · Más, y Nutrición se abre desde su tarjeta en Vida.) Lo de abajo queda como historia.
+
 
 - La barra sigue siendo 2 + Matix al centro + 2. En **Ajustes → Barra** eliges
   qué 4 pestañas van (Tareas, Calendario, Proyectos, Nutrición, Finanzas,
