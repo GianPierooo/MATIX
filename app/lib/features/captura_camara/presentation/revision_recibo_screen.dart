@@ -34,6 +34,9 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
   TipoMovimiento _tipo = TipoMovimiento.gasto;
   String? _categoriaId;
   String? _cuentaId;
+
+  /// Solo en transferencias: la cuenta a la que entra la plata.
+  String? _cuentaDestinoId;
   String? _errorLocal;
   bool _sinMonto = false;
   ReciboPropuesto? _p;
@@ -92,10 +95,13 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
           categoria: _categoria.text,
           categoriaId: _categoriaId,
           cuentaId: _cuentaId,
+          cuentaDestinoId: _esTransferencia ? _cuentaDestinoId : null,
           fecha: _fecha,
           nota: _nota.text,
         );
   }
+
+  bool get _esTransferencia => _tipo == TipoMovimiento.transferencia;
 
   void _cambiarTipo(TipoMovimiento t) {
     if (t == _tipo) return;
@@ -104,6 +110,7 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
       // La categoría de gasto no sirve para un ingreso (y al revés).
       _categoriaId = null;
       _categoria.text = '';
+      if (t != TipoMovimiento.transferencia) _cuentaDestinoId = null;
     });
   }
 
@@ -117,7 +124,9 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              _tipo.esIngreso
+              _esTransferencia
+                  ? 'Transferencia guardada en Finanzas.'
+                  : _tipo.esIngreso
                   ? 'Ingreso guardado en Finanzas.'
                   : 'Gasto guardado en Finanzas.',
             ),
@@ -191,11 +200,9 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
                   value: TipoMovimiento.ingreso,
                   label: Text('Ingreso'),
                 ),
-                // Aún no se guarda: falta la cuenta destino en el controller.
                 ButtonSegment(
                   value: TipoMovimiento.transferencia,
                   label: Text('Transferencia'),
-                  enabled: false,
                 ),
               ],
               selected: {_tipo},
@@ -290,51 +297,56 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
                 onTap: _elegirFecha,
               ),
             ),
-            _Campo(
-              titulo: 'Categoría',
-              estado: sugerida
-                  ? const _EstadoDato.sugerida()
-                  : const _EstadoDato.opcional(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: _categoria,
-                    textCapitalization: TextCapitalization.sentences,
-                    onChanged: (_) => _categoriaId = null,
-                    decoration: const InputDecoration(
-                      hintText: 'Comida, Transporte…',
-                      isDense: true,
+            // En una transferencia no hay categoría: se guarda como
+            // "Transferencia".
+            if (!_esTransferencia)
+              _Campo(
+                titulo: 'Categoría',
+                estado: sugerida
+                    ? const _EstadoDato.sugerida()
+                    : const _EstadoDato.opcional(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: _categoria,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) => _categoriaId = null,
+                      decoration: const InputDecoration(
+                        hintText: 'Comida, Transporte…',
+                        isDense: true,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: MatixSpacing.m),
-                  Wrap(
-                    spacing: MatixSpacing.m,
-                    runSpacing: MatixSpacing.s,
-                    children: [
-                      for (final c in sugerencias)
-                        ChoiceChip(
-                          label: Text(c),
-                          selected:
-                              normalizarTexto(_categoria.text) ==
-                              normalizarTexto(c),
-                          onSelected: (_) => setState(() {
-                            _categoria.text = c;
-                            _categoriaId = arbol.buscar(c, _tipo)?.id;
-                          }),
-                        ),
-                    ],
-                  ),
-                ],
+                    const SizedBox(height: MatixSpacing.m),
+                    Wrap(
+                      spacing: MatixSpacing.m,
+                      runSpacing: MatixSpacing.s,
+                      children: [
+                        for (final c in sugerencias)
+                          ChoiceChip(
+                            label: Text(c),
+                            selected:
+                                normalizarTexto(_categoria.text) ==
+                                normalizarTexto(c),
+                            onSelected: (_) => setState(() {
+                              _categoria.text = c;
+                              _categoriaId = arbol.buscar(c, _tipo)?.id;
+                            }),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
             if (cuentas.isNotEmpty)
               _Campo(
-                titulo: 'Cuenta',
+                titulo: _esTransferencia ? 'Sale de' : 'Cuenta',
                 estado: leiCuenta
                     ? const _EstadoDato.leido()
                     : _cuentaId == null
-                    ? const _EstadoDato.opcional('La última que usaste')
+                    ? (_esTransferencia
+                          ? const _EstadoDato.escribelo('Elígela')
+                          : const _EstadoDato.opcional('La última que usaste'))
                     : const _EstadoDato.opcional('Elegida'),
                 child: Wrap(
                   spacing: MatixSpacing.m,
@@ -344,8 +356,33 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
                       ChoiceChip(
                         label: Text(c.nombre),
                         selected: _cuentaId == c.id,
-                        onSelected: (sel) =>
-                            setState(() => _cuentaId = sel ? c.id : null),
+                        onSelected: (sel) => setState(() {
+                          _cuentaId = sel ? c.id : null;
+                          if (_cuentaDestinoId == _cuentaId) {
+                            _cuentaDestinoId = null;
+                          }
+                        }),
+                      ),
+                  ],
+                ),
+              ),
+            if (cuentas.isNotEmpty && _esTransferencia)
+              _Campo(
+                titulo: 'Entra a',
+                estado: _cuentaDestinoId == null
+                    ? const _EstadoDato.escribelo('Elígela')
+                    : const _EstadoDato.opcional('Elegida'),
+                child: Wrap(
+                  spacing: MatixSpacing.m,
+                  runSpacing: MatixSpacing.s,
+                  children: [
+                    for (final c in cuentas.where((c) => c.id != _cuentaId))
+                      ChoiceChip(
+                        label: Text(c.nombre),
+                        selected: _cuentaDestinoId == c.id,
+                        onSelected: (sel) => setState(
+                          () => _cuentaDestinoId = sel ? c.id : null,
+                        ),
                       ),
                   ],
                 ),
@@ -393,6 +430,8 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
                     child: Text(
                       guardando
                           ? 'Guardando…'
+                          : _esTransferencia
+                          ? 'Guardar transferencia'
                           : _tipo.esIngreso
                           ? 'Guardar ingreso'
                           : 'Guardar gasto',
@@ -509,9 +548,8 @@ class _EstadoDato extends StatelessWidget {
       tipo = _TipoEstado.sugerida;
   const _EstadoDato.opcional([this.texto = 'Opcional'])
     : tipo = _TipoEstado.opcional;
-  const _EstadoDato.escribelo()
-    : texto = 'Escríbelo',
-      tipo = _TipoEstado.escribelo;
+  const _EstadoDato.escribelo([this.texto = 'Escríbelo'])
+    : tipo = _TipoEstado.escribelo;
 
   final String texto;
   final _TipoEstado tipo;
