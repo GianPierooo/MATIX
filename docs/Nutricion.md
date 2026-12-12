@@ -70,6 +70,11 @@ en Supabase. **Nunca** van al repo (es público) ni a los logs.
 2. Tocas el alimento: porción por defecto = la última que usaste; chips
    **½ · 1 · 1½ · 2** y listo. Un toque más para guardar.
 3. Sale "Registrado: lomo saltado, 1 plato, 660 kcal · Deshacer".
+- Desde el rediseño (`8a07033`): el momento (Desayuno, Almuerzo, Cena, Snack)
+  se elige en chips arriba; el botón + de cada alimento lo suma a una bandeja
+  con la última porción usada, el detalle dice "Agregar a almuerzo" y vuelve
+  a la lista, y abajo "EN ESTE ALMUERZO" muestra total de kcal y proteína con
+  "Guardar almuerzo", que inserta todo junto (Deshacer quita la comida entera).
 4. **Quick Add**: solo kcal (y proteína opcional) para cuando comes algo raro.
 - Búsqueda tolerante: sin tildes ni mayúsculas, sinónimos (cebiche/ceviche,
   palta/aguacate) y errores de tipeo (`pg_trgm` en Supabase).
