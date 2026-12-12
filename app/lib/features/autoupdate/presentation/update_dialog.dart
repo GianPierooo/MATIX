@@ -89,8 +89,8 @@ class _UpdateDialogContentState extends State<_UpdateDialogContent> {
         setState(() {
           _fase = _Fase.error;
           _error =
-              'No pude abrir el navegador en este teléfono. Copiá el '
-              'enlace de abajo y pegalo a mano en tu navegador para '
+              'No pude abrir el navegador en este teléfono. Copia el '
+              'enlace de abajo y pégalo a mano en tu navegador para '
               'bajar el APK.';
         });
       }

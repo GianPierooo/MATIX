@@ -20,7 +20,7 @@ void mostrarSnackbarDeshacer(
 }) {
   final messenger = ScaffoldMessenger.of(context);
   // Limpio los snackbars previos para que la fila no se acumule
-  // (p. ej. si completás 3 tareas seguidas, queremos solo la última).
+  // (p. ej. si completas 3 tareas seguidas, queremos solo la última).
   messenger.clearSnackBars();
   messenger.showSnackBar(
     SnackBar(

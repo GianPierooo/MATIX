@@ -1406,7 +1406,7 @@ class _WakeWordTileState extends ConsumerState<_WakeWordTile> {
 /// disponible (cuando se pudo consultar), y estado claro con el
 /// detalle del error si lo hubo.
 ///
-/// Diseñado para no ser caja negra: si algo va mal, querés saber
+/// Diseñado para no ser caja negra: si algo va mal, quieres saber
 /// si fue red, auth, parseo, o build local sin inyectar. Muestra
 /// las tres líneas — instalado · disponible · estado — siempre
 /// que sea posible, en vez de un mensaje único ambiguo.

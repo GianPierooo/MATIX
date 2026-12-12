@@ -486,7 +486,7 @@ class _DiaLibre extends StatelessWidget {
           ),
           SizedBox(height: 4),
           Text(
-            'Nada que correr hoy. Aprovechá para avanzar lo que tengas pendiente.',
+            'Nada que correr hoy. Aprovecha para avanzar lo que tengas pendiente.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.5,
