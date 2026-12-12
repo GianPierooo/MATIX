@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
 import '../../finanzas/application/registro_rapido.dart';
 import '../../finanzas/domain/catalogo_finanzas.dart';
 import '../../finanzas/domain/movimiento.dart';
@@ -49,7 +48,8 @@ class EstadoRecibo {
 }
 
 /// Orquesta interpretar → revisar → guardar. El texto se interpreta una
-/// vez (el cerebro propone monto/fecha/comercio/categoría); la hoja de
+/// vez en el teléfono, sin red ni IA (`leerRecibo` propone monto, fecha,
+/// comercio, categoría y cuenta); la hoja de
 /// revisión edita los valores localmente; al confirmar se crea UN gasto
 /// con el `MovimientosRepository` de Finanzas-1 y se invalida la lista
 /// para que aparezca al instante en Finanzas e Inicio.
@@ -68,8 +68,9 @@ class ExtraccionReciboController extends Notifier<EstadoRecibo> {
     }
     state = const EstadoRecibo(fase: FaseRecibo.interpretando);
     try {
-      final propuesta =
-          await ref.read(extraccionReciboRepositoryProvider).extraer(limpio);
+      final propuesta = await ref
+          .read(extraccionReciboRepositoryProvider)
+          .extraer(limpio);
       state = EstadoRecibo(fase: FaseRecibo.revision, propuesta: propuesta);
     } catch (e) {
       state = EstadoRecibo(
@@ -105,7 +106,8 @@ class ExtraccionReciboController extends Notifier<EstadoRecibo> {
     final historial =
         ref.read(movimientosListProvider).valueOrNull ?? const <Movimiento>[];
     final porDefecto = tipo.esIngreso ? 'Otros ingresos' : 'Otros';
-    final id = categoriaId ??
+    final id =
+        categoriaId ??
         (categoria.trim().isEmpty ? null : arbol.buscar(categoria, tipo)?.id) ??
         (categoria.trim().isEmpty ? arbol.buscar(porDefecto, tipo)?.id : null);
     final texto = id != null
@@ -126,11 +128,6 @@ class ExtraccionReciboController extends Notifier<EstadoRecibo> {
       );
       ref.invalidate(movimientosListProvider);
       state = state.copyWith(fase: FaseRecibo.creado);
-    } on MatixApiException catch (e) {
-      state = state.copyWith(
-        fase: FaseRecibo.revision,
-        error: 'No pude guardarlo: ${e.message}',
-      );
     } catch (_) {
       state = state.copyWith(
         fase: FaseRecibo.revision,
@@ -143,14 +140,16 @@ class ExtraccionReciboController extends Notifier<EstadoRecibo> {
 }
 
 /// Siempre local (sin IA ni red): reglas de boleta/factura y de Yape/Plin.
-final extraccionReciboRepositoryProvider =
-    Provider<ExtraccionReciboRepository>((ref) {
-  return ExtraccionReciboLocal(
-    categorias: () => ref.read(categoriasFinProvider.future),
-    cuentas: () => ref.read(cuentasFinProvider.future),
-  );
-});
+final extraccionReciboRepositoryProvider = Provider<ExtraccionReciboRepository>(
+  (ref) {
+    return ExtraccionReciboLocal(
+      categorias: () => ref.read(categoriasFinProvider.future),
+      cuentas: () => ref.read(cuentasFinProvider.future),
+    );
+  },
+);
 
 final extraccionReciboControllerProvider =
     NotifierProvider<ExtraccionReciboController, EstadoRecibo>(
-        ExtraccionReciboController.new);
+      ExtraccionReciboController.new,
+    );
