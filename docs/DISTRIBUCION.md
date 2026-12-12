@@ -60,10 +60,13 @@ que se cree la variable de repo `PODAR_APKS=si`.
 
 ### Versión de Flutter del build
 
-`app/android` está en AGP 9.1.1 / Gradle 9.3.1 / Kotlin 2.4.10 desde el
-11-dic-2026: es lo mínimo que exige Flutter 3.50 y también compila con 3.44.1.
-El job `android-build-check` lo comprueba con las dos versiones en cada push que
-toque Android, sin publicar nada.
+`app/android` está en AGP 9.1.1 / Gradle 9.3.1 / Kotlin 2.3.20 desde el
+11-dic-2026 y compila con Flutter 3.44.1. El job `android-build-check` lo
+comprueba en cada push que toque Android, sin publicar nada. También prueba
+3.50.x, pero solo como aviso: 3.50 exige Kotlin 2.4.10, y con esa versión
+`flutter_onnxruntime` 1.7.1 (wake word) no compila. Pasar a 3.50 significa
+subir Kotlin y `flutter_onnxruntime` a 1.8.2 o más, y probar el wake word en
+el teléfono.
 
 Publicar sigue fijado a Flutter 3.44.1, el de la base de Shorebird
 (1.0.0+242). **El próximo envío a los teléfonos tiene que ser un release

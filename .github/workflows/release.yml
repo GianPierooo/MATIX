@@ -205,6 +205,9 @@ jobs:
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # 3.50.x es informativo (no pone el run en rojo): exige Kotlin 2.4.10 y
+    # flutter_onnxruntime 1.7.1 no compila con él. 3.44.1 sí debe pasar.
+    continue-on-error: ${{ matrix.flutter != '3.44.1' }}
     strategy:
       fail-fast: false
       matrix:
@@ -258,8 +261,9 @@ jobs:
 
       # Fijado a 3.44.1: es el Flutter de la base de Shorebird (1.0.0+242) y
       # los patches deben compilarse con el mismo. app/android ya está en
-      # AGP 9.1.1 / Gradle 9.3.1 / Kotlin 2.4.10 (11-dic-2026), que compila
-      # con 3.44.1 y con 3.50.x (job android-build-check). Subir a 3.50.x
+      # AGP 9.1.1 / Gradle 9.3.1 / Kotlin 2.3.20 (11-dic-2026), que compila
+      # con 3.44.1 (job android-build-check). 3.50.x exige Kotlin 2.4.10, que
+      # pide subir flutter_onnxruntime (ver settings.gradle.kts). Subir a 3.50.x
       # solo en un release completo, junto con iOS.
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -600,8 +604,8 @@ jobs:
       # Shorebird exige el MISMO Flutter en todas las plataformas de un release,
       # y Android está fijado a 3.44.1 (la base de Shorebird). La plantilla iOS
       # (UIScene + FlutterImplicitEngineDelegate) es igual en 3.44.1. Android ya
-      # está en AGP 9: en el próximo release completo se pueden subir las dos
-      # versiones juntas a 3.50.x.
+      # está en AGP 9; para 3.50.x falta Kotlin 2.4 + flutter_onnxruntime nuevo.
+      # Subir las dos plataformas juntas.
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
