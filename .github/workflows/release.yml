@@ -518,9 +518,9 @@ jobs:
       # está publicado, así que un fallo del prune no invalida el build (pero
       # se ve en rojo). Usa la Storage API (borra fila + bytes, sin huérfanos).
       #
-      # PAUSADO (10-dic-2026). Los 125 APKs viejos ya se borraron a mano el
-      # 11-dic con el OK de Gian. Se reactiva con la variable de repo
-      # PODAR_APKS=si.
+      # ACTIVO desde el 11-dic-2026 (variable de repo PODAR_APKS=si, con el OK
+      # de Gian; los 125 APKs viejos se borraron a mano ese día). Para pausarlo,
+      # borrar la variable.
       - name: Prune APKs viejos (dejar solo el nuevo)
         if: vars.PODAR_APKS == 'si' && steps.build.outputs.modo == 'release'
         env:

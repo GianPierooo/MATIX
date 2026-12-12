@@ -55,8 +55,8 @@ Con el OK de Gian se borraron a mano los 125 APKs viejos (~3.6 GB) del bucket
 `apks`; queda solo `matix-242-d4affb4.apk` (el de la fila más nueva de
 `app_versions` y base de Shorebird). Las filas viejas de `app_versions` siguen
 ahí, apuntando a objetos que ya no existen. El paso "Prune APKs viejos" del CI
-sigue **pausado**: cada release completo vuelve a sumar un APK (~50 MB) hasta
-que se cree la variable de repo `PODAR_APKS=si`.
+quedó **activo** (variable de repo `PODAR_APKS=si`, 11-dic-2026): cada release
+completo deja en el bucket solo su APK.
 
 ### Versión de Flutter del build
 
