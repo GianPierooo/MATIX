@@ -9,7 +9,7 @@ import '../../../core/hub_refresh.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
-import '../../captura_camara/presentation/captura_camara_screen.dart';
+import '../../captura_camara/presentation/boton_camara.dart';
 import '../domain/grupos_tareas.dart';
 import '../domain/selectores.dart';
 import '../domain/vencidas_viejas.dart';
@@ -19,7 +19,6 @@ import '../providers/tareas_providers.dart';
 import 'nueva_tarea_screen.dart';
 import 'widgets/filtros_sheet.dart';
 import 'widgets/tarea_tile.dart';
-import '../../../config.dart';
 
 class TareasListScreen extends ConsumerWidget {
   const TareasListScreen({super.key});
@@ -59,12 +58,7 @@ class TareasListScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          if (MatixConfig.cerebroActivo)
-            IconButton(
-              tooltip: 'Capturar texto con la cámara',
-              onPressed: () => _abrirCaptura(context),
-              icon: const Icon(Icons.document_scanner_outlined),
-            ),
+          const BotonCamara(),
           IconButton(
             tooltip: 'Archivadas',
             onPressed: () => Navigator.of(
@@ -221,11 +215,6 @@ class TareasListScreen extends ConsumerWidget {
 
   // Capa 7-A: por ahora solo abre la pantalla de captura + OCR
   // on-device. Convertir ese texto en tareas es 7-B.
-  void _abrirCaptura(BuildContext context) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()));
-  }
 }
 
 class _ListaPlana extends StatelessWidget {

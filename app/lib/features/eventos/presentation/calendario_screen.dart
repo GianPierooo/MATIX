@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
-import '../../captura_camara/presentation/captura_camara_screen.dart';
+import '../../captura_camara/presentation/boton_camara.dart';
 import '../../cursos/domain/curso.dart';
 import '../../cursos/domain/sesion_clase.dart';
 import '../../universidad/providers/universidad_providers.dart';
@@ -18,7 +18,6 @@ import '../providers/eventos_providers.dart';
 import '../../universidad/presentation/sesion_clase_dialog.dart';
 import 'evento_rapido_sheet.dart';
 import 'nuevo_evento_screen.dart';
-import '../../../config.dart';
 
 /// Modo de visualización del calendario.
 enum VistaCalendario { mes, semana, dia }
@@ -91,14 +90,7 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
             }),
             icon: const Icon(Icons.today),
           ),
-          if (MatixConfig.cerebroActivo)
-            IconButton(
-              tooltip: 'Cámara inteligente',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()),
-              ),
-              icon: const Icon(Icons.document_scanner_outlined),
-            ),
+          const BotonCamara(),
           IconButton(
             tooltip: 'Nuevo evento',
             onPressed: () => abrirEventoRapido(context, dia: _dia),

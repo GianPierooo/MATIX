@@ -6,13 +6,12 @@ import 'package:intl/intl.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
-import '../../captura_camara/presentation/captura_camara_screen.dart';
+import '../../captura_camara/presentation/boton_camara.dart';
 import '../../../theme/area_colors.dart';
 import '../domain/apunte.dart';
 import '../domain/filtro_apuntes.dart';
 import '../providers/apuntes_providers.dart';
 import 'editor_apunte_screen.dart';
-import '../../../config.dart';
 
 class ApuntesListScreen extends ConsumerStatefulWidget {
   const ApuntesListScreen({super.key});
@@ -35,16 +34,7 @@ class _ApuntesListScreenState extends ConsumerState<ApuntesListScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Apuntes'),
-        actions: [
-          if (MatixConfig.cerebroActivo)
-            IconButton(
-              tooltip: 'Cámara inteligente',
-              icon: const Icon(Icons.camera_alt_outlined),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CapturaCamaraScreen()),
-              ),
-            ),
-        ],
+        actions: [const BotonCamara()],
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'nuevo-apunte',

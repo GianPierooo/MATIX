@@ -133,6 +133,12 @@
 > a Ana", "le pagué 30 a Ana" (abono si hay deuda; si no, gasto), "quién me
 > debe". Falta: probar todo Finanzas en el teléfono con el cerebro apagado.
 >
+> Botón de cámara de vuelta en Tareas, Apuntes y Calendario (11-dic-2026):
+> el mismo icono "Leer con la cámara" (`captura_camara/presentation/
+> boton_camara.dart`) en el AppBar de las tres, sin cerebro: ML Kit lee y las
+> reglas locales deciden tareas / eventos / recibo / apunte. Falta probarlo
+> en el teléfono.
+>
 > Recibos y Yape con la cámara, SIN cerebro (11-dic-2026): Finanzas > Más >
 > "Leer recibo o Yape" abre la cámara inteligente (ML Kit en el teléfono).
 > El texto lo interpreta `captura_camara/domain/lector_recibo.dart` (reglas
@@ -1118,8 +1124,7 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Modelo, Sobre mí, Conexión (URL/API key/ping), PC, Spotify, wake word, leer
   pantalla, mascota, proactividad, nudges, disponibilidad, rituales, briefing,
   cierre, despertar y plan del día, medidor de OpenAI, modos, manos libres,
-  cámara en vivo, adjuntar en el chat, cámara inteligente (Tareas, Calendario,
-  Apuntes), desglose y sesión de estudio por voz. La captura rápida de Inicio
+  cámara en vivo, adjuntar en el chat, desglose y sesión de estudio por voz. La captura rápida de Inicio
   guarda local como apunte general (sin Whisper: se dicta con el teclado). Ya
   no hay ping al cerebro al abrir. Chat, voz (dictado del sistema) y TTS ya
   eran locales. Inicio tiene accesos directos a Universidad, Finanzas,
