@@ -11,6 +11,7 @@ import '../../finanzas/domain/movimiento.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../application/extraccion_recibo_controller.dart';
 import '../domain/recibo_propuesto.dart';
+import 'captura_camara_screen.dart';
 
 /// Hoja de revisión del recibo o la captura de Yape/Plin. Llega con lo que
 /// leyó el lector local (monto, fecha, comercio o persona, tipo, cuenta,
@@ -83,7 +84,9 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
       return;
     }
     setState(() => _errorLocal = null);
-    ref.read(extraccionReciboControllerProvider.notifier).crear(
+    ref
+        .read(extraccionReciboControllerProvider.notifier)
+        .crear(
           monto: monto,
           tipo: _tipo,
           categoria: _categoria.text,
@@ -113,9 +116,11 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
         Navigator.of(context).popUntil((r) => r.isFirst);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_tipo.esIngreso
-                ? 'Ingreso guardado en Finanzas.'
-                : 'Gasto guardado en Finanzas.'),
+            content: Text(
+              _tipo.esIngreso
+                  ? 'Ingreso guardado en Finanzas.'
+                  : 'Gasto guardado en Finanzas.',
+            ),
           ),
         );
       }
@@ -125,9 +130,10 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
     final guardando = estado.fase == FaseRecibo.creando;
     final error = _errorLocal ?? estado.error;
     final arbol = ref.watch(arbolCategoriasProvider);
-    final cuentas = (ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[])
-        .where((c) => !c.archivada)
-        .toList();
+    final cuentas =
+        (ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[])
+            .where((c) => !c.archivada)
+            .toList();
     final principales = arbol.principales(_tipo);
     final sugerencias = <String>{
       if (_categoriaId != null && arbol.porId(_categoriaId) != null)
@@ -137,135 +143,257 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
     }.toList();
     final p = _p;
 
+    final esCaptura =
+        p?.origen == OrigenRecibo.yape || p?.origen == OrigenRecibo.plin;
+    final queEs = switch (p?.origen) {
+      OrigenRecibo.yape => 'Es una captura de Yape.',
+      OrigenRecibo.plin => 'Es una captura de Plin.',
+      OrigenRecibo.recibo => 'Es un recibo.',
+      _ => 'No reconocí bien qué es.',
+    };
+    // Estado de cada dato: lo leí del papel, te lo sugiero, o es opcional.
+    final leiFecha = p?.fecha != null;
+    final leiCuenta = p?.cuentaId != null && p!.cuentaId == _cuentaId;
+    final sugerida = _categoriaId != null || _categoria.text.trim().isNotEmpty;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Revisar movimiento')),
+      appBar: AppBar(title: const Text('Leer recibo o Yape')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(MatixSpacing.xl2),
           children: [
-            if (p != null && !p.vacia) ...[
-              _LoQueLei(p: p),
-              const SizedBox(height: MatixSpacing.l),
-            ],
-            for (final a in p?.avisos ?? const <String>[]) ...[
-              _AvisoBanner(mensaje: a),
-              const SizedBox(height: MatixSpacing.m),
-            ],
-            if (_sinMonto && (p?.avisos.isEmpty ?? true)) ...[
-              _AvisoBanner(
-                mensaje: 'No detecté un monto claro. Escríbelo a mano.',
+            Text(
+              'Revisa antes de guardar',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: MatixColors.text,
               ),
-              const SizedBox(height: MatixSpacing.m),
-            ],
-            const SizedBox(height: MatixSpacing.s),
+            ),
+            Text(
+              'Leído con la cámara, en tu teléfono',
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
+            const SizedBox(height: MatixSpacing.l),
+            Text(
+              '$queEs Revisa los datos; lo que no leí bien, lo tocas y lo '
+              'cambias.',
+              style: TextStyle(fontSize: 14, color: MatixColors.text),
+            ),
+            const SizedBox(height: MatixSpacing.l),
             SegmentedButton<TipoMovimiento>(
               segments: const [
-                ButtonSegment(value: TipoMovimiento.gasto, label: Text('Gasto')),
-                ButtonSegment(value: TipoMovimiento.ingreso, label: Text('Ingreso')),
+                ButtonSegment(
+                  value: TipoMovimiento.gasto,
+                  label: Text('Gasto'),
+                ),
+                ButtonSegment(
+                  value: TipoMovimiento.ingreso,
+                  label: Text('Ingreso'),
+                ),
               ],
               selected: {_tipo},
               onSelectionChanged: (s) => _cambiarTipo(s.first),
             ),
             const SizedBox(height: MatixSpacing.xl),
-            TextField(
-              controller: _monto,
-              autofocus: _sinMonto,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-              ],
-              decoration: const InputDecoration(
-                labelText: 'Monto',
-                prefixText: 'S/ ',
+            // Monto grande, como en el boceto.
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              decoration: BoxDecoration(
+                color: MatixColors.card,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: MatixColors.hairline),
               ),
-            ),
-            const SizedBox(height: MatixSpacing.xl),
-            TextField(
-              controller: _categoria,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => _categoriaId = null,
-              decoration: const InputDecoration(
-                labelText: 'Categoría',
-                hintText: 'Comida, Transporte…',
-              ),
-            ),
-            const SizedBox(height: MatixSpacing.m),
-            Wrap(
-              spacing: MatixSpacing.m,
-              runSpacing: MatixSpacing.s,
-              children: [
-                for (final c in sugerencias)
-                  ChoiceChip(
-                    label: Text(c),
-                    selected: normalizarTexto(_categoria.text) == normalizarTexto(c),
-                    onSelected: (_) => setState(() {
-                      _categoria.text = c;
-                      _categoriaId = arbol.buscar(c, _tipo)?.id;
-                    }),
-                  ),
-              ],
-            ),
-            if (cuentas.isNotEmpty) ...[
-              const SizedBox(height: MatixSpacing.xl),
-              Text('Cuenta',
-                  style: TextStyle(fontSize: 12, color: MatixColors.muted)),
-              const SizedBox(height: MatixSpacing.s),
-              Wrap(
-                spacing: MatixSpacing.m,
-                runSpacing: MatixSpacing.s,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final c in cuentas)
-                    ChoiceChip(
-                      label: Text(c.nombre),
-                      selected: _cuentaId == c.id,
-                      onSelected: (sel) =>
-                          setState(() => _cuentaId = sel ? c.id : null),
+                  Row(
+                    children: [
+                      Text(
+                        'Monto',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: MatixColors.muted,
+                        ),
+                      ),
+                      const Spacer(),
+                      _sinMonto
+                          ? const _EstadoDato.escribelo()
+                          : const _EstadoDato.leido('Leído con seguridad'),
+                    ],
+                  ),
+                  TextField(
+                    controller: _monto,
+                    autofocus: _sinMonto,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    style: TextStyle(
+                      fontSize: 36,
+                      fontWeight: FontWeight.w800,
+                      color: MatixColors.text,
+                    ),
+                    decoration: const InputDecoration(
+                      prefixText: 'S/ ',
+                      border: InputBorder.none,
+                      isDense: true,
+                      hintText: '0.00',
+                    ),
+                  ),
                 ],
               ),
-              if (_cuentaId == null)
-                Padding(
-                  padding: const EdgeInsets.only(top: MatixSpacing.s),
-                  child: Text('Si no eliges, va a la última cuenta que usaste.',
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted)),
-                ),
+            ),
+            // Recibo con IGV: base + IGV = total (verde si cuadra, ámbar si no).
+            if (p != null && p.subtotal != null && p.igv != null) ...[
+              const SizedBox(height: MatixSpacing.m),
+              _CuadreIgv(p: p),
+            ],
+            for (final a in (p?.avisos ?? const <String>[]).where(
+              (a) => !a.contains('IGV'),
+            )) ...[
+              const SizedBox(height: MatixSpacing.m),
+              _AvisoBanner(mensaje: a),
             ],
             const SizedBox(height: MatixSpacing.xl),
-            _FilaFecha(fecha: _fecha, onTap: _elegirFecha),
-            const SizedBox(height: MatixSpacing.xl),
-            TextField(
-              controller: _nota,
-              decoration: InputDecoration(
-                labelText: p?.origen == OrigenRecibo.yape ||
-                        p?.origen == OrigenRecibo.plin
-                    ? 'Persona / nota (opcional)'
-                    : 'Comercio / nota (opcional)',
+            _Campo(
+              titulo: esCaptura ? 'A quién' : 'Comercio',
+              estado: p?.comercio != null
+                  ? const _EstadoDato.leido()
+                  : const _EstadoDato.opcional(),
+              child: TextField(
+                controller: _nota,
+                minLines: 1,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: esCaptura ? 'Persona' : 'Comercio o nota',
+                  isDense: true,
+                ),
               ),
-              minLines: 1,
-              maxLines: 3,
             ),
+            _Campo(
+              titulo: 'Cuándo',
+              estado: leiFecha
+                  ? const _EstadoDato.leido()
+                  : const _EstadoDato.opcional('Hoy'),
+              child: _FilaFecha(
+                fecha: _fecha,
+                hora: p?.hora,
+                onTap: _elegirFecha,
+              ),
+            ),
+            _Campo(
+              titulo: 'Categoría',
+              estado: sugerida
+                  ? const _EstadoDato.sugerida()
+                  : const _EstadoDato.opcional(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _categoria,
+                    textCapitalization: TextCapitalization.sentences,
+                    onChanged: (_) => _categoriaId = null,
+                    decoration: const InputDecoration(
+                      hintText: 'Comida, Transporte…',
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: MatixSpacing.m),
+                  Wrap(
+                    spacing: MatixSpacing.m,
+                    runSpacing: MatixSpacing.s,
+                    children: [
+                      for (final c in sugerencias)
+                        ChoiceChip(
+                          label: Text(c),
+                          selected:
+                              normalizarTexto(_categoria.text) ==
+                              normalizarTexto(c),
+                          onSelected: (_) => setState(() {
+                            _categoria.text = c;
+                            _categoriaId = arbol.buscar(c, _tipo)?.id;
+                          }),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (cuentas.isNotEmpty)
+              _Campo(
+                titulo: 'Cuenta',
+                estado: leiCuenta
+                    ? const _EstadoDato.leido()
+                    : _cuentaId == null
+                    ? const _EstadoDato.opcional('La última que usaste')
+                    : const _EstadoDato.opcional('Elegida'),
+                child: Wrap(
+                  spacing: MatixSpacing.m,
+                  runSpacing: MatixSpacing.s,
+                  children: [
+                    for (final c in cuentas)
+                      ChoiceChip(
+                        label: Text(c.nombre),
+                        selected: _cuentaId == c.id,
+                        onSelected: (sel) =>
+                            setState(() => _cuentaId = sel ? c.id : null),
+                      ),
+                  ],
+                ),
+              ),
+            if (p != null && !p.vacia && p.ruc != null) ...[
+              Text(
+                'RUC ${p.ruc}',
+                style: TextStyle(fontSize: 12, color: MatixColors.muted),
+              ),
+              const SizedBox(height: MatixSpacing.m),
+            ],
             if (error != null) ...[
-              const SizedBox(height: MatixSpacing.xl),
+              const SizedBox(height: MatixSpacing.m),
               Text(error, style: TextStyle(color: MatixColors.red)),
             ],
-            const SizedBox(height: MatixSpacing.xl2),
-            FilledButton.icon(
-              onPressed: guardando ? null : _guardar,
-              icon: guardando
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                          color: Colors.white, strokeWidth: 2.2),
-                    )
-                  : const Icon(Icons.savings_outlined, size: 18),
-              label: Text(guardando
-                  ? 'Guardando…'
-                  : _tipo.esIngreso
-                      ? 'Guardar ingreso'
-                      : 'Guardar gasto'),
-              style: MatixButtonStyles.primarioMedio,
+            const SizedBox(height: MatixSpacing.xl),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: guardando
+                        ? null
+                        : () {
+                            // Cierra la revisión y el texto leído, y vuelve
+                            // a abrir la cámara en su lugar.
+                            final nav = Navigator.of(context);
+                            nav.pop();
+                            nav.pushReplacement(
+                              MaterialPageRoute(
+                                builder: (_) => const CapturaCamaraScreen(),
+                              ),
+                            );
+                          },
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    child: const Text('Volver a tomar'),
+                  ),
+                ),
+                const SizedBox(width: MatixSpacing.m),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: guardando ? null : _guardar,
+                    style: MatixButtonStyles.primarioMedio,
+                    child: Text(
+                      guardando
+                          ? 'Guardando…'
+                          : _tipo.esIngreso
+                          ? 'Guardar ingreso'
+                          : 'Guardar gasto',
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -285,56 +413,41 @@ const List<String> _categoriasDefault = [
   'Otros',
 ];
 
-/// Resumen de lo que se leyó: de dónde viene y, en un recibo, si la base
-/// más el IGV da el total.
-class _LoQueLei extends StatelessWidget {
-  const _LoQueLei({required this.p});
+/// Recibo con IGV: base + IGV contra el total. Verde si cuadra, ámbar si no.
+class _CuadreIgv extends StatelessWidget {
+  const _CuadreIgv({required this.p});
   final ReciboPropuesto p;
 
   @override
   Widget build(BuildContext context) {
     String s(double v) => 'S/ ${v.toStringAsFixed(2)}';
-    final titulo = switch (p.origen) {
-      OrigenRecibo.yape => p.tipo.esIngreso ? 'Yape recibido' : 'Yape enviado',
-      OrigenRecibo.plin => p.tipo.esIngreso ? 'Plin recibido' : 'Plin enviado',
-      _ => 'Recibo',
-    };
-    final lineas = <String>[
-      if (p.comercio != null) p.comercio!,
-      if (p.ruc != null) 'RUC ${p.ruc}',
-      if (p.subtotal != null && p.igv != null)
-        'Base ${s(p.subtotal!)} + IGV ${s(p.igv!)}'
-            '${p.cuadra == true ? ' = total, cuadra' : ''}',
-      if (p.hora != null) 'Hora ${p.hora}',
-    ];
+    final cuadra = p.cuadra != false;
+    final color = cuadra ? MatixColors.green : MatixColors.amber;
     return Container(
       padding: const EdgeInsets.all(MatixSpacing.l),
       decoration: BoxDecoration(
-        color: MatixColors.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: MatixColors.hairline),
+        color: color.withValues(alpha: 0.1),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            p.origen == OrigenRecibo.recibo
-                ? Icons.receipt_long_outlined
-                : Icons.phone_iphone,
-            size: 20,
-            color: MatixColors.muted,
+            cuadra ? Icons.check_circle_outline : Icons.info_outline,
+            size: 18,
+            color: color,
           ),
-          const SizedBox(width: MatixSpacing.l),
+          const SizedBox(width: MatixSpacing.m),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Leí: $titulo',
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
-                for (final l in lineas)
-                  Text(l,
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted)),
-              ],
+            child: Text(
+              cuadra
+                  ? 'Base ${s(p.subtotal!)} + IGV ${s(p.igv!)}: cuadra con '
+                        'el total.'
+                  : 'Base ${s(p.subtotal!)} + IGV ${s(p.igv!)} = '
+                        '${s(p.subtotal! + p.igv!)}, no cuadra con el total. '
+                        'Revisa el monto.',
+              style: TextStyle(fontSize: 13, color: MatixColors.text),
             ),
           ),
         ],
@@ -343,13 +456,84 @@ class _LoQueLei extends StatelessWidget {
   }
 }
 
+/// Un dato de la revisión: título, su estado a la derecha y el campo.
+class _Campo extends StatelessWidget {
+  const _Campo({
+    required this.titulo,
+    required this.estado,
+    required this.child,
+  });
+  final String titulo;
+  final _EstadoDato estado;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: MatixSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                titulo,
+                style: TextStyle(fontSize: 12, color: MatixColors.muted),
+              ),
+              const Spacer(),
+              estado,
+            ],
+          ),
+          const SizedBox(height: MatixSpacing.s),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+enum _TipoEstado { leido, sugerida, opcional, escribelo }
+
+/// Etiqueta chica: Leído (verde), Sugerida (violeta), Opcional (gris) o
+/// Escríbelo (ámbar, cuando no se leyó el monto).
+class _EstadoDato extends StatelessWidget {
+  const _EstadoDato.leido([this.texto = 'Leído']) : tipo = _TipoEstado.leido;
+  const _EstadoDato.sugerida()
+    : texto = 'Sugerida',
+      tipo = _TipoEstado.sugerida;
+  const _EstadoDato.opcional([this.texto = 'Opcional'])
+    : tipo = _TipoEstado.opcional;
+  const _EstadoDato.escribelo()
+    : texto = 'Escríbelo',
+      tipo = _TipoEstado.escribelo;
+
+  final String texto;
+  final _TipoEstado tipo;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (tipo) {
+      _TipoEstado.leido => MatixColors.green,
+      _TipoEstado.sugerida => MatixColors.purple,
+      _TipoEstado.opcional => MatixColors.muted,
+      _TipoEstado.escribelo => MatixColors.amber,
+    };
+    return Text(
+      texto,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
+    );
+  }
+}
+
 class _FilaFecha extends StatelessWidget {
-  const _FilaFecha({required this.fecha, required this.onTap});
+  const _FilaFecha({required this.fecha, required this.onTap, this.hora});
   final DateTime fecha;
+  final String? hora;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final dia = DateFormat("d 'de' MMMM yyyy", 'es').format(fecha);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -362,16 +546,21 @@ class _FilaFecha extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.calendar_today_outlined,
-                size: 18, color: MatixColors.muted),
+            Icon(
+              Icons.calendar_today_outlined,
+              size: 18,
+              color: MatixColors.muted,
+            ),
             const SizedBox(width: MatixSpacing.l),
             Text(
-              DateFormat("d 'de' MMMM yyyy", 'es').format(fecha),
+              hora == null ? dia : '$dia, $hora',
               style: TextStyle(fontSize: 14, color: MatixColors.text),
             ),
             const Spacer(),
-            Text('Cambiar',
-                style: TextStyle(fontSize: 12, color: MatixColors.accent)),
+            Text(
+              'Cambiar',
+              style: TextStyle(fontSize: 12, color: MatixColors.accent),
+            ),
           ],
         ),
       ),
@@ -398,9 +587,14 @@ class _AvisoBanner extends StatelessWidget {
           Icon(Icons.info_outline, color: MatixColors.amber, size: 18),
           const SizedBox(width: MatixSpacing.m),
           Expanded(
-            child: Text(mensaje,
-                style: TextStyle(
-                    fontSize: 13, color: MatixColors.text, height: 1.4)),
+            child: Text(
+              mensaje,
+              style: TextStyle(
+                fontSize: 13,
+                color: MatixColors.text,
+                height: 1.4,
+              ),
+            ),
           ),
         ],
       ),
