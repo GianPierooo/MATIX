@@ -145,8 +145,8 @@
 > inventaron). Finanzas: botón visible "Leer recibo o Yape" (cámara local; el
 > escaneo con IA quedó tras `cerebroActivo`) y la tarjeta de saldo abre "Tu
 > mes" (entró, salió, te queda, topes con barra verde/ámbar/roja). Revisión
-> de recibo con monto grande, Leído/Sugerida/Opcional y cuadre de IGV; falta
-> "Transferencia" (el controller no recibe cuenta destino, lo ve FINANZAS).
+> de recibo con monto grande, Leído/Sugerida/Opcional y cuadre de IGV, y
+> Transferencia con "Sale de" y "Entra a" (cuenta destino en `crear`, fed8575).
 > Registrar comida con momento en chips, + para sumar y Guardar todo junto.
 >
 > Botón de cámara de vuelta en Tareas, Apuntes y Calendario (11-dic-2026):
