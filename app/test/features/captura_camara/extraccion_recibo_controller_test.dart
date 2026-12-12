@@ -27,6 +27,7 @@ class _FakeMovRepo implements MovimientosRepository {
   String? nota;
   String? categoriaId;
   String? cuentaId;
+  String? cuentaDestinoId;
   int creados = 0;
 
   @override
@@ -48,6 +49,7 @@ class _FakeMovRepo implements MovimientosRepository {
     this.nota = nota;
     this.categoriaId = categoriaId;
     this.cuentaId = cuentaId;
+    this.cuentaDestinoId = cuentaDestinoId;
     creados++;
     return Movimiento(
       id: 'm1',
@@ -201,5 +203,49 @@ void main() {
     expect(mov.categoriaId, 'otros-in');
     expect(mov.categoria, 'Otros ingresos');
     expect(mov.nota, 'Ana Torres');
+  });
+
+  test('una transferencia se guarda con origen y destino, sin categoría', () async {
+    final mov = _FakeMovRepo();
+    final c = _contenedor(propuesta: const ReciboPropuesto(), mov: mov);
+    final ctrl = c.read(extraccionReciboControllerProvider.notifier);
+    await ctrl.crear(
+      monto: 100,
+      tipo: TipoMovimiento.transferencia,
+      cuentaId: 'bcp',
+      cuentaDestinoId: 'yape',
+      fecha: DateTime(2026, 12, 11, 15, 30),
+    );
+    expect(mov.creados, 1);
+    expect(mov.tipo, TipoMovimiento.transferencia);
+    expect((mov.cuentaId, mov.cuentaDestinoId), ('bcp', 'yape'));
+    expect(mov.categoria, 'Transferencia');
+    expect(mov.categoriaId, isNull);
+    expect(mov.fecha, DateTime(2026, 12, 11));
+    expect(c.read(extraccionReciboControllerProvider).fase, FaseRecibo.creado);
+  });
+
+  test('una transferencia sin destino o a la misma cuenta no se guarda', () async {
+    final mov = _FakeMovRepo();
+    final c = _contenedor(propuesta: const ReciboPropuesto(), mov: mov);
+    final ctrl = c.read(extraccionReciboControllerProvider.notifier);
+    await ctrl.crear(
+      monto: 50,
+      tipo: TipoMovimiento.transferencia,
+      cuentaId: 'bcp',
+      fecha: DateTime(2026, 12, 11),
+    );
+    expect(c.read(extraccionReciboControllerProvider).error, isNotNull);
+    await ctrl.crear(
+      monto: 50,
+      tipo: TipoMovimiento.transferencia,
+      cuentaId: 'bcp',
+      cuentaDestinoId: 'bcp',
+      fecha: DateTime(2026, 12, 11),
+    );
+    expect(mov.creados, 0);
+    final estado = c.read(extraccionReciboControllerProvider);
+    expect(estado.fase, FaseRecibo.revision);
+    expect(estado.error, contains('distintas'));
   });
 }

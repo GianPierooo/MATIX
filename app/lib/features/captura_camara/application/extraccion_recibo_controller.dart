@@ -90,6 +90,7 @@ class ExtraccionReciboController extends Notifier<EstadoRecibo> {
     String categoria = '',
     String? categoriaId,
     String? cuentaId,
+    String? cuentaDestinoId,
     TipoMovimiento tipo = TipoMovimiento.gasto,
     String nota = '',
   }) async {
@@ -98,6 +99,35 @@ class ExtraccionReciboController extends Notifier<EstadoRecibo> {
       state = state.copyWith(
         fase: FaseRecibo.revision,
         error: 'Pon un monto mayor que 0.',
+      );
+      return;
+    }
+    if (tipo.esTransferencia) {
+      if (cuentaId == null || cuentaDestinoId == null) {
+        state = state.copyWith(
+          fase: FaseRecibo.revision,
+          error: 'Elige de qué cuenta sale y a cuál entra.',
+        );
+        return;
+      }
+      if (cuentaId == cuentaDestinoId) {
+        state = state.copyWith(
+          fase: FaseRecibo.revision,
+          error:
+              'La cuenta de origen y la de destino tienen que ser distintas.',
+        );
+        return;
+      }
+      await _guardar(
+        MovimientoListo(
+          tipo: tipo,
+          monto: double.parse(monto.toStringAsFixed(2)),
+          fecha: DateTime(fecha.year, fecha.month, fecha.day),
+          categoriaTexto: 'Transferencia',
+          cuentaId: cuentaId,
+          cuentaDestinoId: cuentaDestinoId,
+          nota: nota.trim(),
+        ),
       );
       return;
     }
@@ -113,19 +143,22 @@ class ExtraccionReciboController extends Notifier<EstadoRecibo> {
     final texto = id != null
         ? textoCategoriaPrincipal(id, arbol, porDefecto: porDefecto)
         : (categoria.trim().isEmpty ? porDefecto : categoria.trim());
+    await _guardar(
+      MovimientoListo(
+        tipo: tipo,
+        monto: double.parse(monto.toStringAsFixed(2)),
+        fecha: DateTime(fecha.year, fecha.month, fecha.day),
+        categoriaTexto: texto,
+        categoriaId: id,
+        cuentaId: cuentaId ?? ultimaCuentaUsada(historial),
+        nota: nota.trim(),
+      ),
+    );
+  }
+
+  Future<void> _guardar(MovimientoListo listo) async {
     try {
-      await guardarListo(
-        ref.read(movimientosRepoProvider),
-        MovimientoListo(
-          tipo: tipo,
-          monto: double.parse(monto.toStringAsFixed(2)),
-          fecha: DateTime(fecha.year, fecha.month, fecha.day),
-          categoriaTexto: texto,
-          categoriaId: id,
-          cuentaId: cuentaId ?? ultimaCuentaUsada(historial),
-          nota: nota.trim(),
-        ),
-      );
+      await guardarListo(ref.read(movimientosRepoProvider), listo);
       ref.invalidate(movimientosListProvider);
       state = state.copyWith(fase: FaseRecibo.creado);
     } catch (_) {
