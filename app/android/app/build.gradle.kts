@@ -47,9 +47,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
 
     defaultConfig {
         applicationId = "dev.matix.matix"
@@ -96,7 +93,7 @@ android {
 
     // Comprimir las librerías nativas (.so) DENTRO del APK.
     //
-    // AGP 8 por defecto las guarda sin comprimir (`useLegacyPackaging=false`,
+    // AGP 8+ por defecto las guarda sin comprimir (`useLegacyPackaging=false`,
     // extractNativeLibs=false): más rápido de cargar, pero infla el APK. Con
     // el wake word, `libonnxruntime.so` (~18 MB) + ML Kit + Flutter dejaron el
     // APK arm64 en ~57 MB, por encima del tope de subida de Supabase Storage
@@ -110,6 +107,14 @@ android {
         jniLibs {
             useLegacyPackaging = true
         }
+    }
+}
+
+// KGP 2.x: `kotlinOptions` dentro de `android {}` ya no existe; el target
+// de la JVM va en `compilerOptions` (igual a Java 17 de compileOptions).
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 

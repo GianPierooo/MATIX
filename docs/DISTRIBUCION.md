@@ -60,9 +60,19 @@ que se cree la variable de repo `PODAR_APKS=si`.
 
 ### Versión de Flutter del build
 
-El job de Android fija Flutter 3.44.1 porque Flutter 3.50+ exige AGP 9.1.1,
-Gradle 9.3.1 y Kotlin 2.4.10, y `app/android` sigue en AGP 8.11 / Gradle 8.14.
-Al migrar `app/android` se quita el pin.
+`app/android` está en AGP 9.1.1 / Gradle 9.3.1 / Kotlin 2.4.10 desde el
+11-dic-2026: es lo mínimo que exige Flutter 3.50 y también compila con 3.44.1.
+El job `android-build-check` lo comprueba con las dos versiones en cada push que
+toque Android, sin publicar nada.
+
+Publicar sigue fijado a Flutter 3.44.1, el de la base de Shorebird
+(1.0.0+242). **El próximo envío a los teléfonos tiene que ser un release
+completo (modo `release`), no un patch.** La base 242 se compiló con AGP 8, y
+un patch con el nativo recompilado en AGP 9 tiene diferencias nativas que
+Shorebird rechaza. Si se lanza un patch, falla y no envía nada. Desde ese
+release los patches vuelven a funcionar normalmente. En ese mismo release se
+puede subir Flutter a 3.50.x en Android e iOS (ver comentarios de
+`release.yml`).
 
 ## iPhone (TestFlight)
 
