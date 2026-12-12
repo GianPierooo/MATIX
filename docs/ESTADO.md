@@ -133,6 +133,22 @@
 > a Ana", "le pagué 30 a Ana" (abono si hay deuda; si no, gasto), "quién me
 > debe". Falta: probar todo Finanzas en el teléfono con el cerebro apagado.
 >
+> Bocetos fila 4, pantallas internas (11-dic-2026, falta probar en el
+> teléfono): Papelera con chip por tipo, "Se borra en N días", Recuperar y
+> Vaciar con confirmación; lo que cumple 30 días en la papelera se borra
+> para siempre al abrirla (`papelera/domain/plazo_papelera.dart`, campo
+> `eliminadoEn` en Tarea, Evento y Apunte). Atajos con frase, comando, veces
+> usado, Editar y "Enseñar un atajo nuevo". Más > Perfil abre "Sobre mí"
+> (`perfil/presentation/perfil_screen.dart`): nombre en el teléfono, hora del
+> resumen y del cierre, peso, metas de kcal y agua, cuentas y topes (sin
+> datos nuevos: hora de despertar y día de cobro no existen y no se
+> inventaron). Finanzas: botón visible "Leer recibo o Yape" (cámara local; el
+> escaneo con IA quedó tras `cerebroActivo`) y la tarjeta de saldo abre "Tu
+> mes" (entró, salió, te queda, topes con barra verde/ámbar/roja). Revisión
+> de recibo con monto grande, Leído/Sugerida/Opcional y cuadre de IGV; falta
+> "Transferencia" (el controller no recibe cuenta destino, lo ve FINANZAS).
+> Registrar comida con momento en chips, + para sumar y Guardar todo junto.
+>
 > Botón de cámara de vuelta en Tareas, Apuntes y Calendario (11-dic-2026):
 > el mismo icono "Leer con la cámara" (`captura_camara/presentation/
 > boton_camara.dart`) en el AppBar de las tres, sin cerebro: ML Kit lee y las

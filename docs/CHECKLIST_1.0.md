@@ -121,7 +121,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 
 ### Apariencia
 - ✅ Modo blanco por defecto + selector Claro / Oscuro / Sistema en Ajustes > Apariencia (10-dic-2026). Falta verlo en el teléfono.
-- ✅ Rediseño (11-dic-2026): barra Hoy · Agenda · Matix · Vida · Más, Hoy rehecho, captura universal en el botón Matix, Agenda en línea de tiempo, Más ordenado con Avanzado plegado, Universidad apagada por defecto. Bocetos fila 2 y 3: Más agrupado, resumen de la mañana, cierre de noche, Proyectos con meta, chat con Lo guardé así, Apuntes con filtro, Tareas agrupadas y Limpiar atrasadas, alta Tarea o Evento, Buscar en todo y Tu semana. Botón de cámara (OCR local) de vuelta en Tareas, Apuntes y Calendario. Falta probarlo en el teléfono con datos reales.
+- ✅ Rediseño (11-dic-2026): barra Hoy · Agenda · Matix · Vida · Más, Hoy rehecho, captura universal en el botón Matix, Agenda en línea de tiempo, Más ordenado con Avanzado plegado, Universidad apagada por defecto. Bocetos fila 2 y 3: Más agrupado, resumen de la mañana, cierre de noche, Proyectos con meta, chat con Lo guardé así, Apuntes con filtro, Tareas agrupadas y Limpiar atrasadas, alta Tarea o Evento, Buscar en todo y Tu semana. Botón de cámara (OCR local) de vuelta en Tareas, Apuntes y Calendario. Fila 4: Papelera (se borra sola a los 30 días), Atajos, Perfil Sobre mí, Tu mes y Leer recibo o Yape en Finanzas, revisión de recibo y Registrar comida. Falta probarlo en el teléfono con datos reales.
 
 ### Teléfono (Capa 6)
 - ✅ Fase 1: intents (abrir, llamar, SMS/correo prellenado, leer galería).
