@@ -32,6 +32,7 @@ import '../features/push/presentation/diagnostico_notis_screen.dart';
 import '../features/mascota/domain/dosificacion.dart';
 import '../features/mascota/providers/mascota_providers.dart';
 import '../features/papelera/presentation/papelera_screen.dart';
+import '../features/perfil/presentation/perfil_screen.dart';
 import '../features/proactividad/domain/nivel_proactividad.dart';
 import '../features/proactividad/providers/proactividad_providers.dart';
 import '../features/planificador/application/plan_dia_controller.dart';
@@ -55,7 +56,6 @@ import '../features/avisos/avisos_locales.dart';
 import '../features/exportar/exportar_datos.dart';
 import '../features/nutricion/application/recordatorios_nutricion.dart';
 import '../features/nutricion/domain/perfil.dart';
-import '../features/nutricion/presentation/perfil_nutricion_screen.dart';
 import '../features/nutricion/providers/nutricion_providers.dart';
 import '../theme/area_colors.dart';
 import '../widgets/matix_personaje.dart';
@@ -2473,15 +2473,15 @@ class MasPrincipal extends ConsumerWidget {
             _GrupoMas([
               _FilaMas(
                 titulo: 'Perfil',
-                sub: 'Peso, talla y metas',
-                onTap: () => _ir(context, const PerfilNutricionScreen()),
+                sub: 'Tu día, tu cuerpo y tu plata',
+                onTap: () => _ir(context, const PerfilScreen()),
               ),
               const _AparienciaTile(),
             ]),
             const _TituloMas('MATIX'),
             _GrupoMas([
               _FilaMas(
-                titulo: 'Lo que Matix aprendió',
+                titulo: 'Atajos',
                 sub: atajos == null || atajos == 0
                     ? 'Frases que le enseñaste'
                     : atajos == 1
