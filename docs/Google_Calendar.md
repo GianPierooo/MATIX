@@ -27,7 +27,15 @@ La app la llama con `GoogleRepositorySupabase` (flag `calendario`).
 - La app muestra el tile por defecto (`MATIX_GOOGLE_VISIBLE` = true).
 - La conexión vieja (mayo 2026, solo lectura) está vencida (`invalid_grant`):
   hay que reconectar.
-- Falta solo el paso 2 (Google Cloud Console), que hace Gian.
+- 11-dic-2026: Gian creó un cliente OAuth nuevo en su cuenta personal (la URI de
+  retorno ya está registrada ahí); sus credenciales se subieron como secretos y
+  la función se redesplegó. El enlace de Conectar usa ya el client_id nuevo.
+- La pantalla de consentimiento está en modo Prueba: el Gmail con el que se
+  conecta Matix tiene que estar en "Usuarios de prueba" (Google Auth Platform >
+  Público). En modo Prueba Google vence el acceso cada 7 días; para que no
+  venza, publicar la app (En producción) aunque quede sin verificar.
+- En la app sale el aviso de reconectar (la conexión vieja es de solo lectura y
+  del cliente anterior): tocar Reconectar, aceptar y luego Sincronizar.
 
 ## Para activarlo
 
