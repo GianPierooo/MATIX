@@ -34,6 +34,16 @@ Future<List<RegistroComida>?> abrirRegistrar(
 
 enum _Lista { recientes, favoritos, guardadas, todo }
 
+/// Un alimento ya elegido para esta comida, con su porción y cantidad.
+class _EnBandeja {
+  const _EnBandeja(this.alimento, this.porcion, this.cantidad);
+  final Alimento alimento;
+  final Porcion porcion;
+  final double cantidad;
+
+  Macros get macros => alimento.macrosPara(porcion.gramos * cantidad);
+}
+
 class _RegistrarSheet extends ConsumerStatefulWidget {
   const _RegistrarSheet({required this.comida, required this.dia});
   final Comida comida;
@@ -51,6 +61,10 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
   Porcion? _porcion;
   double _cantidad = 1;
   bool _guardando = false;
+
+  /// Lo que va en esta comida (boceto "Registrar comida"): se suma con +
+  /// o desde el detalle, y se guarda todo junto.
+  final List<_EnBandeja> _bandeja = [];
 
   @override
   void dispose() {
@@ -71,25 +85,47 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
     });
   }
 
-  Future<void> _guardar() async {
+  /// Suma el alimento del detalle a la bandeja y vuelve a la lista.
+  void _agregarElegido() {
     final a = _elegido;
-    final p = _porcion;
-    if (a == null || p == null || _guardando) return;
+    final p = _porcion ?? a?.porcionPorDefecto;
+    if (a == null || p == null) return;
+    setState(() {
+      _bandeja.add(_EnBandeja(a, p, _cantidad));
+      _elegido = null;
+    });
+  }
+
+  /// "+" de la lista: suma con la última porción que usaste (o la normal).
+  void _agregarRapido(Alimento a, List<RegistroComida> historial) {
+    final ultima = ultimaPorcion(historial, a.id);
+    final porcion = a.porciones.firstWhere(
+      (p) => p.nombre == ultima?.porcion,
+      orElse: () => a.porcionPorDefecto,
+    );
+    setState(() => _bandeja.add(_EnBandeja(a, porcion, ultima?.cantidad ?? 1)));
+  }
+
+  Future<void> _guardar() async {
+    if (_bandeja.isEmpty || _guardando) return;
     setState(() => _guardando = true);
     try {
-      final fila = filaRegistroDesdeAlimento(
-        alimento: a,
-        porcion: p,
-        cantidad: _cantidad,
-        comida: _comida,
-        comidoEn: instanteParaRegistro(
-          _comida,
-          widget.dia,
-          DateTime.now().toUtc(),
-        ),
+      final comidoEn = instanteParaRegistro(
+        _comida,
+        widget.dia,
+        DateTime.now().toUtc(),
       );
-      final r = await ref.read(nutricionRepoProvider).insertarRegistro(fila);
-      if (mounted) Navigator.of(context).pop([r]);
+      final rs = await ref.read(nutricionRepoProvider).insertarRegistros([
+        for (final b in _bandeja)
+          filaRegistroDesdeAlimento(
+            alimento: b.alimento,
+            porcion: b.porcion,
+            cantidad: b.cantidad,
+            comida: _comida,
+            comidoEn: comidoEn,
+          ),
+      ]);
+      if (mounted) Navigator.of(context).pop(rs);
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
@@ -182,7 +218,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                 ),
               Expanded(
                 child: Text(
-                  _elegido == null ? 'Registrar' : _elegido!.nombre,
+                  _elegido == null ? 'Registrar comida' : _elegido!.nombre,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -190,13 +226,33 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              _SelectorComida(
-                valor: _comida,
-                onCambio: (c) => setState(() => _comida = c),
-              ),
             ],
           ),
         ),
+        if (_elegido == null)
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final c in Comida.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(c == Comida.snack ? 'Snack' : c.etiqueta),
+                      selected: _comida == c,
+                      selectedColor: MatixColors.teal,
+                      labelStyle: TextStyle(
+                        color: _comida == c ? Colors.white : MatixColors.text,
+                      ),
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _comida = c),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         Expanded(
           child: catalogoAsync.when(
             loading: () => Center(
@@ -321,17 +377,27 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                           PastillasEtiquetas(a.etiquetas),
                         ],
                       ),
-                      trailing: IconButton(
-                        tooltip: a.favorito
-                            ? 'Quitar de favoritos'
-                            : 'Marcar favorito',
-                        icon: Icon(
-                          a.favorito ? Icons.star : Icons.star_border,
-                          color: a.favorito
-                              ? MatixColors.amber
-                              : MatixColors.muted,
-                        ),
-                        onPressed: () => _favorito(a),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: a.favorito
+                                ? 'Quitar de favoritos'
+                                : 'Marcar favorito',
+                            icon: Icon(
+                              a.favorito ? Icons.star : Icons.star_border,
+                              color: a.favorito
+                                  ? MatixColors.amber
+                                  : MatixColors.muted,
+                            ),
+                            onPressed: () => _favorito(a),
+                          ),
+                          IconButton.filledTonal(
+                            tooltip: 'Agregar a ${_nombreComida()}',
+                            icon: const Icon(Icons.add),
+                            onPressed: () => _agregarRapido(a, historial),
+                          ),
+                        ],
                       ),
                       onTap: () => _elegir(a, historial),
                     );
@@ -342,14 +408,16 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _registroRapido,
-                icon: const Icon(Icons.bolt_outlined),
-                label: const Text('Registro rápido (solo kcal)'),
-              ),
-            ),
+            child: _bandeja.isEmpty
+                ? SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _registroRapido,
+                      icon: const Icon(Icons.bolt_outlined),
+                      label: const Text('Registro rápido (solo kcal)'),
+                    ),
+                  )
+                : _resumenBandeja(),
           ),
         ),
       ],
@@ -451,42 +519,86 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
         ],
         const SizedBox(height: 24),
         FilledButton(
-          onPressed: _guardando ? null : _guardar,
-          child: Text(
-            _guardando
-                ? 'Guardando...'
-                : 'Registrar en ${_comida.etiqueta.toLowerCase()}',
-          ),
+          onPressed: _agregarElegido,
+          child: Text('Agregar a ${_nombreComida()}'),
         ),
       ],
     );
   }
-}
 
-class _SelectorComida extends StatelessWidget {
-  const _SelectorComida({required this.valor, required this.onCambio});
-  final Comida valor;
-  final ValueChanged<Comida> onCambio;
+  String _nombreComida() =>
+      _comida == Comida.snack ? 'snack' : _comida.etiqueta.toLowerCase();
 
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<Comida>(
-      tooltip: 'Cambiar comida',
-      initialValue: valor,
-      onSelected: onCambio,
-      itemBuilder: (_) => [
-        for (final c in Comida.values)
-          PopupMenuItem(value: c, child: Text(c.etiqueta)),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(valor.etiqueta, style: TextStyle(color: MatixColors.accent)),
-            Icon(Icons.arrow_drop_down, color: MatixColors.accent),
-          ],
-        ),
+  /// "EN ESTE ALMUERZO": lo elegido, el total y Guardar.
+  Widget _resumenBandeja() {
+    final kcal = _bandeja.fold<double>(0, (s, b) => s + b.macros.kcal);
+    final prot = _bandeja.fold<double>(0, (s, b) => s + b.macros.proteina);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      decoration: BoxDecoration(
+        color: MatixColors.card,
+        border: Border.all(color: MatixColors.hairline),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'EN ESTE ${_nombreComida().toUpperCase()}',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: MatixColors.muted,
+            ),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 140),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (var i = 0; i < _bandeja.length; i++)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${_bandeja[i].alimento.nombre} · '
+                          '${cantidadLegible(_bandeja[i].cantidad)} '
+                          '${_bandeja[i].porcion.nombre}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Text('${_bandeja[i].macros.kcal.round()}'),
+                      IconButton(
+                        tooltip: 'Quitar',
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          Icons.close,
+                          size: 18,
+                          color: MatixColors.muted,
+                        ),
+                        onPressed: () => setState(() => _bandeja.removeAt(i)),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          const Divider(height: 12),
+          Text(
+            'Total ${kcalTxt(kcal)} · ${gTxt(prot)} proteína',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: MatixColors.teal),
+            onPressed: _guardando ? null : _guardar,
+            child: Text(
+              _guardando ? 'Guardando...' : 'Guardar ${_nombreComida()}',
+            ),
+          ),
+        ],
       ),
     );
   }
