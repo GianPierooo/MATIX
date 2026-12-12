@@ -191,6 +191,12 @@ class _RevisionReciboScreenState extends ConsumerState<RevisionReciboScreen> {
                   value: TipoMovimiento.ingreso,
                   label: Text('Ingreso'),
                 ),
+                // Aún no se guarda: falta la cuenta destino en el controller.
+                ButtonSegment(
+                  value: TipoMovimiento.transferencia,
+                  label: Text('Transferencia'),
+                  enabled: false,
+                ),
               ],
               selected: {_tipo},
               onSelectionChanged: (s) => _cambiarTipo(s.first),
