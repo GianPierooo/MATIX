@@ -332,11 +332,13 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             const _NudgesTile(),
           ],
 
-          // Planificador, rituales, briefing y cierre vivían en el cerebro.
-          if (MatixConfig.cerebroActivo) ...[
-            const _Seccion('Disponibilidad'),
-            const _DisponibilidadTile(),
+          // Disponibilidad: la usa el planificador local (mover lo atrasado
+          // al siguiente hueco libre), con o sin cerebro.
+          const _Seccion('Disponibilidad'),
+          const _DisponibilidadTile(),
 
+          // Rituales, briefing y cierre vivían en el cerebro.
+          if (MatixConfig.cerebroActivo) ...[
             const _Seccion('Rituales'),
             _Accion(
               label: 'Hacer el cierre de hoy',
@@ -1684,8 +1686,8 @@ class _DisponibilidadTile extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Cuándo estás libre. Matix solo planifica en estos huecos: '
-            'respeta tus eventos y las horas de silencio.',
+            'Cuándo estás libre. Lo atrasado se mueve solo dentro de estas '
+            'horas, sin pisar tus eventos ni tus clases.',
             style: TextStyle(fontSize: 12, color: MatixColors.muted),
           ),
           const SizedBox(height: 6),

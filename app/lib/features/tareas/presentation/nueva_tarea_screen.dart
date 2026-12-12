@@ -14,6 +14,7 @@ import '../domain/selectores.dart';
 import '../domain/tarea.dart';
 import '../providers/tareas_providers.dart';
 import '../../../config.dart';
+import 'widgets/mover_hueco.dart';
 import 'widgets/selector_tarea_evento.dart';
 
 class NuevaTareaScreen extends ConsumerStatefulWidget {
@@ -38,6 +39,11 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
 
   DateTime? _venceEn;
   DateTime? _recordarEn;
+
+  /// El vencimiento como se cargó: si cambia al guardar, el bloque viejo
+  /// (del planificador) se quita para que no mande sobre la fecha nueva.
+  DateTime? _venceOriginal;
+  bool _moviendo = false;
   Prioridad _prioridad = Prioridad.media;
   Repeticion? _repeticion;
   String? _categoriaId;
@@ -83,6 +89,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         _tituloCtrl.text = t.titulo;
         _notaCtrl.text = t.nota ?? '';
         _venceEn = t.venceEn?.toLocal();
+        _venceOriginal = _venceEn;
         _recordarEn = t.recordarEn?.toLocal();
         _prioridad = t.prioridad;
         _repeticion = t.repeticion;
@@ -126,6 +133,10 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
           'repeticion': _repeticion?.toJson(),
           'recordar_en': _recordarEn?.toUtc().toIso8601String(),
           'nudges_silenciada': _nudgesSilenciados,
+          if (_venceEn != _venceOriginal) ...{
+            'bloque_inicio': null,
+            'bloque_fin': null,
+          },
         });
       } else {
         await repo.crear(
@@ -148,6 +159,31 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
       setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  /// Planificador local: la pasa al siguiente hueco libre de tu agenda
+  /// (se guarda al toque, con deshacer).
+  Future<void> _alSiguienteHueco() async {
+    setState(() => _moviendo = true);
+    try {
+      final t = await ref
+          .read(tareasRepositoryProvider)
+          .obtener(widget.tareaId!);
+      if (!mounted) return;
+      final ok = await moverAlSiguienteHueco(
+        context,
+        ref,
+        t,
+        alDeshacer: () {
+          if (mounted) _cargarTarea();
+        },
+      );
+      if (ok && mounted) await _cargarTarea();
+    } catch (_) {
+      if (mounted) setState(() => _error = kSinAgenda);
+    } finally {
+      if (mounted) setState(() => _moviendo = false);
     }
   }
 
@@ -317,6 +353,19 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                           onClear: () => setState(() => _venceEn = null),
                           placeholder: 'Elegir día y hora',
                         ),
+                        if (_esEdicion)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: (_guardando || _moviendo)
+                                  ? null
+                                  : _alSiguienteHueco,
+                              icon: const Icon(Icons.event_available, size: 18),
+                              label: const Text(
+                                'Mover al siguiente hueco libre',
+                              ),
+                            ),
+                          ),
                         // Cuenta regresiva viva: la presión se ve en el
                         // detalle, no se grita.
                         if (_venceEn != null)

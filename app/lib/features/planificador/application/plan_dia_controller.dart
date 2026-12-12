@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config.dart';
+
 import '../../nudges/data/nudges_repository.dart';
 import '../data/planificador_prefs.dart';
 import '../domain/disponibilidad.dart';
@@ -18,7 +20,7 @@ final planificadorPrefsProvider = Provider((_) => PlanificadorPrefs());
 /// quedó solo para la disponibilidad, que sigue alimentando los nudges.
 class DisponibilidadController extends StateNotifier<DisponibilidadSemanal> {
   DisponibilidadController(this._prefs, this._nudgesRepo)
-      : super(DisponibilidadSemanal.porDefecto) {
+    : super(DisponibilidadSemanal.porDefecto) {
     _ready = _cargar();
   }
   final PlanificadorPrefs _prefs;
@@ -36,6 +38,7 @@ class DisponibilidadController extends StateNotifier<DisponibilidadSemanal> {
     await _ready;
     state = state.conDia(weekday, dia);
     await _prefs.guardarDisponibilidad(state);
+    if (!MatixConfig.cerebroActivo) return;
     try {
       await _nudgesRepo.actualizar(disponibilidad: _aServidor(state));
     } catch (_) {}
@@ -44,20 +47,21 @@ class DisponibilidadController extends StateNotifier<DisponibilidadSemanal> {
   /// Mapa por día ISO en string ("1".."7") → {activo, inicio, fin}, el
   /// formato que espera el cerebro.
   static Map<String, dynamic> _aServidor(DisponibilidadSemanal d) => {
-        for (var w = 1; w <= 7; w++)
-          '$w': {
-            'activo': d.diaDe(w).activo,
-            'inicio': d.diaDe(w).inicio,
-            'fin': d.diaDe(w).fin,
-          },
-      };
+    for (var w = 1; w <= 7; w++)
+      '$w': {
+        'activo': d.diaDe(w).activo,
+        'inicio': d.diaDe(w).inicio,
+        'fin': d.diaDe(w).fin,
+      },
+  };
 }
 
 final disponibilidadProvider =
-    StateNotifierProvider<DisponibilidadController, DisponibilidadSemanal>(
-        (ref) {
-  return DisponibilidadController(
-    ref.watch(planificadorPrefsProvider),
-    ref.watch(nudgesRepositoryProvider),
-  );
-});
+    StateNotifierProvider<DisponibilidadController, DisponibilidadSemanal>((
+      ref,
+    ) {
+      return DisponibilidadController(
+        ref.watch(planificadorPrefsProvider),
+        ref.watch(nudgesRepositoryProvider),
+      );
+    });

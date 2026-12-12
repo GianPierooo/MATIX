@@ -201,8 +201,13 @@
 > mañana, con deshacer (Inicio y Tareas). Rollover sin cerebro: lo que quedó
 > sin hacer (hasta 30 días) sale aparte en Inicio con "Todas a hoy",
 > "Revisar una por una" y el aviso honesto si se arrastra mucho
-> (`veces_reprogramada`). Falta: proponer el siguiente hueco libre del horario
-> (vuelve con el planificador, Fase 5) y la prueba en device.
+> (`veces_reprogramada`). Planificador local (Fase 5, sin IA ni servidor):
+> "Siguiente hueco libre" en Limpiar atrasadas y "Mover al siguiente hueco
+> libre" en el detalle de la tarea buscan, hasta 7 días adelante y en hora de
+> Lima, un hueco de 30 min dentro de tu disponibilidad por día (Ajustes, ahora
+> visible sin cerebro), sin pisar eventos (también recurrentes), clases ni
+> otras tareas con hora; la dejan como bloque, con deshacer. Si no hay hueco,
+> lo dice. Falta: la prueba en device.
 >
 > **Sin servidor, Fase 4 (UNIVERSIDAD, 10-dic-2026):** cursos, horario de
 > clases, evaluaciones, apuntes (papelera, archivar, retomar), proyectos y

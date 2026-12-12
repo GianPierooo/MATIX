@@ -4,6 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:matix/features/cursos/domain/sesion_clase.dart';
+import 'package:matix/features/eventos/domain/evento.dart';
+import 'package:matix/features/eventos/providers/eventos_providers.dart';
+import 'package:matix/features/nudges/data/nudges_repository.dart';
+import 'package:matix/features/planificador/application/plan_dia_controller.dart';
+import 'package:matix/features/planificador/data/planificador_prefs.dart';
+import 'package:matix/features/universidad/providers/universidad_providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:matix/features/tareas/data/archivo_tareas_repository.dart';
 import 'package:matix/features/tareas/data/tareas_repository.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
@@ -57,6 +65,8 @@ class _FakeTareas extends Fake implements TareasRepository {
     return _t(id, null);
   }
 }
+
+class _FakeNudges extends Fake implements NudgesRepository {}
 
 class _FakeArchivo extends Fake implements ArchivoTareasRepository {
   final archivadas = <String>{};
@@ -174,11 +184,19 @@ void main() {
         ),
         tareasRepositoryProvider.overrideWithValue(tareas),
         archivoTareasRepositoryProvider.overrideWithValue(archivo),
+        eventosProvider.overrideWith((ref) async => const <Evento>[]),
+        sesionesClaseProvider.overrideWith(
+          (ref) async => const <SesionClase>[],
+        ),
+        disponibilidadProvider.overrideWith(
+          (ref) => DisponibilidadController(PlanificadorPrefs(), _FakeNudges()),
+        ),
       ],
       child: const MaterialApp(home: RevisionVencidasScreen()),
     );
 
     setUp(() {
+      SharedPreferences.setMockInitialValues({});
       tareas = _FakeTareas();
       archivo = _FakeArchivo();
       final base = DateTime.now().toUtc();
@@ -223,6 +241,23 @@ void main() {
       await t.tap(find.text('Deshacer'));
       await t.pumpAndSettle();
       expect(tareas.restauradas, ['a']);
+      expect(find.text('Tarea a'), findsOneWidget);
+    });
+
+    testWidgets('Siguiente hueco libre: bloque futuro y deshacer', (t) async {
+      await t.pumpWidget(app());
+      await t.pumpAndSettle();
+      await t.tap(find.text('Siguiente hueco libre'));
+      await t.pumpAndSettle();
+      final c = tareas.cambios['a']!;
+      final ini = DateTime.parse(c['bloque_inicio'] as String);
+      expect(ini.isAfter(DateTime.now()), isTrue);
+      expect(c['vence_en'], c['bloque_fin']);
+      expect(c['veces_reprogramada'], 1);
+      expect(find.text('Tarea b'), findsOneWidget);
+      await t.tap(find.text('Deshacer'));
+      await t.pumpAndSettle();
+      expect(tareas.cambios['a']!['bloque_inicio'], isNull);
       expect(find.text('Tarea a'), findsOneWidget);
     });
 

@@ -92,7 +92,7 @@ Sin servidor · Tareas (Fase 1):
 - ✅ Revisión de vencidas viejas: fila agrupada en Inicio, revisión una por una, archivar todas con deshacer, Archivadas (`0065`, archivar no borra).
 - ✅ Uso diario: Inicio con lo de hoy primero, crear tarea en segundos (texto o dictado), deslizar a hoy/mañana con deshacer.
 - ✅ Rollover de Inicio sin cerebro: todas a hoy, revisar una por una, aviso honesto por arrastre.
-- ⏳ Rollover al siguiente hueco libre del horario (necesita el planificador, Fase 5).
+- ✅ Planificador local (Fase 5): mover lo atrasado al siguiente hueco libre (disponibilidad, eventos, clases, Lima) desde Limpiar atrasadas y el detalle, con deshacer.
 - ⏳ 1.6 prueba en device y uso real 2-3 días.
 
 Sin servidor · Finanzas (Fase 3):

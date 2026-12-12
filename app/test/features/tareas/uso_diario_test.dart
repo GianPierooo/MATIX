@@ -152,12 +152,12 @@ class _FakeRepo extends Fake implements TareasRepository {
 void widgets() {
   late _FakeRepo repo;
   Widget app(Widget child) => ProviderScope(
-        overrides: [
-          tareasRepositoryProvider.overrideWithValue(repo),
-          tareasProvider.overrideWith((ref) async => const <Tarea>[]),
-        ],
-        child: MaterialApp(home: Scaffold(body: child)),
-      );
+    overrides: [
+      tareasRepositoryProvider.overrideWithValue(repo),
+      tareasProvider.overrideWith((ref) async => const <Tarea>[]),
+    ],
+    child: MaterialApp(home: Scaffold(body: child)),
+  );
 
   setUp(() => repo = _FakeRepo());
 
@@ -173,11 +173,18 @@ void widgets() {
   });
 
   testWidgets('deslizar a la izquierda la pasa a mañana', (t) async {
-    final tarea = _t('x', DateTime.now().toUtc().subtract(const Duration(days: 1)));
-    await t.pumpWidget(app(DeslizarTarea(
-      tarea: tarea,
-      child: const SizedBox(height: 60, width: 400, child: Text('fila')),
-    )));
+    final tarea = _t(
+      'x',
+      DateTime.now().toUtc().subtract(const Duration(days: 1)),
+    );
+    await t.pumpWidget(
+      app(
+        DeslizarTarea(
+          tarea: tarea,
+          child: const SizedBox(height: 60, width: 400, child: Text('fila')),
+        ),
+      ),
+    );
     await t.drag(find.text('fila'), const Offset(-300, 0));
     await t.pumpAndSettle();
     expect(repo.cambios['x']!['veces_reprogramada'], 1);

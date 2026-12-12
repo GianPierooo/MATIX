@@ -3,15 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart';
 import '../../../theme/matix_colors.dart';
+import '../domain/mover_tareas.dart';
 import '../domain/ordenes_tareas.dart';
+import '../domain/siguiente_hueco.dart';
 import '../domain/tarea.dart';
 import '../domain/vencidas_viejas.dart';
 import '../providers/tareas_providers.dart';
 import 'archivadas_screen.dart';
+import 'widgets/mover_hueco.dart';
 
 /// Limpiar atrasadas: las vencidas de hace más de [kDiasVieja] días, una
-/// tarjeta a la vez. Por cada una: Hoy / Otro día / Ya la hice / Ya no va (a
-/// la papelera, 30 días), o saltarla. Todo se puede deshacer.
+/// tarjeta a la vez. Por cada una: Siguiente hueco libre (el planificador
+/// local) / Hoy / Otro día / Ya la hice / Ya no va (a la papelera, 30 días),
+/// o saltarla. Todo se puede deshacer.
 ///
 /// Desde el menú: "Archivar todas las de más de X días" (con deshacer) y
 /// "Ver archivadas".
@@ -122,6 +126,38 @@ class _RevisionVencidasScreenState
       aviso:
           'Reprogramada para ${fraseFecha(ahoraLima(nueva), ahoraLima(ahora))}.',
       fallo: 'No pude reprogramarla. Revisa tu conexión.',
+    );
+  }
+
+  /// Planificador local: la pone en el siguiente hueco libre de tu agenda.
+  Future<void> _alHueco(Tarea t) async {
+    if (_ocupado) return;
+    setState(() => _ocupado = true);
+    final ahora = DateTime.now();
+    final HuecoLibre? hueco;
+    try {
+      hueco = await buscarHuecoPara(ref, t, ahora: ahora);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _ocupado = false);
+        _avisar(kSinAgenda, null);
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _ocupado = false);
+    if (hueco == null) {
+      _avisar(kSinHueco, null);
+      return;
+    }
+    final h = hueco;
+    final repo = ref.read(tareasRepositoryProvider);
+    _hacer(
+      t,
+      accion: () => repo.actualizar(t.id, cambiosHueco(t, h)),
+      deshacer: () => repo.actualizar(t.id, cambiosDeshacerMover(t)),
+      aviso: 'Va ${fraseHueco(h, ahora)}.',
+      fallo: 'No pude moverla. Revisa tu conexión.',
     );
   }
 
@@ -272,6 +308,7 @@ class _RevisionVencidasScreenState
                   ahora: ahora,
                   ocupado: _ocupado,
                   onHecha: _hecha,
+                  onHueco: _alHueco,
                   onPapelera: _papelera,
                   onReprogramar: _reprogramar,
                   onElegirFecha: _elegirFecha,
@@ -291,6 +328,7 @@ class _Revision extends StatelessWidget {
     required this.ahora,
     required this.ocupado,
     required this.onHecha,
+    required this.onHueco,
     required this.onPapelera,
     required this.onReprogramar,
     required this.onElegirFecha,
@@ -303,6 +341,7 @@ class _Revision extends StatelessWidget {
   final DateTime ahora;
   final bool ocupado;
   final void Function(Tarea) onHecha;
+  final void Function(Tarea) onHueco;
   final void Function(Tarea) onPapelera;
   final void Function(Tarea, DateTime) onReprogramar;
   final void Function(Tarea) onElegirFecha;
@@ -415,6 +454,15 @@ class _Revision extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        boton(
+          'Siguiente hueco libre',
+          'según tu agenda y tus clases',
+          () => onHueco(t),
+          bg: MatixColors.card,
+          fg: violeta,
+          borde: violeta,
+        ),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
