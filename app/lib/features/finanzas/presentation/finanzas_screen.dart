@@ -31,6 +31,8 @@ import 'dashboard_finanzas_screen.dart';
 import 'editor_movimiento_screen.dart';
 import 'formato_finanzas.dart';
 import 'iconos_finanzas.dart';
+import 'tu_mes_screen.dart';
+import '../../../config.dart';
 
 /// Sección de Finanzas (Finanzas-1): la lista de movimientos del mes y un
 /// resumen claro (ingresos, gastos, balance), con corte por mes. Vive
@@ -174,11 +176,14 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
       appBar: AppBar(
         title: const Text('Finanzas'),
         actions: [
-          IconButton(
-            tooltip: 'Escanear recibo',
-            icon: const Icon(Icons.receipt_long_outlined),
-            onPressed: _escanearRecibo,
-          ),
+          // Lectura con IA (foto al chat del cerebro): solo con cerebro.
+          // Sin cerebro, el botón "Leer recibo o Yape" lee en el teléfono.
+          if (MatixConfig.cerebroActivo)
+            IconButton(
+              tooltip: 'Escanear recibo con Matix',
+              icon: const Icon(Icons.receipt_long_outlined),
+              onPressed: _escanearRecibo,
+            ),
           IconButton(
             tooltip: 'Buscar',
             icon: const Icon(Icons.search),
@@ -218,14 +223,6 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                   title: Text('Presupuestos'),
                 ),
               ),
-              if (!kIsWeb)
-                PopupMenuItem(
-                  value: () => const CapturaCamaraScreen(),
-                  child: const ListTile(
-                    leading: Icon(Icons.document_scanner_outlined),
-                    title: Text('Leer recibo o Yape'),
-                  ),
-                ),
               PopupMenuItem(
                 value: () => const DeudasScreen(),
                 child: const ListTile(
@@ -292,6 +289,23 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
               ),
               children: [
                 const CapturaRapidaFinanzas(),
+                if (!kIsWeb) ...[
+                  const SizedBox(height: MatixSpacing.m),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const CapturaCamaraScreen(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.document_scanner_outlined),
+                    label: const Text('Leer recibo o Yape'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: MatixColors.green,
+                      side: BorderSide(color: MatixColors.hairline),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: MatixSpacing.l),
                 const PorPagarCard(),
                 _SelectorMes(
@@ -304,7 +318,23 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 if (_mes.year == DateTime.now().year &&
                     _mes.month == DateTime.now().month) ...[
                   const SizedBox(height: MatixSpacing.l),
-                  const MedidoresMesCard(),
+                  // La tarjeta de saldo abre "Tu mes" (entró, salió, topes).
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const TuMesScreen()),
+                    ),
+                    child: const MedidoresMesCard(),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const TuMesScreen()),
+                      ),
+                      child: const Text('Ver tu mes'),
+                    ),
+                  ),
                 ],
                 if (cuentas.any((c) => !c.archivada)) ...[
                   const SizedBox(height: MatixSpacing.l),
