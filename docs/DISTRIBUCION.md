@@ -68,14 +68,10 @@ comprueba en cada push que toque Android, sin publicar nada. También prueba
 subir Kotlin y `flutter_onnxruntime` a 1.8.2 o más, y probar el wake word en
 el teléfono.
 
-Publicar sigue fijado a Flutter 3.44.1, el de la base de Shorebird
-(1.0.0+242). **El próximo envío a los teléfonos tiene que ser un release
-completo (modo `release`), no un patch.** La base 242 se compiló con AGP 8, y
-un patch con el nativo recompilado en AGP 9 tiene diferencias nativas que
-Shorebird rechaza. Si se lanza un patch, falla y no envía nada. Desde ese
-release los patches vuelven a funcionar normalmente. En ese mismo release se
-puede subir Flutter a 3.50.x en Android e iOS (ver comentarios de
-`release.yml`).
+Publicar sigue fijado a Flutter 3.44.1. La base de Shorebird es el release
+completo 1.0.0+292 (11-dic-2026), el primero compilado con AGP 9, publicado en
+Android y TestFlight. Los patches van sobre esa base. Al pasar a Flutter 3.50.x
+hace falta otro release completo, en Android e iOS a la vez.
 
 ## iPhone (TestFlight)
 
