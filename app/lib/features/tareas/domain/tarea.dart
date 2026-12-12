@@ -65,6 +65,7 @@ class Tarea {
     this.bloqueFin,
     this.nudgesSilenciada = false,
     this.vecesReprogramada = 0,
+    this.eliminadoEn,
   });
 
   final String id;
@@ -96,6 +97,9 @@ class Tarea {
   /// Cuántas veces se movió de día (gesto, rollover). Alimenta el aviso
   /// honesto de "esto ya lo moviste N veces".
   final int vecesReprogramada;
+
+  /// Cuándo se mandó a la papelera (`eliminado_en`); null si no está ahí.
+  final DateTime? eliminadoEn;
 
   /// El plazo que manda para la urgencia: el bloque planificado si lo
   /// hay (es un "plazo propio"), si no el vencimiento real. Lo usan los
@@ -146,6 +150,7 @@ class Tarea {
     bloqueFin: _parseTs(json['bloque_fin']),
     nudgesSilenciada: json['nudges_silenciada'] as bool? ?? false,
     vecesReprogramada: (json['veces_reprogramada'] as num?)?.toInt() ?? 0,
+    eliminadoEn: _parseTs(json['eliminado_en']),
   );
 }
 

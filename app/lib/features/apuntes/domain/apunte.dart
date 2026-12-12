@@ -13,6 +13,7 @@ class Apunte {
     required this.creadoEn,
     required this.actualizadoEn,
     this.archivadoEn,
+    this.eliminadoEn,
   });
 
   final String id;
@@ -29,6 +30,9 @@ class Apunte {
   /// vuelve a reflotarse en Inicio. No implica borrado.
   final DateTime? archivadoEn;
 
+  /// Cuándo se mandó a la papelera (`eliminado_en`); null si no está ahí.
+  final DateTime? eliminadoEn;
+
   factory Apunte.fromJson(Map<String, dynamic> j) => Apunte(
         id: j['id'] as String,
         titulo: j['titulo'] as String,
@@ -42,6 +46,9 @@ class Apunte {
         actualizadoEn: DateTime.parse(j['actualizado_en'] as String),
         archivadoEn: j['archivado_en'] != null
             ? DateTime.parse(j['archivado_en'] as String)
+            : null,
+        eliminadoEn: j['eliminado_en'] != null
+            ? DateTime.parse(j['eliminado_en'] as String)
             : null,
       );
 }

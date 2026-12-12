@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
-import '../../../theme/matix_spacing.dart';
-import '../../../theme/matix_typography.dart';
-import '../../apuntes/domain/apunte.dart';
+import '../../../widgets/estados.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
-import '../../eventos/domain/evento.dart';
 import '../../eventos/providers/eventos_providers.dart';
-import '../../tareas/domain/tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
+import '../domain/plazo_papelera.dart';
 
-/// Pantalla Papelera (Capa 2 Paso 5).
+/// Papelera (rediseño, fila 4).
 ///
-/// Una sola vista con 3 secciones (Tareas, Eventos, Apuntes), cada
-/// una con sus items eliminados. Cada item se puede **Restaurar**
-/// individualmente. Un botón "Vaciar todo" purga toda la papelera —
-/// la única acción destructiva del hub, y por eso vive solo acá y
-/// pide confirmación. Matix nunca puede llegar a este botón.
+/// Todo lo que se borra en Matix pasa por aquí: tareas, eventos y apuntes.
+/// Cada cosa muestra cuántos días le quedan ("Se borra en N días") y se
+/// puede Recuperar. A los [kDiasPapelera] días se borra sola (se purga al
+/// abrir esta pantalla). "Vaciar papelera ahora" es la única acción
+/// destructiva del hub: vive solo aquí y pide confirmación.
 class PapeleraScreen extends ConsumerStatefulWidget {
   const PapeleraScreen({super.key});
 
@@ -25,8 +23,28 @@ class PapeleraScreen extends ConsumerStatefulWidget {
   ConsumerState<PapeleraScreen> createState() => _PapeleraScreenState();
 }
 
+/// Un elemento de la papelera, sea del tipo que sea.
+class _Item {
+  const _Item({
+    required this.area,
+    required this.titulo,
+    required this.eliminadoEn,
+    required this.restaurar,
+    required this.borrar,
+  });
+
+  final AreaMatix area;
+  final String titulo;
+  final DateTime? eliminadoEn;
+  final Future<void> Function() restaurar;
+  final Future<void> Function() borrar;
+}
+
 class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
-  late Future<_DatosPapelera> _carga;
+  late Future<List<_Item>> _carga;
+
+  /// Filtro por tipo; null = todo.
+  AreaMatix? _filtro;
 
   @override
   void initState() {
@@ -34,20 +52,73 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
     _carga = _cargar();
   }
 
-  Future<_DatosPapelera> _cargar() async {
+  Future<List<_Item>> _cargar() async {
     final tareasRepo = ref.read(tareasRepositoryProvider);
     final eventosRepo = ref.read(eventosRepositoryProvider);
     final apuntesRepo = ref.read(apuntesRepoProvider);
-    final results = await Future.wait([
+    final (tareas, eventos, apuntes) = await (
       tareasRepo.listarPapelera(),
       eventosRepo.listarPapelera(),
       apuntesRepo.listarPapelera(),
+    ).wait;
+    final items = <_Item>[
+      for (final t in tareas)
+        _Item(
+          area: AreaMatix.tareas,
+          titulo: t.titulo,
+          eliminadoEn: t.eliminadoEn,
+          restaurar: () async {
+            await tareasRepo.restaurar(t.id);
+            ref.invalidate(tareasProvider);
+          },
+          borrar: () => tareasRepo.borrarPermanente(t.id),
+        ),
+      for (final e in eventos)
+        _Item(
+          area: AreaMatix.agenda,
+          titulo: e.titulo,
+          eliminadoEn: e.eliminadoEn,
+          restaurar: () async {
+            await eventosRepo.restaurar(e.id);
+            ref.invalidate(eventosProvider);
+          },
+          borrar: () => eventosRepo.borrarPermanente(e.id),
+        ),
+      for (final a in apuntes)
+        _Item(
+          area: AreaMatix.apuntes,
+          titulo: a.titulo.trim().isEmpty ? 'Apunte sin título' : a.titulo,
+          eliminadoEn: a.eliminadoEn,
+          restaurar: () async {
+            await apuntesRepo.restaurar(a.id);
+            ref.invalidate(apuntesListProvider);
+          },
+          borrar: () => apuntesRepo.borrarPermanente(a.id),
+        ),
+    ];
+
+    // Lo que ya cumplió sus 30 días se va solo. Best-effort: si uno falla,
+    // se queda en la lista y se reintenta la próxima vez.
+    final ahora = DateTime.now();
+    final vencidos = items
+        .where((i) => vencioEnPapelera(i.eliminadoEn, ahora))
+        .toList();
+    final purgados = <_Item>{};
+    await Future.wait([
+      for (final i in vencidos)
+        i.borrar().then((_) => purgados.add(i)).catchError((_) => false),
     ]);
-    return _DatosPapelera(
-      tareas: results[0] as List<Tarea>,
-      eventos: results[1] as List<Evento>,
-      apuntes: results[2] as List<Apunte>,
-    );
+
+    final quedan = items.where((i) => !purgados.contains(i)).toList()
+      ..sort((a, b) {
+        // Lo más reciente arriba; lo sin fecha al final.
+        final ea = a.eliminadoEn, eb = b.eliminadoEn;
+        if (ea == null && eb == null) return 0;
+        if (ea == null) return 1;
+        if (eb == null) return -1;
+        return eb.compareTo(ea);
+      });
+    return quedan;
   }
 
   Future<void> _refrescar() async {
@@ -55,35 +126,35 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
     await _carga;
   }
 
-  Future<void> _restaurarTarea(Tarea t) async {
-    await ref.read(tareasRepositoryProvider).restaurar(t.id);
-    ref.invalidate(tareasProvider);
+  Future<void> _recuperar(_Item item) async {
+    try {
+      await item.restaurar();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No pude recuperarlo. Prueba otra vez.')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Recuperado: ${item.titulo}')));
     await _refrescar();
   }
 
-  Future<void> _restaurarEvento(Evento e) async {
-    await ref.read(eventosRepositoryProvider).restaurar(e.id);
-    ref.invalidate(eventosProvider);
-    await _refrescar();
-  }
-
-  Future<void> _restaurarApunte(Apunte a) async {
-    await ref.read(apuntesRepoProvider).restaurar(a.id);
-    ref.invalidate(apuntesListProvider);
-    await _refrescar();
-  }
-
-  Future<void> _vaciarTodo(_DatosPapelera datos) async {
-    final n = datos.total;
+  Future<void> _vaciar(List<_Item> items) async {
+    final n = items.length;
     if (n == 0) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: MatixColors.card,
-        title: const Text('Vaciar papelera'),
+        title: const Text('¿Vaciar la papelera?'),
         content: Text(
-          'Se van a destruir $n elementos de forma permanente. '
-          'Esto no se puede deshacer.',
+          n == 1
+              ? 'Se borra 1 cosa para siempre. Esto no se puede deshacer.'
+              : 'Se borran $n cosas para siempre. Esto no se puede deshacer.',
         ),
         actions: [
           TextButton(
@@ -91,9 +162,7 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: MatixColors.red,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: MatixColors.red),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Vaciar'),
           ),
@@ -102,49 +171,28 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
     );
     if (ok != true) return;
 
-    final tareasRepo = ref.read(tareasRepositoryProvider);
-    final eventosRepo = ref.read(eventosRepositoryProvider);
-    final apuntesRepo = ref.read(apuntesRepoProvider);
-
-    // Defensivo: cada borrado en su propio try/catch. Si uno falla
-    // (p. ej. otro proceso ya lo purgó, o el cerebro devuelve 404),
-    // no queremos abortar el resto — la papelera debe quedar lo más
-    // limpia posible. Esto era la causa del bug: si un ítem fallaba,
-    // `Future.wait` propagaba la excepción y el await en `_vaciarTodo`
-    // bubbleaba, dejando la pantalla sin invalidar ni refrescar.
-    var okCount = 0;
-    var failCount = 0;
-    Future<void> purgar(Future<void> Function() fn) async {
-      try {
-        await fn();
-        okCount++;
-      } catch (_) {
-        failCount++;
-      }
-    }
-
+    // Cada borrado por su lado: si uno falla, el resto sigue.
+    var fallaron = 0;
     await Future.wait([
-      for (final t in datos.tareas) purgar(() => tareasRepo.borrarPermanente(t.id)),
-      for (final e in datos.eventos) purgar(() => eventosRepo.borrarPermanente(e.id)),
-      for (final a in datos.apuntes) purgar(() => apuntesRepo.borrarPermanente(a.id)),
+      for (final i in items)
+        i.borrar().catchError((_) {
+          fallaron++;
+        }),
     ]);
-
-    // Invalidamos las listas normales por si quedaron derivados con
-    // referencias huérfanas.
     ref.invalidate(tareasProvider);
     ref.invalidate(eventosProvider);
     ref.invalidate(apuntesListProvider);
     await _refrescar();
 
     if (!mounted) return;
-    final msg = failCount == 0
-        ? 'Papelera vaciada ($okCount eliminados)'
-        : 'Vaciados $okCount · $failCount fallaron';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg),
-        backgroundColor: failCount == 0 ? null : MatixColors.amber,
-        behavior: SnackBarBehavior.floating,
+        content: Text(
+          fallaron == 0
+              ? 'Papelera vacía.'
+              : 'Vacié casi todo; $fallaron no se pudieron borrar.',
+        ),
+        backgroundColor: fallaron == 0 ? null : MatixColors.amber,
       ),
     );
   }
@@ -153,9 +201,18 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Papelera'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Papelera'),
+            Text(
+              'Se borra sola a los $kDiasPapelera días',
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+            ),
+          ],
+        ),
       ),
-      body: FutureBuilder<_DatosPapelera>(
+      body: FutureBuilder<List<_Item>>(
         future: _carga,
         builder: (ctx, snap) {
           if (snap.connectionState != ConnectionState.done) {
@@ -164,103 +221,27 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
             );
           }
           if (snap.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(MatixSpacing.xl3),
-                child: Text(
-                  'Error al cargar la papelera:\n${snap.error}',
-                  textAlign: TextAlign.center,
-                  style: MatixText.small,
-                ),
-              ),
+            return EstadoError(
+              texto: 'No pude abrir la papelera.',
+              onReintentar: _refrescar,
             );
           }
-          final datos = snap.data ?? const _DatosPapelera.vacia();
-          if (datos.total == 0) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(MatixSpacing.xl3),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.delete_outline,
-                      size: 48,
-                      color: MatixColors.muted,
-                    ),
-                    const SizedBox(height: MatixSpacing.l),
-                    Text(
-                      'La papelera está vacía.',
-                      style: MatixText.body,
-                    ),
-                    const SizedBox(height: MatixSpacing.s),
-                    Text(
-                      'Lo que borres aparece acá durante el tiempo '
-                      'que quieras, hasta que decidas vaciarla.',
-                      style: MatixText.small,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
+          final todos = snap.data ?? const <_Item>[];
+          if (todos.isEmpty) {
+            return const EstadoVacio(
+              texto: 'La papelera está vacía.',
+              ejemplo:
+                  'Lo que borres pasa por aquí $kDiasPapelera días antes '
+                  'de irse.',
             );
           }
-          return RefreshIndicator(
-            color: MatixColors.accent,
-            onRefresh: _refrescar,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                MatixSpacing.xl,
-                MatixSpacing.xl,
-                MatixSpacing.xl,
-                MatixSpacing.xl3,
-              ),
-              children: [
-                if (datos.tareas.isNotEmpty) ...[
-                  _Header('Tareas (${datos.tareas.length})'),
-                  for (final t in datos.tareas)
-                    _ItemCard(
-                      titulo: t.titulo,
-                      subtitulo: 'Tarea',
-                      onRestaurar: () => _restaurarTarea(t),
-                    ),
-                  const SizedBox(height: MatixSpacing.xl),
-                ],
-                if (datos.eventos.isNotEmpty) ...[
-                  _Header('Eventos (${datos.eventos.length})'),
-                  for (final e in datos.eventos)
-                    _ItemCard(
-                      titulo: e.titulo,
-                      subtitulo: 'Evento',
-                      onRestaurar: () => _restaurarEvento(e),
-                    ),
-                  const SizedBox(height: MatixSpacing.xl),
-                ],
-                if (datos.apuntes.isNotEmpty) ...[
-                  _Header('Apuntes (${datos.apuntes.length})'),
-                  for (final a in datos.apuntes)
-                    _ItemCard(
-                      titulo: a.titulo,
-                      subtitulo: 'Apunte',
-                      onRestaurar: () => _restaurarApunte(a),
-                    ),
-                  const SizedBox(height: MatixSpacing.xl),
-                ],
-                const SizedBox(height: MatixSpacing.l),
-                OutlinedButton.icon(
-                  onPressed: () => _vaciarTodo(datos),
-                  icon: const Icon(Icons.delete_forever),
-                  label: Text('Vaciar papelera (${datos.total})'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: MatixColors.red,
-                    side: BorderSide(color: MatixColors.red),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: MatixSpacing.xl,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          return _Lista(
+            todos: todos,
+            filtro: _filtro,
+            onFiltro: (f) => setState(() => _filtro = f),
+            onRecuperar: _recuperar,
+            onVaciar: () => _vaciar(todos),
+            onRefrescar: _refrescar,
           );
         },
       ),
@@ -268,64 +249,159 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
   }
 }
 
-class _DatosPapelera {
-  const _DatosPapelera({
-    required this.tareas,
-    required this.eventos,
-    required this.apuntes,
+class _Lista extends StatelessWidget {
+  const _Lista({
+    required this.todos,
+    required this.filtro,
+    required this.onFiltro,
+    required this.onRecuperar,
+    required this.onVaciar,
+    required this.onRefrescar,
   });
 
-  const _DatosPapelera.vacia()
-      : tareas = const <Tarea>[],
-        eventos = const <Evento>[],
-        apuntes = const <Apunte>[];
+  final List<_Item> todos;
+  final AreaMatix? filtro;
+  final ValueChanged<AreaMatix?> onFiltro;
+  final Future<void> Function(_Item) onRecuperar;
+  final VoidCallback onVaciar;
+  final Future<void> Function() onRefrescar;
 
-  final List<Tarea> tareas;
-  final List<Evento> eventos;
-  final List<Apunte> apuntes;
+  @override
+  Widget build(BuildContext context) {
+    final ahora = DateTime.now();
+    final tipos = [
+      for (final a in const [
+        AreaMatix.tareas,
+        AreaMatix.apuntes,
+        AreaMatix.agenda,
+      ])
+        if (todos.any((i) => i.area == a)) a,
+    ];
+    final visibles = filtro == null
+        ? todos
+        : todos.where((i) => i.area == filtro).toList();
+    bool estaSemana(_Item i) =>
+        i.eliminadoEn != null && diasEnPapelera(i.eliminadoEn!, ahora) < 7;
+    final semana = visibles.where(estaSemana).toList();
+    final antes = visibles.where((i) => !estaSemana(i)).toList();
 
-  int get total => tareas.length + eventos.length + apuntes.length;
+    return RefreshIndicator(
+      color: MatixColors.accent,
+      onRefresh: onRefrescar,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          if (tipos.length > 1)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: Text('Todo (${todos.length})'),
+                  selected: filtro == null,
+                  onSelected: (_) => onFiltro(null),
+                ),
+                for (final a in tipos)
+                  ChoiceChip(
+                    label: Text(
+                      '${_plural(a)} (${todos.where((i) => i.area == a).length})',
+                    ),
+                    selected: filtro == a,
+                    selectedColor: a.bg,
+                    onSelected: (_) => onFiltro(filtro == a ? null : a),
+                  ),
+              ],
+            ),
+          if (semana.isNotEmpty) ...[
+            const _Titulo('BORRADO ESTA SEMANA'),
+            for (final i in semana)
+              _Fila(item: i, ahora: ahora, onRecuperar: onRecuperar),
+          ],
+          if (antes.isNotEmpty) ...[
+            const _Titulo('ANTES'),
+            for (final i in antes)
+              _Fila(item: i, ahora: ahora, onRecuperar: onRecuperar),
+          ],
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: MatixColors.cardHi,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              'Nada se pierde de golpe: todo lo que borras en Matix pasa '
+              'por aquí primero.',
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton(
+            onPressed: onVaciar,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: MatixColors.red,
+              side: BorderSide(color: MatixColors.red),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            child: const Text('Vaciar papelera ahora'),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Vaciar no se puede deshacer. Te lo pregunto antes.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: MatixColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _plural(AreaMatix a) => switch (a) {
+    AreaMatix.tareas => 'Tareas',
+    AreaMatix.apuntes => 'Apuntes',
+    AreaMatix.agenda => 'Eventos',
+    _ => a.etiqueta,
+  };
 }
 
-class _Header extends StatelessWidget {
-  const _Header(this.texto);
+class _Titulo extends StatelessWidget {
+  const _Titulo(this.texto);
   final String texto;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: MatixSpacing.m),
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: Text(
         texto,
-        style: MatixText.micro.copyWith(
-          color: MatixColors.muted,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0.8,
+          color: MatixColors.muted,
         ),
       ),
     );
   }
 }
 
-class _ItemCard extends StatelessWidget {
-  const _ItemCard({
-    required this.titulo,
-    required this.subtitulo,
-    required this.onRestaurar,
+class _Fila extends StatelessWidget {
+  const _Fila({
+    required this.item,
+    required this.ahora,
+    required this.onRecuperar,
   });
 
-  final String titulo;
-  final String subtitulo;
-  final Future<void> Function() onRestaurar;
+  final _Item item;
+  final DateTime ahora;
+  final Future<void> Function(_Item) onRecuperar;
 
   @override
   Widget build(BuildContext context) {
+    final dias = diasParaBorrar(item.eliminadoEn, ahora);
     return Container(
-      margin: const EdgeInsets.only(bottom: MatixSpacing.m),
-      padding: const EdgeInsets.fromLTRB(
-        MatixSpacing.xl,
-        MatixSpacing.l,
-        MatixSpacing.m,
-        MatixSpacing.l,
-      ),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
       decoration: BoxDecoration(
         color: MatixColors.card,
         border: Border.all(color: MatixColors.hairline),
@@ -337,26 +413,51 @@ class _ItemCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: item.area.bg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        item.area.etiqueta,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: item.area.fg,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      textoPlazo(dias),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: dias != null && dias <= 3
+                            ? MatixColors.amber
+                            : MatixColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
                 Text(
-                  titulo,
-                  style: MatixText.body,
+                  item.titulo,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, color: MatixColors.text),
                 ),
-                const SizedBox(height: MatixSpacing.xs),
-                Text(subtitulo, style: MatixText.caption),
               ],
             ),
           ),
-          TextButton.icon(
-            onPressed: () async {
-              await onRestaurar();
-            },
-            icon: const Icon(Icons.restore, size: 18),
-            label: const Text('Restaurar'),
-            style: TextButton.styleFrom(
-              foregroundColor: MatixColors.accent,
-            ),
+          TextButton(
+            onPressed: () => onRecuperar(item),
+            child: const Text('Recuperar'),
           ),
         ],
       ),

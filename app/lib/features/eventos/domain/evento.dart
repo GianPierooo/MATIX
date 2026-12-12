@@ -24,6 +24,7 @@ class Evento {
     required this.creadoEn,
     required this.actualizadoEn,
     this.serie,
+    this.eliminadoEn,
   });
 
   final String id;
@@ -57,6 +58,9 @@ class Evento {
   final DateTime? googleUpdatedAt;
   final DateTime creadoEn;
   final DateTime actualizadoEn;
+
+  /// Cuándo se mandó a la papelera (`eliminado_en`); null si no está ahí.
+  final DateTime? eliminadoEn;
 
   /// Si este objeto es UNA ocurrencia expandida de una serie recurrente, la
   /// serie (fila ancla, con su regla). `null` en eventos sueltos y en la
@@ -149,5 +153,8 @@ class Evento {
             : DateTime.parse(json['google_updated_at'] as String),
         creadoEn: DateTime.parse(json['creado_en'] as String),
         actualizadoEn: DateTime.parse(json['actualizado_en'] as String),
+        eliminadoEn: json['eliminado_en'] == null
+            ? null
+            : DateTime.parse(json['eliminado_en'] as String),
       );
 }
