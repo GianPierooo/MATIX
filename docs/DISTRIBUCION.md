@@ -49,13 +49,14 @@ servicio `matix-ci` (rol App Manager; vence en 1 año, dic-2027).
   privado. Nunca se pega en el repo ni en issues.
 - La URL `.../object/public/apks/...` ya no existe (devuelve error).
 
-### Pendiente con Gian
+### Bucket podado (11-dic-2026)
 
-El bucket arrastra ~110 APKs viejos (~3 GB) que superan el GB del plan free
-(en dic-2026 las subidas volvieron a funcionar, pero el exceso arriesga una
-restricción del proyecto). El paso "Prune APKs
-viejos" del CI está **pausado** hasta su OK; se reactiva creando la variable de
-repo `PODAR_APKS=si` (o borrándolos una vez a mano).
+Con el OK de Gian se borraron a mano los 125 APKs viejos (~3.6 GB) del bucket
+`apks`; queda solo `matix-242-d4affb4.apk` (el de la fila más nueva de
+`app_versions` y base de Shorebird). Las filas viejas de `app_versions` siguen
+ahí, apuntando a objetos que ya no existen. El paso "Prune APKs viejos" del CI
+sigue **pausado**: cada release completo vuelve a sumar un APK (~50 MB) hasta
+que se cree la variable de repo `PODAR_APKS=si`.
 
 ### Versión de Flutter del build
 

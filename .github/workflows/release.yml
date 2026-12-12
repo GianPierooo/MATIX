@@ -461,9 +461,9 @@ jobs:
       # está publicado, así que un fallo del prune no invalida el build (pero
       # se ve en rojo). Usa la Storage API (borra fila + bytes, sin huérfanos).
       #
-      # PAUSADO hasta el OK de Gian (10-dic-2026): el bucket arrastra ~110 APKs
-      # viejos (~3 GB) y el primer prune los borraría todos. Se reactiva con la
-      # variable de repo PODAR_APKS=si.
+      # PAUSADO (10-dic-2026). Los 125 APKs viejos ya se borraron a mano el
+      # 11-dic con el OK de Gian. Se reactiva con la variable de repo
+      # PODAR_APKS=si.
       - name: Prune APKs viejos (dejar solo el nuevo)
         if: vars.PODAR_APKS == 'si' && steps.build.outputs.modo == 'release'
         env:
