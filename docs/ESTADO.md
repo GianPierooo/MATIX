@@ -226,6 +226,18 @@
 > (`MatixColors.tintaSobre`, `moradoFuerte`); toques de 44 px; Buscar y Tu
 > semana con cargando y error; saludo de Hoy con el nombre del Perfil.
 >
+> Belleza y movimiento (13-dic-2026): primer arranque con splash de la mascota
+> y bienvenida de 4 pantallas (qué es, cómo anotar, mantener el botón Matix
+> para el chat, tu nombre y áreas, permiso de avisos), saltable y repetible
+> desde Más. Tokens de movimiento en `core/movimiento.dart` (`MovMatix`,
+> `Tacto`, `rutaDesdeTarjeta`) y componentes en `widgets/animados.dart`
+> (anillo, barra, contador, pulso, rebote, `celebrar`), `widgets/
+> refresco_matix.dart` (deslizar para actualizar con la mascota) y `widgets/
+> tarjeta_matix.dart` (tarjeta con degradado del área, `FondoMatix`). Todo
+> respeta reducir movimiento. Anotar unificado: la barra de Hoy y el botón
+> central abren la misma hoja con los seis tipos. "Skills" pasa a
+> "Habilidades". Falta verlo en el teléfono.
+>
 > Auditoría de Tareas, Proyectos, Apuntes, Búsqueda y Papelera (13-dic-2026):
 > tareas repetidas sin desfase (mensual/anual en hora de Lima: 31 ene, 28 feb,
 > 31 mar), la siguiente nace en el futuro aunque estuviera atrasada, deshacer

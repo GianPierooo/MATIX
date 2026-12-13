@@ -140,6 +140,8 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 - ✅ Modo blanco por defecto + selector Claro / Oscuro / Sistema en Ajustes > Apariencia (10-dic-2026). Falta verlo en el teléfono.
 - ✅ Rediseño (11-dic-2026): barra Hoy · Agenda · Matix · Vida · Más, Hoy rehecho, captura universal en el botón Matix, Agenda en línea de tiempo, Más ordenado con Avanzado plegado, Universidad apagada por defecto. Bocetos fila 2 y 3: Más agrupado, resumen de la mañana, cierre de noche, Proyectos con meta, chat con Lo guardé así, Apuntes con filtro, Tareas agrupadas y Limpiar atrasadas, alta Tarea o Evento, Buscar en todo y Tu semana. Botón de cámara (OCR local) de vuelta en Tareas, Apuntes y Calendario. Fila 4: Papelera (se borra sola a los 30 días), Atajos, Perfil Sobre mí, Tu mes y Leer recibo o Yape en Finanzas, revisión de recibo y Registrar comida. Falta probarlo en el teléfono con datos reales.
 
+- ✅ Belleza y movimiento (13-dic-2026): splash y bienvenida del primer arranque (saltable, repetible desde Más), tarjeta que crece al detalle, listas escalonadas, check que rebota y se tacha, números que cuentan, barras y anillos que se llenan, botón Matix con pulso, mascota que duerme de noche y celebra al cerrar el día, deslizar para actualizar con la mascota, hápticos ligeros, tarjetas con degradado del área; respeta reducir movimiento. Anotar unificado y "Habilidades". Falta verlo en el teléfono.
+
 ### Teléfono (Capa 6)
 - ✅ Fase 1: intents (abrir, llamar, SMS/correo prellenado, leer galería).
 - ✅ Tier C.0: leer pantalla (accesibilidad, solo lectura).
@@ -222,9 +224,6 @@ hay y qué falta.
 ## ↩️ Post-1.0 (consciente y explícito · NO entra a 1.0)
 
 ### Polish de UI / animaciones / cambios visuales
-- ↩️ Animaciones más pulidas en la mascota (más allá del bob + brinco + parpadeo
-  actual).
-- ↩️ Transiciones de pantalla más cuidadas.
 - ↩️ Iconografía custom (hoy se usan iconos del sistema).
 - ↩️ Modo claro (la app vive bien en dark; no es 1.0).
 
