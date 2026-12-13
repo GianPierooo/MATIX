@@ -92,11 +92,19 @@ class Meta {
     this.vecesSemana,
     this.diasSemana = const [],
     this.orden = 0,
+    this.clave,
+    this.proyectoId,
   });
 
   final String id;
   final String titulo;
   final TipoMeta tipo;
+
+  /// Identificador fijo para otras áreas (p. ej. 'box' para EJERCICIO).
+  final String? clave;
+
+  /// Proyecto o habilidad de la que salió (0091).
+  final String? proyectoId;
   final EstadoGuardado estado;
   final String? porque;
   final String? siguientePaso;
@@ -130,6 +138,8 @@ class Meta {
         .where((e) => e >= 1 && e <= 7)
         .toList(),
     orden: (j['orden'] as num?)?.toInt() ?? 0,
+    clave: j['clave'] as String?,
+    proyectoId: j['proyecto_id'] as String?,
   );
 
   /// Fila para insertar o actualizar. Pura (testeable).
