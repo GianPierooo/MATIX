@@ -38,6 +38,7 @@ import 'widgets/menu_adjuntar.dart';
 import 'widgets/opciones_interactivas.dart';
 import 'widgets/texto_con_enlaces.dart';
 import '../../../config.dart';
+import '../../../core/error_amable.dart';
 
 /// Pantalla principal de Matix (Capa 2 Paso 1): chat solo texto.
 ///
@@ -228,7 +229,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       );
       if (mounted) _agregarImagenes(xs);
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude abrir la galería: $e');
+      if (mounted) _mostrarAviso('No pude abrir la galería. ${explicarError(e)}');
     }
   }
 
@@ -245,7 +246,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       );
       if (x != null && mounted) _agregarImagenes([x]);
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude abrir la cámara: $e');
+      if (mounted) _mostrarAviso('No pude abrir la cámara. ${explicarError(e)}');
     }
   }
 
@@ -260,7 +261,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
         allowedExtensions: const ['pdf', 'docx', 'txt', 'md'],
       );
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude abrir el selector de archivos: $e');
+      if (mounted) _mostrarAviso('No pude abrir el selector de archivos. ${explicarError(e)}');
       return;
     }
     final ruta = res?.files.single.path;
@@ -335,7 +336,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     try {
       res = await FilePicker.platform.pickFiles(type: FileType.audio);
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude abrir el selector de audio: $e');
+      if (mounted) _mostrarAviso('No pude abrir el selector de audio. ${explicarError(e)}');
       return;
     }
     final ruta = res?.files.single.path;
@@ -366,7 +367,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     try {
       c = await FlutterContacts.openExternalPick();
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude abrir tus contactos: $e');
+      if (mounted) _mostrarAviso('No pude abrir tus contactos. ${explicarError(e)}');
       return;
     }
     if (c == null || !mounted) return;
@@ -412,7 +413,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       ref.invalidate(apuntesListProvider);
       if (mounted) _mostrarAviso('Guardado en apuntes: ${doc.nombre}');
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude guardar el apunte: $e');
+      if (mounted) _mostrarAviso('No pude guardar el apunte. ${explicarError(e)}');
     }
   }
 

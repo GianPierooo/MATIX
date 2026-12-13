@@ -7,6 +7,7 @@ import '../../../core/providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../data/extraccion_eventos_repository.dart';
 import '../domain/evento_propuesto.dart';
+import '../../../core/error_amable.dart';
 
 /// Fases del flujo sílabo → eventos (Cámara · sílabo): mismo patrón que
 /// las tareas (7-B).
@@ -83,7 +84,7 @@ class ExtraccionEventosController extends Notifier<EstadoEventos> {
     } catch (e) {
       state = EstadoEventos(
         fase: FaseEventos.error,
-        error: 'No pude leer el sílabo: $e',
+        error: 'No pude leer el sílabo. ${explicarError(e)}',
       );
     }
   }

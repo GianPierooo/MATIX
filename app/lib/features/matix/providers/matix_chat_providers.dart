@@ -25,6 +25,7 @@ import '../domain/mensaje.dart';
 import 'dispositivo_providers.dart';
 import 'navegacion_matix_provider.dart';
 import 'uso_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Sin cerebro (flag `matix`, por defecto): el chat local y determinista
 /// (Plan_Sin_Servidor, Fase 1.4). `MATIX_CEREBRO_SECCIONES=matix` vuelve al
@@ -445,5 +446,5 @@ String _mensajeDeError(Object e) {
     }
     return 'Error del cerebro (${e.statusCode}): ${e.message}';
   }
-  return 'Error inesperado: $e';
+  return explicarError(e);
 }

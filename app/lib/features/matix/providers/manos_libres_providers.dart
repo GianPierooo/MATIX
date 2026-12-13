@@ -11,6 +11,7 @@ import '../data/tts_service.dart';
 import '../domain/mensaje.dart';
 import 'matix_chat_providers.dart';
 import 'uso_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Fases del bucle manos libres (Capa 2 Paso 5.1).
 ///
@@ -491,5 +492,5 @@ String _mensajeDeError(Object e) {
     return 'Falló la voz (${e.statusCode}): ${e.message}';
   }
   if (e is StateError) return e.message;
-  return 'Algo se rompió en el modo manos libres: $e';
+  return 'Algo se rompió en el modo manos libres. ${explicarError(e)}';
 }

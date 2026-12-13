@@ -53,6 +53,7 @@ import '../theme/matix_spacing.dart';
 import 'ajustes_screen.dart';
 import 'universidad_screen.dart';
 import '../config.dart';
+import '../core/error_amable.dart';
 
 // ══════════════════════════════════════════════════════════════════
 // Lógica pura del tablero (testeable sin red ni widgets).
@@ -413,7 +414,7 @@ class _BotonDespertarState extends ConsumerState<_BotonDespertar> {
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('No pude armar tu día: $e')));
+          ..showSnackBar(SnackBar(content: Text('No pude armar tu día. ${explicarError(e)}')));
       }
     } finally {
       if (mounted) setState(() => _cargando = false);
@@ -672,7 +673,7 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
     } on MatixApiException catch (e) {
       _mostrar('No pude guardar: ${e.message}');
     } catch (e) {
-      _mostrar('No pude guardar: $e');
+      _mostrar('No pude guardar. ${explicarError(e)}');
     }
   }
 
@@ -700,7 +701,7 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
             : 'Necesito permiso del micrófono para grabar.',
       );
     } catch (e) {
-      _mostrar('No pude empezar a grabar: $e');
+      _mostrar('No pude empezar a grabar. ${explicarError(e)}');
     }
   }
 
@@ -755,7 +756,7 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
       return;
     } catch (e) {
       _aIdle();
-      _mostrar('No pude transcribir: $e');
+      _mostrar('No pude transcribir. ${explicarError(e)}');
       return;
     } finally {
       await _borrar(grab.archivo);
@@ -784,7 +785,7 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
       _mostrar('No pude guardar el apunte: ${e.message}');
     } catch (e) {
       _aIdle();
-      _mostrar('No pude guardar el apunte: $e');
+      _mostrar('No pude guardar el apunte. ${explicarError(e)}');
     }
   }
 
@@ -1489,7 +1490,7 @@ class _IdeaReflote extends ConsumerWidget {
         _mostrar(context, 'Listo, la quitamos del reflote por ahora.');
       }
     } catch (e) {
-      if (context.mounted) _mostrar(context, 'No pude retomarla: $e');
+      if (context.mounted) _mostrar(context, 'No pude retomarla. ${explicarError(e)}');
     }
   }
 
@@ -1519,7 +1520,7 @@ class _IdeaReflote extends ConsumerWidget {
           ),
         );
     } catch (e) {
-      if (context.mounted) _mostrar(context, 'No pude crear la tarea: $e');
+      if (context.mounted) _mostrar(context, 'No pude crear la tarea. ${explicarError(e)}');
     }
   }
 
@@ -1531,7 +1532,7 @@ class _IdeaReflote extends ConsumerWidget {
         _mostrar(context, 'Archivada. No volverá a aparecer.');
       }
     } catch (e) {
-      if (context.mounted) _mostrar(context, 'No pude archivar: $e');
+      if (context.mounted) _mostrar(context, 'No pude archivar. ${explicarError(e)}');
     }
   }
 

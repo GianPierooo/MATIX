@@ -5,7 +5,6 @@ import 'archivadas_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
 import '../../../core/hub_refresh.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
@@ -22,6 +21,7 @@ import 'nueva_tarea_screen.dart';
 import 'widgets/filtros_sheet.dart';
 import 'widgets/tarea_tile.dart';
 import '../../../widgets/estados.dart';
+import '../../../core/error_amable.dart';
 
 class TareasListScreen extends ConsumerWidget {
   const TareasListScreen({super.key});
@@ -167,7 +167,7 @@ class TareasListScreen extends ConsumerWidget {
             child: filtradas.when(
               loading: () => const Esqueleto(),
               error: (e, _) => _Error(
-                mensaje: e is MatixApiException ? e.message : e.toString(),
+                mensaje: explicarError(e),
                 onRetry: () => ref.invalidate(tareasProvider),
               ),
               data: (lista) => lista.isEmpty

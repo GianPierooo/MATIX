@@ -10,6 +10,7 @@ import '../../../theme/matix_button_styles.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../data/google_repository.dart';
 import '../providers/google_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Card de Ajustes → Conexiones → Google Calendar.
 ///
@@ -61,7 +62,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
     } on MatixApiException catch (e) {
       setState(() => _errorAccion = _mensajeApi(e));
     } catch (e) {
-      setState(() => _errorAccion = 'No pude iniciar OAuth: $e');
+      setState(() => _errorAccion = 'No pude iniciar OAuth. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _abriendoOAuth = false);
     }
@@ -94,7 +95,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
         ref.invalidate(googleStatusProvider);
       }
     } catch (e) {
-      setState(() => _errorAccion = 'Sync falló: $e');
+      setState(() => _errorAccion = 'Sync falló. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _sincronizando = false);
     }
@@ -129,7 +130,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
       await ref.read(googleRepositoryProvider).desconectar();
       ref.invalidate(googleStatusProvider);
     } catch (e) {
-      setState(() => _errorAccion = 'No pude desconectar: $e');
+      setState(() => _errorAccion = 'No pude desconectar. ${explicarError(e)}');
     }
   }
 
@@ -156,7 +157,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
       child: estado.when(
         loading: () => const _Loading(),
         error: (e, _) => _Error(
-          mensaje: e.toString(),
+          mensaje: explicarError(e),
           onReintentar: () => ref.invalidate(googleStatusProvider),
         ),
         data: (s) => Column(

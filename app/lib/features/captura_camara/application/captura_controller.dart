@@ -9,6 +9,7 @@ import '../data/clasificacion_repository.dart';
 import '../data/ocr_service.dart';
 import '../domain/destino_ocr.dart';
 import '../domain/lectura_local.dart';
+import '../../../core/error_amable.dart';
 
 /// Fases del flujo de la cámara inteligente (Capa 7-A · unificado).
 ///
@@ -86,7 +87,7 @@ class CapturaController extends Notifier<EstadoCaptura> {
     } catch (e) {
       state = EstadoCaptura(
         fase: FaseCaptura.error,
-        error: 'No pude leer el texto de la foto: $e',
+        error: 'No pude leer el texto de la foto. ${explicarError(e)}',
       );
     } finally {
       // La imagen ya cumplió su rol y no sale del teléfono: la

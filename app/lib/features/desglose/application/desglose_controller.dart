@@ -6,6 +6,7 @@ import '../../../core/providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../data/desglose_repository.dart';
 import '../domain/paso_propuesto.dart';
+import '../../../core/error_amable.dart';
 
 final desgloseRepositoryProvider = Provider<DesgloseRepository>(
   (ref) => DesgloseRepository(ref.watch(matixClientProvider)),
@@ -92,7 +93,7 @@ class DesgloseController extends Notifier<EstadoDesglose> {
     } catch (e) {
       state = EstadoDesglose(
         fase: FaseDesglose.error,
-        error: 'No pude desglosar la tarea: $e',
+        error: 'No pude desglosar la tarea. ${explicarError(e)}',
       );
     }
   }

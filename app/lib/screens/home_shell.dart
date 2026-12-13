@@ -29,6 +29,7 @@ import 'pestana_provider.dart';
 import 'universidad_screen.dart';
 import '../core/universidad_activa.dart';
 import '../features/universidad/application/universidad_interruptor.dart';
+import '../core/error_amable.dart';
 
 /// Cáscara principal: barra inferior fija + IndexedStack que preserva el
 /// estado de cada sección al cambiar de pestaña.
@@ -116,7 +117,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('No se pudo contactar al cerebro: $e'),
+          content: Text('No se pudo contactar al cerebro. ${explicarError(e)}'),
           duration: const Duration(seconds: 5),
           action: SnackBarAction(label: 'Reintentar', onPressed: _pingCerebro),
         ),

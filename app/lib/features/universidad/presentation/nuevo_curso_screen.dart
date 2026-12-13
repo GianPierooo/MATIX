@@ -6,6 +6,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
 import '../../cursos/domain/curso.dart';
 import '../providers/universidad_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Crear o editar (si pasas [curso]) un curso.
 class NuevoCursoScreen extends ConsumerStatefulWidget {
@@ -81,7 +82,7 @@ class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
     } on MatixApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = explicarError(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

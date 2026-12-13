@@ -12,6 +12,7 @@ import '../../wakeword/providers/wakeword_providers.dart' show wakeWordBgService
 import '../application/confirmacion_service.dart';
 import '../application/entrega_background_service.dart';
 import '../domain/intensidad_notif.dart';
+import '../../../core/error_amable.dart';
 
 /// Pantalla de Diagnóstico de notificaciones.
 ///
@@ -154,7 +155,7 @@ class _DiagnosticoNotisScreenState extends ConsumerState<DiagnosticoNotisScreen>
       _aviso('Mandé la prueba. Bájala desde la barra y toca un botón — Matix '
           'se abrirá y el resultado aparecerá aquí.');
     } catch (e) {
-      _aviso('No pude mostrar la prueba: $e');
+      _aviso('No pude mostrar la prueba. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _trabajando = false);
     }

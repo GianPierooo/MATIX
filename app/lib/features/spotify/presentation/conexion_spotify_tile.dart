@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
 import '../providers/spotify_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Card de Ajustes → Conexiones → Spotify.
 ///
@@ -43,7 +44,7 @@ class _ConexionSpotifyTileState extends ConsumerState<ConexionSpotifyTile> {
     } on MatixApiException catch (e) {
       setState(() => _errorAccion = _mensajeApi(e));
     } catch (e) {
-      setState(() => _errorAccion = 'No pude iniciar la conexión: $e');
+      setState(() => _errorAccion = 'No pude iniciar la conexión. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _abriendoOAuth = false);
     }
@@ -84,7 +85,7 @@ class _ConexionSpotifyTileState extends ConsumerState<ConexionSpotifyTile> {
       await ref.read(spotifyRepositoryProvider).desconectar();
       ref.invalidate(spotifyStatusProvider);
     } catch (e) {
-      setState(() => _errorAccion = 'No pude desconectar: $e');
+      setState(() => _errorAccion = 'No pude desconectar. ${explicarError(e)}');
     }
   }
 
@@ -108,7 +109,7 @@ class _ConexionSpotifyTileState extends ConsumerState<ConexionSpotifyTile> {
       child: estado.when(
         loading: () => const _Loading(),
         error: (e, _) => _Error(
-          mensaje: e.toString(),
+          mensaje: explicarError(e),
           onReintentar: () => ref.invalidate(spotifyStatusProvider),
         ),
         data: (s) => Column(

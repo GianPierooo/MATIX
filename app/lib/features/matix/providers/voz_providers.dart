@@ -6,6 +6,7 @@ import '../../../config.dart';
 import '../data/dictado_nativo_service.dart';
 import '../data/grabacion_voz_service.dart';
 import '../data/matix_transcribir_repository.dart';
+import '../../../core/error_amable.dart';
 
 /// Estado de la cápsula "grabar + transcribir" del composer del chat.
 ///
@@ -125,7 +126,7 @@ class VozNotifier extends AutoDisposeNotifier<EstadoVoz> {
     } catch (e) {
       state = EstadoVoz(
         fase: FaseVoz.error,
-        error: 'No pude empezar a grabar: $e',
+        error: 'No pude empezar a grabar. ${explicarError(e)}',
       );
     }
   }
@@ -207,7 +208,7 @@ class VozNotifier extends AutoDisposeNotifier<EstadoVoz> {
     } catch (e) {
       state = EstadoVoz(
         fase: FaseVoz.error,
-        error: 'Error inesperado al transcribir: $e',
+        error: 'Error inesperado al transcribir. ${explicarError(e)}',
       );
       return null;
     } finally {

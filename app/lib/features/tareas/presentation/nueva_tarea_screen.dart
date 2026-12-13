@@ -16,6 +16,7 @@ import '../providers/tareas_providers.dart';
 import '../../../config.dart';
 import 'widgets/mover_hueco.dart';
 import 'widgets/selector_tarea_evento.dart';
+import '../../../core/error_amable.dart';
 
 class NuevaTareaScreen extends ConsumerStatefulWidget {
   const NuevaTareaScreen({super.key, this.tareaId, this.tituloInicial});
@@ -99,7 +100,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         _nudgesSilenciados = t.nudgesSilenciada;
       });
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = explicarError(e));
     } finally {
       if (mounted) setState(() => _cargandoInicial = false);
     }
@@ -156,7 +157,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     } on MatixApiException catch (e) {
       setState(() => _error = 'Error ${e.statusCode}: ${e.message}');
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = explicarError(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -233,7 +234,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         },
       );
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = explicarError(e));
     }
   }
 
@@ -769,7 +770,7 @@ class _DropdownRef extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
-          'Error: $e',
+          'Error. ${explicarError(e)}',
           style: TextStyle(color: MatixColors.red, fontSize: 12),
         ),
       ),
@@ -880,7 +881,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
             ),
           ),
           error: (e, _) => Text(
-            'Error cargando subtareas: $e',
+            'Error cargando subtareas. ${explicarError(e)}',
             style: TextStyle(color: MatixColors.red, fontSize: 12),
           ),
           data: (lista) => Column(

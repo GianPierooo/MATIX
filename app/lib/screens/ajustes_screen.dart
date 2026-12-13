@@ -59,6 +59,7 @@ import '../features/nutricion/domain/perfil.dart';
 import '../features/nutricion/providers/nutricion_providers.dart';
 import '../theme/area_colors.dart';
 import '../widgets/matix_personaje.dart';
+import '../core/error_amable.dart';
 
 /// Pantalla de Ajustes — informativa en Capa 1.
 ///
@@ -123,7 +124,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
     } on MatixApiException catch (e) {
       _pingResultado = 'Error ${e.statusCode}: ${e.message}';
     } catch (e) {
-      _pingResultado = 'Error: $e';
+      _pingResultado = 'Error. ${explicarError(e)}';
     } finally {
       if (mounted) setState(() => _pingando = false);
     }
@@ -260,7 +261,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
     } on MatixApiException catch (e) {
       msg = 'Error ${e.statusCode}: ${e.message}';
     } catch (e) {
-      msg = 'Error: $e';
+      msg = 'No se pudo enviar. ${explicarError(e)}';
     }
     if (!mounted) return;
     setState(() => _probando = false);
@@ -1428,9 +1429,9 @@ class _BuscarActualizacionTile extends ConsumerWidget {
         error: (e, _) => _DiagnosticoFila(
           buildLocal: MatixConfig.buildNumber,
           buildRemoto: null,
-          estadoLabel: 'Provider falló',
+          estadoLabel: 'No pude revisar',
           estadoColor: MatixColors.red,
-          detalle: e.toString(),
+          detalle: explicarError(e),
           onReintentar: () => ref.invalidate(updateCheckProvider),
         ),
         data: (result) {

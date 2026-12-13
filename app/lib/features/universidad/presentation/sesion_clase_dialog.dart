@@ -5,6 +5,7 @@ import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
 import '../../cursos/domain/sesion_clase.dart';
 import '../providers/universidad_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Diálogo para añadir o editar una sesión de clase recurrente de un curso.
 /// Día de la semana + hora inicio + hora fin + ubicación opcional.
@@ -95,7 +96,7 @@ class _SesionClaseDialogState extends ConsumerState<SesionClaseDialog> {
     } on MatixApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = explicarError(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

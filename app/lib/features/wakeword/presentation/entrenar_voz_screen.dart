@@ -11,6 +11,7 @@ import '../../../theme/matix_colors.dart';
 import '../data/wakeword_muestras_grabador.dart';
 import '../data/wakeword_muestras_guion.dart';
 import '../data/wakeword_muestras_provider.dart';
+import '../../../core/error_amable.dart';
 
 /// Fase de la grabación de UN clip dentro de la pantalla.
 enum _FaseClip { intro, listo, grabando, revisando, subiendo, hecho }
@@ -99,7 +100,7 @@ class _EntrenarVozScreenState extends ConsumerState<EntrenarVozScreen> {
             : null,
       );
     } catch (e) {
-      if (mounted) _snack('No pude abrir el micrófono: $e');
+      if (mounted) _snack('No pude abrir el micrófono. ${explicarError(e)}');
     }
   }
 
@@ -115,7 +116,7 @@ class _EntrenarVozScreenState extends ConsumerState<EntrenarVozScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _snack('Falló la grabación: $e');
+        _snack('Falló la grabación. ${explicarError(e)}');
         setState(() => _fase = _FaseClip.listo);
       }
     }
@@ -128,7 +129,7 @@ class _EntrenarVozScreenState extends ConsumerState<EntrenarVozScreen> {
       await _player.stop();
       await _player.play(DeviceFileSource(f.path));
     } catch (e) {
-      if (mounted) _snack('No pude reproducir: $e');
+      if (mounted) _snack('No pude reproducir. ${explicarError(e)}');
     }
   }
 

@@ -7,6 +7,7 @@ import '../../push/presentation/confirmar_pendientes_card.dart';
 import '../../universidad/providers/universidad_providers.dart';
 import '../domain/plan_dia.dart';
 import '../providers/horario_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Vista «Hoy»: el plan del día como línea de tiempo. Distingue lo FIJO
 /// (clases, gym, anclas — inmovible) de lo PLANIFICADO (trabajo/skill/tarea —
@@ -59,7 +60,7 @@ class _PlanDiaSectionState extends ConsumerState<PlanDiaSection> {
       _aviso('Listo, lo agendé en tu día.');
     } on Object catch (e) {
       if (mounted) setState(() => _huecosOcultos.remove(h.clave));
-      _aviso('No pude agendarlo: $e');
+      _aviso('No pude agendarlo. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _trabajando = false);
     }
@@ -82,7 +83,7 @@ class _PlanDiaSectionState extends ConsumerState<PlanDiaSection> {
       }
       _aviso('Listo, marqué «${b.titulo}». Bien ahí.');
     } on Object catch (e) {
-      _aviso('No pude marcarlo: $e');
+      _aviso('No pude marcarlo. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _trabajando = false);
     }
@@ -101,7 +102,7 @@ class _PlanDiaSectionState extends ConsumerState<PlanDiaSection> {
       }
       _aviso('Lo salté por hoy, sin culpa.');
     } on Object catch (e) {
-      _aviso('No pude saltarlo: $e');
+      _aviso('No pude saltarlo. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _trabajando = false);
     }
@@ -165,7 +166,7 @@ class _PlanDiaSectionState extends ConsumerState<PlanDiaSection> {
         await ref.read(notisProactivasServiceProvider).refrescar();
       } catch (_) {}
     } on Object catch (e) {
-      _aviso('No pude agendar: $e');
+      _aviso('No pude agendar. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _trabajando = false);
     }

@@ -7,6 +7,7 @@ import '../../../theme/matix_button_styles.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../../theme/matix_typography.dart';
 import '../data/update_service.dart';
+import '../../../core/error_amable.dart';
 
 /// Diálogo modal de auto-actualización.
 ///
@@ -98,7 +99,7 @@ class _UpdateDialogContentState extends State<_UpdateDialogContent> {
       if (!mounted) return;
       setState(() {
         _fase = _Fase.error;
-        _error = 'No pude abrir el navegador: $e';
+        _error = 'No pude abrir el navegador. ${explicarError(e)}';
       });
     }
   }

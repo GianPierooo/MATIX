@@ -13,6 +13,7 @@ import '../../../theme/matix_colors.dart';
 import '../../matix/data/tts_service.dart';
 import '../data/narracion_repository.dart';
 import '../domain/muestreo.dart';
+import '../../../core/error_amable.dart';
 
 /// Cámara EN VIVO: Matix narra en voz lo que ve, de forma continua, con
 /// muestreo inteligente y topes de costo. Hands-free; control por toque (STOP
@@ -157,7 +158,7 @@ class _LiveCamaraScreenState extends ConsumerState<LiveCamaraScreen>
       unawaited(_loopCaptura());
       unawaited(_loopVision());
     } catch (e) {
-      _fallar('No pude abrir la cámara: $e');
+      _fallar('No pude abrir la cámara. ${explicarError(e)}');
     }
   }
 

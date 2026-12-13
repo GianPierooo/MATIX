@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../core/error_amable.dart';
 
 /// Excepción de una llamada al cerebro.
 ///
@@ -160,7 +161,7 @@ class MatixClient {
           ultimo = (conectada: false, error: null); // llegó; agente no conectado
         }
       } catch (e) {
-        ultimo = (conectada: false, error: 'No pude contactar a Matix: $e');
+        ultimo = (conectada: false, error: 'No pude contactar a Matix. ${explicarError(e)}');
       }
       if (intento == 0) {
         await Future<void>.delayed(const Duration(milliseconds: 1500));

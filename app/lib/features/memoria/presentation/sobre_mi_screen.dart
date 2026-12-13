@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../data/memoria_repository.dart';
+import '../../../core/error_amable.dart';
 
 /// "Sobre mí" — la memoria personal de Matix. El usuario ve, edita y borra
 /// todo lo que Matix sabe de él: control total. Matix también la llena por
@@ -32,7 +32,7 @@ class SobreMiScreen extends ConsumerWidget {
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => _Error(
-          mensaje: e is MatixApiException ? e.message : e.toString(),
+          mensaje: explicarError(e),
           onRetry: () => ref.invalidate(memoriaListProvider),
         ),
         data: (lista) =>
@@ -267,7 +267,7 @@ class _EditorRecuerdoState extends ConsumerState<_EditorRecuerdo> {
       ref.invalidate(memoriaListProvider);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = e is MatixApiException ? e.message : e.toString());
+      setState(() => _error = explicarError(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -302,7 +302,7 @@ class _EditorRecuerdoState extends ConsumerState<_EditorRecuerdo> {
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       setState(() {
-        _error = e is MatixApiException ? e.message : e.toString();
+        _error = explicarError(e);
         _guardando = false;
       });
     }

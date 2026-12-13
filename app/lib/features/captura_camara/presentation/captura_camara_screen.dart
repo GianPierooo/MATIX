@@ -15,6 +15,7 @@ import '../../matix/presentation/matix_chat_screen.dart';
 import '../../matix/providers/matix_chat_providers.dart';
 import '../application/captura_controller.dart';
 import 'resultado_ocr_screen.dart';
+import '../../../core/error_amable.dart';
 
 /// Cámara inteligente: una sola cámara que rutea sola (Capa 7).
 ///
@@ -98,7 +99,7 @@ class _CapturaCamaraScreenState extends ConsumerState<CapturaCamaraScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorCamara = '$e';
+        _errorCamara = explicarError(e);
         _inicializando = false;
       });
     }
@@ -137,7 +138,7 @@ class _CapturaCamaraScreenState extends ConsumerState<CapturaCamaraScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No pude tomar la foto: $e')),
+        SnackBar(content: Text('No pude tomar la foto. ${explicarError(e)}')),
       );
     } finally {
       if (mounted) setState(() => _capturando = false);
@@ -161,7 +162,7 @@ class _CapturaCamaraScreenState extends ConsumerState<CapturaCamaraScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No pude abrir la galería: $e')),
+        SnackBar(content: Text('No pude abrir la galería. ${explicarError(e)}')),
       );
       return;
     }
@@ -196,7 +197,7 @@ class _CapturaCamaraScreenState extends ConsumerState<CapturaCamaraScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No pude enviar la foto a Matix: $e')),
+        SnackBar(content: Text('No pude enviar la foto a Matix. ${explicarError(e)}')),
       );
       setState(() => _capturando = false);
     }

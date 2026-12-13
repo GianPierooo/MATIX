@@ -7,6 +7,7 @@ import '../../../core/providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../data/extraccion_tareas_repository.dart';
 import '../domain/tarea_propuesta.dart';
+import '../../../core/error_amable.dart';
 
 /// Fases del flujo texto → tareas (Capa 7-B):
 ///
@@ -95,7 +96,7 @@ class ExtraccionTareasController extends Notifier<EstadoExtraccion> {
     } catch (e) {
       state = EstadoExtraccion(
         fase: FaseExtraccion.error,
-        error: 'No pude convertir el texto en tareas: $e',
+        error: 'No pude convertir el texto en tareas. ${explicarError(e)}',
       );
     }
   }

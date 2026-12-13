@@ -6,6 +6,7 @@ import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
 import '../../evaluaciones/domain/evaluacion.dart';
 import '../providers/universidad_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Crear o editar (si pasas [evaluacion]) una evaluación.
 class NuevaEvaluacionScreen extends ConsumerStatefulWidget {
@@ -104,7 +105,7 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
     } on MatixApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = explicarError(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

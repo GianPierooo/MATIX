@@ -20,6 +20,7 @@ import '../domain/personalidad.dart';
 import '../domain/presencia.dart';
 import '../providers/mascota_providers.dart';
 import 'avatar_matix.dart';
+import '../../../core/error_amable.dart';
 
 /// La presencia flotante de Matix: un robot-compañero vivo abajo en Inicio.
 ///
@@ -232,7 +233,7 @@ class _PresenciaMatixState extends ConsumerState<PresenciaMatix> {
       invalidarHub(ref);
       _aviso('Listo, lo marqué. Bien ahí.');
     } catch (e) {
-      _aviso('No pude marcarlo: $e');
+      _aviso('No pude marcarlo. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _trabajando = false);
     }
@@ -250,7 +251,7 @@ class _PresenciaMatixState extends ConsumerState<PresenciaMatix> {
       invalidarHub(ref);
       _aviso('Lo salté por hoy, sin culpa.');
     } catch (e) {
-      _aviso('No pude saltarlo: $e');
+      _aviso('No pude saltarlo. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _trabajando = false);
     }
@@ -305,7 +306,7 @@ class _PresenciaMatixState extends ConsumerState<PresenciaMatix> {
       ref.invalidate(apuntesListProvider);
       _aviso(item.destinoLabel);
     } catch (e) {
-      _aviso('No pude guardar: $e');
+      _aviso('No pude guardar. ${explicarError(e)}');
     }
   }
 

@@ -7,6 +7,7 @@ import '../../cursos/domain/curso.dart';
 import '../../cursos/domain/sesion_clase.dart';
 import '../providers/universidad_providers.dart';
 import 'detalle_curso_screen.dart';
+import '../../../core/error_amable.dart';
 
 const _nombresDia = [
   'Lunes',
@@ -48,7 +49,7 @@ class HorarioSemanalScreen extends ConsumerWidget {
       body: async.when(
         loading: () =>
             Center(child: CircularProgressIndicator(color: MatixColors.accent)),
-        error: (e, _) => Center(child: Text(e.toString())),
+        error: (e, _) => Center(child: Text(explicarError(e))),
         data: (sesiones) {
           final dias = horarioPorDia(sesiones);
           if (dias.isEmpty) {

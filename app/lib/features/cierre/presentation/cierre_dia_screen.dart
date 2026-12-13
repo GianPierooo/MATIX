@@ -19,6 +19,7 @@ import '../../tareas/domain/tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/cierre_dia.dart';
 import '../providers/cierres_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Ritual nocturno: las cosas que SÍ hice hoy. Documento Maestro
 /// sección 7. Si ya hay un cierre del día, lo edita; si no, lo crea.
@@ -75,7 +76,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
         _nota.text = c.notaExtra ?? '';
       }
     } catch (e) {
-      _error = e.toString();
+      _error = explicarError(e);
     } finally {
       if (mounted) setState(() => _cargandoInicial = false);
     }
@@ -124,7 +125,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
     } on MatixApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = explicarError(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

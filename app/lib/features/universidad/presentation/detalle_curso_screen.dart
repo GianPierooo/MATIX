@@ -12,6 +12,7 @@ import 'evaluacion_acciones.dart';
 import 'nueva_evaluacion_screen.dart';
 import 'nuevo_curso_screen.dart';
 import 'sesion_clase_dialog.dart';
+import '../../../core/error_amable.dart';
 
 class DetalleCursoScreen extends ConsumerWidget {
   const DetalleCursoScreen({super.key, required this.cursoId});
@@ -82,7 +83,7 @@ class DetalleCursoScreen extends ConsumerWidget {
       body: evs.when(
         loading: () =>
             Center(child: CircularProgressIndicator(color: MatixColors.accent)),
-        error: (e, _) => Center(child: Text(e.toString())),
+        error: (e, _) => Center(child: Text(explicarError(e))),
         data: (lista) {
           final ahora = DateTime.now();
           final promedio = promedioSobre20(lista);

@@ -7,6 +7,7 @@ import '../../finanzas/domain/movimiento.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../data/extraccion_recibo_repository.dart';
 import '../domain/recibo_propuesto.dart';
+import '../../../core/error_amable.dart';
 
 /// Fases del flujo recibo → gasto (Finanzas-2):
 ///
@@ -75,7 +76,7 @@ class ExtraccionReciboController extends Notifier<EstadoRecibo> {
     } catch (e) {
       state = EstadoRecibo(
         fase: FaseRecibo.error,
-        error: 'No pude leer el recibo: $e',
+        error: 'No pude leer el recibo. ${explicarError(e)}',
       );
     }
   }

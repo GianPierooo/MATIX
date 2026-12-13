@@ -59,6 +59,7 @@ import 'theme/matix_colors.dart';
 import 'theme/matix_theme.dart';
 import 'theme/modo_tema.dart';
 import 'package:home_widget/home_widget.dart';
+import 'core/error_amable.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -478,7 +479,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
     } on MatixApiException catch (e) {
       _mostrar('No pude guardar lo compartido: ${e.message}');
     } catch (e) {
-      _mostrar('No pude guardar lo compartido: $e');
+      _mostrar('No pude guardar lo compartido. ${explicarError(e)}');
     }
   }
 

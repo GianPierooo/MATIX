@@ -5,6 +5,7 @@ import '../../../api/matix_client.dart';
 import '../../matix/data/captura_apunte_repository.dart';
 import '../../matix/providers/captura_apunte_providers.dart';
 import '../providers/apuntes_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Fases de "guardar como apunte" desde el texto OCR de una foto
 /// (Capa 7 — unificación del OCR a on-device):
@@ -88,7 +89,7 @@ class GuardarApunteController extends Notifier<EstadoGuardarApunte> {
     } catch (e) {
       state = EstadoGuardarApunte(
         fase: FaseGuardarApunte.error,
-        error: 'No pude guardar el apunte: $e',
+        error: 'No pude guardar el apunte. ${explicarError(e)}',
       );
     }
   }

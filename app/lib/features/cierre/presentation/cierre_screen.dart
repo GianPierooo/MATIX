@@ -6,6 +6,7 @@ import '../../../theme/matix_button_styles.dart';
 import '../../matix/data/tts_service.dart';
 import '../data/cierre_repository.dart';
 import '../providers/cierre_providers.dart';
+import '../../../core/error_amable.dart';
 
 /// Pantalla del cierre del día. Capa 8 · Paso 2.
 ///
@@ -67,7 +68,7 @@ class _CierreScreenState extends ConsumerState<CierreScreen> {
           child: CircularProgressIndicator(color: MatixColors.accent),
         ),
         error: (e, _) => _ErrorBody(
-          mensaje: e.toString(),
+          mensaje: explicarError(e),
           onReintentar: () => ref.invalidate(cierreHoyProvider),
         ),
         data: (c) => _CierreBody(cierre: c),
