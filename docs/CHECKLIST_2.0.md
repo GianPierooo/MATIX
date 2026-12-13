@@ -94,6 +94,8 @@ Sin servidor · Tareas (Fase 1):
 - ✅ Uso diario: Inicio con lo de hoy primero, crear tarea en segundos (texto o dictado), deslizar a hoy/mañana con deshacer.
 - ✅ Rollover de Inicio sin cerebro: todas a hoy, revisar una por una, aviso honesto por arrastre.
 - ✅ Planificador local (Fase 5): mover lo atrasado al siguiente hueco libre (disponibilidad, eventos, clases, Lima) desde Limpiar atrasadas y el detalle, con deshacer.
+- ✅ Más simple: deslizar hecha/posponer con deshacer, vistas Hoy / Próximo / Algún día, atrasadas con Todo a hoy o Con el planificador, tarea de proyecto en una línea.
+- ✅ Hooks de avisos de Tareas (`avisosTareasProvider`) listos para Notificaciones.
 - ⏳ 1.6 prueba en device y uso real 2-3 días.
 
 Sin servidor · Finanzas (Fase 3):

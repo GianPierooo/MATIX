@@ -246,7 +246,14 @@
 > Lima, un hueco de 30 min dentro de tu disponibilidad por día (Ajustes, ahora
 > visible sin cerebro), sin pisar eventos (también recurrentes), clases ni
 > otras tareas con hora; la dejan como bloque, con deshacer. Si no hay hueco,
-> lo dice. Falta: la prueba en device.
+> lo dice. Más simple y dinámico (13-dic): deslizar a la derecha = hecha,
+> a la izquierda = posponer (lo atrasado va a hoy; lo demás, un día después),
+> ambos con deshacer; Tareas en Todas / Hoy (con lo atrasado) / Próximo /
+> Algún día; atrasadas resaltadas en rojo con "Todo a hoy" o "Con el
+> planificador" (las acomoda seguidas sin pisarse), un deshacer para todas;
+> tarea del proyecto en una línea desde su detalle. Hooks de avisos
+> (`tareas/data/avisos_tareas.dart`: alGuardar / alQuitar) para que
+> Notificaciones programe los recordatorios. Falta: la prueba en device.
 >
 > **Sin servidor, Fase 4 (UNIVERSIDAD, 10-dic-2026):** cursos, horario de
 > clases, evaluaciones, apuntes (papelera, archivar, retomar), proyectos y
