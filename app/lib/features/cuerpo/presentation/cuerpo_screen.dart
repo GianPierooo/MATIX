@@ -13,8 +13,7 @@ import '../../../widgets/animados.dart';
 import '../../ejercicio/presentation/entreno_screen.dart';
 import '../../ejercicio/providers/ejercicio_providers.dart';
 import '../../nutricion/domain/perfil.dart';
-import '../../nutricion/presentation/acciones_nutricion.dart';
-import '../../nutricion/presentation/nutricion_screen.dart';
+import '../../nutricion/presentation/comida_compacta.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../sueno/presentation/sueno_screen.dart';
 import '../../sueno/providers/sueno_providers.dart';
@@ -76,9 +75,9 @@ class _ResumenCuerpo extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final entreno = ref.watch(entrenoDeHoyProvider).valueOrNull;
     final comida = ref.watch(resumenDiaProvider(hoyLima())).valueOrNull;
+    // Metas de hoy: ya traen el ajuste por día de entreno.
     final metas =
-        ref.watch(metasNutricionProvider).valueOrNull ??
-        MetasNutricion.porDefecto;
+        ref.watch(metasDeHoyProvider).valueOrNull ?? MetasNutricion.porDefecto;
     final sueno = ref.watch(resumenSuenoCuerpoProvider).valueOrNull;
     final frac = comida == null || metas.kcal <= 0
         ? 0.0
@@ -211,91 +210,14 @@ class _Dato extends StatelessWidget {
   }
 }
 
-/// Pestaña Comida provisional hasta que NUTRICIÓN publique la suya compacta:
-/// anillos de kcal y agua, Registrar y el acceso a todo Nutrición.
-class _ComidaTab extends ConsumerWidget {
+/// Pestaña Comida: la vista compacta de NUTRICIÓN (una Column; el scroll
+/// lo pone la carcasa).
+class _ComidaTab extends StatelessWidget {
   const _ComidaTab();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final dia = hoyLima();
-    final r = ref.watch(resumenDiaProvider(dia)).valueOrNull;
-    final metas =
-        ref.watch(metasNutricionProvider).valueOrNull ??
-        MetasNutricion.porDefecto;
-    final kcal = r?.total.kcal ?? 0;
-    final agua = r?.aguaMl ?? 0;
-    final c = AreaMatix.nutricion.fg;
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _AnilloConTexto(
-              valor: metas.kcal <= 0 ? 0 : kcal / metas.kcal,
-              color: c,
-              arriba: '${kcal.round()}',
-              abajo: 'de ${metas.kcal} kcal',
-            ),
-            _AnilloConTexto(
-              valor: metas.aguaMl <= 0 ? 0 : agua / metas.aguaMl,
-              color: MatixColors.accent,
-              arriba: '${(agua / 1000).toStringAsFixed(1)} L',
-              abajo: 'de ${(metas.aguaMl / 1000).toStringAsFixed(1)} L',
-            ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        FilledButton.icon(
-          onPressed: () => registrarComida(context, ref, dia: dia),
-          icon: const Icon(Icons.add),
-          label: const Text('Registrar comida'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          onPressed: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const NutricionScreen())),
-          child: const Text('Ver todo lo de hoy'),
-        ),
-      ],
-    );
-  }
-}
-
-class _AnilloConTexto extends StatelessWidget {
-  const _AnilloConTexto({
-    required this.valor,
-    required this.color,
-    required this.arriba,
-    required this.abajo,
-  });
-  final double valor;
-  final Color color;
-  final String arriba;
-  final String abajo;
-
-  @override
-  Widget build(BuildContext context) => AnilloAnimado(
-    valor: valor,
-    color: color,
-    size: 120,
-    grosor: 11,
-    desborde: true,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          arriba,
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w800,
-            color: MatixColors.text,
-          ),
-        ),
-        Text(abajo, style: TextStyle(fontSize: 11, color: MatixColors.muted)),
-      ],
-    ),
+  Widget build(BuildContext context) => const SingleChildScrollView(
+    padding: EdgeInsets.fromLTRB(16, 16, 16, 32),
+    child: ComidaCompacta(),
   );
 }

@@ -54,7 +54,6 @@ import 'features/tareas/presentation/nueva_tarea_screen.dart';
 import 'features/tareas/providers/tareas_providers.dart';
 import 'features/tareas/presentation/revision_vencidas_screen.dart';
 import 'features/metas/presentation/detalle_meta_screen.dart';
-import 'features/nutricion/presentation/nutricion_screen.dart';
 import 'features/nutricion/presentation/peso_screen.dart';
 import 'features/avisos/application/sincronizador_avisos.dart';
 import 'features/widgets_inicio/data/widget_service.dart';
@@ -70,6 +69,8 @@ import 'theme/modo_tema.dart';
 import 'package:home_widget/home_widget.dart';
 import 'core/error_amable.dart';
 import 'features/bienvenida/presentation/arranque.dart';
+import 'features/cuerpo/presentation/cuerpo_screen.dart';
+import 'features/metas/presentation/mis_metas_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -786,8 +787,11 @@ class _MatixAppState extends ConsumerState<MatixApp>
       );
     } else if (payload == 'nutricion' ||
         (payload != null && payload.startsWith('nutricion:'))) {
+      // La pestaña Comida de Cuerpo (Nutrición ya no es pantalla aparte).
       _navigatorKey.currentState?.push(
-        MaterialPageRoute(builder: (_) => const NutricionScreen()),
+        MaterialPageRoute(
+          builder: (_) => const CuerpoScreen(pestana: PestanaCuerpo.comida),
+        ),
       );
     } else if (payload == 'pagos' ||
         (payload != null && payload.startsWith('pago:'))) {
@@ -822,6 +826,19 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // pantalla, reusando la cadena probada de rendición de cuentas.
       final idc = tareaIdDeCompletar(payload);
       if (idc != null) unawaited(_completarDesdeWidget(idc));
+    } else if (payload == 'metas') {
+      // Aviso de un proyecto en riesgo (Lo importante hoy): Mis metas.
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const MisMetasScreen()),
+      );
+    } else if (payload == 'ejercicio' ||
+        (payload != null && payload.startsWith('ejercicio:'))) {
+      // Entreno: la pestaña Entreno de Cuerpo.
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (_) => const CuerpoScreen(pestana: PestanaCuerpo.entreno),
+        ),
+      );
     } else if (payload != null && payload.startsWith('meta:')) {
       // Aviso del canal Metas: abre esa meta.
       _navigatorKey.currentState?.push(

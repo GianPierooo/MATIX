@@ -21,7 +21,7 @@ import '../domain/hoy.dart' show gastadoHoy;
 import '../../finanzas/presentation/finanzas_screen.dart';
 import '../../finanzas/presentation/formato_finanzas.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
-import '../../nutricion/domain/registro.dart';
+import '../../nutricion/presentation/acciones_nutricion.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../domain/aviso_hoy.dart';
 import '../providers/avisos_hoy_providers.dart';
@@ -488,15 +488,13 @@ class _Cajita extends StatelessWidget {
   }
 }
 
-/// "+1 vaso" en un toque (el vaso del perfil de Nutrición).
+/// "+1 vaso" en un toque (con Deshacer; lo pone NUTRICIÓN).
 class _MasVaso extends ConsumerWidget {
   const _MasVaso({required this.dia});
   final DateTime dia;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final vasoMl =
-        ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250;
     return SizedBox(
       width: 36,
       height: 36,
@@ -509,27 +507,9 @@ class _MasVaso extends ConsumerWidget {
           foregroundColor: AreaMatix.nutricion.fg,
         ),
         icon: const Icon(Icons.add),
-        onPressed: () async {
+        onPressed: () {
           Tacto.ligero();
-          try {
-            await ref
-                .read(nutricionRepoProvider)
-                .agregarAgua(
-                  vasoMl,
-                  instanteParaRegistro(
-                    Comida.snack,
-                    dia,
-                    DateTime.now().toUtc(),
-                  ),
-                );
-            refrescarDia(ref, dia);
-          } catch (_) {
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('No pude sumar el vaso.')),
-              );
-            }
-          }
+          agregarVaso(context, ref, dia);
         },
       ),
     );
