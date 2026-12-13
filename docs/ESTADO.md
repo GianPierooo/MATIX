@@ -156,6 +156,12 @@
 > a Ana", "le pagué 30 a Ana" (abono si hay deuda; si no, gasto), "quién me
 > debe". Falta: probar todo Finanzas en el teléfono con el cerebro apagado.
 >
+> Más simple, fila 5 (13-dic-2026): Hoy simple (tarjeta AHORA con Hecho y
+> Después, Luego hoy, Gastaste hoy y Comiste, barra fija "Anota algo"),
+> Anotar en una línea (`widgets/captura_linea.dart`: día, hora y aviso 15
+> min como etiquetas tocables, parser de Tareas), hoja Posponer compartida
+> con Notificaciones (`widgets/hoja_posponer.dart`), deslizar Hecho/Después.
+>
 > Más dinámico (13-dic-2026): transición suave entre pantallas (fundido y
 > leve subida en Android; iPhone conserva la suya), esqueletos de carga en
 > vez de ruedita en las listas principales, mascota en los estados vacíos,
