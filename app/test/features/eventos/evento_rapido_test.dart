@@ -146,4 +146,30 @@ void main() {
     expect(find.text('Ponle un nombre al evento.'), findsOneWidget);
     expect(repo.creados, isEmpty);
   });
+
+  testWidgets('desde un hueco libre: la hora y la duración vienen puestas',
+      (tester) async {
+    final ahora = DateTime(2026, 12, 10, 9);
+    final repo = _FakeRepo();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [eventosRepositoryProvider.overrideWithValue(repo)],
+      child: MaterialApp(
+        home: Scaffold(
+          body: EventoRapidoSheet(
+            dia: ahora,
+            ahora: ahora,
+            inicio: DateTime(2026, 12, 10, 16, 30),
+            duracionMin: 30,
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Gimnasio');
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    final c = repo.creados.single;
+    expect(c['inicia'], DateTime(2026, 12, 10, 16, 30));
+    expect(c['termina'], DateTime(2026, 12, 10, 17));
+  });
 }

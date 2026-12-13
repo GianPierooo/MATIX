@@ -9,6 +9,7 @@ import '../../../theme/matix_spacing.dart';
 import '../../captura_camara/presentation/boton_camara.dart';
 import '../../cursos/domain/curso.dart';
 import '../../cursos/domain/sesion_clase.dart';
+import '../../google/presentation/indicador_sync_google.dart';
 import '../../universidad/providers/universidad_providers.dart';
 import '../domain/choque.dart';
 import '../domain/evento.dart';
@@ -107,6 +108,10 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
             _ToggleVista(
               vista: _vista,
               onCambia: (v) => setState(() => _vista = v),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: IndicadorSyncGoogle(),
             ),
             Expanded(
               child: switch (_vista) {
@@ -466,24 +471,25 @@ class _ListaDelDia extends StatelessWidget {
     // Mezclamos eventos y clases recurrentes en una sola lista
     // ordenada por hora de inicio. Para series recurrentes mostramos la
     // ocurrencia de este día (hora desplazada).
-    final filas = <_Fila>[
-      for (final e in eventos) ..._filasDeEvento(e),
-      for (final entry in clases)
-        _Fila(
-          inicio: entry.$1.inicioEn(dia),
-          fin: entry.$1.finEn(dia),
-          titulo: '${entry.$2?.nombre ?? "Clase"} — Clase',
-          subtitulo: entry.$1.ubicacion,
-          color: _colorCurso(entry.$2?.color),
-          esClase: true,
-          todoElDia: false,
-          sesion: entry.$1,
-        ),
-    ]..sort((a, b) {
-        // "Todo el día" arriba; el resto por hora.
-        if (a.todoElDia != b.todoElDia) return a.todoElDia ? -1 : 1;
-        return a.inicio.compareTo(b.inicio);
-      });
+    final filas =
+        <_Fila>[
+          for (final e in eventos) ..._filasDeEvento(e),
+          for (final entry in clases)
+            _Fila(
+              inicio: entry.$1.inicioEn(dia),
+              fin: entry.$1.finEn(dia),
+              titulo: '${entry.$2?.nombre ?? "Clase"} — Clase',
+              subtitulo: entry.$1.ubicacion,
+              color: _colorCurso(entry.$2?.color),
+              esClase: true,
+              todoElDia: false,
+              sesion: entry.$1,
+            ),
+        ]..sort((a, b) {
+          // "Todo el día" arriba; el resto por hora.
+          if (a.todoElDia != b.todoElDia) return a.todoElDia ? -1 : 1;
+          return a.inicio.compareTo(b.inicio);
+        });
 
     // Detección de choques: para cada fila con hora fija, comprueba
     // si solapa con cualquier otra del mismo día.
@@ -546,7 +552,8 @@ class _ListaDelDia extends StatelessWidget {
         final f = filas[fi];
         final tieneChoque = choca[fi];
         // Lo que ya terminó hoy se atenúa: la vista se lee de un vistazo.
-        final yaPaso = mostrarAhora &&
+        final yaPaso =
+            mostrarAhora &&
             !f.todoElDia &&
             (f.fin ?? f.inicio).isBefore(horaLima());
         final tarjeta = Container(

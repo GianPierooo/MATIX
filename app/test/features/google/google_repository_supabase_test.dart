@@ -34,10 +34,9 @@ void main() {
   });
 
   test('errores de la función llegan con su mensaje', () {
-    final e = GoogleRepositorySupabase.errorDeFuncion(
-      409,
-      {'error': 'La conexión con Google venció. Vuelve a conectar Google.'},
-    );
+    final e = GoogleRepositorySupabase.errorDeFuncion(409, {
+      'error': 'La conexión con Google venció. Vuelve a conectar Google.',
+    });
     expect(e.statusCode, 409);
     expect(e.message, contains('Vuelve a conectar'));
     expect(

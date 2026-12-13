@@ -7,6 +7,7 @@ import '../features/eventos/domain/evento.dart';
 import '../features/eventos/presentation/evento_rapido_sheet.dart';
 import '../features/eventos/presentation/nuevo_evento_screen.dart';
 import '../features/eventos/providers/eventos_providers.dart';
+import '../features/google/presentation/indicador_sync_google.dart';
 import '../features/hoy/domain/hoy.dart';
 import '../features/hoy/presentation/hoy_screen.dart';
 import '../features/tareas/domain/tarea.dart';
@@ -99,6 +100,7 @@ class AgendaScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              const IndicadorSyncGoogle(),
               const SizedBox(height: 12),
               SegmentedButton<VistaAgenda>(
                 showSelectedIcon: false,
@@ -220,6 +222,10 @@ class _VistaHoy extends ConsumerWidget {
     final d = _dia(ref, hoy);
     final ahora = DateTime.now();
     final iAhora = indiceAhora(d.conHora, ahora);
+    final huecos = ref.watch(filtroAgendaProvider) == FiltroAgenda.tareas
+        ? const <HuecoLibre>[]
+        : huecosLibres(hoy, d.conHora, ahora);
+    var h = 0;
     final proximos = [
       for (final dia in diasDesde(hoy.add(const Duration(days: 1)), 6))
         _dia(ref, dia),
@@ -243,7 +249,7 @@ class _VistaHoy extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
-              if (d.conHora.isEmpty)
+              if (d.conHora.isEmpty && huecos.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: Text(
@@ -253,10 +259,18 @@ class _VistaHoy extends ConsumerWidget {
                 ),
               for (var i = 0; i < d.conHora.length; i++) ...[
                 if (i == iAhora) const _LineaAhora(),
+                // Los huecos libres que caen antes de este ítem.
+                for (
+                  ;
+                  h < huecos.length &&
+                      huecos[h].inicio.isBefore(pared(d.conHora[i].cuando));
+                  h++
+                )
+                  _FilaHueco(huecos[h]),
                 _FilaHora(d.conHora[i], pasado: d.conHora[i].pasado(ahora)),
               ],
-              if (d.conHora.isNotEmpty && iAhora == d.conHora.length)
-                const _LineaAhora(),
+              if (iAhora == d.conHora.length) const _LineaAhora(),
+              for (; h < huecos.length; h++) _FilaHueco(huecos[h]),
             ],
           ),
         ),
@@ -430,6 +444,79 @@ class _FilaHora extends StatelessWidget {
   }
 }
 
+/// Un rato libre del día: se toca y abre la hoja rápida a esa hora.
+class _FilaHueco extends StatelessWidget {
+  const _FilaHueco(this.h);
+  final HuecoLibre h;
+
+  String _hm(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final dur = h.minutos >= 60 ? 60 : h.minutos;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 48,
+            child: Text(
+              _hm(h.inicio),
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
+          ),
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => abrirEventoRapido(
+                context,
+                inicio: h.inicioInstante,
+                duracionMin: dur,
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: MatixColors.muted.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Libre hasta las ${_hm(h.fin)}',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: MatixColors.muted,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.add, size: 18, color: MatixColors.muted),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Agregar',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: MatixColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FilaTodoElDia extends StatelessWidget {
   const _FilaTodoElDia(this.e);
   final Evento e;
@@ -516,13 +603,19 @@ class _SinHora extends StatelessWidget {
 
 /// Un día compacto: encabezado y sus ítems en una línea cada uno.
 class _ResumenDia extends StatelessWidget {
-  const _ResumenDia(this.d, {this.titulo});
+  const _ResumenDia(this.d, {this.titulo, this.conAgregar = false});
   final DiaAgenda d;
   final String? titulo;
+
+  /// Muestra el "+" para crear en ese día y, si es hoy, la marca de Ahora.
+  final bool conAgregar;
 
   @override
   Widget build(BuildContext context) {
     final cab = titulo ?? _fechaLarga(d.dia);
+    final ahora = DateTime.now();
+    final esHoy = conAgregar && d.dia == _hoy();
+    final iAhora = esHoy ? indiceAhora(d.conHora, ahora) : -1;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
@@ -532,14 +625,26 @@ class _ResumenDia extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-              child: Text(
-                cab,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: MatixColors.text,
-                ),
+              padding: EdgeInsets.fromLTRB(14, conAgregar ? 2 : 10, 4, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      cab,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: MatixColors.text,
+                      ),
+                    ),
+                  ),
+                  if (conAgregar)
+                    IconButton(
+                      tooltip: 'Agregar evento este día',
+                      icon: const Icon(Icons.add),
+                      onPressed: () => abrirEventoRapido(context, dia: d.dia),
+                    ),
+                ],
               ),
             ),
             if (d.vacio)
@@ -557,15 +662,22 @@ class _ResumenDia extends StatelessWidget {
                 tono: _hex(e.color) ?? AreaMatix.matix.fg,
                 onTap: () => _abrirItem(context, ItemAgenda.evento(e)),
               ),
-            for (final it in d.conHora)
-              _LineaCompacta(
-                hora: horaCorta(it.cuando),
-                titulo: it.titulo,
-                tono: it.esEvento
-                    ? (_hex(it.evento!.color) ?? AreaMatix.matix.fg)
-                    : AreaMatix.tareas.fg,
-                onTap: () => _abrirItem(context, it),
+            for (var i = 0; i < d.conHora.length; i++) ...[
+              if (i == iAhora) const _LineaAhora(),
+              Opacity(
+                opacity: esHoy && d.conHora[i].pasado(ahora) ? 0.5 : 1,
+                child: _LineaCompacta(
+                  hora: horaCorta(d.conHora[i].cuando),
+                  titulo: d.conHora[i].titulo,
+                  tono: d.conHora[i].esEvento
+                      ? (_hex(d.conHora[i].evento!.color) ?? AreaMatix.matix.fg)
+                      : AreaMatix.tareas.fg,
+                  onTap: () => _abrirItem(context, d.conHora[i]),
+                ),
               ),
+            ],
+            if (esHoy && d.conHora.isNotEmpty && iAhora == d.conHora.length)
+              const _LineaAhora(),
             for (final t in d.sinHora)
               _LineaCompacta(
                 hora: '',
@@ -643,6 +755,7 @@ class _VistaSemana extends ConsumerWidget {
         for (var i = 0; i < dias.length; i++)
           _ResumenDia(
             _dia(ref, dias[i]),
+            conAgregar: true,
             titulo: i == 0
                 ? 'Hoy · ${_fechaLarga(dias[i])}'
                 : i == 1

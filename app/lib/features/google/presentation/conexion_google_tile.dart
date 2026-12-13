@@ -31,8 +31,7 @@ class ConexionGoogleTile extends ConsumerStatefulWidget {
   const ConexionGoogleTile({super.key});
 
   @override
-  ConsumerState<ConexionGoogleTile> createState() =>
-      _ConexionGoogleTileState();
+  ConsumerState<ConexionGoogleTile> createState() => _ConexionGoogleTileState();
 }
 
 class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
@@ -118,9 +117,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: MatixColors.red,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: MatixColors.red),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Desconectar'),
           ),
@@ -167,11 +164,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.event_repeat,
-                  color: MatixColors.accent,
-                  size: 20,
-                ),
+                Icon(Icons.event_repeat, color: MatixColors.accent, size: 20),
                 const SizedBox(width: 10),
                 Text(
                   'Google Calendar',
@@ -207,10 +200,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
             if (_errorAccion != null) ...[
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 6,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
                   color: MatixColors.red.withValues(alpha: 0.12),
                   border: Border.all(
@@ -220,10 +210,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
                 ),
                 child: Text(
                   _errorAccion!,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: MatixColors.text,
-                  ),
+                  style: TextStyle(fontSize: 12, color: MatixColors.text),
                 ),
               ),
             ],
@@ -269,10 +256,7 @@ class _Error extends StatelessWidget {
         Expanded(
           child: Text(
             mensaje,
-            style: TextStyle(
-              fontSize: 12,
-              color: MatixColors.red,
-            ),
+            style: TextStyle(fontSize: 12, color: MatixColors.red),
           ),
         ),
         IconButton(
@@ -304,9 +288,9 @@ class _NoConectadoBody extends StatelessWidget {
         Text(
           esperandoCallback
               ? 'Te abrí Chrome para que autorices. Cuando termines, '
-                  'vuelve aquí y toca "Ya autoricé".'
+                    'vuelve aquí y toca "Ya autoricé".'
               : 'Conecta tu cuenta para ver tus eventos del Google '
-                  'Calendar en el hub.',
+                    'Calendar en el hub.',
           style: TextStyle(
             fontSize: 12.5,
             color: MatixColors.muted,
@@ -392,9 +376,7 @@ class _ConectadoBody extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: MatixColors.green.withValues(alpha: 0.12),
-            border: Border.all(
-              color: MatixColors.green.withValues(alpha: 0.4),
-            ),
+            border: Border.all(color: MatixColors.green.withValues(alpha: 0.4)),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
@@ -411,10 +393,7 @@ class _ConectadoBody extends StatelessWidget {
           status.ultimoSyncEn == null
               ? 'Sin sincronizar todavía.'
               : 'Último sync: ${fmt.format(ahoraLima(status.ultimoSyncEn!))}',
-          style: TextStyle(
-            fontSize: 11.5,
-            color: MatixColors.muted,
-          ),
+          style: TextStyle(fontSize: 11.5, color: MatixColors.muted),
         ),
         if (resumen != null) ...[
           const SizedBox(height: 4),
@@ -423,10 +402,7 @@ class _ConectadoBody extends StatelessWidget {
             '${resumen!.actualizados} actualizados, '
             '${resumen!.mandadosAPapelera} a papelera'
             '${resumen!.empujadosAGoogle > 0 ? ", ${resumen!.empujadosAGoogle} subidos a Google" : ""}.',
-            style: TextStyle(
-              fontSize: 11.5,
-              color: MatixColors.muted,
-            ),
+            style: TextStyle(fontSize: 11.5, color: MatixColors.muted),
           ),
         ],
         const SizedBox(height: 10),
@@ -456,9 +432,7 @@ class _ConectadoBody extends StatelessWidget {
               label: const Text('Desconectar'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: MatixColors.red,
-                side: BorderSide(
-                  color: MatixColors.red.withValues(alpha: 0.5),
-                ),
+                side: BorderSide(color: MatixColors.red.withValues(alpha: 0.5)),
               ),
             ),
           ],
@@ -495,11 +469,7 @@ class _BannerReconectarParaEscritura extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.sync_alt,
-                color: MatixColors.amber,
-                size: 18,
-              ),
+              Icon(Icons.sync_alt, color: MatixColors.amber, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

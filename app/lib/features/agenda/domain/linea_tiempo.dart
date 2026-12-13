@@ -1,3 +1,4 @@
+import '../../../core/comandos/fechas_es.dart' show limaAInstante;
 import '../../eventos/domain/evento.dart';
 import '../../hoy/domain/hoy.dart';
 import '../../tareas/domain/tarea.dart';
@@ -126,5 +127,75 @@ List<DateTime?> celdasMes(DateTime mes) {
   while (out.length % 7 != 0) {
     out.add(null);
   }
+  return out;
+}
+
+/// Un rato libre del día donde cabe algo nuevo. [inicio] y [fin] son horas
+/// de pared de Lima (como las da `pared`); [inicioInstante] es el instante
+/// real, en la hora del teléfono, para abrir la hoja de evento rápido.
+class HuecoLibre {
+  const HuecoLibre(this.inicio, this.fin);
+  final DateTime inicio;
+  final DateTime fin;
+  int get minutos => fin.difference(inicio).inMinutes;
+  DateTime get inicioInstante => limaAInstante(inicio).toLocal();
+}
+
+DateTime _redondearMediaHora(DateTime t) {
+  final base = DateTime.utc(t.year, t.month, t.day, t.hour);
+  if (t.minute == 0 && t.second == 0) return base;
+  return t.minute < 30
+      ? base.add(const Duration(minutes: 30))
+      : base.add(const Duration(hours: 1));
+}
+
+/// Los huecos libres de [dia] entre [desdeHora] y [hastaHora] (hora de Lima)
+/// de al menos [minimoMin] minutos, para tocarlos y crear algo ahí. Solo los
+/// eventos ocupan tiempo (una tarea con hora es un plazo, no un bloque). Si
+/// [dia] es hoy, empiezan desde [ahora] redondeado a la media hora siguiente;
+/// un día pasado no tiene huecos. [conHora] trae instantes; se pasan a Lima.
+List<HuecoLibre> huecosLibres(
+  DateTime dia,
+  List<ItemAgenda> conHora,
+  DateTime ahora, {
+  int minimoMin = 60,
+  int desdeHora = 8,
+  int hastaHora = 22,
+  int maximo = 4,
+}) {
+  final ahoraL = pared(ahora);
+  final hoyL = DateTime.utc(ahoraL.year, ahoraL.month, ahoraL.day);
+  final d = DateTime.utc(dia.year, dia.month, dia.day);
+  if (d.isBefore(hoyL)) return const [];
+  final limite = DateTime.utc(d.year, d.month, d.day, hastaHora);
+  var cursor = DateTime.utc(d.year, d.month, d.day, desdeHora);
+  if (d == hoyL) {
+    final desde = _redondearMediaHora(ahoraL);
+    if (desde.isAfter(cursor)) cursor = desde;
+  }
+  final bloques = [
+    for (final it in conHora)
+      if (it.esEvento)
+        (
+          pared(it.cuando),
+          pared(it.fin ?? it.cuando.add(const Duration(hours: 1))),
+        ),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  final out = <HuecoLibre>[];
+  void agregar(DateTime ini, DateTime fin) {
+    final f = fin.isAfter(limite) ? limite : fin;
+    if (out.length < maximo &&
+        ini.isBefore(f) &&
+        f.difference(ini).inMinutes >= minimoMin) {
+      out.add(HuecoLibre(ini, f));
+    }
+  }
+
+  for (final (ini, fin) in bloques) {
+    if (!cursor.isBefore(limite)) break;
+    agregar(cursor, ini);
+    if (fin.isAfter(cursor)) cursor = fin;
+  }
+  if (cursor.isBefore(limite)) agregar(cursor, limite);
   return out;
 }

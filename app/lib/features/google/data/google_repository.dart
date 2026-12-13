@@ -29,15 +29,15 @@ class GoogleStatus {
   final DateTime? ultimoSyncEn;
 
   factory GoogleStatus.fromJson(Map<String, dynamic> j) => GoogleStatus(
-        conectado: j['conectado'] as bool? ?? false,
-        email: j['email'] as String?,
-        scopes: ((j['scopes'] as List?) ?? const [])
-            .map((e) => e.toString())
-            .toList(growable: false),
-        tieneEscritura: j['tiene_escritura'] as bool? ?? false,
-        conectadoEn: _parseTs(j['conectado_en']),
-        ultimoSyncEn: _parseTs(j['ultimo_sync_en']),
-      );
+    conectado: j['conectado'] as bool? ?? false,
+    email: j['email'] as String?,
+    scopes: ((j['scopes'] as List?) ?? const [])
+        .map((e) => e.toString())
+        .toList(growable: false),
+    tieneEscritura: j['tiene_escritura'] as bool? ?? false,
+    conectadoEn: _parseTs(j['conectado_en']),
+    ultimoSyncEn: _parseTs(j['ultimo_sync_en']),
+  );
 }
 
 class GoogleSyncResumen {
@@ -71,8 +71,7 @@ class GoogleSyncResumen {
       );
 }
 
-DateTime? _parseTs(dynamic v) =>
-    v == null ? null : DateTime.parse(v as String);
+DateTime? _parseTs(dynamic v) => v == null ? null : DateTime.parse(v as String);
 
 /// Conexión con Google Calendar. Dos implementaciones detrás del flag
 /// `MatixConfig.usaSupabase('calendario')`: la Edge Function

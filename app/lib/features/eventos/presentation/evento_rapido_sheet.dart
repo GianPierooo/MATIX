@@ -11,23 +11,46 @@ import 'nuevo_evento_screen.dart';
 
 /// Abre la hoja de creación rápida para [dia]. Escribir el título y tocar
 /// Guardar basta: la hora sale sola (o del texto: "Dentista mañana 5pm").
-Future<void> abrirEventoRapido(BuildContext context, {DateTime? dia}) {
+/// Con [inicio] (p. ej. al tocar un hueco libre de la Agenda) la hora ya
+/// viene puesta, y [duracionMin] ajusta la duración inicial.
+Future<void> abrirEventoRapido(
+  BuildContext context, {
+  DateTime? dia,
+  DateTime? inicio,
+  int? duracionMin,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => EventoRapidoSheet(dia: dia ?? DateTime.now()),
+    builder: (_) => EventoRapidoSheet(
+      dia: dia ?? inicio ?? DateTime.now(),
+      inicio: inicio,
+      duracionMin: duracionMin,
+    ),
   );
 }
 
 class EventoRapidoSheet extends ConsumerStatefulWidget {
-  const EventoRapidoSheet({super.key, required this.dia, this.ahora});
+  const EventoRapidoSheet({
+    super.key,
+    required this.dia,
+    this.ahora,
+    this.inicio,
+    this.duracionMin,
+  });
 
   /// Día en el que se abre (el seleccionado en el calendario).
   final DateTime dia;
 
   /// Reloj inyectable para tests.
   final DateTime? ahora;
+
+  /// Hora de inicio ya elegida (hueco libre). Si falta, se sugiere una.
+  final DateTime? inicio;
+
+  /// Duración inicial en minutos (por defecto 60).
+  final int? duracionMin;
 
   @override
   ConsumerState<EventoRapidoSheet> createState() => _EventoRapidoSheetState();
@@ -52,8 +75,12 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
   @override
   void initState() {
     super.initState();
-    _inicio = inicioSugerido(widget.dia, _ahora);
+    _inicio = _inicioBase();
+    final d = widget.duracionMin;
+    if (d != null && d > 0) _duracion = d;
   }
+
+  DateTime _inicioBase() => widget.inicio ?? inicioSugerido(widget.dia, _ahora);
 
   @override
   void dispose() {
@@ -69,7 +96,7 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
         _inicio = l.inicio!;
         _fechaDelTexto = true;
       } else if (_fechaDelTexto) {
-        _inicio = inicioSugerido(widget.dia, _ahora);
+        _inicio = _inicioBase();
         _fechaDelTexto = false;
       }
     });
@@ -97,7 +124,12 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
     if (t == null) return;
     setState(() {
       _inicio = DateTime(
-          _inicio.year, _inicio.month, _inicio.day, t.hour, t.minute);
+        _inicio.year,
+        _inicio.month,
+        _inicio.day,
+        t.hour,
+        t.minute,
+      );
       _fechaManual = true;
     });
   }
@@ -120,7 +152,9 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
       _error = null;
     });
     try {
-      await ref.read(eventosRepositoryProvider).crear(
+      await ref
+          .read(eventosRepositoryProvider)
+          .crear(
             titulo: titulo,
             iniciaEn: _inicio,
             terminaEn: _inicio.add(Duration(minutes: _duracion)),
@@ -130,11 +164,13 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.of(context).pop();
-      messenger?.showSnackBar(SnackBar(
-        content: Text(
-          'Listo: $titulo, ${DateFormat("EEE d 'a las' HH:mm", 'es').format(_inicio)}.',
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Listo: $titulo, ${DateFormat("EEE d 'a las' HH:mm", 'es').format(_inicio)}.',
+          ),
         ),
-      ));
+      );
     } on MatixApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
@@ -147,33 +183,43 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
   void _masOpciones() {
     final nav = Navigator.of(context);
     nav.pop();
-    nav.push(MaterialPageRoute(
-      builder: (_) => NuevoEventoScreen(
-        tituloInicial: _tituloFinal,
-        inicioInicial: _inicio,
-        finInicial: _inicio.add(Duration(minutes: _duracion)),
+    nav.push(
+      MaterialPageRoute(
+        builder: (_) => NuevoEventoScreen(
+          tituloInicial: _tituloFinal,
+          inicioInicial: _inicio,
+          finInicial: _inicio.add(Duration(minutes: _duracion)),
+        ),
       ),
-    ));
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final fecha = DateFormat("EEE d MMM", 'es').format(_inicio);
     final hora = DateFormat.Hm().format(_inicio);
-    final fin = DateFormat.Hm().format(_inicio.add(Duration(minutes: _duracion)));
+    final fin = DateFormat.Hm().format(
+      _inicio.add(Duration(minutes: _duracion)),
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          20, 0, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
+        20,
+        0,
+        20,
+        16 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Nuevo evento',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: MatixColors.text,
-              )),
+          Text(
+            'Nuevo evento',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: MatixColors.text,
+            ),
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _titulo,
@@ -232,9 +278,11 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
                       : Icons.notifications_off_outlined,
                   size: 16,
                 ),
-                label: Text(_avisar
-                    ? 'Aviso ${etiquetaRecordatorio(recordatorioPorDefectoMin).toLowerCase()}'
-                    : 'Sin aviso'),
+                label: Text(
+                  _avisar
+                      ? 'Aviso ${etiquetaRecordatorio(recordatorioPorDefectoMin).toLowerCase()}'
+                      : 'Sin aviso',
+                ),
                 selected: _avisar,
                 showCheckmark: false,
                 onSelected: (v) => setState(() => _avisar = v),
@@ -243,8 +291,10 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!,
-                style: TextStyle(color: MatixColors.red, fontSize: 12.5)),
+            Text(
+              _error!,
+              style: TextStyle(color: MatixColors.red, fontSize: 12.5),
+            ),
           ],
           const SizedBox(height: 12),
           Row(
@@ -261,7 +311,9 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2.2),
+                          color: Colors.white,
+                          strokeWidth: 2.2,
+                        ),
                       )
                     : const Text('Guardar'),
               ),
