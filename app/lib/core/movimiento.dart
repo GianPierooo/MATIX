@@ -17,10 +17,24 @@ Duration duracionMov(BuildContext context, Duration normal) =>
     menosMovimiento(context) ? Duration.zero : normal;
 
 /// Duraciones de la app: cortas, para que se sienta ágil.
+///
+/// Tokens del sistema de movimiento: úsalos en vez de números sueltos.
+/// - corta: toques, cambios de estado chicos (check, chip, color).
+/// - media: entrar y salir de tarjetas, transición de pantalla.
+/// - larga: llenar anillos y barras, contar números.
+/// - celebrar: la fiesta de cumplir una meta.
+/// - escalon: retraso entre ítems de una lista que entra escalonada.
+/// Curvas: [curva] para casi todo, [resorte] para lo que "rebota" (check,
+/// pulso, celebración), [salida] para lo que se va.
 abstract final class MovMatix {
   static const corta = Duration(milliseconds: 180);
   static const media = Duration(milliseconds: 260);
+  static const larga = Duration(milliseconds: 700);
+  static const celebrar = Duration(milliseconds: 1600);
+  static const escalon = Duration(milliseconds: 40);
   static const curva = Curves.easeOutCubic;
+  static const resorte = Curves.easeOutBack;
+  static const salida = Curves.easeInCubic;
 }
 
 /// Vibraciones ligeras. Best-effort: en web o sin motor no hacen nada.
@@ -105,7 +119,7 @@ class _AparecerState extends State<Aparecer>
     if (orden == 0) {
       _c.forward();
     } else {
-      _espera = Timer(Duration(milliseconds: 40 * orden), _c.forward);
+      _espera = Timer(MovMatix.escalon * orden, _c.forward);
     }
   }
 
