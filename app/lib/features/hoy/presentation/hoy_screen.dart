@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/areas_visibles.dart';
+import '../../../core/movimiento.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../screens/pestana_provider.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
+import '../../../widgets/hoja_posponer.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../../busqueda/presentation/busqueda_screen.dart';
 import '../../cierre/presentation/cierre_dia_screen.dart';
@@ -23,6 +25,7 @@ import '../../nutricion/presentation/acciones_nutricion.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../proyectos/presentation/detalle_proyecto_screen.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
+import '../../tareas/domain/mover_tareas.dart';
 import '../../tareas/domain/tarea.dart';
 import '../../tareas/presentation/nueva_tarea_screen.dart';
 import '../../tareas/presentation/revision_vencidas_screen.dart';
@@ -31,9 +34,10 @@ import '../../tareas/presentation/widgets/deslizar_tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/hoy.dart';
 
-/// Hoy: ¿qué hago ahora? Saludo, lo siguiente, las tareas de hoy, lo
-/// atrasado plegado, lo pendiente por área (solo si hay algo) y, de noche,
-/// el cierre del día.
+/// Hoy simple: ¿qué hago ahora? Saludo, la tarjeta AHORA con Hecho y
+/// Después, lo que queda para luego hoy, cuánto gastaste y comiste, lo
+/// atrasado plegado, lo pendiente por área (solo si hay algo), de noche el
+/// cierre del día, y abajo la barra "Anota algo" siempre a mano.
 class HoyScreen extends ConsumerWidget {
   const HoyScreen({super.key});
 
@@ -43,35 +47,43 @@ class HoyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ahora = DateTime.now();
+    final abajo = MatixLayout.scrollBottom(context);
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
-          color: MatixColors.accent,
-          onRefresh: () async {
-            ref.invalidate(tareasProvider);
-            ref.invalidate(eventosProvider);
-            ref.invalidate(programadosProvider);
-            ref.invalidate(proyectosListProvider);
-            ref.invalidate(resumenDiaProvider(hoyLima()));
-          },
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              12,
-              20,
-              MatixLayout.scrollBottom(context),
+        child: Stack(
+          children: [
+            RefreshIndicator(
+              color: MatixColors.accent,
+              onRefresh: () async {
+                ref.invalidate(tareasProvider);
+                ref.invalidate(eventosProvider);
+                ref.invalidate(programadosProvider);
+                ref.invalidate(proyectosListProvider);
+                ref.invalidate(resumenDiaProvider(hoyLima()));
+                ref.invalidate(movimientosListProvider);
+              },
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(20, 12, 20, abajo + 64),
+                children: [
+                  _Cabecera(ahora: ahora),
+                  const SizedBox(height: 16),
+                  const Aparecer(child: _TarjetaAhora()),
+                  const Aparecer(orden: 1, child: _TareasDeHoy()),
+                  const _ResumenChico(),
+                  const _Atrasadas(),
+                  const _PendientePorArea(),
+                  if (esNoche(ahora)) const _CierreDelDia(),
+                ],
+              ),
             ),
-            children: [
-              _Cabecera(ahora: ahora),
-              const SizedBox(height: 16),
-              const _TarjetaSiguiente(),
-              const _TareasDeHoy(),
-              const _Atrasadas(),
-              const _PendientePorArea(),
-              if (esNoche(ahora)) const _CierreDelDia(),
-            ],
-          ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: abajo - MatixLayout.holgura + 8,
+              child: _BarraAnota(onTap: () => abrirNuevaTarea(context)),
+            ),
+          ],
         ),
       ),
     );
@@ -142,21 +154,24 @@ class _Cabecera extends ConsumerWidget {
   }
 }
 
-class _TarjetaSiguiente extends ConsumerWidget {
-  const _TarjetaSiguiente();
+/// Tarjeta AHORA: lo que toca, con Hecho y Después de un toque. Si es un
+/// evento, solo lo muestra (tocar abre la Agenda).
+class _TarjetaAhora extends ConsumerWidget {
+  const _TarjetaAhora();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ahora = DateTime.now();
     final tareas = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
-    final s = siguienteDeHoy(
-      _eventosHoy(ref),
-      tareasParaHoy(tareas, ahora),
-      ahora,
-    );
-    if (s == null) return const SizedBox.shrink();
-    final enCurso = s.enCurso(ahora);
-    final origen = s.tipo == TipoSiguiente.evento ? 'Agenda' : 'Tarea';
+    final hoy = tareasParaHoy(tareas, ahora);
+    final s = siguienteDeHoy(_eventosHoy(ref), hoy, ahora);
+    final tarea = tareaAhora(s, hoy);
+    if (s == null && tarea == null) return const SizedBox.shrink();
+    final enCurso = s?.enCurso(ahora) ?? true;
+    final titulo = s?.titulo ?? tarea!.titulo;
+    final sub = s == null
+        ? 'Cuando puedas hoy'
+        : '${s.franja} · ${s.cuanto(ahora)}';
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Material(
@@ -165,11 +180,10 @@ class _TarjetaSiguiente extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () {
-            final t = s.tarea;
-            if (t != null) {
+            if (tarea != null) {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => NuevaTareaScreen(tareaId: t.id),
+                  builder: (_) => NuevaTareaScreen(tareaId: tarea.id),
                 ),
               );
             } else {
@@ -181,57 +195,234 @@ class _TarjetaSiguiente extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      enCurso ? 'AHORA' : 'SIGUIENTE',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.6,
-                        color: Colors.white70,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        s.cuanto(ahora),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
                 Text(
-                  s.titulo,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  enCurso ? 'AHORA' : 'SIGUIENTE',
                   style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    height: 1.25,
-                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.6,
+                    color: Colors.white70,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                AnimatedSwitcher(
+                  duration: duracionMov(context, MovMatix.media),
+                  child: Text(
+                    titulo,
+                    key: ValueKey(titulo),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${s.franja} · $origen',
+                  sub,
                   style: const TextStyle(fontSize: 14, color: Colors.white),
                 ),
+                if (tarea != null) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: MatixColors.purple,
+                            minimumSize: const Size(0, 44),
+                          ),
+                          icon: const Icon(Icons.check_rounded, size: 18),
+                          label: const Text('Hecho'),
+                          onPressed: () {
+                            Tacto.exito();
+                            completarConDeshacer(context, ref, tarea);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Colors.white54),
+                            minimumSize: const Size(0, 44),
+                          ),
+                          onPressed: () => posponerConHoja(context, ref, tarea),
+                          child: const Text('Después'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Abre la hoja Posponer y mueve la tarea a la hora elegida, con deshacer.
+Future<void> posponerConHoja(
+  BuildContext context,
+  WidgetRef ref,
+  Tarea t,
+) async {
+  final cuando = await elegirPosponer(context, titulo: t.titulo);
+  if (cuando == null || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  final repo = ref.read(tareasRepositoryProvider);
+  try {
+    await repo.actualizar(t.id, cambiosPosponerA(t, cuando));
+  } catch (_) {
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(content: Text('No pude moverla. Revisa tu conexión.')),
+      );
+    return;
+  }
+  ref.invalidate(tareasProvider);
+  if (!context.mounted) return;
+  final l = pared(cuando);
+  mostrarSnackbarDeshacer(
+    context,
+    mensaje: 'Pasó a ${DateFormat("EEE d, HH:mm", 'es').format(l)}',
+    onUndo: () async {
+      await repo.actualizar(t.id, cambiosDeshacerMover(t));
+      ref.invalidate(tareasProvider);
+    },
+  );
+}
+
+/// "Gastaste hoy" y "Comiste" en dos cajitas; solo si las áreas se ven.
+class _ResumenChico extends ConsumerWidget {
+  const _ResumenChico();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ocultas = ref.watch(areasOcultasProvider);
+    final hoy = hoyLima();
+    final movs = ocultas.contains(AreaMatix.finanzas)
+        ? null
+        : ref.watch(movimientosListProvider).valueOrNull;
+    final r = ocultas.contains(AreaMatix.nutricion)
+        ? null
+        : ref.watch(resumenDiaProvider(hoy)).valueOrNull;
+    final cajas = [
+      if (movs != null)
+        _Cajita(
+          area: AreaMatix.finanzas,
+          titulo: 'Gastaste hoy',
+          valor: montoSoles(gastadoHoy(movs, hoy)),
+        ),
+      if (r != null)
+        _Cajita(
+          area: AreaMatix.nutricion,
+          titulo: 'Comiste',
+          valor:
+              '${NumberFormat.decimalPattern('es').format(r.total.kcal.round())} kcal',
+        ),
+    ];
+    if (cajas.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          for (var i = 0; i < cajas.length; i++) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(child: cajas[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Cajita extends StatelessWidget {
+  const _Cajita({
+    required this.area,
+    required this.titulo,
+    required this.valor,
+  });
+  final AreaMatix area;
+  final String titulo;
+  final String valor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: _caja(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            titulo,
+            style: TextStyle(fontSize: 12, color: MatixColors.muted),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            valor,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: area.fg,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Barra fija de abajo: "Anota algo…" abre la captura en una línea.
+class _BarraAnota extends StatelessWidget {
+  const _BarraAnota({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: MatixColors.card,
+      elevation: 3,
+      shadowColor: Colors.black26,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: MatixColors.hairline),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          Tacto.ligero();
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Anota algo…',
+                  style: TextStyle(fontSize: 15, color: MatixColors.muted),
+                ),
+              ),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: MatixColors.purple,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.add, color: Colors.white),
+              ),
+            ],
           ),
         ),
       ),
@@ -319,7 +510,7 @@ class _TareasDeHoy extends ConsumerWidget {
         ref.read(pestanaProvider.notifier).state = Pestana.agenda;
 
     Widget cuerpo;
-    var titulo = 'TAREAS DE HOY';
+    var titulo = 'LUEGO HOY';
     if (async.isLoading && !async.hasValue) {
       cuerpo = const Padding(
         padding: EdgeInsets.all(16),
@@ -333,17 +524,25 @@ class _TareasDeHoy extends ConsumerWidget {
       );
     } else {
       final todas = async.value!;
-      final hoy = tareasParaHoy(todas, ahora);
-      if (hoy.isNotEmpty) titulo = 'TAREAS DE HOY · ${hoy.length}';
+      final paraHoy = tareasParaHoy(todas, ahora);
+      // La de AHORA ya está arriba; aquí va el resto.
+      final enAhora = tareaAhora(
+        siguienteDeHoy(_eventosHoy(ref), paraHoy, ahora),
+        paraHoy,
+      );
+      final hoy = [
+        for (final t in paraHoy)
+          if (t.id != enAhora?.id) t,
+      ];
+      if (hoy.isEmpty && enAhora != null) return const SizedBox.shrink();
+      if (hoy.isNotEmpty) titulo = 'LUEGO HOY · ${hoy.length}';
       final hechas = completadasHoy(todas, ahora);
       cuerpo = Column(
         children: [
           if (hoy.isEmpty)
             hechas > 0
                 ? const _TodoHecho()
-                : const _FilaMensaje(
-                    texto: 'Nada para hoy. Anota algo con el botón Matix.',
-                  ),
+                : const _FilaMensaje(texto: 'Nada para hoy. Anota algo abajo.'),
           for (final t in hoy.take(HoyScreen.maxTareas))
             DeslizarTarea(
               tarea: t,
@@ -355,7 +554,6 @@ class _TareasDeHoy extends ConsumerWidget {
               accion: 'Ver todas',
               onAccion: verAgenda,
             ),
-          _BotonAgregar(onTap: () => abrirNuevaTarea(context)),
         ],
       );
     }
@@ -441,31 +639,6 @@ class FilaTareaCheck extends ConsumerWidget {
                   color: pasada ? MatixColors.red : MatixColors.muted,
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BotonAgregar extends StatelessWidget {
-  const _BotonAgregar({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        child: Row(
-          children: [
-            Icon(Icons.add, size: 18, color: MatixColors.muted),
-            const SizedBox(width: 10),
-            Text(
-              'Agregar tarea',
-              style: TextStyle(fontSize: 14, color: MatixColors.muted),
-            ),
           ],
         ),
       ),

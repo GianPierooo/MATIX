@@ -1,5 +1,6 @@
 import '../../../core/comandos/fechas_es.dart';
 import '../../eventos/domain/evento.dart';
+import '../../finanzas/domain/movimiento.dart';
 import '../../proyectos/domain/proyecto.dart';
 import '../../tareas/domain/tarea.dart';
 
@@ -213,4 +214,38 @@ String saludo(DateTime ahora) {
   if (h < 12) return 'Buenos días';
   if (h < 19) return 'Buenas tardes';
   return 'Buenas noches';
+}
+
+/// La tarea que va en la tarjeta AHORA (Hoy simple): la del bloque siguiente
+/// si es una tarea; si no hay nada con hora, la primera de hoy.
+Tarea? tareaAhora(Siguiente? s, List<Tarea> tareasHoy) {
+  if (s != null) return s.tarea;
+  return tareasHoy.isEmpty ? null : tareasHoy.first;
+}
+
+/// Lo que se gastó hoy (día de Lima [hoy]); las transferencias no cuentan.
+double gastadoHoy(Iterable<Movimiento> movimientos, DateTime hoy) {
+  var total = 0.0;
+  for (final m in movimientos) {
+    if (!m.tipo.esGasto) continue;
+    final f = m.fecha;
+    if (f.year == hoy.year && f.month == hoy.month && f.day == hoy.day) {
+      total += m.monto;
+    }
+  }
+  return total;
+}
+
+/// Cambios para posponer una tarea a un instante exacto (hoja Posponer):
+/// mueve el plazo, el recordatorio si tenía, quita el bloque y suma una
+/// reprogramación.
+Map<String, dynamic> cambiosPosponerA(Tarea t, DateTime instante) {
+  final iso = instante.toUtc().toIso8601String();
+  return {
+    'vence_en': iso,
+    'recordar_en': t.recordarEn == null ? null : iso,
+    'bloque_inicio': null,
+    'bloque_fin': null,
+    'veces_reprogramada': t.vecesReprogramada + 1,
+  };
 }

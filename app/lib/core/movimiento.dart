@@ -3,6 +3,8 @@
 /// sistema "reducir movimiento" / "quitar animaciones".
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -94,17 +96,22 @@ class _AparecerState extends State<Aparecer>
     duration: MovMatix.media,
   );
 
+  Timer? _espera;
+
   @override
   void initState() {
     super.initState();
-    final retraso = Duration(milliseconds: 40 * widget.orden.clamp(0, 8));
-    Future<void>.delayed(retraso, () {
-      if (mounted) _c.forward();
-    });
+    final orden = widget.orden.clamp(0, 8);
+    if (orden == 0) {
+      _c.forward();
+    } else {
+      _espera = Timer(Duration(milliseconds: 40 * orden), _c.forward);
+    }
   }
 
   @override
   void dispose() {
+    _espera?.cancel();
     _c.dispose();
     super.dispose();
   }
