@@ -322,4 +322,34 @@ void main() {
           'Este mes entraron S/ 100.00 y salieron S/ 45.00. Balance: S/ 55.00.');
     });
   });
+
+  group('categoriasSugeridas (gasto en dos toques)', () {
+    final hist = [
+      _m(_g, 12, categoriaId: 'almuerzo', nota: 'Menú del día', fecha: DateTime(2026, 12, 9)),
+      _m(_g, 85, categoriaId: 'super', nota: 'Plaza Vea', fecha: DateTime(2026, 12, 8)),
+      _m(_g, 15, categoriaId: 'taxi', fecha: DateTime(2026, 12, 7)),
+      _m(_i, 500, categoriaId: 'sueldo', fecha: DateTime(2026, 12, 10)),
+    ];
+
+    test('sin pistas: la última vez primero, luego el catálogo', () {
+      final l = categoriasSugeridas(hist, arbol);
+      expect(l.take(3), ['almuerzo', 'super', 'taxi']);
+      expect(l, isNot(contains('sueldo'))); // solo gastos
+      expect(l.length, 6);
+    });
+
+    test('el comercio manda', () {
+      expect(categoriasSugeridas(hist, arbol, comercio: 'plaza vea').first, 'super');
+    });
+
+    test('un monto parecido sube su categoría', () {
+      expect(categoriasSugeridas(hist, arbol, monto: 14).first, 'almuerzo');
+      expect(categoriasSugeridas(hist, arbol, monto: 80).first, 'super');
+    });
+
+    test('sin historial, las principales del catálogo', () {
+      expect(categoriasSugeridas(const [], arbol, limite: 3),
+          arbol.principales(_g).take(3).map((c) => c.id));
+    });
+  });
 }

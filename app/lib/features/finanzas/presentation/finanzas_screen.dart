@@ -19,6 +19,7 @@ import '../domain/planificacion.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart';
+import 'gasto_rapido_sheet.dart';
 import 'resumen_tope_mes.dart';
 import '../../captura_camara/presentation/captura_camara_screen.dart';
 import 'deudas_screen.dart';
@@ -253,7 +254,11 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
       floatingActionButton: FloatingActionButton(
         backgroundColor: MatixColors.accent,
         foregroundColor: Colors.white,
-        onPressed: () => _abrirEditor(),
+        tooltip: 'Anotar gasto',
+        // Dos toques: monto + categoría sugerida. "Más detalles" abre el
+        // editor completo (ingreso, transferencia, otra fecha).
+        onPressed: () =>
+            abrirGastoRapido(context, masDetalles: () => _abrirEditor()),
         child: const Icon(Icons.add),
       ),
       body: movimientosAsync.when(

@@ -80,8 +80,17 @@ class BorradorMovimiento {
 /// Verbos de gasto en pasado (lo que se dice DESPUÉS de gastar). En el chat
 /// solo cuentan estos: «pagar la luz» (futuro) sigue siendo una tarea.
 const Set<String> _verbosGasto = {
-  'gaste', 'pague', 'compre', 'yapee', 'plinee', 'costo', 'salio', 'invite',
-  'gastado', 'pagado', 'comprado',
+  'gaste',
+  'pague',
+  'compre',
+  'yapee',
+  'plinee',
+  'costo',
+  'salio',
+  'invite',
+  'gastado',
+  'pagado',
+  'comprado',
 };
 
 /// Primer token que marca gasto sin verbo («gasto 15 taxi»).
@@ -89,29 +98,79 @@ const Set<String> _sustantivosGasto = {'gasto', 'pago', 'compra', 'egreso'};
 
 /// Verbos que, precedidos de «me», son ingreso («me pagaron 500»).
 const Set<String> _verbosIngresoMe = {
-  'pagaron', 'depositaron', 'yapearon', 'plinearon', 'transfirieron',
-  'dieron', 'devolvieron', 'abonaron', 'cayo', 'cayeron', 'mandaron',
-  'enviaron', 'regalaron',
+  'pagaron',
+  'depositaron',
+  'yapearon',
+  'plinearon',
+  'transfirieron',
+  'dieron',
+  'devolvieron',
+  'abonaron',
+  'cayo',
+  'cayeron',
+  'mandaron',
+  'enviaron',
+  'regalaron',
 };
 const Set<String> _verbosIngreso = {
-  'cobre', 'recibi', 'gane', 'ingresaron', 'entraron', 'ingreso', 'ingresos',
+  'cobre',
+  'recibi',
+  'gane',
+  'ingresaron',
+  'entraron',
+  'ingreso',
+  'ingresos',
 };
 
 /// Verbos de transferencia: necesitan DOS cuentas («pasé 100 de X a Y»).
 const Set<String> _verbosTransferencia = {
-  'pase', 'movi', 'transferi', 'transferencia', 'traspase', 'traspaso',
+  'pase',
+  'movi',
+  'transferi',
+  'transferencia',
+  'traspase',
+  'traspaso',
 };
 
 /// Palabras de moneda que se comen junto al monto.
 const Set<String> _moneda = {
-  's/', 's/.', 's', 'soles', 'sol', 'lucas', 'luca', 'pen',
+  's/',
+  's/.',
+  's',
+  'soles',
+  'sol',
+  'lucas',
+  'luca',
+  'pen',
 };
 
 /// Conectores que sobran en los bordes de la nota.
 const Set<String> _conectores = {
-  'en', 'de', 'del', 'por', 'con', 'a', 'al', 'un', 'una', 'el', 'la', 'los',
-  'las', 'para', 'y', 'mi', 'mis', 'desde', 'hacia', 'me', 'que', 'se', 'lo',
-  'le', 'les',
+  'en',
+  'de',
+  'del',
+  'por',
+  'con',
+  'a',
+  'al',
+  'un',
+  'una',
+  'el',
+  'la',
+  'los',
+  'las',
+  'para',
+  'y',
+  'mi',
+  'mis',
+  'desde',
+  'hacia',
+  'me',
+  'que',
+  'se',
+  'lo',
+  'le',
+  'les',
 };
 
 /// Palabra (sin tildes) → nombre de categoría del catálogo. Se resuelve con
@@ -199,20 +258,30 @@ const Map<String, String> _pistasGasto = {
 };
 
 const Map<String, String> _pistasIngreso = {
-  'sueldo': 'Sueldo', 'quincena': 'Sueldo', 'salario': 'Sueldo',
-  'freelance': 'Trabajos extra', 'cachuelo': 'Trabajos extra',
-  'chamba': 'Trabajos extra', 'proyecto': 'Trabajos extra',
-  'trabajo': 'Trabajos extra', 'cliente': 'Trabajos extra',
-  'regalo': 'Regalos recibidos', 'regalaron': 'Regalos recibidos',
+  'sueldo': 'Sueldo',
+  'quincena': 'Sueldo',
+  'salario': 'Sueldo',
+  'freelance': 'Trabajos extra',
+  'cachuelo': 'Trabajos extra',
+  'chamba': 'Trabajos extra',
+  'proyecto': 'Trabajos extra',
+  'trabajo': 'Trabajos extra',
+  'cliente': 'Trabajos extra',
+  'regalo': 'Regalos recibidos',
+  'regalaron': 'Regalos recibidos',
   'propina': 'Regalos recibidos',
-  'reembolso': 'Reembolsos', 'devolucion': 'Reembolsos',
+  'reembolso': 'Reembolsos',
+  'devolucion': 'Reembolsos',
   'devolvieron': 'Reembolsos',
 };
 
 /// Frases de dos palabras que se juntan antes de buscar pistas.
 const Map<String, String> _bigramas = {
-  'plaza vea': 'plazavea', 'smart fit': 'smartfit',
-  'pedidos ya': 'pedidosya', 'luz del': 'luz', 'mi farma': 'mifarma',
+  'plaza vea': 'plazavea',
+  'smart fit': 'smartfit',
+  'pedidos ya': 'pedidosya',
+  'luz del': 'luz',
+  'mi farma': 'mifarma',
   'inka farma': 'inkafarma',
 };
 
@@ -246,8 +315,9 @@ List<_Tok> _tokens(String texto) {
 
 // ── Monto ────────────────────────────────────────────────────────────────────
 
-final RegExp _reNumero =
-    RegExp(r'^(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,](\d{1,2}))?(soles|sol|lucas)?$');
+final RegExp _reNumero = RegExp(
+  r'^(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,](\d{1,2}))?(soles|sol|lucas)?$',
+);
 
 /// «15», «15.50», «15,5», «1,200», «1.200,50», «20soles» → double. null si no
 /// es un monto.
@@ -265,13 +335,28 @@ double? montoDeTexto(String t) {
 // ── Fecha (pasada) ───────────────────────────────────────────────────────────
 
 const Map<String, int> _diasSemana = {
-  'lunes': 1, 'martes': 2, 'miercoles': 3, 'jueves': 4, 'viernes': 5,
-  'sabado': 6, 'domingo': 7,
+  'lunes': 1,
+  'martes': 2,
+  'miercoles': 3,
+  'jueves': 4,
+  'viernes': 5,
+  'sabado': 6,
+  'domingo': 7,
 };
 const Map<String, int> _meses = {
-  'enero': 1, 'febrero': 2, 'marzo': 3, 'abril': 4, 'mayo': 5, 'junio': 6,
-  'julio': 7, 'agosto': 8, 'septiembre': 9, 'setiembre': 9, 'octubre': 10,
-  'noviembre': 11, 'diciembre': 12,
+  'enero': 1,
+  'febrero': 2,
+  'marzo': 3,
+  'abril': 4,
+  'mayo': 5,
+  'junio': 6,
+  'julio': 7,
+  'agosto': 8,
+  'septiembre': 9,
+  'setiembre': 9,
+  'octubre': 10,
+  'noviembre': 11,
+  'diciembre': 12,
 };
 
 DateTime _dia(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -332,7 +417,8 @@ DateTime _fechaPasada(List<_Tok> toks, DateTime hoy) {
       return f;
     }
     // «el 5» (solo con «el», para no confundirlo con el monto)
-    final conMes = i + 3 < toks.length &&
+    final conMes =
+        i + 3 < toks.length &&
         toks[i + 2].norm == 'de' &&
         _meses.containsKey(toks[i + 3].norm);
     if (n == 'el' && i + 1 < toks.length && !conMes) {
@@ -404,8 +490,18 @@ List<_CuentaHallada> _cuentas(List<_Tok> toks, List<Cuenta> cuentas) {
       j--;
     }
     if (j >= 0 &&
-        const {'con', 'por', 'en', 'de', 'del', 'desde', 'a', 'al', 'hacia', 'x'}
-            .contains(toks[j].norm)) {
+        const {
+          'con',
+          'por',
+          'en',
+          'de',
+          'del',
+          'desde',
+          'a',
+          'al',
+          'hacia',
+          'x',
+        }.contains(toks[j].norm)) {
       toks[j].usado = true;
     }
     out.add(_CuentaHallada(hallada, i));
@@ -611,8 +707,7 @@ BorradorMovimiento? parsearMovimiento(
   } else if (candidatos.length > 1) {
     final conMoneda = candidatos.where((i) {
       final antes = i > 0 && _moneda.contains(toks[i - 1].norm);
-      final despues =
-          i + 1 < toks.length && _moneda.contains(toks[i + 1].norm);
+      final despues = i + 1 < toks.length && _moneda.contains(toks[i + 1].norm);
       return antes || despues || RegExp(r'[a-z]$').hasMatch(toks[i].norm);
     }).toList();
     if (conMoneda.length == 1) elegido = conMoneda.single;
@@ -648,7 +743,8 @@ BorradorMovimiento? parsearMovimiento(
     cuentaId = halladas[0].cuenta.id;
     destinoId = halladas[1].cuenta.id;
   } else {
-    cuentaId = cuentaVerbo?.id ??
+    cuentaId =
+        cuentaVerbo?.id ??
         (halladas.isNotEmpty ? halladas.first.cuenta.id : null);
   }
 
@@ -669,7 +765,8 @@ BorradorMovimiento? parsearMovimiento(
         }
       }
     } else {
-      categoriaId = _categoriaPorHistorial(antes, tipo, historial) ??
+      categoriaId =
+          _categoriaPorHistorial(antes, tipo, historial) ??
           (envio ? arbol.buscar('Envíos a personas', tipo)?.id : null);
     }
   }
@@ -757,4 +854,54 @@ List<Frecuente> frecuentes(
     return c != 0 ? c : ultimo[b]!.compareTo(ultimo[a]!);
   });
   return out.take(limite).toList();
+}
+
+// ── Gasto en dos toques (monto + categoría sugerida) ────────────────────────
+
+/// Categorías de gasto para ofrecer después de escribir el monto, la más
+/// probable primero:
+/// 1. las que ya usaste con ese [comercio] (si escribiste uno);
+/// 2. las que usaste con un monto parecido (±15 %, mín. S/ 1);
+/// 3. las demás por la última vez que las usaste;
+/// 4. si faltan, las principales del catálogo.
+/// Solo ids de categorías vigentes (no archivadas).
+List<String> categoriasSugeridas(
+  Iterable<Movimiento> movimientos,
+  ArbolCategorias arbol, {
+  String comercio = '',
+  double? monto,
+  int limite = 6,
+}) {
+  final gastos = [
+    for (final m in movimientos)
+      if (m.tipo.esGasto &&
+          m.categoriaId != null &&
+          !(arbol.porId(m.categoriaId)?.archivada ?? true))
+        m,
+  ]..sort((a, b) => b.fecha.compareTo(a.fecha));
+  final out = <String>[];
+  void sumar(String id) {
+    if (out.length < limite && !out.contains(id)) out.add(id);
+  }
+
+  final c = normalizarTexto(comercio);
+  if (c.length >= 3) {
+    for (final m in gastos) {
+      final n = normalizarTexto('${m.nota} ${m.categoria}');
+      if (n.contains(c)) sumar(m.categoriaId!);
+    }
+  }
+  if (monto != null && monto > 0) {
+    final margen = monto * 0.15 < 1 ? 1.0 : monto * 0.15;
+    for (final m in gastos) {
+      if ((m.monto - monto).abs() <= margen) sumar(m.categoriaId!);
+    }
+  }
+  for (final m in gastos) {
+    sumar(m.categoriaId!);
+  }
+  for (final p in arbol.principales(TipoMovimiento.gasto)) {
+    sumar(p.id);
+  }
+  return out;
 }
