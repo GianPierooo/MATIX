@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:matix/features/tareas/data/tareas_repository.dart';
 import 'package:matix/features/tareas/domain/selectores.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
 import 'package:matix/features/tareas/presentation/tareas_list_screen.dart';
@@ -56,4 +57,39 @@ void main() {
     expect(find.text('Nueva tarea'), findsWidgets);
     expect(find.text('Título'), findsOneWidget);
   });
-}
+
+  testWidgets('con muchas tareas la lista solo construye las que se ven', (
+    tester,
+  ) async {
+    final muchas = [
+      for (var i = 0; i < 300; i++)
+        Tarea(
+          id: 't$i',
+          titulo: 'Tarea número $i',
+          creadaEn: DateTime.utc(2026, 12, 1),
+          actualizadaEn: DateTime.utc(2026, 12, 1),
+        ),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tareasProvider.overrideWith((ref) async => muchas),
+          tareasRepositoryProvider.overrideWithValue(_RepoQuieto()),
+          categoriasProvider.overrideWith((ref) async => const <CategoriaRef>[]),
+          cursosProvider.overrideWith((ref) async => const <CursoRef>[]),
+          proyectosProvider.overrideWith((ref) async => const <ProyectoRef>[]),
+        ],
+        child: const MaterialApp(home: TareasListScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tarea número 1'), findsOneWidget);
+    expect(find.text('Tarea número 250'), findsNothing);
+    expect(
+      find.textContaining('Tarea número ').evaluate().length,
+      lessThan(60),
+    );
+  });}
+
+/// La fila solo lee el repo para sus acciones; aquí no se toca.
+class _RepoQuieto extends Fake implements TareasRepository {}

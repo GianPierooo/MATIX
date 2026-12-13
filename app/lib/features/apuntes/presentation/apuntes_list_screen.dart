@@ -69,67 +69,78 @@ class _ApuntesListScreenState extends ConsumerState<ApuntesListScreen> {
           return RefreshIndicator(
             color: MatixColors.accent,
             onRefresh: () async => ref.invalidate(apuntesListProvider),
-            child: ListView(
+            // Perezosa: la cabecera (buscador y etiquetas) es la fila 0 y
+            // cada apunte una fila; solo se construyen las que se ven.
+            child: ListView.builder(
               padding: EdgeInsets.fromLTRB(
                 16,
                 8,
                 16,
                 MatixLayout.scrollBottom(context) + 72,
               ),
-              children: [
-                TextField(
-                  onChanged: (v) => setState(() => _texto = v),
-                  decoration: InputDecoration(
-                    hintText: 'Buscar en tus apuntes',
-                    prefixIcon: const Icon(Icons.search),
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                if (tags.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 36,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
+              itemCount: 1 + vistos.length,
+              itemBuilder: (_, i) => i > 0
+                  ? _Card(
+                      key: ValueKey(vistos[i - 1].id),
+                      apunte: vistos[i - 1],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final t in [null, ...tags])
+                        TextField(
+                          onChanged: (v) => setState(() => _texto = v),
+                          decoration: InputDecoration(
+                            hintText: 'Buscar en tus apuntes',
+                            prefixIcon: const Icon(Icons.search),
+                            isDense: true,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                        if (tags.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 36,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                for (final t in [null, ...tags])
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: ChoiceChip(
+                                      label: Text(t ?? 'Todos'),
+                                      selected: _etiqueta == t,
+                                      showCheckmark: false,
+                                      selectedColor: amarillo,
+                                      backgroundColor: AreaMatix.apuntes.bg,
+                                      labelStyle: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: _etiqueta == t
+                                            ? MatixColors.tintaSobre(amarillo)
+                                            : MatixColors.text,
+                                      ),
+                                      side: BorderSide.none,
+                                      onSelected: (_) =>
+                                          setState(() => _etiqueta = t),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        if (vistos.isEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(t ?? 'Todos'),
-                              selected: _etiqueta == t,
-                              showCheckmark: false,
-                              selectedColor: amarillo,
-                              backgroundColor: AreaMatix.apuntes.bg,
-                              labelStyle: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: _etiqueta == t
-                                    ? MatixColors.tintaSobre(amarillo)
-                                    : MatixColors.text,
-                              ),
-                              side: BorderSide.none,
-                              onSelected: (_) => setState(() => _etiqueta = t),
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              'Nada coincide con tu búsqueda.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: MatixColors.muted),
                             ),
                           ),
                       ],
                     ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                if (vistos.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'Nada coincide con tu búsqueda.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: MatixColors.muted),
-                    ),
-                  ),
-                for (final a in vistos) _Card(apunte: a),
-              ],
             ),
           );
         },
@@ -139,7 +150,7 @@ class _ApuntesListScreenState extends ConsumerState<ApuntesListScreen> {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.apunte});
+  const _Card({super.key, required this.apunte});
   final Apunte apunte;
   @override
   Widget build(BuildContext context) {

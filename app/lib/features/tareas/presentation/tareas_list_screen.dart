@@ -247,34 +247,39 @@ class _ListaAgrupada extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    // Perezosa: cada cabecera y cada tarea es una fila del builder, así con
+    // cientos de tareas solo se construyen las que se ven.
+    final filas = <Widget Function()>[
+      for (final g in grupos) ...[
+        if (g.esAtrasadas)
+          () => _CabeceraAtrasadas(tareas: g.tareas)
+        else
+          () => Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+            child: Text(
+              g.titulo,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.6,
+                color: MatixColors.muted,
+              ),
+            ),
+          ),
+        for (final t in g.tareas)
+          () => _FilaTarea(key: ValueKey(t.id), tarea: t),
+      ],
+      if (viejas > 0) () => _FilaLimpiar(viejas: viejas),
+    ];
+    return ListView.builder(
       padding: EdgeInsets.fromLTRB(
         0,
         4,
         0,
         MatixLayout.bottomNavGuard(context),
       ),
-      children: [
-        for (final g in grupos) ...[
-          if (g.esAtrasadas)
-            _CabeceraAtrasadas(tareas: g.tareas)
-          else
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-              child: Text(
-                g.titulo,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.6,
-                  color: MatixColors.muted,
-                ),
-              ),
-            ),
-          for (final t in g.tareas) _FilaTarea(tarea: t),
-        ],
-        if (viejas > 0) _FilaLimpiar(viejas: viejas),
-      ],
+      itemCount: filas.length,
+      itemBuilder: (_, i) => filas[i](),
     );
   }
 }
@@ -385,7 +390,7 @@ class _FilaLimpiar extends StatelessWidget {
 }
 
 class _FilaTarea extends ConsumerWidget {
-  const _FilaTarea({required this.tarea});
+  const _FilaTarea({super.key, required this.tarea});
   final Tarea tarea;
 
   @override

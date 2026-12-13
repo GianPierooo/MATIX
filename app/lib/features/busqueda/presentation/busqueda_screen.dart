@@ -195,13 +195,12 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
             )
           : grupos.isEmpty
           ? const _SinResultados()
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
-              children: [
+          : _ListaPerezosa(
+              filas: [
                 for (final g in grupos) ...[
-                  _Section('${g.titulo} · ${g.items.length}'),
+                  () => _Section('${g.titulo} · ${g.items.length}'),
                   for (final r in g.items)
-                    _Tile(
+                    () => _Tile(
                       area: g.area,
                       titulo: r.titulo,
                       subtitulo: r.sub,
@@ -212,6 +211,19 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
             ),
     );
   }
+}
+
+/// Resultados perezosos: solo se construyen las filas que se ven.
+class _ListaPerezosa extends StatelessWidget {
+  const _ListaPerezosa({required this.filas});
+  final List<Widget Function()> filas;
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
+    itemCount: filas.length,
+    itemBuilder: (_, i) => filas[i](),
+  );
 }
 
 class _Grupo {
