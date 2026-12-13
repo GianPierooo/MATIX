@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:matix/features/finanzas/data/metas_repository.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
 import 'package:matix/features/finanzas/domain/deudas.dart';
@@ -52,6 +53,8 @@ MetaCompra _meta({List<double> aportes = const []}) => MetaCompra(
     );
 
 void main() {
+  setUpAll(() => initializeDateFormatting('es'));
+
   testWidgets('sin metas: la mascota invita a crear la primera', (t) async {
     await t.pumpWidget(_app(_Repo([])));
     await t.pumpAndSettle();
@@ -87,4 +90,19 @@ void main() {
     expect(repo.aportes, isEmpty);
     expect(find.text('En esa cuenta solo tienes S/ 100.00 libres.'), findsOneWidget);
   });
+
+  testWidgets('el detalle tiene aportes rápidos y lista los últimos', (t) async {
+    final repo = _Repo([_meta(aportes: [200])]);
+    await t.pumpWidget(_app(repo));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Celular'));
+    await t.pumpAndSettle();
+    expect(find.text('Llevas apartado'), findsOneWidget);
+    expect(find.text('ÚLTIMOS APORTES'), findsOneWidget);
+    expect(find.text('+ S/ 200.00'), findsOneWidget);
+    await t.tap(find.byKey(const Key('meta-aporte-50')));
+    await t.pumpAndSettle();
+    expect(repo.aportes, [50]);
+  });
 }
+

@@ -202,3 +202,39 @@ List<AvisoPago> avisosDeudasPorVencer(
   out.sort((a, b) => a.cuando.compareTo(b.cuando));
   return out;
 }
+
+/// Lo que falta pagar en el resto del mes, después de este domingo (sin
+/// atrasados ni lo de esta semana). Para el boceto «esta semana / resto del
+/// mes». Si la semana cruza de mes, el resto es 0.
+double restoDelMes(List<PagoPrevisto> pagos, DateTime hoy) {
+  final fin = finDeSemana(hoy);
+  var c = 0;
+  for (final p in pagos) {
+    if (p.atrasado) continue;
+    if (p.fecha.isAfter(fin) &&
+        p.fecha.year == hoy.year &&
+        p.fecha.month == hoy.month) {
+      c += (p.monto * 100).round();
+    }
+  }
+  return c / 100;
+}
+
+/// Los próximos pagos para la lista: los atrasados primero y luego los que
+/// vencen de hoy a [dias] días, por fecha.
+List<PagoPrevisto> proximosPagos(List<PagoPrevisto> pagos, DateTime hoy,
+    {int dias = 30}) {
+  final h = _d(hoy);
+  final hasta = h.add(Duration(days: dias));
+  final atr = pagos.where((p) => p.atrasado).toList()
+    ..sort((a, b) => a.fecha.compareTo(b.fecha));
+  final prox = pagos
+      .where((p) => !p.atrasado && !p.fecha.isBefore(h) && !p.fecha.isAfter(hasta))
+      .toList()
+    ..sort((a, b) => a.fecha.compareTo(b.fecha));
+  return [...atr, ...prox];
+}
+
+/// Clave estable de un pago previsto (para marcarlo pagado en pantalla).
+String clavePago(PagoPrevisto p) =>
+    '${p.origen.name}-${p.id}-${p.fecha.year}-${p.fecha.month}-${p.fecha.day}';

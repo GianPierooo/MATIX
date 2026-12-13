@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/movimiento.dart' show Aparecer, Tacto;
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
-import '../../../core/movimiento.dart' show Aparecer;
+import '../../../widgets/animados.dart';
 import '../../../widgets/estados.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../application/metas_acciones.dart';
@@ -13,9 +15,12 @@ import '../domain/catalogo_finanzas.dart';
 import '../domain/metas.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
-import 'animados_finanzas.dart';
 import 'captura_rapida_finanzas.dart' show hoyLima;
 import 'formato_finanzas.dart';
+
+/// Verde del boceto "Meta de compra" (degradado de la tarjeta).
+const _verdeOscuro = Color(0xFF17703A);
+const _verdeClaro = Color(0xFF2FA463);
 
 /// Color del ritmo de una meta.
 Color colorRitmo(RitmoMeta r) => switch (r) {
@@ -24,6 +29,8 @@ Color colorRitmo(RitmoMeta r) => switch (r) {
   RitmoMeta.vencida => MatixColors.red,
   _ => MatixColors.accent,
 };
+
+String _soles(num v) => montoSoles(v.toDouble());
 
 /// Lo libre de la cuenta de [m] para apartar: saldo − lo apartado ahí. null
 /// si la meta no tiene cuenta o los saldos aún no cargan.
@@ -43,6 +50,9 @@ class MetasScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(metasCompraProvider);
+    // Saldos y apartados vivos para validar lo libre al apartar.
+    ref.watch(saldosCuentasProvider);
+    ref.watch(apartadoCuentasProvider);
     final hoy = hoyLima();
     return Scaffold(
       appBar: AppBar(title: const Text('Metas de compra')),
@@ -63,7 +73,7 @@ class MetasScreen extends ConsumerWidget {
               gesto: GestoMatix.feliz,
               texto: '¿Qué quieres comprarte? Ponle precio y fecha, y te digo '
                   'cuánto apartar cada semana.',
-              ejemplo: 'Por ejemplo: celular nuevo, S/ 1,200 para marzo.',
+              ejemplo: 'Por ejemplo: laptop nueva, S/ 3,500 para marzo.',
               accion: 'Crear mi primera meta',
               onAccion: () => editarMeta(context, ref),
             );
@@ -87,7 +97,7 @@ class MetasScreen extends ConsumerWidget {
                   ),
                 if (otras.isNotEmpty) ...[
                   const SizedBox(height: MatixSpacing.xl),
-                  Text('Compradas o dejadas',
+                  Text('Compradas o en pausa',
                       style: TextStyle(fontSize: 12, color: MatixColors.muted)),
                   const SizedBox(height: 6),
                   for (final m in otras) _FilaMetaCerrada(meta: m),
@@ -101,6 +111,9 @@ class MetasScreen extends ConsumerWidget {
   }
 }
 
+void abrirMeta(BuildContext context, MetaCompra m) => Navigator.of(context)
+    .push(MaterialPageRoute(builder: (_) => MetaDetalleScreen(metaId: m.id)));
+
 class TarjetaMeta extends ConsumerWidget {
   const TarjetaMeta({super.key, required this.meta, required this.hoy});
   final MetaCompra meta;
@@ -111,20 +124,11 @@ class TarjetaMeta extends ConsumerWidget {
     final m = meta;
     final p = progresoMeta(m, hoy);
     final color = colorRitmo(p.ritmo);
-    final cuentas = ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[];
-    String? nombreCuenta;
-    for (final c in cuentas) {
-      if (c.id == m.cuentaId) nombreCuenta = c.nombre;
-    }
-    final sub = [
-      if (m.fechaMeta != null) 'para el ${fechaMetaCorta(m.fechaMeta!)}',
-      if (nombreCuenta != null) 'en $nombreCuenta',
-    ].join(' · ');
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => _acciones(context, ref, m),
+        onTap: () => abrirMeta(context, m),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -133,9 +137,11 @@ class TarjetaMeta extends ConsumerWidget {
               Row(
                 children: [
                   AnilloAnimado(
-                    fraccion: p.fraccion,
+                    valor: p.fraccion,
                     color: color,
-                    centro: Text('${(p.fraccion * 100).floor()} %',
+                    size: 64,
+                    grosor: 7,
+                    child: Text('${(p.fraccion * 100).floor()} %',
                         style: const TextStyle(
                             fontSize: 13, fontWeight: FontWeight.w700)),
                   ),
@@ -147,8 +153,8 @@ class TarjetaMeta extends ConsumerWidget {
                         Text(m.nombre,
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w700)),
-                        if (sub.isNotEmpty)
-                          Text(sub,
+                        if (m.fechaMeta != null)
+                          Text('para el ${fechaMetaCorta(m.fechaMeta!)}',
                               style: TextStyle(
                                   fontSize: 12, color: MatixColors.muted)),
                         const SizedBox(height: 4),
@@ -156,7 +162,9 @@ class TarjetaMeta extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
                           children: [
-                            MontoAnimado(m.apartado,
+                            ContadorAnimado(
+                                valor: m.apartado,
+                                formato: _soles,
                                 style: const TextStyle(
                                     fontSize: 18, fontWeight: FontWeight.w800)),
                             const SizedBox(width: 4),
@@ -182,19 +190,9 @@ class TarjetaMeta extends ConsumerWidget {
                         icon: const Icon(Icons.shopping_bag_outlined),
                         label: const Text('Ya la compré'),
                       )
-                    : Wrap(
-                        spacing: 4,
-                        children: [
-                          TextButton(
-                            onPressed: () => aportar(context, ref, m,
-                                origen: OrigenAporte.ahorro),
-                            child: const Text('Me ahorré algo'),
-                          ),
-                          FilledButton.tonal(
-                            onPressed: () => aportar(context, ref, m),
-                            child: const Text('Apartar'),
-                          ),
-                        ],
+                    : FilledButton.tonal(
+                        onPressed: () => aportar(context, ref, m),
+                        child: const Text('Apartar'),
                       ),
               ),
             ],
@@ -205,12 +203,12 @@ class TarjetaMeta extends ConsumerWidget {
   }
 }
 
-class _FilaMetaCerrada extends ConsumerWidget {
+class _FilaMetaCerrada extends StatelessWidget {
   const _FilaMetaCerrada({required this.meta});
   final MetaCompra meta;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final comprada = meta.estado == EstadoMeta.comprada;
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -219,9 +217,320 @@ class _FilaMetaCerrada extends ConsumerWidget {
         color: comprada ? MatixColors.green : MatixColors.muted,
       ),
       title: Text(meta.nombre),
-      subtitle: Text(comprada ? 'Comprada' : 'La dejaste'),
+      subtitle: Text(comprada ? 'Comprada' : 'En pausa'),
       trailing: Text(montoSoles(meta.monto)),
-      onTap: () => _acciones(context, ref, meta),
+      onTap: () => abrirMeta(context, meta),
+    );
+  }
+}
+
+// ── Detalle (boceto "Meta de compra", fila 6) ─────────────────────────────
+
+class MetaDetalleScreen extends ConsumerWidget {
+  const MetaDetalleScreen({super.key, required this.metaId});
+  final String metaId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(metasCompraProvider);
+    ref.watch(saldosCuentasProvider);
+    ref.watch(apartadoCuentasProvider);
+    final metas = async.valueOrNull;
+    MetaCompra? m;
+    for (final x in metas ?? const <MetaCompra>[]) {
+      if (x.id == metaId) m = x;
+    }
+    if (m == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: async.isLoading
+            ? const Esqueleto(filas: 3)
+            : async.hasError
+                ? EstadoError(
+                    texto: 'No pude cargar la meta. Revisa tu internet.',
+                    onReintentar: () => ref.invalidate(metasCompraProvider),
+                  )
+                : const Center(child: Text('Esa meta ya no existe.')),
+      );
+    }
+    final meta = m;
+    final hoy = hoyLima();
+    final p = progresoMeta(meta, hoy);
+    final cuentas = ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[];
+    String nombreCuenta = 'Ninguna en especial';
+    for (final c in cuentas) {
+      if (c.id == meta.cuentaId) nombreCuenta = c.nombre;
+    }
+    final aviso = switch (p.ritmo) {
+      RitmoMeta.bien || RitmoMeta.atrasada => 'Cada semana',
+      RitmoMeta.sinFecha => 'Cuando juntes todo',
+      RitmoMeta.vencida || RitmoMeta.lista => 'Ya te avisé',
+      _ => 'No',
+    };
+    final ultimos = meta.aportes.reversed.take(6).toList();
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(meta.nombre),
+            Text(
+              meta.fechaMeta == null
+                  ? 'Meta de compra'
+                  : 'Meta de compra · para el ${fechaMetaCorta(meta.fechaMeta!)}',
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+            ),
+          ],
+        ),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Más',
+            onSelected: (a) => _accion(context, ref, meta, a),
+            itemBuilder: (_) => [
+              if (meta.activa) ...[
+                const PopupMenuItem(value: 'editar', child: Text('Editar')),
+                if (meta.apartado > 0)
+                  const PopupMenuItem(value: 'sacar', child: Text('Sacar de la meta')),
+                const PopupMenuItem(value: 'comprar', child: Text('Ya la compré')),
+                const PopupMenuItem(value: 'dejar', child: Text('Ponerla en pausa')),
+              ] else if (meta.estado == EstadoMeta.archivada)
+                const PopupMenuItem(value: 'retomar', child: Text('Retomarla')),
+              const PopupMenuItem(value: 'borrar', child: Text('Borrar meta')),
+            ],
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          Aparecer(
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [_verdeOscuro, _verdeClaro],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: _verdeOscuro.withValues(alpha: 0.25),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: DefaultTextStyle(
+                style: const TextStyle(color: Colors.white),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Llevas apartado',
+                        style: TextStyle(fontSize: 13, color: Colors.white70)),
+                    const SizedBox(height: 2),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        ContadorAnimado(
+                          valor: meta.apartado,
+                          formato: _soles,
+                          style: const TextStyle(
+                              fontSize: 34,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1,
+                              color: Colors.white),
+                        ),
+                        const SizedBox(width: 6),
+                        Text('de ${montoSoles(meta.monto)}',
+                            style: const TextStyle(
+                                fontSize: 15, color: Colors.white70)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    BarraAnimada(
+                      valor: p.fraccion,
+                      color: Colors.white,
+                      fondo: Colors.white24,
+                      alto: 10,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(_ritmoLargo(meta, p),
+                        style: const TextStyle(fontSize: 14, color: Colors.white)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (p.ritmo == RitmoMeta.lista)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () => comprar(context, ref, meta),
+              icon: const Icon(Icons.shopping_bag_outlined),
+              label: const Text('Ya la compré'),
+            )
+          else if (meta.activa) ...[
+            Aparecer(
+              orden: 1,
+              child: Row(
+                children: [
+                  for (final n in const [50, 100, 200]) ...[
+                    if (n != 50) const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        key: Key('meta-aporte-$n'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                          foregroundColor: _verdeOscuro,
+                          backgroundColor: _verdeOscuro.withValues(alpha: 0.08),
+                          side: BorderSide(color: _verdeOscuro.withValues(alpha: 0.3)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
+                          textStyle: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w700),
+                        ),
+                        onPressed: () => aportarMonto(context, ref, meta, n.toDouble()),
+                        child: Text('+ S/ $n'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () =>
+                      aportar(context, ref, meta, origen: OrigenAporte.ahorro),
+                  child: const Text('Me ahorré algo'),
+                ),
+                TextButton(
+                  onPressed: () => aportar(context, ref, meta),
+                  child: const Text('Otro monto'),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 8),
+          Card(
+            child: Column(
+              children: [
+                _FilaDato('Por qué la quiero',
+                    meta.nota.isEmpty ? 'Ponle un motivo' : meta.nota,
+                    onTap: () => editarMeta(context, ref, actual: meta)),
+                const Divider(height: 1),
+                _FilaDato('Se aparta en', nombreCuenta,
+                    onTap: () => editarMeta(context, ref, actual: meta)),
+                const Divider(height: 1),
+                _FilaDato('Te aviso', aviso),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('ÚLTIMOS APORTES',
+              style: TextStyle(
+                  fontSize: 12,
+                  letterSpacing: 0.6,
+                  fontWeight: FontWeight.w600,
+                  color: MatixColors.muted)),
+          const SizedBox(height: 8),
+          if (ultimos.isEmpty)
+            Text('Todavía nada. Empieza con lo que puedas, hasta S/ 10 suma.',
+                style: TextStyle(color: MatixColors.muted))
+          else
+            Card(
+              child: Column(
+                children: [
+                  for (final (i, a) in ultimos.indexed) ...[
+                    if (i > 0) const Divider(height: 1),
+                    _FilaAporte(aporte: a, cuenta: nombreCuenta),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+String _ritmoLargo(MetaCompra m, ProgresoMeta p) => switch (p.ritmo) {
+  RitmoMeta.bien || RitmoMeta.atrasada =>
+    'Te faltan ${montoSoles(m.falta)}. Apartando ${montoSoles(p.porSemana!)} '
+        'por semana llegas a tiempo.',
+  RitmoMeta.lista => 'Llegaste a tu meta. A disfrutarla.',
+  RitmoMeta.comprada => 'Ya la compraste.',
+  RitmoMeta.archivada => 'En pausa. Lo apartado quedó libre.',
+  RitmoMeta.vencida =>
+    'Se pasó la fecha y te faltan ${montoSoles(m.falta)}. Ponle otra fecha.',
+  RitmoMeta.sinFecha =>
+    'Te faltan ${montoSoles(m.falta)}. Ponle fecha y te digo cuánto por semana.',
+};
+
+class _FilaDato extends StatelessWidget {
+  const _FilaDato(this.etiqueta, this.valor, {this.onTap});
+  final String etiqueta;
+  final String valor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(etiqueta,
+                    style: TextStyle(fontSize: 14, color: MatixColors.muted)),
+              ),
+              Flexible(
+                child: Text(valor,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilaAporte extends StatelessWidget {
+  const _FilaAporte({required this.aporte, required this.cuenta});
+  final AporteMeta aporte;
+  final String cuenta;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = aporte;
+    final dia = toBeginningOfSentenceCase(
+        DateFormat('EEE d MMM', 'es').format(a.fecha).replaceAll('.', ''));
+    final que = a.origen == OrigenAporte.ahorro
+        ? (a.nota.isEmpty ? 'Algo que no compraste' : a.nota)
+        : (a.monto < 0 ? 'Sacaste' : cuenta);
+    final saca = a.monto < 0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(child: Text('$dia · $que', style: const TextStyle(fontSize: 14))),
+          Text(
+            '${saca ? '−' : '+'} ${montoSoles(a.monto.abs())}',
+            style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: saca ? MatixColors.muted : MatixColors.green),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -231,72 +540,13 @@ class _FilaMetaCerrada extends ConsumerWidget {
 void _avisar(ScaffoldMessengerState m, String t) =>
     m.showSnackBar(SnackBar(content: Text(t)));
 
-Future<void> _acciones(BuildContext context, WidgetRef ref, MetaCompra m) async {
-  final accion = await showModalBottomSheet<String>(
-    context: context,
-    builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: Text(m.nombre,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('${montoSoles(m.apartado)} apartados de '
-                '${montoSoles(m.monto)}'),
-          ),
-          if (m.activa) ...[
-            ListTile(
-              leading: const Icon(Icons.savings_outlined),
-              title: const Text('Apartar'),
-              onTap: () => Navigator.pop(ctx, 'apartar'),
-            ),
-            if (m.apartado > 0)
-              ListTile(
-                leading: const Icon(Icons.undo),
-                title: const Text('Sacar de la meta'),
-                onTap: () => Navigator.pop(ctx, 'sacar'),
-              ),
-            ListTile(
-              leading: const Icon(Icons.shopping_bag_outlined),
-              title: const Text('Ya la compré'),
-              onTap: () => Navigator.pop(ctx, 'comprar'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Editar'),
-              onTap: () => Navigator.pop(ctx, 'editar'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.pause_circle_outline),
-              title: const Text('Dejarla por ahora'),
-              subtitle: const Text('Lo apartado vuelve a estar libre.'),
-              onTap: () => Navigator.pop(ctx, 'dejar'),
-            ),
-          ] else if (m.estado == EstadoMeta.archivada)
-            ListTile(
-              leading: const Icon(Icons.play_circle_outline),
-              title: const Text('Retomarla'),
-              onTap: () => Navigator.pop(ctx, 'retomar'),
-            ),
-          ListTile(
-            leading: Icon(Icons.delete_outline, color: MatixColors.red),
-            title: Text('Borrar meta', style: TextStyle(color: MatixColors.red)),
-            subtitle: m.estado == EstadoMeta.comprada
-                ? const Text('El gasto de la compra se queda en tus movimientos.')
-                : null,
-            onTap: () => Navigator.pop(ctx, 'borrar'),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (accion == null || !context.mounted) return;
+Future<void> _accion(
+    BuildContext context, WidgetRef ref, MetaCompra m, String accion) async {
   final repo = ref.read(metasRepoProvider);
   final messenger = ScaffoldMessenger.of(context);
+  final nav = Navigator.of(context);
   try {
     switch (accion) {
-      case 'apartar':
-        return await aportar(context, ref, m);
       case 'sacar':
         return await aportar(context, ref, m, sacar: true);
       case 'comprar':
@@ -305,6 +555,7 @@ Future<void> _acciones(BuildContext context, WidgetRef ref, MetaCompra m) async 
         return await editarMeta(context, ref, actual: m);
       case 'dejar':
         await repo.actualizar(m.id, {'estado': EstadoMeta.archivada.name});
+        _avisar(messenger, 'En pausa. Lo apartado quedó libre en tu cuenta.');
       case 'retomar':
         await repo.actualizar(m.id, {'estado': EstadoMeta.activa.name});
       case 'borrar':
@@ -312,8 +563,10 @@ Future<void> _acciones(BuildContext context, WidgetRef ref, MetaCompra m) async 
           context: context,
           builder: (ctx) => AlertDialog(
             title: Text('¿Borrar la meta ${m.nombre}?'),
-            content: const Text('Se borra con lo que apartaste. Tus saldos no '
-                'cambian: apartar nunca movió plata.'),
+            content: Text(m.estado == EstadoMeta.comprada
+                ? 'El gasto de la compra se queda en tus movimientos.'
+                : 'Se borra con lo que apartaste. Tus saldos no cambian: '
+                    'apartar nunca movió plata.'),
             actions: [
               TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
@@ -326,6 +579,8 @@ Future<void> _acciones(BuildContext context, WidgetRef ref, MetaCompra m) async 
         );
         if (ok != true) return;
         await repo.borrar(m.id);
+        Tacto.fuerte();
+        if (nav.canPop()) nav.pop();
     }
   } catch (e) {
     _avisar(messenger, errorLegible(e));
@@ -333,8 +588,57 @@ Future<void> _acciones(BuildContext context, WidgetRef ref, MetaCompra m) async 
   ref.invalidate(metasCompraProvider);
 }
 
-/// Apartar (o sacar) en un toque: el monto sugerido para ir al día ya viene
-/// escrito. [origen] ahorro = un gasto que no hiciste.
+/// Guarda un aporte (positivo) o una sacada (negativo, [sacar]) ya validado
+/// y celebra si llegó. Es lo que usan los botones rápidos +50/+100/+200.
+Future<void> aportarMonto(
+  BuildContext context,
+  WidgetRef ref,
+  MetaCompra m,
+  double valor, {
+  OrigenAporte origen = OrigenAporte.cuenta,
+  String nota = '',
+  bool sacar = false,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final monto = sacar ? -valor : valor;
+  final error = validarAporte(m, monto,
+      libreCuenta: sacar ? null : libreParaMeta(ref, m), soles: montoSoles);
+  if (error != null) {
+    _avisar(messenger, error);
+    return;
+  }
+  try {
+    await ref.read(metasRepoProvider).aportar(
+          m.id,
+          monto: monto,
+          fecha: hoyLima(),
+          origen: origen,
+          nota: nota,
+        );
+  } catch (e) {
+    _avisar(messenger, errorLegible(e));
+    return;
+  }
+  ref.invalidate(metasCompraProvider);
+  final total = m.apartado + monto;
+  if (!sacar && total >= m.monto - 0.001) {
+    if (context.mounted) {
+      celebrar(context,
+          texto: 'Lo lograste: juntaste ${montoSoles(m.monto)} para ${m.nombre}.');
+    }
+    return;
+  }
+  Tacto.exito();
+  _avisar(
+      messenger,
+      sacar
+          ? 'Listo, sacaste ${montoSoles(valor)} de ${m.nombre}.'
+          : 'Bien ahí: +${montoSoles(valor)}. Vas '
+              '${(total / m.monto * 100).floor()} % del camino.');
+}
+
+/// Apartar (o sacar) con monto a elección: el sugerido para ir al día ya
+/// viene escrito. [origen] ahorro = un gasto que no hiciste.
 Future<void> aportar(
   BuildContext context,
   WidgetRef ref,
@@ -366,7 +670,7 @@ Future<void> aportar(
               autofocus: true,
               textCapitalization: TextCapitalization.sentences,
               decoration:
-                  const InputDecoration(hintText: 'Un café, un taxi, un antojo…'),
+                  const InputDecoration(hintText: 'No pedí delivery, un taxi…'),
             ),
             const SizedBox(height: 8),
           ],
@@ -395,46 +699,13 @@ Future<void> aportar(
     ),
   );
   if (ok != true || !context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
   final valor = montoDeCampo(ctrl.text);
   if (valor == null) {
-    _avisar(messenger, 'Pon un monto mayor que 0.');
+    _avisar(ScaffoldMessenger.of(context), 'Pon un monto mayor que 0.');
     return;
   }
-  final monto = sacar ? -valor : valor;
-  final error = validarAporte(m, monto,
-      libreCuenta: sacar ? null : libreParaMeta(ref, m), soles: montoSoles);
-  if (error != null) {
-    _avisar(messenger, error);
-    return;
-  }
-  try {
-    await ref.read(metasRepoProvider).aportar(
-          m.id,
-          monto: monto,
-          fecha: hoyLima(),
-          origen: origen,
-          nota: nota.text,
-        );
-  } catch (e) {
-    _avisar(messenger, errorLegible(e));
-    return;
-  }
-  ref.invalidate(metasCompraProvider);
-  HapticFeedback.lightImpact();
-  final llego = !sacar && m.apartado + valor >= m.monto - 0.001;
-  if (llego && context.mounted) {
-    await celebrar(context,
-        titulo: '¡Lo lograste!',
-        texto: 'Juntaste ${montoSoles(m.monto)} para ${m.nombre}. '
-            'Cuando lo compres, márcalo y se anota el gasto.');
-  } else {
-    _avisar(
-        messenger,
-        sacar
-            ? 'Listo, sacaste ${montoSoles(valor)} de ${m.nombre}.'
-            : 'Apartaste ${montoSoles(valor)} para ${m.nombre}.');
-  }
+  await aportarMonto(context, ref, m, valor,
+      origen: origen, nota: nota.text.trim(), sacar: sacar);
 }
 
 /// «Ya la compré»: un gasto por lo que pagaste y la meta queda comprada.
@@ -497,45 +768,9 @@ Future<void> comprar(BuildContext context, WidgetRef ref, MetaCompra m) async {
   ref.invalidate(metasCompraProvider);
   ref.invalidate(movimientosListProvider);
   if (context.mounted) {
-    await celebrar(context,
-        titulo: 'Disfrútalo',
-        texto: 'Anoté ${montoSoles(precio)} por ${m.nombre}. Te lo ganaste.');
+    celebrar(context,
+        texto: 'Disfruta ${m.nombre}. Anoté ${montoSoles(precio)} como gasto.');
   }
-}
-
-/// Celebración corta con la mascota.
-Future<void> celebrar(
-  BuildContext context, {
-  required String titulo,
-  required String texto,
-}) {
-  HapticFeedback.mediumImpact();
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.4, end: 1),
-            duration: const Duration(milliseconds: 700),
-            curve: Curves.elasticOut,
-            builder: (_, s, child) => Transform.scale(scale: s, child: child),
-            child: const MatixPersonaje(gesto: GestoMatix.celebra, size: 96),
-          ),
-          const SizedBox(height: 12),
-          Text(titulo,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          Text(texto, textAlign: TextAlign.center),
-        ],
-      ),
-      actions: [
-        FilledButton(
-            onPressed: () => Navigator.pop(ctx), child: const Text('Genial')),
-      ],
-    ),
-  );
 }
 
 /// Crear o editar una meta.
@@ -573,6 +808,7 @@ class _DialogoMetaState extends ConsumerState<_DialogoMeta> {
   late final _nombre = TextEditingController(text: widget.actual?.nombre ?? '');
   late final _monto = TextEditingController(
       text: widget.actual == null ? '' : widget.actual!.monto.toStringAsFixed(2));
+  late final _porque = TextEditingController(text: widget.actual?.nota ?? '');
   late DateTime? _fecha = widget.actual?.fechaMeta;
   late String? _cuentaId = widget.actual?.cuentaId;
   String? _error;
@@ -581,6 +817,7 @@ class _DialogoMetaState extends ConsumerState<_DialogoMeta> {
   void dispose() {
     _nombre.dispose();
     _monto.dispose();
+    _porque.dispose();
     super.dispose();
   }
 
@@ -598,6 +835,7 @@ class _DialogoMetaState extends ConsumerState<_DialogoMeta> {
         fechaMeta: _fecha,
         cuentaId: _cuentaId,
         icono: widget.actual?.icono ?? 'meta',
+        nota: _porque.text,
       ),
     );
   }
@@ -627,6 +865,12 @@ class _DialogoMetaState extends ConsumerState<_DialogoMeta> {
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
               decoration:
                   const InputDecoration(labelText: '¿Cuánto cuesta?', prefixText: 'S/ '),
+            ),
+            TextField(
+              controller: _porque,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                  labelText: '¿Para qué la quieres? (opcional)'),
             ),
             const SizedBox(height: 8),
             ListTile(
@@ -680,7 +924,8 @@ class _DialogoMetaState extends ConsumerState<_DialogoMeta> {
   }
 }
 
-/// Resumen chico para Finanzas: la meta más cercana a cumplirse.
+/// Resumen chico para la pantalla principal de Plata: las metas activas con
+/// su anillo. Sin metas, invita a crear una.
 class MetasResumenCard extends ConsumerWidget {
   const MetasResumenCard({super.key});
 
@@ -703,45 +948,48 @@ class MetasResumenCard extends ConsumerWidget {
       );
     }
     final hoy = hoyLima();
-    metas.sort((a, b) =>
-        progresoMeta(b, hoy).fraccion.compareTo(progresoMeta(a, hoy).fraccion));
-    final m = metas.first;
-    final p = progresoMeta(m, hoy);
     return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: abrir,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              AnilloAnimado(
-                fraccion: p.fraccion,
-                color: colorRitmo(p.ritmo),
-                size: 44,
-                grosor: 5,
-                centro: Text('${(p.fraccion * 100).floor()}',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+      child: Column(
+        children: [
+          for (final m in metas.take(3))
+            InkWell(
+              onTap: () => abrirMeta(context, m),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Builder(builder: (_) {
+                  final p = progresoMeta(m, hoy);
+                  return Row(
+                    children: [
+                      AnilloAnimado(
+                        valor: p.fraccion,
+                        color: colorRitmo(p.ritmo),
+                        size: 44,
+                        grosor: 5,
+                        child: Text('${(p.fraccion * 100).floor()}',
+                            style: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(m.nombre,
+                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                            Text(textoRitmo(m, p, montoSoles),
+                                style: TextStyle(
+                                    fontSize: 12, color: colorRitmo(p.ritmo))),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                }),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                        metas.length == 1
-                            ? m.nombre
-                            : '${m.nombre} y ${metas.length - 1} más',
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                    Text(textoRitmo(m, p, montoSoles),
-                        style: TextStyle(fontSize: 12, color: colorRitmo(p.ritmo))),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
+            ),
+          if (metas.length > 3)
+            TextButton(onPressed: abrir, child: Text('Ver las ${metas.length}')),
+        ],
       ),
     );
   }

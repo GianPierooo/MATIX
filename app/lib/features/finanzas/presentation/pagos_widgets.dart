@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/movimiento.dart' show MovMatix, Tacto;
 import '../../../theme/matix_colors.dart';
+import '../../../widgets/animados.dart';
 import '../domain/pagos.dart';
 import '../providers/movimientos_providers.dart';
-import 'animados_finanzas.dart';
 import 'captura_rapida_finanzas.dart' show hoyLima;
 import 'formato_finanzas.dart';
 import 'programados_screen.dart';
@@ -22,7 +22,7 @@ Future<void> pagarPrevisto(BuildContext context, WidgetRef ref, PagoPrevisto p) 
   try {
     await ref.read(deudasRepoProvider).abonar(d.id,
         monto: d.pendiente, fecha: hoyLima(), cuentaId: d.cuentaId);
-    HapticFeedback.lightImpact();
+    Tacto.exito();
     messenger.showSnackBar(SnackBar(
         content: Text('Listo, ya no le debes nada a ${d.persona}.')));
   } catch (e) {
@@ -74,7 +74,9 @@ class _ResumenSemana extends StatelessWidget {
                 children: [
                   Text('Esta semana pagas ',
                       style: TextStyle(fontSize: 13, color: MatixColors.muted)),
-                  MontoAnimado(r.estaSemana,
+                  ContadorAnimado(
+                      valor: r.estaSemana,
+                      formato: (v) => montoSoles(v.toDouble()),
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w800)),
                 ],
@@ -100,69 +102,340 @@ class _ResumenSemana extends StatelessWidget {
   }
 }
 
-/// Cabecera de «Pagos por hacer»: resumen de la semana, atrasados en rojo y
-/// el calendario del mes.
-class PagosPorHacerCabecera extends ConsumerWidget {
+/// Cabecera de «Pagos por hacer» (boceto fila 6): esta semana y resto del
+/// mes, la tira de dos semanas con puntos en los días con pago, y la lista
+/// de próximos con fecha grande. «Ya pagué» tacha la fila y registra el gasto.
+class PagosPorHacerCabecera extends ConsumerStatefulWidget {
   const PagosPorHacerCabecera({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PagosPorHacerCabecera> createState() =>
+      _PagosPorHacerCabeceraState();
+}
+
+class _PagosPorHacerCabeceraState extends ConsumerState<PagosPorHacerCabecera> {
+  /// Pagados en esta visita: se quedan tachados en la lista aunque el
+  /// programado ya haya pasado a su siguiente fecha.
+  final Map<String, PagoPrevisto> _pagados = {};
+  bool _verMes = false;
+
+  Future<void> _pagar(PagoPrevisto p) async {
+    await pagarPrevisto(context, ref, p);
+    if (mounted) setState(() => _pagados[clavePago(p)] = p);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final pagos = ref.watch(pagosPrevistosProvider);
     final hoy = hoyLima();
-    final atrasados = pagos.where((p) => p.atrasado).toList();
+    final r = resumenPagosSemana(pagos, hoy);
+    final resto = restoDelMes(pagos, hoy);
+    final lista = [
+      ...proximosPagos(pagos, hoy)
+          .where((p) => !_pagados.containsKey(clavePago(p))),
+      ..._pagados.values,
+    ]..sort((a, b) {
+        final pa = _pagados.containsKey(clavePago(a)) ? 1 : 0;
+        final pb = _pagados.containsKey(clavePago(b)) ? 1 : 0;
+        if (pa != pb) return pa - pb;
+        if (a.atrasado != b.atrasado) return a.atrasado ? -1 : 1;
+        return a.fecha.compareTo(b.fecha);
+      });
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: _ResumenSemana(r: resumenPagosSemana(pagos, hoy)),
+        Row(
+          children: [
+            Expanded(
+              child: _Cifra(
+                titulo: 'Esta semana',
+                valor: r.estaSemana + r.atrasado,
+                alerta: r.nAtrasados > 0
+                    ? '${montoSoles(r.atrasado)} atrasado'
+                    : null,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: _Cifra(titulo: 'Resto del mes', valor: resto)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TiraDias(pagos: pagos, hoy: hoy),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _verMes = !_verMes),
+            icon: Icon(_verMes ? Icons.expand_less : Icons.calendar_month),
+            label: Text(_verMes ? 'Ocultar el mes' : 'Ver el mes'),
           ),
         ),
-        if (atrasados.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text('Atrasados',
-              style: TextStyle(
-                  fontSize: 12,
-                  color: MatixColors.red,
-                  fontWeight: FontWeight.w700)),
-          for (final p in atrasados) FilaPago(pago: p, hoy: hoy),
-        ],
-        const SizedBox(height: 12),
-        CalendarioPagos(pagos: pagos, hoy: hoy),
+        if (_verMes) CalendarioPagos(pagos: pagos, hoy: hoy),
+        const SizedBox(height: 4),
+        Text('PRÓXIMOS',
+            style: TextStyle(
+                fontSize: 12,
+                letterSpacing: 0.6,
+                fontWeight: FontWeight.w600,
+                color: MatixColors.muted)),
+        const SizedBox(height: 8),
+        if (lista.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text('Nada que pagar en los próximos 30 días.',
+                style: TextStyle(color: MatixColors.muted)),
+          )
+        else
+          Card(
+            child: Column(
+              children: [
+                for (final (i, p) in lista.indexed) ...[
+                  if (i > 0) const Divider(height: 1),
+                  FilaPagoGrande(
+                    pago: p,
+                    hoy: hoy,
+                    pagado: _pagados.containsKey(clavePago(p)),
+                    onPagar: () => _pagar(p),
+                  ),
+                ],
+              ],
+            ),
+          ),
       ],
     );
   }
 }
 
+class _Cifra extends StatelessWidget {
+  const _Cifra({required this.titulo, required this.valor, this.alerta});
+  final String titulo;
+  final double valor;
+  final String? alerta;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(titulo, style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+            ContadorAnimado(
+              valor: valor,
+              formato: (v) => montoSoles(v.toDouble()),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+            if (alerta != null)
+              Text(alerta!,
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: MatixColors.red,
+                      fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Dos semanas desde el lunes de esta: hoy resaltado y un punto rojo en
+/// los días con algún pago.
+class TiraDias extends StatelessWidget {
+  const TiraDias({super.key, required this.pagos, required this.hoy});
+  final List<PagoPrevisto> pagos;
+  final DateTime hoy;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = DateTime(hoy.year, hoy.month, hoy.day);
+    final lunes = h.subtract(Duration(days: h.weekday - 1));
+    final conPago = <DateTime>{
+      for (final p in pagos)
+        if (!p.atrasado) DateTime(p.fecha.year, p.fecha.month, p.fecha.day),
+    };
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+        child: Column(
+          children: [
+            for (final fila in const [0, 7])
+              Row(
+                children: [
+                  for (var k = 0; k < 7; k++)
+                    Expanded(
+                      child: Builder(builder: (_) {
+                        final d = DateTime(
+                            lunes.year, lunes.month, lunes.day + fila + k);
+                        final esHoy = d == h;
+                        final tiene = conPago.contains(d);
+                        return Container(
+                          height: 36,
+                          margin: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: esHoy ? MatixColors.accent : null,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text('${d.day}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight:
+                                        esHoy ? FontWeight.w700 : FontWeight.w500,
+                                    color: esHoy
+                                        ? Colors.white
+                                        : d.isBefore(h)
+                                            ? MatixColors.muted
+                                            : null,
+                                  )),
+                              Container(
+                                width: 5,
+                                height: 5,
+                                margin: const EdgeInsets.only(top: 2),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: tiene
+                                      ? (esHoy ? Colors.white : MatixColors.red)
+                                      : Colors.transparent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fila de la lista con la fecha grande a la izquierda. Lo atrasado o que
+/// vence hoy va en rojo; lo pagado queda tachado.
+class FilaPagoGrande extends StatelessWidget {
+  const FilaPagoGrande({
+    super.key,
+    required this.pago,
+    required this.hoy,
+    required this.pagado,
+    required this.onPagar,
+  });
+  final PagoPrevisto pago;
+  final DateTime hoy;
+  final bool pagado;
+  final VoidCallback onPagar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = pago;
+    final h = DateTime(hoy.year, hoy.month, hoy.day);
+    final dias = p.fecha.difference(h).inDays;
+    final urgente = !pagado && (p.atrasado || dias <= 0);
+    final color = pagado
+        ? MatixColors.green
+        : urgente
+            ? MatixColors.red
+            : dias <= 3
+                ? MatixColors.amber
+                : MatixColors.muted;
+    final cuando = pagado
+        ? 'Pagado hoy · se registró el gasto'
+        : p.atrasado
+            ? 'Atrasado · ${fechaCorta(p.fecha, hoy)}'
+            : dias == 0
+                ? 'Vence hoy'
+                : dias == 1
+                    ? 'Mañana'
+                    : 'En $dias días';
+    final mes = DateFormat('MMM', 'es').format(p.fecha).replaceAll('.', '').toUpperCase();
+    return AnimatedOpacity(
+      duration: MovMatix.media,
+      opacity: pagado ? 0.6 : 1,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 40,
+              child: Column(
+                children: [
+                  Text(mes,
+                      style: TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+                  Text('${p.fecha.day}',
+                      style: TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w700, color: color)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.nombre,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        decoration: pagado ? TextDecoration.lineThrough : null,
+                      )),
+                  Text(cuando, style: TextStyle(fontSize: 12, color: color)),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(montoSoles(p.monto),
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                if (pagado)
+                  Text('Pagado',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: MatixColors.green))
+                else if (p.sePuedePagar)
+                  SizedBox(
+                    height: 32,
+                    child: FilledButton.tonal(
+                      style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          textStyle: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w700)),
+                      onPressed: onPagar,
+                      child: const Text('Ya pagué'),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fila de pago del calendario del mes (con «Ya pagué»).
 class FilaPago extends ConsumerWidget {
   const FilaPago({super.key, required this.pago, required this.hoy});
   final PagoPrevisto pago;
   final DateTime hoy;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = pago;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      leading: Icon(
-        p.origen == OrigenPago.deuda ? Icons.handshake_outlined : Icons.receipt_long,
-        color: p.atrasado ? MatixColors.red : MatixColors.muted,
-      ),
-      title: Text(p.nombre),
-      subtitle: Text(
-        '${fechaCorta(p.fecha, hoy)} · ${montoSoles(p.monto)}',
-        style: TextStyle(color: p.atrasado ? MatixColors.red : MatixColors.muted),
-      ),
-      trailing: p.sePuedePagar
-          ? FilledButton.tonal(
-              onPressed: () => pagarPrevisto(context, ref, p),
-              child: const Text('Pagado'),
-            )
-          : null,
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => FilaPagoGrande(
+        pago: pago,
+        hoy: hoy,
+        pagado: false,
+        onPagar: () => pagarPrevisto(context, ref, pago),
+      );
 }
 
 /// Calendario de pagos del mes: cada día con pagos lleva un punto (rojo si

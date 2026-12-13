@@ -117,4 +117,26 @@ void main() {
     expect(avisos.first.titulo, 'Mañana vence lo de Ana');
     expect(avisos.first.cuerpo, startsWith('S/ 100.00.'));
   });
+
+  test('resto del mes y próximos: atrasados primero, luego por fecha', () {
+    final pagos = pagosPrevistos(
+      programados: [
+        _p('luz', 80, DateTime(2026, 11, 20)), // atrasado
+        _p('netflix', 45, DateTime(2026, 12, 11)), // esta semana
+        _p('alquiler', 900, DateTime(2026, 12, 30)), // resto del mes
+        _p('cable', 60, DateTime(2027, 1, 5)), // otro mes
+      ],
+      deudas: [_d('d1', 100, DateTime(2026, 12, 16))],
+      desde: DateTime(2026, 12, 1),
+      hasta: DateTime(2027, 1, 31),
+      hoy: hoy,
+    );
+    // Alquiler + deuda del 16 + la luz del 20 (la siguiente, aparte de la atrasada).
+    expect(restoDelMes(pagos, hoy), 1080);
+    expect([for (final p in proximosPagos(pagos, hoy)) p.id],
+        ['luz', 'netflix', 'd1', 'luz', 'alquiler', 'cable']);
+    expect([for (final p in proximosPagos(pagos, hoy, dias: 5)) p.id],
+        ['luz', 'netflix']);
+    expect(clavePago(pagos.first), 'programado-luz-2026-11-20');
+  });
 }
