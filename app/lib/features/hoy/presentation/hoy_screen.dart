@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/areas_visibles.dart';
 import '../../../core/movimiento.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../screens/pestana_provider.dart';
@@ -17,20 +16,12 @@ import '../../busqueda/presentation/busqueda_screen.dart';
 import '../../cierre/presentation/cierre_dia_screen.dart';
 import '../../eventos/domain/evento.dart';
 import '../../eventos/providers/eventos_providers.dart';
-import '../../finanzas/domain/movimiento.dart';
-import '../../finanzas/domain/planificacion.dart';
-import '../../finanzas/presentation/formato_finanzas.dart';
-import '../../finanzas/presentation/programados_screen.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
-import '../../nutricion/domain/perfil.dart';
-import '../../nutricion/presentation/acciones_nutricion.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
-import '../../proyectos/presentation/detalle_proyecto_screen.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
 import '../../tareas/domain/mover_tareas.dart';
 import '../../tareas/domain/tarea.dart';
 import '../../tareas/presentation/nueva_tarea_screen.dart';
-import '../../tareas/presentation/revision_vencidas_screen.dart';
 import '../../tareas/presentation/widgets/captura_tarea_rapida.dart';
 import '../../tareas/presentation/widgets/deslizar_tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
@@ -39,6 +30,11 @@ import '../domain/hoy.dart';
 import '../../../widgets/refresco_matix.dart';
 import '../../../widgets/animados.dart';
 import '../../../widgets/tarjeta_matix.dart';
+import '../../metas/presentation/tarjetas_metas.dart';
+import '../providers/avisos_hoy_providers.dart';
+import 'hoy_bloques.dart';
+import '../../../config.dart';
+import '../../../widgets/chat_pronto.dart';
 
 /// Hoy simple: ¿qué hago ahora? Saludo, la tarjeta AHORA con Hecho y
 /// Después, lo que queda para luego hoy, cuánto gastaste y comiste, lo
@@ -69,17 +65,26 @@ class HoyScreen extends ConsumerWidget {
                   ref.invalidate(proyectosListProvider);
                   ref.invalidate(resumenDiaProvider(hoyLima()));
                   ref.invalidate(movimientosListProvider);
+                  ref.invalidate(avisosHoyProvider);
                 },
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(20, 12, 20, abajo + 64),
                   children: [
                     _Cabecera(ahora: ahora),
                     const SizedBox(height: 16),
-                    const Aparecer(child: _TarjetaAhora()),
-                    const Aparecer(orden: 1, child: _TareasDeHoy()),
-                    const _ResumenChico(),
-                    const _Atrasadas(),
-                    const _PendientePorArea(),
+                    // Orden fijo (Revision_Apartados §1); cada bloque
+                    // aparece solo si tiene algo.
+                    const Aparecer(child: LoImportanteHoy()),
+                    const Aparecer(orden: 1, child: _TarjetaAhora()),
+                    const Aparecer(orden: 2, child: _TareasDeHoy()),
+                    const Aparecer(orden: 3, child: TuDiaEnNumeros()),
+                    const Aparecer(
+                      orden: 4,
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 16),
+                        child: TarjetaTusMetas(),
+                      ),
+                    ),
                     if (esNoche(ahora)) const _CierreDelDia(),
                   ],
                 ),
@@ -135,6 +140,8 @@ class _Cabecera extends ConsumerWidget {
         ? GestoMatix.celebra
         : (esHoraDeDormir(ahora) ? GestoMatix.duerme : GestoMatix.feliz);
     final fecha = DateFormat("EEEE d 'de' MMMM", 'es').format(pared(ahora));
+    final hayAvisos =
+        (ref.watch(avisosHoyProvider).valueOrNull ?? const []).isNotEmpty;
     return Row(
       children: [
         Rebote(
@@ -167,20 +174,31 @@ class _Cabecera extends ConsumerWidget {
           ),
         ),
         IconButton.outlined(
-          tooltip: 'Avisos',
-          icon: const Icon(Icons.notifications_none_rounded),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const BandejaAvisosScreen()),
-          ),
-        ),
-        const SizedBox(width: 8),
-        IconButton.outlined(
           tooltip: 'Buscar',
           icon: const Icon(Icons.search),
           onPressed: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const BusquedaScreen())),
         ),
+        const SizedBox(width: 6),
+        Badge(
+          // Punto si hay avisos de hoy pendientes.
+          isLabelVisible: hayAvisos,
+          smallSize: 9,
+          backgroundColor: MatixColors.red,
+          offset: const Offset(-4, 4),
+          child: IconButton.outlined(
+            tooltip: 'Avisos',
+            icon: const Icon(Icons.notifications_none_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const BandejaAvisosScreen()),
+            ),
+          ),
+        ),
+        if (!MatixConfig.chatIaActivo) ...[
+          const SizedBox(width: 6),
+          const BotonChatPronto(),
+        ],
       ],
     );
   }
@@ -357,92 +375,6 @@ Future<void> posponerConHoja(
   );
 }
 
-/// "Gastaste hoy" y "Comiste" en dos cajitas; solo si las áreas se ven.
-class _ResumenChico extends ConsumerWidget {
-  const _ResumenChico();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ocultas = ref.watch(areasOcultasProvider);
-    final hoy = hoyLima();
-    final movs = ocultas.contains(AreaMatix.finanzas)
-        ? null
-        : ref.watch(movimientosListProvider).valueOrNull;
-    final r = ocultas.contains(AreaMatix.nutricion)
-        ? null
-        : ref.watch(resumenDiaProvider(hoy)).valueOrNull;
-    final cajas = [
-      if (movs != null)
-        _Cajita(
-          area: AreaMatix.finanzas,
-          titulo: 'Gastaste hoy',
-          numero: gastadoHoy(movs, hoy),
-          formato: (v) => montoSoles(v.toDouble()),
-        ),
-      if (r != null)
-        _Cajita(
-          area: AreaMatix.nutricion,
-          titulo: 'Comiste',
-          numero: r.total.kcal,
-          formato: (v) =>
-              '${NumberFormat.decimalPattern('es').format(v.round())} kcal',
-        ),
-    ];
-    if (cajas.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        children: [
-          for (var i = 0; i < cajas.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(child: cajas[i]),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Cajita extends StatelessWidget {
-  const _Cajita({
-    required this.area,
-    required this.titulo,
-    required this.numero,
-    required this.formato,
-  });
-  final AreaMatix area;
-  final String titulo;
-  final num numero;
-  final String Function(num) formato;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: _caja(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            titulo,
-            style: TextStyle(fontSize: 12, color: MatixColors.muted),
-          ),
-          const SizedBox(height: 2),
-          ContadorAnimado(
-            valor: numero,
-            formato: formato,
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: area.fg,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Barra fija de abajo: "Anota algo…" abre la captura en una línea.
 class _BarraAnota extends StatelessWidget {
   const _BarraAnota({required this.onTap});
@@ -599,32 +531,65 @@ class _TareasDeHoy extends ConsumerWidget {
       final todas = async.value!;
       final paraHoy = tareasParaHoy(todas, ahora);
       // La de AHORA ya está arriba; aquí va el resto.
-      final enAhora = tareaAhora(
-        siguienteDeHoy(_eventosHoy(ref), paraHoy, ahora),
-        paraHoy,
-      );
+      final eventosHoy = _eventosHoy(ref);
+      final sig = siguienteDeHoy(eventosHoy, paraHoy, ahora);
+      final enAhora = tareaAhora(sig, paraHoy);
       final hoy = [
         for (final t in paraHoy)
           if (t.id != enAhora?.id) t,
       ];
-      if (hoy.isEmpty && enAhora != null) return const SizedBox.shrink();
-      if (hoy.isNotEmpty) titulo = 'LUEGO HOY · ${hoy.length}';
+      // Eventos que faltan hoy (el de AHORA ya está arriba), en la misma
+      // línea de tiempo que las tareas.
+      final eventos = [
+        for (final e in eventosHoy)
+          if (!e.todoElDia &&
+              e.id != sig?.evento?.id &&
+              (e.terminaEn ?? e.iniciaEn.add(const Duration(hours: 1))).isAfter(
+                ahora,
+              ))
+            e,
+      ]..sort((a, b) => a.iniciaEn.compareTo(b.iniciaEn));
+      if (hoy.isEmpty && eventos.isEmpty && enAhora != null) {
+        return const SizedBox.shrink();
+      }
+      final total = hoy.length + eventos.length;
+      if (total > 0) titulo = 'LUEGO HOY · $total';
+      // Mezcla por hora: tareas con hora y eventos; sin hora al final.
+      final visibles = hoy.take(HoyScreen.maxTareas).toList();
+      final linea =
+          <(DateTime?, Object)>[
+            for (final t in visibles)
+              (tareaTieneHora(t) ? t.plazoEfectivo : null, t),
+            for (final e in eventos) (e.iniciaEn, e),
+          ]..sort((a, b) {
+            if (a.$1 == null && b.$1 == null) return 0;
+            if (a.$1 == null) return 1;
+            if (b.$1 == null) return -1;
+            return a.$1!.compareTo(b.$1!);
+          });
       final hechas = completadasHoy(todas, ahora);
       cuerpo = Column(
         children: [
-          if (hoy.isEmpty)
+          if (hoy.isEmpty && eventos.isEmpty)
             hechas > 0
                 ? const _TodoHecho()
                 : const _FilaMensaje(texto: 'Nada para hoy. Anota algo abajo.'),
-          for (final (i, t) in hoy.take(HoyScreen.maxTareas).indexed)
-            Aparecer(
-              key: ValueKey(t.id),
-              orden: i + 1,
-              child: DeslizarTarea(
-                tarea: t,
-                child: FilaTareaCheck(t: t),
+          for (final (i, (_, x)) in linea.indexed)
+            if (x is Tarea)
+              Aparecer(
+                key: ValueKey(x.id),
+                orden: i + 1,
+                child: DeslizarTarea(
+                  tarea: x,
+                  child: FilaTareaCheck(t: x),
+                ),
+              )
+            else if (x is Evento)
+              Aparecer(
+                key: ValueKey('ev:${x.id}'),
+                orden: i + 1,
+                child: _FilaEvento(e: x, onTap: verAgenda),
               ),
-            ),
           if (hoy.length > HoyScreen.maxTareas)
             _FilaMensaje(
               texto: 'Y ${hoy.length - HoyScreen.maxTareas} más para hoy',
@@ -799,6 +764,62 @@ class _FilaTareaCheckState extends ConsumerState<FilaTareaCheck> {
   }
 }
 
+/// Un evento en "Luego hoy": hora, puntito y título; tocar abre la Agenda.
+class _FilaEvento extends StatelessWidget {
+  const _FilaEvento({required this.e, required this.onTap});
+  final Evento e;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AreaMatix.agenda.fg;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: MatixColors.hairline)),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 30,
+              child: Center(
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: c,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                e.titulo,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 15, color: MatixColors.text),
+              ),
+            ),
+            Text(
+              horaCorta(e.iniciaEn),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: c,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _FilaMensaje extends StatelessWidget {
   const _FilaMensaje({required this.texto, this.accion, this.onAccion});
   final String texto;
@@ -850,266 +871,6 @@ class _TodoHecho extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 color: MatixColors.text,
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Atrasadas en UNA fila gris plegada. Al abrirla muestra las de esta
-/// semana (deslizar = hoy / mañana) y los atajos de revisión.
-class _Atrasadas extends ConsumerStatefulWidget {
-  const _Atrasadas();
-
-  @override
-  ConsumerState<_Atrasadas> createState() => _AtrasadasState();
-}
-
-class _AtrasadasState extends ConsumerState<_Atrasadas> {
-  bool _abierta = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final todas = ref.watch(tareasProvider).valueOrNull;
-    if (todas == null) return const SizedBox.shrink();
-    final a = atrasadas(todas, DateTime.now());
-    if (a.vacio) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: MatixColors.hairline),
-          color: MatixColors.tinte.withValues(alpha: 0.02),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            InkWell(
-              onTap: () => setState(() => _abierta = !_abierta),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Atrasadas: ${a.texto}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: MatixColors.muted,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      _abierta ? Icons.expand_less : Icons.expand_more,
-                      color: MatixColors.muted,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (_abierta) ...[
-              for (final t in a.semana.take(8))
-                DeslizarTarea(
-                  tarea: t,
-                  child: FilaTareaCheck(t: t),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(6, 0, 6, 4),
-                child: Wrap(
-                  spacing: 4,
-                  children: [
-                    if (a.semana.isNotEmpty)
-                      TextButton(
-                        onPressed: () =>
-                            moverVariasAHoy(context, ref, a.semana),
-                        child: Text(
-                          a.semana.length == 1
-                              ? 'Pasarla a hoy'
-                              : 'Todas a hoy',
-                        ),
-                      ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const RevisionVencidasScreen(dias: 0),
-                        ),
-                      ),
-                      child: const Text('Revisar una por una'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Una línea por área SOLO si tiene algo pendiente.
-class _PendientePorArea extends ConsumerWidget {
-  const _PendientePorArea();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final filas = <Widget>[];
-
-    // Nutrición: lo que falta de calorías y agua hoy.
-    final hoy = hoyLima();
-    final r = ref.watch(resumenDiaProvider(hoy)).valueOrNull;
-    final metas =
-        ref.watch(metasNutricionProvider).valueOrNull ??
-        MetasNutricion.porDefecto;
-    final vasoMl =
-        ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250;
-    if (r != null) {
-      final faltaKcal = (metas.kcal - r.total.kcal).round();
-      final vasos = vasoMl <= 0 ? 0 : r.aguaMl ~/ vasoMl;
-      final metaVasos = vasoMl <= 0 ? 0 : (metas.aguaMl / vasoMl).round();
-      final partes = [
-        if (faltaKcal > 0) 'Te faltan $faltaKcal kcal',
-        if (vasos < metaVasos) '$vasos de $metaVasos vasos',
-      ];
-      if (partes.isNotEmpty) {
-        filas.add(
-          _FilaArea(
-            area: AreaMatix.nutricion,
-            titulo: 'Nutrición',
-            detalle: partes.join(' · '),
-            accion: vasos < metaVasos ? '+ vaso' : 'Registrar',
-            onAccion: () => vasos < metaVasos
-                ? agregarVaso(context, ref, hoy)
-                : registrarComida(context, ref, dia: hoy),
-          ),
-        );
-      }
-    }
-
-    // Finanzas: el pago más cercano que ya toca (vencido, hoy o en aviso).
-    final prog = ref.watch(programadosProvider).valueOrNull ?? const [];
-    final urgentes = porPagar(prog, hoyLima());
-    if (urgentes.isNotEmpty) {
-      final p = urgentes.first;
-      final mas = urgentes.length > 1 ? ' · y ${urgentes.length - 1} más' : '';
-      filas.add(
-        _FilaArea(
-          area: AreaMatix.finanzas,
-          titulo: 'Finanzas',
-          detalle:
-              '${p.nombre} ${fechaCorta(p.proximaFecha, hoyLima()).toLowerCase()}'
-              ' · ${montoSoles(p.monto)}$mas',
-          accion: p.tipo.esIngreso ? 'Recibido' : 'Pagado',
-          onAccion: () => resolverProgramado(context, ref, p, pagar: true),
-        ),
-      );
-    }
-
-    // Proyectos activos sin paso siguiente.
-    final proys = ref.watch(proyectosListProvider).valueOrNull ?? const [];
-    final sinPaso = proyectosSinPaso(proys);
-    if (sinPaso.isNotEmpty) {
-      final p = sinPaso.first;
-      final mas = sinPaso.length > 1 ? ' (y ${sinPaso.length - 1} más)' : '';
-      filas.add(
-        _FilaArea(
-          area: AreaMatix.proyectos,
-          titulo: 'Proyectos',
-          detalle: '${p.nombre} no tiene paso siguiente$mas',
-          accion: 'Definir',
-          onAccion: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => DetalleProyectoScreen(proyectoId: p.id),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final ocultas = ref.watch(areasOcultasProvider);
-    filas.removeWhere((w) => w is _FilaArea && ocultas.contains(w.area));
-    if (filas.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _Titulo('PENDIENTE POR ÁREA'),
-          Container(
-            decoration: _caja(),
-            clipBehavior: Clip.antiAlias,
-            child: Column(children: filas),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FilaArea extends StatelessWidget {
-  const _FilaArea({
-    required this.area,
-    required this.titulo,
-    required this.detalle,
-    required this.accion,
-    required this.onAccion,
-  });
-  final AreaMatix area;
-  final String titulo;
-  final String detalle;
-  final String accion;
-  final VoidCallback onAccion;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: MatixColors.hairline)),
-      ),
-      child: Row(
-        children: [
-          IconoArea(area, size: 32),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  titulo,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: MatixColors.text,
-                  ),
-                ),
-                Text(
-                  detalle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: MatixColors.muted),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: onAccion,
-            style: TextButton.styleFrom(
-              backgroundColor: area.bg,
-              foregroundColor: area.fg,
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: Text(
-              accion,
-              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ],

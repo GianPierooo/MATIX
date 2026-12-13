@@ -58,13 +58,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) {
-        limpiarAvisosSiUniversidadApagada(ref);
-        ref.read(avisosLocalesProvider.notifier).iniciar();
-        ref.read(accionesSuenoProvider).alVolver();
-      },
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      limpiarAvisosSiUniversidadApagada(ref);
+      ref.read(avisosLocalesProvider.notifier).iniciar();
+      ref.read(accionesSuenoProvider).alVolver();
+    });
     // Sin cerebro (Railway ya no existe) no hay nada que pinguear.
     if (MatixConfig.cerebroActivo) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _pingCerebro());
@@ -324,7 +322,10 @@ class _MatixBottomNav extends StatelessWidget {
                       ? _CenterTab(
                           active: i == currentIndex,
                           onTap: onCapturar,
-                          onLongPress: () => onTap(i),
+                          // Con el chat apagado, el botón solo anota.
+                          onLongPress: MatixConfig.chatIaActivo
+                              ? () => onTap(i)
+                              : null,
                         )
                       : _SideTab(
                           item: items[i],
@@ -401,23 +402,28 @@ class _CenterTab extends StatelessWidget {
   const _CenterTab({
     required this.active,
     required this.onTap,
-    required this.onLongPress,
+    this.onLongPress,
   });
   final bool active;
   final VoidCallback onTap;
-  final VoidCallback onLongPress;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
+    final mantener = onLongPress;
     return Semantics(
       button: true,
-      label: 'Matix: anotar algo. Mantén presionado para conversar',
+      label: mantener == null
+          ? 'Matix: anotar algo'
+          : 'Matix: anotar algo. Mantén presionado para conversar',
       child: InkResponse(
         onTap: onTap,
-        onLongPress: () {
-          HapticFeedback.mediumImpact();
-          onLongPress();
-        },
+        onLongPress: mantener == null
+            ? null
+            : () {
+                HapticFeedback.mediumImpact();
+                mantener();
+              },
         radius: 40,
         // El personaje sobresale ~24 px por encima de la barra.
         child: Transform.translate(

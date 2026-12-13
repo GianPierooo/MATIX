@@ -121,6 +121,12 @@ class MatixConfig {
   /// llama. Solo para revivirlo: `--dart-define MATIX_CEREBRO=true`.
   static const bool cerebroActivo = bool.fromEnvironment('MATIX_CEREBRO');
 
+  /// ¿El chat con IA está disponible? Por ahora no: el botón Matix del centro
+  /// solo anota y el chat aparece como "Conversar con Matix · Pronto",
+  /// deshabilitado (cabecera de Hoy y pie de la hoja de captura). El código
+  /// del chat se queda; para revivirlo: `--dart-define MATIX_CHAT_IA=true`.
+  static const bool chatIaActivo = bool.fromEnvironment('MATIX_CHAT_IA');
+
   /// ¿Hay algún servidor (cerebro) al que valga la pena llamar? Solo si se
   /// revivió el cerebro o alguna sección se mandó de vuelta a él. Si no, el
   /// cliente HTTP y las subidas directas fallan al instante con un mensaje

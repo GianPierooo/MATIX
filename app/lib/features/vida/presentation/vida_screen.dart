@@ -15,9 +15,7 @@ import '../../finanzas/presentation/finanzas_screen.dart';
 import '../../finanzas/presentation/formato_finanzas.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../nutricion/domain/perfil.dart';
-import '../../nutricion/presentation/nutricion_screen.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
-import '../../proyectos/presentation/proyectos_list_screen.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
 import '../../metas/presentation/tarjetas_metas.dart';
 import '../domain/resumen_vida.dart';
@@ -28,6 +26,9 @@ import '../../../widgets/refresco_matix.dart';
 import '../../../core/movimiento.dart';
 import '../../../widgets/animados.dart';
 import '../../../widgets/tarjeta_matix.dart';
+import '../../cuerpo/presentation/cuerpo_screen.dart';
+import '../../ejercicio/providers/ejercicio_providers.dart';
+import '../../sueno/providers/sueno_providers.dart';
 
 /// Vida: ¿cómo voy en cada área? Una tarjeta por área con su número clave;
 /// tocarla abre la pantalla propia del área.
@@ -75,32 +76,21 @@ class VidaScreen extends ConsumerWidget {
                   style: TextStyle(fontSize: 14, color: MatixColors.muted),
                 ),
                 const SizedBox(height: 16),
-                const Aparecer(child: TarjetaMetasVida()),
-                const SizedBox(height: 12),
+                // Cuatro tarjetas grandes (Revision_Apartados §6): Plata,
+                // Cuerpo, Metas y Apuntes. Proyectos y Habilidades viven
+                // dentro de Metas.
                 if (ver(AreaMatix.finanzas)) ...[
-                  const Aparecer(orden: 1, child: _TarjetaFinanzas()),
+                  const Aparecer(child: _TarjetaFinanzas()),
                   const SizedBox(height: 12),
                 ],
-                if (ver(AreaMatix.nutricion)) ...[
-                  const Aparecer(orden: 2, child: _TarjetaNutricion()),
-                  const SizedBox(height: 12),
+                const Aparecer(orden: 1, child: _TarjetaCuerpo()),
+                const SizedBox(height: 12),
+                const Aparecer(orden: 2, child: TarjetaMetasVida()),
+                const SizedBox(height: 12),
+                if (ver(AreaMatix.apuntes)) ...[
+                  const Aparecer(orden: 3, child: _TarjetaApuntes()),
+                  const SizedBox(height: 4),
                 ],
-                if (ver(AreaMatix.proyectos) || ver(AreaMatix.apuntes))
-                  Aparecer(
-                    orden: 3,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (ver(AreaMatix.proyectos))
-                          const Expanded(child: _TarjetaProyectos()),
-                        if (ver(AreaMatix.proyectos) && ver(AreaMatix.apuntes))
-                          const SizedBox(width: 12),
-                        if (ver(AreaMatix.apuntes))
-                          const Expanded(child: _TarjetaApuntes()),
-                      ],
-                    ),
-                  ),
-                if (ver(AreaMatix.proyectos)) const _FilaSkills(),
                 if (ref.watch(universidadActivaProvider))
                   const _TarjetaUniversidad(),
                 const _FilaSemana(),
@@ -270,7 +260,7 @@ class _TarjetaFinanzas extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _Cabecera(AreaMatix.finanzas, 'Finanzas'),
+          const _Cabecera(AreaMatix.finanzas, 'Plata'),
           const SizedBox(height: 10),
           cuerpo,
         ],
@@ -281,8 +271,10 @@ class _TarjetaFinanzas extends ConsumerWidget {
   static String _signo(double v) => v < 0 ? '-${montoSoles(v)}' : montoSoles(v);
 }
 
-class _TarjetaNutricion extends ConsumerWidget {
-  const _TarjetaNutricion();
+/// Cuerpo: comida de hoy con su barra, más entreno y sueño en una línea.
+/// Abre la carcasa con pestañas Entreno · Comida · Sueño.
+class _TarjetaCuerpo extends ConsumerWidget {
+  const _TarjetaCuerpo();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -341,19 +333,79 @@ class _TarjetaNutricion extends ConsumerWidget {
         ],
       );
     }
+    final entreno = ref.watch(entrenoDeHoyProvider).valueOrNull;
+    final sueno = ref.watch(resumenSuenoCuerpoProvider).valueOrNull;
     return TarjetaVida(
       area: AreaMatix.nutricion,
-      onTap: () => _abrir(context, const NutricionScreen()),
+      onTap: () => _abrir(context, const CuerpoScreen()),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Cabecera(AreaMatix.nutricion, 'Nutrición', extra: extra),
+          _Cabecera(AreaMatix.nutricion, 'Cuerpo', extra: extra),
           const SizedBox(height: 10),
           cuerpo,
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _Chipcito(
+                  icono: Icons.fitness_center_outlined,
+                  color: colorEntreno,
+                  texto: entreno?.textoCorto ?? 'Entreno',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _Chipcito(
+                  icono: Icons.bedtime_outlined,
+                  color: colorSueno,
+                  texto: sueno ?? 'Sueño sin registro',
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
+}
+
+class _Chipcito extends StatelessWidget {
+  const _Chipcito({
+    required this.icono,
+    required this.color,
+    required this.texto,
+  });
+  final IconData icono;
+  final Color color;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: MatixColors.esOscuro ? 0.18 : 0.10),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        Icon(icono, size: 15, color: color),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            texto,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: MatixColors.text,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _TarjetaChica extends StatelessWidget {
@@ -405,26 +457,6 @@ class _TarjetaChica extends StatelessWidget {
   }
 }
 
-class _TarjetaProyectos extends ConsumerWidget {
-  const _TarjetaProyectos();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final a = ref.watch(proyectosListProvider);
-    final linea = a.when(
-      loading: () => 'Cargando…',
-      error: (_, _) => 'No pude cargarlos',
-      data: (l) => resumenProyectosVida(l).linea,
-    );
-    return _TarjetaChica(
-      area: AreaMatix.proyectos,
-      titulo: 'Proyectos',
-      linea: linea,
-      onTap: () => _abrir(context, const ProyectosListScreen()),
-    );
-  }
-}
-
 class _TarjetaApuntes extends ConsumerWidget {
   const _TarjetaApuntes();
 
@@ -463,41 +495,6 @@ class _FilaSemana extends StatelessWidget {
             Expanded(
               child: Text(
                 'Tu semana',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: MatixColors.text,
-                ),
-              ),
-            ),
-            Icon(Icons.chevron_right, color: MatixColors.muted),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FilaSkills extends ConsumerWidget {
-  const _FilaSkills();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = ref.watch(proyectosListProvider).valueOrNull;
-    if (l == null) return const SizedBox.shrink();
-    final skills = resumenProyectosVida(l).skills;
-    if (skills.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: TarjetaVida(
-        onTap: () => _abrir(context, const ProyectosListScreen()),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Habilidades: ${skills.join(', ')}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,

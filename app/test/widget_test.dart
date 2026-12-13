@@ -19,18 +19,21 @@ void main() {
     }
   });
 
-  testWidgets('Vida muestra las áreas y Proyectos abre su pantalla',
+  testWidgets('Vida muestra sus 4 tarjetas y Cuerpo abre sus pestañas',
       (WidgetTester tester) async {
     await tester.pumpWidget(_appBajoScope());
     await tester.tap(find.text('Vida').last);
     await tester.pump();
     expect(find.text('Cómo vas en cada área'), findsOneWidget);
-    expect(find.text('Finanzas'), findsWidgets);
-    expect(find.text('Nutrición'), findsWidgets);
-    await tester.tap(find.text('Proyectos').first);
+    expect(find.text('Plata'), findsWidgets);
+    expect(find.text('Cuerpo'), findsWidgets);
+    expect(find.text('Proyectos'), findsNothing);
+    await tester.tap(find.text('Cuerpo').first);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byIcon(Icons.add), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 800));
+    for (final t in ['Entreno', 'Comida', 'Sueño']) {
+      expect(find.text(t), findsWidgets, reason: t);
+    }
   });
 
   testWidgets('Tocar Matix abre la hoja de anotar con sus chips',
@@ -40,7 +43,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('¿Qué anotamos?'), findsOneWidget);
-    for (final c in ['Tarea', 'Evento', 'Gasto', 'Comida', 'Agua', 'Apunte']) {
+    for (final c in [
+      'Tarea',
+      'Evento',
+      'Gasto',
+      'Comida',
+      'Agua',
+      'Apunte',
+      'Entreno',
+      'Conversar con Matix',
+    ]) {
       expect(find.text(c), findsWidgets, reason: c);
     }
     await tester.enterText(find.byType(TextField).last, 'idea: app de recetas');

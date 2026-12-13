@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../config.dart';
 import '../../../core/areas_visibles.dart';
+import '../../../widgets/chat_pronto.dart';
+import '../../cuerpo/presentation/cuerpo_screen.dart' show colorEntreno;
+import '../../ejercicio/presentation/entreno_rapido_sheet.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/hub_refresh.dart';
 import '../../../theme/area_colors.dart';
@@ -750,6 +754,21 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                       onSelected: (_) =>
                           setState(() => _forzado = _forzado == t ? null : t),
                     ),
+                // Entreno: no es texto, abre el registro rápido de EJERCICIO.
+                ActionChip(
+                  avatar: Icon(
+                    Icons.fitness_center_outlined,
+                    size: 18,
+                    color: colorEntreno,
+                  ),
+                  label: const Text('Entreno'),
+                  onPressed: () {
+                    final nav = Navigator.of(context);
+                    final raiz = nav.context;
+                    nav.pop();
+                    mostrarEntrenoRapido(raiz);
+                  },
+                ),
               ],
             ),
             if (_forzado != null)
@@ -794,6 +813,10 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                       ),
               ),
             ),
+            if (!MatixConfig.chatIaActivo) ...[
+              const SizedBox(height: 10),
+              const FilaChatPronto(),
+            ],
           ],
         ),
       ),
