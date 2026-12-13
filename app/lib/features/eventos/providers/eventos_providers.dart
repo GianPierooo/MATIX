@@ -32,24 +32,28 @@ final eventosProvider = FutureProvider<List<Evento>>((ref) async {
 final eventosDelDiaProvider =
     Provider.family<AsyncValue<List<Evento>>, DateTime>((ref, dia) {
   final base = ref.watch(eventosProvider);
-  return base.whenData((todos) {
-    final lista = <Evento>[];
-    for (final e in todos) {
-      final regla = e.regla;
-      if (regla == null) {
-        if (e.ocurreEn(dia)) lista.add(e);
-        continue;
-      }
-      final ocurrencias = ocurrenciasEnDia(
-        regla: regla,
-        inicioSerie: e.iniciaEn.toLocal(),
-        dia: dia,
-      );
-      for (final occ in ocurrencias) {
-        lista.add(e.copyConInicio(occ.toUtc()));
-      }
-    }
-    lista.sort((a, b) => a.iniciaEn.compareTo(b.iniciaEn));
-    return lista;
-  });
+  return base.whenData((todos) => eventosDelDia(todos, dia));
 });
+
+/// Eventos que ocurren en [dia] (solo fecha). PURO: lo usa el provider y el
+/// refresco del widget en segundo plano (sin Riverpod).
+List<Evento> eventosDelDia(List<Evento> todos, DateTime dia) {
+  final lista = <Evento>[];
+  for (final e in todos) {
+    final regla = e.regla;
+    if (regla == null) {
+      if (e.ocurreEn(dia)) lista.add(e);
+      continue;
+    }
+    final ocurrencias = ocurrenciasEnDia(
+      regla: regla,
+      inicioSerie: e.iniciaEn.toLocal(),
+      dia: dia,
+    );
+    for (final occ in ocurrencias) {
+      lista.add(e.copyConInicio(occ.toUtc()));
+    }
+  }
+  lista.sort((a, b) => a.iniciaEn.compareTo(b.iniciaEn));
+  return lista;
+}

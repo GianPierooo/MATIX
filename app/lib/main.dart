@@ -30,6 +30,7 @@ import 'features/repaso/presentation/repaso_semanal_screen.dart';
 import 'features/compartir/data/share_intent_service.dart';
 import 'features/eventos/presentation/nuevo_evento_screen.dart';
 import 'features/eventos/providers/eventos_providers.dart';
+import 'features/hoy/domain/hoy.dart' show pared;
 import 'features/horario/providers/horario_providers.dart';
 import 'features/matix/data/captura_apunte_repository.dart';
 import 'features/matix/data/tts_service.dart';
@@ -49,6 +50,7 @@ import 'features/tareas/presentation/revision_vencidas_screen.dart';
 import 'features/nutricion/presentation/nutricion_screen.dart';
 import 'features/avisos/application/sincronizador_avisos.dart';
 import 'features/widgets_inicio/data/widget_service.dart';
+import 'features/widgets_inicio/domain/widget_hoy.dart' show hastaMedianocheLima;
 import 'features/widgets_inicio/domain/widget_datos.dart'
     show tareaIdDeCompletar;
 import 'core/hub_refresh.dart';
@@ -198,11 +200,29 @@ class _MatixAppState extends ConsumerState<MatixApp>
     //    replanificar, despertar, rollover invalidan `planDiaProvider` → al
     //    re-resolver, este listener empuja la versión fresca). Cubre también la
     //    primera carga. Fuente única: el plan determinista que ya calculamos.
-    ref.listenManual<AsyncValue<dynamic>>(planDiaProvider, (_, next) {
-      next.whenData(
-        (plan) => unawaited(WidgetService.actualizar(plan, DateTime.now())),
+    if (MatixConfig.cerebroActivo) {
+      ref.listenManual<AsyncValue<dynamic>>(planDiaProvider, (_, next) {
+        next.whenData(
+          (plan) => unawaited(WidgetService.actualizar(plan, DateTime.now())),
+        );
+      }, fireImmediately: true);
+    } else {
+      // Sin cerebro el widget se arma en local con las tareas y los eventos
+      // de hoy (la misma lógica de la pantalla Hoy). Se re-empuja cuando
+      // cambian (crear, completar, mover: todo invalida esas listas), al
+      // volver a la app y a la medianoche de Lima.
+      ref.listenManual<AsyncValue<dynamic>>(
+        tareasProvider,
+        (_, _) => _empujarWidgetHoy(),
+        fireImmediately: true,
       );
-    }, fireImmediately: true);
+      ref.listenManual<AsyncValue<dynamic>>(
+        eventosProvider,
+        (_, _) => _empujarWidgetHoy(),
+        fireImmediately: true,
+      );
+      _programarWidgetMedianoche();
+    }
     //  - Tap en un ítem del widget → deep link (abre Matix en la pantalla
     //    correspondiente). Reusa el mismo enrutado que las notificaciones.
     //    Solo Android: en iPhone no hay extensión de widget y en web el canal
@@ -274,6 +294,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
 
   @override
   void dispose() {
+    _widgetMedianoche?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -506,7 +527,45 @@ class _MatixAppState extends ConsumerState<MatixApp>
   /// "próximo", que es time-dependent y se vuelve rancio entre refrescos) y, si
   /// el plan cacheado es de OTRO día, lo invalida para refetch (cubre "día
   /// nuevo"); el listener de `planDiaProvider` empuja la versión fresca al llegar.
+  Timer? _widgetMedianoche;
+
+  /// Empuja el widget armado en local con lo que ya está cargado. Si aún no
+  /// llegaron las tareas, espera (el listener vuelve a llamar al llegar).
+  void _empujarWidgetHoy() {
+    final tareas = ref.read(tareasProvider).valueOrNull;
+    if (tareas == null) return;
+    final ahora = DateTime.now();
+    final l = pared(ahora);
+    final eventos =
+        ref
+            .read(eventosDelDiaProvider(DateTime(l.year, l.month, l.day)))
+            .valueOrNull ??
+        const [];
+    unawaited(
+      WidgetService.actualizarHoy(
+        tareas: tareas,
+        eventosHoy: eventos,
+        ahora: ahora,
+      ),
+    );
+  }
+
+  /// A la medianoche de Lima (más un minuto) el día cambia: se re-arma el
+  /// widget y se programa la siguiente.
+  void _programarWidgetMedianoche() {
+    _widgetMedianoche?.cancel();
+    _widgetMedianoche = Timer(hastaMedianocheLima(DateTime.now()), () {
+      _empujarWidgetHoy();
+      _programarWidgetMedianoche();
+    });
+  }
+
   void _refrescarWidgetEnResume() {
+    if (!MatixConfig.cerebroActivo) {
+      _empujarWidgetHoy();
+      _programarWidgetMedianoche();
+      return;
+    }
     final plan = ref.read(planDiaProvider).valueOrNull;
     final ahora = DateTime.now();
     final hoyIso =

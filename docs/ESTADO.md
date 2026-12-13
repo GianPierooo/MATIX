@@ -1218,8 +1218,12 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   rendición de cuentas van por la RPC `completar_tarea` o pasan la tarea a
   mañana por REST. Los avisos viejos `briefing`/`cierre` abren el resumen de
   la mañana y el cierre de noche locales. El chat ya no pide modos al
-  servidor. Pendiente: el widget de inicio sigue sin datos porque su plan
-  (`planDiaProvider`) era del cerebro; falta armarlo local.
+  servidor. El widget de inicio ya se arma en local
+  (`construirDatosWidgetHoy`, misma lógica que la tarjeta AHORA y LUEGO HOY
+  de Hoy: lo que toca ahora, lo demás por hora, las sin hora y lo atrasado de
+  la semana en rojo). Se refresca al cambiar tareas o eventos, al volver a la
+  app, a la medianoche de Lima y cada 90 min en segundo plano leyendo
+  Supabase.
 - SIN IA (10-dic-2026): flag `MatixConfig.cerebroActivo` (`MATIX_CEREBRO`,
   apagado por defecto). Esconde todo lo que dependía del cerebro con IA:
   Modelo, Sobre mí, Conexión (URL/API key/ping), PC, Spotify, wake word, leer
