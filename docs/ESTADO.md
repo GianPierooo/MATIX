@@ -1196,7 +1196,11 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   accesibilidad (C.0), confirmación de acciones de dispositivo. COMPLETO.
 - Finanzas: dashboard + lista + editor + captura por foto. COMPLETO.
 - Nutrición (`features/nutricion`, sección nueva, fuera de barra, tarjeta en
-  Inicio): Hoy + Registrar + peso + perfil y metas. N1 HECHA (ver arriba).
+  Inicio): Hoy + Registrar + peso + perfil y metas. N1 a N4 HECHAS (ver arriba).
+  Desde 13-dic-2026: atajos de un toque arriba (lo de ayer, guardadas,
+  recientes y favoritos de la comida de la hora), anillo de kcal animado y
+  agua con un toque en toda la tarjeta. Recordatorios opcionales con plan puro
+  (`planRecordatoriosNutricion`); el canal "Nutrición" queda para NOTIFICACIONES.
 - Cierre del día + Briefing + Repaso semanal: rituales. COMPLETO.
 - Captura cámara (visión): captura + revisión de tareas/eventos/recibos + OCR.
   COMPLETO (foto, no cámara en vivo).

@@ -81,6 +81,19 @@ en Supabase. **Nunca** van al repo (es público) ni a los logs.
 - Meta: registrar una comida repetida en **2 toques**; una nueva en menos de
   10 segundos.
 
+### Más dinámico y simple (13-dic-2026)
+- Arriba en Hoy, "PARA TU ALMUERZO · UN TOQUE": chips con lo de ayer, hasta 2
+  comidas guardadas de esa comida y lo que más comes a esta hora, luego tus
+  favoritos (`domain/atajos.dart`). Un toque registra con tu última porción y
+  ofrece Deshacer; el chip desaparece cuando ya lo registraste.
+- Anillo de kcal que se llena animado, con "faltan X" en el centro, y las
+  barras de macros también se llenan animadas.
+- Agua: tocar cualquier parte de la tarjeta suma un vaso; los vasos se llenan.
+- En Registrar, la pestaña Recientes muestra también tus favoritos.
+- Recordatorios (apagados por defecto): `planRecordatoriosNutricion` es puro y
+  dice qué programar o cancelar; el canal Android "Nutrición"
+  (`matix_nutricion`) lo agrega la sesión NOTIFICACIONES.
+
 ### Agua y peso
 - Agua: "+1 vaso" (tamaño configurable, 250 ml por defecto) desde Hoy, Inicio
   y por voz. Deshacer el último.
