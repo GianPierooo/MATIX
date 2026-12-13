@@ -180,6 +180,17 @@
 > el cerebro está apagado (`lectura_local.dart`). Nada se guarda sin pasar
 > por la hoja de revisión. Falta: probarlo en el teléfono con fotos reales.
 >
+> Finanzas "más dinámico y simple" (13-dic-2026): el botón + abre "Anotar
+> gasto": escribes el monto y tocas la categoría (sugerida por el comercio,
+> un monto parecido o la última vez; `categoriasSugeridas` en
+> `captura_rapida.dart`), queda anotado con un check animado y Deshacer.
+> Arriba de Finanzas, "Este mes gastaste" con el tope general del mes
+> (migración `0071_finanzas_tope_mes`: presupuesto sin categoría que cuenta
+> todo el gasto) y una barra que se llena y cambia de verde a ámbar (80 %) y
+> rojo (pasado). Lógica de avisos de tope lista (`avisosTope` /
+> `avisosTopeProvider`, clave única por periodo y nivel); la notificación
+> la dispara NOTIFICACIONES. Falta probarlo en el teléfono.
+>
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración
 > `0058_nutricion` (6 tablas con acceso anon + catálogo semilla de 76
