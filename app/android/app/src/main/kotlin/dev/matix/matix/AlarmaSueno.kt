@@ -469,30 +469,55 @@ class AlarmaActivity : Activity() {
         val raiz = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#0E1220"))
+            // Boceto "Despertar" (lienzo fila 7): amanecer ámbar.
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    Color.parseColor("#FDE68A"),
+                    Color.parseColor("#F59E0B"),
+                    Color.parseColor("#B45309"),
+                ),
+            )
             setPadding(dp(28), dp(48), dp(28), dp(48))
         }
         val f = SimpleDateFormat("h:mm", Locale("es", "PE"))
         f.timeZone = TimeZone.getTimeZone("America/Lima")
         raiz.addView(TextView(this).apply {
+            text = "Alarma de Matix"
+            setTextColor(Color.parseColor("#141722"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            gravity = Gravity.CENTER
+        })
+        raiz.addView(TextView(this).apply {
             text = f.format(Date())
-            setTextColor(Color.WHITE)
+            setTextColor(Color.parseColor("#141722"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 72f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         })
         raiz.addView(TextView(this).apply {
             text = AlarmaStore.titulo(this@AlarmaActivity)
-            setTextColor(Color.parseColor("#C9D1E6"))
+            setTextColor(Color.parseColor("#141722"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(48))
+            setPadding(0, dp(8), 0, dp(4))
+        })
+        raiz.addView(TextView(this).apply {
+            text = "Toca una vez y dejo de sonar."
+            setTextColor(Color.parseColor("#3A2A0A"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(48))
         })
         raiz.addView(Button(this).apply {
             text = "Ya estoy despierto"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-            setTextColor(Color.parseColor("#0E1220"))
-            setBackgroundColor(Color.parseColor("#FFC857"))
+            setTextColor(Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.parseColor("#141722"))
+                cornerRadius = dp(20).toFloat()
+            }
             isAllCaps = false
             minHeight = dp(72)
             setOnClickListener {
@@ -507,7 +532,7 @@ class AlarmaActivity : Activity() {
             raiz.addView(Button(this).apply {
                 text = "${AlarmaStore.posponerMin(this@AlarmaActivity)} min más (te queda${if (quedan == 1) "" else "n"} $quedan)"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                setTextColor(Color.parseColor("#C9D1E6"))
+                setTextColor(Color.parseColor("#141722"))
                 setBackgroundColor(Color.TRANSPARENT)
                 isAllCaps = false
                 setOnClickListener {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
+import '../../../widgets/matix_personaje.dart';
 import '../application/acciones_sueno.dart';
 import '../data/alarma_nativa.dart';
 import '../domain/avisos_sueno.dart';
@@ -90,6 +91,8 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
+          _Anoche(horario: h, noches: n, ahora: ahora),
+          const SizedBox(height: 12),
           _Ahora(horario: h, noches: n, ahora: ahora),
           const SizedBox(height: 12),
           _Semana(horario: h, noches: n, ahora: ahora),
@@ -157,6 +160,90 @@ class _Error extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Cabecera del boceto Sueño (lienzo fila 7): cuánto dormiste anoche, en
+/// una tarjeta índigo con la mascota.
+class _Anoche extends StatelessWidget {
+  const _Anoche({
+    required this.horario,
+    required this.noches,
+    required this.ahora,
+  });
+
+  final HorarioSueno horario;
+  final List<NocheSueno> noches;
+  final DateTime ahora;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = ahoraLima(ahora);
+    final dia = DateTime.utc(p.year, p.month, p.day)
+        .subtract(const Duration(days: 1));
+    final n = noches.where((x) => x.noche == dia).firstOrNull;
+    final d = n?.dormido;
+    final String grande;
+    final String chico;
+    if (d == null) {
+      grande = 'Sin dato';
+      chico = n?.acostado != null
+          ? 'Te acostaste a las ${horaAmPm(minutoLima(n!.acostado!))}; '
+                'falta la hora de levantarte'
+          : 'Toca "Me voy a dormir" esta noche y lo cuento yo';
+    } else {
+      grande = duracionTexto(d);
+      chico = '${hhmm(minutoLima(n!.acostado!))} a '
+          '${hhmm(minutoLima(n.despertado!))} · '
+          '${nocheCumplida(n, horario) ? 'meta cumplida' : d < kSuenoMinimo ? 'te faltó sueño' : 'fuera de tu meta'}';
+    }
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1E1B4B), Color(0xFF4338CA)],
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x4D1E1B4B),
+            blurRadius: 22,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const MatixPersonaje(gesto: GestoMatix.duerme, size: 64),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Anoche',
+                  style: TextStyle(color: Color(0xD9FFFFFF), fontSize: 13),
+                ),
+                Text(
+                  grande,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  chico,
+                  style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Lo de ahora: el botón grande que toca según la hora, el plan de esta noche
