@@ -237,6 +237,16 @@
 > `avisosTopeProvider`, clave única por periodo y nivel); la notificación
 > la dispara NOTIFICACIONES. Falta probarlo en el teléfono.
 >
+> Auditoría de Finanzas (13-dic-2026): un solo lector de montos para todos
+> los formularios (`montoDeCampo` / `saldoDeCampo` en `captura_rapida.dart`;
+> antes el editor guardaba «1,200» como 1.20). Los abonos de deudas no se
+> pasan de lo que falta: el chat los reparte entre las deudas abiertas de
+> esa persona, la más vieja primero (`repartirAbono`), y lo que sobra no se
+> anota; en la pantalla se rechaza con el monto que falta. Errores legibles
+> (`errorLegible`) y Reintentar (`EstadoError`) en vez del texto técnico;
+> Deshacer avisa si no pudo borrar; fechas de Finanzas en hora de Lima; la
+> transferencia desde un recibo ya no se guarda dos veces con doble toque.
+>
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración
 > `0058_nutricion` (6 tablas con acceso anon + catálogo semilla de 76

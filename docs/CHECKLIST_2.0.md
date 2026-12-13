@@ -111,6 +111,7 @@ Sin servidor · Finanzas (Fase 3):
 - ✅ Recibos y Yape/Plin con la cámara sin IA: lector local (TOTAL, base + IGV, RUC, fecha, comercio, cuenta), clasificación y extracción de tareas/eventos locales; revisión antes de guardar.
 - ✅ Gasto en dos toques (monto + categoría sugerida) con check animado; resumen del mes arriba con tope general (0071) y barra que cambia de color; lógica de avisos de tope al 80 % y 100 % lista para Notificaciones.
 - ✅ Aviso de tope como notificación (canal Finanzas, una vez por clave; `vigia_topes.dart`, 4c99a81).
+- ✅ Auditoría de Finanzas: montos con un solo lector («1,200» = 1200), abonos de deudas sin pasarse, errores legibles con Reintentar, Deshacer que avisa si falla, fechas en hora de Lima, transferencia del recibo sin duplicar.
 - ⏳ Probar Finanzas en el teléfono con el cerebro apagado (incluye fotos reales de boletas y Yape).
 - ✅ 3.C pagos programados (0068: registrar/saltar por RPC sin duplicar entre teléfonos, aviso local el día antes y el día, «Por pagar» en Finanzas e Inicio, «qué me toca pagar» en el chat) y presupuestos por categoría (mensual o semanal, ritmo por día, aviso al 80 % y 100 % al guardar).
 
