@@ -173,7 +173,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
           case AccionNotif.moverHoy:
             unawaited(_moverVencidasHoy());
           case AccionNotif.dormir:
-            // "Me voy a dormir": abre Sueño (la sección registra la hora).
+            // "Me voy a dormir": registra la hora real y abre Sueño.
+            unawaited(ref.read(accionesSuenoProvider).meVoyADormir());
             _enrutarPayload(payload ?? 'sueno');
         }
       });

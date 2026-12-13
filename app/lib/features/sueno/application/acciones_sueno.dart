@@ -7,7 +7,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/notif_id.dart';
+import '../../../core/notificaciones/plan_avisos.dart'
+    show AccionesAviso, CanalNotif, FranjaSueno;
 import '../../../core/notificaciones_service.dart';
+import '../../avisos/application/sincronizador_avisos.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
 import '../providers/sueno_providers.dart';
@@ -38,6 +41,10 @@ Future<void> sincronizarSueno(Ref ref) async {
       await nativa.cancelar();
     }
     await _programarRutina(ref, h, prefs.rutina, ahora);
+    // Silencio mientras duermes (NOTIFICACIONES): las próximas noches.
+    await ref.read(sincronizadorAvisosProvider).actualizarSueno(
+      franjasSilencio(h, ahora),
+    );
   } catch (e) {
     debugPrint('Sueño: no pude sincronizar ($e).');
   }
@@ -65,11 +72,24 @@ Future<void> _programarRutina(
         cuando: a.cuando,
         exacto: true,
         payload: payloadSueno,
-        canal: CanalNotif.recordatorios,
+        canal: CanalNotif.sueno,
+        acciones: a.conBoton ? AccionesAviso.dormir : AccionesAviso.ninguna,
       );
     }
     noche = h.nocheDe(noche.diaLima.add(const Duration(days: 1)));
   }
+}
+
+/// Las noches en curso y de los próximos 7 días, para silenciar avisos.
+List<FranjaSueno> franjasSilencio(HorarioSueno h, DateTime ahora) {
+  final primera = h.proximaNoche(ahora);
+  return [
+    for (var i = 0; i < 8; i++)
+      () {
+        final n = h.nocheDe(primera.diaLima.add(Duration(days: i)));
+        return (inicio: n.inicio, fin: n.fin);
+      }(),
+  ];
 }
 
 /// "Me voy a dormir": guarda la hora real de acostarse.

@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/features/sueno/application/acciones_sueno.dart'
+    show franjasSilencio;
 import 'package:matix/features/sueno/domain/avisos_sueno.dart';
 import 'package:matix/features/sueno/domain/horario_sueno.dart';
 import 'package:matix/features/sueno/domain/registro_sueno.dart';
@@ -75,6 +77,14 @@ void main() {
         isEmpty,
       );
     });
+  });
+
+  test('franjas de silencio: 8 noches desde la que está en curso', () {
+    final f = franjasSilencio(h, lima(2026, 12, 15, 2));
+    expect(f.length, 8);
+    expect(f.first.inicio, lima(2026, 12, 14, 22));
+    expect(f.first.fin, lima(2026, 12, 15, 6));
+    expect(f[1].inicio, lima(2026, 12, 15, 22));
   });
 
   group('meta semanal', () {
