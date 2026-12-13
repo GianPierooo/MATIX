@@ -19,6 +19,7 @@ import '../domain/planificacion.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart';
+import 'resumen_tope_mes.dart';
 import '../../captura_camara/presentation/captura_camara_screen.dart';
 import 'deudas_screen.dart';
 import 'medidores_finanzas_widgets.dart';
@@ -289,6 +290,9 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 96,
               ),
               children: [
+                // Lo primero: cuánto llevas este mes contra tu tope.
+                const ResumenTopeMesCard(),
+                const SizedBox(height: MatixSpacing.l),
                 const CapturaRapidaFinanzas(),
                 if (!kIsWeb) ...[
                   const SizedBox(height: MatixSpacing.m),
