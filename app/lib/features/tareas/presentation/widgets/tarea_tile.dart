@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/movimiento.dart';
 import '../../../../core/urgencia.dart';
 import '../../../../theme/matix_colors.dart';
 import '../../domain/tarea.dart';
 
-class TareaTile extends StatelessWidget {
+class TareaTile extends StatefulWidget {
   const TareaTile({
     super.key,
     required this.tarea,
@@ -23,9 +24,40 @@ class TareaTile extends StatelessWidget {
   final String? metaSecundaria;
 
   @override
+  State<TareaTile> createState() => _TareaTileState();
+}
+
+class _TareaTileState extends State<TareaTile> {
+  /// Lo que el usuario acaba de marcar, mientras llega la lista nueva: así
+  /// el check y el tachado se ven al instante.
+  bool? _optimista;
+
+  @override
+  void didUpdateWidget(TareaTile old) {
+    super.didUpdateWidget(old);
+    if (old.tarea.completada != widget.tarea.completada ||
+        old.tarea.id != widget.tarea.id) {
+      _optimista = null;
+    }
+  }
+
+  void _toggle(bool v) {
+    if (v) {
+      Tacto.exito();
+    } else {
+      Tacto.ligero();
+    }
+    setState(() => _optimista = v);
+    widget.onToggleCompletada(v);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final tarea = widget.tarea;
+    final completada = _optimista ?? tarea.completada;
     final color = _colorPrioridad(tarea.prioridad);
-    final vencida = tarea.estaVencida;
+    final vencida = tarea.estaVencida && !completada;
+    final dur = duracionMov(context, MovMatix.media);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
@@ -36,16 +68,13 @@ class TareaTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
+          onTap: widget.onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Checkbox(
-                  completada: tarea.completada,
-                  onChanged: onToggleCompletada,
-                ),
+                _Checkbox(completada: completada, onChanged: _toggle),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -63,20 +92,23 @@ class TareaTile extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              tarea.titulo,
+                            child: AnimatedDefaultTextStyle(
+                              duration: dur,
+                              curve: MovMatix.curva,
                               style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w600,
-                                color: tarea.completada
+                                color: completada
                                     ? MatixColors.muted
                                     : MatixColors.text,
-                                decoration: tarea.completada
+                                decoration: completada
                                     ? TextDecoration.lineThrough
                                     : TextDecoration.none,
+                                decorationColor: MatixColors.muted,
                                 height: 1.25,
                                 letterSpacing: -0.1,
                               ),
+                              child: Text(tarea.titulo),
                             ),
                           ),
                         ],
@@ -84,9 +116,9 @@ class TareaTile extends StatelessWidget {
                       const SizedBox(height: 5),
                       Row(
                         children: [
-                          if (metaSecundaria != null) ...[
+                          if (widget.metaSecundaria != null) ...[
                             _Chip(
-                              text: metaSecundaria!,
+                              text: widget.metaSecundaria!,
                               color: MatixColors.muted,
                             ),
                             const SizedBox(width: 8),
@@ -113,25 +145,48 @@ class _Checkbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dur = duracionMov(context, MovMatix.corta);
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(!completada),
-      child: Container(
-        width: 22,
-        height: 22,
-        margin: const EdgeInsets.only(top: 1),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: completada ? MatixColors.green : Colors.transparent,
-          border: completada
-              ? null
-              : Border.all(
-                  color: MatixColors.tinte.withValues(alpha: 0.18),
-                  width: 1.8,
-                ),
+      child: Semantics(
+        checked: completada,
+        label: completada ? 'Hecha' : 'Marcar como hecha',
+        child: AnimatedScale(
+          // Pequeño "pop" al marcar.
+          scale: completada ? 1.0 : 0.92,
+          duration: dur,
+          curve: Curves.easeOutBack,
+          child: AnimatedContainer(
+            duration: dur,
+            curve: MovMatix.curva,
+            width: 22,
+            height: 22,
+            margin: const EdgeInsets.only(top: 1),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: completada ? MatixColors.green : Colors.transparent,
+              border: completada
+                  ? null
+                  : Border.all(
+                      color: MatixColors.tinte.withValues(alpha: 0.18),
+                      width: 1.8,
+                    ),
+            ),
+            child: AnimatedSwitcher(
+              duration: dur,
+              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+              child: completada
+                  ? Icon(
+                      Icons.check,
+                      key: const ValueKey('si'),
+                      size: 14,
+                      color: MatixColors.bg,
+                    )
+                  : const SizedBox.shrink(key: ValueKey('no')),
+            ),
+          ),
         ),
-        child: completada
-            ? Icon(Icons.check, size: 14, color: MatixColors.bg)
-            : null,
       ),
     );
   }

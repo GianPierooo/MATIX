@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/comandos/fechas_es.dart';
 import '../../../../core/hub_refresh.dart';
+import '../../../../core/movimiento.dart';
 import '../../../../core/undo_snackbar.dart';
 import '../../../../theme/matix_colors.dart';
 import '../../domain/mover_tareas.dart';
@@ -180,6 +181,10 @@ class DeslizarTarea extends ConsumerWidget {
       dismissThresholds: const {
         DismissDirection.startToEnd: 0.3,
         DismissDirection.endToStart: 0.3,
+      },
+      // Un toque ligero al cruzar el umbral: se siente que "ya va".
+      onUpdate: (d) {
+        if (d.reached && !d.previousReached) Tacto.ligero();
       },
       confirmDismiss: (dir) async {
         if (dir == DismissDirection.startToEnd) {
