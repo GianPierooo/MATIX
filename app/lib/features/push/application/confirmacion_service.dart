@@ -234,7 +234,7 @@ class ConfirmacionService {
         return const ResultadoConfirmacion(ok: false, mensaje: 'No existe esa tarea.');
       }
       final t = Tarea.fromJson(filas.first as Map<String, dynamic>);
-      return _post(
+      return await _post(
         path: '/rest/v1/tareas?$filtro',
         metodo: 'PATCH',
         base: MatixConfig.supabaseUrl,

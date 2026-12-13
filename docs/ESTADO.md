@@ -1210,6 +1210,16 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- SIN SERVIDOR, limpieza (13-dic-2026): sin cerebro ninguna llamada sale a
+  la red: `MatixClient` y las subidas directas (documento, dictado Whisper,
+  voz en la nube, muestras del wake word) fallan al instante con un mensaje
+  claro (`MatixConfig.servidorDisponible`). El «hecho» del widget de inicio
+  completa por el repositorio de Tareas (Supabase) y los botones viejos de
+  rendición de cuentas van por la RPC `completar_tarea` o pasan la tarea a
+  mañana por REST. Los avisos viejos `briefing`/`cierre` abren el resumen de
+  la mañana y el cierre de noche locales. El chat ya no pide modos al
+  servidor. Pendiente: el widget de inicio sigue sin datos porque su plan
+  (`planDiaProvider`) era del cerebro; falta armarlo local.
 - SIN IA (10-dic-2026): flag `MatixConfig.cerebroActivo` (`MATIX_CEREBRO`,
   apagado por defecto). Esconde todo lo que dependía del cerebro con IA:
   Modelo, Sobre mí, Conexión (URL/API key/ping), PC, Spotify, wake word, leer
