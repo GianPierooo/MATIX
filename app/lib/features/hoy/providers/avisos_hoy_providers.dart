@@ -16,14 +16,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../agenda/providers/avisos_agenda_providers.dart';
 import '../../ejercicio/providers/ejercicio_providers.dart';
-import '../../tareas/domain/mover_tareas.dart';
-import '../../tareas/providers/tareas_providers.dart';
+import '../../finanzas/application/avisos_hoy_finanzas.dart';
+import '../../metas/providers/metas_providers.dart';
+import '../../nutricion/providers/nutricion_providers.dart';
+import '../../tareas/providers/avisos_hoy_tareas.dart';
 import '../../sueno/application/acciones_sueno.dart';
 import '../../sueno/domain/avisos_sueno.dart';
 import '../../sueno/providers/sueno_providers.dart';
 import '../domain/aviso_hoy.dart';
-import '../domain/hoy.dart' show atrasadas;
 
 /// Cuántos avisos caben en la franja de Hoy; el resto va como "y N más".
 const kMaxAvisosHoy = 3;
@@ -119,44 +121,13 @@ final _avisosEjercicioComoHoy = FutureProvider<List<AvisoHoy>>((ref) async {
   ];
 });
 
-/// Atrasadas (provisional hasta `avisosHoyTareasProvider` de TAREAS): las
-/// de la última semana pasan a hoy en un toque; si hay más viejas, abre la
-/// revisión una por una.
-final _avisosAtrasadas = FutureProvider<List<AvisoHoy>>((ref) async {
-  final todas = await ref.watch(tareasProvider.future);
-  final ahora = DateTime.now();
-  final a = atrasadas(todas, ahora);
-  if (a.vacio) return const [];
-  final semana = a.semana;
-  return [
-    AvisoHoy(
-      id: 'tareas:atrasadas',
-      area: AreaAviso.tareas,
-      prioridad: PrioridadAviso.alta,
-      titulo: 'Atrasadas: ${a.texto}',
-      detalle: semana.isEmpty ? 'Revísalas una por una' : 'Pásalas a hoy',
-      accion: semana.isEmpty ? 'Revisar' : 'Mover a hoy',
-      ruta: 'vencidas',
-      alAccionar: semana.isEmpty
-          ? null
-          : () async {
-              final repo = ref.read(tareasRepositoryProvider);
-              for (final t in semana) {
-                if (yaEstaPara(t, DestinoRapido.hoy, ahora)) continue;
-                await repo.actualizar(
-                  t.id,
-                  cambiosMover(t, DestinoRapido.hoy, ahora),
-                );
-              }
-              ref.invalidate(tareasProvider);
-            },
-    ),
-  ];
-});
-
 /// Fuentes de avisos de cada área.
 final List<FutureProvider<List<AvisoHoy>>> _fuentes = [
-  _avisosAtrasadas,
+  avisosHoyTareasProvider,
+  avisosHoyAgendaProvider,
+  avisosHoyFinanzasProvider,
+  avisosHoyNutricionProvider,
+  avisosHoyMetasProvider,
   _avisosSuenoComoHoy,
   _avisosEjercicioComoHoy,
 ];
