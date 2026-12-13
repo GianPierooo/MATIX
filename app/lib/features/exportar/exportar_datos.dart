@@ -31,6 +31,8 @@ const tablasExportables = [
   'nutri_plan',
   'nutri_guardadas',
   'nutri_guardada_items',
+  'nutri_habitos',
+  'nutri_habito_checks',
   'cursos',
   'sesiones_clase',
   'evaluaciones',

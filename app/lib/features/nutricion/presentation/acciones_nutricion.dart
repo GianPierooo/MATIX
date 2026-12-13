@@ -60,9 +60,7 @@ Future<void> registrarComida(
   final rs = await abrirRegistrar(context, comida: c, dia: dia);
   if (rs == null || rs.isEmpty) return;
   refrescarDia(ref, dia);
-  unawaited(
-    avisarComidaHecha(ref.read(notificacionesServiceProvider), c, dia),
-  );
+  unawaited(avisarComidaHecha(ref.read(notificacionesServiceProvider), c, dia));
   if (!context.mounted) return;
   _deshacerRegistros(context, ref, rs, dia);
 }

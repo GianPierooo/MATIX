@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/alimento.dart';
 import '../domain/guardada.dart';
+import '../domain/habito.dart';
 import '../domain/perfil.dart';
 import '../domain/plan.dart';
 import '../domain/registro.dart';
@@ -91,6 +92,20 @@ abstract class NutricionRepository {
   /// [registroId] (antes de borrarlo: si no, el plan seguía diciendo "Lo
   /// comí" sin registro). Devuelve los ids desmarcados, para deshacer.
   Future<List<String>> desmarcarPlanDeRegistro(String registroId);
+
+  /// Hábitos activos (migración 0086), en su orden.
+  Future<List<HabitoNutri>> habitos();
+
+  Future<HabitoNutri> crearHabito(Map<String, dynamic> fila);
+
+  /// Lo saca de la lista (queda inactivo: sus checks no se pierden).
+  Future<void> archivarHabito(String id);
+
+  /// Checks entre dos días de Lima, ambos incluidos.
+  Future<List<CheckHabito>> checksHabitos(DateTime desde, DateTime hasta);
+
+  /// Deja [veces] para el hábito ese día (0 = sin marcar).
+  Future<void> marcarHabito(String habitoId, DateTime fecha, int veces);
 }
 
 class NutricionRepositorySupabase implements NutricionRepository {
@@ -332,5 +347,57 @@ class NutricionRepositorySupabase implements NutricionRepository {
         .eq('registro_id', registroId)
         .select('id');
     return [for (final j in r) j['id'] as String];
+  }
+
+  @override
+  Future<List<HabitoNutri>> habitos() async {
+    final r = await _db
+        .from('nutri_habitos')
+        .select()
+        .eq('activo', true)
+        .order('orden')
+        .order('creado_en');
+    return [for (final j in r) HabitoNutri.fromJson(j)];
+  }
+
+  @override
+  Future<HabitoNutri> crearHabito(Map<String, dynamic> fila) async {
+    final r = await _db.from('nutri_habitos').insert(fila).select().single();
+    return HabitoNutri.fromJson(r);
+  }
+
+  @override
+  Future<void> archivarHabito(String id) async {
+    await _db.from('nutri_habitos').update({'activo': false}).eq('id', id);
+  }
+
+  @override
+  Future<List<CheckHabito>> checksHabitos(
+    DateTime desde,
+    DateTime hasta,
+  ) async {
+    final r = await _db
+        .from('nutri_habito_checks')
+        .select()
+        .gte('fecha', fechaIso(desde))
+        .lte('fecha', fechaIso(hasta));
+    return [for (final j in r) CheckHabito.fromJson(j)];
+  }
+
+  @override
+  Future<void> marcarHabito(String habitoId, DateTime fecha, int veces) async {
+    if (veces <= 0) {
+      await _db
+          .from('nutri_habito_checks')
+          .delete()
+          .eq('habito_id', habitoId)
+          .eq('fecha', fechaIso(fecha));
+      return;
+    }
+    await _db.from('nutri_habito_checks').upsert({
+      'habito_id': habitoId,
+      'fecha': fechaIso(fecha),
+      'veces': veces,
+    }, onConflict: 'habito_id,fecha');
   }
 }

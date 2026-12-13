@@ -16,6 +16,7 @@ import '../providers/nutricion_providers.dart';
 import 'acciones_nutricion.dart';
 import 'ajuste_card.dart';
 import 'atajos_comida.dart';
+import 'habitos_nutricion.dart';
 import 'nota_dia.dart';
 import 'peso_screen.dart';
 import 'plan_screen.dart';
@@ -304,6 +305,7 @@ class _Dia extends ConsumerWidget {
             ],
           ),
         ),
+        TarjetaHabitos(dia: dia),
         TarjetaNotaDia(dia: dia),
         const SizedBox(height: 8),
         for (final c in Comida.values)

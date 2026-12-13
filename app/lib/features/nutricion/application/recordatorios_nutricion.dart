@@ -58,7 +58,10 @@ Future<void> avisarAguaHecha(NotificacionesService n, DateTime dia) async {
 /// Te pesaste: el recordatorio semanal no vuelve hasta la otra semana.
 Future<void> avisarPesoHecho(NotificacionesService n) async {
   try {
-    await n.yaLoHice(clavePeso, hasta: DateTime.now().add(const Duration(days: 6)));
+    await n.yaLoHice(
+      clavePeso,
+      hasta: DateTime.now().add(const Duration(days: 6)),
+    );
   } catch (_) {}
 }
 
@@ -77,7 +80,8 @@ Future<void> aplicarRecordatorioPeso(
   await n.programarSemanal(
     id: idRecordatorioPeso,
     titulo: 'Hoy toca pesarte',
-    cuerpo: 'En ayunas, antes del desayuno. Anótalo en Nutrición y ajusto tu meta.',
+    cuerpo:
+        'En ayunas, antes del desayuno. Anótalo en Nutrición y ajusto tu meta.',
     diaSemana: DateTime.monday,
     hora: 7,
     minuto: 30,
@@ -86,6 +90,7 @@ Future<void> aplicarRecordatorioPeso(
     clave: clavePeso,
   );
 }
+
 const horasAgua = [10, 12, 15, 17, 19];
 
 /// Id del canal Android pedido para estos avisos.

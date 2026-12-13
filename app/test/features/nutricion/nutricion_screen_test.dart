@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:matix/core/comandos/fechas_es.dart';
 import 'package:matix/features/nutricion/data/nutricion_repository.dart';
 import 'package:matix/features/nutricion/domain/alimento.dart';
 import 'package:matix/features/nutricion/domain/guardada.dart';
 import 'package:matix/features/nutricion/domain/perfil.dart';
+import 'package:matix/features/nutricion/domain/habito.dart';
 import 'package:matix/features/nutricion/domain/registro.dart';
 import 'package:matix/features/nutricion/presentation/nutricion_screen.dart';
 import 'package:matix/features/nutricion/presentation/widgets_nutricion.dart';
@@ -23,6 +25,27 @@ class _RepoFalso implements NutricionRepository {
   final agua = <RegistroAgua>[];
   final insertadas = <Map<String, dynamic>>[];
   final borrados = <String>[];
+  var habitosLista = <HabitoNutri>[];
+  final marcas = <String, int>{};
+
+  @override
+  Future<List<HabitoNutri>> habitos() async => habitosLista;
+
+  @override
+  Future<List<CheckHabito>> checksHabitos(DateTime d, DateTime h) async => [
+    for (final e in marcas.entries)
+      CheckHabito(habitoId: e.key, fecha: soloDia(ahoraLima()), veces: e.value),
+  ];
+
+  @override
+  Future<void> marcarHabito(String id, DateTime fecha, int veces) async {
+    if (veces == 0) {
+      marcas.remove(id);
+    } else {
+      marcas[id] = veces;
+    }
+  }
+
   final desmarcados = <String>[];
 
   @override
@@ -212,5 +235,21 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(AnilloMeta), findsNWidgets(2));
     expect(find.text('0/9'), findsOneWidget);
+  });
+
+  testWidgets('hábito: un toque suma una vez (1 de 3)', (t) async {
+    final repo = _RepoFalso()
+      ..habitosLista = [
+        const HabitoNutri(id: 'h1', nombre: '3 comidas caseras', vecesDia: 3),
+      ];
+    await t.pumpWidget(_app(repo));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('3 comidas caseras'));
+    await t.pumpAndSettle();
+    expect(find.text('0 de 3'), findsOneWidget);
+    await t.tap(find.text('3 comidas caseras'));
+    await t.pumpAndSettle();
+    expect(repo.marcas['h1'], 1);
+    expect(find.text('1 de 3'), findsOneWidget);
   });
 }

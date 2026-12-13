@@ -7,6 +7,7 @@ import '../domain/ajuste.dart';
 import '../domain/alimento.dart';
 import '../domain/consejos.dart';
 import '../domain/guardada.dart';
+import '../domain/habito.dart';
 import '../domain/perfil.dart';
 import '../domain/plan.dart';
 import '../domain/registro.dart';
@@ -150,6 +151,20 @@ final propuestaAjusteProvider = FutureProvider<PropuestaAjuste?>((ref) async {
   final pesos = await ref.watch(pesosProvider.future);
   return proponerAjuste(pesos: pesos, perfil: perfil, hoy: hoyLima());
 });
+
+/// Hábitos de nutrición activos.
+final habitosNutriProvider = FutureProvider<List<HabitoNutri>>(
+  (ref) => ref.watch(nutricionRepoProvider).habitos(),
+);
+
+/// Checks de hábitos de los 90 días que terminan en [hoy] (clave: el día de
+/// Lima, así cambia a medianoche). Alcanza para la racha.
+final checksHabitosProvider =
+    FutureProvider.family<List<CheckHabito>, DateTime>(
+      (ref, hoy) => ref
+          .watch(nutricionRepoProvider)
+          .checksHabitos(hoy.subtract(const Duration(days: 90)), hoy),
+    );
 
 /// Hoy en Lima, sin hora.
 DateTime hoyLima() => soloDia(ahoraLima());
