@@ -46,7 +46,8 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   canal, avisos agrupados, no avisar lo ya hecho, resumen con pagos de la
   semana y meta más atrasada, domingo con avance de metas, Pesarme, y vista
   previa de cada aviso en Más > Notificaciones. Después: canales Ejercicio y
-  Sueño, silencio mientras duermes y bandeja de avisos en la campana de Hoy.
+  Sueño, silencio mientras duermes, bandeja de avisos en la campana de Hoy
+  (con Pendiente hoy) y resumen de la mañana con "Lo importante hoy".
 - ✅ Widgets de pantalla de inicio Android ("Próximo" + "Hoy", RemoteViews):
   la app empuja el plan determinista vía home_widget; solo lectura + deep link
   (marcar hecho es Fase 2). Refresco on-change + WorkManager. Render nativo se
