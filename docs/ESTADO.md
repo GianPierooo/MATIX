@@ -98,6 +98,21 @@
 > eventos, rituales (briefing 8:00, cierre 22:00, repaso dom 20:00) y nudges;
 > con lo local llegarían dos veces.
 >
+> **NOTIFICACIONES, segunda ronda (13-dic-2026, diseño fila 5):** botones
+> "Listo, hecho", "En 1 hora" y "Posponer…" (abre la app con la hoja
+> Posponer compartida de `widgets/hoja_posponer.dart`); el aviso de atrasadas
+> trae "Ver y ordenar" (Limpiar atrasadas) y "Mover a hoy" (con Deshacer).
+> Avisos de tope de Finanzas (80 % y 100 %) en el canal Finanzas, una vez por
+> clave (`features/avisos/application/vigia_topes.dart`). "Avisarme antes de
+> un evento" (15 min por defecto) para eventos sin recordatorio propio.
+> Silencio de fábrica 23:00 a 6:30. Pantalla con banner de permisos
+> (Arreglar) y guía para Honor/Huawei; la prueba dice "Enviada. ¿Te llegó?".
+> Duplicado de rituales resuelto en la app: mientras `config_rituales` tenga
+> activo el briefing, el cierre o el repaso, el teléfono no programa su copia
+> local (llega solo el push); si se apagan allá, el local toma el relevo solo.
+> Recordatorios de tareas y eventos con `recordar_en` siguen pudiendo llegar
+> dos veces (push + local) hasta decidir lo de la Edge Function.
+>
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase
 > (flag `calendario`). Migración `0063_eventos_rpc`: `editar_evento` y

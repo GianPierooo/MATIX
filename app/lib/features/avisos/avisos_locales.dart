@@ -5,6 +5,7 @@ import '../../core/notificaciones/plan_avisos.dart'
     show idCierreDia, idResumenManana, idTuSemana;
 import '../../core/notificaciones/preferencias_notif.dart';
 import 'application/sincronizador_avisos.dart';
+import 'application/vigia_topes.dart';
 
 export '../../core/notificaciones/preferencias_notif.dart'
     show PreferenciasNotif, HoraDia, horaAviso;
@@ -51,6 +52,7 @@ class AvisosLocalesNotifier extends Notifier<PreferenciasNotif> {
     await _cargar();
     final s = ref.read(sincronizadorAvisosProvider);
     s.iniciar();
+    ref.read(vigiaTopesProvider).iniciar();
     await aplicar();
   }
 

@@ -8,7 +8,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'api/matix_client.dart';
+import 'core/notificaciones/acciones_notif.dart'
+    show posponerAvisoA, tituloDeAviso;
+import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
+import 'features/avisos/application/mover_vencidas_hoy.dart';
 import 'core/notificaciones_service.dart';
+import 'widgets/hoja_posponer.dart' show elegirPosponer;
 import 'core/plataforma.dart';
 import 'core/providers.dart';
 import 'core/supabase/supabase_base.dart';
@@ -139,6 +144,21 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // refrescamos el hub para que se vea el cambio.
     notis.registrarOnAccion(() {
       if (mounted) invalidarHub(ref);
+    });
+    // Botones que abren la app: "Posponer…" (hoja Posponer compartida),
+    // "Ver y ordenar" y "Mover a hoy" (aviso de atrasadas).
+    notis.registrarOnBotonApp((accion, id, payload) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        switch (accion) {
+          case AccionNotif.elegir:
+            unawaited(_posponerDesdeNotif(id, payload));
+          case AccionNotif.verVencidas:
+            _enrutarPayload('vencidas');
+          case AccionNotif.moverHoy:
+            unawaited(_moverVencidasHoy());
+        }
+      });
     });
     // Aseguramos la inicialización (carga timezones + plugin). Si
     // el usuario ya tiene la noti del briefing activa, el config
@@ -533,6 +553,62 @@ class _MatixAppState extends ConsumerState<MatixApp>
   /// Tap en un ítem/encabezado del widget de pantalla de inicio. El payload
   /// viaja en la query del URI (`matixwidget://abrir?payload=...`). Reusa el
   /// mismo enrutado que las notificaciones (Inicio / tarea / evento).
+  Future<void> _moverVencidasHoy() async {
+    final ctx = _navigatorKey.currentState?.overlay?.context;
+    final messenger = ctx == null ? null : ScaffoldMessenger.maybeOf(ctx);
+    try {
+      final (n, deshacer) = await moverVencidasAHoy(ref);
+      if (mounted) invalidarHub(ref);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            n == 0
+                ? 'No tienes nada atrasado. Bien ahí.'
+                : n == 1
+                ? 'Moví 1 tarea a hoy.'
+                : 'Moví $n tareas a hoy.',
+          ),
+          action: n == 0
+              ? null
+              : SnackBarAction(
+                  label: 'Deshacer',
+                  onPressed: () async {
+                    await deshacer();
+                    if (mounted) invalidarHub(ref);
+                  },
+                ),
+        ),
+      );
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(
+          content: Text('No pude moverlas. Revisa tu conexión.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _posponerDesdeNotif(int? id, String? payload) async {
+    // El contexto del overlay queda debajo del Navigator (la hoja lo usa).
+    final ctx = _navigatorKey.currentState?.overlay?.context;
+    if (ctx == null) return;
+    final titulo = await tituloDeAviso(id, payload);
+    if (!ctx.mounted) return;
+    final cuando = await elegirPosponer(ctx, titulo: titulo);
+    if (cuando == null) return;
+    await posponerAvisoA(
+      notifId: id,
+      payload: payload,
+      cuando: cuando,
+      servicio: ref.read(notificacionesServiceProvider),
+    );
+    if (ctx.mounted) {
+      ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+        const SnackBar(content: Text('Listo, te lo vuelvo a avisar.')),
+      );
+    }
+  }
+
   void _enrutarPayloadWidget(Uri? uri) {
     if (uri == null) return;
     final payload = uri.queryParameters['payload'];

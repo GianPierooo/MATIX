@@ -45,10 +45,11 @@ class PreferenciasNotif {
     this.finanzas = true,
     this.nutricion = true,
     this.silencio = true,
-    this.silencioDesdeHora = 22,
-    this.silencioDesdeMin = 30,
-    this.silencioHastaHora = 7,
-    this.silencioHastaMin = 0,
+    this.silencioDesdeHora = 23,
+    this.silencioDesdeMin = 0,
+    this.silencioHastaHora = 6,
+    this.silencioHastaMin = 30,
+    this.antesEvento = 15,
   });
 
   /// Resumen de la mañana.
@@ -88,6 +89,10 @@ class PreferenciasNotif {
   final int silencioHastaHora;
   final int silencioHastaMin;
 
+  /// Minutos antes de un evento con hora para avisarte, cuando el evento no
+  /// trae su propio recordatorio. 0 = no avisar.
+  final int antesEvento;
+
   HoraDia get horaManana => HoraDia(mananaHora, mananaMin);
   HoraDia get horaCierre => HoraDia(cierreHora, cierreMin);
   HoraDia get horaVencidas => HoraDia(vencidasHora, vencidasMin);
@@ -113,6 +118,7 @@ class PreferenciasNotif {
     int? silencioDesdeMin,
     int? silencioHastaHora,
     int? silencioHastaMin,
+    int? antesEvento,
   }) => PreferenciasNotif(
     manana: manana ?? this.manana,
     mananaHora: mananaHora ?? this.mananaHora,
@@ -132,6 +138,7 @@ class PreferenciasNotif {
     silencioDesdeMin: silencioDesdeMin ?? this.silencioDesdeMin,
     silencioHastaHora: silencioHastaHora ?? this.silencioHastaHora,
     silencioHastaMin: silencioHastaMin ?? this.silencioHastaMin,
+    antesEvento: antesEvento ?? this.antesEvento,
   );
 
   /// Serializa en el orden histórico (los 7 primeros son los de
@@ -157,6 +164,7 @@ class PreferenciasNotif {
       '$silencioDesdeMin',
       '$silencioHastaHora',
       '$silencioHastaMin',
+      '$antesEvento',
     ];
   }
 
@@ -187,6 +195,7 @@ class PreferenciasNotif {
         silencioDesdeMin: n(15, f.silencioDesdeMin),
         silencioHastaHora: n(16, f.silencioHastaHora),
         silencioHastaMin: n(17, f.silencioHastaMin),
+        antesEvento: n(18, f.antesEvento),
       );
     } catch (_) {
       return f;

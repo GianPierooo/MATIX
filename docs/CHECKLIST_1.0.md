@@ -38,7 +38,10 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   canales (Recordatorios, Resumen del día, Atrasadas, Finanzas, Nutrición),
   resumen de la mañana con lo del día, atrasadas en un solo aviso diario, horas
   de silencio y pantalla Más > Notificaciones con permisos y prueba. Lógica en
-  `core/notificaciones/plan_avisos.dart` con tests.
+  `core/notificaciones/plan_avisos.dart` con tests. Segunda ronda: botones del
+  diseño (Listo, hecho / En 1 hora / Posponer…), atrasadas con Ver y ordenar /
+  Mover a hoy, avisos de tope de Finanzas, aviso antes de un evento, banner de
+  permisos con guía Honor y sin duplicar rituales del push.
 - ✅ Widgets de pantalla de inicio Android ("Próximo" + "Hoy", RemoteViews):
   la app empuja el plan determinista vía home_widget; solo lectura + deep link
   (marcar hecho es Fase 2). Refresco on-change + WorkManager. Render nativo se
@@ -165,7 +168,10 @@ hay y qué falta.
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea). Antes de publicar: decidir si se apagan
   recordatorios, rituales y nudges del push de la Edge Function `recordatorios`
-  (si no, llegan duplicados; el cierre de las 22:00 ya se duplicaba).
+  (si no, los recordatorios de tareas y eventos llegan dos veces; los rituales
+  ya no: el teléfono salta su copia mientras `config_rituales` los tenga
+  activos). Segunda ronda: probar "Posponer…" (abre la hoja), "Mover a hoy"
+  en el aviso de atrasadas, el aviso de tope de Finanzas y la guía de Honor.
 - ⚠️ Vista «Hoy» (timeline): falta validación en device (lo apuntó el
   inventario · listada como "falta validación en device" en ESTADO §INVENTARIO).
 - ⚠️ Overlay flotante del wake (multi-window): la lógica Dart y el manifiesto

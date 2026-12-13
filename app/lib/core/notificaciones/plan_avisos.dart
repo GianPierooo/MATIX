@@ -100,6 +100,9 @@ enum AccionesAviso {
 
   /// Solo Posponer (eventos y avisos que no se "completan").
   posponer,
+
+  /// Atrasadas: Ver y ordenar / Mover a hoy (los dos abren la app).
+  vencidas,
 }
 
 /// Quién es dueño del aviso: el sincronizador lo reemplaza entero en cada
@@ -317,6 +320,20 @@ abstract final class AccionNotif {
   static const unaHora = 'n_60';
   static const manana = 'n_manana';
 
+  /// "Posponer…": abre la app con la hoja Posponer compartida (10 min,
+  /// 1 hora, Esta noche, Mañana, El lunes, Elegir).
+  static const elegir = 'n_elegir';
+
+  /// Atrasadas: abre Limpiar atrasadas / mueve todas a hoy.
+  static const verVencidas = 'n_ver';
+  static const moverHoy = 'n_hoy';
+
+  /// Botones que abren la app (los atiende main.dart, no el fondo).
+  static const abrenApp = {elegir, verVencidas, moverHoy};
+
+  static const etiquetaHecho = 'Listo, hecho';
+  static const etiquetaElegir = 'Posponer…';
+
   static const opcionDiez = 'En 10 min';
   static const opcionHora = 'En 1 hora';
   static const opcionManana = 'Mañana';
@@ -376,6 +393,18 @@ SolicitudAviso solicitudPospuesta(
   grupo: GrupoAviso.pospuesto,
   politica: PoliticaSilencio.respetar,
 );
+
+/// Pospone [original] a un momento exacto (lo elegido en la hoja Posponer).
+/// Si ya era un pospuesto, se mueve ese mismo.
+SolicitudAviso solicitudPospuestaA(SolicitudAviso original, DateTime cuando) =>
+    original.grupo == GrupoAviso.pospuesto
+    ? original.copyWith(cuando: cuando)
+    : original.copyWith(
+        id: idPospuesto(original.id),
+        cuando: cuando,
+        grupo: GrupoAviso.pospuesto,
+        politica: PoliticaSilencio.respetar,
+      );
 
 // ─── Plan del sincronizador (tareas, eventos, resumen, cierre) ───────────
 
@@ -593,14 +622,27 @@ SolicitudAviso? solicitudRecordatorioTarea(TareaAviso t, DateTime ahora) {
   );
 }
 
+/// Cuándo avisar de una ocurrencia: su propio recordatorio o, si no trae
+/// uno y tiene hora, `prefs.antesEvento` minutos antes de que empiece.
+DateTime? recordatorioDeEvento(OcurrenciaAviso o, PreferenciasNotif prefs) {
+  if (o.recordarEn != null) return o.recordarEn;
+  if (o.todoElDia || prefs.antesEvento <= 0) return null;
+  return o.inicio.subtract(Duration(minutes: prefs.antesEvento));
+}
+
 /// Todo lo que el sincronizador deja programado. Lo que está apagado en las
 /// preferencias no se pide (las atrasadas y los recordatorios se filtran
 /// además al materializar, por si cambian sin datos nuevos).
+///
+/// `ritualesPush`: rituales que el servidor todavía manda por push (`config_rituales` con
+/// `activo`): 'briefing', 'cierre', 'repaso'. Mientras sigan activos allá,
+/// el teléfono no programa su copia local, así llega uno solo.
 List<SolicitudAviso> planSincronizado({
   required List<TareaAviso> tareas,
   required List<OcurrenciaAviso> eventos,
   required PreferenciasNotif prefs,
   required DateTime ahora,
+  Set<String> ritualesPush = const {},
 }) {
   final fuera = <SolicitudAviso>[];
 
@@ -612,7 +654,7 @@ List<SolicitudAviso> planSincronizado({
 
   // 2) Recordatorios de eventos (cada ocurrencia con su id).
   for (final o in eventos) {
-    final r = o.recordarEn;
+    final r = recordatorioDeEvento(o, prefs);
     if (r == null || !r.isAfter(ahora)) continue;
     fuera.add(
       SolicitudAviso(
@@ -654,6 +696,7 @@ List<SolicitudAviso> planSincronizado({
           cuerpo: texto.$2,
           cuando: h,
           payload: 'vencidas',
+          acciones: AccionesAviso.vencidas,
           grupo: GrupoAviso.sync,
           exacto: false,
         ),
@@ -661,8 +704,9 @@ List<SolicitudAviso> planSincronizado({
     }
   }
 
-  // 4) Resumen de la mañana con lo de ese día.
-  if (prefs.manana) {
+  // 4) Resumen de la mañana con lo de ese día. Si el servidor todavía manda
+  //    el suyo por push, no se duplica: queda solo el del servidor.
+  if (prefs.manana && !ritualesPush.contains('briefing')) {
     final horas = proximasHoras(ahora, prefs.horaManana, kDiasResumen);
     for (var i = 0; i < horas.length; i++) {
       final (t, c) = textoResumenManana(horas[i], tareas, eventos);
@@ -681,7 +725,7 @@ List<SolicitudAviso> planSincronizado({
   }
 
   // 5) Cierre del día: suave, todos los días (lo repite el sistema).
-  if (prefs.cierre) {
+  if (prefs.cierre && !ritualesPush.contains('cierre')) {
     fuera.add(
       SolicitudAviso(
         id: idCierreDia,
@@ -699,7 +743,7 @@ List<SolicitudAviso> planSincronizado({
   }
 
   // 6) Tu semana: domingo 19:00.
-  if (prefs.semana) {
+  if (prefs.semana && !ritualesPush.contains('repaso')) {
     var d = proximasHoras(ahora, const HoraDia(19, 0), 8);
     d = d.where((x) => ahoraLima(x).weekday == DateTime.sunday).toList();
     if (d.isNotEmpty) {

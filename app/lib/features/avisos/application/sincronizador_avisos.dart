@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/supabase/supabase_base.dart';
 
 import '../../../core/notif_id.dart';
 import '../../../core/notificaciones/plan_avisos.dart';
@@ -82,6 +85,13 @@ List<OcurrenciaAviso> ocurrenciasAviso(
   return fuera;
 }
 
+/// Los rituales activos de las filas de `config_rituales`. Pura.
+Set<String> ritualesActivos(List<dynamic> filas) => {
+  for (final f in filas)
+    if (f is Map && f['activo'] == true && f['ritual'] is String)
+      f['ritual'] as String,
+};
+
 /// Mantiene programados, en el teléfono, los avisos que salen de tus datos:
 /// recordatorios de tareas y eventos, atrasadas agrupadas, resumen de la
 /// mañana, cierre del día y Tu semana.
@@ -157,6 +167,7 @@ class SincronizadorAvisos {
         eventos: eventos,
         prefs: prefs,
         ahora: ahora,
+        ritualesPush: await _ritualesPush(),
       );
       await svc.sincronizar(
         plan,
@@ -164,6 +175,26 @@ class SincronizadorAvisos {
       );
     } catch (err) {
       debugPrint('Avisos: no pude sincronizar ($err).');
+    }
+  }
+
+  /// Rituales que el servidor todavía manda por push (ver
+  /// `planSincronizado`). Se leen de `config_rituales` y se guardan en el
+  /// teléfono; sin red se usa lo último que se supo.
+  Future<Set<String>> _ritualesPush() async {
+    const clave = 'matix.notif.rituales_push';
+    final sp = await SharedPreferences.getInstance();
+    try {
+      final filas = await _ref
+          .read(supabaseClientProvider)
+          .from('config_rituales')
+          .select('ritual, activo')
+          .timeout(const Duration(seconds: 6));
+      final activos = ritualesActivos(filas);
+      await sp.setStringList(clave, activos.toList());
+      return activos;
+    } catch (_) {
+      return (sp.getStringList(clave) ?? const <String>[]).toSet();
     }
   }
 

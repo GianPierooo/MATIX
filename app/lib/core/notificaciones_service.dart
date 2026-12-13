@@ -110,6 +110,7 @@ class NotificacionesService {
 
   void Function(String? payload)? _onTapHandler;
   void Function()? _onAccionHandler;
+  void Function(String accion, int? notifId, String? payload)? _onBotonApp;
 
   /// Handler al tocar una notificación (abre la pantalla del item).
   void registrarOnTap(void Function(String? payload) handler) {
@@ -122,17 +123,42 @@ class NotificacionesService {
     _onAccionHandler = handler;
   }
 
+  /// Botones que abren la app ([AccionNotif.abrenApp]: Posponer…, Ver y
+  /// ordenar, Mover a hoy). Lo registra main.dart.
+  void registrarOnBotonApp(
+    void Function(String accion, int? notifId, String? payload) h,
+  ) {
+    _onBotonApp = h;
+  }
+
   static List<DarwinNotificationCategory> _categoriasIos() {
     DarwinNotificationAction a(String id, String t) =>
         DarwinNotificationAction.plain(id, t);
+    final elegir = DarwinNotificationAction.plain(
+      AccionNotif.elegir,
+      AccionNotif.etiquetaElegir,
+      options: {DarwinNotificationActionOption.foreground},
+    );
+    DarwinNotificationAction abre(String id, String t) =>
+        DarwinNotificationAction.plain(
+          id,
+          t,
+          options: {DarwinNotificationActionOption.foreground},
+        );
     return [
+      DarwinNotificationCategory(
+        'matix_vencidas',
+        actions: [
+          abre(AccionNotif.verVencidas, 'Ver y ordenar'),
+          abre(AccionNotif.moverHoy, 'Mover a hoy'),
+        ],
+      ),
       DarwinNotificationCategory(
         'matix_tarea',
         actions: [
-          a(AccionNotif.hecho, 'Hecho'),
-          a(AccionNotif.diezMin, AccionNotif.opcionDiez),
+          a(AccionNotif.hecho, AccionNotif.etiquetaHecho),
           a(AccionNotif.unaHora, AccionNotif.opcionHora),
-          a(AccionNotif.manana, AccionNotif.opcionManana),
+          elegir,
         ],
       ),
       DarwinNotificationCategory(
@@ -140,7 +166,7 @@ class NotificacionesService {
         actions: [
           a(AccionNotif.diezMin, AccionNotif.opcionDiez),
           a(AccionNotif.unaHora, AccionNotif.opcionHora),
-          a(AccionNotif.manana, AccionNotif.opcionManana),
+          elegir,
         ],
       ),
     ];
@@ -184,6 +210,10 @@ class NotificacionesService {
   Future<void> _alResponder(NotificationResponse resp) async {
     final accion = resp.actionId;
     final payload = resp.payload;
+    if (AccionNotif.abrenApp.contains(accion)) {
+      _onBotonApp?.call(accion!, resp.id, payload);
+      return;
+    }
     if (accion != null && esAccionMatix(accion)) {
       await atenderAccionNotif(
         accion: accion,
@@ -214,15 +244,22 @@ class NotificacionesService {
   }
 
   /// Si la app se abrió por tocar una notificación (estaba cerrada), su
-  /// payload; si no, `null`. Se lee una sola vez al arrancar.
+  /// payload; si no, `null`. Se lee una sola vez al arrancar. Si se abrió
+  /// con "Posponer…", avisa al handler de [registrarOnElegir] y da `null`.
   Future<String?> payloadDeApertura() async {
     if (!_inicializado) await inicializar();
     try {
       final d = await _plugin.getNotificationAppLaunchDetails();
       if (d == null || !d.didNotificationLaunchApp) return null;
       final r = d.notificationResponse;
-      // Un botón con la app cerrada ya lo atendió el isolate de fondo.
-      if (r == null || r.actionId != null) return null;
+      if (r == null) return null;
+      final a = r.actionId;
+      if (a != null && AccionNotif.abrenApp.contains(a)) {
+        _onBotonApp?.call(a, r.id, r.payload);
+        return null;
+      }
+      // Otro botón con la app cerrada ya lo atendió el isolate de fondo.
+      if (r.actionId != null) return null;
       return r.payload;
     } catch (_) {
       return null;
@@ -431,23 +468,44 @@ class NotificacionesService {
       if (s.acciones == AccionesAviso.tarea)
         const AndroidNotificationAction(
           AccionNotif.hecho,
-          'Hecho',
+          AccionNotif.etiquetaHecho,
           cancelNotification: true,
         ),
-      if (s.acciones != AccionesAviso.ninguna)
+      if (s.acciones == AccionesAviso.posponer)
         const AndroidNotificationAction(
-          AccionNotif.posponer,
-          'Posponer',
+          AccionNotif.diezMin,
+          AccionNotif.opcionDiez,
           cancelNotification: true,
-          allowGeneratedReplies: false,
-          inputs: [
-            AndroidNotificationActionInput(
-              choices: AccionNotif.opciones,
-              allowFreeFormInput: false,
-              label: 'Posponer',
-            ),
-          ],
         ),
+      if (s.acciones == AccionesAviso.tarea ||
+          s.acciones == AccionesAviso.posponer) ...const [
+        AndroidNotificationAction(
+          AccionNotif.unaHora,
+          AccionNotif.opcionHora,
+          cancelNotification: true,
+        ),
+        // Abre la app con la hoja Posponer (más opciones).
+        AndroidNotificationAction(
+          AccionNotif.elegir,
+          AccionNotif.etiquetaElegir,
+          cancelNotification: true,
+          showsUserInterface: true,
+        ),
+      ],
+      if (s.acciones == AccionesAviso.vencidas) ...const [
+        AndroidNotificationAction(
+          AccionNotif.verVencidas,
+          'Ver y ordenar',
+          cancelNotification: true,
+          showsUserInterface: true,
+        ),
+        AndroidNotificationAction(
+          AccionNotif.moverHoy,
+          'Mover a hoy',
+          cancelNotification: true,
+          showsUserInterface: true,
+        ),
+      ],
     ];
     return NotificationDetails(
       android: AndroidNotificationDetails(
@@ -471,6 +529,7 @@ class NotificacionesService {
         categoryIdentifier: switch (s.acciones) {
           AccionesAviso.tarea => 'matix_tarea',
           AccionesAviso.posponer => 'matix_posponer',
+          AccionesAviso.vencidas => 'matix_vencidas',
           AccionesAviso.ninguna => null,
         },
         presentSound: c != CanalNotif.nutricion,

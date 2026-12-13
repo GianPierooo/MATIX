@@ -26,6 +26,7 @@ class NotificacionesScreen extends ConsumerStatefulWidget {
 class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
     with WidgetsBindingObserver {
   EstadoPermisosNotif? _permisos;
+  bool _pruebaEnviada = false;
 
   @override
   void initState() {
@@ -87,6 +88,87 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
   Future<void> _arreglarBateria() async {
     await ref.read(entregaBackgroundServiceProvider).pedirExencion();
     await _leerPermisos();
+    if (mounted && _permisos?.bateria == false) await _guiaHonor();
+  }
+
+  /// Honor y Huawei cierran las apps en segundo plano aunque tengan el
+  /// permiso de batería: hay que dejar a Matix "gestionar manualmente".
+  Future<void> _guiaHonor() => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Si tienes un Honor o Huawei',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: MatixColors.text,
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (final paso in kPasosHonor)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  paso,
+                  style: TextStyle(fontSize: 14, color: MatixColors.text),
+                ),
+              ),
+            const SizedBox(height: 6),
+            Text(
+              'Así el teléfono no duerme a Matix y los avisos llegan a su hora.',
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  unawaited(openAppSettings());
+                },
+                child: const Text('Abrir los ajustes de Matix'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _elegirAntesEvento(int actual) async {
+    final elegido = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final m in kOpcionesAntesEvento)
+              ListTile(
+                title: Text(textoAntesEvento(m)),
+                trailing: m == actual
+                    ? Icon(Icons.check, color: MatixColors.accent)
+                    : null,
+                onTap: () => Navigator.of(ctx).pop(m),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (elegido == null || !mounted) return;
+    final p = ref.read(avisosLocalesProvider);
+    unawaited(
+      ref
+          .read(avisosLocalesProvider.notifier)
+          .cambiar(p.copyWith(antesEvento: elegido)),
+    );
   }
 
   void _snack(String t) {
@@ -108,7 +190,7 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
       acciones: AccionesAviso.posponer,
     );
     await _leerPermisos();
-    if (mounted) _snack('Listo, revisa tu barra de notificaciones.');
+    if (mounted) setState(() => _pruebaEnviada = true);
   }
 
   Future<void> _probarEnUnMinuto() async {
@@ -154,18 +236,20 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
             onNotificaciones: _arreglarNotificaciones,
             onExactas: _arreglarExactas,
             onBateria: _arreglarBateria,
+            onGuiaHonor: _guiaHonor,
           ),
           const _Titulo('QUÉ TE AVISO'),
           _Grupo([
             _Interruptor(
               titulo: 'Recordatorios',
-              sub: 'Tareas y eventos, a la hora que pongas en cada uno',
+              sub: 'Tareas y cosas con hora',
               valor: p.recordatorios,
               onCambio: (v) => cambiar(p.copyWith(recordatorios: v)),
             ),
             _Interruptor(
               titulo: 'Resumen de la mañana',
-              sub: 'A las ${p.horaManana}, con lo que tienes ese día',
+              sub: 'A las ${p.horaManana}, con lo que tienes ese día. '
+                  'Toca para cambiar la hora',
               valor: p.manana,
               onCambio: (v) => cambiar(p.copyWith(manana: v)),
               onTap: () => _hora(
@@ -177,7 +261,7 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
             ),
             _Interruptor(
               titulo: 'Cierre del día',
-              sub: 'A las ${p.horaCierre}, un aviso suave para cerrar',
+              sub: 'A las ${p.horaCierre}, un aviso suave para cerrar la noche',
               valor: p.cierre,
               onCambio: (v) => cambiar(p.copyWith(cierre: v)),
               onTap: () => _hora(
@@ -189,9 +273,7 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
             ),
             _Interruptor(
               titulo: 'Atrasadas',
-              sub:
-                  'Un solo aviso a las ${p.horaVencidas}, con todo lo que '
-                  'se quedó atrás',
+              sub: 'Juntas en un solo aviso, a las ${p.horaVencidas}',
               valor: p.vencidas,
               onCambio: (v) => cambiar(p.copyWith(vencidas: v)),
               onTap: () => _hora(
@@ -209,22 +291,23 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
             ),
             _Interruptor(
               titulo: 'Finanzas',
-              sub: 'Pagos programados y presupuestos',
+              sub: 'Cuando te acercas a un tope y tus pagos programados',
               valor: p.finanzas,
               onCambio: (v) => cambiar(p.copyWith(finanzas: v)),
             ),
             _Interruptor(
               titulo: 'Nutrición',
-              sub: 'Comidas y agua, sin sonido (se activan en tu perfil)',
+              sub: 'Agua y comidas, si quieres. Sin sonido',
               valor: p.nutricion,
               onCambio: (v) => cambiar(p.copyWith(nutricion: v)),
             ),
+            _Fila(
+              titulo: 'Avisarme antes de un evento',
+              sub: 'Si el evento no trae su propio recordatorio',
+              valor: textoAntesEvento(p.antesEvento),
+              onTap: () => _elegirAntesEvento(p.antesEvento),
+            ),
           ]),
-          const SizedBox(height: 6),
-          Text(
-            'Toca la hora para cambiarla.',
-            style: TextStyle(fontSize: 12, color: MatixColors.muted),
-          ),
           const _Titulo('HORAS DE SILENCIO'),
           _Grupo([
             _Interruptor(
@@ -271,7 +354,12 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
           const _Titulo('PROBAR'),
           _Grupo([
             _Fila(
-              titulo: 'Enviar notificación de prueba',
+              titulo: _pruebaEnviada
+                  ? 'Enviada. ¿Te llegó?'
+                  : 'Enviar notificación de prueba',
+              sub: _pruebaEnviada
+                  ? 'Si no llegó, arregla lo que está en rojo arriba'
+                  : null,
               acento: true,
               onTap: _probarAhora,
             ),
@@ -301,11 +389,13 @@ class _Permisos extends StatelessWidget {
     required this.onNotificaciones,
     required this.onExactas,
     required this.onBateria,
+    required this.onGuiaHonor,
   });
   final EstadoPermisosNotif? estado;
   final VoidCallback onNotificaciones;
   final VoidCallback onExactas;
   final VoidCallback onBateria;
+  final VoidCallback onGuiaHonor;
 
   @override
   Widget build(BuildContext context) {
@@ -337,20 +427,63 @@ class _Permisos extends StatelessWidget {
           malo: 'El teléfono puede dormir a Matix y perder avisos',
           onArreglar: onBateria,
         ),
+      if (esAndroid)
+        _Fila(
+          titulo: 'Si tienes un Honor o Huawei',
+          sub: 'Un paso más para que no te duerman los avisos',
+          onTap: onGuiaHonor,
+        ),
     ];
+    final (texto, arreglar) = bannerPermisos(e);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SizedBox(height: 8),
+        _Banner(
+          texto: texto,
+          bien: arreglar == null,
+          onArreglar: switch (arreglar) {
+            ArreglarPermiso.notificaciones => onNotificaciones,
+            ArreglarPermiso.exactas => onExactas,
+            ArreglarPermiso.bateria => onBateria,
+            null => null,
+          },
+        ),
         const _Titulo('PERMISOS'),
         _Grupo(filas),
-        const SizedBox(height: 6),
-        Text(
-          e.todoBien
-              ? 'Todo listo: los avisos llegan aunque la app esté cerrada.'
-              : 'Arregla lo que está en rojo para que no se pierda ningún aviso.',
-          style: TextStyle(fontSize: 12, color: MatixColors.muted),
-        ),
       ],
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({required this.texto, required this.bien, this.onArreglar});
+  final String texto;
+  final bool bien;
+  final VoidCallback? onArreglar;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = bien ? MatixColors.green : MatixColors.red;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              texto,
+              style: TextStyle(fontSize: 14, color: MatixColors.text),
+            ),
+          ),
+          if (onArreglar != null)
+            TextButton(onPressed: onArreglar, child: const Text('Arreglar')),
+        ],
+      ),
     );
   }
 }
@@ -545,4 +678,48 @@ class _Interruptor extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Opciones de "Avisarme antes de un evento" (minutos; 0 = no avisar).
+const kOpcionesAntesEvento = [0, 5, 10, 15, 30, 60];
+
+String textoAntesEvento(int m) => switch (m) {
+  <= 0 => 'No avisar',
+  60 => '1 hora',
+  _ => '$m min',
+};
+
+/// Pasos para Honor y Huawei (Ajustes del teléfono).
+const kPasosHonor = [
+  '1. Abre Ajustes y entra a Batería.',
+  '2. Toca Inicio de aplicaciones y busca Matix.',
+  '3. Apaga Gestionar automáticamente.',
+  '4. Deja prendidos Inicio automático, Inicio secundario y Ejecutar en '
+      'segundo plano.',
+];
+
+enum ArreglarPermiso { notificaciones, exactas, bateria }
+
+/// El aviso de arriba de la pantalla: lo más grave que falta, o que todo
+/// está listo. Puro.
+(String, ArreglarPermiso?) bannerPermisos(EstadoPermisosNotif e) {
+  if (e.notificaciones == false) {
+    return (
+      'Las notificaciones de Matix están apagadas. Así no te puedo avisar.',
+      ArreglarPermiso.notificaciones,
+    );
+  }
+  if (e.alarmasExactas == false) {
+    return (
+      'Android no deja avisos a la hora exacta. Así se pueden atrasar.',
+      ArreglarPermiso.exactas,
+    );
+  }
+  if (e.bateria == false) {
+    return (
+      'El ahorro de batería puede dormir a Matix y perder avisos.',
+      ArreglarPermiso.bateria,
+    );
+  }
+  return ('Todo listo: Matix puede avisarte a la hora exacta.', null);
 }

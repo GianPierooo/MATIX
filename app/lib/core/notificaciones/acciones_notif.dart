@@ -83,25 +83,48 @@ Future<void> atenderAccionNotif({
 
     final p = posposicionDe(accion, opcion);
     if (p == null) return;
-    final reg = await RegistroAvisos.leer();
-    var original = notifId == null ? null : reg[notifId];
-    // Si ya era un pospuesto, posponerlo otra vez reusa su mismo id.
-    original ??= SolicitudAviso(
-      id: notifId ?? notifIdDeNudge('pospuesto-sin-id', 0),
-      canal: CanalNotif.recordatorios,
-      titulo: 'Recordatorio',
-      cuerpo: 'Lo pospusiste para ahora.',
-      cuando: DateTime.now(),
-      payload: payload,
-      acciones: tareaDePayload(payload) != null
-          ? AccionesAviso.tarea
-          : AccionesAviso.posponer,
+    final original = await _original(notifId, payload);
+    await svc.registrar(
+      solicitudPospuestaA(original, momentoPospuesto(DateTime.now(), p)),
     );
-    final nuevo = original.grupo == GrupoAviso.pospuesto
-        ? original.copyWith(cuando: momentoPospuesto(DateTime.now(), p))
-        : solicitudPospuesta(original, DateTime.now(), p);
-    await svc.registrar(nuevo);
   } catch (e) {
     debugPrint('Notif: no pude atender el botón $accion ($e).');
+  }
+}
+
+/// Lo que se está posponiendo: el aviso registrado con [notifId] o, si ya
+/// no está (se borró el registro), uno genérico con el mismo payload.
+Future<SolicitudAviso> _original(int? notifId, String? payload) async {
+  final reg = await RegistroAvisos.leer();
+  return (notifId == null ? null : reg[notifId]) ??
+      SolicitudAviso(
+        id: notifId ?? notifIdDeNudge('pospuesto-sin-id', 0),
+        canal: CanalNotif.recordatorios,
+        titulo: 'Recordatorio',
+        cuerpo: 'Lo pospusiste para ahora.',
+        cuando: DateTime.now(),
+        payload: payload,
+        acciones: tareaDePayload(payload) != null
+            ? AccionesAviso.tarea
+            : AccionesAviso.posponer,
+      );
+}
+
+/// Título del aviso [notifId] (para la hoja Posponer), o uno genérico.
+Future<String> tituloDeAviso(int? notifId, String? payload) async =>
+    (await _original(notifId, payload)).titulo;
+
+/// "Posponer…" ya elegido en la hoja: vuelve a avisar en [cuando].
+Future<void> posponerAvisoA({
+  required int? notifId,
+  required String? payload,
+  required DateTime cuando,
+  required NotificacionesService servicio,
+}) async {
+  try {
+    final original = await _original(notifId, payload);
+    await servicio.registrar(solicitudPospuestaA(original, cuando));
+  } catch (e) {
+    debugPrint('Notif: no pude posponer ($e).');
   }
 }

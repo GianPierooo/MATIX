@@ -22,7 +22,13 @@ SolicitudAviso sol(
 );
 
 void main() {
-  const prefs = PreferenciasNotif(); // silencio 22:30 → 7:00
+  // Silencio 22:30 → 7:00 (fijo aquí para no depender de los de fábrica).
+  const prefs = PreferenciasNotif(
+    silencioDesdeHora: 22,
+    silencioDesdeMin: 30,
+    silencioHastaHora: 7,
+    silencioHastaMin: 0,
+  );
   // Lunes 14-dic-2026, 15:00 en Lima.
   final ahora = lima(2026, 12, 14, 15);
 
@@ -465,22 +471,131 @@ void main() {
       expect(p.semana, isFalse);
       expect(p.recordatorios, isTrue);
       expect(p.silencio, isTrue);
-      expect(p.silencioDesde, const HoraDia(22, 30));
+      expect(p.silencioDesde, const HoraDia(23, 0));
+      expect(p.silencioHasta, const HoraDia(6, 30));
+      expect(p.antesEvento, 15);
     });
 
     test('preferencias ida y vuelta, y basura da las de fábrica', () {
       final p = const PreferenciasNotif().copyWith(
         finanzas: false,
         silencioHastaHora: 6,
+        silencioHastaMin: 0,
+        antesEvento: 30,
         vencidasHora: 12,
       );
       final r = PreferenciasNotif.deLista(p.aLista());
       expect(r.finanzas, isFalse);
       expect(r.silencioHasta, const HoraDia(6, 0));
       expect(r.horaVencidas, const HoraDia(12, 0));
+      expect(r.antesEvento, 30);
       expect(
         PreferenciasNotif.deLista(['x', 'y', 'z', '1', '2', '3']).manana,
         isTrue,
+      );
+    });
+  });
+
+  group('segunda ronda', () {
+    final evento = OcurrenciaAviso(
+      eventoId: 'e',
+      titulo: 'Clase',
+      inicio: lima(2026, 12, 15, 10),
+      notifId: 555,
+    );
+
+    test('evento sin recordatorio avisa 15 min antes por defecto', () {
+      expect(
+        recordatorioDeEvento(evento, const PreferenciasNotif()),
+        lima(2026, 12, 15, 9, 45),
+      );
+      expect(
+        recordatorioDeEvento(
+          evento,
+          const PreferenciasNotif().copyWith(antesEvento: 0),
+        ),
+        isNull,
+      );
+    });
+
+    test('evento de todo el día no avisa por defecto', () {
+      final e = OcurrenciaAviso(
+        eventoId: 'f',
+        titulo: 'Feriado',
+        inicio: lima(2026, 12, 15, 0),
+        notifId: 556,
+        todoElDia: true,
+      );
+      expect(recordatorioDeEvento(e, const PreferenciasNotif()), isNull);
+    });
+
+    test('el plan incluye el aviso de antes del evento', () {
+      final r = planSincronizado(
+        tareas: const [],
+        eventos: [evento],
+        prefs: prefs,
+        ahora: ahora,
+      );
+      final s = r.firstWhere((x) => x.id == 555);
+      expect(s.cuando, lima(2026, 12, 15, 9, 45));
+    });
+
+    test('si el servidor manda el ritual por push, no hay copia local', () {
+      List<int> ids(Set<String> push) => planSincronizado(
+        tareas: const [],
+        eventos: const [],
+        prefs: prefs,
+        ahora: ahora,
+        ritualesPush: push,
+      ).map((s) => s.id).toList();
+      final todos = ids(const {});
+      expect(todos, contains(idCierreDia));
+      expect(todos, contains(idResumenManana(0)));
+      expect(todos, contains(idTuSemana));
+      final sin = ids(const {'briefing', 'cierre', 'repaso'});
+      expect(sin, isNot(contains(idCierreDia)));
+      expect(sin, isNot(contains(idResumenManana(0))));
+      expect(sin, isNot(contains(idTuSemana)));
+    });
+
+    test('las atrasadas traen Ver y ordenar / Mover a hoy', () {
+      final r = planSincronizado(
+        tareas: [
+          TareaAviso(id: 'x', titulo: 'Vieja', venceEn: lima(2026, 12, 10, 9)),
+        ],
+        eventos: const [],
+        prefs: prefs,
+        ahora: ahora,
+      );
+      final v = r.firstWhere((s) => s.canal == CanalNotif.vencidas);
+      expect(v.acciones, AccionesAviso.vencidas);
+      expect(AccionNotif.abrenApp, contains(AccionNotif.moverHoy));
+    });
+
+    test('posponer a un momento elegido', () {
+      final base = sol(100, ahora);
+      final cuando = lima(2026, 12, 14, 20);
+      final p = solicitudPospuestaA(base, cuando);
+      expect(p.id, idPospuesto(100));
+      expect(p.cuando, cuando);
+      expect(p.grupo, GrupoAviso.pospuesto);
+      // Volver a posponer un pospuesto reusa su id.
+      final otra = solicitudPospuestaA(p, lima(2026, 12, 15, 9));
+      expect(otra.id, idPospuesto(100));
+    });
+
+    test('serializa las acciones de atrasadas', () {
+      final s = SolicitudAviso(
+        id: 1,
+        canal: CanalNotif.vencidas,
+        titulo: 't',
+        cuerpo: 'c',
+        cuando: ahora,
+        acciones: AccionesAviso.vencidas,
+      );
+      expect(
+        SolicitudAviso.fromJson(s.toJson())!.acciones,
+        AccionesAviso.vencidas,
       );
     });
   });
