@@ -227,6 +227,12 @@ class ApuntesRepositorySupabase implements ApuntesRepository {
   Future<Apunte> restaurar(String id) => _patch(id, {'eliminado_en': null});
 
   @override
-  Future<void> borrarPermanente(String id) =>
-      conErroresLegibles(() async => _db.from('apuntes').delete().eq('id', id));
+  Future<void> borrarPermanente(String id) => conErroresLegibles(
+    // Solo lo que sigue en la papelera (ver eventos_repository).
+    () async => _db
+        .from('apuntes')
+        .delete()
+        .eq('id', id)
+        .not('eliminado_en', 'is', null),
+  );
 }

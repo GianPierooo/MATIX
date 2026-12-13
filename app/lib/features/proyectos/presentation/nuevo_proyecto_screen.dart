@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
 import '../../../config.dart';
+import '../../../core/errores_legibles.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../../matix/providers/matix_chat_providers.dart';
@@ -46,33 +46,33 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
       _error = null;
     });
     try {
-      final creado = await ref.read(proyectosRepositoryProvider).crear(
+      final creado = await ref
+          .read(proyectosRepositoryProvider)
+          .crear(
             nombre: _nombre.text.trim(),
-            descripcion:
-                _desc.text.trim().isEmpty ? null : _desc.text.trim(),
+            descripcion: _desc.text.trim().isEmpty ? null : _desc.text.trim(),
             estado: _estado,
             prioridad: _prioridad,
-            lineaMeta:
-                _linea.text.trim().isEmpty ? null : _linea.text.trim(),
+            lineaMeta: _linea.text.trim().isEmpty ? null : _linea.text.trim(),
           );
       ref.invalidate(proyectosListProvider);
       if (!mounted) return;
       if (!MatixConfig.cerebroActivo) {
         // Sin IA: abre el detalle, donde se arma el plan con una plantilla
         // o a mano.
-        await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
-          builder: (_) => DetalleProyectoScreen(proyectoId: creado.id),
-        ));
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => DetalleProyectoScreen(proyectoId: creado.id),
+          ),
+        );
         return;
       }
       final estructurar = await _ofrecerEstructurar(creado.nombre);
       if (!mounted) return;
       if (estructurar) _lanzarIntake(creado.nombre);
       if (mounted) Navigator.of(context).pop();
-    } on MatixApiException catch (e) {
-      setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = textoDeError(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -108,7 +108,9 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
   /// Manda el mensaje de arranque del intake al chat y cambia a la pestaña de
   /// Matix. El cerebro lanza la entrevista + enganche de materiales.
   void _lanzarIntake(String nombre) {
-    ref.read(chatMatixProvider.notifier).enviar(
+    ref
+        .read(chatMatixProvider.notifier)
+        .enviar(
           'Acabo de crear el proyecto «$nombre». Ayúdame a estructurarlo: '
           'hazme la entrevista para llenar su perfil (objetivo, fases, '
           'componentes, próximos pasos, materiales y qué ya está hecho) y arma '
@@ -117,26 +119,32 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
     ref.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.matix;
   }
 
-  Future<void> _aparcarUno(Proyecto p) async {
-    await ref
-        .read(proyectosRepositoryProvider)
-        .cambiarEstado(p.id, EstadoProyecto.aparcado);
-    ref.invalidate(proyectosListProvider);
-  }
+  Future<void> _aparcarUno(Proyecto p) =>
+      _cambiarEstadoDe(p, EstadoProyecto.aparcado);
 
-  Future<void> _terminarUno(Proyecto p) async {
-    await ref
-        .read(proyectosRepositoryProvider)
-        .cambiarEstado(p.id, EstadoProyecto.terminado);
-    ref.invalidate(proyectosListProvider);
+  Future<void> _terminarUno(Proyecto p) =>
+      _cambiarEstadoDe(p, EstadoProyecto.terminado);
+
+  Future<void> _cambiarEstadoDe(Proyecto p, EstadoProyecto nuevo) async {
+    try {
+      await ref.read(proyectosRepositoryProvider).cambiarEstado(p.id, nuevo);
+      ref.invalidate(proyectosListProvider);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(textoDeError(e))));
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final lista = ref.watch(proyectosListProvider);
     final activos = lista.maybeWhen(
-      data: (xs) =>
-          xs.where((p) => p.estado == EstadoProyecto.activo).toList(),
+      data: (xs) => xs
+          .where((p) => p.estado == EstadoProyecto.activo && !p.esSkill)
+          .toList(),
       orElse: () => const <Proyecto>[],
     );
     final topeAlcanzado =
@@ -166,21 +174,24 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                   color: MatixColors.card,
                   child: ListTile(
                     title: Text(p.nombre),
-                    subtitle:
-                        Text('Última: ${p.etiquetaCalor.toLowerCase()}'),
+                    subtitle: Text('Última: ${p.etiquetaCalor.toLowerCase()}'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
                           tooltip: 'Aparcar',
-                          icon: Icon(Icons.pause_circle_outline,
-                              color: MatixColors.amber),
+                          icon: Icon(
+                            Icons.pause_circle_outline,
+                            color: MatixColors.amber,
+                          ),
                           onPressed: () => _aparcarUno(p),
                         ),
                         IconButton(
                           tooltip: 'Terminar',
-                          icon: Icon(Icons.check_circle_outline,
-                              color: MatixColors.green),
+                          icon: Icon(
+                            Icons.check_circle_outline,
+                            color: MatixColors.green,
+                          ),
                           onPressed: () => _terminarUno(p),
                         ),
                       ],
@@ -196,16 +207,19 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                 children: [
                   TextFormField(
                     controller: _nombre,
-                    decoration:
-                        const InputDecoration(labelText: 'Nombre del proyecto'),
-                    validator: (s) =>
-                        (s == null || s.trim().isEmpty) ? 'Pon un nombre' : null,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre del proyecto',
+                    ),
+                    validator: (s) => (s == null || s.trim().isEmpty)
+                        ? 'Pon un nombre'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _desc,
                     decoration: const InputDecoration(
-                        labelText: 'Descripción (opcional)'),
+                      labelText: 'Descripción (opcional)',
+                    ),
                     minLines: 1,
                     maxLines: 3,
                   ),
@@ -219,13 +233,15 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                     maxLines: 3,
                   ),
                   const SizedBox(height: 16),
-                  Text('ESTADO',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.0,
-                        color: MatixColors.muted,
-                      )),
+                  Text(
+                    'ESTADO',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.0,
+                      color: MatixColors.muted,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
@@ -240,13 +256,15 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                   ),
                   const SizedBox(height: 12),
                   if (_estado == EstadoProyecto.activo) ...[
-                    Text('PRIORIDAD',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
-                          color: MatixColors.muted,
-                        )),
+                    Text(
+                      'PRIORIDAD',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                        color: MatixColors.muted,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       'El número de orden entre tus activos. No puede '
@@ -266,7 +284,7 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                           onSelected: tomado
                               ? null
                               : (_) =>
-                                  setState(() => _prioridad = sel ? null : p),
+                                    setState(() => _prioridad = sel ? null : p),
                         );
                       }).toList(),
                     ),
@@ -281,8 +299,7 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
                       ),
                       child: Text(
                         _error!,
-                        style: TextStyle(
-                            color: MatixColors.red, fontSize: 13),
+                        style: TextStyle(color: MatixColors.red, fontSize: 13),
                       ),
                     ),
                   ],

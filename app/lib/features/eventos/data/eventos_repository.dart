@@ -399,7 +399,13 @@ class EventosRepositorySupabase extends EventosRepository {
   @override
   Future<void> borrarPermanente(String id) async {
     await errorLegibleEventos(
-      () async => _db.from('eventos').delete().eq('id', id),
+      // Solo lo que sigue en la papelera: si alguien lo recuperó mientras
+      // la pantalla estaba abierta, no se borra un evento vivo.
+      () async => _db
+          .from('eventos')
+          .delete()
+          .eq('id', id)
+          .not('eliminado_en', 'is', null),
     );
     await limpiarAlarmasLocales(id);
   }

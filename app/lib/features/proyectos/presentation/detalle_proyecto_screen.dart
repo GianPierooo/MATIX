@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../api/matix_client.dart';
+import '../../../core/errores_legibles.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/area_colors.dart';
 import '../../../widgets/estados.dart';
@@ -40,13 +41,21 @@ class DetalleProyectoScreen extends ConsumerWidget {
       body: p.when(
         loading: () =>
             Center(child: CircularProgressIndicator(color: MatixColors.accent)),
-        error: (e, _) => Center(
-          child: Text(
-            e is MatixApiException ? e.message : e.toString(),
-            textAlign: TextAlign.center,
-          ),
+        error: (e, _) => EstadoError(
+          texto: textoDeError(e),
+          onReintentar: () => ref.invalidate(proyectoProvider(proyectoId)),
         ),
-        data: (proy) => _Cuerpo(proyecto: proy),
+        data: (proy) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(arbolProyectoProvider(proyectoId));
+            ref.invalidate(tareasProvider);
+            ref.invalidate(apuntesListProvider);
+            await ref
+                .refresh(proyectoProvider(proyectoId).future)
+                .catchError((_) => proy);
+          },
+          child: _Cuerpo(proyecto: proy),
+        ),
       ),
     );
   }
@@ -74,7 +83,16 @@ class DetalleProyectoScreen extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
-    await ref.read(proyectosRepositoryProvider).borrar(proyectoId);
+    try {
+      await ref.read(proyectosRepositoryProvider).borrar(proyectoId);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(textoDeError(e))));
+      }
+      return;
+    }
     ref.invalidate(proyectosListProvider);
     if (context.mounted) Navigator.of(context).pop();
   }
@@ -112,6 +130,7 @@ class _Cuerpo extends ConsumerWidget {
         ? MatixColors.muted
         : MatixColors.green;
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
       children: [
         Padding(
@@ -507,11 +526,16 @@ class _FechaMeta extends ConsumerWidget {
                 ),
           onTap: () async {
             final hoy = DateTime.now();
+            final inicial = f ?? hoy.add(const Duration(days: 30));
+            // El rango incluye siempre la fecha guardada: una meta vieja
+            // (antes del año pasado) no debe tumbar el selector.
+            final primera = DateTime(hoy.year - 1);
+            final ultima = DateTime(hoy.year + 10);
             final elegida = await showDatePicker(
               context: context,
-              initialDate: f ?? hoy.add(const Duration(days: 30)),
-              firstDate: DateTime(hoy.year - 1),
-              lastDate: DateTime(hoy.year + 10),
+              initialDate: inicial,
+              firstDate: inicial.isBefore(primera) ? inicial : primera,
+              lastDate: inicial.isAfter(ultima) ? inicial : ultima,
             );
             if (elegida != null && context.mounted) {
               await _guardar(context, ref, elegida);

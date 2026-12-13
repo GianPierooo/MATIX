@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../api/matix_client.dart';
+import '../../../core/errores_legibles.dart';
 
 /// Códigos estables que mandan las reglas de la base en el `hint` del error
 /// (ver `supabase/migrations/0054_proyectos_reglas.sql`). Son conflictos de
@@ -27,10 +28,16 @@ MatixApiException traducirPostgrest(PostgrestException e) {
 }
 
 /// Ejecuta [op] y convierte los errores de Supabase en [MatixApiException].
+/// Los fallos de red (sin internet) salen como un 503 con un mensaje
+/// legible, así las pantallas que ya atrapan [MatixApiException] no
+/// muestran el texto crudo de la excepción.
 Future<T> conErroresLegibles<T>(Future<T> Function() op) async {
   try {
     return await op();
   } on PostgrestException catch (e) {
     throw traducirPostgrest(e);
+  } catch (e) {
+    if (esErrorDeRed(e)) throw MatixApiException(503, kSinConexion);
+    rethrow;
   }
 }
