@@ -51,6 +51,7 @@ class CuentasScreen extends ConsumerWidget {
           }
           final saldos = sumarAjuste(saldosPorCuenta(cuentas, movimientos),
               ajusteSaldosPorDeudas(ref.watch(deudasProvider).valueOrNull ?? const []));
+          final apartados = ref.watch(apartadoCuentasProvider);
           final activas = cuentas.where((c) => !c.archivada).toList();
           final archivadas = cuentas.where((c) => c.archivada).toList();
           return ListView(
@@ -61,6 +62,7 @@ class CuentasScreen extends ConsumerWidget {
                 _CuentaTile(
                   cuenta: c,
                   saldo: saldos[c.id] ?? 0,
+                  apartado: apartados[c.id] ?? 0,
                   onTap: () => _editar(context, ref, c, movimientos),
                   onArchivar: () => _archivar(context, ref, c, true),
                 ),
@@ -154,9 +156,13 @@ class _CuentaTile extends StatelessWidget {
     required this.saldo,
     required this.onTap,
     required this.onArchivar,
+    this.apartado = 0,
   });
   final Cuenta cuenta;
   final double saldo;
+
+  /// Reservado para metas de compra (sigue dentro del saldo).
+  final double apartado;
   final VoidCallback onTap;
   final VoidCallback onArchivar;
 
@@ -167,7 +173,11 @@ class _CuentaTile extends StatelessWidget {
       child: ListTile(
         leading: Icon(iconoCuenta(cuenta.tipo), color: MatixColors.accent),
         title: Text(cuenta.nombre),
-        subtitle: Text(cuenta.tipo.label,
+        subtitle: Text(
+            apartado > 0
+                ? '${cuenta.tipo.label} · ${montoSoles(apartado)} apartado, '
+                    'libre ${montoSoles(saldo - apartado)}'
+                : cuenta.tipo.label,
             style: TextStyle(fontSize: 12, color: MatixColors.muted)),
         onTap: onTap,
         trailing: Row(

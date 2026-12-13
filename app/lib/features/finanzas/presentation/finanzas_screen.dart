@@ -37,6 +37,8 @@ import 'tu_mes_screen.dart';
 import '../../../config.dart';
 import '../../../widgets/estados.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import 'metas_screen.dart';
+import 'pagos_widgets.dart';
 
 /// Sección de Finanzas (Finanzas-1): la lista de movimientos del mes y un
 /// resumen claro (ingresos, gastos, balance), con corte por mes. Vive
@@ -219,7 +221,14 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 value: () => const ProgramadosScreen(),
                 child: const ListTile(
                   leading: Icon(Icons.event_repeat),
-                  title: Text('Pagos programados'),
+                  title: Text('Pagos por hacer'),
+                ),
+              ),
+              PopupMenuItem(
+                value: () => const MetasScreen(),
+                child: const ListTile(
+                  leading: Icon(Icons.flag_outlined),
+                  title: Text('Metas de compra'),
                 ),
               ),
               PopupMenuItem(
@@ -282,6 +291,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
               ref.invalidate(programadosProvider);
               ref.invalidate(presupuestosProvider);
               ref.invalidate(topeMesProvider);
+              ref.invalidate(metasCompraProvider);
               ref.invalidate(deudasProvider);
             },
             child: ListView(
@@ -313,6 +323,10 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                     ),
                   ),
                 ],
+                const SizedBox(height: MatixSpacing.l),
+                const PagosSemanaCard(),
+                const SizedBox(height: MatixSpacing.s),
+                const MetasResumenCard(),
                 const SizedBox(height: MatixSpacing.l),
                 const PorPagarCard(),
                 _SelectorMes(

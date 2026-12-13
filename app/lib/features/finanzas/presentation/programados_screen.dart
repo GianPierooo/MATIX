@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
+import '../../../widgets/estados.dart';
 import '../application/avisos_programados.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
@@ -13,6 +14,7 @@ import '../domain/planificacion.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart' show hoyLima;
 import 'formato_finanzas.dart';
+import 'pagos_widgets.dart';
 import 'iconos_finanzas.dart';
 import 'selector_categoria.dart';
 import '../domain/captura_rapida.dart' show montoDeCampo;
@@ -83,33 +85,26 @@ class ProgramadosScreen extends ConsumerWidget {
     final async = ref.watch(programadosProvider);
     final hoy = hoyLima();
     return Scaffold(
-      appBar: AppBar(title: const Text('Pagos programados')),
+      appBar: AppBar(title: const Text('Pagos por hacer')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => abrirEditorProgramado(context),
         icon: const Icon(Icons.add),
         label: const Text('Nuevo'),
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(programadosProvider),
-            child: const Text('No pude cargarlos. Toca para reintentar.'),
-          ),
+        loading: () => const Esqueleto(),
+        error: (_, _) => EstadoError(
+          texto: 'No pude cargar tus pagos. Revisa tu internet.',
+          onReintentar: () => ref.invalidate(programadosProvider),
         ),
         data: (lista) {
-          if (lista.isEmpty) {
-            return Padding(
-              padding: const EdgeInsets.all(MatixSpacing.xl),
-              child: Center(
-                child: Text(
-                  'Agrega lo que pagas o recibes seguido (alquiler, Netflix, '
-                  'la pensión, tu sueldo). Te aviso antes y lo anotas de un '
-                  'toque.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: MatixColors.muted, height: 1.4),
-                ),
-              ),
+          if (lista.isEmpty && ref.watch(pagosPrevistosProvider).isEmpty) {
+            return EstadoVacio(
+              texto: 'Agrega lo que pagas seguido: recibos, cuotas, servicios, '
+                  'suscripciones. Te aviso antes y lo marcas pagado de un toque.',
+              ejemplo: 'Por ejemplo: luz, S/ 80, cada mes el 20.',
+              accion: 'Agregar un pago',
+              onAccion: () => abrirEditorProgramado(context),
             );
           }
           final activos = lista.where((p) => p.activo).toList();
@@ -124,8 +119,10 @@ class ProgramadosScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(
                 MatixSpacing.xl, MatixSpacing.l, MatixSpacing.xl, 96),
             children: [
+              const PagosPorHacerCabecera(),
+              const SizedBox(height: MatixSpacing.xl),
               Text(
-                'Próximos 30 días: ${montoSoles(total30)} en pagos.',
+                'Tus pagos fijos · próximos 30 días: ${montoSoles(total30)}',
                 style: TextStyle(color: MatixColors.muted, fontSize: 13),
               ),
               const SizedBox(height: MatixSpacing.m),

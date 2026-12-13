@@ -5,8 +5,8 @@ import '../domain/movimiento.dart';
 
 /// Por qué no se puede apartar/sacar [monto] (positivo = apartar, negativo =
 /// sacar), o null si se puede. [libreCuenta] = saldo de la cuenta de la meta
-/// menos lo ya apartado ahí (null si la meta no tiene cuenta o si el aporte
-/// es un gasto que no hiciste: esa plata no salió de lo apartado).
+/// menos lo ya apartado ahí (null si la meta no tiene cuenta). Vale también
+/// para «me ahorré algo»: esa plata sigue en la cuenta y se reserva igual.
 String? validarAporte(
   MetaCompra m,
   double monto, {
