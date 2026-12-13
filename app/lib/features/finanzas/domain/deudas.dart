@@ -146,6 +146,35 @@ Deuda? deudaAbiertaDe(
   return abiertas.isEmpty ? null : abiertas.first;
 }
 
+/// Reparte un abono de [persona] entre sus deudas abiertas en esa
+/// [direccion], la más vieja primero, sin pasarse de lo que falta en cada
+/// una. Lo que sobra (pagó más de lo que debía) NO se anota: si se anotara,
+/// movería el saldo de la cuenta por plata que no corresponde a ninguna
+/// deuda. Devuelve los pedazos (deuda → monto) y el sobrante.
+({List<({Deuda deuda, double monto})> partes, double sobra}) repartirAbono(
+  Iterable<Deuda> deudas,
+  String persona,
+  DireccionDeuda direccion,
+  double monto,
+) {
+  final n = normalizarTexto(persona);
+  final abiertas = deudas
+      .where((d) => !d.cerrada && d.direccion == direccion &&
+          normalizarTexto(d.persona) == n && d.pendiente > 0)
+      .toList()
+    ..sort((a, b) => a.fecha.compareTo(b.fecha));
+  var queda = (monto * 100).round();
+  final partes = <({Deuda deuda, double monto})>[];
+  for (final d in abiertas) {
+    if (queda <= 0) break;
+    final falta = (d.pendiente * 100).round();
+    final toma = queda < falta ? queda : falta;
+    partes.add((deuda: d, monto: toma / 100));
+    queda -= toma;
+  }
+  return (partes: partes, sobra: queda / 100);
+}
+
 // ── Frases (chat sin IA) ────────────────────────────────────────────────────
 
 enum AccionDeuda { prestamo, abono, consulta }

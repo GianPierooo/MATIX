@@ -192,4 +192,30 @@ void main() {
       expect(q!.respuesta, 'Debes S/ 70.00: Ana S/ 70.00.');
     });
   });
+
+  group('repartirAbono', () {
+    test('llena la más vieja primero y no se pasa', () {
+      final vieja = Deuda(id: 'v', persona: 'Ana', direccion: _me, monto: 30,
+          fecha: DateTime(2026, 11, 1));
+      final nueva = Deuda(id: 'n', persona: 'ana', direccion: _me, monto: 50,
+          fecha: DateTime(2026, 12, 1));
+      final r = repartirAbono([nueva, vieja], 'Ána', _me, 40);
+      expect([for (final p in r.partes) (p.deuda.id, p.monto)],
+          [('v', 30.0), ('n', 10.0)]);
+      expect(r.sobra, 0);
+    });
+
+    test('lo que sobra no se anota', () {
+      final r = repartirAbono(
+          [_d('Ana', _me, 50, abonos: [_a(20)])], 'Ana', _me, 100);
+      expect(r.partes.single.monto, 30);
+      expect(r.sobra, 70);
+    });
+
+    test('sin deudas abiertas no reparte nada', () {
+      final r = repartirAbono([_d('Ana', _me, 50, cerrada: true)], 'Ana', _me, 10);
+      expect(r.partes, isEmpty);
+      expect(r.sobra, 10);
+    });
+  });
 }

@@ -8,6 +8,7 @@ import '../domain/planificacion.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart' show hoyLima;
 import 'formato_finanzas.dart';
+import '../domain/captura_rapida.dart' show montoDeCampo;
 
 /// Color de la barra para una fracción del tope: verde hasta 80 %, ámbar
 /// hasta 100 %, rojo pasado el tope. Puro para que la barra cambie de color
@@ -181,8 +182,8 @@ Future<void> editarTopeMes(
     context: context,
     builder: (ctx) {
       void listo() {
-        final v = double.tryParse(ctrl.text.replaceAll(',', '.').trim());
-        if (v != null && v > 0) Navigator.pop(ctx, v);
+        final v = montoDeCampo(ctrl.text);
+        if (v != null) Navigator.pop(ctx, v);
       }
 
       return AlertDialog(

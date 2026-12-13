@@ -29,12 +29,6 @@ Future<void> abrirGastoRapido(
   if (irADetalles == true) masDetalles();
 }
 
-/// Convierte lo escrito en un monto (acepta coma decimal). null si no vale.
-double? montoDeTexto(String t) {
-  final v = double.tryParse(t.trim().replaceAll(',', '.'));
-  return v == null || v <= 0 ? null : v;
-}
-
 class GastoRapidoSheet extends ConsumerStatefulWidget {
   const GastoRapidoSheet({super.key});
 
@@ -58,7 +52,7 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
 
   Future<void> _elegir(String categoriaId) async {
     if (_guardando) return;
-    final monto = montoDeTexto(_monto.text);
+    final monto = montoDeCampo(_monto.text);
     if (monto == null) {
       setState(() => _faltaMonto = true);
       return;
@@ -96,7 +90,7 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
       movs,
       arbol,
       comercio: _donde.text,
-      monto: montoDeTexto(_monto.text),
+      monto: montoDeCampo(_monto.text),
       limite: 8,
     );
     final abajo = MediaQuery.viewInsetsOf(context).bottom;

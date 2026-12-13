@@ -302,8 +302,14 @@ class FinanzasChat implements ExtensionChatLocal {
           return _turno('No tengo anotado que ${o.persona} te deba. Si quieres '
               'anótalo: «le presté 50 a ${o.persona}».');
         }
+        // Se reparte entre sus deudas abiertas (la más vieja primero) y lo
+        // que sobra no se anota, para no mover el saldo de más.
+        final r = repartirAbono(deudas, o.persona, o.direccion!, o.monto!);
         try {
-          await repo.abonar(d.id, monto: o.monto!, fecha: hoy, cuentaId: cuentaId ?? d.cuentaId);
+          for (final p in r.partes) {
+            await repo.abonar(p.deuda.id,
+                monto: p.monto, fecha: hoy, cuentaId: cuentaId ?? p.deuda.cuentaId);
+          }
         } catch (_) {
           return _turno('No pude anotarlo ahorita. Revisa tu internet.');
         }
@@ -311,13 +317,18 @@ class FinanzasChat implements ExtensionChatLocal {
                 .where((x) => !x.cerrada && x.direccion == o.direccion &&
                     normalizarTexto(x.persona) == normalizarTexto(o.persona))
                 .fold<double>(0, (s, x) => s + x.pendiente) -
-            o.monto!;
+            (o.monto! - r.sobra);
         final meDeben = o.direccion == DireccionDeuda.meDeben;
         if (queda <= 0.001) {
+          final sobra = r.sobra > 0.001
+              ? ' Eran ${montoSoles(o.monto! - r.sobra)}; los ${montoSoles(r.sobra)} '
+                  'de más no los anoté; si eran por otra cosa, anótalos aparte.'
+              : '';
           return _turno(
-            meDeben
-                ? 'Listo, ${o.persona} ya te pagó todo.'
-                : 'Listo, ya no le debes nada a ${o.persona}.',
+            (meDeben
+                    ? 'Listo, ${o.persona} ya te pagó todo.'
+                    : 'Listo, ya no le debes nada a ${o.persona}.') +
+                sobra,
             tablas: const ['fin_deudas'],
           );
         }

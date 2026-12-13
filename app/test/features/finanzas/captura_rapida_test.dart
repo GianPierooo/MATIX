@@ -79,6 +79,27 @@ void main() {
       expect(montoDeTexto('taxi'), isNull);
       expect(montoDeTexto('0'), isNull);
     });
+
+    test('montoDeCampo: el lector de todos los formularios', () {
+      expect(montoDeCampo('1,200'), 1200); // antes el editor lo hacía 1.20
+      expect(montoDeCampo('12,50'), 12.5);
+      expect(montoDeCampo(' S/ 30 '), 30);
+      expect(montoDeCampo('S/.15.5'), 15.5);
+      expect(montoDeCampo('1200.00'), 1200);
+      expect(montoDeCampo('0'), isNull);
+      expect(montoDeCampo(''), isNull);
+      expect(montoDeCampo('abc'), isNull);
+    });
+
+    test('saldoDeCampo acepta cero, vacío y negativo', () {
+      expect(saldoDeCampo(''), 0);
+      expect(saldoDeCampo('0'), 0);
+      expect(saldoDeCampo('0.00'), 0);
+      expect(saldoDeCampo('-150,5'), -150.5);
+      expect(saldoDeCampo('2,500'), 2500);
+      expect(saldoDeCampo('-'), 0);
+      expect(saldoDeCampo('x'), isNull);
+    });
   });
 
   group('parsearMovimiento', () {

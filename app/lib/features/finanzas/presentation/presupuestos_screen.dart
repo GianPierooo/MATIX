@@ -11,6 +11,7 @@ import 'captura_rapida_finanzas.dart' show hoyLima;
 import 'formato_finanzas.dart';
 import 'iconos_finanzas.dart';
 import 'selector_categoria.dart';
+import '../domain/captura_rapida.dart' show montoDeCampo;
 
 /// Presupuestos por categoría (bloque C): cuánto llevas, cuánto te queda por
 /// día y si vas más rápido de la cuenta.
@@ -225,8 +226,8 @@ Future<void> editarPresupuesto(
     if (resultado == 'borrar') {
       await repo.borrarPresupuesto(actual!.id);
     } else {
-      final monto = double.tryParse(texto.trim().replaceAll(',', '.'));
-      if (monto == null || monto <= 0) {
+      final monto = montoDeCampo(texto);
+      if (monto == null) {
         messenger.showSnackBar(const SnackBar(content: Text('Pon un monto mayor que 0.')));
         return;
       }

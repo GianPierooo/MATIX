@@ -44,12 +44,6 @@ class _Repo extends Fake implements MovimientosRepository {
 const _g = TipoMovimiento.gasto;
 
 void main() {
-  test('montoDeTexto acepta coma y rechaza cero', () {
-    expect(montoDeTexto('12,50'), 12.5);
-    expect(montoDeTexto('0'), isNull);
-    expect(montoDeTexto(''), isNull);
-  });
-
   testWidgets('monto + categoría = gasto guardado con check', (t) async {
     final repo = _Repo();
     await t.pumpWidget(

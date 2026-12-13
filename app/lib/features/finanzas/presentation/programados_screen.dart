@@ -15,6 +15,7 @@ import 'captura_rapida_finanzas.dart' show hoyLima;
 import 'formato_finanzas.dart';
 import 'iconos_finanzas.dart';
 import 'selector_categoria.dart';
+import '../domain/captura_rapida.dart' show montoDeCampo;
 
 /// Marca un pago programado como hecho (registra el movimiento y avanza) o lo
 /// salta. Avisa con un SnackBar. Reusado por la lista y la tarjeta «Por
@@ -297,7 +298,7 @@ class _EditorProgramadoScreenState extends ConsumerState<EditorProgramadoScreen>
   }
 
   Future<void> _guardar() async {
-    final monto = double.tryParse(_monto.text.trim().replaceAll(',', '.'));
+    final monto = montoDeCampo(_monto.text);
     if (_nombre.text.trim().isEmpty) {
       setState(() => _error = 'Ponle un nombre (por ejemplo «Netflix»).');
       return;

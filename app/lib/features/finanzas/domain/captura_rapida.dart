@@ -332,6 +332,31 @@ double? montoDeTexto(String t) {
   return v;
 }
 
+/// Lo que escribes en un campo de monto («15,5», «1,200», «S/ 30») →
+/// soles redondeados a céntimos. null si no es un monto mayor que 0. Es EL
+/// lector de montos de todos los formularios de Finanzas: así «1,200» es
+/// mil doscientos en todas partes (antes el editor lo guardaba como 1.20).
+double? montoDeCampo(String t) {
+  final s = t
+      .replaceAll(RegExp(r'\s+'), '')
+      .replaceFirst(RegExp(r'^[sS]/\.?'), '');
+  final v = montoDeTexto(s);
+  return v == null ? null : (v * 100).roundToDouble() / 100;
+}
+
+/// Como [montoDeCampo] pero para un saldo: vacío o cero valen 0 y se acepta
+/// negativo («-150», una tarjeta de crédito). null si no se entiende.
+double? saldoDeCampo(String t) {
+  var s = t.replaceAll(RegExp(r'\s+'), '');
+  final negativo = s.startsWith('-');
+  if (negativo) s = s.substring(1);
+  s = s.replaceFirst(RegExp(r'^[sS]/\.?'), '');
+  if (s.isEmpty || RegExp(r'^0+([.,]0*)?$').hasMatch(s)) return 0;
+  final v = montoDeCampo(s);
+  if (v == null) return null;
+  return negativo ? -v : v;
+}
+
 // ── Fecha (pasada) ───────────────────────────────────────────────────────────
 
 const Map<String, int> _diasSemana = {

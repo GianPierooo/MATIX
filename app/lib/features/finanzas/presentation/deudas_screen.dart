@@ -10,6 +10,7 @@ import '../domain/deudas.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart' show hoyLima;
 import 'formato_finanzas.dart';
+import '../domain/captura_rapida.dart' show montoDeCampo;
 
 /// Deudas (bloque E): quién te debe y a quién le debes, con abonos.
 class DeudasScreen extends ConsumerWidget {
@@ -159,8 +160,7 @@ Future<double?> _pedirMonto(BuildContext context, String titulo, {double? sugeri
     ),
   );
   if (r == null) return null;
-  final v = double.tryParse(r.trim().replaceAll(',', '.'));
-  return v == null || v <= 0 ? null : v;
+  return montoDeCampo(r);
 }
 
 Future<void> _detalle(BuildContext context, WidgetRef ref, Deuda d) async {
@@ -217,6 +217,14 @@ Future<void> _detalle(BuildContext context, WidgetRef ref, Deuda d) async {
     if (accion == 'abonar') {
       final m = await _pedirMonto(context, '¿Cuánto?');
       if (m == null) return;
+      // Más de lo que falta movería el saldo de la cuenta por plata que no
+      // es de esta deuda.
+      if (m > d.pendiente + 0.001) {
+        messenger.showSnackBar(SnackBar(
+            content: Text('Solo falta ${montoSoles(d.pendiente)}. Pon ese monto '
+                'o menos, o usa «Saldar todo».')));
+        return;
+      }
       await repo.abonar(d.id, monto: m, fecha: hoyLima(), cuentaId: d.cuentaId);
     } else if (accion == 'saldar') {
       await repo.abonar(d.id, monto: d.pendiente, fecha: hoyLima(), cuentaId: d.cuentaId);
@@ -319,7 +327,7 @@ Future<void> _nueva(BuildContext context, WidgetRef ref) async {
     ),
   );
   final quien = persona.text.trim();
-  final m = double.tryParse(monto.text.trim().replaceAll(',', '.'));
+  final m = montoDeCampo(monto.text);
   if (ok != true || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   if (quien.isEmpty || m == null || m <= 0) {
