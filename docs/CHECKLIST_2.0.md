@@ -104,7 +104,8 @@ Sin servidor · Tareas (Fase 1):
 - ✅ Auditoría 13-dic (Tareas, Proyectos, Apuntes, Búsqueda, Papelera): repetidas sin desfase ni copias (`0074`), sin internet sin excepciones crudas ni guardar encima tras carga fallida, Deshacer con pantalla cerrada, posponer no adelanta la entrega, archivar apaga alarmas, borrar definitivo solo de la papelera.
 - ✅ Vaciar papelera con filtro, prioridad de proyecto editable (`0076`) y reactivar sin choque, listas perezosas, formulario de tarea en hora de Lima.
 - ✅ Proyectos como metas (`resumenMetasProyectosProvider`) y texto del aviso de atrasadas.
-- ⏳ `avisosHoyTareasProvider` (espera `AvisoHoy` de REDISEÑO) y entrada a Proyectos solo desde Metas (espera a METAS).
+- ✅ `avisosHoyTareasProvider` (atrasadas con Mover a hoy).
+- ⏳ Entrada a Proyectos solo desde Metas (espera a METAS).
 - ⏳ 1.6 prueba en device y uso real 2-3 días.
 
 Sin servidor · Finanzas (Fase 3):

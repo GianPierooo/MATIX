@@ -264,7 +264,7 @@
 > revisión de apartados: `resumenMetasProyectosProvider` (proyectos como
 > metas para Mis metas) y el texto del aviso de atrasadas para Lo importante
 > hoy. Un paso de meta se pasa a tarea desde Metas (`metas_pasos.tarea_id`).
-> Falta: `avisosHoyTareasProvider` cuando REDISEÑO publique `AvisoHoy`, y
+> `avisosHoyTareasProvider`: un aviso de atrasadas con Mover a hoy. Falta:
 > quitar las entradas viejas a Proyectos cuando Metas los muestre.
 >
 > Más simple, fila 5 (13-dic-2026): Hoy simple (tarjeta AHORA con Hecho y
