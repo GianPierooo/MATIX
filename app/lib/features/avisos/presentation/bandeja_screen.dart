@@ -1,0 +1,219 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../../core/notificaciones/registro_avisos.dart';
+import '../../../core/notificaciones_service.dart';
+import '../../../theme/matix_colors.dart';
+import '../domain/bandeja.dart';
+import 'notificaciones_screen.dart';
+
+/// La bandeja de lo que se armó: carga lo entregado, la bitácora y lo que
+/// sigue en la barra.
+final bandejaProvider = FutureProvider.autoDispose<Bandeja>((ref) async {
+  final svc = ref.read(notificacionesServiceProvider);
+  return armarBandeja(
+    entregados: await RegistroAvisos.entregados(),
+    bitacora: await RegistroAvisos.bitacora(),
+    activas: await svc.activas(),
+    ahora: DateTime.now(),
+  );
+});
+
+/// Bandeja de avisos (campana de Hoy): lo que Matix te avisó hoy y ayer,
+/// con su botón todavía tocable y lo que descartaste.
+class BandejaAvisosScreen extends ConsumerWidget {
+  const BandejaAvisosScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(bandejaProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Avisos'),
+        actions: [
+          IconButton(
+            tooltip: 'Ajustes de notificaciones',
+            icon: const Icon(Icons.tune),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NotificacionesScreen()),
+            ),
+          ),
+        ],
+      ),
+      body: async.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => _Mensaje(
+          texto: 'No pude leer tus avisos.',
+          accion: 'Reintentar',
+          onTap: () => ref.invalidate(bandejaProvider),
+        ),
+        data: (b) => b.vacia
+            ? const _Mensaje(
+                texto: 'Hoy y ayer no te avisé nada. Todo tranquilo.',
+              )
+            : RefreshIndicator(
+                onRefresh: () async => ref.invalidate(bandejaProvider),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                  children: [
+                    if (b.hoy.isNotEmpty) ...[
+                      const _Seccion('HOY'),
+                      for (final i in b.hoy) _Item(item: i),
+                    ],
+                    if (b.ayer.isNotEmpty) ...[
+                      const _Seccion('AYER'),
+                      for (final i in b.ayer) _Item(item: i),
+                    ],
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _Seccion extends StatelessWidget {
+  const _Seccion(this.texto);
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+    child: Text(
+      texto,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.8,
+        color: MatixColors.muted,
+      ),
+    ),
+  );
+}
+
+class _Item extends ConsumerWidget {
+  const _Item({required this.item});
+  final ItemBandeja item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = item.aviso;
+    final p = ahoraLima(item.cuando);
+    final hora = '${p.hour}:${p.minute.toString().padLeft(2, '0')}';
+    final boton = item.boton;
+    final apagado =
+        item.estado == EstadoBandeja.descartado ||
+        item.estado == EstadoBandeja.hecho;
+    final svc = ref.read(notificacionesServiceProvider);
+    return Opacity(
+      opacity: apagado ? 0.6 : 1,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: MatixColors.card,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: s.payload == null
+                ? null
+                : () async {
+                    await RegistroAvisos.anotarAccion(s.id, 'abrir');
+                    if (context.mounted) Navigator.of(context).pop();
+                    svc.abrirPayload(s.payload);
+                  },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${s.canal.nombre} · $hora',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: MatixColors.muted,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        item.estado.etiqueta,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: item.estado == EstadoBandeja.sinVer
+                              ? MatixColors.accent
+                              : MatixColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    s.titulo,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    s.cuerpo,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: MatixColors.muted),
+                  ),
+                  if (boton != null) ...[
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(44, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: () async {
+                          await svc.atenderBoton(boton.$1, s.id, s.payload);
+                          ref.invalidate(bandejaProvider);
+                        },
+                        child: Text(boton.$2),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Mensaje extends StatelessWidget {
+  const _Mensaje({required this.texto, this.accion, this.onTap});
+  final String texto;
+  final String? accion;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            texto,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: MatixColors.muted),
+          ),
+          if (accion != null)
+            TextButton(onPressed: onTap, child: Text(accion!)),
+        ],
+      ),
+    ),
+  );
+}

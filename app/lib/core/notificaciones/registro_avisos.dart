@@ -22,6 +22,11 @@ class RegistroAvisos {
   static const _kPagos = 'matix.notif.pagos';
   static const _kMetas = 'matix.notif.metas';
   static const _kSueno = 'matix.notif.sueno';
+  static const _kEntregados = 'matix.notif.entregados';
+  static const _kBitacora = 'matix.notif.bitacora';
+
+  /// Cuánto se guarda para la bandeja (hoy y ayer, con margen).
+  static const _ventanaBandeja = Duration(days: 3);
 
   static Future<SharedPreferences> _p() async {
     final p = await SharedPreferences.getInstance();
@@ -219,4 +224,116 @@ class RegistroAvisos {
       return const [];
     }
   }
+
+  // ─── Bandeja ────────────────────────────────────────────────────────
+
+  /// Lo entregado al sistema, con su hora final. Se guarda lo que ya sonó
+  /// (de antes) más lo que está programado ahora; lo viejo se suelta.
+  static Future<List<SolicitudAviso>> entregados() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kEntregados);
+      if (raw == null) return const [];
+      return [
+        for (final j in jsonDecode(raw) as List)
+          ?SolicitudAviso.fromJson((j as Map).cast<String, dynamic>()),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Reemplaza lo programado a futuro por [ahoraProgramado] y conserva lo
+  /// que ya sonó. Ver `fusionarEntregados`.
+  static Future<void> anotarEntregados(
+    List<SolicitudAviso> ahoraProgramado, {
+    bool reemplazarFuturo = true,
+    Set<int> soltarFuturos = const {},
+  }) async {
+    try {
+      final previos = await entregados();
+      final nuevos = fusionarEntregados(
+        previos,
+        ahoraProgramado,
+        DateTime.now(),
+        reemplazarFuturo: reemplazarFuturo,
+        soltarFuturos: soltarFuturos,
+        ventana: _ventanaBandeja,
+      );
+      final p = await _p();
+      await p.setString(
+        _kEntregados,
+        jsonEncode([for (final s in nuevos) s.toJson()]),
+      );
+    } catch (_) {}
+  }
+
+  /// Qué hiciste con cada aviso (`id` → acción e instante).
+  static Future<List<AccionBitacora>> bitacora() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kBitacora);
+      if (raw == null) return const [];
+      return [
+        for (final j in jsonDecode(raw) as List)
+          (
+            id: (j as Map)['id'] as int,
+            accion: j['a'] as String,
+            en: DateTime.parse(j['en'] as String),
+          ),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> anotarAccion(int? id, String accion) async {
+    if (id == null) return;
+    try {
+      final limite = DateTime.now().subtract(_ventanaBandeja);
+      final l = [
+        for (final b in await bitacora())
+          if (b.en.isAfter(limite)) b,
+        (id: id, accion: accion, en: DateTime.now()),
+      ];
+      final p = await _p();
+      await p.setString(
+        _kBitacora,
+        jsonEncode([
+          for (final b in l)
+            {'id': b.id, 'a': b.accion, 'en': b.en.toUtc().toIso8601String()},
+        ]),
+      );
+    } catch (_) {}
+  }
+}
+
+/// Una acción sobre un aviso (para la bandeja).
+typedef AccionBitacora = ({int id, String accion, DateTime en});
+
+/// Junta lo que ya sonó ([previos] con hora pasada, dentro de [ventana]) con
+/// lo programado ahora. Si [reemplazarFuturo], lo futuro de antes se cambia
+/// por [nuevos]; si no, [nuevos] se suman (mismo id y hora = uno). Los ids de
+/// [soltarFuturos] pierden lo que tenían a futuro. Pura.
+List<SolicitudAviso> fusionarEntregados(
+  List<SolicitudAviso> previos,
+  List<SolicitudAviso> nuevos,
+  DateTime ahora, {
+  bool reemplazarFuturo = true,
+  Set<int> soltarFuturos = const {},
+  Duration ventana = const Duration(days: 3),
+}) {
+  final limite = ahora.subtract(ventana);
+  final fuera = <String, SolicitudAviso>{};
+  String k(SolicitudAviso s) => '${s.id}@${s.cuando.millisecondsSinceEpoch}';
+  for (final s in previos) {
+    if (s.cuando.isBefore(limite)) continue;
+    final futuro = s.cuando.isAfter(ahora);
+    if (futuro && (reemplazarFuturo || soltarFuturos.contains(s.id))) continue;
+    fuera[k(s)] = s;
+  }
+  for (final s in nuevos) {
+    fuera[k(s)] = s;
+  }
+  return fuera.values.toList();
 }

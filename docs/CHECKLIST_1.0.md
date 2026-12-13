@@ -45,7 +45,8 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   canales Pagos (con "Ya pagué" sin abrir la app) y Metas, tope diario por
   canal, avisos agrupados, no avisar lo ya hecho, resumen con pagos de la
   semana y meta más atrasada, domingo con avance de metas, Pesarme, y vista
-  previa de cada aviso en Más > Notificaciones.
+  previa de cada aviso en Más > Notificaciones. Después: canales Ejercicio y
+  Sueño, silencio mientras duermes y bandeja de avisos en la campana de Hoy.
 - ✅ Widgets de pantalla de inicio Android ("Próximo" + "Hoy", RemoteViews):
   la app empuja el plan determinista vía home_widget; solo lectura + deep link
   (marcar hecho es Fase 2). Refresco on-change + WorkManager. Render nativo se

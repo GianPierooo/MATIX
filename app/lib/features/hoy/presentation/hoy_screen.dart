@@ -12,6 +12,7 @@ import '../../../theme/matix_spacing.dart';
 import '../../captura/presentation/captura_sheet.dart';
 import '../../../widgets/hoja_posponer.dart';
 import '../../../widgets/matix_personaje.dart';
+import '../../avisos/presentation/bandeja_screen.dart';
 import '../../busqueda/presentation/busqueda_screen.dart';
 import '../../cierre/presentation/cierre_dia_screen.dart';
 import '../../eventos/domain/evento.dart';
@@ -165,6 +166,14 @@ class _Cabecera extends ConsumerWidget {
             ],
           ),
         ),
+        IconButton.outlined(
+          tooltip: 'Avisos',
+          icon: const Icon(Icons.notifications_none_rounded),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const BandejaAvisosScreen()),
+          ),
+        ),
+        const SizedBox(width: 8),
         IconButton.outlined(
           tooltip: 'Buscar',
           icon: const Icon(Icons.search),

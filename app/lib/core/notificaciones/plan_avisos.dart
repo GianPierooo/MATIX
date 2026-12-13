@@ -1021,7 +1021,11 @@ class MetaAviso {
     this.inicio,
     this.limite,
     this.atraso,
+    this.detalle,
   });
+
+  /// La línea de ritmo de la sección Metas ("Te faltan 2 esta semana").
+  final String? detalle;
 
   final String id;
   final String titulo;
@@ -1061,6 +1065,7 @@ class MetaAviso {
     if (inicio != null) 'i': inicio!.toUtc().toIso8601String(),
     if (limite != null) 'l': limite!.toUtc().toIso8601String(),
     if (atraso != null) 'x': atraso,
+    if (detalle != null) 'd': detalle,
   };
 
   static MetaAviso? fromJson(Map<String, dynamic> j) {
@@ -1072,6 +1077,7 @@ class MetaAviso {
         inicio: j['i'] == null ? null : DateTime.parse(j['i'] as String),
         limite: j['l'] == null ? null : DateTime.parse(j['l'] as String),
         atraso: (j['x'] as num?)?.toDouble(),
+        detalle: j['d'] as String?,
       );
     } catch (_) {
       return null;
@@ -1130,8 +1136,12 @@ String extraResumenManana(
   }
   final m = metaMasAtrasada(metas, cuando);
   if (m != null) {
+    final d = m.detalle?.trim() ?? '';
     partes.add(
-      'Tu meta ${m.titulo} va al ${m.porcentaje}%; un pasito hoy la pone al día.',
+      d.isNotEmpty
+          ? 'Tu meta ${m.titulo}: ${d.endsWith('.') ? d : '$d.'}'
+          : 'Tu meta ${m.titulo} va al ${m.porcentaje}%; un pasito hoy la '
+                'pone al día.',
     );
   }
   return partes.join(' ');

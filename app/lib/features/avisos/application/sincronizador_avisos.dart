@@ -103,6 +103,7 @@ MetaAviso metaAvisoDe(ResumenMeta r) => MetaAviso(
     EstadoAvanceMeta.atrasada => 0.15,
     _ => 0,
   },
+  detalle: r.detalle,
 );
 
 /// Un aviso del canal Metas (lo decide `avisosMetasDeHoy`) para hoy a su

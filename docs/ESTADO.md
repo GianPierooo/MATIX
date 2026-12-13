@@ -147,6 +147,10 @@
 > dormir"; mientras duermes (franjas de `actualizarSueno`) nada suena salvo
 > Sueño y lo de prioridad: lo demás espera a que despiertes y Nutrición se
 > salta. Falta enlazar `horarioSuenoProvider` cuando SUEÑO lo suba.
+> Bandeja de avisos (campana en Hoy): lo que sonó hoy y ayer, con su estado
+> (sin ver, lo abriste, listo, pospuesto, descartado) y su botón todavía
+> tocable (Listo, hecho / Ya pagué / Mover a hoy); tocar abre su pantalla.
+> El resumen de la mañana usa la línea de ritmo de Metas.
 >
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase

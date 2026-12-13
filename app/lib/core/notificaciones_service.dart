@@ -229,7 +229,8 @@ class NotificacionesService {
     final accion = resp.actionId;
     final payload = resp.payload;
     if (AccionNotif.abrenApp.contains(accion)) {
-      _onBotonApp?.call(accion!, resp.id, payload);
+      await RegistroAvisos.anotarAccion(resp.id, accion!);
+      _onBotonApp?.call(accion, resp.id, payload);
       return;
     }
     if (accion != null && esAccionMatix(accion)) {
@@ -258,7 +259,40 @@ class NotificacionesService {
       );
       return;
     }
+    await RegistroAvisos.anotarAccion(resp.id, 'abrir');
     _onTapHandler?.call(payload);
+  }
+
+  /// Abre la pantalla de un payload (la bandeja lo usa al tocar un aviso).
+  void abrirPayload(String? payload) => _onTapHandler?.call(payload);
+
+  /// Lo mismo que tocar un botón de la notificación (la bandeja).
+  Future<void> atenderBoton(String accion, int id, String? payload) async {
+    if (AccionNotif.abrenApp.contains(accion)) {
+      _onBotonApp?.call(accion, id, payload);
+      return;
+    }
+    await atenderAccionNotif(
+      accion: accion,
+      notifId: id,
+      payload: payload,
+      enFondo: false,
+      servicio: this,
+    );
+    _onAccionHandler?.call();
+  }
+
+  /// Ids de lo que sigue en la barra de notificaciones (Android). `null`
+  /// si no se puede saber.
+  Future<Set<int>?> activas() async {
+    final android = _android;
+    if (android == null) return null;
+    try {
+      final l = await android.getActiveNotifications();
+      return {for (final n in l) ?n.id};
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Si la app se abrió por tocar una notificación (estaba cerrada), su
@@ -278,6 +312,7 @@ class NotificacionesService {
       }
       // Otro botón con la app cerrada ya lo atendió el isolate de fondo.
       if (r.actionId != null) return null;
+      await RegistroAvisos.anotarAccion(r.id, 'abrir');
       return r.payload;
     } catch (_) {
       return null;
@@ -429,8 +464,18 @@ class NotificacionesService {
     );
     if (lista.isEmpty) {
       await _cancelarEnSistema(s.id);
+      await RegistroAvisos.anotarEntregados(
+        const [],
+        reemplazarFuturo: false,
+        soltarFuturos: {s.id},
+      );
       return false;
     }
+    await RegistroAvisos.anotarEntregados(
+      lista,
+      reemplazarFuturo: false,
+      soltarFuturos: {s.id},
+    );
     return _entregar(lista.first);
   }
 
@@ -513,6 +558,7 @@ class NotificacionesService {
     for (final id in reg.keys) {
       if (!entregar.contains(id)) await _cancelarEnSistema(id);
     }
+    await RegistroAvisos.anotarEntregados(lista);
     for (final s in lista) {
       await _entregar(s);
     }
@@ -820,6 +866,7 @@ class NotificacionesService {
     );
     try {
       await _plugin.show(id, titulo, cuerpo, _detalles(s), payload: payload);
+      await RegistroAvisos.anotarEntregados([s], reemplazarFuturo: false);
     } catch (e) {
       debugPrint('Notif: no pude mostrar ahora ($e).');
     }
@@ -897,6 +944,11 @@ class NotificacionesService {
     final reg = await RegistroAvisos.leer();
     if (reg.remove(id) != null) await RegistroAvisos.guardar(reg);
     await _cancelarEnSistema(id);
+    await RegistroAvisos.anotarEntregados(
+      const [],
+      reemplazarFuturo: false,
+      soltarFuturos: {id},
+    );
   }
 
   /// Cancela todo (sistema y registro).
@@ -904,6 +956,7 @@ class NotificacionesService {
     if (kIsWeb) return;
     if (!_inicializado) await inicializar();
     await RegistroAvisos.guardar({});
+    await RegistroAvisos.anotarEntregados(const []);
     try {
       await _plugin.cancelAll();
     } catch (e) {

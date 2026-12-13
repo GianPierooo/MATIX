@@ -87,6 +87,7 @@ Future<void> atenderAccionNotif({
     if (enFondo) DartPluginRegistrant.ensureInitialized();
     final svc = servicio ?? NotificacionesService();
     await svc.inicializar();
+    await RegistroAvisos.anotarAccion(notifId, accion);
 
     if (accion == AccionNotif.hecho) {
       final tareaId = tareaDePayload(payload);
