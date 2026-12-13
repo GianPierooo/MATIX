@@ -53,9 +53,23 @@ String _extraerMensaje(String body) {
 /// caído o lento, la UI se desbloquea con `MatixApiException(0,
 /// 'Sin respuesta del cerebro')` en lugar de colgarse.
 class MatixClient {
-  MatixClient({http.Client? inner}) : _inner = inner ?? http.Client();
+  /// [habilitado]: por defecto, solo si hay servidor
+  /// ([MatixConfig.servidorDisponible]) o si se inyecta un cliente (tests).
+  MatixClient({http.Client? inner, bool? habilitado})
+      : _inner = inner ?? http.Client(),
+        _habilitado =
+            habilitado ?? (inner != null || MatixConfig.servidorDisponible);
 
   final http.Client _inner;
+  final bool _habilitado;
+
+  /// Sin servidor no se hace ninguna petición: se falla al instante con un
+  /// mensaje claro, en vez de esperar un timeout contra un servidor muerto.
+  void _exigirServidor() {
+    if (!_habilitado) {
+      throw MatixApiException(0, MatixConfig.sinServidorMensaje);
+    }
+  }
 
   /// Timeout para CRUD normal (lista, get, post, patch, delete).
   static const _timeoutNormal = Duration(seconds: 10);
@@ -83,11 +97,12 @@ class MatixClient {
   /// `TimeoutException` a `MatixApiException` para que la UI solo
   /// tenga que manejar un tipo de error.
   Future<http.Response> _conTimeout(
-    Future<http.Response> req, {
+    Future<http.Response> Function() req, {
     Duration timeout = _timeoutNormal,
   }) async {
+    _exigirServidor();
     try {
-      return await req.timeout(timeout);
+      return await req().timeout(timeout);
     } on Exception catch (e) {
       throw MatixApiException(0, 'Sin respuesta del cerebro ($e)');
     }
@@ -96,7 +111,7 @@ class MatixClient {
   /// Ping al endpoint `/health` del cerebro. Devuelve el cuerpo decodificado.
   Future<Map<String, dynamic>> health() async {
     final r = await _conTimeout(
-      _inner.get(_uri('/health')),
+      () => _inner.get(_uri('/health')),
       timeout: _timeoutHealth,
     );
     if (r.statusCode != 200) {
@@ -118,12 +133,15 @@ class MatixClient {
   /// puede tener un parpadeo de ~1s al reconectar tras un corte del proxy de
   /// Railway. Dos intentos con ~1.5s de separación absorben ese blip.
   Future<({bool conectada, String? error})> estadoPc() async {
+    if (!_habilitado) {
+      return (conectada: false, error: MatixConfig.sinServidorMensaje);
+    }
     ({bool conectada, String? error}) ultimo =
         (conectada: false, error: 'No pude comprobar el estado.');
     for (var intento = 0; intento < 2; intento++) {
       try {
         final r = await _conTimeout(
-          _inner.get(_uri('/api/v1/agente/estado'), headers: _headers),
+          () => _inner.get(_uri('/api/v1/agente/estado'), headers: _headers),
           timeout: _timeoutHealth,
         );
         if (r.statusCode == 401 || r.statusCode == 403) {
@@ -156,7 +174,7 @@ class MatixClient {
   Future<bool> pcConectada() async => (await estadoPc()).conectada;
 
   Future<List<dynamic>> getList(String path) async {
-    final r = await _conTimeout(_inner.get(_uri(path), headers: _headers));
+    final r = await _conTimeout(() => _inner.get(_uri(path), headers: _headers));
     if (r.statusCode != 200) {
       throw MatixApiException(r.statusCode, _extraerMensaje(r.body));
     }
@@ -164,7 +182,7 @@ class MatixClient {
   }
 
   Future<Map<String, dynamic>> getOne(String path) async {
-    final r = await _conTimeout(_inner.get(_uri(path), headers: _headers));
+    final r = await _conTimeout(() => _inner.get(_uri(path), headers: _headers));
     if (r.statusCode != 200) {
       throw MatixApiException(r.statusCode, _extraerMensaje(r.body));
     }
@@ -183,7 +201,7 @@ class MatixClient {
     final t = timeout ??
         (path.contains('/matix/') ? _timeoutChat : _timeoutNormal);
     final r = await _conTimeout(
-      _inner.post(
+      () => _inner.post(
         _uri(path),
         headers: _headers,
         body: json.encode(body),
@@ -200,7 +218,7 @@ class MatixClient {
     String path,
     Map<String, dynamic> body,
   ) async {
-    final r = await _conTimeout(_inner.patch(
+    final r = await _conTimeout(() => _inner.patch(
       _uri(path),
       headers: _headers,
       body: json.encode(body),
@@ -212,7 +230,7 @@ class MatixClient {
   }
 
   Future<void> delete(String path) async {
-    final r = await _conTimeout(_inner.delete(_uri(path), headers: _headers));
+    final r = await _conTimeout(() => _inner.delete(_uri(path), headers: _headers));
     if (r.statusCode != 204) {
       throw MatixApiException(r.statusCode, _extraerMensaje(r.body));
     }

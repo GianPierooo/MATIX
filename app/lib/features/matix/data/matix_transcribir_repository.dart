@@ -26,6 +26,9 @@ class MatixTranscribirRepository {
   /// algo falla (sin OPENAI_API_KEY → 503, audio vacío → 400, audio
   /// muy grande → 413, Whisper rechaza → 502).
   Future<String> transcribir(File audio) async {
+    if (!MatixConfig.servidorDisponible) {
+      throw MatixApiException(0, MatixConfig.sinServidorMensaje);
+    }
     final uri = Uri.parse('${MatixConfig.apiUrl}/api/v1/matix/transcribir');
     final req = http.MultipartRequest('POST', uri);
     if (MatixConfig.hasApiKey) {

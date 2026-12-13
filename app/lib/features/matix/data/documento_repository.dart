@@ -43,6 +43,9 @@ class DocumentoRepository {
   final http.Client _inner;
 
   Future<DocumentoExtraido> extraer(File archivo, {required String nombre}) async {
+    if (!MatixConfig.servidorDisponible) {
+      throw MatixApiException(0, MatixConfig.sinServidorMensaje);
+    }
     final uri = Uri.parse('${MatixConfig.apiUrl}/api/v1/matix/extraer-documento');
     final req = http.MultipartRequest('POST', uri);
     if (MatixConfig.hasApiKey) {

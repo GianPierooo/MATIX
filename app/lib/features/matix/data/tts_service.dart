@@ -380,6 +380,9 @@ class TtsService implements TtsBase {
     ReproductorAudio? reproductor,
     VozDispositivo? vozDispositivo,
   })  : _inner = inner ?? http.Client(),
+        // La voz en la nube va por el servidor: sin él, solo la del teléfono
+        // (un cliente inyectado, en tests, la deja activa).
+        _cloudDisponible = inner != null || MatixConfig.servidorDisponible,
         _rep = reproductor ?? ReproductorAudioPlayers(),
         _voz = vozDispositivo ?? VozDispositivoFlutterTts() {
     _completionSub = _rep.alCompletar.listen((_) => _completar());
@@ -392,6 +395,7 @@ class TtsService implements TtsBase {
   }
 
   final http.Client _inner;
+  final bool _cloudDisponible;
   final ReproductorAudio _rep;
   final VozDispositivo _voz;
   late final StreamSubscription<void> _completionSub;
@@ -658,6 +662,9 @@ class TtsService implements TtsBase {
       code == 408 || code == 429 || code == 502 || code == 503 || code == 504;
 
   Future<List<int>> _descargarUnaVez(String texto) async {
+    if (!_cloudDisponible) {
+      throw MatixApiException(0, MatixConfig.sinServidorMensaje);
+    }
     final uri = Uri.parse('${MatixConfig.apiUrl}/api/v1/matix/voz');
     final headers = <String, String>{
       'Content-Type': 'application/json',

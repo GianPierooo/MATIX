@@ -34,7 +34,13 @@ class WakeWordMuestrasRepository {
 
   final http.Client _inner;
 
-  String get _base => '${MatixConfig.apiUrl}/api/v1/matix/wakeword/muestras';
+  /// Sin servidor falla al instante (no hay a dónde subir las muestras).
+  String get _base {
+    if (!MatixConfig.servidorDisponible) {
+      throw MatixApiException(0, MatixConfig.sinServidorMensaje);
+    }
+    return '${MatixConfig.apiUrl}/api/v1/matix/wakeword/muestras';
+  }
 
   void _auth(http.BaseRequest req) {
     if (MatixConfig.hasApiKey) {

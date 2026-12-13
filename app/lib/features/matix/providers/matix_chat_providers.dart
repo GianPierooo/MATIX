@@ -304,8 +304,12 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
         ref.read(accionDispositivoProvider.notifier).state =
             turno.accionDispositivo;
       }
-      ref.read(modosProvider.notifier).sincronizar(turno.modoActivo);
-      ref.invalidate(usoSnapshotProvider);
+      // Modos y consumo viven en el cerebro: sin él, ni los tocamos (leer
+      // `modosProvider` crea su controlador, que pide el modo al servidor).
+      if (MatixConfig.cerebroActivo) {
+        ref.read(modosProvider.notifier).sincronizar(turno.modoActivo);
+        ref.invalidate(usoSnapshotProvider);
+      }
     } catch (e) {
       if (_esTransitorio(e)) {
         // Caída transitoria: NADA de error rojo. Reconectando + reintento

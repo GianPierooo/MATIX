@@ -121,6 +121,18 @@ class MatixConfig {
   /// llama. Solo para revivirlo: `--dart-define MATIX_CEREBRO=true`.
   static const bool cerebroActivo = bool.fromEnvironment('MATIX_CEREBRO');
 
+  /// ¿Hay algún servidor (cerebro) al que valga la pena llamar? Solo si se
+  /// revivió el cerebro o alguna sección se mandó de vuelta a él. Si no, el
+  /// cliente HTTP y las subidas directas fallan al instante con un mensaje
+  /// claro, sin esperar un timeout contra un servidor que ya no existe.
+  static bool get servidorDisponible =>
+      cerebroActivo || cerebroSecciones.trim().isNotEmpty;
+
+  /// Mensaje para lo que dependía del servidor y ya no está.
+  static const String sinServidorMensaje =
+      'Esto necesitaba el servidor de Matix, que ya no está. '
+      'Lo demás de la app funciona igual.';
+
   static bool get hasApiKey => apiKey.isNotEmpty;
 
   /// `true` si la URL configurada es HTTPS (i.e. estamos hablando con
