@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
+import '../../../widgets/estados.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/medidores_finanzas.dart';
 import '../domain/movimiento.dart';
@@ -66,7 +67,8 @@ class _MovimientosFiltradosScreenState
 
   @override
   Widget build(BuildContext context) {
-    final todos = ref.watch(movimientosListProvider).valueOrNull ?? const <Movimiento>[];
+    final movsAsync = ref.watch(movimientosListProvider);
+    final todos = movsAsync.valueOrNull ?? const <Movimiento>[];
     final arbol = ref.watch(arbolCategoriasProvider);
     final cuentas = ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[];
     final nombreCuenta = {for (final c in cuentas) c.id: c.nombre};
@@ -233,7 +235,18 @@ class _MovimientosFiltradosScreenState
             ),
           ),
           const SizedBox(height: MatixSpacing.m),
-          if (lista.isEmpty)
+          if (!movsAsync.hasValue && movsAsync.isLoading)
+            Padding(
+              padding: const EdgeInsets.all(MatixSpacing.xl),
+              child: Center(
+                  child: CircularProgressIndicator(color: MatixColors.accent)),
+            )
+          else if (!movsAsync.hasValue && movsAsync.hasError)
+            EstadoError(
+              texto: 'No pude cargar tus movimientos. Revisa tu internet.',
+              onReintentar: () => ref.invalidate(movimientosListProvider),
+            )
+          else if (lista.isEmpty)
             Padding(
               padding: const EdgeInsets.all(MatixSpacing.xl),
               child: Text('Nada con estos filtros.',
