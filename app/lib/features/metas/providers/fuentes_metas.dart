@@ -18,11 +18,12 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../finanzas/presentation/resumen_metas_finanzas.dart';
 import '../domain/resumen_meta.dart';
 
 /// Metas de compra y pagos (dueño: FINANZAS).
 final resumenMetasFinanzasProvider = FutureProvider<List<ResumenMeta>>(
-  (ref) async => const <ResumenMeta>[],
+  (ref) => ref.watch(resumenMetasCompraProvider.future),
 );
 
 /// Metas de nutrición (dueño: NUTRICIÓN).
