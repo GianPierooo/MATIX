@@ -263,11 +263,11 @@
 > proyecto nuevo en pausa no guarda número. Tareas, Apuntes y Buscar solo
 > construyen las filas que se ven. El formulario de tarea y la fila de la
 > lista usan la hora de Lima aunque el teléfono esté en otra zona. Para la
-> revisión de apartados: `resumenMetasProyectosProvider` (proyectos como
-> metas para Mis metas) y el texto del aviso de atrasadas para Lo importante
+> revisión de apartados: el texto del aviso de atrasadas para Lo importante
 > hoy. Un paso de meta se pasa a tarea desde Metas (`metas_pasos.tarea_id`).
-> `avisosHoyTareasProvider`: un aviso de atrasadas con Mover a hoy. Falta:
-> quitar las entradas viejas a Proyectos cuando Metas los muestre.
+> `avisosHoyTareasProvider`: un aviso de atrasadas con Mover a hoy. Proyectos
+> ya no es apartado propio: se entra desde Mis metas (la ruta "proyectos" abre
+> Mis metas) y se crea desde Nueva meta.
 >
 > Más simple, fila 5 (13-dic-2026): Hoy simple (tarjeta AHORA con Hecho y
 > Después, Luego hoy, Gastaste hoy y Comiste, barra fija "Anota algo"),
