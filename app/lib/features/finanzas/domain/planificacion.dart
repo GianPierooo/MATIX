@@ -10,8 +10,10 @@ import 'movimiento.dart';
 
 enum Frecuencia { unica, semanal, mensual, anual }
 
-Frecuencia frecuenciaDe(String? s) => Frecuencia.values
-    .firstWhere((f) => f.name == s, orElse: () => Frecuencia.mensual);
+Frecuencia frecuenciaDe(String? s) => Frecuencia.values.firstWhere(
+  (f) => f.name == s,
+  orElse: () => Frecuencia.mensual,
+);
 
 extension FrecuenciaX on Frecuencia {
   String label(int cada) => switch (this) {
@@ -167,14 +169,18 @@ EstadoPago estadoPago(Programado p, DateTime hoy) {
 /// Los que piden atención (vencidos, de hoy o dentro de su aviso), primero
 /// los más urgentes.
 List<Programado> porPagar(Iterable<Programado> todos, DateTime hoy) {
-  final out = todos
-      .where((p) => p.activo && estadoPago(p, hoy) != EstadoPago.despues)
-      .toList()
-    ..sort((a, b) => a.proximaFecha.compareTo(b.proximaFecha));
+  final out =
+      todos
+          .where((p) => p.activo && estadoPago(p, hoy) != EstadoPago.despues)
+          .toList()
+        ..sort((a, b) => a.proximaFecha.compareTo(b.proximaFecha));
   return out;
 }
 
 // ── Presupuestos ────────────────────────────────────────────────────────────
+
+/// `categoriaId` del tope general del mes (en la BD, categoria_id null).
+const kTopeGeneral = '';
 
 class Presupuesto {
   const Presupuesto({
@@ -191,9 +197,13 @@ class Presupuesto {
   final bool semanal;
   final bool activo;
 
+  /// true si es el tope general del periodo (sin categoría, migración 0071):
+  /// cuenta TODO el gasto.
+  bool get esTopeGeneral => categoriaId == kTopeGeneral;
+
   factory Presupuesto.fromJson(Map<String, dynamic> j) => Presupuesto(
     id: j['id'] as String,
-    categoriaId: j['categoria_id'] as String,
+    categoriaId: (j['categoria_id'] as String?) ?? kTopeGeneral,
     monto: (j['monto'] as num).toDouble(),
     semanal: j['periodo'] == 'semanal',
     activo: (j['activo'] as bool?) ?? true,
@@ -255,12 +265,15 @@ class AvancePresupuesto {
 
 bool _cuentaPara(Movimiento m, String categoriaId, ArbolCategorias arbol) {
   if (!m.tipo.esGasto) return false;
+  if (categoriaId == kTopeGeneral) return true;
   if (m.categoriaId != null) {
     if (m.categoriaId == categoriaId) return true;
     return arbol.porId(m.categoriaId)?.padreId == categoriaId;
   }
   final c = arbol.porId(categoriaId);
-  return c != null && c.esPrincipal && normalizarTexto(m.categoria) == normalizarTexto(c.nombre);
+  return c != null &&
+      c.esPrincipal &&
+      normalizarTexto(m.categoria) == normalizarTexto(c.nombre);
 }
 
 AvancePresupuesto avancePresupuesto(
@@ -288,8 +301,101 @@ AvancePresupuesto avancePresupuesto(
   );
 }
 
-/// Si un gasto nuevo hace cruzar el 80 % o el 100 % de algún presupuesto,
-/// el aviso para mostrar (sin markdown). null si no cruza nada.
+/// Un tope cruzado: el presupuesto llegó al 80 % ([NivelPresupuesto.alerta])
+/// o al 100 % ([NivelPresupuesto.excedido]) en su periodo actual.
+class AvisoTope {
+  const AvisoTope({
+    required this.avance,
+    required this.nombre,
+    required this.titulo,
+    required this.cuerpo,
+    required this.clave,
+  });
+
+  final AvancePresupuesto avance;
+
+  /// «tu tope del mes» o el nombre de la categoría.
+  final String nombre;
+
+  /// Para una notificación (sin markdown ni emojis).
+  final String titulo;
+  final String cuerpo;
+
+  /// Única por presupuesto, periodo y nivel: sirve para avisar UNA sola vez
+  /// (p. ej. `fin-tope-<id>-2026-12-01-alerta`).
+  final String clave;
+
+  NivelPresupuesto get nivel => avance.nivel;
+}
+
+/// El aviso del nivel ACTUAL de [p] (null si va bien). Basado en el estado,
+/// no en el último gasto: atrapa también lo que entró por la cámara, el chat
+/// u otro teléfono.
+AvisoTope? avisoTope(
+  Presupuesto p,
+  Iterable<Movimiento> movimientos,
+  ArbolCategorias arbol,
+  DateTime hoy, {
+  required String Function(double) soles,
+}) {
+  if (!p.activo || p.monto <= 0) return null;
+  final a = avancePresupuesto(p, movimientos, arbol, hoy);
+  if (a.nivel == NivelPresupuesto.bien) return null;
+  final general = p.esTopeGeneral;
+  final nombre = general
+      ? 'tu tope ${p.semanal ? 'de la semana' : 'del mes'}'
+      : (arbol.porId(p.categoriaId)?.nombre ?? 'esa categoría');
+  final periodo = p.semanal ? 'esta semana' : 'este mes';
+  final queDe = general ? nombre : 'el presupuesto de $nombre';
+  final (desde, _) = periodoPresupuesto(p.semanal, hoy);
+  final clave = 'fin-tope-${p.id}-${fechaIso(desde)}-${a.nivel.name}';
+  if (a.nivel == NivelPresupuesto.excedido) {
+    return AvisoTope(
+      avance: a,
+      nombre: nombre,
+      titulo: general
+          ? 'Te pasaste de tu tope $periodo'
+          : 'Te pasaste en $nombre $periodo',
+      cuerpo:
+          'Llevas ${soles(a.gastado)} de ${soles(a.monto)}. '
+          'Ábrelo en Finanzas y mira en qué se fue.',
+      clave: clave,
+    );
+  }
+  final pct = (a.fraccion * 100).round();
+  return AvisoTope(
+    avance: a,
+    nombre: nombre,
+    titulo: general
+        ? 'Ya vas $pct % de tu tope $periodo'
+        : 'Ya vas $pct % en $nombre $periodo',
+    cuerpo:
+        'Te quedan ${soles(a.restante)} de $queDe, unos '
+        '${soles(a.porDia)} por día.',
+    clave: clave,
+  );
+}
+
+/// Todos los topes que hoy están en 80 % o más, el más grave primero. Para
+/// que Notificaciones avise una vez por [AvisoTope.clave].
+List<AvisoTope> avisosTope(
+  Iterable<Presupuesto> presupuestos,
+  Iterable<Movimiento> movimientos,
+  ArbolCategorias arbol,
+  DateTime hoy, {
+  required String Function(double) soles,
+}) {
+  final out = [
+    for (final p in presupuestos)
+      ?avisoTope(p, movimientos, arbol, hoy, soles: soles),
+  ];
+  out.sort((a, b) => b.avance.fraccion.compareTo(a.avance.fraccion));
+  return out;
+}
+
+/// Si un gasto nuevo hace cruzar el 80 % o el 100 % de algún presupuesto (o
+/// del tope del mes), el aviso para mostrar (sin markdown). null si no cruza
+/// nada.
 String? avisoTrasGasto({
   required Movimiento nuevo,
   required Iterable<Movimiento> antes,
@@ -305,15 +411,17 @@ String? avisoTrasGasto({
     final a = avancePresupuesto(p, sinNuevo, arbol, hoy);
     final d = avancePresupuesto(p, [...sinNuevo, nuevo], arbol, hoy);
     if (a.nivel == d.nivel || d.nivel == NivelPresupuesto.bien) continue;
-    final nombre = arbol.porId(p.categoriaId)?.nombre ?? 'esa categoría';
     final periodo = p.semanal ? 'esta semana' : 'este mes';
+    final tope = 'tu tope ${p.semanal ? 'de la semana' : 'del mes'}';
+    final cat =
+        'presupuesto de ${arbol.porId(p.categoriaId)?.nombre ?? 'esa categoría'} $periodo';
+    final que = p.esTopeGeneral ? 'de $tope' : 'del $cat';
     if (d.nivel == NivelPresupuesto.excedido) {
-      return 'Ojo: te pasaste del presupuesto de $nombre $periodo '
+      return 'Ojo: te pasaste $que '
           '(${soles(d.gastado)} de ${soles(d.monto)}).';
     }
-    return 'Ojo: ya vas ${(d.fraccion * 100).round()} % del presupuesto de '
-        '$nombre $periodo. Te quedan ${soles(d.restante)}, unos '
-        '${soles(d.porDia)} por día.';
+    return 'Ojo: ya vas ${(d.fraccion * 100).round()} % $que. '
+        'Te quedan ${soles(d.restante)}, unos ${soles(d.porDia)} por día.';
   }
   return null;
 }

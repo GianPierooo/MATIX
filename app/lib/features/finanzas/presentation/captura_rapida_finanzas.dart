@@ -41,7 +41,7 @@ Future<bool> guardarRapido(
     final aviso = avisoTrasGasto(
       nuevo: m,
       antes: historial,
-      presupuestos: ref.read(presupuestosProvider).valueOrNull ?? const [],
+      presupuestos: ref.read(todosLosTopesProvider),
       arbol: arbol,
       hoy: hoyLima(),
       soles: montoSoles,

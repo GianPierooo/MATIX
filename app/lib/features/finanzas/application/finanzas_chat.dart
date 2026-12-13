@@ -44,6 +44,16 @@ class FinanzasChat implements ExtensionChatLocal {
   final DeudasRepository? _deudas;
   final DateTime Function() _hoy;
 
+  /// El tope del mes, o null si no hay o no se pudo leer (no tumba el aviso
+  /// de los presupuestos por categoría).
+  Future<Presupuesto?> _topeMes() async {
+    try {
+      return await _plan?.topeMes();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Pregunta abierta: falta el monto, o confirmar un borrado.
   _Pendiente? _pendiente;
 
@@ -142,7 +152,10 @@ class FinanzasChat implements ExtensionChatLocal {
       aviso = avisoTrasGasto(
         nuevo: nuevo,
         antes: ctx.movimientos,
-        presupuestos: await _plan?.listarPresupuestos() ?? const [],
+        presupuestos: [
+          ...?await _plan?.listarPresupuestos(),
+          ?await _topeMes(),
+        ],
         arbol: ctx.arbol,
         hoy: _hoy(),
         soles: montoSoles,

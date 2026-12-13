@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../config.dart';
+import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/catalogo_finanzas_repository.dart';
@@ -11,12 +12,15 @@ import '../domain/catalogo_finanzas.dart';
 import '../domain/deudas.dart';
 import '../domain/movimiento.dart';
 import '../domain/planificacion.dart';
+import '../presentation/formato_finanzas.dart';
 
 /// Elige el repositorio: Supabase por defecto; el cerebro solo si el build
 /// trae `MATIX_CEREBRO_SECCIONES=finanzas`.
 final movimientosRepoProvider = Provider<MovimientosRepository>((ref) {
   if (MatixConfig.usaSupabase('finanzas')) {
-    return MovimientosRepositorySupabase(() => ref.read(supabaseClientProvider));
+    return MovimientosRepositorySupabase(
+      () => ref.read(supabaseClientProvider),
+    );
   }
   return MovimientosRepositoryCerebro(ref.watch(matixClientProvider));
 });
@@ -29,10 +33,13 @@ final movimientosListProvider = FutureProvider<List<Movimiento>>(
 );
 
 /// Cuentas y categorías (0062). Solo Supabase; en modo cerebro, vacío.
-final catalogoFinanzasRepoProvider = Provider<CatalogoFinanzasRepository>((ref) {
+final catalogoFinanzasRepoProvider = Provider<CatalogoFinanzasRepository>((
+  ref,
+) {
   if (MatixConfig.usaSupabase('finanzas')) {
     return CatalogoFinanzasRepositorySupabase(
-        () => ref.read(supabaseClientProvider));
+      () => ref.read(supabaseClientProvider),
+    );
   }
   return const CatalogoFinanzasRepositoryVacio();
 });
@@ -49,15 +56,18 @@ final categoriasFinProvider = FutureProvider<List<CategoriaFin>>(
 
 /// Árbol de categorías listo para navegar; vacío mientras carga o si falla
 /// (la UI cae al texto libre).
-final arbolCategoriasProvider = Provider<ArbolCategorias>((ref) =>
-    ArbolCategorias(ref.watch(categoriasFinProvider).valueOrNull ?? const []));
+final arbolCategoriasProvider = Provider<ArbolCategorias>(
+  (ref) =>
+      ArbolCategorias(ref.watch(categoriasFinProvider).valueOrNull ?? const []),
+);
 
 /// Pagos programados y presupuestos (0068). Solo Supabase; en modo cerebro,
 /// vacío.
 final planificacionRepoProvider = Provider<PlanificacionRepository>((ref) {
   if (MatixConfig.usaSupabase('finanzas')) {
     return PlanificacionRepositorySupabase(
-        () => ref.read(supabaseClientProvider));
+      () => ref.read(supabaseClientProvider),
+    );
   }
   return const PlanificacionRepositoryVacio();
 });
@@ -69,6 +79,31 @@ final programadosProvider = FutureProvider<List<Programado>>(
 final presupuestosProvider = FutureProvider<List<Presupuesto>>(
   (ref) => ref.watch(planificacionRepoProvider).listarPresupuestos(),
 );
+
+/// Tope general del mes (0071): un presupuesto sin categoría que cuenta
+/// todo el gasto. null si Gian no se puso uno.
+final topeMesProvider = FutureProvider<Presupuesto?>(
+  (ref) => ref.watch(planificacionRepoProvider).topeMes(),
+);
+
+/// Presupuestos por categoría + el tope del mes, para los avisos de tope.
+final todosLosTopesProvider = Provider<List<Presupuesto>>((ref) {
+  final tope = ref.watch(topeMesProvider).valueOrNull;
+  return [?tope, ...?ref.watch(presupuestosProvider).valueOrNull];
+});
+
+/// Topes en 80 % o más ahora mismo (el más grave primero). Lógica lista para
+/// Notificaciones: avisar una vez por `AvisoTope.clave`.
+final avisosTopeProvider = Provider<List<AvisoTope>>((ref) {
+  final movs = ref.watch(movimientosListProvider).valueOrNull ?? const [];
+  return avisosTope(
+    ref.watch(todosLosTopesProvider),
+    movs,
+    ref.watch(arbolCategoriasProvider),
+    ahoraLima(),
+    soles: montoSoles,
+  );
+});
 
 /// Deudas (0069). Solo Supabase; en modo cerebro, vacío.
 final deudasRepoProvider = Provider<DeudasRepository>((ref) {
@@ -86,7 +121,11 @@ final deudasProvider = FutureProvider<List<Deuda>>(
 /// cuenta; que te devuelvan mete). Vacío mientras algo carga.
 final saldosCuentasProvider = Provider<Map<String, double>>((ref) {
   final cuentas = ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[];
-  final movs = ref.watch(movimientosListProvider).valueOrNull ?? const <Movimiento>[];
+  final movs =
+      ref.watch(movimientosListProvider).valueOrNull ?? const <Movimiento>[];
   final deudas = ref.watch(deudasProvider).valueOrNull ?? const <Deuda>[];
-  return sumarAjuste(saldosPorCuenta(cuentas, movs), ajusteSaldosPorDeudas(deudas));
+  return sumarAjuste(
+    saldosPorCuenta(cuentas, movs),
+    ajusteSaldosPorDeudas(deudas),
+  );
 });

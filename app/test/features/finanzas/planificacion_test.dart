@@ -167,4 +167,53 @@ void main() {
       );
     });
   });
+
+  group('tope general del mes (0071) y avisos de tope', () {
+    String soles(double v) => 'S/ ${v.toStringAsFixed(2)}';
+    const tope = Presupuesto(id: 't1', categoriaId: kTopeGeneral, monto: 1000);
+
+    test('sin categoría en la BD = tope general que cuenta todo el gasto', () {
+      final p = Presupuesto.fromJson(const {
+        'id': 't1', 'categoria_id': null, 'monto': 1000, 'periodo': 'mensual',
+      });
+      expect(p.esTopeGeneral, isTrue);
+      final a = avancePresupuesto(p, [
+        _m(300, 'almuerzo'), _m(200, 'taxi'), _m(100, null),
+        _m(999, 'taxi', fecha: DateTime(2026, 11, 30)), // otro mes
+      ], arbol, hoy);
+      expect(a.gastado, 600);
+    });
+
+    test('avisoTope: nada bajo 80 %, alerta y excedido con clave única', () {
+      expect(avisoTope(tope, [_m(790, 'taxi')], arbol, hoy, soles: soles), isNull);
+      final a = avisoTope(tope, [_m(850, 'taxi')], arbol, hoy, soles: soles)!;
+      expect(a.nivel, NivelPresupuesto.alerta);
+      expect(a.titulo, 'Ya vas 85 % de tu tope este mes');
+      expect(a.cuerpo, startsWith('Te quedan S/ 150.00 de tu tope del mes'));
+      expect(a.clave, 'fin-tope-t1-2026-12-01-alerta');
+      final e = avisoTope(tope, [_m(1200, 'taxi')], arbol, hoy, soles: soles)!;
+      expect(e.nivel, NivelPresupuesto.excedido);
+      expect(e.titulo, 'Te pasaste de tu tope este mes');
+      expect(e.clave, 'fin-tope-t1-2026-12-01-excedido');
+      expect('${e.titulo}${e.cuerpo}', isNot(contains('*')));
+    });
+
+    test('avisosTope ordena del más grave y nombra la categoría', () {
+      const comida = Presupuesto(id: 'c1', categoriaId: 'comida', monto: 100);
+      final l = avisosTope([tope, comida], [_m(120, 'almuerzo'), _m(700, 'taxi')],
+          arbol, hoy, soles: soles);
+      expect(l.map((a) => a.clave), [
+        'fin-tope-c1-2026-12-01-excedido',
+        'fin-tope-t1-2026-12-01-alerta',
+      ]);
+      expect(l.first.titulo, 'Te pasaste en Comida este mes');
+    });
+
+    test('avisoTrasGasto también avisa por el tope del mes', () {
+      final t = avisoTrasGasto(nuevo: _m(100, 'taxi', id: 'b'),
+          antes: [_m(750, 'almuerzo', id: 'a')], presupuestos: [tope],
+          arbol: arbol, hoy: hoy, soles: soles);
+      expect(t, startsWith('Ojo: ya vas 85 % de tu tope del mes.'));
+    });
+  });
 }

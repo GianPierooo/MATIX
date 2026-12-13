@@ -278,6 +278,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
               ref.invalidate(categoriasFinProvider);
               ref.invalidate(programadosProvider);
               ref.invalidate(presupuestosProvider);
+              ref.invalidate(topeMesProvider);
               ref.invalidate(deudasProvider);
             },
             child: ListView(

@@ -30,6 +30,12 @@ abstract class PlanificacionRepository {
     bool semanal = false,
   });
   Future<void> borrarPresupuesto(String id);
+
+  /// Tope general del mes (presupuesto sin categoría, 0071). null si no hay.
+  Future<Presupuesto?> topeMes();
+
+  /// Pone o cambia el tope general del mes; [monto] null lo quita.
+  Future<void> guardarTopeMes(double? monto);
 }
 
 class PlanificacionRepositorySupabase implements PlanificacionRepository {
@@ -99,8 +105,54 @@ class PlanificacionRepositorySupabase implements PlanificacionRepository {
 
   @override
   Future<List<Presupuesto>> listarPresupuestos() async {
-    final filas = await _db.from('fin_presupuestos').select().eq('activo', true);
+    final filas = await _db
+        .from('fin_presupuestos')
+        .select()
+        .eq('activo', true)
+        .not('categoria_id', 'is', null);
     return filas.map(Presupuesto.fromJson).toList(growable: false);
+  }
+
+  @override
+  Future<Presupuesto?> topeMes() async {
+    final filas = await _db
+        .from('fin_presupuestos')
+        .select()
+        .isFilter('categoria_id', null)
+        .eq('periodo', 'mensual')
+        .eq('activo', true)
+        .limit(1);
+    return filas.isEmpty ? null : Presupuesto.fromJson(filas.first);
+  }
+
+  @override
+  Future<void> guardarTopeMes(double? monto) async {
+    final actual = await _db
+        .from('fin_presupuestos')
+        .select('id')
+        .isFilter('categoria_id', null)
+        .eq('periodo', 'mensual')
+        .limit(1);
+    final id = actual.isEmpty ? null : actual.first['id'] as String;
+    if (monto == null || monto <= 0) {
+      if (id != null) {
+        await _db.from('fin_presupuestos').delete().eq('id', id);
+      }
+      return;
+    }
+    final fila = {
+      'monto': double.parse(monto.toStringAsFixed(2)),
+      'activo': true,
+    };
+    if (id == null) {
+      await _db.from('fin_presupuestos').insert({
+        ...fila,
+        'categoria_id': null,
+        'periodo': 'mensual',
+      });
+    } else {
+      await _db.from('fin_presupuestos').update(fila).eq('id', id);
+    }
   }
 
   @override
@@ -140,7 +192,10 @@ class PlanificacionRepositoryVacio implements PlanificacionRepository {
   @override
   Future<List<Programado>> listarProgramados() async => const [];
   @override
-  Future<Programado> guardarProgramado(Map<String, dynamic> f, {String? id}) async => _no();
+  Future<Programado> guardarProgramado(
+    Map<String, dynamic> f, {
+    String? id,
+  }) async => _no();
   @override
   Future<void> borrarProgramado(String id) async => _no();
   @override
@@ -163,4 +218,8 @@ class PlanificacionRepositoryVacio implements PlanificacionRepository {
   }) async => _no();
   @override
   Future<void> borrarPresupuesto(String id) async => _no();
+  @override
+  Future<Presupuesto?> topeMes() async => null;
+  @override
+  Future<void> guardarTopeMes(double? monto) async => _no();
 }
