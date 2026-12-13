@@ -18,6 +18,9 @@ class RegistroAvisos {
 
   static const _k = 'matix.notif.registro';
   static const _kSnapshot = 'matix.notif.snapshot';
+  static const _kHechos = 'matix.notif.hechos';
+  static const _kPagos = 'matix.notif.pagos';
+  static const _kMetas = 'matix.notif.metas';
 
   static Future<SharedPreferences> _p() async {
     final p = await SharedPreferences.getInstance();
@@ -105,6 +108,83 @@ class RegistroAvisos {
       );
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Lo que ya hiciste (`clave` → hasta cuándo no avisar). Se limpian solos
+  /// los vencidos.
+  static Future<Map<String, DateTime>> hechos() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kHechos);
+      if (raw == null) return {};
+      final ahora = DateTime.now();
+      final j = (jsonDecode(raw) as Map).cast<String, dynamic>();
+      return {
+        for (final e in j.entries)
+          if (DateTime.tryParse(e.value as String)?.isAfter(ahora) ?? false)
+            e.key: DateTime.parse(e.value as String),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> marcarHecho(String clave, DateTime hasta) async {
+    try {
+      final h = await hechos();
+      h[clave] = hasta;
+      final p = await _p();
+      await p.setString(
+        _kHechos,
+        jsonEncode({
+          for (final e in h.entries) e.key: e.value.toUtc().toIso8601String(),
+        }),
+      );
+    } catch (_) {}
+  }
+
+  /// Última lista de pagos programados (para el resumen y sin red).
+  static Future<void> guardarPagos(List<PagoAviso> pagos) async {
+    try {
+      final p = await _p();
+      await p.setString(_kPagos, jsonEncode([for (final x in pagos) x.aFila()]));
+    } catch (_) {}
+  }
+
+  static Future<List<PagoAviso>> leerPagos() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kPagos);
+      if (raw == null) return const [];
+      return [
+        for (final j in jsonDecode(raw) as List)
+          ?PagoAviso.deFila((j as Map).cast<String, dynamic>()),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Última lista de metas (para el resumen y sin red).
+  static Future<void> guardarMetas(List<MetaAviso> metas) async {
+    try {
+      final p = await _p();
+      await p.setString(_kMetas, jsonEncode([for (final m in metas) m.toJson()]));
+    } catch (_) {}
+  }
+
+  static Future<List<MetaAviso>> leerMetas() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kMetas);
+      if (raw == null) return const [];
+      return [
+        for (final j in jsonDecode(raw) as List)
+          ?MetaAviso.fromJson((j as Map).cast<String, dynamic>()),
+      ];
+    } catch (_) {
+      return const [];
     }
   }
 }

@@ -37,7 +37,18 @@ enum CanalNotif {
     'Un aviso al día con las tareas que se quedaron atrás.',
   ),
 
-  finanzas('matix_finanzas', 'Finanzas', 'Pagos programados y presupuestos.'),
+  finanzas('matix_finanzas', 'Finanzas', 'Topes de gasto y presupuestos.'),
+
+  /// Pagos programados: el que viene, el que vence hoy y el atrasado, con
+  /// "Ya pagué" en la misma notificación.
+  pagos(
+    'matix_pagos',
+    'Pagos',
+    'Pago que viene, que vence hoy o que se pasó. Con botón Ya pagué.',
+  ),
+
+  /// Metas: la que va más atrasada y el avance del domingo.
+  metas('matix_metas', 'Metas', 'Cómo van tus metas, sin presión.'),
 
   /// Comidas y agua: entran sin sonido.
   nutricion(
@@ -63,8 +74,27 @@ enum CanalNotif {
     CanalNotif.resumen => true,
     CanalNotif.vencidas => p.vencidas,
     CanalNotif.finanzas => p.finanzas,
+    CanalNotif.pagos => p.pagos,
+    CanalNotif.metas => p.metas,
     CanalNotif.nutricion => p.nutricion,
   };
+
+  /// Cuántos avisos (no repetidos) de este canal pueden sonar en un mismo
+  /// día de Lima. `null` = sin tope (lo que tú pusiste a una hora).
+  int? get topeDiario => switch (this) {
+    CanalNotif.recordatorios => null,
+    CanalNotif.resumen => null,
+    CanalNotif.vencidas => 1,
+    CanalNotif.finanzas => 2,
+    CanalNotif.pagos => 3,
+    CanalNotif.metas => 1,
+    CanalNotif.nutricion => 6,
+  };
+
+  /// Si varios avisos de este canal caen a la misma hora, van en uno solo
+  /// ("3 cosas para las 9:00: …").
+  bool get agrupa =>
+      this == CanalNotif.recordatorios || this == CanalNotif.pagos;
 
   /// Qué hacer si cae en horas de silencio, por defecto.
   PoliticaSilencio get politica => switch (this) {
@@ -72,6 +102,8 @@ enum CanalNotif {
     CanalNotif.resumen => PoliticaSilencio.respetar,
     CanalNotif.vencidas => PoliticaSilencio.mover,
     CanalNotif.finanzas => PoliticaSilencio.mover,
+    CanalNotif.pagos => PoliticaSilencio.mover,
+    CanalNotif.metas => PoliticaSilencio.mover,
     CanalNotif.nutricion => PoliticaSilencio.omitir,
   };
 }
@@ -103,6 +135,12 @@ enum AccionesAviso {
 
   /// Atrasadas: Ver y ordenar / Mover a hoy (los dos abren la app).
   vencidas,
+
+  /// Pagos: Ya pagué (sin abrir la app) / Mañana.
+  pago,
+
+  /// Cobros: Ya lo recibí / Mañana.
+  cobro,
 }
 
 /// Quién es dueño del aviso: el sincronizador lo reemplaza entero en cada
@@ -131,6 +169,8 @@ class SolicitudAviso {
     this.grupo = GrupoAviso.seccion,
     PoliticaSilencio? politica,
     this.exacto = true,
+    this.clave,
+    this.lineas,
   }) : _politica = politica;
 
   final int id;
@@ -149,6 +189,14 @@ class SolicitudAviso {
 
   /// Alarma exacta (Android). Los avisos con hora puesta la necesitan.
   final bool exacto;
+
+  /// Qué cosa recuerda ('nutricion-agua', 'nutricion-almuerzo'…). Si ya lo
+  /// hiciste (ver [materializar], `hechos`), no suena hasta que toque otra
+  /// vez.
+  final String? clave;
+
+  /// Líneas para el estilo grande de Android (avisos agrupados).
+  final List<String>? lineas;
 
   PoliticaSilencio get politica => _politica ?? canal.politica;
 
@@ -169,6 +217,8 @@ class SolicitudAviso {
     grupo: grupo ?? this.grupo,
     politica: politica ?? _politica,
     exacto: exacto,
+    clave: clave,
+    lineas: lineas,
   );
 
   Map<String, dynamic> toJson() => {
@@ -183,6 +233,8 @@ class SolicitudAviso {
     'g': grupo,
     if (_politica != null) 's': _politica.name,
     'x': exacto,
+    if (clave != null) 'k': clave,
+    if (lineas != null) 'l': lineas,
   };
 
   static SolicitudAviso? fromJson(Map<String, dynamic> j) {
@@ -201,6 +253,8 @@ class SolicitudAviso {
             ? null
             : PoliticaSilencio.values.byName(j['s'] as String),
         exacto: (j['x'] as bool?) ?? true,
+        clave: j['k'] as String?,
+        lineas: (j['l'] as List?)?.cast<String>(),
       );
     } catch (_) {
       return null;
@@ -252,18 +306,28 @@ const kTopeIos = 60;
 /// corrida por el silencio. Ordenado por cercanía. Si hay [tope] (iPhone),
 /// entran primero los repetidos (ocupan un solo lugar) y luego los más
 /// cercanos.
+///
+/// Para no molestar:
+/// - [hechos] (`clave` → hasta cuándo): lo que ya hiciste no suena antes de
+///   esa hora (un repetido salta a su siguiente vez).
+/// - Varios avisos del mismo canal agrupable a la misma hora salen en uno
+///   solo ([agruparAvisos]).
+/// - Cada canal automático tiene un tope de avisos por día
+///   ([CanalNotif.topeDiario]); entran los primeros del día.
 List<SolicitudAviso> materializar(
   Iterable<SolicitudAviso> registro,
   PreferenciasNotif prefs,
   DateTime ahora, {
   int? tope,
+  Map<String, DateTime> hechos = const {},
 }) {
   final repetidos = <SolicitudAviso>[];
-  final unicos = <SolicitudAviso>[];
+  var unicos = <SolicitudAviso>[];
   final vistos = <int>{};
   for (final s in registro) {
     if (!vistos.add(s.id)) continue; // sin duplicados por id
     if (!s.canal.encendidoEn(prefs)) continue;
+    final hechoHasta = s.clave == null ? null : hechos[s.clave];
     if (s.repite != RepiteAviso.ninguna) {
       var r = s;
       if (enSilencio(r.cuando, prefs)) {
@@ -272,7 +336,10 @@ List<SolicitudAviso> materializar(
           r = r.copyWith(cuando: fueraDeSilencio(r.cuando, prefs));
         }
       }
-      repetidos.add(r.copyWith(cuando: proximoDisparo(r, ahora)));
+      final desde = hechoHasta != null && hechoHasta.isAfter(ahora)
+          ? hechoHasta
+          : ahora;
+      repetidos.add(r.copyWith(cuando: proximoDisparo(r, desde)));
       continue;
     }
     var cuando = s.cuando;
@@ -283,12 +350,75 @@ List<SolicitudAviso> materializar(
       }
     }
     if (!cuando.isAfter(ahora)) continue;
+    if (hechoHasta != null && cuando.isBefore(hechoHasta)) continue;
     unicos.add(cuando == s.cuando ? s : s.copyWith(cuando: cuando));
   }
   unicos.sort((a, b) => a.cuando.compareTo(b.cuando));
+  unicos = aplicarTopeDiario(agruparAvisos(unicos));
   if (tope == null) return [...repetidos, ...unicos];
   final libres = (tope - repetidos.length).clamp(0, unicos.length);
   return [...repetidos.take(tope), ...unicos.take(libres)];
+}
+
+/// Junta los avisos de un canal agrupable ([CanalNotif.agrupa]) que caen en
+/// el mismo minuto: "3 cosas para las 9:00" con la lista en el estilo
+/// grande. Se queda con el id más bajo (estable entre pasadas). Recibe y
+/// devuelve la lista ordenada por hora.
+List<SolicitudAviso> agruparAvisos(List<SolicitudAviso> ordenados) {
+  final grupos = <String, List<SolicitudAviso>>{};
+  final orden = <String>[];
+  for (final s in ordenados) {
+    final k = s.canal.agrupa
+        ? '${s.canal.id}@${s.cuando.millisecondsSinceEpoch ~/ 60000}'
+        : 'solo@${s.id}';
+    (grupos[k] ??= []).add(s);
+    if (grupos[k]!.length == 1) orden.add(k);
+  }
+  return [
+    for (final k in orden)
+      grupos[k]!.length == 1 ? grupos[k]!.single : avisoAgrupado(grupos[k]!),
+  ];
+}
+
+/// Un solo aviso con todos los de [varios] (mismo canal, misma hora).
+SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
+  final primero = varios.reduce((a, b) => a.id <= b.id ? a : b);
+  final n = varios.length;
+  final titulos = [for (final s in varios) s.titulo];
+  final esPago = primero.canal == CanalNotif.pagos;
+  return SolicitudAviso(
+    id: primero.id,
+    canal: primero.canal,
+    titulo: esPago
+        ? '$n pagos para revisar'
+        : '$n cosas para las ${_hhmm(primero.cuando)}',
+    cuerpo: '${enumerar(titulos)}.',
+    cuando: primero.cuando,
+    payload: esPago ? 'pagos' : 'hoy',
+    grupo: primero.grupo,
+    politica: PoliticaSilencio.respetar,
+    exacto: varios.any((s) => s.exacto),
+    lineas: [for (final s in varios) '${s.titulo}: ${s.cuerpo}'],
+  );
+}
+
+/// Deja como máximo [CanalNotif.topeDiario] avisos por canal y día de Lima
+/// (los primeros del día). Recibe y devuelve la lista ordenada por hora.
+List<SolicitudAviso> aplicarTopeDiario(List<SolicitudAviso> ordenados) {
+  final cuenta = <String, int>{};
+  final fuera = <SolicitudAviso>[];
+  for (final s in ordenados) {
+    final max = s.canal.topeDiario;
+    if (max == null) {
+      fuera.add(s);
+      continue;
+    }
+    final k = '${s.canal.id}@${_diaLima(s.cuando).millisecondsSinceEpoch}';
+    final n = (cuenta[k] ?? 0) + 1;
+    cuenta[k] = n;
+    if (n <= max) fuera.add(s);
+  }
+  return fuera;
 }
 
 /// Próximo disparo de un aviso repetido (misma hora de Lima; en los
@@ -313,6 +443,11 @@ DateTime proximoDisparo(SolicitudAviso s, DateTime ahora) {
 /// IDs de los botones. Distintos de los de la rendición de cuentas vieja.
 abstract final class AccionNotif {
   static const hecho = 'n_hecho';
+
+  /// Pagos: marca el pago como hecho en Finanzas sin abrir la app.
+  static const pague = 'n_pague';
+  static const etiquetaPague = 'Ya pagué';
+  static const etiquetaRecibi = 'Ya lo recibí';
 
   /// Android: un botón "Posponer" con opciones (10 min / 1 h / Mañana).
   static const posponer = 'n_posponer';
@@ -630,6 +765,320 @@ DateTime? recordatorioDeEvento(OcurrenciaAviso o, PreferenciasNotif prefs) {
   return o.inicio.subtract(Duration(minutes: prefs.antesEvento));
 }
 
+// ─── Pagos y metas ───────────────────────────────────────────────────────
+
+/// Lo mínimo de un pago programado de Finanzas (`fin_programados`).
+class PagoAviso {
+  const PagoAviso({
+    required this.id,
+    required this.nombre,
+    required this.monto,
+    required this.fecha,
+    this.esIngreso = false,
+    this.avisarDiasAntes = 1,
+    this.activo = true,
+  });
+
+  final String id;
+  final String nombre;
+  final double monto;
+
+  /// Día del pago (fecha de pared de Lima; la hora no cuenta).
+  final DateTime fecha;
+  final bool esIngreso;
+  final int avisarDiasAntes;
+  final bool activo;
+
+  /// `aaaa-mm-dd` del día del pago.
+  String get fechaIso =>
+      '${fecha.year.toString().padLeft(4, '0')}-'
+      '${fecha.month.toString().padLeft(2, '0')}-'
+      '${fecha.day.toString().padLeft(2, '0')}';
+
+  /// Payload del aviso: abre Por pagar y lo usa "Ya pagué".
+  String get payload => 'pago:$id:$fechaIso';
+
+  /// Lee una fila de `fin_programados`. `null` si no sirve.
+  static PagoAviso? deFila(Map<String, dynamic> j) {
+    try {
+      final f = DateTime.parse(j['proxima_fecha'] as String);
+      return PagoAviso(
+        id: j['id'] as String,
+        nombre: j['nombre'] as String,
+        monto: (j['monto'] as num).toDouble(),
+        fecha: DateTime.utc(f.year, f.month, f.day),
+        esIngreso: j['tipo'] == 'ingreso',
+        avisarDiasAntes: (j['avisar_dias_antes'] as num?)?.toInt() ?? 1,
+        activo: (j['activo'] as bool?) ?? true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Map<String, dynamic> aFila() => {
+    'id': id,
+    'nombre': nombre,
+    'monto': monto,
+    'proxima_fecha': fechaIso,
+    'tipo': esIngreso ? 'ingreso' : 'gasto',
+    'avisar_dias_antes': avisarDiasAntes,
+    'activo': activo,
+  };
+}
+
+/// (id del programado, fecha esperada) de un payload `pago:<id>:<aaaa-mm-dd>`.
+(String, String)? pagoDePayload(String? payload) {
+  if (payload == null || !payload.startsWith('pago:')) return null;
+  final resto = payload.substring('pago:'.length);
+  final i = resto.lastIndexOf(':');
+  if (i <= 0 || i == resto.length - 1) return null;
+  return (resto.substring(0, i), resto.substring(i + 1));
+}
+
+/// Ids de los tres avisos de un pago (los dos primeros son los de siempre de
+/// Finanzas, así se reemplazan y no se duplican).
+int idPagoPrevio(String id) => notifIdDeNudge('fin-programado-$id', 0);
+int idPagoDia(String id) => notifIdDeNudge('fin-programado-$id', 1);
+int idPagoAtrasado(String id) => notifIdDeNudge('fin-programado-$id', 2);
+List<int> idsPago(String id) => [
+  idPagoPrevio(id),
+  idPagoDia(id),
+  idPagoAtrasado(id),
+];
+
+/// "S/ 1,234.50".
+String soles(double monto) {
+  final m = monto.abs();
+  final entero = m.truncate();
+  final cent = ((m - entero) * 100).round();
+  final e = entero + (cent == 100 ? 1 : 0);
+  final c = cent == 100 ? 0 : cent;
+  final txt = e.toString();
+  final b = StringBuffer();
+  for (var i = 0; i < txt.length; i++) {
+    if (i > 0 && (txt.length - i) % 3 == 0) b.write(',');
+    b.write(txt[i]);
+  }
+  return 'S/ $b.${c.toString().padLeft(2, '0')}';
+}
+
+const _meses = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+  'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+/// Hora a la que avisan los pagos (Lima).
+const kHoraPagos = HoraDia(9, 0);
+
+/// Los avisos de un pago: unos días antes (si pediste), el mismo día y, si
+/// se pasó sin marcarlo, uno al día siguiente. Todos con "Ya pagué".
+List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
+  if (!p.activo) return const [];
+  final verbo = p.esIngreso ? 'recibir' : 'pagar';
+  final monto = soles(p.monto);
+  final acciones = p.esIngreso ? AccionesAviso.cobro : AccionesAviso.pago;
+  final boton = p.esIngreso ? 'Ya lo recibí' : 'Ya pagué';
+  DateTime a9(DateTime dia) => limaAInstante(
+    DateTime.utc(dia.year, dia.month, dia.day, kHoraPagos.hora, kHoraPagos.minuto),
+  );
+  SolicitudAviso sol(int id, String t, String c, DateTime cuando) =>
+      SolicitudAviso(
+        id: id,
+        canal: CanalNotif.pagos,
+        titulo: t,
+        cuerpo: c,
+        cuando: cuando,
+        payload: p.payload,
+        acciones: acciones,
+        grupo: GrupoAviso.sync,
+        exacto: false,
+      );
+  final fuera = <SolicitudAviso>[];
+  final hoy = _diaLima(ahora);
+  final dia = DateTime.utc(p.fecha.year, p.fecha.month, p.fecha.day);
+  if (dia.isBefore(hoy)) {
+    // Ya se pasó y sigue sin marcarse: un solo aviso, el próximo 9:00.
+    final dias = hoy.difference(dia).inDays;
+    fuera.add(
+      sol(
+        idPagoAtrasado(p.id),
+        p.esIngreso
+            ? 'Aún no marcas que recibiste ${p.nombre}'
+            : 'Se te pasó ${p.nombre}',
+        '$monto, era para el ${dia.day} de ${_meses[dia.month - 1]}'
+        '${dias == 1 ? ' (ayer)' : ''}. Si ya lo hiciste, toca $boton.',
+        proximasHoras(ahora, kHoraPagos, 1).first,
+      ),
+    );
+    return fuera;
+  }
+  if (p.avisarDiasAntes > 0) {
+    final n = p.avisarDiasAntes;
+    final cuando = a9(dia.subtract(Duration(days: n)));
+    if (cuando.isAfter(ahora)) {
+      fuera.add(
+        sol(
+          idPagoPrevio(p.id),
+          'Te toca $verbo ${p.nombre} ${n == 1 ? 'mañana' : 'en $n días'}',
+          '$monto. Cuando lo hagas, toca $boton y listo.',
+          cuando,
+        ),
+      );
+    }
+  }
+  final enDia = a9(dia);
+  if (enDia.isAfter(ahora)) {
+    fuera.add(
+      sol(
+        idPagoDia(p.id),
+        p.esIngreso ? 'Hoy recibes ${p.nombre}' : 'Hoy vence ${p.nombre}',
+        '$monto. Si ya lo hiciste, toca $boton.',
+        enDia,
+      ),
+    );
+  }
+  fuera.add(
+    sol(
+      idPagoAtrasado(p.id),
+      p.esIngreso
+          ? 'Aún no marcas que recibiste ${p.nombre}'
+          : 'Se te pasó ${p.nombre}',
+      '$monto, era para ayer. Si ya lo hiciste, toca $boton.',
+      a9(dia.add(const Duration(days: 1))),
+    ),
+  );
+  return fuera;
+}
+
+/// Lo mínimo de una meta para avisar.
+class MetaAviso {
+  const MetaAviso({
+    required this.id,
+    required this.titulo,
+    required this.avance,
+    this.inicio,
+    this.limite,
+  });
+
+  final String id;
+  final String titulo;
+
+  /// De 0 a 1.
+  final double avance;
+  final DateTime? inicio;
+  final DateTime? limite;
+
+  /// Cuánto debería llevar hoy si avanzara parejo (0 a 1); `null` sin fechas.
+  double? esperadoA(DateTime ahora) {
+    final i = inicio;
+    final l = limite;
+    if (i == null || l == null || !l.isAfter(i)) return null;
+    final f = ahora.difference(i).inMinutes / l.difference(i).inMinutes;
+    return f.clamp(0.0, 1.0);
+  }
+
+  /// Cuánto va por detrás de lo esperado (0 si va al día o adelantada).
+  double atrasoA(DateTime ahora) {
+    final e = esperadoA(ahora);
+    if (e == null) return 0;
+    return (e - avance).clamp(0.0, 1.0);
+  }
+
+  int get porcentaje => (avance.clamp(0.0, 1.0) * 100).round();
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    't': titulo,
+    'a': avance,
+    if (inicio != null) 'i': inicio!.toUtc().toIso8601String(),
+    if (limite != null) 'l': limite!.toUtc().toIso8601String(),
+  };
+
+  static MetaAviso? fromJson(Map<String, dynamic> j) {
+    try {
+      return MetaAviso(
+        id: j['id'] as String,
+        titulo: j['t'] as String,
+        avance: (j['a'] as num).toDouble(),
+        inicio: j['i'] == null ? null : DateTime.parse(j['i'] as String),
+        limite: j['l'] == null ? null : DateTime.parse(j['l'] as String),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// La meta que más se quedó atrás (al menos 10 puntos), o `null`.
+MetaAviso? metaMasAtrasada(List<MetaAviso> metas, DateTime ahora) {
+  MetaAviso? peor;
+  var max = 0.10;
+  for (final m in metas) {
+    final a = m.atrasoA(ahora);
+    if (a >= max) {
+      max = a;
+      peor = m;
+    }
+  }
+  return peor;
+}
+
+/// Pagos (no cobros) que caen en los 7 días desde el día de [cuando].
+List<PagoAviso> pagosDeLaSemana(List<PagoAviso> pagos, DateTime cuando) {
+  final d = _diaLima(cuando);
+  final hasta = d.add(const Duration(days: 7));
+  return pagos
+      .where(
+        (p) =>
+            p.activo &&
+            !p.esIngreso &&
+            !DateTime.utc(p.fecha.year, p.fecha.month, p.fecha.day)
+                .isBefore(d) &&
+            DateTime.utc(p.fecha.year, p.fecha.month, p.fecha.day)
+                .isBefore(hasta),
+      )
+      .toList()
+    ..sort((a, b) => a.fecha.compareTo(b.fecha));
+}
+
+/// Lo que el resumen de la mañana suma de pagos y metas ("" si nada).
+String extraResumenManana(
+  DateTime cuando,
+  List<PagoAviso> pagos,
+  List<MetaAviso> metas,
+) {
+  final partes = <String>[];
+  final sem = pagosDeLaSemana(pagos, cuando);
+  if (sem.isNotEmpty) {
+    final total = sem.fold<double>(0, (a, p) => a + p.monto);
+    partes.add(
+      sem.length == 1
+          ? 'Esta semana pagas ${sem.first.nombre} (${soles(total)}).'
+          : 'Esta semana pagas ${enumerar([for (final p in sem) p.nombre])}, '
+                '${soles(total)} en total.',
+    );
+  }
+  final m = metaMasAtrasada(metas, cuando);
+  if (m != null) {
+    partes.add(
+      'Tu meta ${m.titulo} va al ${m.porcentaje}%; un pasito hoy la pone al día.',
+    );
+  }
+  return partes.join(' ');
+}
+
+/// Cuerpo del aviso del domingo (Tu semana) con el avance de las metas.
+String cuerpoTuSemana(List<MetaAviso> metas) {
+  const base = 'Mira cómo te fue y elige el foco de la próxima.';
+  if (metas.isEmpty) return base;
+  final orden = [...metas]..sort((a, b) => a.avance.compareTo(b.avance));
+  final txt = enumerar([
+    for (final m in orden) '${m.titulo} ${m.porcentaje}%',
+  ], max: 4);
+  return 'Tus metas: $txt. $base';
+}
+
 /// Todo lo que el sincronizador deja programado. Lo que está apagado en las
 /// preferencias no se pide (las atrasadas y los recordatorios se filtran
 /// además al materializar, por si cambian sin datos nuevos).
@@ -643,8 +1092,17 @@ List<SolicitudAviso> planSincronizado({
   required PreferenciasNotif prefs,
   required DateTime ahora,
   Set<String> ritualesPush = const {},
+  List<PagoAviso> pagos = const [],
+  List<MetaAviso> metas = const [],
 }) {
   final fuera = <SolicitudAviso>[];
+
+  // 0) Pagos programados (antes, el día y atrasado), con "Ya pagué".
+  if (prefs.pagos) {
+    for (final p in pagos) {
+      fuera.addAll(solicitudesPago(p, ahora));
+    }
+  }
 
   // 1) Recordatorios de tareas (a la hora que pusiste).
   for (final t in tareas) {
@@ -710,12 +1168,17 @@ List<SolicitudAviso> planSincronizado({
     final horas = proximasHoras(ahora, prefs.horaManana, kDiasResumen);
     for (var i = 0; i < horas.length; i++) {
       final (t, c) = textoResumenManana(horas[i], tareas, eventos);
+      final extra = extraResumenManana(
+        horas[i],
+        prefs.pagos ? pagos : const [],
+        prefs.metas ? metas : const [],
+      );
       fuera.add(
         SolicitudAviso(
           id: idResumenManana(i),
           canal: CanalNotif.resumen,
           titulo: t,
-          cuerpo: c,
+          cuerpo: extra.isEmpty ? c : '$c $extra',
           cuando: horas[i],
           payload: 'manana',
           grupo: GrupoAviso.sync,
@@ -752,7 +1215,7 @@ List<SolicitudAviso> planSincronizado({
           id: idTuSemana,
           canal: CanalNotif.resumen,
           titulo: 'Tu semana',
-          cuerpo: 'Mira cómo te fue y elige el foco de la próxima.',
+          cuerpo: cuerpoTuSemana(prefs.metas ? metas : const []),
           cuando: d.first,
           repite: RepiteAviso.semanal,
           payload: 'semana',

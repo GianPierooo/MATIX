@@ -50,6 +50,9 @@ class PreferenciasNotif {
     this.silencioHastaHora = 6,
     this.silencioHastaMin = 30,
     this.antesEvento = 15,
+    this.pagos = true,
+    this.metas = true,
+    this.pesarte = false,
   });
 
   /// Resumen de la mañana.
@@ -93,6 +96,15 @@ class PreferenciasNotif {
   /// trae su propio recordatorio. 0 = no avisar.
   final int antesEvento;
 
+  /// Pagos programados: antes, el día y si se pasó (con "Ya pagué").
+  final bool pagos;
+
+  /// Metas: la más atrasada en el resumen y el avance del domingo.
+  final bool metas;
+
+  /// Nutrición: recordarme pesarme el lunes a las 7:30.
+  final bool pesarte;
+
   HoraDia get horaManana => HoraDia(mananaHora, mananaMin);
   HoraDia get horaCierre => HoraDia(cierreHora, cierreMin);
   HoraDia get horaVencidas => HoraDia(vencidasHora, vencidasMin);
@@ -119,6 +131,9 @@ class PreferenciasNotif {
     int? silencioHastaHora,
     int? silencioHastaMin,
     int? antesEvento,
+    bool? pagos,
+    bool? metas,
+    bool? pesarte,
   }) => PreferenciasNotif(
     manana: manana ?? this.manana,
     mananaHora: mananaHora ?? this.mananaHora,
@@ -139,6 +154,9 @@ class PreferenciasNotif {
     silencioHastaHora: silencioHastaHora ?? this.silencioHastaHora,
     silencioHastaMin: silencioHastaMin ?? this.silencioHastaMin,
     antesEvento: antesEvento ?? this.antesEvento,
+    pagos: pagos ?? this.pagos,
+    metas: metas ?? this.metas,
+    pesarte: pesarte ?? this.pesarte,
   );
 
   /// Serializa en el orden histórico (los 7 primeros son los de
@@ -165,6 +183,9 @@ class PreferenciasNotif {
       '$silencioHastaHora',
       '$silencioHastaMin',
       '$antesEvento',
+      b(pagos),
+      b(metas),
+      b(pesarte),
     ];
   }
 
@@ -196,6 +217,9 @@ class PreferenciasNotif {
         silencioHastaHora: n(16, f.silencioHastaHora),
         silencioHastaMin: n(17, f.silencioHastaMin),
         antesEvento: n(18, f.antesEvento),
+        pagos: b(19, f.pagos),
+        metas: b(20, f.metas),
+        pesarte: b(21, f.pesarte),
       );
     } catch (_) {
       return f;

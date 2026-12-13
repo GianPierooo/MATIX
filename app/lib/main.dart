@@ -19,6 +19,8 @@ import 'core/plataforma.dart';
 import 'core/providers.dart';
 import 'core/supabase/supabase_base.dart';
 import 'features/finanzas/presentation/finanzas_screen.dart';
+import 'features/finanzas/presentation/programados_screen.dart';
+import 'features/finanzas/providers/movimientos_providers.dart' show programadosProvider;
 import 'features/apuntes/presentation/editor_apunte_screen.dart';
 import 'features/apuntes/providers/apuntes_providers.dart';
 import 'features/briefing/presentation/briefing_screen.dart';
@@ -48,6 +50,7 @@ import 'features/tareas/presentation/nueva_tarea_screen.dart';
 import 'features/tareas/providers/tareas_providers.dart';
 import 'features/tareas/presentation/revision_vencidas_screen.dart';
 import 'features/nutricion/presentation/nutricion_screen.dart';
+import 'features/nutricion/presentation/peso_screen.dart';
 import 'features/avisos/application/sincronizador_avisos.dart';
 import 'features/widgets_inicio/data/widget_service.dart';
 import 'features/widgets_inicio/domain/widget_hoy.dart' show hastaMedianocheLima;
@@ -147,7 +150,11 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // Botones de la notificación (Hecho / Posponer) con la app abierta:
     // refrescamos el hub para que se vea el cambio.
     notis.registrarOnAccion(() {
-      if (mounted) invalidarHub(ref);
+      if (!mounted) return;
+      invalidarHub(ref);
+      // "Ya pagué" con la app abierta: Por pagar y los avisos al día.
+      ref.invalidate(programadosProvider);
+      ref.read(sincronizadorAvisosProvider).pedirSincronizar();
     });
     // Botones que abren la app: "Posponer…" (hoja Posponer compartida),
     // "Ver y ordenar" y "Mover a hoy" (aviso de atrasadas).
@@ -751,9 +758,20 @@ class _MatixAppState extends ConsumerState<MatixApp>
           builder: (_) => const RevisionVencidasScreen(dias: 0),
         ),
       );
-    } else if (payload == 'nutricion') {
+    } else if (payload == 'nutricion:peso') {
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const PesoScreen()),
+      );
+    } else if (payload == 'nutricion' ||
+        (payload != null && payload.startsWith('nutricion:'))) {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const NutricionScreen()),
+      );
+    } else if (payload == 'pagos' ||
+        (payload != null && payload.startsWith('pago:'))) {
+      // Aviso de un pago (o varios juntos): abre Por pagar.
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const ProgramadosScreen()),
       );
     } else if (payload == 'finanzas') {
       // Aviso de un pago programado: abre Finanzas, con «Por pagar» arriba.

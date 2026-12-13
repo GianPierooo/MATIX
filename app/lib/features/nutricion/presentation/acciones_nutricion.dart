@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart';
+import '../../../core/notificaciones_service.dart'
+    show notificacionesServiceProvider;
+import '../application/recordatorios_nutricion.dart'
+    show avisarAguaHecha, avisarComidaHecha;
 import '../../../core/undo_snackbar.dart';
 import '../domain/motivo_error.dart';
 import '../domain/atajos.dart';
@@ -25,6 +31,7 @@ Future<void> agregarVaso(
     final en = instanteParaRegistro(Comida.snack, dia, DateTime.now().toUtc());
     final a = await repo.agregarAgua(vaso, en);
     refrescarDia(ref, dia);
+    unawaited(avisarAguaHecha(ref.read(notificacionesServiceProvider), dia));
     if (!context.mounted) return;
     mostrarSnackbarDeshacer(
       context,
@@ -53,6 +60,9 @@ Future<void> registrarComida(
   final rs = await abrirRegistrar(context, comida: c, dia: dia);
   if (rs == null || rs.isEmpty) return;
   refrescarDia(ref, dia);
+  unawaited(
+    avisarComidaHecha(ref.read(notificacionesServiceProvider), c, dia),
+  );
   if (!context.mounted) return;
   _deshacerRegistros(context, ref, rs, dia);
 }
@@ -97,6 +107,9 @@ Future<void> copiarRegistros(
           ),
         );
     refrescarDia(ref, dia);
+    unawaited(
+      avisarComidaHecha(ref.read(notificacionesServiceProvider), comida, dia),
+    );
     if (!context.mounted) return;
     _deshacerRegistros(context, ref, rs, dia);
   } catch (e) {
@@ -148,6 +161,9 @@ Future<void> usarAtajo(
       } catch (_) {}
     }
     refrescarDia(ref, dia);
+    unawaited(
+      avisarComidaHecha(ref.read(notificacionesServiceProvider), comida, dia),
+    );
     if (!context.mounted) return;
     _deshacerRegistros(context, ref, rs, dia);
   } catch (e) {

@@ -41,7 +41,11 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   `core/notificaciones/plan_avisos.dart` con tests. Segunda ronda: botones del
   diseño (Listo, hecho / En 1 hora / Posponer…), atrasadas con Ver y ordenar /
   Mover a hoy, avisos de tope de Finanzas, aviso antes de un evento, banner de
-  permisos con guía Honor y sin duplicar rituales del push.
+  permisos con guía Honor y sin duplicar rituales del push. Tercera ronda:
+  canales Pagos (con "Ya pagué" sin abrir la app) y Metas, tope diario por
+  canal, avisos agrupados, no avisar lo ya hecho, resumen con pagos de la
+  semana y meta más atrasada, domingo con avance de metas, Pesarme, y vista
+  previa de cada aviso en Más > Notificaciones.
 - ✅ Widgets de pantalla de inicio Android ("Próximo" + "Hoy", RemoteViews):
   la app empuja el plan determinista vía home_widget; solo lectura + deep link
   (marcar hecho es Fase 2). Refresco on-change + WorkManager. Render nativo se
@@ -171,7 +175,8 @@ hay y qué falta.
   metas" en Hoy y el canal Metas de avisos.
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
-  teléfono, tocar abre la tarea). Antes de publicar: decidir si se apagan
+  teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos
+  agrupados, vista previa). Antes de publicar: decidir si se apagan
   recordatorios, rituales y nudges del push de la Edge Function `recordatorios`
   (si no, los recordatorios de tareas y eventos llegan dos veces; los rituales
   ya no: el teléfono salta su copia mientras `config_rituales` los tenga

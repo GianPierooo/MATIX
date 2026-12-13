@@ -168,6 +168,8 @@ class SincronizadorAvisos {
         prefs: prefs,
         ahora: ahora,
         ritualesPush: await _ritualesPush(),
+        pagos: await _pagos(),
+        metas: await RegistroAvisos.leerMetas(),
       );
       await svc.sincronizar(
         plan,
@@ -197,6 +199,38 @@ class SincronizadorAvisos {
       return (sp.getStringList(clave) ?? const <String>[]).toSet();
     }
   }
+
+  /// Pagos programados activos de Finanzas (`fin_programados`). Sin red, la
+  /// última lista guardada.
+  Future<List<PagoAviso>> _pagos() async {
+    try {
+      final filas = await _ref
+          .read(supabaseClientProvider)
+          .from('fin_programados')
+          .select(
+            'id, nombre, monto, proxima_fecha, tipo, avisar_dias_antes, activo',
+          )
+          .eq('activo', true)
+          .timeout(const Duration(seconds: 6));
+      final pagos = [
+        for (final f in filas) ?PagoAviso.deFila(f),
+      ];
+      await RegistroAvisos.guardarPagos(pagos);
+      return pagos;
+    } catch (_) {
+      return RegistroAvisos.leerPagos();
+    }
+  }
+
+  /// Metas que llegan de su sección (ver la sesión METAS): se guardan para
+  /// el resumen de la mañana y el del domingo, y se rehace el plan.
+  Future<void> actualizarMetas(List<MetaAviso> metas) async {
+    await RegistroAvisos.guardarMetas(metas);
+    _programarPronto();
+  }
+
+  /// Rehace el plan pronto (p. ej. después de marcar un pago).
+  void pedirSincronizar() => _programarPronto();
 
   /// Al volver a la app: pide datos frescos (el listener sincroniza) o, si
   /// ya están, rehace el plan (los textos dependen de la hora).

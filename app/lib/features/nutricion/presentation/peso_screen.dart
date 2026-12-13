@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/notificaciones_service.dart'
+    show notificacionesServiceProvider;
 import '../../../core/undo_snackbar.dart';
+import '../application/recordatorios_nutricion.dart' show avisarPesoHecho;
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
 import '../domain/meta_peso.dart';
@@ -130,6 +135,7 @@ Future<void> registrarPeso(BuildContext context, WidgetRef ref) async {
   try {
     await repo.guardarPeso(hoy, kg);
     ref.invalidate(pesosProvider);
+    unawaited(avisarPesoHecho(ref.read(notificacionesServiceProvider)));
     if (!context.mounted) return;
     mostrarSnackbarDeshacer(
       context,

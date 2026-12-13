@@ -1,80 +1,68 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../core/notif_id.dart';
+import '../../../core/notificaciones/plan_avisos.dart';
 import '../../../core/notificaciones_service.dart';
 import '../domain/movimiento.dart';
 import '../domain/planificacion.dart';
 
-/// Avisos locales de los pagos programados (bloque C): uno el día de aviso
-/// (N días antes) y otro el mismo día, a las 9:00 de Lima. Sin servidor: el
-/// teléfono los dispara aunque la app esté cerrada. Se reprograman cada vez
-/// que se carga la lista (idempotente: mismo id = reemplaza).
-int idAvisoPrevio(String programadoId) =>
-    notifIdDeNudge('fin-programado-$programadoId', 0);
-int idAvisoDia(String programadoId) =>
-    notifIdDeNudge('fin-programado-$programadoId', 1);
+/// Avisos locales de los pagos programados: unos días antes (si se pidió),
+/// el mismo día y, si se pasó sin marcarlo, al día siguiente, a las 9:00 de
+/// Lima, en el canal Pagos y con "Ya pagué". Sin servidor: el teléfono los
+/// dispara aunque la app esté cerrada. Idempotente (mismo id = reemplaza).
+int idAvisoPrevio(String programadoId) => idPagoPrevio(programadoId);
+int idAvisoDia(String programadoId) => idPagoDia(programadoId);
 
-/// Título y cuerpo del aviso (sin markdown).
-(String, String) textoAviso(Programado p, {required bool elDia, required String Function(double) soles}) {
-  final verbo = p.tipo.esIngreso ? 'Te toca recibir' : 'Te toca pagar';
-  final cuando = elDia
-      ? 'hoy'
-      : p.avisarDiasAntes == 1
-      ? 'mañana'
-      : 'en ${p.avisarDiasAntes} días';
-  return (
-    '$verbo ${p.nombre} $cuando',
-    '${soles(p.monto)}. Ábrelo en Finanzas y márcalo como '
-        '${p.tipo.esIngreso ? 'recibido' : 'pagado'} de un toque.',
-  );
-}
+/// Lo que necesita el plan de avisos de un programado.
+PagoAviso pagoAvisoDe(Programado p) => PagoAviso(
+  id: p.id,
+  nombre: p.nombre,
+  monto: p.monto,
+  fecha: DateTime.utc(
+    p.proximaFecha.year,
+    p.proximaFecha.month,
+    p.proximaFecha.day,
+  ),
+  esIngreso: p.tipo.esIngreso,
+  avisarDiasAntes: p.avisarDiasAntes,
+  activo: p.activo,
+);
 
+/// Programa los avisos de estos pagos (antes, el día y atrasado, con "Ya
+/// pagué"; ver `solicitudesPago`). Los inactivos se cancelan. Los mismos
+/// avisos los mantiene el sincronizador al abrir la app, sin pasar por
+/// Finanzas. [soles] se mantiene por compatibilidad.
 Future<void> aplicarAvisosProgramados(
   NotificacionesService n,
   List<Programado> programados, {
-  required String Function(double) soles,
+  String Function(double)? soles,
 }) async {
   if (kIsWeb) return;
-  for (final p in programados) {
-    try {
+  try {
+    final ahora = DateTime.now();
+    final nuevos = <SolicitudAviso>[];
+    for (final p in programados) {
       if (!p.activo) {
         await cancelarAvisosProgramado(n, p.id);
         continue;
       }
-      final dia = p.proximaFecha;
-      if (p.avisarDiasAntes > 0) {
-        final (t, c) = textoAviso(p, elDia: false, soles: soles);
-        final f = p.diaAviso;
-        await n.programar(
-          id: idAvisoPrevio(p.id),
-          titulo: t,
-          cuerpo: c,
-          cuando: DateTime(f.year, f.month, f.day, 9),
-          payload: 'finanzas',
-          canal: CanalNotif.finanzas,
-        );
-      } else {
-        await n.cancelar(idAvisoPrevio(p.id));
+      final sols = solicitudesPago(pagoAvisoDe(p), ahora);
+      final ids = {for (final s in sols) s.id};
+      for (final id in idsPago(p.id)) {
+        if (!ids.contains(id)) await n.cancelar(id);
       }
-      final (t, c) = textoAviso(p, elDia: true, soles: soles);
-      await n.programar(
-        id: idAvisoDia(p.id),
-        titulo: t,
-        cuerpo: c,
-        cuando: DateTime(dia.year, dia.month, dia.day, 9),
-        payload: 'finanzas',
-        canal: CanalNotif.finanzas,
-      );
-    } catch (_) {
-      // Un aviso que no se pudo programar no debe romper la pantalla.
+      nuevos.addAll(sols);
     }
+    if (nuevos.isNotEmpty) await n.registrarVarios(nuevos);
+  } catch (_) {
+    // Un aviso que no se pudo programar no debe romper la pantalla.
   }
 }
 
 Future<void> cancelarAvisosProgramado(NotificacionesService n, String id) async {
   if (kIsWeb) return;
   try {
-    await n.cancelar(idAvisoPrevio(id));
-    await n.cancelar(idAvisoDia(id));
+    for (final i in idsPago(id)) {
+      await n.cancelar(i);
+    }
   } catch (_) {}
 }

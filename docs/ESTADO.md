@@ -119,6 +119,25 @@
 > Recordatorios de tareas y eventos con `recordar_en` siguen pudiendo llegar
 > dos veces (push + local) hasta decidir lo de la Edge Function.
 >
+> **NOTIFICACIONES, tercera ronda (13-dic-2026):** canales nuevos Pagos y
+> Metas (7 en total). Pagos: el sincronizador lee `fin_programados` (sin red,
+> la última lista) y avisa unos días antes, el día que vence y, si se pasó, al
+> día siguiente, a las 9:00 de Lima, con "Ya pagué" / "Ya lo recibí" (marca el
+> pago con `fin_registrar_programado` sin abrir la app) y "Mañana"; tocarlo
+> abre Por pagar. Menos molesto: tope diario por canal automático (atrasadas
+> 1, Finanzas 2, Pagos 3, Metas 1, Nutrición 6; lo que pusiste a una hora no
+> tiene tope), varios recordatorios o pagos a la misma hora llegan en uno ("3
+> cosas para las 9:00", con la lista en el estilo grande de Android), y lo que
+> ya hiciste no suena (`yaLoHice`: comida registrada apaga su aviso del día,
+> un vaso de agua pausa el siguiente 90 min, pesarte apaga el de la semana;
+> en iPhone los diarios repetidos pueden sonar igual). Resumen de la mañana
+> con los pagos de la semana y la meta más atrasada; Tu semana del domingo
+> con el avance de las metas. Nutrición suma "Pesarme" (lunes 7:30). Tocar
+> abre la pantalla exacta (Por pagar, Peso, Nutrición). Más > Notificaciones
+> con secciones Finanzas y Nutrición y "Así se ven": vista previa de cada
+> aviso, que al tocarla te lo manda. Metas: el canal y la lógica están; falta
+> que la sección METAS pase sus metas (`SincronizadorAvisos.actualizarMetas`).
+>
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase
 > (flag `calendario`). Migración `0063_eventos_rpc`: `editar_evento` y

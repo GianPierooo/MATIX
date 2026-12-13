@@ -9,7 +9,7 @@ import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../core/plataforma.dart';
-import 'comandos/fechas_es.dart' show ahoraLima;
+import 'comandos/fechas_es.dart' show ahoraLima, limaAInstante;
 import '../features/push/application/asistencia_background.dart'
     show manejarTapAsistencia;
 import '../features/push/application/rendicion_cuentas_background.dart'
@@ -159,6 +159,20 @@ class NotificacionesService {
           a(AccionNotif.hecho, AccionNotif.etiquetaHecho),
           a(AccionNotif.unaHora, AccionNotif.opcionHora),
           elegir,
+        ],
+      ),
+      DarwinNotificationCategory(
+        'matix_pago',
+        actions: [
+          a(AccionNotif.pague, AccionNotif.etiquetaPague),
+          a(AccionNotif.manana, AccionNotif.opcionManana),
+        ],
+      ),
+      DarwinNotificationCategory(
+        'matix_cobro',
+        actions: [
+          a(AccionNotif.pague, AccionNotif.etiquetaRecibi),
+          a(AccionNotif.manana, AccionNotif.opcionManana),
         ],
       ),
       DarwinNotificationCategory(
@@ -393,18 +407,50 @@ class NotificacionesService {
     final reg = await RegistroAvisos.leer();
     reg[s.id] = s;
     await RegistroAvisos.guardar(reg);
-    if (esIos) {
-      // Con tope: se recalcula todo para que entren los más cercanos.
+    if (esIos || _dependeDeOtros(s)) {
+      // iPhone (tope de 64), avisos que se agrupan o con tope diario: se
+      // recalcula todo para que entre lo que corresponde.
       await _aplicar(reg);
       return true;
     }
     final prefs = await RegistroAvisos.preferencias();
-    final lista = materializar([s], prefs, DateTime.now());
+    final lista = materializar(
+      [s],
+      prefs,
+      DateTime.now(),
+      hechos: await RegistroAvisos.hechos(),
+    );
     if (lista.isEmpty) {
       await _cancelarEnSistema(s.id);
       return false;
     }
     return _entregar(lista.first);
+  }
+
+  static bool _dependeDeOtros(SolicitudAviso s) =>
+      s.repite == RepiteAviso.ninguna &&
+      (s.canal.agrupa || s.canal.topeDiario != null);
+
+  /// Registra varios de una vez (una sola pasada por el sistema).
+  Future<void> registrarVarios(Iterable<SolicitudAviso> lista) async {
+    if (kIsWeb) return;
+    if (!_inicializado) await inicializar();
+    final reg = await RegistroAvisos.leer();
+    for (final s in lista) {
+      reg[s.id] = s;
+    }
+    await RegistroAvisos.guardar(reg);
+    await _aplicar(reg);
+  }
+
+  /// Ya hiciste lo que recuerda [clave] ('nutricion-agua',
+  /// 'nutricion-almuerzo'…): sus avisos no suenan antes de [hasta] (por
+  /// defecto, el fin del día de hoy en Lima).
+  Future<void> yaLoHice(String clave, {DateTime? hasta}) async {
+    if (kIsWeb) return;
+    final fin = hasta ?? finDelDiaLima(DateTime.now());
+    await RegistroAvisos.marcarHecho(clave, fin);
+    await reaplicar();
   }
 
   /// Reemplaza TODOS los avisos del sincronizador con [plan]. Los pospuestos
@@ -452,6 +498,7 @@ class NotificacionesService {
       prefs,
       ahora,
       tope: esIos ? kTopeIos : null,
+      hechos: await RegistroAvisos.hechos(),
     );
     final entregar = {for (final s in lista) s.id};
     for (final id in reg.keys) {
@@ -492,6 +539,21 @@ class NotificacionesService {
           showsUserInterface: true,
         ),
       ],
+      if (s.acciones == AccionesAviso.pago ||
+          s.acciones == AccionesAviso.cobro) ...[
+        AndroidNotificationAction(
+          AccionNotif.pague,
+          s.acciones == AccionesAviso.pago
+              ? AccionNotif.etiquetaPague
+              : AccionNotif.etiquetaRecibi,
+          cancelNotification: true,
+        ),
+        const AndroidNotificationAction(
+          AccionNotif.manana,
+          AccionNotif.opcionManana,
+          cancelNotification: true,
+        ),
+      ],
       if (s.acciones == AccionesAviso.vencidas) ...const [
         AndroidNotificationAction(
           AccionNotif.verVencidas,
@@ -519,7 +581,17 @@ class NotificacionesService {
         category: c == CanalNotif.recordatorios
             ? AndroidNotificationCategory.reminder
             : null,
-        styleInformation: BigTextStyleInformation(s.cuerpo),
+        // Estilo grande: la lista completa si es un aviso agrupado; si no,
+        // el texto entero (sin cortarse en una línea).
+        styleInformation: s.lineas != null && s.lineas!.length > 1
+            ? InboxStyleInformation(
+                s.lineas!.take(6).toList(),
+                contentTitle: s.titulo,
+                summaryText: s.lineas!.length > 6
+                    ? 'y ${s.lineas!.length - 6} más'
+                    : null,
+              )
+            : BigTextStyleInformation(s.cuerpo, contentTitle: s.titulo),
         actions: botones,
         // Toca y se va; los botones también la cierran.
         autoCancel: true,
@@ -530,6 +602,8 @@ class NotificacionesService {
           AccionesAviso.tarea => 'matix_tarea',
           AccionesAviso.posponer => 'matix_posponer',
           AccionesAviso.vencidas => 'matix_vencidas',
+          AccionesAviso.pago => 'matix_pago',
+          AccionesAviso.cobro => 'matix_cobro',
           AccionesAviso.ninguna => null,
         },
         presentSound: c != CanalNotif.nutricion,
@@ -629,6 +703,7 @@ class NotificacionesService {
     required int minuto,
     String? payload,
     CanalNotif canal = _canalPorDefecto,
+    String? clave,
   }) async {
     await registrar(
       SolicitudAviso(
@@ -640,6 +715,7 @@ class NotificacionesService {
         repite: RepiteAviso.diaria,
         payload: payload,
         exacto: false,
+        clave: clave,
       ),
     );
   }
@@ -654,6 +730,7 @@ class NotificacionesService {
     required int minuto,
     String? payload,
     CanalNotif canal = CanalNotif.resumen,
+    String? clave,
   }) async {
     final candidatas = proximasHoras(DateTime.now(), HoraDia(hora, minuto), 8);
     final primera = candidatas.firstWhere(
@@ -670,6 +747,7 @@ class NotificacionesService {
         repite: RepiteAviso.semanal,
         payload: payload,
         exacto: false,
+        clave: clave,
       ),
     );
   }
@@ -682,6 +760,7 @@ class NotificacionesService {
     String? payload,
     CanalNotif canal = _canalPorDefecto,
     AccionesAviso acciones = AccionesAviso.ninguna,
+    List<String>? lineas,
   }) async {
     if (kIsWeb) return;
     if (!_inicializado) await inicializar();
@@ -693,6 +772,7 @@ class NotificacionesService {
       cuando: DateTime.now(),
       payload: payload,
       acciones: acciones,
+      lineas: lineas,
     );
     try {
       await _plugin.show(id, titulo, cuerpo, _detalles(s), payload: payload);
@@ -799,6 +879,12 @@ class NotificacionesService {
       return const [];
     }
   }
+}
+
+/// Último instante del día de Lima de [ahora] (las 23:59:59).
+DateTime finDelDiaLima(DateTime ahora) {
+  final p = ahoraLima(ahora);
+  return limaAInstante(DateTime.utc(p.year, p.month, p.day, 23, 59, 59));
 }
 
 final notificacionesServiceProvider = Provider<NotificacionesService>(

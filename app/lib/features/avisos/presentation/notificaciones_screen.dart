@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart'
     show openAppSettings;
@@ -10,7 +11,10 @@ import '../../../core/plataforma.dart';
 import '../../../theme/matix_colors.dart';
 import '../../push/application/entrega_background_service.dart';
 import '../../wakeword/providers/wakeword_providers.dart';
+import '../../nutricion/application/recordatorios_nutricion.dart'
+    show aplicarRecordatorioPeso;
 import '../avisos_locales.dart';
+import '../domain/ejemplos_aviso.dart';
 
 /// Más > Notificaciones: qué te avisa Matix, a qué hora, horas de silencio,
 /// el estado de los permisos (con botón para arreglarlos) y una prueba.
@@ -193,6 +197,21 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
     if (mounted) setState(() => _pruebaEnviada = true);
   }
 
+  /// Manda el ejemplo de verdad, en su canal (sin botones: no hay nada real
+  /// que marcar).
+  Future<void> _mandarEjemplo(EjemploAviso e, int i) async {
+    final svc = ref.read(notificacionesServiceProvider);
+    await svc.pedirPermisos();
+    await svc.mostrarAhora(
+      id: 990100 + i,
+      titulo: e.titulo,
+      cuerpo: e.cuerpo,
+      canal: e.canal,
+      lineas: e.lineas,
+    );
+    if (mounted) _snack('Enviada. Mira tus notificaciones.');
+  }
+
   Future<void> _probarEnUnMinuto() async {
     final svc = ref.read(notificacionesServiceProvider);
     await svc.pedirPermisos();
@@ -285,22 +304,59 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
             ),
             _Interruptor(
               titulo: 'Tu semana',
-              sub: 'Los domingos a las 19:00',
+              sub: 'Los domingos a las 19:00, con el avance de tus metas',
               valor: p.semana,
               onCambio: (v) => cambiar(p.copyWith(semana: v)),
             ),
             _Interruptor(
-              titulo: 'Finanzas',
-              sub: 'Cuando te acercas a un tope y tus pagos programados',
+              titulo: 'Metas',
+              sub: 'La que va más atrasada, en el resumen de la mañana',
+              valor: p.metas,
+              onCambio: (v) => cambiar(p.copyWith(metas: v)),
+            ),
+          ]),
+          const _Titulo('FINANZAS'),
+          _Grupo([
+            _Interruptor(
+              titulo: 'Pagos',
+              sub: 'Antes, el día que vence y si se pasó. Con Ya pagué, sin '
+                  'abrir la app',
+              valor: p.pagos,
+              onCambio: (v) => cambiar(p.copyWith(pagos: v)),
+            ),
+            _Interruptor(
+              titulo: 'Topes de gasto',
+              sub: 'Cuando llegas al 80% y al 100% de un tope',
               valor: p.finanzas,
               onCambio: (v) => cambiar(p.copyWith(finanzas: v)),
             ),
+          ]),
+          const _Titulo('NUTRICIÓN'),
+          _Grupo([
             _Interruptor(
-              titulo: 'Nutrición',
-              sub: 'Agua y comidas, si quieres. Sin sonido',
+              titulo: 'Agua y comidas',
+              sub: 'Los que encendiste en Nutrición. Sin sonido, y no te '
+                  'avisa de lo que ya anotaste',
               valor: p.nutricion,
               onCambio: (v) => cambiar(p.copyWith(nutricion: v)),
             ),
+            _Interruptor(
+              titulo: 'Pesarme',
+              sub: 'Los lunes a las 7:30, en ayunas',
+              valor: p.pesarte,
+              onCambio: (v) {
+                cambiar(p.copyWith(pesarte: v));
+                unawaited(
+                  aplicarRecordatorioPeso(
+                    ref.read(notificacionesServiceProvider),
+                    activo: v,
+                  ),
+                );
+              },
+            ),
+          ]),
+          const _Titulo('OTROS'),
+          _Grupo([
             _Fila(
               titulo: 'Avisarme antes de un evento',
               sub: 'Si el evento no trae su propio recordatorio',
@@ -351,6 +407,19 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
             'comidas y agua se saltan.',
             style: TextStyle(fontSize: 12, color: MatixColors.muted),
           ),
+          const _Titulo('ASÍ SE VEN'),
+          Text(
+            'Nunca más de unos pocos por día de cada tipo, y si caen varios '
+            'a la misma hora, llegan juntos. Toca uno para recibirlo.',
+            style: TextStyle(fontSize: 12, color: MatixColors.muted),
+          ),
+          const SizedBox(height: 8),
+          for (final (i, e) in ejemplosAviso(DateTime.now()).indexed)
+            _VistaPrevia(
+              ejemplo: e,
+              encendido: e.canal.encendidoEn(p),
+              onTap: () => _mandarEjemplo(e, i),
+            ),
           const _Titulo('PROBAR'),
           _Grupo([
             _Fila(
@@ -722,4 +791,99 @@ enum ArreglarPermiso { notificaciones, exactas, bateria }
     );
   }
   return ('Todo listo: Matix puede avisarte a la hora exacta.', null);
+}
+
+/// Una notificación de ejemplo, dibujada como se ve en el teléfono.
+class _VistaPrevia extends StatelessWidget {
+  const _VistaPrevia({
+    required this.ejemplo,
+    required this.encendido,
+    required this.onTap,
+  });
+  final EjemploAviso ejemplo;
+  final bool encendido;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = ejemplo;
+    final lineas = e.lineas;
+    return Opacity(
+      opacity: encendido ? 1 : 0.5,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: MatixColors.card,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.notifications_rounded,
+                        size: 14,
+                        color: MatixColors.accent,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Matix · ${e.canal.nombre}'
+                          '${encendido ? '' : ' · apagado'}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: MatixColors.muted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    e.titulo,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  if (lineas != null && lineas.length > 1)
+                    for (final l in lineas)
+                      Text(
+                        l,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: MatixColors.muted),
+                      )
+                  else
+                    Text(e.cuerpo, style: TextStyle(color: MatixColors.muted)),
+                  if (e.botones.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 18,
+                      children: [
+                        for (final b in e.botones)
+                          Text(
+                            b,
+                            style: TextStyle(
+                              color: MatixColors.accent,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

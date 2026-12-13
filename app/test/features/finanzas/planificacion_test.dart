@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/core/notificaciones/plan_avisos.dart';
 import 'package:matix/features/finanzas/application/avisos_programados.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
@@ -109,11 +110,18 @@ void main() {
     expect(lista.map((p) => p.proximaFecha.day), [8, 11]);
   });
 
-  test('texto del aviso', () {
-    final (t, c) = textoAviso(_p(), elDia: false, soles: (v) => 'S/ $v');
-    expect(t, 'Te toca pagar Netflix mañana');
-    expect(c, startsWith('S/ 44.9.'));
-    expect(textoAviso(_p(), elDia: true, soles: (v) => '').$1, 'Te toca pagar Netflix hoy');
+  test('avisos del pago: antes, el día y atrasado, con Ya pagué', () {
+    // 9 dic 2026, 8:00 en Lima (13:00 UTC).
+    final ahora = DateTime.utc(2026, 12, 9, 13);
+    final s = solicitudesPago(pagoAvisoDe(_p(proxima: DateTime(2026, 12, 11))), ahora);
+    expect(s.map((x) => x.titulo), [
+      'Te toca pagar Netflix mañana',
+      'Hoy vence Netflix',
+      'Se te pasó Netflix',
+    ]);
+    expect(s.first.cuerpo, startsWith('S/ 44.90.'));
+    expect(s.first.payload, 'pago:p1:2026-12-11');
+    expect(s.every((x) => x.acciones == AccionesAviso.pago), isTrue);
     expect(idAvisoPrevio('p1'), isNot(idAvisoDia('p1')));
   });
 

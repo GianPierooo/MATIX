@@ -42,6 +42,32 @@ Future<bool> _completarTarea(String tareaId) async {
   }
 }
 
+/// Marca el pago programado como hecho (la misma RPC que usa Finanzas:
+/// crea el movimiento y pasa a la siguiente fecha). Cliente efímero, como
+/// [_completarTarea].
+Future<bool> _registrarPago(String programadoId, String fechaEsperada) async {
+  if (!MatixConfig.tieneSupabase) return false;
+  final db = SupabaseClient(
+    MatixConfig.supabaseUrl,
+    MatixConfig.supabaseAnonKey,
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+  );
+  try {
+    await db
+        .rpc(
+          'fin_registrar_programado',
+          params: {'p_id': programadoId, 'p_fecha_esperada': fechaEsperada},
+        )
+        .timeout(const Duration(seconds: 15));
+    return true;
+  } catch (e) {
+    debugPrint('Notif: no pude marcar el pago ($e).');
+    return false;
+  } finally {
+    await db.dispose();
+  }
+}
+
 /// Atiende un botón de una notificación de Matix. Nunca lanza.
 ///
 /// - Hecho (tareas): completa la tarea en Supabase y suelta sus avisos. Si
@@ -76,6 +102,27 @@ Future<void> atenderAccionNotif({
           titulo: 'No pude marcarla como hecha',
           cuerpo: 'Parece que no hay internet. Tócala y márcala en Matix.',
           payload: payload,
+        );
+      }
+      return;
+    }
+
+    if (accion == AccionNotif.pague) {
+      final pago = pagoDePayload(payload);
+      if (pago == null) return;
+      final ok = await _registrarPago(pago.$1, pago.$2);
+      if (ok) {
+        for (final id in idsPago(pago.$1)) {
+          await svc.cancelar(id);
+          await svc.cancelar(idPospuesto(id));
+        }
+      } else {
+        await svc.mostrarAhora(
+          id: idPagoDia(pago.$1),
+          titulo: 'No pude marcar el pago',
+          cuerpo: 'Parece que no hay internet. Tócala y márcalo en Finanzas.',
+          payload: payload,
+          canal: CanalNotif.pagos,
         );
       }
       return;
