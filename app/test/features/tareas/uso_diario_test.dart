@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:matix/core/comandos/fechas_es.dart';
 import 'package:matix/features/tareas/data/tareas_repository.dart';
 import 'package:matix/features/tareas/presentation/widgets/captura_tarea_rapida.dart';
 import 'package:matix/features/tareas/presentation/widgets/deslizar_tarea.dart';
@@ -57,6 +58,16 @@ void main() {
       expect(c.titulo, 'llamar a Ana');
       expect(c.venceEn, DateTime.utc(2026, 12, 11, 22)); // 17:00 Lima
       expect(c.horaSupuesta, isFalse);
+    });
+
+    test('"el lunes" y "mañana 5pm" en una línea', () {
+      final l = interpretarCaptura('avance del informe el lunes', ahora);
+      expect(l.titulo, 'avance del informe');
+      expect(l.venceEn, isNotNull);
+      expect(ahoraLima(l.venceEn!).weekday, DateTime.monday);
+      final m = interpretarCaptura('llamar al banco mañana 5pm', ahora);
+      expect(m.titulo, 'llamar al banco');
+      expect(m.venceEn, DateTime.utc(2026, 12, 11, 22));
     });
 
     test('sin fecha: solo título', () {
@@ -147,6 +158,7 @@ void main() {
 
 class _FakeRepo extends Fake implements TareasRepository {
   final creadas = <String, DateTime?>{};
+  final proyectos = <String, String?>{};
   final cambios = <String, Map<String, dynamic>>{};
 
   @override
@@ -162,6 +174,7 @@ class _FakeRepo extends Fake implements TareasRepository {
     DateTime? recordarEn,
   }) async {
     creadas[titulo] = venceEn;
+    proyectos[titulo] = proyectoId;
     return _t('nueva', venceEn);
   }
 
@@ -201,6 +214,15 @@ void widgets() {
     await t.pumpAndSettle();
     expect(repo.creadas.keys, ['pagar luz']);
     expect(repo.creadas['pagar luz'], isNotNull);
+  });
+
+  testWidgets('captura dentro de un proyecto lo asocia', (t) async {
+    await t.pumpWidget(app(const CapturaTareaRapida(proyectoId: 'p1')));
+    await t.enterText(find.byType(TextField), 'enviar avance el lunes');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(repo.proyectos['enviar avance'], 'p1');
+    expect(repo.creadas['enviar avance'], isNotNull);
   });
 
   testWidgets('deslizar a la derecha la completa, con deshacer', (t) async {

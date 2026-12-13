@@ -10,6 +10,7 @@ import '../../../widgets/estados.dart';
 import '../../apuntes/presentation/editor_apunte_screen.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../tareas/presentation/nueva_tarea_screen.dart';
+import '../../tareas/presentation/widgets/captura_tarea_rapida.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/bloque_protegido.dart';
 import '../domain/proyecto.dart';
@@ -705,6 +706,12 @@ class _NotasYTareas extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
+          // Una tarea del proyecto en una línea, con su fecha si la dices.
+          CapturaTareaRapida(
+            proyectoId: proyectoId,
+            margen: const EdgeInsets.only(top: 8),
+            pista: 'Tarea del proyecto: avance el lunes',
           ),
         ],
       ),

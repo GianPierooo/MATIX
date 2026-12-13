@@ -19,11 +19,19 @@ class CapturaTareaRapida extends ConsumerStatefulWidget {
     this.autofocus = false,
     this.onCreada,
     this.margen = const EdgeInsets.fromLTRB(16, 6, 16, 6),
+    this.proyectoId,
+    this.pista = 'Nueva tarea: pagar luz mañana a las 5pm',
   });
 
   final bool autofocus;
   final VoidCallback? onCreada;
   final EdgeInsets margen;
+
+  /// Si viene, la tarea nace dentro de ese proyecto.
+  final String? proyectoId;
+
+  /// El texto de ejemplo del campo.
+  final String pista;
 
   @override
   ConsumerState<CapturaTareaRapida> createState() => _CapturaTareaRapidaState();
@@ -60,7 +68,11 @@ class _CapturaTareaRapidaState extends ConsumerState<CapturaTareaRapida> {
     setState(() => _guardando = true);
     final repo = ref.read(tareasRepositoryProvider);
     try {
-      final t = await repo.crear(titulo: c.titulo, venceEn: c.venceEn);
+      final t = await repo.crear(
+        titulo: c.titulo,
+        venceEn: c.venceEn,
+        proyectoId: widget.proyectoId,
+      );
       invalidarHub(ref);
       _ctrl.clear();
       setState(() {
@@ -121,7 +133,7 @@ class _CapturaTareaRapidaState extends ConsumerState<CapturaTareaRapida> {
                     onSubmitted: (_) => _guardar(),
                     style: TextStyle(fontSize: 15, color: MatixColors.text),
                     decoration: InputDecoration(
-                      hintText: 'Nueva tarea: pagar luz mañana a las 5pm',
+                      hintText: widget.pista,
                       hintStyle: TextStyle(color: MatixColors.muted),
                       border: InputBorder.none,
                       isCollapsed: true,
