@@ -45,6 +45,7 @@ List<AvisoHoy> avisosAgenda(
           (falta <= const Duration(minutes: 30) ? 5 : 0),
       titulo: '${e.titulo} a las ${_hm(pared(ini))}',
       detalle: lugar.isEmpty ? faltaTexto(falta) : '${faltaTexto(falta)} · $lugar',
+      accion: 'Ver',
       ruta: 'evento:${e.id}',
     ));
   }

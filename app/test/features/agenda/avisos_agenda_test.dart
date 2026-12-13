@@ -33,6 +33,7 @@ void main() {
     expect(p.prioridad, greaterThanOrEqualTo(PrioridadAviso.urgente));
     expect(p.titulo, 'Dentista a las 10:45');
     expect(p.detalle, 'En 45 min · Miraflores');
+    expect(p.accion, 'Ver');
     expect(a[1].detalle, 'En 2 h');
   });
 
