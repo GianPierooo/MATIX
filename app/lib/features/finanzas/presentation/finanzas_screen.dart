@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../widgets/refresco_matix.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -280,8 +282,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
         data: (todos) {
           final delMes = movimientosDeMes(todos, _mes.year, _mes.month);
           final resumen = resumenDeMes(todos, _mes.year, _mes.month);
-          return RefreshIndicator(
-            color: MatixColors.accent,
+          return RefrescoMatix(
             onRefresh: () async {
               ref.invalidate(movimientosListProvider);
               ref.invalidate(cuentasFinProvider);

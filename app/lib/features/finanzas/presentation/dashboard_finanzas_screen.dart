@@ -1,6 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../widgets/refresco_matix.dart';
 import 'package:intl/intl.dart';
 
 import '../../../theme/matix_colors.dart';
@@ -55,8 +57,7 @@ class _DashboardFinanzasScreenState
           final porCategoria = gastosPorCategoria(delPeriodo);
           final porMes = ingresosVsGastosPorMes(todos, ahora, _periodo.meses);
 
-          return RefreshIndicator(
-            color: MatixColors.accent,
+          return RefrescoMatix(
             onRefresh: () async => ref.invalidate(movimientosListProvider),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(

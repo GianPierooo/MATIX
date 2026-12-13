@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../widgets/refresco_matix.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/movimiento.dart' show Aparecer, Tacto;
@@ -80,7 +82,7 @@ class MetasScreen extends ConsumerWidget {
           }
           final activas = metas.where((m) => m.activa).toList();
           final otras = metas.where((m) => !m.activa).toList();
-          return RefreshIndicator(
+          return RefrescoMatix(
             onRefresh: () async => ref.invalidate(metasCompraProvider),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
