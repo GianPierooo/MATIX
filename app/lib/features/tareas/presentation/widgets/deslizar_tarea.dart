@@ -201,10 +201,10 @@ class DeslizarTarea extends ConsumerWidget {
         color: MatixColors.green,
       ),
       secondaryBackground: _Fondo(
-        texto: aHoy ? 'A hoy' : 'Posponer',
-        icono: aHoy ? Icons.today_outlined : Icons.east_rounded,
+        texto: aHoy ? 'A hoy' : 'Después',
+        icono: aHoy ? Icons.today_outlined : Icons.schedule_rounded,
         alineacion: Alignment.centerRight,
-        color: MatixColors.accent,
+        color: MatixColors.amber,
       ),
       child: child,
     );

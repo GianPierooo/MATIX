@@ -564,6 +564,14 @@ class _TareasDeHoy extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Titulo(titulo, accion: 'Ver agenda', onAccion: verAgenda),
+          if (titulo != 'LUEGO HOY')
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Desliza: derecha hecho, izquierda después',
+                style: TextStyle(fontSize: 12.5, color: MatixColors.muted),
+              ),
+            ),
           Container(
             decoration: _caja(),
             clipBehavior: Clip.antiAlias,
