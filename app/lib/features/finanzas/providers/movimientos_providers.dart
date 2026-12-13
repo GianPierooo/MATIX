@@ -6,11 +6,14 @@ import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/catalogo_finanzas_repository.dart';
 import '../data/deudas_repository.dart';
+import '../data/metas_repository.dart';
 import '../data/movimientos_repository.dart';
 import '../data/planificacion_repository.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/deudas.dart';
+import '../domain/metas.dart';
 import '../domain/movimiento.dart';
+import '../domain/pagos.dart';
 import '../domain/planificacion.dart';
 import '../presentation/formato_finanzas.dart';
 
@@ -129,3 +132,51 @@ final saldosCuentasProvider = Provider<Map<String, double>>((ref) {
     ajusteSaldosPorDeudas(deudas),
   );
 });
+
+/// Metas de compra (0080). Solo Supabase; en modo cerebro, vacío.
+final metasRepoProvider = Provider<MetasRepository>((ref) {
+  if (MatixConfig.usaSupabase('finanzas')) {
+    return MetasRepositorySupabase(() => ref.read(supabaseClientProvider));
+  }
+  return const MetasRepositoryVacio();
+});
+
+/// Todas las metas con sus aportes (activas primero).
+final metasCompraProvider = FutureProvider<List<MetaCompra>>(
+  (ref) => ref.watch(metasRepoProvider).listar(),
+);
+
+/// Cuánto hay apartado para metas en cada cuenta. Reserva dentro del saldo:
+/// NO se resta de [saldosCuentasProvider] (la plata sigue ahí).
+final apartadoCuentasProvider = Provider<Map<String, double>>((ref) =>
+    apartadoPorCuenta(ref.watch(metasCompraProvider).valueOrNull ?? const []));
+
+/// Avisos de metas de hoy («vas bien», «te atrasaste», «ya juntaste», «se
+/// pasó la fecha»). Para Notificaciones: avisar una vez por `clave`.
+final avisosMetasProvider = Provider<List<AvisoMeta>>((ref) => avisosMetas(
+      ref.watch(metasCompraProvider).valueOrNull ?? const [],
+      ahoraLima(),
+      soles: montoSoles,
+    ));
+
+/// Pagos por hacer de este mes y el siguiente, con todos los atrasados
+/// (programados de gasto + deudas que debes con vencimiento).
+final pagosPrevistosProvider = Provider<List<PagoPrevisto>>((ref) {
+  final hoy = ahoraLima();
+  return pagosPrevistos(
+    programados: ref.watch(programadosProvider).valueOrNull ?? const [],
+    deudas: ref.watch(deudasProvider).valueOrNull ?? const [],
+    desde: DateTime(hoy.year, hoy.month, 1),
+    hasta: DateTime(hoy.year, hoy.month + 2, 0),
+    hoy: hoy,
+  );
+});
+
+/// Avisos de deudas que vencen (los programados ya avisan solos). Para
+/// Notificaciones: programar cada uno en `cuando`, una vez por `clave`.
+final avisosDeudasProvider = Provider<List<AvisoPago>>((ref) =>
+    avisosDeudasPorVencer(
+      ref.watch(deudasProvider).valueOrNull ?? const [],
+      ahoraLima(),
+      soles: montoSoles,
+    ));

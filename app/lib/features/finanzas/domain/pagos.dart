@@ -1,0 +1,204 @@
+/// Pagos por hacer: une lo que ya existe sin duplicarlo. Los recibos,
+/// cuotas, servicios y suscripciones son pagos programados (0068) y las
+/// deudas que debes con fecha de vencimiento (0069) entran también. Puro.
+library;
+
+import 'deudas.dart';
+import 'movimiento.dart';
+import 'planificacion.dart';
+
+enum OrigenPago { programado, deuda }
+
+class PagoPrevisto {
+  const PagoPrevisto({
+    required this.origen,
+    required this.id,
+    required this.nombre,
+    required this.monto,
+    required this.fecha,
+    required this.atrasado,
+    this.programado,
+    this.deuda,
+  });
+
+  final OrigenPago origen;
+
+  /// id del programado o de la deuda.
+  final String id;
+  final String nombre;
+  final double monto;
+  final DateTime fecha;
+
+  /// La fecha ya pasó y sigue sin pagarse.
+  final bool atrasado;
+  final Programado? programado;
+  final Deuda? deuda;
+
+  /// Solo la próxima fecha de un programado se puede marcar pagada (las
+  /// siguientes aún no tocan).
+  bool get sePuedePagar =>
+      origen == OrigenPago.deuda ||
+      (programado != null && _d(programado!.proximaFecha) == fecha);
+}
+
+DateTime _d(DateTime f) => DateTime(f.year, f.month, f.day);
+
+/// Los pagos de [desde] a [hasta] (incluidos), más TODOS los atrasados
+/// aunque sean de antes. Solo salidas de plata: gastos programados y deudas
+/// que debes. Ordenados por fecha.
+List<PagoPrevisto> pagosPrevistos({
+  required Iterable<Programado> programados,
+  required Iterable<Deuda> deudas,
+  required DateTime desde,
+  required DateTime hasta,
+  required DateTime hoy,
+}) {
+  final h = _d(hoy);
+  final ini = _d(desde);
+  final out = <PagoPrevisto>[];
+  for (final p in programados) {
+    if (!p.activo || !p.tipo.esGasto) continue;
+    for (final f in p.fechasHasta(hasta)) {
+      final atrasado = f.isBefore(h);
+      if (f.isBefore(ini) && !atrasado) continue;
+      // Un programado atrasado se repite solo una vez: hasta registrar la
+      // próxima fecha, las de después no avanzan.
+      if (atrasado && f != _d(p.proximaFecha)) continue;
+      out.add(PagoPrevisto(
+        origen: OrigenPago.programado,
+        id: p.id,
+        nombre: p.nombre,
+        monto: p.monto,
+        fecha: f,
+        atrasado: atrasado,
+        programado: p,
+      ));
+    }
+  }
+  for (final d in deudas) {
+    final v = d.vence;
+    if (d.cerrada || d.direccion != DireccionDeuda.debo || v == null) continue;
+    final f = _d(v);
+    final atrasado = f.isBefore(h);
+    if (f.isAfter(_d(hasta)) || (f.isBefore(ini) && !atrasado)) continue;
+    if (d.pendiente <= 0) continue;
+    out.add(PagoPrevisto(
+      origen: OrigenPago.deuda,
+      id: d.id,
+      nombre: 'Devolver a ${d.persona}',
+      monto: d.pendiente,
+      fecha: f,
+      atrasado: atrasado,
+      deuda: d,
+    ));
+  }
+  out.sort((a, b) => a.fecha.compareTo(b.fecha));
+  return out;
+}
+
+/// Domingo de la semana de [hoy] (lunes a domingo).
+DateTime finDeSemana(DateTime hoy) {
+  final h = _d(hoy);
+  return DateTime(h.year, h.month, h.day + (7 - h.weekday));
+}
+
+/// «Esta semana pagas S/ X»: de hoy al domingo, aparte lo atrasado.
+({double estaSemana, int nSemana, double atrasado, int nAtrasados})
+resumenPagosSemana(List<PagoPrevisto> pagos, DateTime hoy) {
+  final h = _d(hoy);
+  final fin = finDeSemana(hoy);
+  var semana = 0, atr = 0, ns = 0, na = 0;
+  for (final p in pagos) {
+    final c = (p.monto * 100).round();
+    if (p.atrasado) {
+      atr += c;
+      na++;
+    } else if (!p.fecha.isBefore(h) && !p.fecha.isAfter(fin)) {
+      semana += c;
+      ns++;
+    }
+  }
+  return (
+    estaSemana: semana / 100,
+    nSemana: ns,
+    atrasado: atr / 100,
+    nAtrasados: na,
+  );
+}
+
+/// Pagos del mes agrupados por día (1..31), para el calendario. Los
+/// atrasados de meses anteriores no entran aquí (salen arriba en rojo).
+Map<int, List<PagoPrevisto>> pagosPorDia(
+  Iterable<PagoPrevisto> pagos,
+  int anio,
+  int mes,
+) {
+  final out = <int, List<PagoPrevisto>>{};
+  for (final p in pagos) {
+    if (p.fecha.year != anio || p.fecha.month != mes) continue;
+    (out[p.fecha.day] ??= []).add(p);
+  }
+  return out;
+}
+
+// ── Avisos de deudas que vencen (lógica pura para NOTIFICACIONES) ─────────
+
+class AvisoPago {
+  const AvisoPago({
+    required this.clave,
+    required this.titulo,
+    required this.cuerpo,
+    required this.cuando,
+  });
+
+  /// Única por deuda + fecha + momento: avisar una vez.
+  final String clave;
+  final String titulo;
+  final String cuerpo;
+
+  /// Cuándo avisar (hora de Lima, 9:00).
+  final DateTime cuando;
+}
+
+/// Para cada deuda que debes con vencimiento: un aviso [diasAntes] días antes
+/// y otro el mismo día, a las 9:00. Los de programados ya los pone
+/// `aplicarAvisosProgramados` (no se duplican aquí). Solo futuros o de hoy.
+List<AvisoPago> avisosDeudasPorVencer(
+  Iterable<Deuda> deudas,
+  DateTime ahora, {
+  int diasAntes = 1,
+  required String Function(double) soles,
+}) {
+  final out = <AvisoPago>[];
+  for (final d in deudas) {
+    final v = d.vence;
+    if (d.cerrada || d.direccion != DireccionDeuda.debo || v == null) continue;
+    if (d.pendiente <= 0) continue;
+    final dia = _d(v);
+    final iso = fechaIso(dia);
+    final previo = DateTime(dia.year, dia.month, dia.day - diasAntes, 9);
+    final elDia = DateTime(dia.year, dia.month, dia.day, 9);
+    final cuerpo = '${soles(d.pendiente)}. Cuando le pagues, márcalo en '
+        'Finanzas, Pagos por hacer.';
+    if (diasAntes > 0 && previo.isAfter(ahora)) {
+      out.add(AvisoPago(
+        clave: 'fin-deuda-${d.id}-$iso-antes',
+        titulo: diasAntes == 1
+            ? 'Mañana vence lo de ${d.persona}'
+            : 'En $diasAntes días vence lo de ${d.persona}',
+        cuerpo: cuerpo,
+        cuando: previo,
+      ));
+    }
+    if (elDia.isAfter(ahora)) {
+      out.add(AvisoPago(
+        clave: 'fin-deuda-${d.id}-$iso-dia',
+        titulo: 'Hoy vence lo de ${d.persona}',
+        cuerpo: cuerpo,
+        cuando: elDia,
+      ));
+    }
+  }
+  out.sort((a, b) => a.cuando.compareTo(b.cuando));
+  return out;
+}
