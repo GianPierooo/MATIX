@@ -170,9 +170,11 @@ hay y qué falta.
 ### Validación en device estable
 - ⚠️ Metas (13-dic-2026): probar en el teléfono crear un hábito, un número y
   un hito; "Hoy sí" y "+1" desde Mis metas; la celebración al cumplir la
-  semana; pasar un paso a Tareas. Pendiente de otras sesiones: enchufar las
-  metas de Finanzas y Nutrición en `fuentes_metas.dart`, la tarjeta "Tus
-  metas" en Hoy y el canal Metas de avisos.
+  semana; pasar un paso a Tareas; que los proyectos y las habilidades
+  (Practicar Inglés, Guitarra…) y "Volver al box" salgan en Mis metas.
+  Pendiente de otras sesiones: enchufar Finanzas, Nutrición, Ejercicio y
+  Sueño en `fuentes_metas.dart`, la tarjeta "Tus metas" en Hoy y
+  `avisosHoyMetasProvider` cuando exista `AvisoHoy`.
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/movimiento.dart';
+import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
+import '../../../widgets/estados.dart';
 import '../../../widgets/matix_personaje.dart';
+import '../../proyectos/providers/proyectos_providers.dart';
 import '../domain/resumen_meta.dart';
 import '../providers/fuentes_metas.dart';
 import '../providers/metas_providers.dart';
@@ -11,34 +15,40 @@ import 'acciones_metas.dart';
 import 'editor_meta_screen.dart';
 import 'widgets_metas.dart';
 
-/// "Mis metas" (dentro de Vida): junta las metas generales, las de Finanzas y
-/// las de Nutrición, con las que necesitan atención arriba.
-class MisMetasScreen extends ConsumerWidget {
+/// "Mis metas" (Vida > Metas): metas propias, proyectos, habilidades y las de
+/// Plata y Cuerpo en un solo lugar, con filtros y lo que pide un empujón
+/// arriba.
+class MisMetasScreen extends ConsumerStatefulWidget {
   const MisMetasScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final todas = ref.watch(todasLasMetasProvider);
-    final generales = ref.watch(metasProvider);
-    final atencion = todas.metas
-        .where((m) => m.estado.requiereAtencion)
-        .toList();
-    final enMarcha = todas.metas
-        .where(
-          (m) =>
-              !m.estado.requiereAtencion &&
-              m.estado != EstadoAvanceMeta.cumplida &&
-              m.estado != EstadoAvanceMeta.pausada,
-        )
-        .toList();
-    final resto = todas.metas
-        .where(
-          (m) =>
-              m.estado == EstadoAvanceMeta.cumplida ||
-              m.estado == EstadoAvanceMeta.pausada,
-        )
-        .toList();
+  ConsumerState<MisMetasScreen> createState() => _MisMetasScreenState();
+}
 
+class _MisMetasScreenState extends ConsumerState<MisMetasScreen> {
+  FiltroMetas _filtro = FiltroMetas.todas;
+
+  void _nueva() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const EditorMetaScreen()));
+
+  @override
+  Widget build(BuildContext context) {
+    final todas = ref.watch(todasLasMetasProvider);
+    final visibles = todas.metas.where((m) => _filtro.incluye(m.area)).toList();
+    final enCurso = visibles.where((m) => m.estado.enCurso).toList();
+    final resto = visibles.where((m) => !m.estado.enCurso).toList();
+    final nCurso = todas.metas.where((m) => m.estado.enCurso).length;
+    final nEmpujon = todas.metas.where((m) => m.estado.requiereAtencion).length;
+    final subtitulo = [
+      nCurso == 1 ? '1 en curso' : '$nCurso en curso',
+      if (nEmpujon > 0)
+        nEmpujon == 1
+            ? '1 necesita un empujón'
+            : '$nEmpujon necesitan un empujón',
+    ].join(' · ');
+
+    var orden = 0;
     Widget fila(ResumenMeta r) {
       Widget? accion;
       if (r.area == AreaMeta.general) {
@@ -46,127 +56,159 @@ class MisMetasScreen extends ConsumerWidget {
         if (mc != null) accion = BotonAvanceRapido(mc);
       }
       return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TarjetaMeta(meta: r, accion: accion),
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Aparecer(
+          key: ValueKey('${r.area.name}:${r.id}'),
+          orden: orden++,
+          child: TarjetaMeta(meta: r, accion: accion),
+        ),
       );
     }
 
-    Widget seccion(String t) => Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 10),
-      child: Text(
-        t,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.2,
-          color: MatixColors.muted,
-        ),
-      ),
-    );
-
-    final vacio =
+    final vacioTotal =
         todas.metas.isEmpty && !todas.cargando && todas.areasConError.isEmpty;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mis metas')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const EditorMetaScreen())),
-        icon: const Icon(Icons.add),
-        label: const Text('Nueva meta'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(metasProvider);
-          ref.invalidate(resumenMetasFinanzasProvider);
-          ref.invalidate(resumenMetasNutricionProvider);
-          ref.invalidate(resumenMetasEjercicioProvider);
-          ref.invalidate(resumenMetasSuenoProvider);
-        },
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            8,
-            20,
-            MatixLayout.scrollBottom(context) + 72,
-          ),
-          children: [
-            if (todas.cargando && todas.metas.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: LinearProgressIndicator(
-                  minHeight: 3,
-                  color: MatixColors.accent,
-                  backgroundColor: MatixColors.hairline,
-                ),
-              ),
-            for (final a in todas.areasConError)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  a == AreaMeta.general
-                      ? 'No pude cargar tus metas. Desliza para reintentar.'
-                      : 'No pude cargar las metas de ${a.etiqueta}.',
-                  style: TextStyle(fontSize: 13, color: MatixColors.amber),
-                ),
-              ),
-            if (vacio) const _Vacio(),
-            if (atencion.isNotEmpty) ...[
-              seccion('NECESITAN UN EMPUJÓN'),
-              ...atencion.map(fila),
-            ],
-            if (enMarcha.isNotEmpty) ...[
-              seccion('EN MARCHA'),
-              ...enMarcha.map(fila),
-            ],
-            if (resto.isNotEmpty) ...[
-              seccion('CUMPLIDAS Y EN PAUSA'),
-              ...resto.map(fila),
-            ],
-            if (generales.hasValue && generales.value!.isEmpty && !vacio)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Ponte una meta propia: un hábito, un número o algo por '
-                  'terminar.',
-                  style: TextStyle(fontSize: 13, color: MatixColors.muted),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Vacio extends StatelessWidget {
-  const _Vacio();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 40),
-      child: Column(
-        children: [
-          const MatixPersonaje(gesto: GestoMatix.feliz, size: 88),
-          const SizedBox(height: 16),
-          Text(
-            'Todavía no tienes metas',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: MatixColors.text,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(metasProvider);
+            ref.invalidate(proyectosListProvider);
+            ref.invalidate(resumenMetasFinanzasProvider);
+            ref.invalidate(resumenMetasNutricionProvider);
+            ref.invalidate(resumenMetasEjercicioProvider);
+            ref.invalidate(resumenMetasSuenoProvider);
+          },
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              MatixLayout.scrollBottom(context),
             ),
+            children: [
+              Row(
+                children: [
+                  if (Navigator.of(context).canPop())
+                    IconButton(
+                      tooltip: 'Volver',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Mis metas',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: MatixColors.text,
+                          ),
+                        ),
+                        if (todas.metas.isNotEmpty)
+                          Text(
+                            subtitulo,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: nEmpujon > 0
+                                  ? MatixColors.amber
+                                  : MatixColors.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: IconButton.filled(
+                      tooltip: 'Nueva meta',
+                      style: IconButton.styleFrom(
+                        backgroundColor: AreaMatix.matix.fg,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: _nueva,
+                      icon: const Icon(Icons.add, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final f in FiltroMetas.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(f.etiqueta),
+                          selected: _filtro == f,
+                          showCheckmark: false,
+                          onSelected: (_) {
+                            Tacto.ligero();
+                            setState(() => _filtro = f);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (todas.cargando && todas.metas.isEmpty)
+                const Esqueleto(filas: 4, alto: 86),
+              for (final a in todas.areasConError)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    'No pude cargar las metas de ${a.etiqueta}. Desliza para '
+                    'reintentar.',
+                    style: TextStyle(fontSize: 13, color: MatixColors.amber),
+                  ),
+                ),
+              if (vacioTotal)
+                EstadoVacio(
+                  gesto: GestoMatix.feliz,
+                  texto: 'Todavía no tienes metas',
+                  ejemplo:
+                      'Ponte una y yo te ayudo a llevar el ritmo: leer 12 '
+                      'libros, ir al gimnasio 3 veces por semana o terminar '
+                      'ese curso.',
+                  accion: 'Ponerme una meta',
+                  onAccion: _nueva,
+                )
+              else if (visibles.isEmpty && !todas.cargando)
+                Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: Text(
+                    'Nada en ${_filtro.etiqueta} por ahora.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: MatixColors.muted),
+                  ),
+                ),
+              ...enCurso.map(fila),
+              if (resto.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 10),
+                  child: Text(
+                    'Cumplidas y en pausa',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: MatixColors.muted,
+                    ),
+                  ),
+                ),
+                ...resto.map(fila),
+              ],
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Ponte una y yo te ayudo a llevar el ritmo: leer 12 libros, ir al '
-            'gimnasio 3 veces por semana o terminar ese curso.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: MatixColors.muted),
-          ),
-        ],
+        ),
       ),
     );
   }

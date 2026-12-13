@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../core/error_amable.dart';
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
+import '../../../widgets/animados.dart';
+import '../../../theme/area_colors.dart';
 import '../domain/meta.dart';
 import '../domain/resumen_meta.dart';
 import '../domain/ritmo_metas.dart';
@@ -45,8 +47,12 @@ class DetalleMetaScreen extends ConsumerWidget {
     final m = mc.meta;
     final r = calcularRitmo(mc, hoyMetas());
     final sig = sugerirSiguientePaso(mc, r);
-    final color = colorEstadoMeta(r.estado);
 
+    final porque = (m.porque ?? '').trim();
+    final boton = m.activa && m.tipo != TipoMeta.hito;
+    final fechaTxt = m.fechaLimite == null
+        ? null
+        : 'hasta el ${DateFormat("d 'de' MMMM", 'es').format(m.fechaLimite!)}';
     return Scaffold(
       appBar: AppBar(
         actions: [
@@ -60,128 +66,167 @@ class DetalleMetaScreen extends ConsumerWidget {
           _Menu(mc: mc),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(metasProvider),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
-          children: [
-            Text(
-              m.titulo,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
-                color: MatixColors.text,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                ChipEstadoMeta(r.estado),
-                const SizedBox(width: 8),
-                Text(
-                  [
-                    m.tipo.etiqueta,
-                    if (m.fechaLimite != null)
-                      'hasta el ${DateFormat("d MMM y", 'es').format(m.fechaLimite!)}',
-                  ].join(' · '),
-                  style: TextStyle(fontSize: 13, color: MatixColors.muted),
-                ),
-              ],
-            ),
-            if ((m.porque ?? '').trim().isNotEmpty) ...[
-              const SizedBox(height: 16),
-              _Caja(
-                titulo: 'Por qué la quieres',
-                child: Text(
-                  m.porque!.trim(),
-                  style: TextStyle(fontSize: 15, color: MatixColors.text),
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            _Caja(
-              titulo: 'Cómo vas',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      bottomNavigationBar: !boton
+          ? null
+          : SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Row(
                 children: [
-                  BarraProgresoMeta(
-                    progreso: r.progreso,
-                    color: color,
-                    alto: 10,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    r.linea,
-                    style: TextStyle(fontSize: 15, color: MatixColors.text),
-                  ),
-                  if (m.tipo == TipoMeta.habito && r.racha > 0) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      r.racha == 1
-                          ? 'Racha: 1 semana'
-                          : 'Racha: ${r.racha} semanas seguidas',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: MatixColors.green,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _SemanaPuntos(mc: mc),
-                  ],
-                  if (m.activa && m.tipo != TipoMeta.hito) ...[
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: r.hechoHoy
-                                ? null
-                                : () => registrarAvanceMeta(context, ref, mc),
-                            icon: const Icon(Icons.check),
-                            label: Text(
-                              m.tipo == TipoMeta.habito
-                                  ? (r.hechoHoy
-                                        ? 'Hoy ya cumpliste'
-                                        : 'Hoy lo hice')
-                                  : 'Sumar 1',
-                            ),
+                  Expanded(
+                    child: SizedBox(
+                      height: 56,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: r.hechoHoy
+                              ? MatixColors.green
+                              : AreaMatix.matix.fg,
+                          disabledBackgroundColor: MatixColors.green,
+                          disabledForegroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (m.tipo == TipoMeta.numerica) ...[
-                          const SizedBox(width: 8),
-                          OutlinedButton(
-                            onPressed: () =>
-                                registrarCantidadMeta(context, ref, mc),
-                            child: const Text('Otra cantidad'),
+                        onPressed: r.hechoHoy
+                            ? null
+                            : () => registrarAvanceMeta(context, ref, mc),
+                        child: Text(
+                          m.tipo == TipoMeta.habito
+                              ? (r.hechoHoy ? 'Hecho hoy' : 'Hoy lo hice')
+                              : 'Sumar 1',
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (m.tipo == TipoMeta.numerica) ...[
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      height: 56,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                        ],
-                      ],
+                        ),
+                        onPressed: () =>
+                            registrarCantidadMeta(context, ref, mc),
+                        child: const Text('Otra cantidad'),
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
-            if (sig != null) ...[
-              const SizedBox(height: 16),
-              _Caja(
-                titulo: 'Siguiente paso',
-                child: Row(
-                  children: [
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(metasProvider),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+          children: [
+            Text(
+              m.titulo,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
+                color: MatixColors.text,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              [
+                'Meta de ${m.tipo.etiqueta.toLowerCase()}',
+                ?fechaTxt,
+              ].join(' · '),
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
+            const SizedBox(height: 14),
+            Aparecer(
+              orden: 0,
+              child: _Heroe(mc: mc, r: r),
+            ),
+            if (m.tipo == TipoMeta.habito) ...[
+              const SizedBox(height: 12),
+              Aparecer(
+                orden: 1,
+                child: _Caja(child: _SemanaPuntos(mc: mc)),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Aparecer(
+              orden: 2,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (m.tipo == TipoMeta.habito) ...[
                     Expanded(
-                      child: Text(
-                        sig,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: MatixColors.text,
+                      child: _Caja(
+                        titulo: 'Racha',
+                        child: Text(
+                          r.racha == 1 ? '1 semana' : '${r.racha} semanas',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: MatixColors.text,
+                          ),
                         ),
                       ),
                     ),
-                    if ((m.siguientePaso ?? '').trim().isNotEmpty ||
-                        m.tipo == TipoMeta.hito)
-                      TextButton.icon(
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: _Caja(
+                      titulo: 'Por qué',
+                      child: porque.isEmpty
+                          ? InkWell(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => EditorMetaScreen(meta: m),
+                                ),
+                              ),
+                              child: Text(
+                                'Escríbelo: te lo recuerdo cuando cueste',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: MatixColors.muted,
+                                ),
+                              ),
+                            )
+                          : Text(
+                              porque,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: MatixColors.text,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (sig != null) ...[
+              const SizedBox(height: 12),
+              Aparecer(
+                orden: 3,
+                child: _Caja(
+                  titulo: 'Siguiente paso',
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          sig,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: MatixColors.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton.tonal(
                         onPressed: () {
                           final paso = mc.pasos
                               .where((p) => !p.hecho && p.titulo == sig)
@@ -194,19 +239,19 @@ class DetalleMetaScreen extends ConsumerWidget {
                             paso: paso,
                           );
                         },
-                        icon: const Icon(Icons.add_task, size: 18),
-                        label: const Text('A Tareas'),
+                        child: const Text('Pasar a tareas'),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
             if (m.tipo == TipoMeta.hito || mc.pasos.isNotEmpty) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               _Pasos(mc: mc),
             ],
             if (m.tipo != TipoMeta.hito && mc.avances.isNotEmpty) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               _Historial(mc: mc),
             ],
             if (m.activa &&
@@ -248,9 +293,107 @@ Future<void> _cumplir(BuildContext context, WidgetRef ref, Meta m) async {
   }
 }
 
+/// Tarjeta morada de arriba (boceto "Meta de hábito"): el contador grande
+/// (X/3 esta semana, 5/12 libros, 2/6 pasos) y el ritmo en texto. El número
+/// cuenta y da un saltito al avanzar.
+class _Heroe extends StatelessWidget {
+  const _Heroe({required this.mc, required this.r});
+  final MetaCompleta mc;
+  final RitmoMetaGeneral r;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = mc.meta;
+    final (num valor, String total, String pie) = switch (m.tipo) {
+      TipoMeta.habito => (
+        r.hechasSemana,
+        '/${m.vecesSemana ?? 1}',
+        'esta semana',
+      ),
+      TipoMeta.numerica => (
+        r.real,
+        '/${numMeta(m.objetivo ?? 0)}',
+        (m.unidad ?? '').trim().isEmpty ? 'en total' : m.unidad!.trim(),
+      ),
+      TipoMeta.hito => (r.real, '/${mc.pasos.length}', 'pasos'),
+    };
+    const blanco = Colors.white;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [MatixColors.moradoFuerte, Color(0xFF8E7CF0)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: MatixColors.moradoFuerte.withValues(alpha: 0.28),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Column(
+            children: [
+              Rebote(
+                clave: valor,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    ContadorAnimado(
+                      valor: valor,
+                      formato: (v) => m.tipo == TipoMeta.numerica
+                          ? numMeta((v * 10).round() / 10)
+                          : v.round().toString(),
+                      style: const TextStyle(
+                        fontSize: 44,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                        color: blanco,
+                      ),
+                    ),
+                    Text(
+                      total,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: blanco.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                pie,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: blanco.withValues(alpha: 0.85),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              r.linea,
+              style: const TextStyle(fontSize: 14, height: 1.4, color: blanco),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Caja extends StatelessWidget {
-  const _Caja({required this.titulo, required this.child});
-  final String titulo;
+  const _Caja({this.titulo, required this.child});
+  final String? titulo;
   final Widget child;
 
   @override
@@ -266,15 +409,17 @@ class _Caja extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            titulo,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: MatixColors.muted,
+          if (titulo != null) ...[
+            Text(
+              titulo!,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: MatixColors.muted,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(height: 8),
+          ],
           child,
         ],
       ),

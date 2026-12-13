@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/movimiento.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
-import '../../../widgets/matix_personaje.dart';
+import '../../../widgets/animados.dart';
 import '../domain/resumen_meta.dart';
 
 /// Color de cada estado: ámbar para lo que pide atención, verde para lo que
@@ -87,8 +87,8 @@ class ChipEstadoMeta extends StatelessWidget {
   }
 }
 
-/// Una fila de "Mis metas". [accion] es el botón de un toque (registrar
-/// avance), si la meta lo tiene.
+/// Una fila de "Mis metas" (boceto fila 6): anillo con el %, área y estado,
+/// título y siguiente paso. [accion] es el botón de un toque, si lo hay.
 class TarjetaMeta extends StatelessWidget {
   const TarjetaMeta({super.key, required this.meta, this.accion});
   final ResumenMeta meta;
@@ -97,14 +97,17 @@ class TarjetaMeta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final atencion = meta.estado.requiereAtencion;
-    final color = colorEstadoMeta(meta.estado);
+    final cEstado = colorEstadoMeta(meta.estado);
     final area = areaMatixDe(meta.area);
+    final pct = (meta.progreso.clamp(0.0, 1.0) * 100).round();
     return Material(
       color: MatixColors.card,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: atencion ? color.withValues(alpha: 0.6) : MatixColors.hairline,
+          color: atencion
+              ? cEstado.withValues(alpha: 0.55)
+              : MatixColors.hairline,
           width: atencion ? 1.5 : 1,
         ),
       ),
@@ -116,60 +119,83 @@ class TarjetaMeta extends StatelessWidget {
                 context,
               ).push(MaterialPageRoute(builder: meta.abrir!)),
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.all(14),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  IconoArea(area, size: 32, icono: iconoAreaMeta(meta.area)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
+              AnilloAnimado(
+                valor: meta.progreso,
+                color: area.fg,
+                size: 58,
+                grosor: 7,
+                child: Text(
+                  '$pct%',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: MatixColors.text,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: area.bg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            meta.area.etiqueta,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: area.fg,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          meta.estado.etiqueta,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: cEstado,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
                       meta.titulo,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: MatixColors.text,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  ChipEstadoMeta(meta.estado),
-                ],
-              ),
-              const SizedBox(height: 12),
-              BarraProgresoMeta(progreso: meta.progreso, color: color),
-              const SizedBox(height: 8),
-              Text(
-                meta.detalle,
-                style: TextStyle(fontSize: 13, color: MatixColors.muted),
-              ),
-              if (meta.siguientePaso != null || accion != null) ...[
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    if (meta.siguientePaso != null)
-                      Expanded(
-                        child: Text(
-                          'Siguiente: ${meta.siguientePaso}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: MatixColors.text,
-                          ),
-                        ),
-                      )
-                    else
-                      const Spacer(),
-                    if (accion != null) ...[const SizedBox(width: 8), accion!],
+                    Text(
+                      meta.siguientePaso == null
+                          ? meta.detalle
+                          : 'Siguiente: ${meta.siguientePaso}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: MatixColors.muted),
+                    ),
                   ],
                 ),
-              ],
+              ),
+              if (accion != null) ...[const SizedBox(width: 8), accion!],
             ],
           ),
         ),
@@ -178,49 +204,11 @@ class TarjetaMeta extends StatelessWidget {
   }
 }
 
-/// Celebración con la mascota al cumplir algo. Entra con un rebote chico; sin
-/// animación si el sistema pide reducir movimiento.
-Future<void> mostrarCelebracionMeta(BuildContext context, String mensaje) {
-  Tacto.exito();
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => Dialog(
-      backgroundColor: MatixColors.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: menosMovimiento(ctx) ? 1 : 0.6, end: 1),
-              duration: duracionMov(ctx, const Duration(milliseconds: 450)),
-              curve: Curves.elasticOut,
-              builder: (_, s, child) => Transform.scale(scale: s, child: child),
-              child: const MatixPersonaje(
-                gesto: GestoMatix.celebra,
-                size: 96,
-                semanticLabel: 'Matix celebrando',
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              mensaje,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: MatixColors.text,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Seguimos'),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
+/// Celebración al cumplir algo: confeti y la mascota (componente compartido
+/// de REDISEÑO; sin confeti si el sistema pide reducir movimiento).
+Future<void> mostrarCelebracionMeta(
+  BuildContext context,
+  String mensaje,
+) async {
+  celebrar(context, texto: mensaje);
 }

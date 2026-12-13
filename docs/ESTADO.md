@@ -332,8 +332,25 @@
 > paso a Tareas con un toque. Tarjeta `TarjetaTusMetas` lista para Hoy (la
 > coloca REDISEÑO) y avisos puros `avisosMetasDeHoy` / `avisosMetasGeneralesProvider`
 > para el canal Metas (los programa NOTIFICACIONES; payload `meta:<id>`).
-> Falta: probar en el teléfono; enchufar Finanzas y Nutrición; tarjeta en Hoy
-> y canal Metas.
+> Revisión a fondo (13-dic-2026): Metas absorbe Proyectos y Habilidades.
+> Los proyectos (no habilidades) salen en Mis metas como tipo "Proyecto"
+> (`domain/proyectos_como_metas.dart`: avance del árbol, quieto 14 días =
+> atrasado, con fecha meta = en riesgo) y abren el detalle de proyecto de
+> siempre; "Nueva meta" ofrece "Es un proyecto" (tope de 3 activos, igual que
+> antes). Migración `0091_metas_habilidades_box`: Inglés, Guitarra, Trading y
+> Portugués pasan a "Practicar X" 3 veces por semana (en pausa si estaban
+> aparcadas), sin tocar los proyectos; Calistenia no (la tomó EJERCICIO).
+> Crea "Volver al box" (2 por semana, `clave = 'box'`, EJERCICIO le suma un
+> avance al registrar box). `AreaMeta` suma proyectos, ejercicio y sueño.
+> Diseño de la fila 6: Mis metas con filtros Todas/Plata/Cuerpo/Vida,
+> tarjetas con anillo animado, entrada escalonada y botón +; detalle con la
+> tarjeta morada del contador (X/3 esta semana), la semana L-D, racha y por
+> qué, siguiente paso con "Pasar a tareas" y el botón grande "Hoy lo hice"
+> con la celebración compartida (`celebrar`). Tarjeta morada "Metas" para
+> Vida (`TarjetaMetasVida`). El canal Metas de NOTIFICACIONES ya está
+> conectado. Falta: probar en el teléfono; `avisosHoyMetasProvider` cuando
+> REDISEÑO publique `AvisoHoy`; enchufar Finanzas, Nutrición, Ejercicio y
+> Sueño en `fuentes_metas.dart`.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

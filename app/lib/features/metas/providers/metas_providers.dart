@@ -7,6 +7,10 @@ import '../domain/avisos_metas.dart';
 import '../domain/meta.dart';
 import '../domain/resumen_meta.dart';
 import '../domain/ritmo_metas.dart';
+import '../../proyectos/presentation/detalle_proyecto_screen.dart';
+import '../../proyectos/providers/proyectos_providers.dart';
+import '../../tareas/providers/tareas_providers.dart';
+import '../domain/proyectos_como_metas.dart';
 import '../presentation/detalle_meta_screen.dart';
 import 'fuentes_metas.dart';
 
@@ -57,6 +61,40 @@ final resumenMetasGeneralesProvider = FutureProvider<List<ResumenMeta>>((
   ];
 });
 
+/// Proyectos como metas (tipo "Proyecto"). Las habilidades no entran:
+/// ya son metas de hábito (0091).
+final resumenMetasProyectosProvider = FutureProvider<List<ResumenMeta>>((
+  ref,
+) async {
+  final l = await ref.watch(proyectosListProvider.future);
+  final ahora = DateTime.now();
+  return [
+    for (final p in l)
+      if (!p.esSkill)
+        _conRuta(
+          resumenDeProyecto(
+            p,
+            ahora: ahora,
+            siguienteTarea: p.tareaSiguienteId == null
+                ? null
+                : ref.watch(tareaPorIdProvider(p.tareaSiguienteId!))?.titulo,
+          ),
+          (_) => DetalleProyectoScreen(proyectoId: p.id),
+        ),
+  ];
+});
+
+ResumenMeta _conRuta(ResumenMeta r, WidgetBuilderMeta abrir) => ResumenMeta(
+  id: r.id,
+  titulo: r.titulo,
+  area: r.area,
+  progreso: r.progreso,
+  estado: r.estado,
+  detalle: r.detalle,
+  siguientePaso: r.siguientePaso,
+  abrir: abrir,
+);
+
 /// Lo que junta "Mis metas": cada área por separado, para que el fallo de una
 /// no tumbe las otras.
 class MetasDeTodas {
@@ -75,6 +113,7 @@ class MetasDeTodas {
 final todasLasMetasProvider = Provider<MetasDeTodas>((ref) {
   final fuentes = {
     AreaMeta.general: ref.watch(resumenMetasGeneralesProvider),
+    AreaMeta.proyectos: ref.watch(resumenMetasProyectosProvider),
     AreaMeta.finanzas: ref.watch(resumenMetasFinanzasProvider),
     AreaMeta.nutricion: ref.watch(resumenMetasNutricionProvider),
     AreaMeta.ejercicio: ref.watch(resumenMetasEjercicioProvider),

@@ -214,7 +214,7 @@ Ya está en curso: bienvenida y sistema de movimiento. Se suma:
 | Comida compacta + días de entreno + avisos | NUTRICIÓN | pendiente |
 | Ejercicio completo + box + Calistenia | EJERCICIO | pendiente |
 | Sueño, alarma y despertar | SUEÑO | pendiente |
-| Proyectos y habilidades en Metas + meta más atrasada | METAS | pendiente |
+| Proyectos y habilidades en Metas + meta más atrasada | METAS | hecho (0091; proyectos y habilidades en Mis metas, box con clave 'box', `metaMasAtrasadaProvider`). Falta `avisosHoyMetasProvider` cuando REDISEÑO publique `AvisoHoy` |
 | Proyectos: entrada desde Metas + avisos de atrasadas | TAREAS | pendiente |
 | Agenda: entrenos, sueño y avisos de eventos | CALENDARIO | pendiente |
 | Bandeja, canales Ejercicio y Sueño, resumen con AvisoHoy, silencio por sueño | NOTIFICACIONES | pendiente |

@@ -8,6 +8,9 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+/// Abre la pantalla de una meta.
+typedef WidgetBuilderMeta = WidgetBuilder;
+
 /// De qué área viene la meta.
 enum AreaMeta {
   general,
@@ -19,6 +22,15 @@ enum AreaMeta {
   ejercicio,
   sueno;
 
+  /// Filtro de Mis metas al que pertenece: Plata, Cuerpo o Vida.
+  FiltroMetas get filtro => switch (this) {
+    AreaMeta.finanzas => FiltroMetas.plata,
+    AreaMeta.nutricion ||
+    AreaMeta.ejercicio ||
+    AreaMeta.sueno => FiltroMetas.cuerpo,
+    AreaMeta.general || AreaMeta.proyectos => FiltroMetas.vida,
+  };
+
   String get etiqueta => switch (this) {
     AreaMeta.general => 'Meta',
     AreaMeta.proyectos => 'Proyecto',
@@ -27,6 +39,23 @@ enum AreaMeta {
     AreaMeta.ejercicio => 'Ejercicio',
     AreaMeta.sueno => 'Sueño',
   };
+}
+
+/// Los filtros de arriba de Mis metas.
+enum FiltroMetas {
+  todas,
+  plata,
+  cuerpo,
+  vida;
+
+  String get etiqueta => switch (this) {
+    FiltroMetas.todas => 'Todas',
+    FiltroMetas.plata => 'Plata',
+    FiltroMetas.cuerpo => 'Cuerpo',
+    FiltroMetas.vida => 'Vida',
+  };
+
+  bool incluye(AreaMeta a) => this == FiltroMetas.todas || a.filtro == this;
 }
 
 /// Cómo va la meta respecto a su ritmo esperado.
@@ -66,6 +95,10 @@ enum EstadoAvanceMeta {
   };
 
   /// Si merece resaltarse (fondo ámbar en la lista, candidata para Hoy).
+  /// Si cuenta como "en curso" (ni cumplida ni en pausa).
+  bool get enCurso =>
+      this != EstadoAvanceMeta.cumplida && this != EstadoAvanceMeta.pausada;
+
   bool get requiereAtencion =>
       this == EstadoAvanceMeta.enRiesgo || this == EstadoAvanceMeta.atrasada;
 }

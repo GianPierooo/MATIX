@@ -6,6 +6,7 @@ import '../../../core/error_amable.dart';
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../finanzas/presentation/finanzas_screen.dart';
+import '../../proyectos/presentation/nuevo_proyecto_screen.dart';
 import '../domain/meta.dart';
 import '../providers/metas_providers.dart';
 
@@ -151,17 +152,30 @@ class _EditorMetaScreenState extends ConsumerState<EditorMetaScreen> {
               'Llegar a un número: libros, kilómetros, horas.',
             TipoMeta.hito => 'Algo por terminar, dividido en pasos.',
           }, style: TextStyle(fontSize: 13, color: MatixColors.muted)),
-          if (nueva)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const FinanzasScreen()),
+          if (nueva) ...[
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 4,
+              children: [
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(
+                      builder: (_) => const NuevoProyectoScreen(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.flag_outlined, size: 18),
+                  label: const Text('Es un proyecto (hasta 3 activos)'),
                 ),
-                icon: const Icon(Icons.savings_outlined, size: 18),
-                label: const Text('¿Es para ahorrar? Esas van en Finanzas'),
-              ),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(builder: (_) => const FinanzasScreen()),
+                  ),
+                  icon: const Icon(Icons.savings_outlined, size: 18),
+                  label: const Text('Es para ahorrar: va en Plata'),
+                ),
+              ],
             ),
+          ],
           const SizedBox(height: 8),
           TextField(
             controller: _titulo,
