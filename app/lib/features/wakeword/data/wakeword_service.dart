@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
-import 'onnx_backend.dart';
 import 'wakeword_crumbs.dart';
 import 'wakeword_log.dart';
 import 'wakeword_pipeline.dart';
@@ -44,13 +43,13 @@ abstract class WakeWordEscucha {
 /// retoma (`iniciar`) al volver.
 ///
 /// El backend de inferencia se inyecta para poder testear con un fake; por
-/// defecto usa la cadena ONNX real.
+/// defecto el motor está retirado (sin ONNX) y `iniciar` falla limpio.
 class WakeWordService implements WakeWordEscucha {
   WakeWordService({
     WakeWordBackend? backend,
     AudioRecorder? recorder,
     WakeWordCrumbs? crumbs,
-  })  : _backend = backend ?? OnnxWakeWordBackend(),
+  })  : _backend = backend ?? const WakeWordBackendRetirado(),
         _recorder = recorder ?? AudioRecorder(),
         _crumbs = crumbs ?? WakeWordCrumbs();
 

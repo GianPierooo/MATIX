@@ -24,12 +24,16 @@ import io.flutter.plugin.common.MethodChannel
  * Solo `text/plain`. Las URLs vienen como texto en EXTRA_TEXT.
  *
  * Wake word en segundo plano (Capa 2): un segundo MethodChannel
- * (`wakeword_bg`) controla el foreground service [WakeWordService]
+ * (`wakeword_bg`) controlaba el foreground service del wake word (ya retirado)
  * (iniciar/detener), pide la excepción de batería, y entrega a Flutter la
  * señal de "abrir modo de voz" cuando el service lanzó la app al detectar la
  * palabra (full-screen intent).
  */
 class MainActivity : FlutterActivity() {
+    private companion object {
+        const val EXTRA_ABRIR_WAKEWORD = "abrir_wakeword"
+    }
+
     private val canalShare = "dev.matix.matix/share"
     private val canalWake = "dev.matix.matix/wakeword_bg"
     private val canalDispositivo = "dev.matix.matix/dispositivo"
@@ -47,7 +51,7 @@ class MainActivity : FlutterActivity() {
         textoInicialCompartido = extraerTextoCompartido(intent)
         if (textoInicialCompartido != null) consumirIntent()
         // ¿La app la lanzó el service del wake word (detección en background)?
-        if (intent?.getBooleanExtra(WakeWordService.EXTRA_ABRIR_WAKEWORD, false) == true) {
+        if (intent?.getBooleanExtra(EXTRA_ABRIR_WAKEWORD, false) == true) {
             aperturaWakePendiente = true
             consumirIntent()
         }
@@ -286,45 +290,20 @@ class MainActivity : FlutterActivity() {
             return
         }
         // App ya abierta y el service la trajo al frente por detección.
-        if (intent.getBooleanExtra(WakeWordService.EXTRA_ABRIR_WAKEWORD, false)) {
+        if (intent.getBooleanExtra(EXTRA_ABRIR_WAKEWORD, false)) {
             channelWake?.invokeMethod("onWakeWordBackground", null)
             consumirIntent()
         }
     }
 
+    // El wake word se retiró (Matix ya no tiene IA): sin motor ONNX ni
+    // foreground service. El canal sigue respondiendo para que la app vieja
+    // en Dart no falle, pero no arranca nada.
     private fun iniciarService(umbral: Double, clf: String) {
-        // Espejamos el umbral del slider a la SharedPreferences nativa que lee
-        // el service: así, aunque el SO recree el service (START_STICKY) con
-        // intent nulo, usa el MISMO umbral que el pipeline Dart. Fuente única.
-        getSharedPreferences(WakeWordService.SP, Context.MODE_PRIVATE).edit()
-            .putFloat("umbral", umbral.toFloat())
-            .putString("clasificador", clf)
-            .apply()
-        val intent = Intent(this, WakeWordService::class.java).apply {
-            putExtra(WakeWordService.EXTRA_UMBRAL, umbral)
-            putExtra(WakeWordService.EXTRA_CLASIFICADOR, clf)
-        }
-        // En Android 14+ arrancar un FGS de micrófono desde background puede
-        // lanzar ForegroundServiceStartNotAllowedException. Lo atrapamos y
-        // logueamos para diagnosticar (punto a): si la app ya está exenta de
-        // batería suele permitirlo, si no, falla aquí.
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(intent)
-            } else {
-                startService(intent)
-            }
-            android.util.Log.i("WAKEWORD_BG", "iniciarService OK (umbral=$umbral)")
-            DiagLog.log(this, "startForegroundService OK")
-        } catch (e: Exception) {
-            android.util.Log.e("WAKEWORD_BG", "iniciarService FALLÓ (bg-start restringido?): $e")
-            DiagLog.log(this, "startForegroundService FALLÓ: $e")
-        }
+        DiagLog.log(this, "wake word retirado: no se inicia (umbral=$umbral, $clf)")
     }
 
-    private fun detenerService() {
-        stopService(Intent(this, WakeWordService::class.java))
-    }
+    private fun detenerService() {}
 
     private fun estaIgnorandoBateria(): Boolean {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager

@@ -5,8 +5,11 @@ import 'dart:typed_data';
 /// Se deja detrás de una interfaz para que la lógica de buffering/ventaneo
 /// (`WakeWordPipeline`) sea testeable con un fake determinista: los modelos
 /// ONNX nativos no corren en `flutter test`, pero la fontanería sí debe estar
-/// probada. La implementación real vive en `onnx_backend.dart`.
+/// probada. El motor ONNX real se retiró en dic-2026 (sin IA); queda
+/// [WakeWordBackendRetirado], que falla al cargar.
 abstract class WakeWordBackend {
+  const WakeWordBackend();
+
   /// Carga los tres modelos (melspectrograma, embedding, clasificador).
   ///
   /// `migaja` (opcional) se invoca con el nombre del paso ANTES de cada
@@ -42,6 +45,33 @@ abstract class WakeWordBackend {
 ///
 /// Toda la aritmética de buffers vive aquí (testeable); la inferencia ONNX
 /// está detrás de `WakeWordBackend`.
+/// El wake word se retiró junto con su motor ONNX (~10 MB del APK): cargar
+/// siempre falla con un mensaje claro y el servicio queda apagado.
+class WakeWordBackendRetirado extends WakeWordBackend {
+  const WakeWordBackendRetirado();
+
+  static const mensaje = 'El "oye Matix" se retiró de esta versión.';
+
+  @override
+  Future<void> cargar({void Function(String paso)? migaja}) =>
+      Future.error(StateError(mensaje));
+
+  @override
+  Future<List<Float32List>> melspectrograma(Float32List muestras) =>
+      Future.error(StateError(mensaje));
+
+  @override
+  Future<Float32List> embedding(List<Float32List> ventana76) =>
+      Future.error(StateError(mensaje));
+
+  @override
+  Future<double> clasificar(List<Float32List> ventana16) =>
+      Future.error(StateError(mensaje));
+
+  @override
+  Future<void> liberar() async {}
+}
+
 class WakeWordPipeline {
   WakeWordPipeline(
     this._backend, {

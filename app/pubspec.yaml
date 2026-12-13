@@ -130,16 +130,6 @@ dependencies:
   file_picker: ^8.1.6
   flutter_contacts: ^1.1.9+2
 
-  # Wake word on-device (Capa 2 · "oye Matix", paso 1 = tubería con modelo
-  # pre-entrenado). Corremos la cadena ONNX de openWakeWord
-  # (melspectrograma → embedding → clasificador) directamente en Dart, sin
-  # servicio nativo Kotlin: para v1 (solo con la app abierta) el cómputo es
-  # mínimo (~12.5 inferencias/s sobre modelos diminutos) y el trabajo nativo
-  # corre por method channel, fuera del hilo de UI. flutter_onnxruntime trae
-  # ONNX Runtime 1.22 (compatible con el page size de 16 KB). El micro en
-  # streaming PCM16 16 kHz lo da `record` (ya arriba) vía startStream.
-  flutter_onnxruntime: ^1.7.1
-
   # Widgets de pantalla de inicio (Android): "Próximo" y "Hoy".
   #  - home_widget: puente Flutter↔widget nativo. La app EMPUJA el plan del día
   #    (ya determinista) al almacenamiento del widget y dispara el refresco; el
@@ -204,13 +194,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Modelos ONNX de openWakeWord. La cadena compartida (melspectrograma +
-  # embedding) viene de la release v0.5.1 del repo dscripka/openWakeWord; el
-  # clasificador es "oye_matix.onnx", entrenado en español con openWakeWord
-  # (misma interfaz [1,16,96] -> [1,1]). Se conserva "hey_jarvis_v0.1.onnx" como
-  # respaldo de la palabra de prueba en inglés.
+  # El wake word (modelos ONNX de openWakeWord) se retiró en dic-2026: Matix
+  # ya no tiene IA y el motor pesaba ~10 MB del APK.
   assets:
-    - assets/models/wakeword/
     - assets/mascota/
     - shorebird.yaml
 

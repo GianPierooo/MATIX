@@ -113,14 +113,6 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
-        <!-- Foreground service de micrófono para el wake word en segundo plano.
-             Corre el pipeline ONNX en Kotlin (sin engine de Flutter) y abre el
-             modo de voz por full-screen intent al detectar la palabra. -->
-        <service
-            android:name=".WakeWordService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
-
         <!-- Tier C.0 · PERCEPCIÓN (solo lectura): lee la pantalla activa bajo
              demanda. BIND_ACCESSIBILITY_SERVICE garantiza que solo el sistema
              puede enlazarlo. La config (canRetrieveWindowContent, etc.) y la
