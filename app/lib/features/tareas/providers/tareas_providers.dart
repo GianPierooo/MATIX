@@ -9,6 +9,7 @@ import '../data/archivo_tareas_repository.dart';
 import '../data/avisos_tareas.dart';
 import '../data/selectores_repository.dart';
 import '../data/tareas_repository.dart';
+import '../domain/grupos_tareas.dart';
 import '../domain/selectores.dart';
 import '../domain/tarea.dart';
 
@@ -103,13 +104,15 @@ final proyectosProvider = FutureProvider<List<ProyectoRef>>((ref) {
 enum VistaTareas {
   todas,
   hoy,
-  semana,
+  proximo,
+  algunDia,
   completadas,
   porCurso;
 
   String get label => switch (this) {
     VistaTareas.hoy => 'Hoy',
-    VistaTareas.semana => 'Esta semana',
+    VistaTareas.proximo => 'Próximo',
+    VistaTareas.algunDia => 'Algún día',
     VistaTareas.todas => 'Todas',
     VistaTareas.completadas => 'Hechas',
     VistaTareas.porCurso => 'Por curso',
@@ -211,22 +214,20 @@ final tareasFiltradasProvider = Provider<AsyncValue<List<Tarea>>>((ref) {
 
   return raw.whenData((tareas) {
     final ahora = DateTime.now();
-    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
-    final finSemana = hoy.add(const Duration(days: 7));
+    bool toca(Tarea t, Set<CuandoToca> cuando) =>
+        !t.completada && cuando.contains(cuandoToca(t, ahora));
 
     Iterable<Tarea> out = tareas;
 
     // Vista
     switch (vista) {
+      // Hoy también muestra lo atrasado (resaltado), para no esconderlo.
       case VistaTareas.hoy:
-        out = out.where((t) => !t.completada && t.venceHoy(ahora));
-      case VistaTareas.semana:
-        out = out.where(
-          (t) =>
-              !t.completada &&
-              t.venceEn != null &&
-              t.venceEn!.isBefore(finSemana),
-        );
+        out = out.where((t) => toca(t, {CuandoToca.atrasada, CuandoToca.hoy}));
+      case VistaTareas.proximo:
+        out = out.where((t) => toca(t, {CuandoToca.proximo}));
+      case VistaTareas.algunDia:
+        out = out.where((t) => toca(t, {CuandoToca.algunDia}));
       case VistaTareas.todas:
         out = out.where((t) => !t.completada);
       case VistaTareas.completadas:

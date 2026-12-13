@@ -93,3 +93,75 @@ Future<bool> moverAlSiguienteHueco(
   );
   return true;
 }
+
+/// Atrasadas "con el planificador": coloca todas en huecos libres seguidos
+/// (sin pisarse ni pisar la agenda), con un solo deshacer. Las que ya no
+/// caben en 7 días se quedan como estaban y se avisa cuántas.
+Future<void> moverVariasAlPlanificador(
+  BuildContext context,
+  WidgetRef ref,
+  List<Tarea> aColocar,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  void avisar(String texto) => messenger
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(content: Text(texto)));
+  if (aColocar.isEmpty) return;
+
+  final ahora = DateTime.now();
+  final List<HuecoLibre?> huecos;
+  try {
+    await ref.read(disponibilidadProvider.notifier).ready;
+    final tareas = await ref.read(tareasProvider.future);
+    final eventos = await ref.read(eventosProvider.future);
+    final sesiones = ref.read(universidadActivaProvider)
+        ? await ref.read(sesionesClaseProvider.future)
+        : const <SesionClase>[];
+    huecos = huecosSeguidos(
+      ahora: ahora,
+      disponibilidad: ref.read(disponibilidadProvider),
+      aColocar: aColocar,
+      eventos: eventos,
+      sesiones: sesiones,
+      tareas: tareas,
+    );
+  } catch (_) {
+    avisar(kSinAgenda);
+    return;
+  }
+
+  final repo = ref.read(tareasRepositoryProvider);
+  final movidas = <Tarea>[];
+  try {
+    for (var i = 0; i < aColocar.length; i++) {
+      final h = huecos[i];
+      if (h == null) continue;
+      await repo.actualizar(aColocar[i].id, cambiosHueco(aColocar[i], h));
+      movidas.add(aColocar[i]);
+    }
+  } catch (_) {
+    avisar('No pude moverlas todas. Revisa tu conexión.');
+  }
+  invalidarHub(ref);
+  if (movidas.isEmpty) {
+    avisar(kSinHueco);
+    return;
+  }
+  if (!context.mounted) return;
+  final sobran = aColocar.length - movidas.length;
+  final base = movidas.length == 1
+      ? 'Acomodé 1 tarea en tu agenda'
+      : 'Acomodé ${movidas.length} tareas en tu agenda';
+  mostrarSnackbarDeshacer(
+    context,
+    mensaje: sobran == 0
+        ? base
+        : '$base. ${sobran == 1 ? '1 no cupo' : '$sobran no cupieron'} en 7 días.',
+    onUndo: () async {
+      for (final t in movidas) {
+        await repo.actualizar(t.id, cambiosDeshacerMover(t));
+      }
+      invalidarHub(ref);
+    },
+  );
+}

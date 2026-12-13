@@ -1,5 +1,6 @@
 import 'widgets/captura_tarea_rapida.dart';
 import 'widgets/deslizar_tarea.dart';
+import 'widgets/mover_hueco.dart';
 import 'archivadas_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../captura_camara/presentation/boton_camara.dart';
 import '../domain/grupos_tareas.dart';
+import '../domain/mover_tareas.dart';
 import '../domain/selectores.dart';
 import '../domain/vencidas_viejas.dart';
 import 'revision_vencidas_screen.dart';
@@ -175,12 +177,12 @@ class TareasListScreen extends ConsumerWidget {
                       onRefresh: () async => ref.invalidate(tareasProvider),
                       child: vista == VistaTareas.porCurso
                           ? _ListaPorCurso(tareas: lista)
-                          : vista == VistaTareas.todas
-                          ? _ListaAgrupada(
+                          : vista == VistaTareas.completadas
+                          ? _ListaPlana(tareas: lista)
+                          : _ListaAgrupada(
                               grupos: agruparTareas(lista, DateTime.now()),
-                              viejas: viejas,
-                            )
-                          : _ListaPlana(tareas: lista),
+                              viejas: vista == VistaTareas.todas ? viejas : 0,
+                            ),
                     ),
             ),
           ),
@@ -235,8 +237,9 @@ class _ListaPlana extends StatelessWidget {
   }
 }
 
-/// Las pendientes en grupos (Hoy, Esta semana, Sin fecha...) y, al final,
-/// la fila de las viejas que abre Limpiar atrasadas.
+/// Las pendientes en grupos (Atrasadas, Hoy, Próximo, Algún día) y, al
+/// final, la fila de las viejas que abre Limpiar atrasadas. Las atrasadas
+/// van resaltadas, con "Todo a hoy" y "Con el planificador".
 class _ListaAgrupada extends StatelessWidget {
   const _ListaAgrupada({required this.grupos, required this.viejas});
   final List<GrupoTareas> grupos;
@@ -253,24 +256,85 @@ class _ListaAgrupada extends StatelessWidget {
       ),
       children: [
         for (final g in grupos) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-            child: Text(
-              g.titulo,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.6,
-                color: g.titulo == 'ATRASADAS'
-                    ? MatixColors.red
-                    : MatixColors.muted,
+          if (g.esAtrasadas)
+            _CabeceraAtrasadas(tareas: g.tareas)
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+              child: Text(
+                g.titulo,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
+                  color: MatixColors.muted,
+                ),
               ),
             ),
-          ),
           for (final t in g.tareas) _FilaTarea(tarea: t),
         ],
         if (viejas > 0) _FilaLimpiar(viejas: viejas),
       ],
+    );
+  }
+}
+
+/// Atrasadas resaltadas: cuántas son, el aviso honesto si se arrastra
+/// mucho, y dos salidas de un toque (con deshacer).
+class _CabeceraAtrasadas extends ConsumerWidget {
+  const _CabeceraAtrasadas({required this.tareas});
+  final List<Tarea> tareas;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = tareas.length;
+    final aviso = avisoArrastre(tareas);
+    final rojo = MatixColors.red;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      decoration: BoxDecoration(
+        color: rojo.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: rojo.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            n == 1 ? '1 ATRASADA' : '$n ATRASADAS',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+              color: rojo,
+            ),
+          ),
+          if (aviso != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              aviso,
+              style: TextStyle(fontSize: 13, color: MatixColors.text),
+            ),
+          ],
+          Wrap(
+            spacing: 4,
+            children: [
+              TextButton.icon(
+                onPressed: () => moverVariasAHoy(context, ref, tareas),
+                icon: const Icon(Icons.today_outlined, size: 18),
+                label: const Text('Todo a hoy'),
+              ),
+              TextButton.icon(
+                onPressed: () =>
+                    moverVariasAlPlanificador(context, ref, tareas),
+                icon: const Icon(Icons.event_available, size: 18),
+                label: const Text('Con el planificador'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -462,8 +526,9 @@ class _Vacio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final msg = switch (vista) {
-      VistaTareas.hoy => 'No tienes tareas para hoy.',
-      VistaTareas.semana => 'Nada planificado esta semana.',
+      VistaTareas.hoy => 'Nada para hoy. Vas al día.',
+      VistaTareas.proximo => 'Nada con fecha más adelante.',
+      VistaTareas.algunDia => 'Nada guardado para algún día.',
       VistaTareas.todas => 'Aún no has creado ninguna tarea.',
       VistaTareas.completadas => 'No hay tareas completadas todavía.',
       VistaTareas.porCurso => 'Ninguna tarea asociada a un curso.',

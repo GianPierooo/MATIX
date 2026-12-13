@@ -244,3 +244,50 @@ Map<String, dynamic> cambiosHueco(Tarea t, HuecoLibre h) => {
       : h.inicioInstante.toIso8601String(),
   'veces_reprogramada': t.vecesReprogramada + 1,
 };
+
+/// Coloca varias tareas, una tras otra, sin pisarse: cada hueco elegido
+/// queda ocupado para la siguiente (como `colocar_secuencial` del cerebro).
+/// Devuelve un hueco (o null si ya no cabe) por cada tarea, en orden.
+List<HuecoLibre?> huecosSeguidos({
+  required DateTime ahora,
+  required DisponibilidadSemanal disponibilidad,
+  required List<Tarea> aColocar,
+  List<Evento> eventos = const [],
+  List<SesionClase> sesiones = const [],
+  List<Tarea> tareas = const [],
+  int durMin = kDuracionHuecoMin,
+  int horizonte = kHorizonteHuecoDias,
+}) {
+  final ids = {for (final t in aColocar) t.id};
+  final ocupadas = [
+    for (final t in tareas)
+      if (!ids.contains(t.id)) t,
+  ];
+  final out = <HuecoLibre?>[];
+  for (var i = 0; i < aColocar.length; i++) {
+    final h = siguienteHueco(
+      ahora: ahora,
+      disponibilidad: disponibilidad,
+      eventos: eventos,
+      sesiones: sesiones,
+      tareas: ocupadas,
+      durMin: durMin,
+      horizonte: horizonte,
+    );
+    out.add(h);
+    if (h != null) {
+      ocupadas.add(
+        Tarea(
+          id: '_colocada_$i',
+          titulo: '',
+          venceEn: h.finInstante,
+          bloqueInicio: h.inicioInstante,
+          bloqueFin: h.finInstante,
+          creadaEn: ahora,
+          actualizadaEn: ahora,
+        ),
+      );
+    }
+  }
+  return out;
+}

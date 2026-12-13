@@ -224,6 +224,8 @@ void main() {
     });
   });
 
+  group('secuencial', secuencial);
+
   group('cambios', () {
     test(
       'bloque, vence al final, recordatorio al inicio, +1 reprogramación',
@@ -249,5 +251,30 @@ void main() {
       );
       expect(cambiosHueco(_t('a', null), h)['recordar_en'], isNull);
     });
+  });
+}
+
+void secuencial() {
+  final ahora = _lima(10, 10);
+  final disp = DisponibilidadSemanal.uniforme(inicio: 9, fin: 21);
+  test('varias seguidas no se pisan (30 min + 10 de margen)', () {
+    final hs = huecosSeguidos(
+      ahora: ahora,
+      disponibilidad: disp,
+      aColocar: [_t('a', _lima(8, 9)), _t('b', _lima(9, 9))],
+      tareas: [_t('a', _lima(8, 9)), _t('b', _lima(9, 9))],
+    );
+    expect(hs[0]!.inicio, DateTime.utc(2026, 12, 10, 10, 15));
+    expect(hs[1]!.inicio, DateTime.utc(2026, 12, 10, 10, 55));
+  });
+  test('si ya no caben, null para las que sobran', () {
+    final hs = huecosSeguidos(
+      ahora: _lima(10, 20, 10),
+      disponibilidad: DisponibilidadSemanal.uniforme(inicio: 20, fin: 21),
+      aColocar: [_t('a', null), _t('b', null)],
+      horizonte: 0,
+    );
+    expect(hs[0], isNotNull);
+    expect(hs[1], isNull);
   });
 }

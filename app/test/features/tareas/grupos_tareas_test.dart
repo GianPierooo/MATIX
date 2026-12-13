@@ -30,15 +30,14 @@ void main() {
     expect(g.map((e) => e.titulo).toList(), [
       'ATRASADAS',
       'HOY',
-      'ESTA SEMANA',
-      'MÁS ADELANTE',
-      'SIN FECHA',
+      'PRÓXIMO',
+      'ALGÚN DÍA',
     ]);
     expect(g[0].tareas.map((t) => t.id), ['ayer']);
+    expect(g[0].esAtrasadas, isTrue);
     expect(g[1].tareas.map((t) => t.id), ['hoy', 'noche']);
-    expect(g[2].tareas.map((t) => t.id), ['viernes']);
-    expect(g[3].tareas.map((t) => t.id), ['enero']);
-    expect(g[4].tareas.map((t) => t.id), ['sin']);
+    expect(g[2].tareas.map((t) => t.id), ['viernes', 'enero']);
+    expect(g[3].tareas.map((t) => t.id), ['sin']);
   });
 
   test('sin pendientes no hay grupos', () {
