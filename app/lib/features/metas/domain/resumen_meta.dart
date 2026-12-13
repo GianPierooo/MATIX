@@ -1,0 +1,118 @@
+/// La interfaz común de "Mis metas" (Vida) y de la tarjeta "Tus metas" (Hoy).
+///
+/// Cada área que tenga metas (METAS para las generales, FINANZAS para compras
+/// y pagos, NUTRICIÓN para las suyas) expone un provider que devuelve
+/// `List<ResumenMeta>`; la pantalla las junta y las ordena con
+/// [compararPorAtraso]. Ver `providers/fuentes_metas.dart` para enchufarlo.
+library;
+
+import 'package:flutter/widgets.dart';
+
+/// De qué área viene la meta.
+enum AreaMeta {
+  general,
+  finanzas,
+  nutricion;
+
+  String get etiqueta => switch (this) {
+    AreaMeta.general => 'Meta',
+    AreaMeta.finanzas => 'Finanzas',
+    AreaMeta.nutricion => 'Nutrición',
+  };
+}
+
+/// Cómo va la meta respecto a su ritmo esperado.
+enum EstadoMeta {
+  /// No llega a tiempo si sigue así, o se pasó la fecha.
+  enRiesgo,
+
+  /// Por debajo de lo esperado, pero aún alcanzable.
+  atrasada,
+
+  /// Al día.
+  enCamino,
+
+  /// Sin fecha ni frecuencia: no hay ritmo con qué comparar.
+  sinRitmo,
+
+  /// Por encima de lo esperado (o la semana del hábito ya cumplida).
+  adelantada,
+
+  /// Lograda.
+  cumplida,
+
+  /// En pausa (no cuenta como atrasada).
+  pausada;
+
+  /// Para ordenar: primero lo que más necesita atención.
+  int get prioridad => index;
+
+  String get etiqueta => switch (this) {
+    EstadoMeta.enRiesgo => 'En riesgo',
+    EstadoMeta.atrasada => 'Atrasada',
+    EstadoMeta.enCamino => 'Al día',
+    EstadoMeta.sinRitmo => 'Sin fecha',
+    EstadoMeta.adelantada => 'Adelantada',
+    EstadoMeta.cumplida => 'Cumplida',
+    EstadoMeta.pausada => 'En pausa',
+  };
+
+  /// Si merece resaltarse (fondo ámbar en la lista, candidata para Hoy).
+  bool get requiereAtencion =>
+      this == EstadoMeta.enRiesgo || this == EstadoMeta.atrasada;
+}
+
+class ResumenMeta {
+  const ResumenMeta({
+    required this.id,
+    required this.titulo,
+    required this.area,
+    required this.progreso,
+    required this.estado,
+    required this.detalle,
+    this.siguientePaso,
+    this.abrir,
+  });
+
+  /// Único dentro de su área.
+  final String id;
+  final String titulo;
+  final AreaMeta area;
+
+  /// 0 a 1.
+  final double progreso;
+  final EstadoMeta estado;
+
+  /// Una línea de ritmo, en tú peruano y sin emojis: "Llevas 1 de 3 esta
+  /// semana; te faltan 2", "Te faltan S/ 300 para la bici".
+  final String detalle;
+
+  /// El siguiente paso concreto, si lo hay.
+  final String? siguientePaso;
+
+  /// Abre la pantalla de la meta (o la del área). `null`: no se puede tocar.
+  final WidgetBuilder? abrir;
+}
+
+/// Orden de "Mis metas": primero en riesgo, luego atrasadas… y dentro de cada
+/// estado, la de menos progreso primero.
+int compararPorAtraso(ResumenMeta a, ResumenMeta b) {
+  final e = a.estado.prioridad.compareTo(b.estado.prioridad);
+  if (e != 0) return e;
+  return a.progreso.compareTo(b.progreso);
+}
+
+/// La que va más atrasada (para la tarjeta de Hoy). `null` si ninguna está
+/// activa.
+ResumenMeta? masAtrasada(Iterable<ResumenMeta> metas) {
+  final activas =
+      metas
+          .where(
+            (m) =>
+                m.estado != EstadoMeta.cumplida &&
+                m.estado != EstadoMeta.pausada,
+          )
+          .toList()
+        ..sort(compararPorAtraso);
+  return activas.isEmpty ? null : activas.first;
+}
