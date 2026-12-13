@@ -227,11 +227,21 @@
 > tarea con bloque no adelanta su entrega; archivar apaga sus alarmas locales;
 > borrar definitivo de eventos y apuntes solo toca lo que sigue en la
 > papelera; el selector de fecha meta no se cae con metas viejas. Falta:
-> probarlo en el teléfono. Decide Gian: si "Vaciar papelera" debe respetar el
-> filtro elegido (hoy vacía todo, y el diálogo dice cuántas); dónde editar la
-> prioridad de un proyecto (un pausado puede quedar sin poder reactivarse si
-> otro tomó su número); y si vale la pena listas perezosas para cientos de
-> tareas y apuntes (hoy se pintan todas de una).
+> probarlo en el teléfono.
+>
+> Ronda "mejoremos todo" (13-dic-2026): Vaciar papelera respeta el filtro
+> elegido y el diálogo dice cuántas y que lo demás se queda; la prioridad de
+> un proyecto activo se cambia desde su detalle ("Cambiar": eliges el lugar y
+> los demás se corren, RPC `proyectos_ordenar`, `0076`), y reactivar uno
+> pausado cuyo número ya está tomado ofrece ponerlo primero o al final; un
+> proyecto nuevo en pausa no guarda número. Tareas, Apuntes y Buscar solo
+> construyen las filas que se ven. El formulario de tarea y la fila de la
+> lista usan la hora de Lima aunque el teléfono esté en otra zona. Para la
+> revisión de apartados: `resumenMetasProyectosProvider` (proyectos como
+> metas para Mis metas) y el texto del aviso de atrasadas para Lo importante
+> hoy. Un paso de meta se pasa a tarea desde Metas (`metas_pasos.tarea_id`).
+> Falta: `avisosHoyTareasProvider` cuando REDISEÑO publique `AvisoHoy`, y
+> quitar las entradas viejas a Proyectos cuando Metas los muestre.
 >
 > Más simple, fila 5 (13-dic-2026): Hoy simple (tarjeta AHORA con Hecho y
 > Después, Luego hoy, Gastaste hoy y Comiste, barra fija "Anota algo"),
