@@ -72,7 +72,7 @@ class VidaScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Cómo vas en cada área',
+                  'Cuatro cosas, todo a un toque',
                   style: TextStyle(fontSize: 14, color: MatixColors.muted),
                 ),
                 const SizedBox(height: 16),
@@ -87,13 +87,22 @@ class VidaScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 const Aparecer(orden: 2, child: TarjetaMetasVida()),
                 const SizedBox(height: 12),
-                if (ver(AreaMatix.apuntes)) ...[
-                  const Aparecer(orden: 3, child: _TarjetaApuntes()),
-                  const SizedBox(height: 4),
-                ],
+                // Apuntes y Tu semana, lado a lado.
+                Aparecer(
+                  orden: 3,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (ver(AreaMatix.apuntes)) ...[
+                        const Expanded(child: _TarjetaApuntes()),
+                        const SizedBox(width: 12),
+                      ],
+                      const Expanded(child: _TarjetaSemana()),
+                    ],
+                  ),
+                ),
                 if (ref.watch(universidadActivaProvider))
                   const _TarjetaUniversidad(),
-                const _FilaSemana(),
               ],
             ),
           ),
@@ -125,10 +134,9 @@ class TarjetaVida extends StatelessWidget {
 }
 
 class _Cabecera extends StatelessWidget {
-  const _Cabecera(this.area, this.titulo, {this.extra});
+  const _Cabecera(this.area, this.titulo);
   final AreaMatix area;
   final String titulo;
-  final String? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -148,13 +156,6 @@ class _Cabecera extends StatelessWidget {
             ),
           ),
         ),
-        if (extra != null) ...[
-          const Spacer(),
-          Text(
-            extra!,
-            style: TextStyle(fontSize: 13, color: MatixColors.muted),
-          ),
-        ],
       ],
     );
   }
@@ -271,96 +272,77 @@ class _TarjetaFinanzas extends ConsumerWidget {
   static String _signo(double v) => v < 0 ? '-${montoSoles(v)}' : montoSoles(v);
 }
 
-/// Cuerpo: comida de hoy con su barra, más entreno y sueño en una línea.
-/// Abre la carcasa con pestañas Entreno · Comida · Sueño.
+/// Cuerpo (boceto fila 7): tres anillos que se llenan, Entreno, Comida y
+/// Sueño. Abre la carcasa con sus pestañas.
 class _TarjetaCuerpo extends ConsumerWidget {
   const _TarjetaCuerpo();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hoy = hoyLima();
-    final resumen = ref.watch(resumenDiaProvider(hoy));
+    final comida = ref.watch(resumenDiaProvider(hoy)).valueOrNull;
     final metas =
-        ref.watch(metasNutricionProvider).valueOrNull ??
-        MetasNutricion.porDefecto;
-    final vasoMl =
-        ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250;
-
-    String? extra;
-    Widget cuerpo;
-    if (resumen.isLoading && !resumen.hasValue) {
-      cuerpo = _cargando();
-    } else if (resumen.hasError) {
-      cuerpo = _errorTexto('No pude cargar tu día. Desliza para reintentar.');
-    } else {
-      final r = resumen.value!;
-      final kcal = r.total.kcal.round();
-      final meta = metas.kcal.round();
-      final vasos = vasoMl <= 0 ? 0 : (r.aguaMl / vasoMl).floor();
-      final metaVasos = vasoMl <= 0 ? 0 : (metas.aguaMl / vasoMl).round();
-      extra = '$vasos de $metaVasos vasos';
-      final frac = meta <= 0 ? 0.0 : (kcal / meta).clamp(0.0, 1.0);
-      cuerpo = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '$kcal',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
-                  color: MatixColors.text,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                'de $meta kcal',
-                style: TextStyle(fontSize: 14, color: MatixColors.muted),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          BarraAnimada(
-            valor: frac,
-            alto: 8,
-            color: AreaMatix.nutricion.fg,
-            fondo: AreaMatix.nutricion.bg,
-          ),
-        ],
-      );
-    }
+        ref.watch(metasDeHoyProvider).valueOrNull ?? MetasNutricion.porDefecto;
     final entreno = ref.watch(entrenoDeHoyProvider).valueOrNull;
-    final sueno = ref.watch(resumenSuenoCuerpoProvider).valueOrNull;
+    final noches = ref.watch(nochesSuenoProvider).valueOrNull;
+    final p = ahoraLima();
+    final anoche = DateTime.utc(
+      p.year,
+      p.month,
+      p.day,
+    ).subtract(const Duration(days: 1));
+    final dormido = noches
+        ?.where((n) => n.noche == anoche)
+        .firstOrNull
+        ?.dormido;
+
+    final kcalFrac = comida == null || metas.kcal <= 0
+        ? 0.0
+        : comida.total.kcal / metas.kcal;
+    final String entrenoTxt;
+    final double entrenoFrac;
+    if (entreno == null) {
+      (entrenoTxt, entrenoFrac) = ('...', 0);
+    } else if (entreno.hecho) {
+      (entrenoTxt, entrenoFrac) = ('1/1', 1);
+    } else if (entreno.toca) {
+      (entrenoTxt, entrenoFrac) = ('0/1', 0);
+    } else {
+      (entrenoTxt, entrenoFrac) = ('Libre', 1);
+    }
+    final suenoTxt = dormido == null
+        ? '--'
+        : '${dormido.inHours}:${(dormido.inMinutes % 60).toString().padLeft(2, '0')}';
+    final suenoFrac = dormido == null ? 0.0 : dormido.inMinutes / (8 * 60);
+
     return TarjetaVida(
       area: AreaMatix.nutricion,
       onTap: () => _abrir(context, const CuerpoScreen()),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Cabecera(AreaMatix.nutricion, 'Cuerpo', extra: extra),
-          const SizedBox(height: 10),
-          cuerpo,
-          const SizedBox(height: 12),
+          const _Cabecera(AreaMatix.nutricion, 'Cuerpo'),
+          const SizedBox(height: 14),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              Expanded(
-                child: _Chipcito(
-                  icono: Icons.fitness_center_outlined,
-                  color: colorEntreno,
-                  texto: entreno?.textoCorto ?? 'Entreno',
-                ),
+              _AnilloVida(
+                valor: entrenoFrac,
+                color: colorEntreno,
+                centro: entrenoTxt,
+                pie: 'Entreno',
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _Chipcito(
-                  icono: Icons.bedtime_outlined,
-                  color: colorSueno,
-                  texto: sueno ?? 'Sueño sin registro',
-                ),
+              _AnilloVida(
+                valor: kcalFrac,
+                color: AreaMatix.nutricion.fg,
+                centro: comida == null ? '...' : '${(kcalFrac * 100).round()}%',
+                pie: 'Comida',
+              ),
+              _AnilloVida(
+                valor: suenoFrac,
+                color: colorSueno,
+                centro: suenoTxt,
+                pie: 'Sueño',
               ),
             ],
           ),
@@ -370,41 +352,38 @@ class _TarjetaCuerpo extends ConsumerWidget {
   }
 }
 
-class _Chipcito extends StatelessWidget {
-  const _Chipcito({
-    required this.icono,
+class _AnilloVida extends StatelessWidget {
+  const _AnilloVida({
+    required this.valor,
     required this.color,
-    required this.texto,
+    required this.centro,
+    required this.pie,
   });
-  final IconData icono;
+  final double valor;
   final Color color;
-  final String texto;
+  final String centro;
+  final String pie;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: MatixColors.esOscuro ? 0.18 : 0.10),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Row(
-      children: [
-        Icon(icono, size: 15, color: color),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            texto,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: MatixColors.text,
-            ),
+  Widget build(BuildContext context) => Column(
+    children: [
+      AnilloAnimado(
+        valor: valor.clamp(0.0, 1.0),
+        color: color,
+        size: 62,
+        grosor: 7,
+        child: Text(
+          centro,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: MatixColors.text,
           ),
         ),
-      ],
-    ),
+      ),
+      const SizedBox(height: 6),
+      Text(pie, style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+    ],
   );
 }
 
@@ -477,37 +456,17 @@ class _TarjetaApuntes extends ConsumerWidget {
   }
 }
 
-/// Abre Tu semana (el repaso del domingo).
-class _FilaSemana extends StatelessWidget {
-  const _FilaSemana();
+/// Tu semana (el repaso del domingo), chica junto a Apuntes.
+class _TarjetaSemana extends StatelessWidget {
+  const _TarjetaSemana();
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: TarjetaVida(
-        area: AreaMatix.matix,
-        onTap: () => _abrir(context, const TuSemanaScreen()),
-        child: Row(
-          children: [
-            Icon(Icons.insights_outlined, color: AreaMatix.matix.fg),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Tu semana',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: MatixColors.text,
-                ),
-              ),
-            ),
-            Icon(Icons.chevron_right, color: MatixColors.muted),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _TarjetaChica(
+    area: AreaMatix.matix,
+    titulo: 'Tu semana',
+    linea: 'Repaso del domingo',
+    onTap: () => _abrir(context, const TuSemanaScreen()),
+  );
 }
 
 class _TarjetaUniversidad extends ConsumerWidget {

@@ -139,14 +139,16 @@ class _Cabecera extends ConsumerWidget {
     final gesto = todoHecho
         ? GestoMatix.celebra
         : (esHoraDeDormir(ahora) ? GestoMatix.duerme : GestoMatix.feliz);
-    final fecha = DateFormat("EEEE d 'de' MMMM", 'es').format(pared(ahora));
+    // "Sábado 13 · 7:40" (hora de Lima).
+    final fecha =
+        '${DateFormat("EEEE d", 'es').format(pared(ahora))} · ${horaCorta(ahora)}';
     final hayAvisos =
         (ref.watch(avisosHoyProvider).valueOrNull ?? const []).isNotEmpty;
     return Row(
       children: [
         Rebote(
           clave: gesto,
-          child: MatixPersonaje(gesto: gesto, size: 52),
+          child: MatixPersonaje(gesto: gesto, size: 46),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -175,6 +177,7 @@ class _Cabecera extends ConsumerWidget {
         ),
         IconButton.outlined(
           tooltip: 'Buscar',
+          style: estiloBotonCabecera(),
           icon: const Icon(Icons.search),
           onPressed: () => Navigator.of(
             context,
@@ -189,6 +192,7 @@ class _Cabecera extends ConsumerWidget {
           offset: const Offset(-4, 4),
           child: IconButton.outlined(
             tooltip: 'Avisos',
+            style: estiloBotonCabecera(),
             icon: const Icon(Icons.notifications_none_rounded),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const BandejaAvisosScreen()),

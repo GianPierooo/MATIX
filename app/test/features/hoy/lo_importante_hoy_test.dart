@@ -49,8 +49,13 @@ void main() {
     await t.pumpWidget(app([aviso('a', 90, f: () async => hecho++)]));
     await t.pumpAndSettle();
     await t.tap(find.text('Hacer a'));
-    await t.pumpAndSettle();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
     expect(hecho, 1);
+    // Se pone verde con "Hecho" un momento y luego se refresca.
+    expect(find.text('Hecho'), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 1200));
+    await t.pumpAndSettle();
   });
 
   testWidgets('deslizar lo descarta por hoy', (t) async {

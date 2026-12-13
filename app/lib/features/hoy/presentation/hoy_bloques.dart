@@ -63,8 +63,9 @@ BoxDecoration _cajaSuave() => BoxDecoration(
         ],
 );
 
-/// Corre la acción de un aviso: la del área, o abrir su ruta.
-Future<void> accionarAviso(
+/// Corre la acción de un aviso: la del área (devuelve si salió bien), o
+/// abrir su ruta (devuelve null: no hay "hecho" que mostrar).
+Future<bool?> accionarAviso(
   BuildContext context,
   WidgetRef ref,
   AvisoHoy a,
@@ -73,23 +74,24 @@ Future<void> accionarAviso(
   final f = a.alAccionar;
   if (f == null) {
     ref.read(notificacionesServiceProvider).abrirPayload(a.ruta ?? 'hoy');
-    return;
+    return null;
   }
   try {
     await f();
     Tacto.exito();
+    return true;
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No pude hacerlo. Intenta de nuevo.')),
       );
     }
+    return false;
   }
-  ref.invalidate(avisosHoyProvider);
 }
 
-/// "Lo importante hoy": hasta 3 avisos con acción en un toque. Si no hay
-/// ninguno, no ocupa lugar.
+/// "Lo importante hoy": hasta 3 avisos con acción en un toque (boceto
+/// fila 7). Si no hay ninguno, no ocupa lugar.
 class LoImportanteHoy extends ConsumerWidget {
   const LoImportanteHoy({super.key});
 
@@ -107,163 +109,185 @@ class LoImportanteHoy extends ConsumerWidget {
     final mas = avisos.length - visibles.length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8, left: 2),
-            child: Text(
-              'LO IMPORTANTE HOY',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-                color: MatixColors.muted,
+      child: AnimatedSize(
+        duration: duracionMov(context, MovMatix.media),
+        curve: MovMatix.curva,
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8, left: 2),
+              child: Text(
+                'LO IMPORTANTE HOY',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
+                  color: MatixColors.muted,
+                ),
               ),
             ),
-          ),
-          Container(
-            decoration: _cajaSuave(),
-            clipBehavior: Clip.antiAlias,
-            child: AnimatedSize(
-              duration: duracionMov(context, MovMatix.media),
-              curve: MovMatix.curva,
-              alignment: Alignment.topCenter,
-              child: Column(
-                children: [
-                  for (final (i, a) in visibles.indexed)
-                    Aparecer(
-                      key: ValueKey(a.id),
-                      orden: i,
-                      child: _FilaAviso(
-                        aviso: a,
-                        ultima: i == visibles.length - 1 && mas <= 0,
-                      ),
-                    ),
-                  if (mas > 0)
-                    InkWell(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const BandejaAvisosScreen(),
-                        ),
-                      ),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 44),
-                        alignment: Alignment.centerLeft,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Text(
-                          mas == 1 ? 'y 1 más' : 'y $mas más',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: MatixColors.accent,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+            for (final (i, a) in visibles.indexed)
+              Aparecer(
+                key: ValueKey(a.id),
+                orden: i,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: _FilaAviso(aviso: a),
+                ),
               ),
-            ),
-          ),
-        ],
+            if (mas > 0)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const BandejaAvisosScreen(),
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 40),
+                    foregroundColor: MatixColors.accent,
+                  ),
+                  child: Text(
+                    mas == 1 ? 'y 1 más' : 'y $mas más',
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _FilaAviso extends ConsumerWidget {
-  const _FilaAviso({required this.aviso, required this.ultima});
+/// Un aviso: franja teñida con su color, puntito, título y detalle, y el
+/// botón blanco con la acción. Al hacerla, se pone verde con "Hecho" un
+/// momento y luego se va.
+class _FilaAviso extends ConsumerStatefulWidget {
+  const _FilaAviso({required this.aviso});
   final AvisoHoy aviso;
-  final bool ultima;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final a = aviso;
-    final c = a.area.color;
-    final fila = InkWell(
-      onTap: () {
-        Tacto.ligero();
-        ref.read(notificacionesServiceProvider).abrirPayload(a.ruta ?? 'hoy');
-      },
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-        decoration: BoxDecoration(
-          border: ultima
-              ? null
-              : Border(bottom: BorderSide(color: MatixColors.hairline)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: c.withValues(alpha: MatixColors.esOscuro ? 0.2 : 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(a.area.icono, size: 18, color: c),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    a.titulo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                      color: MatixColors.text,
-                    ),
-                  ),
-                  if (a.detalle.isNotEmpty)
-                    Text(
-                      a.detalle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: MatixColors.muted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (a.accion != null) ...[
-              const SizedBox(width: 8),
-              FilledButton.tonal(
-                onPressed: () => accionarAviso(context, ref, a),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  backgroundColor: c.withValues(
-                    alpha: MatixColors.esOscuro ? 0.22 : 0.14,
-                  ),
-                  foregroundColor: MatixColors.esOscuro
-                      ? MatixColors.text
-                      : Color.lerp(c, Colors.black, 0.25),
-                  textStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+  ConsumerState<_FilaAviso> createState() => _FilaAvisoState();
+}
+
+class _FilaAvisoState extends ConsumerState<_FilaAviso> {
+  bool _hecho = false;
+  bool _corriendo = false;
+
+  Future<void> _accionar() async {
+    if (_hecho || _corriendo) return;
+    setState(() => _corriendo = true);
+    final ok = await accionarAviso(context, ref, widget.aviso);
+    if (!mounted) return;
+    setState(() {
+      _corriendo = false;
+      _hecho = ok == true;
+    });
+    if (ok == true) {
+      await Future<void>.delayed(
+        duracionMov(context, const Duration(milliseconds: 1100)),
+      );
+      ref.invalidate(avisosHoyProvider);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.aviso;
+    final c = _hecho ? MatixColors.green : a.area.color;
+    final d = duracionMov(context, MovMatix.media);
+    final fila = AnimatedContainer(
+      duration: d,
+      curve: MovMatix.curva,
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: MatixColors.esOscuro ? 0.18 : 0.10),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            Tacto.ligero();
+            ref
+                .read(notificacionesServiceProvider)
+                .abrirPayload(a.ruta ?? 'hoy');
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 58),
+            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+            child: Row(
+              children: [
+                AnimatedContainer(
+                  duration: d,
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: c,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-                child: Text(a.accion!),
-              ),
-            ],
-          ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        a.titulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: MatixColors.text,
+                        ),
+                      ),
+                      if (a.detalle.isNotEmpty)
+                        Text(
+                          a.detalle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: MatixColors.muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (a.accion != null) ...[
+                  const SizedBox(width: 8),
+                  _BotonAviso(
+                    texto: _hecho ? 'Hecho' : a.accion!,
+                    color: c,
+                    hecho: _hecho,
+                    corriendo: _corriendo,
+                    onTap: _accionar,
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
-    if (!a.descartable) return fila;
+    if (!a.descartable || _hecho) return fila;
     return Dismissible(
       key: ValueKey('descartar:${a.id}'),
       direction: DismissDirection.endToStart,
       background: Container(
-        color: MatixColors.hairline,
+        decoration: BoxDecoration(
+          color: MatixColors.hairline,
+          borderRadius: BorderRadius.circular(14),
+        ),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 18),
         child: Text(
@@ -291,6 +315,80 @@ class _FilaAviso extends ConsumerWidget {
   }
 }
 
+class _BotonAviso extends StatelessWidget {
+  const _BotonAviso({
+    required this.texto,
+    required this.color,
+    required this.hecho,
+    required this.corriendo,
+    required this.onTap,
+  });
+  final String texto;
+  final Color color;
+  final bool hecho;
+  final bool corriendo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = duracionMov(context, MovMatix.corta);
+    final tinta = MatixColors.esOscuro
+        ? Color.lerp(color, Colors.white, 0.35)!
+        : Color.lerp(color, Colors.black, 0.15)!;
+    return Material(
+      color: MatixColors.card,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40, minWidth: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          alignment: Alignment.center,
+          child: AnimatedSwitcher(
+            duration: d,
+            transitionBuilder: (c, a) => ScaleTransition(
+              scale: Tween<double>(
+                begin: 0.6,
+                end: 1,
+              ).animate(CurvedAnimation(parent: a, curve: MovMatix.resorte)),
+              child: FadeTransition(opacity: a, child: c),
+            ),
+            child: corriendo
+                ? SizedBox(
+                    key: const ValueKey('cargando'),
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: tinta,
+                    ),
+                  )
+                : Row(
+                    key: ValueKey(texto),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (hecho) ...[
+                        Icon(Icons.check_rounded, size: 16, color: tinta),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        texto,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: tinta,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// "Tu día en números": Gastaste, Comida y Entreno, tocables.
 class TuDiaEnNumeros extends ConsumerWidget {
   const TuDiaEnNumeros({super.key});
@@ -306,6 +404,10 @@ class TuDiaEnNumeros extends ConsumerWidget {
         ? null
         : ref.watch(resumenDiaProvider(hoy)).valueOrNull;
     final entreno = ref.watch(entrenoDeHoyProvider).valueOrNull;
+    final vasoMl =
+        ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250;
+    final metaAgua = ref.watch(metasDeHoyProvider).valueOrNull?.aguaMl ?? 2000;
+    final metaVasos = vasoMl <= 0 ? 0 : (metaAgua / vasoMl).round();
 
     void abrir(Widget w) =>
         Navigator.of(context).push(rutaDesdeTarjeta<void>(context, w));
@@ -323,14 +425,20 @@ class TuDiaEnNumeros extends ConsumerWidget {
       if (comida != null)
         _Cajita(
           color: AreaMatix.nutricion.fg,
-          icono: Icons.restaurant_outlined,
-          titulo: 'Comida',
-          numero: comida.total.kcal,
-          formato: (v) =>
-              '${NumberFormat.decimalPattern('es').format(v.round())} kcal',
-          pie: '${(comida.aguaMl / 1000).toStringAsFixed(1)} L de agua',
-          onTap: () => abrir(const CuerpoScreen(pestana: PestanaCuerpo.comida)),
-          extra: _MasVaso(dia: hoy),
+          // Boceto fila 7: toda la cajita suma un vaso en un toque; las
+          // kcal quedan abajo (el detalle vive en Cuerpo > Comida).
+          icono: Icons.water_drop_outlined,
+          titulo: 'Agua · toca +1',
+          numero: vasoMl <= 0 ? 0 : comida.aguaMl ~/ vasoMl,
+          formato: (v) => '${v.round()} / $metaVasos',
+          pie:
+              '${NumberFormat.decimalPattern('es').format(comida.total.kcal.round())} kcal',
+          onTap: () {
+            Tacto.ligero();
+            agregarVaso(context, ref, hoy);
+          },
+          onLongPress: () =>
+              abrir(const CuerpoScreen(pestana: PestanaCuerpo.comida)),
         ),
       if (entreno != null)
         _Cajita(
@@ -386,21 +494,21 @@ class _Cajita extends StatelessWidget {
     required this.icono,
     required this.titulo,
     required this.onTap,
+    this.onLongPress,
     this.numero,
     this.formato,
     this.texto,
     this.pie,
-    this.extra,
   });
   final Color color;
   final IconData icono;
   final String titulo;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final num? numero;
   final String Function(num)? formato;
   final String? texto;
   final String? pie;
-  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -426,6 +534,7 @@ class _Cajita extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
+          onLongPress: onLongPress,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
             child: Column(
@@ -460,8 +569,8 @@ class _Cajita extends StatelessWidget {
                         )
                       : Text(texto ?? '', style: estilo),
                 ),
-                if (pie != null || extra != null) const Spacer(),
-                if (pie != null || extra != null)
+                if (pie != null) const Spacer(),
+                if (pie != null)
                   Row(
                     children: [
                       if (pie != null)
@@ -476,41 +585,12 @@ class _Cajita extends StatelessWidget {
                             ),
                           ),
                         ),
-                      if (extra != null) extra!,
                     ],
                   ),
               ],
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// "+1 vaso" en un toque (con Deshacer; lo pone NUTRICIÓN).
-class _MasVaso extends ConsumerWidget {
-  const _MasVaso({required this.dia});
-  final DateTime dia;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return SizedBox(
-      width: 36,
-      height: 36,
-      child: IconButton(
-        tooltip: 'Sumar un vaso de agua',
-        padding: EdgeInsets.zero,
-        iconSize: 18,
-        style: IconButton.styleFrom(
-          backgroundColor: AreaMatix.nutricion.bg,
-          foregroundColor: AreaMatix.nutricion.fg,
-        ),
-        icon: const Icon(Icons.add),
-        onPressed: () {
-          Tacto.ligero();
-          agregarVaso(context, ref, dia);
-        },
       ),
     );
   }

@@ -739,37 +739,44 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
             ),
             if (v?.tipo == TipoCaptura.tarea) _etiquetasTarea(),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final t in TipoCaptura.values)
-                  if (!ref.watch(areasOcultasProvider).contains(areaDe(t)))
-                    ChoiceChip(
-                      avatar: Icon(iconoDe(t), size: 18, color: areaDe(t).fg),
-                      label: Text(t.etiqueta),
-                      selected: tipoActivo == t,
-                      showCheckmark: false,
-                      selectedColor: areaDe(t).bg,
-                      onSelected: (_) =>
-                          setState(() => _forzado = _forzado == t ? null : t),
+            // Boceto fila 7: tipos en cuadrícula de 4, Entreno incluido.
+            LayoutBuilder(
+              builder: (context, c) {
+                final ancho = (c.maxWidth - 3 * 10) / 4;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final t in TipoCaptura.values)
+                      if (!ref.watch(areasOcultasProvider).contains(areaDe(t)))
+                        _TipoTile(
+                          ancho: ancho,
+                          icono: iconoDe(t),
+                          color: areaDe(t).fg,
+                          texto: t.etiqueta,
+                          elegido: tipoActivo == t,
+                          onTap: () => setState(
+                            () => _forzado = _forzado == t ? null : t,
+                          ),
+                        ),
+                    // Entreno: no es texto, abre el registro rápido de
+                    // EJERCICIO.
+                    _TipoTile(
+                      ancho: ancho,
+                      icono: Icons.fitness_center_outlined,
+                      color: colorEntreno,
+                      texto: 'Entreno',
+                      elegido: false,
+                      onTap: () {
+                        final nav = Navigator.of(context);
+                        final raiz = nav.context;
+                        nav.pop();
+                        mostrarEntrenoRapido(raiz);
+                      },
                     ),
-                // Entreno: no es texto, abre el registro rápido de EJERCICIO.
-                ActionChip(
-                  avatar: Icon(
-                    Icons.fitness_center_outlined,
-                    size: 18,
-                    color: colorEntreno,
-                  ),
-                  label: const Text('Entreno'),
-                  onPressed: () {
-                    final nav = Navigator.of(context);
-                    final raiz = nav.context;
-                    nav.pop();
-                    mostrarEntrenoRapido(raiz);
-                  },
-                ),
-              ],
+                  ],
+                );
+              },
             ),
             if (_forzado != null)
               Padding(
@@ -913,6 +920,90 @@ class _VistaPrevia extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Un tipo de la hoja "¿Qué anotamos?": cuadro de 78 px con su ícono teñido.
+class _TipoTile extends StatelessWidget {
+  const _TipoTile({
+    required this.ancho,
+    required this.icono,
+    required this.color,
+    required this.texto,
+    required this.elegido,
+    required this.onTap,
+  });
+  final double ancho;
+  final IconData icono;
+  final Color color;
+  final String texto;
+  final bool elegido;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = duracionMov(context, MovMatix.corta);
+    return Semantics(
+      button: true,
+      selected: elegido,
+      child: AnimatedScale(
+        scale: elegido ? 1.04 : 1,
+        duration: d,
+        curve: MovMatix.resorte,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {
+              Tacto.ligero();
+              onTap();
+            },
+            child: AnimatedContainer(
+              duration: d,
+              width: ancho,
+              height: 78,
+              decoration: BoxDecoration(
+                color: elegido
+                    ? MatixColors.purple.withValues(alpha: 0.12)
+                    : MatixColors.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: elegido ? MatixColors.purple : MatixColors.hairline,
+                  width: elegido ? 1.5 : 1,
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: color.withValues(
+                        alpha: MatixColors.esOscuro ? 0.22 : 0.14,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icono, size: 18, color: color),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    texto,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: MatixColors.text,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

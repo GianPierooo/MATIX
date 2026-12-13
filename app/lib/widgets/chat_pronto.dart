@@ -18,6 +18,18 @@ void avisarChatPronto(BuildContext context) {
     ..showSnackBar(const SnackBar(content: Text(kChatPronto)));
 }
 
+/// Botón cuadrado de 40 px, esquinas 12 (cabecera de Hoy, boceto fila 7).
+ButtonStyle estiloBotonCabecera() => IconButton.styleFrom(
+  fixedSize: const Size(40, 40),
+  minimumSize: const Size(40, 40),
+  padding: EdgeInsets.zero,
+  iconSize: 20,
+  backgroundColor: MatixColors.card,
+  foregroundColor: MatixColors.text,
+  side: BorderSide(color: MatixColors.hairline),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+);
+
 /// Ícono de chat en gris con un puntito "pronto".
 class BotonChatPronto extends StatelessWidget {
   const BotonChatPronto({super.key});
@@ -30,9 +42,11 @@ class BotonChatPronto extends StatelessWidget {
       enabled: false,
       child: IconButton.outlined(
         tooltip: 'Conversar con Matix · Pronto',
-        style: IconButton.styleFrom(
-          foregroundColor: MatixColors.muted.withValues(alpha: 0.6),
-          side: BorderSide(color: MatixColors.hairline),
+        style: estiloBotonCabecera().copyWith(
+          foregroundColor: WidgetStatePropertyAll(
+            MatixColors.muted.withValues(alpha: 0.55),
+          ),
+          backgroundColor: WidgetStatePropertyAll(MatixColors.bg),
         ),
         icon: const Icon(Icons.chat_bubble_outline_rounded),
         onPressed: () => avisarChatPronto(context),

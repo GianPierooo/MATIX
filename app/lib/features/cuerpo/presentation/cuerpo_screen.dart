@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/movimiento.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
@@ -38,22 +39,64 @@ class CuerpoScreen extends StatelessWidget {
       initialIndex: pestana.index,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Cuerpo'),
+          titleSpacing: 0,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Cuerpo',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+              ),
+              Text(
+                'Entreno, comida y sueño',
+                style: TextStyle(fontSize: 13, color: MatixColors.muted),
+              ),
+            ],
+          ),
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(126),
+            preferredSize: const Size.fromHeight(130),
             child: Column(
               children: [
                 const _ResumenCuerpo(),
-                TabBar(
-                  labelStyle: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                // Pestañas como control segmentado (boceto fila 7).
+                Container(
+                  height: 40,
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: MatixColors.hairline.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  tabs: const [
-                    Tab(text: 'Entreno'),
-                    Tab(text: 'Comida'),
-                    Tab(text: 'Sueño'),
-                  ],
+                  child: TabBar(
+                    dividerHeight: 0,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: MatixColors.card,
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: MatixColors.esOscuro
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: MatixColors.shadowSoft,
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                    ),
+                    labelColor: MatixColors.text,
+                    unselectedLabelColor: MatixColors.muted,
+                    labelStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    splashBorderRadius: BorderRadius.circular(10),
+                    onTap: (_) => Tacto.ligero(),
+                    tabs: const [
+                      Tab(text: 'Entreno'),
+                      Tab(text: 'Comida'),
+                      Tab(text: 'Sueño'),
+                    ],
+                  ),
                 ),
               ],
             ),
