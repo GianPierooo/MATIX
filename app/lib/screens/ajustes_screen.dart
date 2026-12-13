@@ -60,6 +60,7 @@ import '../features/nutricion/providers/nutricion_providers.dart';
 import '../theme/area_colors.dart';
 import '../widgets/matix_personaje.dart';
 import '../core/error_amable.dart';
+import '../features/bienvenida/presentation/bienvenida_screen.dart';
 
 /// Pantalla de Ajustes — informativa en Capa 1.
 ///
@@ -2552,6 +2553,11 @@ class MasPrincipal extends ConsumerWidget {
                 titulo: 'Exportar mis datos',
                 sub: 'Un archivo con todo lo tuyo',
                 onTap: () => exportarDatos(context, ref),
+              ),
+              _FilaMas(
+                titulo: 'Ver la bienvenida',
+                sub: 'Qué es Matix, cómo anotar y conversar',
+                onTap: () => _ir(context, const BienvenidaScreen()),
               ),
             ]),
             const SizedBox(height: 14),

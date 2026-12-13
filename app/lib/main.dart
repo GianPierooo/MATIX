@@ -63,6 +63,7 @@ import 'theme/matix_theme.dart';
 import 'theme/modo_tema.dart';
 import 'package:home_widget/home_widget.dart';
 import 'core/error_amable.dart';
+import 'features/bienvenida/presentation/arranque.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -852,7 +853,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
       debugShowCheckedModeBanner: false,
       theme: buildMatixTheme(brillo),
       themeAnimationDuration: Duration.zero,
-      home: ConfigBanner(child: HomeShell(client: _client)),
+      home: ConfigBanner(child: Arranque(child: HomeShell(client: _client))),
     );
   }
 }

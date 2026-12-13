@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/features/bienvenida/bienvenida.dart';
+import 'package:matix/features/bienvenida/presentation/arranque.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Widget _app() => const ProviderScope(
+  child: MaterialApp(
+    home: Arranque(child: Scaffold(body: Text('APP'))),
+  ),
+);
+
+void main() {
+  testWidgets('primer arranque: splash, luego bienvenida; Saltar la cierra',
+      (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await t.pumpWidget(_app());
+    await t.pump();
+    expect(find.text('Matix'), findsOneWidget); // splash
+    await t.pump(const Duration(milliseconds: 1500));
+    await t.pump();
+    expect(find.text('Hola, soy Matix'), findsOneWidget);
+    await t.tap(find.text('Saltar'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Hola, soy Matix'), findsNothing);
+    final p = await SharedPreferences.getInstance();
+    expect(p.getBool(kBienvenidaVista), isTrue);
+  });
+
+  testWidgets('se recorren las 4 pantallas y Empezar guarda el nombre',
+      (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await t.pumpWidget(_app());
+    await t.pump(const Duration(milliseconds: 1500));
+    await t.pump();
+    await t.tap(find.text('Siguiente'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('Anota en segundos'), findsOneWidget);
+    expect(
+      find.text('Mantén presionado el botón Matix para conversar conmigo.'),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Siguiente'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('¿Cómo te llamo?'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'Gian');
+    await t.tap(find.text('Siguiente'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('Que las cosas vuelvan a ti'), findsOneWidget);
+    await t.tap(find.text('Empezar'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    final p = await SharedPreferences.getInstance();
+    expect(p.getString('perfil_nombre'), 'Gian');
+    expect(p.getBool(kBienvenidaVista), isTrue);
+    expect(find.text('APP'), findsOneWidget);
+  });
+
+  testWidgets('si ya la viste, solo el splash y la app', (t) async {
+    SharedPreferences.setMockInitialValues({kBienvenidaVista: true});
+    await t.pumpWidget(_app());
+    await t.pump(const Duration(milliseconds: 1500));
+    await t.pump();
+    expect(find.text('Hola, soy Matix'), findsNothing);
+    expect(find.text('APP'), findsOneWidget);
+  });
+}
