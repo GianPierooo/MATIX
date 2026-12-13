@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/movimiento.dart';
 import 'matix_colors.dart';
 import 'matix_radii.dart';
 import 'matix_semantic_colors.dart';
@@ -85,6 +87,15 @@ ThemeData buildMatixTheme([Brightness? brightness]) {
         color: oscuro ? MatixColors.text : Colors.white,
       ),
       actionTextColor: oscuro ? MatixColors.accent : const Color(0xFF8AB4FF),
+    ),
+    // Transición suave y corta entre pantallas (respeta "reducir
+    // movimiento" del sistema).
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: TransicionMatix(),
+        // iPhone conserva su transición para no perder el gesto de volver.
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      },
     ),
     extensions: [
       oscuro ? MatixSemanticColors.dark : MatixSemanticColors.light,

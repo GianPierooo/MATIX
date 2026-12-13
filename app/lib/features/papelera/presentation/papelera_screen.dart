@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/estados.dart';
+import '../../../widgets/matix_personaje.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
@@ -216,9 +217,7 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
         future: _carga,
         builder: (ctx, snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return Center(
-              child: CircularProgressIndicator(color: MatixColors.accent),
-            );
+            return const Esqueleto();
           }
           if (snap.hasError) {
             return EstadoError(
@@ -229,6 +228,7 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
           final todos = snap.data ?? const <_Item>[];
           if (todos.isEmpty) {
             return const EstadoVacio(
+              gesto: GestoMatix.feliz,
               texto: 'La papelera está vacía.',
               ejemplo:
                   'Lo que borres pasa por aquí $kDiasPapelera días antes '

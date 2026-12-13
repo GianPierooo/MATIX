@@ -19,6 +19,7 @@ import '../providers/tareas_providers.dart';
 import 'nueva_tarea_screen.dart';
 import 'widgets/filtros_sheet.dart';
 import 'widgets/tarea_tile.dart';
+import '../../../widgets/estados.dart';
 
 class TareasListScreen extends ConsumerWidget {
   const TareasListScreen({super.key});
@@ -162,9 +163,7 @@ class TareasListScreen extends ConsumerWidget {
           const CapturaTareaRapida(margen: EdgeInsets.fromLTRB(16, 0, 16, 6)),
           Expanded(
             child: filtradas.when(
-              loading: () => Center(
-                child: CircularProgressIndicator(color: MatixColors.accent),
-              ),
+              loading: () => const Esqueleto(),
               error: (e, _) => _Error(
                 mensaje: e is MatixApiException ? e.message : e.toString(),
                 onRetry: () => ref.invalidate(tareasProvider),

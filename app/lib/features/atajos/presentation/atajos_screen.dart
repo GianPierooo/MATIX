@@ -32,7 +32,7 @@ class AtajosScreen extends ConsumerWidget {
         ),
       ),
       body: atajos.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Esqueleto(),
         error: (e, _) => EstadoError(
           texto: 'No pude cargar tus atajos.',
           onReintentar: () => ref.invalidate(atajosListProvider),

@@ -53,7 +53,7 @@ class TuMesScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Tu mes en plata')),
       body: movsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Esqueleto(filas: 4),
         error: (_, _) => EstadoError(
           texto: 'No pude cargar tus movimientos.',
           onReintentar: () => ref.invalidate(movimientosListProvider),

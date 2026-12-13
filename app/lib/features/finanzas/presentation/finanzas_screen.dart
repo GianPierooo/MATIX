@@ -33,6 +33,7 @@ import 'formato_finanzas.dart';
 import 'iconos_finanzas.dart';
 import 'tu_mes_screen.dart';
 import '../../../config.dart';
+import '../../../widgets/estados.dart';
 
 /// Sección de Finanzas (Finanzas-1): la lista de movimientos del mes y un
 /// resumen claro (ingresos, gastos, balance), con corte por mes. Vive
@@ -255,8 +256,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
         child: const Icon(Icons.add),
       ),
       body: movimientosAsync.when(
-        loading: () =>
-            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
+        loading: () => const Esqueleto(),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(MatixSpacing.xl4),

@@ -44,8 +44,7 @@ class _ApuntesListScreenState extends ConsumerState<ApuntesListScreen> {
         label: const Text('Nuevo apunte'),
       ),
       body: apuntes.when(
-        loading: () =>
-            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
+        loading: () => const Esqueleto(),
         error: (_, _) => EstadoError(
           texto: 'No pude cargar tus apuntes.',
           onReintentar: () => ref.invalidate(apuntesListProvider),

@@ -37,8 +37,7 @@ class ProyectosListScreen extends ConsumerWidget {
         ],
       ),
       body: lista.when(
-        loading: () =>
-            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
+        loading: () => const Esqueleto(filas: 3, alto: 96),
         error: (_, _) => EstadoError(
           texto: 'No pude cargar tus proyectos.',
           onReintentar: () => ref.invalidate(proyectosListProvider),
