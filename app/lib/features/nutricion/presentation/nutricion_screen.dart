@@ -7,6 +7,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
 import '../domain/motivo_error.dart';
 import '../domain/perfil.dart';
+import '../domain/peso.dart';
 import '../domain/registro.dart';
 import '../domain/resumen_dia.dart';
 import '../providers/nutricion_providers.dart';
@@ -170,6 +171,7 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen>
           ),
         if (_esHoy) AtajosComida(dia: _dia),
         if (_esHoy) const TarjetaAjusteSemanal(),
+        if (_esHoy) const _TarjetaPesarse(),
         resumenAsync.when(
           loading: () => Padding(
             padding: EdgeInsets.only(top: 80),
@@ -494,4 +496,39 @@ String _resumenCorto(List<RegistroComida> rs) {
   final mas = rs.length > 3 ? '...' : '';
   final kcal = rs.fold<double>(0, (a, r) => a + r.macros.kcal).round();
   return '$nombres$mas ($kcal kcal)';
+}
+
+/// "Hoy toca pesarte" (lunes o 7 días sin pesarte), con un toque.
+class _TarjetaPesarse extends ConsumerWidget {
+  const _TarjetaPesarse();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pesos = ref.watch(pesosProvider).valueOrNull;
+    if (pesos == null || !tocaPesarse(pesos, hoyLima())) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TarjetaNutri(
+        onTap: () => registrarPeso(context, ref),
+        child: Row(
+          children: [
+            Icon(Icons.monitor_weight_outlined, color: MatixColors.accent),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Hoy toca pesarte. Mejor en la mañana, en ayunas.',
+                style: TextStyle(fontSize: 13, height: 1.3),
+              ),
+            ),
+            FilledButton.tonal(
+              onPressed: () => registrarPeso(context, ref),
+              child: const Text('Anotar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

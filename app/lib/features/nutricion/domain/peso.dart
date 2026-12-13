@@ -30,3 +30,16 @@ double? ritmoSemanal(List<RegistroPeso> pesos, {int dias = 28}) {
   if (d < 7) return null;
   return (fin.kg - ventana.first.kg) / d * 7;
 }
+
+/// Si toca pesarse hoy: es lunes y aún no te pesas hoy, o llevas 7 días o
+/// más sin pesarte (o nunca lo hiciste). [hoy] es un día de Lima.
+bool tocaPesarse(List<RegistroPeso> pesos, DateTime hoy) {
+  final h = soloDia(hoy);
+  if (pesos.isEmpty) return true;
+  final ultimo = pesos
+      .map((p) => soloDia(p.fecha))
+      .reduce((a, b) => a.isAfter(b) ? a : b);
+  if (ultimo == h) return false;
+  if (h.weekday == DateTime.monday) return true;
+  return h.difference(ultimo).inDays >= 7;
+}

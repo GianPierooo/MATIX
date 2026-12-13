@@ -6,7 +6,9 @@ import 'package:intl/intl.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
+import '../domain/meta_peso.dart';
 import '../domain/motivo_error.dart';
+import '../domain/perfil.dart';
 import '../domain/peso.dart';
 import '../domain/registro.dart';
 import '../providers/nutricion_providers.dart';
@@ -79,11 +81,30 @@ Future<void> registrarPeso(BuildContext context, WidgetRef ref) async {
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('Peso de hoy'),
-      content: TextField(
-        controller: ctrl,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: const InputDecoration(suffixText: 'kg'),
+      content: Row(
+        children: [
+          IconButton(
+            tooltip: 'Menos 0,1 kg',
+            icon: const Icon(Icons.remove_circle_outline),
+            onPressed: () => _sumar(ctrl, -0.1),
+          ),
+          Expanded(
+            child: TextField(
+              controller: ctrl,
+              autofocus: pesos.isEmpty,
+              textAlign: TextAlign.center,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(suffixText: 'kg'),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Más 0,1 kg',
+            icon: const Icon(Icons.add_circle_outline),
+            onPressed: () => _sumar(ctrl, 0.1),
+          ),
+        ],
       ),
       actions: [
         TextButton(
@@ -130,16 +151,60 @@ Future<void> registrarPeso(BuildContext context, WidgetRef ref) async {
   }
 }
 
-class _ConPesos extends StatelessWidget {
+/// −/+ 0,1 kg sobre lo escrito (prellenado con el último peso): así casi
+/// siempre basta un toque y Guardar.
+void _sumar(TextEditingController c, double delta) {
+  final v = double.tryParse(c.text.replaceAll(',', '.'));
+  if (v == null) return;
+  c.text = (v + delta).toStringAsFixed(1);
+}
+
+/// "Meta 72 kg · a tu ritmo actual llegas hacia el 1 mar 2027".
+String textoProyeccion({
+  required double tendencia,
+  required double? pesoMeta,
+  required double? ritmo,
+  required DateTime hoy,
+}) {
+  if (pesoMeta == null) {
+    return 'Pon tu peso meta en Perfil y metas y te digo cuándo llegas.';
+  }
+  final meta = 'Meta ${pesoMeta.toStringAsFixed(1).replaceAll('.', ',')} kg';
+  if ((pesoMeta - tendencia).abs() < 0.5) return '$meta · ya estás ahí.';
+  if (ritmo == null) {
+    return '$meta · con una semana más de pesos te digo cuándo llegas.';
+  }
+  final f = llegadaAlRitmoActual(
+    pesoActual: tendencia,
+    pesoMeta: pesoMeta,
+    ritmoKgSemana: ritmo,
+    hoy: hoy,
+  );
+  if (f == null) {
+    return '$meta · a tu ritmo actual todavía no te acercas: revisa tu '
+        'meta del día en Perfil y metas.';
+  }
+  return '$meta · a tu ritmo actual llegas hacia el ${fechaCorta(f)}.';
+}
+
+class _ConPesos extends ConsumerWidget {
   const _ConPesos({required this.pesos});
   final List<RegistroPeso> pesos;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tendencia = tendenciaPeso(pesos);
     final ritmo = ritmoSemanal(pesos);
     final ultimo = pesos.first;
     final fmt = DateFormat('EEE d MMM', 'es');
+    final perfil = ref.watch(perfilNutricionProvider).valueOrNull;
+    final pesoMeta = perfil?.pesoMetaKg;
+    // Verde si vas en la dirección de tu objetivo; ámbar si no.
+    final buenRumbo = switch (perfil?.objetivo ?? Objetivo.ganar) {
+      Objetivo.ganar => (ritmo ?? 0) > 0,
+      Objetivo.bajar => (ritmo ?? 0) < 0,
+      Objetivo.mantener => (ritmo ?? 0).abs() < 0.2,
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,7 +245,7 @@ class _ConPesos extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: ritmo == null
                           ? MatixColors.muted
-                          : (ritmo > 0 ? MatixColors.green : MatixColors.amber),
+                          : (buenRumbo ? MatixColors.green : MatixColors.amber),
                     ),
                   ),
                 ],
@@ -188,12 +253,34 @@ class _ConPesos extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 8),
+        Text(
+          textoProyeccion(
+            tendencia: tendencia.last.kg,
+            pesoMeta: pesoMeta,
+            ritmo: ritmo,
+            hoy: hoyLima(),
+          ),
+          style: TextStyle(fontSize: 13, color: MatixColors.muted, height: 1.3),
+        ),
         if (pesos.length >= 2) ...[
           const SizedBox(height: 12),
           TarjetaNutri(
             child: SizedBox(
               height: 200,
-              child: _Grafico(pesos: pesos, tendencia: tendencia),
+              child: _Grafico(
+                pesos: pesos,
+                tendencia: tendencia,
+                pesoMeta: pesoMeta,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Los puntos son cada pesada; la línea es tu tendencia (media '
+              'móvil), que no se deja engañar por un día de más agua o sal.',
+              style: TextStyle(fontSize: 11, color: MatixColors.muted),
             ),
           ),
         ],
@@ -220,15 +307,20 @@ class _ConPesos extends StatelessWidget {
 }
 
 class _Grafico extends StatelessWidget {
-  const _Grafico({required this.pesos, required this.tendencia});
+  const _Grafico({required this.pesos, required this.tendencia, this.pesoMeta});
   final List<RegistroPeso> pesos;
   final List<({DateTime fecha, double kg})> tendencia;
+  final double? pesoMeta;
 
   @override
   Widget build(BuildContext context) {
     final base = tendencia.first.fecha;
     double x(DateTime f) => f.difference(base).inDays.toDouble();
-    final kgs = [...pesos.map((p) => p.kg), ...tendencia.map((t) => t.kg)];
+    final kgs = [
+      ...pesos.map((p) => p.kg),
+      ...tendencia.map((t) => t.kg),
+      ?pesoMeta,
+    ];
     final minY = (kgs.reduce((a, b) => a < b ? a : b) - 1).floorToDouble();
     final maxY = (kgs.reduce((a, b) => a > b ? a : b) + 1).ceilToDouble();
 
@@ -237,6 +329,17 @@ class _Grafico extends StatelessWidget {
         minY: minY,
         maxY: maxY,
         gridData: const FlGridData(show: false),
+        extraLinesData: ExtraLinesData(
+          horizontalLines: [
+            if (pesoMeta != null)
+              HorizontalLine(
+                y: pesoMeta!,
+                color: MatixColors.green,
+                strokeWidth: 1.5,
+                dashArray: [6, 4],
+              ),
+          ],
+        ),
         borderData: FlBorderData(show: false),
         titlesData: const FlTitlesData(
           topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
