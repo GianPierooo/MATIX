@@ -171,20 +171,90 @@ class AnilloKcal extends StatelessWidget {
   }
 }
 
+/// Anillo chico de una meta del día (proteína, agua, verduras): se llena
+/// animado y se pone verde al cumplirla.
+class AnilloMeta extends StatelessWidget {
+  const AnilloMeta({
+    super.key,
+    required this.etiqueta,
+    required this.valor,
+    required this.meta,
+    required this.texto,
+    required this.color,
+    this.tamano = 58,
+  });
+
+  final String etiqueta;
+  final double valor;
+  final num meta;
+
+  /// Lo del centro ("90 g", "6/9").
+  final String texto;
+  final Color color;
+  final double tamano;
+
+  @override
+  Widget build(BuildContext context) {
+    final frac = meta <= 0 ? 0.0 : (valor / meta).clamp(0.0, 1.0);
+    final listo = meta > 0 && valor >= meta;
+    final c = listo ? MatixColors.green : color;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox.square(
+          dimension: tamano,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: frac),
+            duration: duracionProgreso,
+            curve: Curves.easeOutCubic,
+            builder: (_, v, child) => CustomPaint(
+              painter: _PintorAnillo(
+                fraccion: v,
+                color: c,
+                fondo: MatixColors.tinte.withValues(alpha: 0.08),
+                grosor: 6,
+              ),
+              child: child,
+            ),
+            child: Center(
+              child: listo
+                  ? Icon(Icons.check, size: 22, color: MatixColors.green)
+                  : Text(
+                      texto,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: MatixColors.text,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          etiqueta,
+          style: TextStyle(fontSize: 11, color: MatixColors.muted),
+        ),
+      ],
+    );
+  }
+}
+
 class _PintorAnillo extends CustomPainter {
   _PintorAnillo({
     required this.fraccion,
     required this.color,
     required this.fondo,
+    this.grosor = 12,
   });
 
   final double fraccion;
   final Color color;
   final Color fondo;
+  final double grosor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const grosor = 12.0;
     final rect = Offset.zero & size;
     final arco = rect.deflate(grosor / 2);
     final base = Paint()

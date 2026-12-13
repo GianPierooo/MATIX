@@ -6,6 +6,8 @@ import '../../../core/comandos/fechas_es.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
 import '../domain/motivo_error.dart';
+import '../../mascota/presentation/avatar_matix.dart';
+import '../domain/metas_dia.dart';
 import '../domain/perfil.dart';
 import '../domain/peso.dart';
 import '../domain/registro.dart';
@@ -270,6 +272,8 @@ class _Dia extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
+        _MetasDelDia(resumen: resumen, metas: metas, dia: dia),
+        const SizedBox(height: 12),
         // Agua con un toque: toda la tarjeta suma un vaso.
         TarjetaNutri(
           onTap: () => agregarVaso(context, ref, dia),
@@ -528,6 +532,109 @@ class _TarjetaPesarse extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Metas del día en anillos (proteína, agua y verduras si las sigues), la
+/// racha y, cuando cumples todo, la mascota celebrando.
+class _MetasDelDia extends ConsumerWidget {
+  const _MetasDelDia({
+    required this.resumen,
+    required this.metas,
+    required this.dia,
+  });
+  final ResumenDia resumen;
+  final MetasNutricion metas;
+  final DateTime dia;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final perfil = ref.watch(perfilNutricionProvider).valueOrNull;
+    final cat = ref.watch(catalogoPorIdProvider).valueOrNull ?? const {};
+    final metaVerduras = perfil?.metaVerduras;
+    final vaso = perfil?.vasoMl ?? 250;
+    final t = resumen.total;
+    final c = cumplimientoDia(resumen, metas, cat, metaVerduras: metaVerduras);
+    final esHoy = dia == hoyLima();
+    final historial = esHoy
+        ? ref.watch(historialNutricionProvider).valueOrNull
+        : null;
+    final racha = historial == null
+        ? null
+        : textoRacha(rachaNutricion(historial, metas, dia));
+    final celebrar = esHoy && c.todo;
+
+    return TarjetaNutri(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              AnilloMeta(
+                etiqueta: 'Proteína',
+                valor: t.proteina,
+                meta: metas.proteina,
+                texto: '${t.proteina.round()} g',
+                color: MatixColors.purple,
+              ),
+              AnilloMeta(
+                etiqueta: 'Agua',
+                valor: resumen.aguaMl.toDouble(),
+                meta: metas.aguaMl,
+                texto:
+                    '${(resumen.aguaMl / vaso).floor()}/'
+                    '${(metas.aguaMl / vaso).ceil()}',
+                color: MatixColors.accent,
+              ),
+              if (metaVerduras != null)
+                AnilloMeta(
+                  etiqueta: 'Verduras',
+                  valor: verdurasDelDia(resumen.registros, cat).toDouble(),
+                  meta: metaVerduras,
+                  texto:
+                      '${verdurasDelDia(resumen.registros, cat)}/$metaVerduras',
+                  color: MatixColors.green,
+                ),
+            ],
+          ),
+          if (celebrar) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const AvatarMatix(size: 40, celebrando: true),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Cumpliste todas tus metas de hoy. Así se hace.',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (racha != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  Icons.local_fire_department_outlined,
+                  size: 16,
+                  color: MatixColors.amber,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    racha,
+                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

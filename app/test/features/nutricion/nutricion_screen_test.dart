@@ -153,6 +153,8 @@ void main() {
     final repo = _RepoFalso();
     await t.pumpWidget(_app(repo));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.text('1 vaso'));
+    await t.pumpAndSettle();
     await t.tap(find.text('1 vaso'));
     await t.pumpAndSettle();
     expect(repo.agua.single.ml, 250);
@@ -197,9 +199,18 @@ void main() {
     final repo = _RepoFalso();
     await t.pumpWidget(_app(repo));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Agua: 0 de 9 vasos'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Agua: 0 de 9 vasos'));
     await t.pumpAndSettle();
     expect(repo.agua.length, 1);
     expect(find.byIcon(Icons.water_drop), findsOneWidget);
+  });
+
+  testWidgets('metas del día: anillos de proteína y agua', (t) async {
+    await t.pumpWidget(_app(_RepoFalso()));
+    await t.pumpAndSettle();
+    expect(find.byType(AnilloMeta), findsNWidgets(2));
+    expect(find.text('0/9'), findsOneWidget);
   });
 }
