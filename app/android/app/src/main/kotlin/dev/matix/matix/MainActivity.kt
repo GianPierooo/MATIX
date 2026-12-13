@@ -259,6 +259,8 @@ class MainActivity : FlutterActivity() {
 
         // Sueño: alarma de despertar nativa (setAlarmClock + pantalla completa).
         AlarmaCanal.registrar(this, flutterEngine)
+        // Sueño: lectura opcional de Health Connect.
+        SaludSueno.registrar(this, flutterEngine)
     }
 
     /** ¿Está nuestro servicio de accesibilidad habilitado por el usuario? Lo

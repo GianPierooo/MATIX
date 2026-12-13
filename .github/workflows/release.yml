@@ -289,6 +289,17 @@ jobs:
         run: |
           flutter pub get
           flutter build ios --release --no-codesign --no-tree-shake-icons
+      # La lectura de Salud (HealthKit) de Sueño está apagada en el build real;
+      # aquí se compila con la bandera para que ese código no se pudra.
+      - name: Compilar también con MATIX_HEALTHKIT (sin firmar)
+        working-directory: app/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) MATIX_HEALTHKIT' \
+            build 2>&1 | tail -60
 
   build-and-publish:
     needs: [changes, gate-flutter, gate-cerebro, gate-agente-pc]

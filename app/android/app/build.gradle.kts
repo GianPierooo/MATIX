@@ -50,7 +50,8 @@ android {
 
     defaultConfig {
         applicationId = "dev.matix.matix"
-        minSdk = flutter.minSdkVersion
+        // Health Connect (lectura opcional de sueño) pide minSdk 26 (Android 8).
+        minSdk = maxOf(flutter.minSdkVersion, 26)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -128,4 +129,10 @@ dependencies {
 
     // AndroidX core para NotificationCompat (full-screen intent del wake word).
     implementation("androidx.core:core-ktx:1.13.1")
+
+    // Sueño: lectura opcional de sesiones de sueño de Health Connect
+    // (SaludSueno.kt). El permiso se pide desde una ComponentActivity propia.
+    implementation("androidx.health.connect:connect-client:1.1.0")
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 }

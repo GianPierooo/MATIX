@@ -456,8 +456,11 @@
 > Contratos: `horarioSuenoProvider` (silencio y Agenda),
 > `avisosHoySuenoProvider` (Hoy), meta "Dormir 7-8 h" enchufada en
 > `fuentes_metas.dart`. CI: job `ios-build-check` compila iOS sin firmar en
-> cada cambio nativo de iOS. Falta: probar en el Honor y en el iPhone, y la
-> lectura opcional de Health Connect / HealthKit.
+> cada cambio nativo de iOS. Lectura de sueño opcional: Android lee Health
+> Connect (`SaludSueno.kt`, permiso desde la tarjeta de Sueño, minSdk 26) y
+> solo llena noches sin toques (los toques mandan); iPhone (HealthKit) queda
+> APAGADO detrás de `kSaludIos` y `MATIX_HEALTHKIT` hasta activar HealthKit
+> en el App ID y la firma. Falta: probar en el Honor y en el iPhone.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

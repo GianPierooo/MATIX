@@ -15,6 +15,7 @@ import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/supabase/supabase_base.dart';
 import '../../metas/domain/resumen_meta.dart';
 import '../data/alarma_nativa.dart';
+import '../data/salud_nativa.dart';
 import '../data/sueno_repository.dart';
 import '../domain/avisos_sueno.dart';
 import '../domain/horario_sueno.dart';
@@ -50,7 +51,7 @@ final estadoAlarmaProvider = FutureProvider<EstadoAlarma>(
 /// Preferencias del teléfono (no van a Supabase: cada teléfono decide si
 /// suena su alarma).
 class PrefsSueno {
-  const PrefsSueno({this.alarma = true, this.rutina = true});
+  const PrefsSueno({this.alarma = true, this.rutina = true, this.salud = false});
 
   /// La alarma de despertar está prendida en este teléfono.
   final bool alarma;
@@ -58,13 +59,20 @@ class PrefsSueno {
   /// Avisos de -60 y -15 min antes de dormir.
   final bool rutina;
 
-  PrefsSueno copyWith({bool? alarma, bool? rutina}) =>
-      PrefsSueno(alarma: alarma ?? this.alarma, rutina: rutina ?? this.rutina);
+  /// Leer el sueño de Health Connect (Android). Apagado hasta que lo active.
+  final bool salud;
+
+  PrefsSueno copyWith({bool? alarma, bool? rutina, bool? salud}) => PrefsSueno(
+    alarma: alarma ?? this.alarma,
+    rutina: rutina ?? this.rutina,
+    salud: salud ?? this.salud,
+  );
 }
 
 class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
   static const _kAlarma = 'sueno_alarma';
   static const _kRutina = 'sueno_rutina';
+  static const _kSalud = 'sueno_salud';
 
   @override
   Future<PrefsSueno> build() async {
@@ -73,6 +81,7 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
       return PrefsSueno(
         alarma: p.getBool(_kAlarma) ?? true,
         rutina: p.getBool(_kRutina) ?? true,
+        salud: p.getBool(_kSalud) ?? false,
       );
     } catch (_) {
       return const PrefsSueno();
@@ -85,12 +94,20 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
       final p = await SharedPreferences.getInstance();
       await p.setBool(_kAlarma, n.alarma);
       await p.setBool(_kRutina, n.rutina);
+      await p.setBool(_kSalud, n.salud);
     } catch (_) {}
   }
 }
 
 final prefsSuenoProvider = AsyncNotifierProvider<PrefsSuenoNotifier, PrefsSueno>(
   PrefsSuenoNotifier.new,
+);
+
+final saludNativaProvider = Provider<SaludNativa>((_) => const SaludNativa());
+
+/// Si hay Health Connect y si ya dio permiso.
+final estadoSaludProvider = FutureProvider<EstadoSalud>(
+  (ref) => ref.watch(saludNativaProvider).estado(),
 );
 
 /// Avisos para "Lo importante hoy": de noche "Hora de dormir" y de mañana

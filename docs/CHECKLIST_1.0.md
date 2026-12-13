@@ -187,8 +187,9 @@ hay y qué falta.
   bloqueada y en silencio, "Ya estoy despierto", "5 min más" dos veces,
   reiniciar el teléfono) y en el iPhone con iOS 26 (permiso de alarmas,
   detener, "5 min más"); "Me voy a dormir" desde el aviso de -15 y desde
-  Sueño; el gráfico y la racha tras unas noches. Pendiente: lectura de Health
-  Connect / HealthKit y el canal Sueño de NOTIFICACIONES.
+  Sueño; el gráfico y la racha tras unas noches; en el Honor, activar Health
+  Connect en Sueño y ver que trae las noches sin toques. Post-1.0: HealthKit
+  en el iPhone (apagado; hay que activarlo en el App ID y la firma).
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos

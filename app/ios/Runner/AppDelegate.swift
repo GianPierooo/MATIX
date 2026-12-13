@@ -21,5 +21,9 @@ import UserNotifications
     if let r = engineBridge.pluginRegistry.registrar(forPlugin: "AlarmaSuenoPlugin") {
       AlarmaSuenoPlugin.register(with: r)
     }
+    // Sueño: lectura de Salud (apagada salvo MATIX_HEALTHKIT).
+    if let r = engineBridge.pluginRegistry.registrar(forPlugin: "SaludSuenoPlugin") {
+      SaludSuenoPlugin.register(with: r)
+    }
   }
 }

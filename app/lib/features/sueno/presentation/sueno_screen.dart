@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +9,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../application/acciones_sueno.dart';
 import '../data/alarma_nativa.dart';
+import '../data/salud_nativa.dart';
 import '../domain/avisos_sueno.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
@@ -98,6 +100,10 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
           _Semana(horario: h, noches: n, ahora: ahora),
           const SizedBox(height: 12),
           const _AlarmaCard(),
+          if (SaludNativa.soportado) ...[
+            const SizedBox(height: 12),
+            const _SaludCard(),
+          ],
           const SizedBox(height: 12),
           _HorarioCard(horario: h),
           const SizedBox(height: 12),
@@ -652,6 +658,110 @@ class _AlarmaCard extends ConsumerWidget {
               style: TextStyle(color: MatixColors.muted, fontSize: 12),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Leer el sueño de Health Connect (opcional). Los toques mandan: Salud
+/// solo llena las noches en que no tocaste los botones.
+class _SaludCard extends ConsumerWidget {
+  const _SaludCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final estado = ref.watch(estadoSaludProvider).valueOrNull;
+    final prefs = ref.watch(prefsSuenoProvider).valueOrNull ?? const PrefsSueno();
+    final salud = ref.read(saludNativaProvider);
+    final acc = ref.read(accionesSuenoProvider);
+    final disp = estado?.disponible;
+    final app = defaultTargetPlatform == TargetPlatform.iOS
+        ? 'Salud'
+        : 'Health Connect';
+
+    Future<void> importar() async {
+      final n = await acc.importarDeSalud();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            n == 0
+                ? 'No había noches nuevas en $app.'
+                : n == 1
+                ? 'Traje 1 noche de $app.'
+                : 'Traje $n noches de $app.',
+          ),
+        ),
+      );
+    }
+
+    Future<void> activar(bool v) async {
+      await ref.read(prefsSuenoProvider.notifier).guardar(prefs.copyWith(salud: v));
+      if (!v) return;
+      var permiso = estado?.permiso ?? false;
+      if (!permiso) {
+        permiso = await salud.pedirPermiso();
+        ref.invalidate(estadoSaludProvider);
+      }
+      if (permiso) await importar();
+    }
+
+    final String detalle;
+    if (disp == DisponibleSalud.faltaInstalar) {
+      detalle = 'Para leer tu sueño del reloj o de otra app, instala Health '
+          'Connect.';
+    } else if (disp != DisponibleSalud.disponible) {
+      detalle = 'Este teléfono no tiene $app.';
+    } else if (prefs.salud && !(estado?.permiso ?? false)) {
+      detalle = 'Falta darle permiso a Matix para leer tu sueño.';
+    } else {
+      detalle = 'Si un reloj u otra app guarda tu sueño, lo traigo para las '
+          'noches en que no tocaste los botones. Tus toques siempre mandan.';
+    }
+
+    return _Tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Titulo(app.toUpperCase()),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Leer mi sueño de $app'),
+            subtitle: Text(detalle),
+            value: prefs.salud && disp == DisponibleSalud.disponible,
+            onChanged: disp == DisponibleSalud.disponible ? activar : null,
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              if (disp == DisponibleSalud.faltaInstalar)
+                FilledButton.tonal(
+                  onPressed: () async {
+                    await salud.abrirInstalar();
+                    ref.invalidate(estadoSaludProvider);
+                  },
+                  child: const Text('Instalar Health Connect'),
+                ),
+              if (prefs.salud &&
+                  disp == DisponibleSalud.disponible &&
+                  !(estado?.permiso ?? false))
+                FilledButton.tonal(
+                  onPressed: () async {
+                    final ok = await salud.pedirPermiso();
+                    ref.invalidate(estadoSaludProvider);
+                    if (ok) await importar();
+                  },
+                  child: const Text('Dar permiso'),
+                ),
+              if (prefs.salud && (estado?.permiso ?? false))
+                TextButton.icon(
+                  onPressed: importar,
+                  icon: const Icon(Icons.sync),
+                  label: const Text('Traer ahora'),
+                ),
+            ],
+          ),
         ],
       ),
     );

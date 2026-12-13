@@ -11,8 +11,10 @@ import '../../../core/notificaciones/plan_avisos.dart'
     show AccionesAviso, CanalNotif, FranjaSueno;
 import '../../../core/notificaciones_service.dart';
 import '../../avisos/application/sincronizador_avisos.dart';
+import '../data/salud_nativa.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
+import '../domain/salud_sueno.dart';
 import '../providers/sueno_providers.dart';
 
 /// Ids fijos de la rutina: 2 avisos por noche, para las próximas 2 noches.
@@ -168,7 +170,41 @@ Future<void> procesarEventosAlarma(Ref ref) async {
 /// Al abrir la app y al volver al frente.
 Future<void> alVolverSueno(Ref ref) async {
   await procesarEventosAlarma(ref);
+  await importarSuenoDeSalud(ref);
   await sincronizarSueno(ref);
+}
+
+/// Cuántos días atrás se leen de Health Connect cada vez.
+const int kDiasSalud = 14;
+
+/// Trae las noches de Health Connect (si lo activó y hay permiso) sin pisar
+/// los toques. Devuelve cuántas noches guardó. No lanza.
+Future<int> importarSuenoDeSalud(Ref ref) async {
+  try {
+    final prefs = await ref.read(prefsSuenoProvider.future);
+    if (!prefs.salud || !SaludNativa.soportado) return 0;
+    final salud = ref.read(saludNativaProvider);
+    final e = await salud.estado();
+    if (e.disponible != DisponibleSalud.disponible || !e.permiso) return 0;
+    final ahora = DateTime.now().toUtc();
+    final sesiones = await salud.leer(
+      ahora.subtract(const Duration(days: kDiasSalud)),
+      ahora,
+    );
+    if (sesiones.isEmpty) return 0;
+    final repo = ref.read(suenoRepositoryProvider);
+    final desde = nocheDeAcostarse(ahora)
+        .subtract(const Duration(days: kDiasSalud + 1));
+    final cambios = importarDeSalud(sesiones, await repo.noches(desde: desde));
+    for (final n in cambios) {
+      await repo.guardar(n);
+    }
+    if (cambios.isNotEmpty) ref.invalidate(nochesSuenoProvider);
+    return cambios.length;
+  } catch (e) {
+    debugPrint('Sueño: no pude leer Health Connect ($e).');
+    return 0;
+  }
 }
 
 /// Para llamar desde widgets (los `WidgetRef` no son `Ref`).
@@ -181,6 +217,7 @@ class AccionesSueno {
 
   Future<void> sincronizar() => sincronizarSueno(_ref);
   Future<void> alVolver() => alVolverSueno(_ref);
+  Future<int> importarDeSalud() => importarSuenoDeSalud(_ref);
   Future<void> meVoyADormir([DateTime? en]) =>
       registrarMeVoyADormir(_ref, en);
   Future<void> yaEstoyDespierto([DateTime? en]) =>

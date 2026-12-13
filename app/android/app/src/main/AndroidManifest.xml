@@ -34,6 +34,9 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- Respaldo: crear la alarma en el Reloj del sistema (ACTION_SET_ALARM). -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
+    <!-- Sueño: leer (solo leer) sesiones de sueño de Health Connect, si Gian
+         da permiso desde la pestaña Sueño. -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP"/>
     <!-- Despertar la pantalla y abrir el modo de voz desde el service estando
          bloqueado (patrón de "llamada entrante" con full-screen intent). -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
@@ -160,6 +163,26 @@
 
         <!-- Tier C.1 · kill switch: el botón «Detener» de la notificación manda
              este broadcast (interno, no exportado) y aborta el bucle al instante. -->
+        <!-- Sueño: permiso y explicación de privacidad de Health Connect. -->
+        <activity
+            android:name=".SaludPermisoActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".SaludPermisoActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+            </intent-filter>
+        </activity-alias>
         <!-- Sueño: alarma de despertar (AlarmaSueno.kt). -->
         <receiver
             android:name=".AlarmaReceiver"
@@ -236,6 +259,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Sueño: Health Connect (lectura opcional de sueño). -->
+        <package android:name="com.google.android.apps.healthdata"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
