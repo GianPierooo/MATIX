@@ -11,13 +11,21 @@ import 'package:flutter/widgets.dart';
 /// De qué área viene la meta.
 enum AreaMeta {
   general,
+
+  /// Proyectos (los 3 activos con línea de meta) vistos como metas.
+  proyectos,
   finanzas,
-  nutricion;
+  nutricion,
+  ejercicio,
+  sueno;
 
   String get etiqueta => switch (this) {
     AreaMeta.general => 'Meta',
+    AreaMeta.proyectos => 'Proyecto',
     AreaMeta.finanzas => 'Finanzas',
     AreaMeta.nutricion => 'Nutrición',
+    AreaMeta.ejercicio => 'Ejercicio',
+    AreaMeta.sueno => 'Sueño',
   };
 }
 

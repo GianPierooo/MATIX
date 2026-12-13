@@ -77,6 +77,8 @@ final todasLasMetasProvider = Provider<MetasDeTodas>((ref) {
     AreaMeta.general: ref.watch(resumenMetasGeneralesProvider),
     AreaMeta.finanzas: ref.watch(resumenMetasFinanzasProvider),
     AreaMeta.nutricion: ref.watch(resumenMetasNutricionProvider),
+    AreaMeta.ejercicio: ref.watch(resumenMetasEjercicioProvider),
+    AreaMeta.sueno: ref.watch(resumenMetasSuenoProvider),
   };
   final metas = <ResumenMeta>[];
   final errores = <AreaMeta>[];

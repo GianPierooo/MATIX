@@ -81,6 +81,8 @@ class MisMetasScreen extends ConsumerWidget {
           ref.invalidate(metasProvider);
           ref.invalidate(resumenMetasFinanzasProvider);
           ref.invalidate(resumenMetasNutricionProvider);
+          ref.invalidate(resumenMetasEjercicioProvider);
+          ref.invalidate(resumenMetasSuenoProvider);
         },
         child: ListView(
           padding: EdgeInsets.fromLTRB(

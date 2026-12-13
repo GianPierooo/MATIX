@@ -17,15 +17,21 @@ Color colorEstadoMeta(EstadoAvanceMeta e) => switch (e) {
 };
 
 AreaMatix areaMatixDe(AreaMeta a) => switch (a) {
-  AreaMeta.general => AreaMatix.proyectos,
+  AreaMeta.general => AreaMatix.matix,
+  AreaMeta.proyectos => AreaMatix.proyectos,
   AreaMeta.finanzas => AreaMatix.finanzas,
   AreaMeta.nutricion => AreaMatix.nutricion,
+  AreaMeta.ejercicio => AreaMatix.tareas,
+  AreaMeta.sueno => AreaMatix.matix,
 };
 
 IconData iconoAreaMeta(AreaMeta a) => switch (a) {
   AreaMeta.general => Icons.emoji_events_outlined,
+  AreaMeta.proyectos => Icons.flag_outlined,
   AreaMeta.finanzas => Icons.savings_outlined,
   AreaMeta.nutricion => Icons.restaurant_outlined,
+  AreaMeta.ejercicio => Icons.fitness_center,
+  AreaMeta.sueno => Icons.bedtime_outlined,
 };
 
 /// Barra de progreso que crece suave (o salta directo si el sistema pide

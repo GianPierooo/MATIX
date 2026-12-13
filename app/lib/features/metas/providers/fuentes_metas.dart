@@ -1,6 +1,6 @@
 /// Enchufes de las otras áreas para "Mis metas".
 ///
-/// FINANZAS y NUTRICIÓN: expongan en SU carpeta un provider que devuelva
+/// FINANZAS, NUTRICIÓN, EJERCICIO y SUEÑO: expongan en SU carpeta un provider que devuelva
 /// `Future<List<ResumenMeta>>` (ver `../domain/resumen_meta.dart`) y cambien
 /// SOLO el cuerpo del provider de su área aquí abajo por
 /// `ref.watch(suProvider.future)`. Es la única línea que tocan fuera de su
@@ -27,5 +27,15 @@ final resumenMetasFinanzasProvider = FutureProvider<List<ResumenMeta>>(
 
 /// Metas de nutrición (dueño: NUTRICIÓN).
 final resumenMetasNutricionProvider = FutureProvider<List<ResumenMeta>>(
+  (ref) async => const <ResumenMeta>[],
+);
+
+/// Metas de entreno (dueño: EJERCICIO).
+final resumenMetasEjercicioProvider = FutureProvider<List<ResumenMeta>>(
+  (ref) async => const <ResumenMeta>[],
+);
+
+/// Meta de sueño (dueño: SUEÑO).
+final resumenMetasSuenoProvider = FutureProvider<List<ResumenMeta>>(
   (ref) async => const <ResumenMeta>[],
 );
