@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../theme/matix_colors.dart';
@@ -74,15 +76,164 @@ class BarraMeta extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: LinearProgressIndicator(
-            value: frac,
-            minHeight: grande ? 10 : 6,
-            backgroundColor: MatixColors.tinte.withValues(alpha: 0.07),
-            color: color,
+        // Se llena animado desde donde estaba (desde 0 la primera vez).
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: frac),
+          duration: duracionProgreso,
+          curve: Curves.easeOutCubic,
+          builder: (_, v, _) => ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: v,
+              minHeight: grande ? 10 : 6,
+              backgroundColor: MatixColors.tinte.withValues(alpha: 0.07),
+              color: color,
+            ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+const duracionProgreso = Duration(milliseconds: 700);
+
+/// Anillo de kcal del día: se llena animado y en el centro dice lo que
+/// llevas y lo que te falta (o cuánto te pasaste).
+class AnilloKcal extends StatelessWidget {
+  const AnilloKcal({
+    super.key,
+    required this.kcal,
+    required this.meta,
+    this.tamano = 132,
+  });
+
+  final double kcal;
+  final int meta;
+  final double tamano;
+
+  @override
+  Widget build(BuildContext context) {
+    final frac = meta <= 0 ? 0.0 : (kcal / meta).clamp(0.0, 1.0);
+    final color = colorKcal(kcal, meta);
+    final falta = (meta - kcal).round();
+    return SizedBox.square(
+      dimension: tamano,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: frac),
+        duration: duracionProgreso,
+        curve: Curves.easeOutCubic,
+        builder: (_, v, child) => CustomPaint(
+          painter: _PintorAnillo(
+            fraccion: v,
+            color: color,
+            fondo: MatixColors.tinte.withValues(alpha: 0.08),
+          ),
+          child: child,
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // El número también cuenta hacia arriba.
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: kcal),
+                duration: duracionProgreso,
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) => Text(
+                  '${v.round()}',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: MatixColors.text,
+                  ),
+                ),
+              ),
+              Text(
+                'de $meta kcal',
+                style: TextStyle(fontSize: 11, color: MatixColors.muted),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                falta >= 0 ? 'faltan $falta' : 'pasaste ${-falta}',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PintorAnillo extends CustomPainter {
+  _PintorAnillo({
+    required this.fraccion,
+    required this.color,
+    required this.fondo,
+  });
+
+  final double fraccion;
+  final Color color;
+  final Color fondo;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const grosor = 12.0;
+    final rect = Offset.zero & size;
+    final arco = rect.deflate(grosor / 2);
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = grosor
+      ..color = fondo;
+    canvas.drawArc(arco, 0, 2 * math.pi, false, base);
+    if (fraccion <= 0) return;
+    final lleno = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = grosor
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.drawArc(arco, -math.pi / 2, 2 * math.pi * fraccion, false, lleno);
+  }
+
+  @override
+  bool shouldRepaint(_PintorAnillo old) =>
+      old.fraccion != fraccion || old.color != color || old.fondo != fondo;
+}
+
+/// Agua como fila de vasos: los tomados se llenan animados. Toda la fila es
+/// un botón que suma un vaso.
+class VasosAgua extends StatelessWidget {
+  const VasosAgua({super.key, required this.vasos, required this.meta});
+
+  final int vasos;
+  final int meta;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = math.max(meta, vasos).clamp(1, 16);
+    return Wrap(
+      spacing: 2,
+      runSpacing: 2,
+      children: [
+        for (var i = 0; i < total; i++)
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+            child: Icon(
+              i < vasos ? Icons.water_drop : Icons.water_drop_outlined,
+              key: ValueKey(i < vasos),
+              size: 22,
+              color: i < vasos
+                  ? MatixColors.accent
+                  : MatixColors.muted.withValues(alpha: 0.5),
+            ),
+          ),
       ],
     );
   }

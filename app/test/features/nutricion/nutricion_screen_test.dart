@@ -8,6 +8,7 @@ import 'package:matix/features/nutricion/domain/guardada.dart';
 import 'package:matix/features/nutricion/domain/perfil.dart';
 import 'package:matix/features/nutricion/domain/registro.dart';
 import 'package:matix/features/nutricion/presentation/nutricion_screen.dart';
+import 'package:matix/features/nutricion/presentation/widgets_nutricion.dart';
 import 'package:matix/features/nutricion/providers/nutricion_providers.dart';
 
 class _RepoFalso implements NutricionRepository {
@@ -133,5 +134,34 @@ void main() {
     await t.pumpAndSettle();
     expect(repo.insertadas.single['alimento_id'], 'palta');
     expect(find.textContaining('Registrado: Palta'), findsOneWidget);
+  });
+
+  testWidgets('el anillo cuenta las kcal y dice cuánto falta', (t) async {
+    final repo = _RepoFalso(
+      registros: [
+        RegistroComida(
+          id: 'r1',
+          comidoEn: DateTime.now().toUtc(),
+          comida: Comida.almuerzo,
+          nombre: 'Lomo',
+          macros: const Macros(kcal: 500),
+        ),
+      ],
+    );
+    await t.pumpWidget(_app(repo));
+    await t.pumpAndSettle();
+    expect(find.byType(AnilloKcal), findsOneWidget);
+    expect(find.text('500'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^faltan \d+$')), findsOneWidget);
+  });
+
+  testWidgets('tocar la tarjeta de agua también suma un vaso', (t) async {
+    final repo = _RepoFalso();
+    await t.pumpWidget(_app(repo));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Agua: 0 de 9 vasos'));
+    await t.pumpAndSettle();
+    expect(repo.agua.length, 1);
+    expect(find.byIcon(Icons.water_drop), findsOneWidget);
   });
 }

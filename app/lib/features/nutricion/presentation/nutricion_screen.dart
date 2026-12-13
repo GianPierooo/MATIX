@@ -193,15 +193,42 @@ class _Dia extends ConsumerWidget {
         TarjetaNutri(
           child: Column(
             children: [
-              BarraMeta(
-                etiqueta: 'Calorías',
-                valor: t.kcal,
-                meta: metas.kcal,
-                unidad: 'kcal',
-                color: colorKcal(t.kcal, metas.kcal),
-                grande: true,
+              Row(
+                children: [
+                  AnilloKcal(kcal: t.kcal, meta: metas.kcal),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        BarraMeta(
+                          etiqueta: 'Proteína',
+                          valor: t.proteina,
+                          meta: metas.proteina,
+                          unidad: 'g',
+                          color: MatixColors.purple,
+                        ),
+                        const SizedBox(height: 10),
+                        BarraMeta(
+                          etiqueta: 'Carbos',
+                          valor: t.carbos,
+                          meta: metas.carbos,
+                          unidad: 'g',
+                          color: MatixColors.teal,
+                        ),
+                        const SizedBox(height: 10),
+                        BarraMeta(
+                          etiqueta: 'Grasa',
+                          valor: t.grasa,
+                          meta: metas.grasa,
+                          unidad: 'g',
+                          color: MatixColors.pink,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
@@ -209,47 +236,15 @@ class _Dia extends ConsumerWidget {
                   style: TextStyle(fontSize: 12, color: MatixColors.muted),
                 ),
               ),
-              const SizedBox(height: 12),
-              BarraMeta(
-                etiqueta: 'Proteína',
-                valor: t.proteina,
-                meta: metas.proteina,
-                unidad: 'g',
-                color: MatixColors.purple,
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: BarraMeta(
-                      etiqueta: 'Carbos',
-                      valor: t.carbos,
-                      meta: metas.carbos,
-                      unidad: 'g',
-                      color: MatixColors.teal,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: BarraMeta(
-                      etiqueta: 'Grasa',
-                      valor: t.grasa,
-                      meta: metas.grasa,
-                      unidad: 'g',
-                      color: MatixColors.pink,
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
         const SizedBox(height: 12),
+        // Agua con un toque: toda la tarjeta suma un vaso.
         TarjetaNutri(
+          onTap: () => agregarVaso(context, ref, dia),
           child: Row(
             children: [
-              Icon(Icons.water_drop_outlined, color: MatixColors.accent),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,6 +257,8 @@ class _Dia extends ConsumerWidget {
                       '${resumen.aguaMl} / ${metas.aguaMl} ml',
                       style: TextStyle(fontSize: 12, color: MatixColors.muted),
                     ),
+                    const SizedBox(height: 6),
+                    VasosAgua(vasos: vasos, meta: metaVasos),
                   ],
                 ),
               ),
