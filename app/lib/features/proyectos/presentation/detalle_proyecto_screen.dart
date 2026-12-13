@@ -20,6 +20,8 @@ import '../providers/proyectos_providers.dart';
 import 'selector_accion_siguiente.dart';
 import 'widgets/arbol_editable.dart';
 import '../../../core/error_amable.dart';
+import '../../../widgets/refresco_matix.dart';
+import '../../../widgets/animados.dart';
 
 class DetalleProyectoScreen extends ConsumerWidget {
   const DetalleProyectoScreen({super.key, required this.proyectoId});
@@ -47,7 +49,7 @@ class DetalleProyectoScreen extends ConsumerWidget {
           texto: textoDeError(e),
           onReintentar: () => ref.invalidate(proyectoProvider(proyectoId)),
         ),
-        data: (proy) => RefreshIndicator(
+        data: (proy) => RefrescoMatix(
           onRefresh: () async {
             ref.invalidate(arbolProyectoProvider(proyectoId));
             ref.invalidate(tareasProvider);
@@ -760,14 +762,11 @@ class _TarjetaMeta extends ConsumerWidget {
             ],
             if (proyecto.avance != null) ...[
               const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: proyecto.avance! / 100,
-                  minHeight: 8,
-                  color: naranja,
-                  backgroundColor: MatixColors.card,
-                ),
+              BarraAnimada(
+                valor: proyecto.avance! / 100,
+                alto: 8,
+                color: naranja,
+                fondo: MatixColors.card,
               ),
             ],
             if (linea.isNotEmpty) ...[

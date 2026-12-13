@@ -23,6 +23,9 @@ import '../domain/resumen_vida.dart';
 import '../../../core/universidad_activa.dart';
 import '../../../screens/universidad_screen.dart';
 import '../../universidad/providers/universidad_providers.dart';
+import '../../../widgets/refresco_matix.dart';
+import '../../../core/movimiento.dart';
+import '../../../widgets/animados.dart';
 
 /// Vida: ¿cómo voy en cada área? Una tarjeta por área con su número clave;
 /// tocarla abre la pantalla propia del área.
@@ -36,7 +39,7 @@ class VidaScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
+        child: RefrescoMatix(
           onRefresh: () async {
             ref.invalidate(movimientosListProvider);
             ref.invalidate(cuentasFinProvider);
@@ -68,27 +71,30 @@ class VidaScreen extends ConsumerWidget {
                 style: TextStyle(fontSize: 14, color: MatixColors.muted),
               ),
               const SizedBox(height: 16),
-              const TarjetaMetasVida(),
+              const Aparecer(child: TarjetaMetasVida()),
               const SizedBox(height: 12),
               if (ver(AreaMatix.finanzas)) ...[
-                const _TarjetaFinanzas(),
+                const Aparecer(orden: 1, child: _TarjetaFinanzas()),
                 const SizedBox(height: 12),
               ],
               if (ver(AreaMatix.nutricion)) ...[
-                const _TarjetaNutricion(),
+                const Aparecer(orden: 2, child: _TarjetaNutricion()),
                 const SizedBox(height: 12),
               ],
               if (ver(AreaMatix.proyectos) || ver(AreaMatix.apuntes))
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (ver(AreaMatix.proyectos))
-                      const Expanded(child: _TarjetaProyectos()),
-                    if (ver(AreaMatix.proyectos) && ver(AreaMatix.apuntes))
-                      const SizedBox(width: 12),
-                    if (ver(AreaMatix.apuntes))
-                      const Expanded(child: _TarjetaApuntes()),
-                  ],
+                Aparecer(
+                  orden: 3,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (ver(AreaMatix.proyectos))
+                        const Expanded(child: _TarjetaProyectos()),
+                      if (ver(AreaMatix.proyectos) && ver(AreaMatix.apuntes))
+                        const SizedBox(width: 12),
+                      if (ver(AreaMatix.apuntes))
+                        const Expanded(child: _TarjetaApuntes()),
+                    ],
+                  ),
                 ),
               if (ver(AreaMatix.proyectos)) const _FilaSkills(),
               if (ref.watch(universidadActivaProvider))
@@ -102,8 +108,9 @@ class VidaScreen extends ConsumerWidget {
   }
 }
 
+/// Abre [pantalla] creciendo desde la tarjeta tocada.
 void _abrir(BuildContext context, Widget pantalla) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => pantalla));
+    Navigator.of(context).push(rutaDesdeTarjeta<void>(context, pantalla));
 
 /// Tarjeta blanca de borde suave, esquinas 20, toda tocable.
 class TarjetaVida extends StatelessWidget {
@@ -321,14 +328,11 @@ class _TarjetaNutricion extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: frac,
-              minHeight: 8,
-              color: AreaMatix.nutricion.fg,
-              backgroundColor: AreaMatix.nutricion.bg,
-            ),
+          BarraAnimada(
+            valor: frac,
+            alto: 8,
+            color: AreaMatix.nutricion.fg,
+            fondo: AreaMatix.nutricion.bg,
           ),
         ],
       );

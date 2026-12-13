@@ -9,6 +9,7 @@ import '../../apuntes/providers/apuntes_providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/plazo_papelera.dart';
+import '../../../widgets/refresco_matix.dart';
 
 /// Papelera (rediseño, fila 4).
 ///
@@ -296,9 +297,8 @@ class _Lista extends StatelessWidget {
     final semana = visibles.where(estaSemana).toList();
     final antes = visibles.where((i) => !estaSemana(i)).toList();
 
-    return RefreshIndicator(
-      color: MatixColors.accent,
-      onRefresh: onRefrescar,
+    return RefrescoMatix(
+            onRefresh: onRefrescar,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [

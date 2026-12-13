@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/matix_colors.dart';
 import '../theme/matix_spacing.dart';
+import 'refresco_matix.dart';
 
 /// Wrappers de scroll seguros para que NINGÚN apartado corte contenido.
 ///
@@ -78,9 +79,8 @@ class PantallaScroll extends StatelessWidget {
       contenido = Form(key: formKey, child: contenido);
     }
     if (onRefresh != null) {
-      contenido = RefreshIndicator(
-        color: MatixColors.accent,
-        onRefresh: onRefresh!,
+      contenido = RefrescoMatix(
+                onRefresh: onRefresh!,
         child: contenido,
       );
     }

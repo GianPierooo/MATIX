@@ -12,6 +12,7 @@ import '../domain/apunte.dart';
 import '../domain/filtro_apuntes.dart';
 import '../providers/apuntes_providers.dart';
 import 'editor_apunte_screen.dart';
+import '../../../widgets/refresco_matix.dart';
 
 class ApuntesListScreen extends ConsumerStatefulWidget {
   const ApuntesListScreen({super.key});
@@ -66,8 +67,7 @@ class _ApuntesListScreenState extends ConsumerState<ApuntesListScreen> {
             texto: _texto,
             etiqueta: _etiqueta,
           );
-          return RefreshIndicator(
-            color: MatixColors.accent,
+          return RefrescoMatix(
             onRefresh: () async => ref.invalidate(apuntesListProvider),
             // Perezosa: la cabecera (buscador y etiquetas) es la fila 0 y
             // cada apunte una fila; solo se construyen las que se ven.

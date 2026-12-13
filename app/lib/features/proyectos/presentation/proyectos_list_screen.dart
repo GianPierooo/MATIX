@@ -12,6 +12,9 @@ import '../domain/proyecto.dart';
 import '../providers/proyectos_providers.dart';
 import 'detalle_proyecto_screen.dart';
 import 'nuevo_proyecto_screen.dart';
+import '../../../widgets/refresco_matix.dart';
+import '../../../core/movimiento.dart';
+import '../../../widgets/animados.dart';
 
 /// Proyectos (rediseño): los 3 activos con su meta, avance y SIGUIENTE; las
 /// skills aparte; en pausa y terminados plegados en dos filas.
@@ -65,8 +68,7 @@ class ProyectosListScreen extends ConsumerWidget {
             return null;
           }
 
-          return RefreshIndicator(
-            color: MatixColors.accent,
+          return RefrescoMatix(
             onRefresh: () async => ref.invalidate(proyectosListProvider),
             child: ListView(
               padding: EdgeInsets.fromLTRB(
@@ -98,8 +100,15 @@ class ProyectosListScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                for (final p in activos)
-                  TarjetaProyecto(proyecto: p, siguiente: siguiente(p)),
+                for (final (i, p) in activos.indexed)
+                  Aparecer(
+                    key: ValueKey(p.id),
+                    orden: i,
+                    child: TarjetaProyecto(
+                      proyecto: p,
+                      siguiente: siguiente(p),
+                    ),
+                  ),
                 if (skills.isNotEmpty) ...[
                   const _Titulo('HABILIDADES'),
                   for (final p in skills)
@@ -187,7 +196,9 @@ class TarjetaProyecto extends StatelessWidget {
     final naranja = AreaMatix.proyectos.fg;
     final quieto = p.diasQuieto >= 14;
     final tagBg = quieto
-        ? (p.enRiesgo ? MatixColors.amber.withValues(alpha: 0.16) : MatixColors.hairline)
+        ? (p.enRiesgo
+              ? MatixColors.amber.withValues(alpha: 0.16)
+              : MatixColors.hairline)
         : MatixColors.green.withValues(alpha: 0.14);
     final tagFg = quieto
         ? (p.enRiesgo ? MatixColors.amber : MatixColors.muted)
@@ -204,8 +215,9 @@ class TarjetaProyecto extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => DetalleProyectoScreen(proyectoId: p.id),
+            rutaDesdeTarjeta<void>(
+              context,
+              DetalleProyectoScreen(proyectoId: p.id),
             ),
           ),
           child: Padding(
@@ -254,14 +266,11 @@ class TarjetaProyecto extends StatelessWidget {
                 ],
                 if (p.avance != null) ...[
                   const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: p.avance! / 100,
-                      minHeight: 6,
-                      color: naranja,
-                      backgroundColor: AreaMatix.proyectos.bg,
-                    ),
+                  BarraAnimada(
+                    valor: p.avance! / 100,
+                    alto: 6,
+                    color: naranja,
+                    fondo: AreaMatix.proyectos.bg,
                   ),
                 ],
                 const SizedBox(height: 10),

@@ -30,6 +30,8 @@ import 'universidad_screen.dart';
 import '../core/universidad_activa.dart';
 import '../features/universidad/application/universidad_interruptor.dart';
 import '../core/error_amable.dart';
+import '../core/movimiento.dart';
+import '../widgets/animados.dart';
 
 /// Cáscara principal: barra inferior fija + IndexedStack que preserva el
 /// estado de cada sección al cambiar de pestaña.
@@ -325,7 +327,10 @@ class _MatixBottomNav extends StatelessWidget {
                       : _SideTab(
                           item: items[i],
                           active: i == currentIndex,
-                          onTap: () => onTap(i),
+                          onTap: () {
+                            if (i != currentIndex) Tacto.ligero();
+                            onTap(i);
+                          },
                         ),
                 ),
             ],
@@ -429,7 +434,8 @@ class _CenterTab extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const MatixPersonaje(size: 62),
+                // Respira suave: invita a anotar sin gritar.
+                child: const Pulso(child: MatixPersonaje(size: 62)),
               ),
               const SizedBox(height: 2),
               Text(

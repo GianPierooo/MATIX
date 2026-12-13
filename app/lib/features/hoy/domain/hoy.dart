@@ -209,6 +209,12 @@ List<Proyecto> proyectosSinPaso(List<Proyecto> todos) => todos
 /// De noche en Lima (desde las 19:00) aparece el cierre del día.
 bool esNoche(DateTime ahora) => pared(ahora).hour >= 19;
 
+/// Hora de dormir (22:00 a 5:59 en Lima): la mascota de Hoy duerme.
+bool esHoraDeDormir(DateTime ahora) {
+  final h = pared(ahora).hour;
+  return h >= 22 || h < 6;
+}
+
 String saludo(DateTime ahora) {
   final h = pared(ahora).hour;
   if (h < 12) return 'Buenos días';

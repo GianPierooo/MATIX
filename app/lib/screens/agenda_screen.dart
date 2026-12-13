@@ -18,6 +18,7 @@ import '../features/tareas/providers/tareas_providers.dart';
 import '../theme/area_colors.dart';
 import '../theme/matix_colors.dart';
 import '../theme/matix_spacing.dart';
+import '../widgets/refresco_matix.dart';
 
 /// Qué rango muestra la Agenda. La cáscara lo cambia cuando el chat pide
 /// "llévame a tareas" (Hoy) o "al calendario" (Mes).
@@ -64,7 +65,7 @@ class AgendaScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
+        child: RefrescoMatix(
           onRefresh: () async {
             ref.invalidate(tareasProvider);
             ref.invalidate(eventosProvider);

@@ -6,6 +6,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../widgets/estados.dart';
 import '../domain/atajo.dart';
 import '../providers/atajos_providers.dart';
+import '../../../widgets/refresco_matix.dart';
 
 /// Más > Atajos (rediseño, fila 4): frases que Matix ya entiende, sin IA.
 ///
@@ -37,7 +38,7 @@ class AtajosScreen extends ConsumerWidget {
           texto: 'No pude cargar tus atajos.',
           onReintentar: () => ref.invalidate(atajosListProvider),
         ),
-        data: (lista) => RefreshIndicator(
+        data: (lista) => RefrescoMatix(
           onRefresh: () async => ref.invalidate(atajosListProvider),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),

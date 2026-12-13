@@ -35,6 +35,8 @@ import '../../tareas/presentation/widgets/deslizar_tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../../perfil/presentation/perfil_screen.dart' show nombrePerfilProvider;
 import '../domain/hoy.dart';
+import '../../../widgets/refresco_matix.dart';
+import '../../../widgets/animados.dart';
 
 /// Hoy simple: ¿qué hago ahora? Saludo, la tarjeta AHORA con Hecho y
 /// Después, lo que queda para luego hoy, cuánto gastaste y comiste, lo
@@ -55,8 +57,7 @@ class HoyScreen extends ConsumerWidget {
         bottom: false,
         child: Stack(
           children: [
-            RefreshIndicator(
-              color: MatixColors.accent,
+            RefrescoMatix(
               onRefresh: () async {
                 ref.invalidate(tareasProvider);
                 ref.invalidate(eventosProvider);
@@ -113,12 +114,27 @@ class _Cabecera extends ConsumerWidget {
         tareas != null &&
         tareasParaHoy(tareas, ahora).isEmpty &&
         completadasHoy(tareas, ahora) > 0;
+    // Cerraste lo último de hoy: fiesta (una vez, al pasar de 1 a 0).
+    ref.listen(tareasProvider, (antes, ahoraT) {
+      final a = antes?.valueOrNull;
+      final b = ahoraT.valueOrNull;
+      if (a == null || b == null) return;
+      final t = DateTime.now();
+      if (tareasParaHoy(a, t).isNotEmpty &&
+          tareasParaHoy(b, t).isEmpty &&
+          completadasHoy(b, t) > completadasHoy(a, t)) {
+        celebrar(context, texto: 'Todo lo de hoy, listo');
+      }
+    });
+    final gesto = todoHecho
+        ? GestoMatix.celebra
+        : (esHoraDeDormir(ahora) ? GestoMatix.duerme : GestoMatix.feliz);
     final fecha = DateFormat("EEEE d 'de' MMMM", 'es').format(pared(ahora));
     return Row(
       children: [
-        MatixPersonaje(
-          gesto: todoHecho ? GestoMatix.celebra : GestoMatix.feliz,
-          size: 52,
+        Rebote(
+          clave: gesto,
+          child: MatixPersonaje(gesto: gesto, size: 52),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -323,14 +339,16 @@ class _ResumenChico extends ConsumerWidget {
         _Cajita(
           area: AreaMatix.finanzas,
           titulo: 'Gastaste hoy',
-          valor: montoSoles(gastadoHoy(movs, hoy)),
+          numero: gastadoHoy(movs, hoy),
+          formato: (v) => montoSoles(v.toDouble()),
         ),
       if (r != null)
         _Cajita(
           area: AreaMatix.nutricion,
           titulo: 'Comiste',
-          valor:
-              '${NumberFormat.decimalPattern('es').format(r.total.kcal.round())} kcal',
+          numero: r.total.kcal,
+          formato: (v) =>
+              '${NumberFormat.decimalPattern('es').format(v.round())} kcal',
         ),
     ];
     if (cajas.isEmpty) return const SizedBox.shrink();
@@ -352,11 +370,13 @@ class _Cajita extends StatelessWidget {
   const _Cajita({
     required this.area,
     required this.titulo,
-    required this.valor,
+    required this.numero,
+    required this.formato,
   });
   final AreaMatix area;
   final String titulo;
-  final String valor;
+  final num numero;
+  final String Function(num) formato;
 
   @override
   Widget build(BuildContext context) {
@@ -371,8 +391,9 @@ class _Cajita extends StatelessWidget {
             style: TextStyle(fontSize: 12, color: MatixColors.muted),
           ),
           const SizedBox(height: 2),
-          Text(
-            valor,
+          ContadorAnimado(
+            valor: numero,
+            formato: formato,
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
@@ -461,7 +482,10 @@ class _Titulo extends StatelessWidget {
               onTap: onAccion,
               borderRadius: BorderRadius.circular(8),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 14,
+                ),
                 child: Text(
                   accion!,
                   style: TextStyle(
@@ -546,10 +570,14 @@ class _TareasDeHoy extends ConsumerWidget {
             hechas > 0
                 ? const _TodoHecho()
                 : const _FilaMensaje(texto: 'Nada para hoy. Anota algo abajo.'),
-          for (final t in hoy.take(HoyScreen.maxTareas))
-            DeslizarTarea(
-              tarea: t,
-              child: FilaTareaCheck(t: t),
+          for (final (i, t) in hoy.take(HoyScreen.maxTareas).indexed)
+            Aparecer(
+              key: ValueKey(t.id),
+              orden: i + 1,
+              child: DeslizarTarea(
+                tarea: t,
+                child: FilaTareaCheck(t: t),
+              ),
             ),
           if (hoy.length > HoyScreen.maxTareas)
             _FilaMensaje(

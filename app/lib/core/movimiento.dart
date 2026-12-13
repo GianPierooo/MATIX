@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -90,6 +91,77 @@ class TransicionMatix extends PageTransitionsBuilder {
       ),
     );
   }
+}
+
+/// Abre [pantalla] creciendo desde la tarjeta tocada ([origen] es el
+/// contexto de esa tarjeta): el rectángulo se expande hasta llenar la
+/// pantalla y el contenido aparece encima. Al volver, se encoge de regreso.
+/// Sin animación (fundido simple) si el sistema pide reducir movimiento o
+/// si no se puede medir la tarjeta.
+Route<T> rutaDesdeTarjeta<T>(BuildContext origen, Widget pantalla) {
+  Rect? desde;
+  final caja = origen.findRenderObject();
+  final capa = Navigator.of(origen).overlay?.context.findRenderObject();
+  if (caja is RenderBox && capa is RenderBox && caja.hasSize) {
+    desde = caja.localToGlobal(Offset.zero, ancestor: capa) & caja.size;
+  }
+  final fondo = Theme.of(origen).scaffoldBackgroundColor;
+  return PageRouteBuilder<T>(
+    transitionDuration: MovMatix.media + const Duration(milliseconds: 120),
+    reverseTransitionDuration: MovMatix.media,
+    pageBuilder: (_, _, _) => pantalla,
+    transitionsBuilder: (context, animacion, _, hijo) {
+      if (menosMovimiento(context) || desde == null) {
+        return FadeTransition(opacity: animacion, child: hijo);
+      }
+      final c = CurvedAnimation(
+        parent: animacion,
+        curve: Curves.easeInOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      final contenido = CurvedAnimation(
+        parent: animacion,
+        curve: const Interval(0.3, 1, curve: Curves.easeOut),
+      );
+      return LayoutBuilder(
+        builder: (context, limites) {
+          final lleno = Offset.zero & limites.biggest;
+          return AnimatedBuilder(
+            animation: c,
+            builder: (context, _) {
+              final r = Rect.lerp(desde, lleno, c.value)!;
+              return Stack(
+                children: [
+                  Positioned.fromRect(
+                    rect: r,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(
+                        lerpDouble(20, 0, c.value)!,
+                      ),
+                      child: ColoredBox(
+                        color: fondo,
+                        child: FadeTransition(
+                          opacity: contenido,
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topCenter,
+                            child: SizedBox.fromSize(
+                              size: lleno.size,
+                              child: hijo,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    },
+  );
 }
 
 /// Hace aparecer [child] con un fundido y un leve desplazamiento la primera

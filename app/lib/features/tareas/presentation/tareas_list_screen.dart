@@ -22,6 +22,7 @@ import 'nueva_tarea_screen.dart';
 import 'widgets/filtros_sheet.dart';
 import 'widgets/tarea_tile.dart';
 import '../../../widgets/estados.dart';
+import '../../../widgets/refresco_matix.dart';
 
 class TareasListScreen extends ConsumerWidget {
   const TareasListScreen({super.key});
@@ -172,9 +173,8 @@ class TareasListScreen extends ConsumerWidget {
               ),
               data: (lista) => lista.isEmpty
                   ? _Vacio(vista: vista)
-                  : RefreshIndicator(
-                      color: MatixColors.accent,
-                      onRefresh: () async => ref.invalidate(tareasProvider),
+                  : RefrescoMatix(
+                                            onRefresh: () async => ref.invalidate(tareasProvider),
                       child: vista == VistaTareas.porCurso
                           ? _ListaPorCurso(tareas: lista)
                           : vista == VistaTareas.completadas

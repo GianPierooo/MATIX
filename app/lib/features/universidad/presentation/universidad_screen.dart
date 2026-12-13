@@ -15,6 +15,7 @@ import 'horario_semanal_screen.dart';
 import 'nuevo_curso_screen.dart';
 import '../../../config.dart';
 import '../../../core/error_amable.dart';
+import '../../../widgets/refresco_matix.dart';
 
 class UniversidadScreen extends ConsumerWidget {
   const UniversidadScreen({super.key});
@@ -75,9 +76,8 @@ class UniversidadScreen extends ConsumerWidget {
                   ),
                 ),
               )
-            : RefreshIndicator(
-                color: MatixColors.accent,
-                onRefresh: () async {
+            : RefrescoMatix(
+                                onRefresh: () async {
                   ref.invalidate(cursosListProvider);
                   ref.invalidate(evaluacionesListProvider);
                   ref.invalidate(sesionesClaseProvider);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../theme/matix_colors.dart';
+import '../../../../widgets/animados.dart';
 
 /// Barra de % de avance de un proyecto (perfil profundo · % de avance).
 ///
@@ -46,14 +47,11 @@ class BarraAvance extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: pct / 100,
-            minHeight: 7,
-            backgroundColor: MatixColors.tinte.withValues(alpha: 0.06),
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-          ),
+        BarraAnimada(
+          valor: pct / 100,
+          alto: 7,
+          color: color,
+          fondo: MatixColors.tinte.withValues(alpha: 0.06),
         ),
       ],
     );
