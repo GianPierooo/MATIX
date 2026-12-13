@@ -144,18 +144,25 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
     await _refrescar();
   }
 
-  Future<void> _vaciar(List<_Item> items) async {
+  /// Vacía [items]: con un filtro elegido son solo los de ese tipo (lo
+  /// demás se queda en la papelera); sin filtro, todo.
+  Future<void> _vaciar(List<_Item> items, AreaMatix? filtro) async {
     final n = items.length;
     if (n == 0) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: MatixColors.card,
-        title: const Text('¿Vaciar la papelera?'),
+        title: Text(
+          filtro == null
+              ? '¿Vaciar la papelera?'
+              : '¿Vaciar ${_Lista._plural(filtro).toLowerCase()} de la papelera?',
+        ),
         content: Text(
-          n == 1
-              ? 'Se borra 1 cosa para siempre. Esto no se puede deshacer.'
-              : 'Se borran $n cosas para siempre. Esto no se puede deshacer.',
+          textoVaciar(
+            n,
+            tipo: filtro == null ? null : _Lista._plural(filtro).toLowerCase(),
+          ),
         ),
         actions: [
           TextButton(
@@ -180,9 +187,11 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
           fallaron++;
         }),
     ]);
+    if (!mounted) return;
     ref.invalidate(tareasProvider);
     ref.invalidate(eventosProvider);
     ref.invalidate(apuntesListProvider);
+    if (filtro != null) setState(() => _filtro = null);
     await _refrescar();
 
     if (!mounted) return;
@@ -190,7 +199,9 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
       SnackBar(
         content: Text(
           fallaron == 0
-              ? 'Papelera vacía.'
+              ? (filtro == null
+                    ? 'Papelera vacía.'
+                    : 'Listo, borré ${n == 1 ? '1' : '$n'} para siempre.')
               : 'Vacié casi todo; $fallaron no se pudieron borrar.',
         ),
         backgroundColor: fallaron == 0 ? null : MatixColors.amber,
@@ -240,7 +251,7 @@ class _PapeleraScreenState extends ConsumerState<PapeleraScreen> {
             filtro: _filtro,
             onFiltro: (f) => setState(() => _filtro = f),
             onRecuperar: _recuperar,
-            onVaciar: () => _vaciar(todos),
+            onVaciar: (items) => _vaciar(items, _filtro),
             onRefrescar: _refrescar,
           );
         },
@@ -263,7 +274,7 @@ class _Lista extends StatelessWidget {
   final AreaMatix? filtro;
   final ValueChanged<AreaMatix?> onFiltro;
   final Future<void> Function(_Item) onRecuperar;
-  final VoidCallback onVaciar;
+  final ValueChanged<List<_Item>> onVaciar;
   final Future<void> Function() onRefrescar;
 
   @override
@@ -337,13 +348,18 @@ class _Lista extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           OutlinedButton(
-            onPressed: onVaciar,
+            onPressed: () => onVaciar(visibles),
             style: OutlinedButton.styleFrom(
               foregroundColor: MatixColors.red,
               side: BorderSide(color: MatixColors.red),
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
-            child: const Text('Vaciar papelera ahora'),
+            child: Text(
+              filtro == null
+                  ? 'Vaciar papelera ahora'
+                  : 'Vaciar ${_plural(filtro!).toLowerCase()} '
+                        '(${visibles.length})',
+            ),
           ),
           const SizedBox(height: 6),
           Text(

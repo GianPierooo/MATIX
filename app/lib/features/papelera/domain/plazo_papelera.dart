@@ -30,3 +30,12 @@ String textoPlazo(int? dias) {
   if (dias == 1) return 'Se borra mañana';
   return 'Se borra en $dias días';
 }
+
+/// Texto del diálogo de "Vaciar". Con [tipo] (ej. "tareas") dice que solo
+/// se van esas y que lo demás se queda en la papelera.
+String textoVaciar(int n, {String? tipo}) {
+  final cuantas = n == 1 ? 'Se borra 1' : 'Se borran $n';
+  final que = tipo == null ? (n == 1 ? 'cosa' : 'cosas') : tipo;
+  final resto = tipo == null ? '' : ' Lo demás se queda en la papelera.';
+  return '$cuantas $que para siempre. Esto no se puede deshacer.$resto';
+}

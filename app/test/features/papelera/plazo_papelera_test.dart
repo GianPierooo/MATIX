@@ -29,4 +29,16 @@ void main() {
     expect(textoPlazo(0), 'Se borra hoy');
     expect(textoPlazo(null), 'En la papelera');
   });
-}
+
+  group('textoVaciar', () {
+    test('sin filtro habla de todo', () {
+      expect(textoVaciar(1), startsWith('Se borra 1 cosa para siempre'));
+      expect(textoVaciar(9), startsWith('Se borran 9 cosas'));
+      expect(textoVaciar(9), isNot(contains('Lo demás')));
+    });
+    test('con filtro dice cuántas de ese tipo y que lo demás se queda', () {
+      final t = textoVaciar(2, tipo: 'tareas');
+      expect(t, startsWith('Se borran 2 tareas para siempre'));
+      expect(t, contains('Lo demás se queda en la papelera.'));
+    });
+  });}
