@@ -86,3 +86,31 @@ String? avisoArrastre(List<Tarea> arrastradas) {
   }
   return null;
 }
+
+/// El día al que se pospone con el gesto (fecha de pared de Lima): lo que
+/// venció en días anteriores pasa a HOY; lo de hoy (vencido o no) y lo que
+/// no tiene fecha, a mañana; lo que ya tenía un día futuro, un día después.
+DateTime diaPosponer(Tarea t, DateTime ahora) {
+  final h = ahoraLima(ahora);
+  final hoy = DateTime.utc(h.year, h.month, h.day);
+  final p = t.plazoEfectivo;
+  if (p == null) return hoy.add(const Duration(days: 1));
+  final l = ahoraLima(p);
+  final dia = DateTime.utc(l.year, l.month, l.day);
+  if (dia.isBefore(hoy)) return hoy;
+  return dia.add(const Duration(days: 1));
+}
+
+/// `true` si posponer la manda a hoy (estaba atrasada de días anteriores).
+bool posponeAHoy(Tarea t, DateTime ahora) {
+  final h = ahoraLima(ahora);
+  final d = diaPosponer(t, ahora);
+  return d.year == h.year && d.month == h.month && d.day == h.day;
+}
+
+/// Cambios para posponer con el gesto: conserva la hora, mueve el
+/// recordatorio y suma una reprogramación (alimenta el aviso honesto).
+Map<String, dynamic> cambiosPosponer(Tarea t, DateTime ahora) => {
+  ...cambiosReprogramar(t, diaPosponer(t, ahora), ahora),
+  'veces_reprogramada': t.vecesReprogramada + 1,
+};

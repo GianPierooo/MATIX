@@ -25,6 +25,29 @@ Tarea _t(String id, DateTime? vence, {int veces = 0, bool hecha = false}) =>
 void main() {
   setUpAll(() => initializeDateFormatting('es'));
   group('widgets', widgets);
+
+  group('posponer', () {
+    // Jueves 10-dic-2026, 10:00 Lima = 15:00 UTC.
+    final ahora = DateTime.utc(2026, 12, 10, 15);
+    test('atrasada de ayer: a hoy, con su hora si aún no pasó', () {
+      final t = _t('a', DateTime.utc(2026, 12, 9, 22)); // ayer 17:00
+      expect(diaPosponer(t, ahora), DateTime.utc(2026, 12, 10));
+      expect(posponeAHoy(t, ahora), isTrue);
+      final c = cambiosPosponer(t, ahora);
+      expect(c['vence_en'], DateTime.utc(2026, 12, 10, 22).toIso8601String());
+      expect(c['veces_reprogramada'], 1);
+    });
+    test('de hoy (aunque ya venció): a mañana', () {
+      final t = _t('a', DateTime.utc(2026, 12, 10, 13)); // hoy 8:00
+      expect(diaPosponer(t, ahora), DateTime.utc(2026, 12, 11));
+      expect(posponeAHoy(t, ahora), isFalse);
+    });
+    test('futura: un día después; sin fecha: mañana', () {
+      final t = _t('a', DateTime.utc(2026, 12, 14, 15));
+      expect(diaPosponer(t, ahora), DateTime.utc(2026, 12, 15));
+      expect(diaPosponer(_t('b', null), ahora), DateTime.utc(2026, 12, 11));
+    });
+  });
   // Jueves 10-dic-2026, 10:00 Lima = 15:00 UTC.
   final ahora = DateTime.utc(2026, 12, 10, 15);
 
@@ -147,6 +170,14 @@ class _FakeRepo extends Fake implements TareasRepository {
     cambios[id] = c;
     return _t(id, null);
   }
+
+  final completadas = <String, bool>{};
+
+  @override
+  Future<Tarea> marcarCompletada(String id, {required bool completada}) async {
+    completadas[id] = completada;
+    return _t(id, null, hecha: completada);
+  }
 }
 
 void widgets() {
@@ -172,7 +203,26 @@ void widgets() {
     expect(repo.creadas['pagar luz'], isNotNull);
   });
 
-  testWidgets('deslizar a la izquierda la pasa a mañana', (t) async {
+  testWidgets('deslizar a la derecha la completa, con deshacer', (t) async {
+    final tarea = _t('h', DateTime.now().toUtc().add(const Duration(hours: 3)));
+    await t.pumpWidget(
+      app(
+        DeslizarTarea(
+          tarea: tarea,
+          child: const SizedBox(height: 60, width: 400, child: Text('fila')),
+        ),
+      ),
+    );
+    await t.drag(find.text('fila'), const Offset(300, 0));
+    await t.pumpAndSettle();
+    expect(repo.completadas['h'], isTrue);
+    expect(find.textContaining('hecha'), findsOneWidget);
+    await t.tap(find.text('Deshacer'));
+    await t.pumpAndSettle();
+    expect(repo.completadas['h'], isFalse);
+  });
+
+  testWidgets('deslizar a la izquierda pospone (atrasada: a hoy)', (t) async {
     final tarea = _t(
       'x',
       DateTime.now().toUtc().subtract(const Duration(days: 1)),

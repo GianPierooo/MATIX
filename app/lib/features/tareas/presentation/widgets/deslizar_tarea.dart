@@ -97,8 +97,74 @@ Future<void> moverVariasAHoy(
   );
 }
 
-/// Envuelve una fila de tarea: deslizar a la derecha la pasa a HOY, a la
-/// izquierda a MAÑANA. La fila no desaparece; se actualiza al refrescar.
+/// Completa la tarea y ofrece deshacer (el gesto a la derecha).
+Future<void> completarConDeshacer(
+  BuildContext context,
+  WidgetRef ref,
+  Tarea t,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final repo = ref.read(tareasRepositoryProvider);
+  try {
+    await repo.marcarCompletada(t.id, completada: true);
+  } catch (_) {
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(content: Text('No pude marcarla. Revisa tu conexión.')),
+      );
+    return;
+  }
+  invalidarHub(ref);
+  if (!context.mounted) return;
+  mostrarSnackbarDeshacer(
+    context,
+    mensaje: '«${t.titulo}» hecha',
+    onUndo: () async {
+      await repo.marcarCompletada(t.id, completada: false);
+      invalidarHub(ref);
+    },
+  );
+}
+
+/// Pospone la tarea (el gesto a la izquierda): lo atrasado de días
+/// anteriores a hoy, lo demás un día después. Con deshacer.
+Future<void> posponerConDeshacer(
+  BuildContext context,
+  WidgetRef ref,
+  Tarea t,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final ahora = DateTime.now();
+  final repo = ref.read(tareasRepositoryProvider);
+  final cambios = cambiosPosponer(t, ahora);
+  try {
+    await repo.actualizar(t.id, cambios);
+  } catch (_) {
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(content: Text('No pude moverla. Revisa tu conexión.')),
+      );
+    return;
+  }
+  invalidarHub(ref);
+  if (!context.mounted) return;
+  final nueva = DateTime.parse(cambios['vence_en'] as String);
+  mostrarSnackbarDeshacer(
+    context,
+    mensaje:
+        '«${t.titulo}» para ${fraseFecha(ahoraLima(nueva), ahoraLima(ahora))}',
+    onUndo: () async {
+      await repo.actualizar(t.id, cambiosDeshacerMover(t));
+      invalidarHub(ref);
+    },
+  );
+}
+
+/// Envuelve una fila de tarea: deslizar a la derecha la marca HECHA, a la
+/// izquierda la POSPONE (lo atrasado va a hoy; lo demás, un día después).
+/// Las dos con deshacer. La fila se actualiza al refrescar.
 class DeslizarTarea extends ConsumerWidget {
   const DeslizarTarea({super.key, required this.tarea, required this.child});
 
@@ -108,6 +174,7 @@ class DeslizarTarea extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (tarea.completada) return child;
+    final aHoy = posponeAHoy(tarea, DateTime.now());
     return Dismissible(
       key: ValueKey('deslizar-${tarea.id}'),
       dismissThresholds: const {
@@ -115,25 +182,24 @@ class DeslizarTarea extends ConsumerWidget {
         DismissDirection.endToStart: 0.3,
       },
       confirmDismiss: (dir) async {
-        await moverTareaConDeshacer(
-          context,
-          ref,
-          tarea,
-          dir == DismissDirection.startToEnd
-              ? DestinoRapido.hoy
-              : DestinoRapido.manana,
-        );
+        if (dir == DismissDirection.startToEnd) {
+          await completarConDeshacer(context, ref, tarea);
+        } else {
+          await posponerConDeshacer(context, ref, tarea);
+        }
         return false;
       },
-      background: const _Fondo(
-        texto: 'Hoy',
-        icono: Icons.today_outlined,
+      background: _Fondo(
+        texto: 'Hecha',
+        icono: Icons.check_rounded,
         alineacion: Alignment.centerLeft,
+        color: MatixColors.green,
       ),
-      secondaryBackground: const _Fondo(
-        texto: 'Mañana',
-        icono: Icons.east_rounded,
+      secondaryBackground: _Fondo(
+        texto: aHoy ? 'A hoy' : 'Posponer',
+        icono: aHoy ? Icons.today_outlined : Icons.east_rounded,
         alineacion: Alignment.centerRight,
+        color: MatixColors.accent,
       ),
       child: child,
     );
@@ -145,31 +211,30 @@ class _Fondo extends StatelessWidget {
     required this.texto,
     required this.icono,
     required this.alineacion,
+    required this.color,
   });
 
   final String texto;
   final IconData icono;
   final Alignment alineacion;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     final izquierda = alineacion == Alignment.centerLeft;
     final contenido = [
-      Icon(icono, color: MatixColors.accent, size: 20),
+      Icon(icono, color: color, size: 20),
       const SizedBox(width: 6),
       Text(
         texto,
-        style: TextStyle(
-          color: MatixColors.accent,
-          fontWeight: FontWeight.w700,
-        ),
+        style: TextStyle(color: color, fontWeight: FontWeight.w700),
       ),
     ];
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
       padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
-        color: MatixColors.accent.withValues(alpha: 0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
       ),
       alignment: alineacion,

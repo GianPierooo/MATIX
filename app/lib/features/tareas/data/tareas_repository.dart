@@ -11,6 +11,7 @@ import '../../../core/notif_id.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../nudges/domain/nudges.dart' show kMaxNudges;
 import '../domain/tarea.dart';
+import 'avisos_tareas.dart';
 
 /// Acceso a las tareas y subtareas del hub (Plan_Sin_Servidor, Fase 1.2).
 ///
@@ -301,8 +302,17 @@ class TareasRepositoryCerebro with _LimpiezaNotif implements TareasRepository {
 /// (completar, reabrir, papelera) van por las RPC atómicas de
 /// `0053_tareas_rpc.sql`; el resto es CRUD plano sobre `tareas`/`subtareas`.
 class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
-  TareasRepositorySupabase(this._db, this._notif);
+  TareasRepositorySupabase(
+    this._db,
+    this._notif, {
+    AvisosTareas avisos = const AvisosTareasNulos(),
+  }) : _avisos = avisos;
   final SupabaseClient _db;
+
+  /// Hooks para NOTIFICACIONES (ver `avisos_tareas.dart`).
+  final AvisosTareas _avisos;
+  Future<void> _guardada(Tarea t) => _notifSeguro(() => _avisos.alGuardar(t));
+  Future<void> _quitada(String id) => _notifSeguro(() => _avisos.alQuitar(id));
   @override
   final NotificacionesService _notif;
 
@@ -369,6 +379,7 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
     final t = Tarea.fromJson(fila);
     await _reprogramarRecordatorio(t);
     await _reprogramarNudges(t);
+    await _guardada(t);
     return t;
   }
 
@@ -385,6 +396,7 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
     final t = Tarea.fromJson(fila);
     await _reprogramarRecordatorio(t);
     await _reprogramarNudges(t);
+    await _guardada(t);
     return t;
   }
 
@@ -397,9 +409,11 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
     final t = tareaDeRpc(r);
     if (completada) {
       await _olvidarAlarmas(id);
+      await _quitada(id);
     } else {
       await _reprogramarRecordatorio(t);
       await _reprogramarNudges(t);
+      await _guardada(t);
     }
     return t;
   }
@@ -408,6 +422,7 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
   Future<void> borrar(String id) async {
     await _db.rpc('eliminar_tarea', params: {'p_id': id});
     await _olvidarAlarmas(id);
+    await _quitada(id);
   }
 
   @override
@@ -417,6 +432,7 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
     );
     await _reprogramarRecordatorio(t);
     await _reprogramarNudges(t);
+    await _guardada(t);
     return t;
   }
 
@@ -427,6 +443,7 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
       params: {'p_id': id},
     );
     await _olvidarAlarmas(id);
+    await _quitada(id);
     if (borrada != true) {
       throw StateError('Esa tarea ya no está en la papelera.');
     }

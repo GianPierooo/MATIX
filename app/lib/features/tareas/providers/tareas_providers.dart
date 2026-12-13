@@ -6,6 +6,7 @@ import '../../../core/notificaciones_service.dart';
 import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/archivo_tareas_repository.dart';
+import '../data/avisos_tareas.dart';
 import '../data/selectores_repository.dart';
 import '../data/tareas_repository.dart';
 import '../domain/selectores.dart';
@@ -20,6 +21,7 @@ final tareasRepositoryProvider = Provider<TareasRepository>((ref) {
     return TareasRepositorySupabase(
       ref.watch(supabaseClientProvider),
       ref.watch(notificacionesServiceProvider),
+      avisos: ref.watch(avisosTareasProvider),
     );
   }
   return TareasRepositoryCerebro(
@@ -272,7 +274,10 @@ final tareasFiltradasProvider = Provider<AsyncValue<List<Tarea>>>((ref) {
 
 /// Archivo de tareas: archivar no borra y se puede deshacer.
 final archivoTareasRepositoryProvider = Provider<ArchivoTareasRepository>(
-  (ref) => ArchivoTareasRepository(ref.watch(supabaseClientProvider)),
+  (ref) => ArchivoTareasRepository(
+    ref.watch(supabaseClientProvider),
+    avisos: ref.watch(avisosTareasProvider),
+  ),
 );
 
 /// Las tareas archivadas (pantalla "Archivadas").
