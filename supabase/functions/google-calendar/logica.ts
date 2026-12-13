@@ -61,9 +61,11 @@ export function filaDesdeGoogle(ev: Fila, email: string, ahoraMs = Date.now()): 
   const ini = fechaGoogle(ev.start);
   if (!ini.iso || !ev.id) return null;
   const fin = fechaGoogle(ev.end);
-  // En Google el fin de un día entero es EXCLUSIVO (día siguiente): el hub
-  // guarda el día de inicio y no inventa un fin que la app mostraría raro.
+  // En Google el fin de un día entero es EXCLUSIVO (día siguiente). Un día
+  // entero de UN día se guarda sin fin; uno de VARIOS días guarda su último
+  // día (medianoche de Lima) para no recortarlo al volver a subirlo.
   const todo = ini.todoElDia || fin.todoElDia;
+  const finTodo = todo ? ultimoDiaTodoElDia(ev.start, ev.end) : null;
   // Aviso previo (solo con hora): el push de `recordatorios` y las alarmas
   // locales de la app salen de recordar_en. Si ya pasó, no se pone.
   const aviso = todo ? null : avisoGoogleMin(ev);
@@ -72,7 +74,7 @@ export function filaDesdeGoogle(ev: Fila, email: string, ahoraMs = Date.now()): 
     titulo: String(ev.summary ?? "").trim() || "(sin título)",
     descripcion: String(ev.description ?? "").trim() || null,
     inicia_en: ini.iso,
-    termina_en: todo ? null : fin.iso,
+    termina_en: todo ? finTodo : fin.iso,
     todo_el_dia: todo,
     ubicacion: String(ev.location ?? "").trim() || null,
     origen: "google",
@@ -83,6 +85,16 @@ export function filaDesdeGoogle(ev: Fila, email: string, ahoraMs = Date.now()): 
   };
 }
 
+/** Último día (incluido) de un evento de día entero de varios días, como
+ *  medianoche de Lima; null si dura un solo día. */
+export function ultimoDiaTodoElDia(start: unknown, end: unknown): string | null {
+  const ini = String(((start ?? {}) as Record<string, string>).date ?? "");
+  const finExcl = String(((end ?? {}) as Record<string, string>).date ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ini) || !/^\d{4}-\d{2}-\d{2}$/.test(finExcl)) return null;
+  const ultimo = new Date(Date.parse(`${finExcl}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  return ultimo > ini ? `${ultimo}T00:00:00-05:00` : null;
+}
+
 /** ¿Google trae una versión más nueva que la del hub? */
 export function googleGana(googleUpdated: unknown, hubActualizado: unknown): boolean {
   const g = Date.parse(String(googleUpdated ?? ""));
@@ -91,10 +103,12 @@ export function googleGana(googleUpdated: unknown, hubActualizado: unknown): boo
   return g > h + EPSILON_MS;
 }
 
-/** ¿El hub cambió después del último sync con Google? */
-export function hubGana(hubActualizado: unknown, googleUpdated: unknown): boolean {
+/** ¿El hub cambió después de la última vez que el sync escribió la fila?
+ *  [ultimoSync] es `sincronizado_en` (mismo reloj que actualizado_en); si
+ *  falta, se usa google_updated_at como antes. */
+export function hubGana(hubActualizado: unknown, ultimoSync: unknown): boolean {
   const h = Date.parse(String(hubActualizado ?? ""));
-  const g = Date.parse(String(googleUpdated ?? ""));
+  const g = Date.parse(String(ultimoSync ?? ""));
   if (isNaN(h)) return false;
   if (isNaN(g)) return true;
   return h > g + EPSILON_MS;
@@ -195,6 +209,12 @@ export async function estadoValido(clave: string, estado: string, ahoraMs: numbe
   const t = Number(ts);
   if (!Number.isFinite(t) || ahoraMs - t > ESTADO_VIGENCIA_MS || t - ahoraMs > 60_000) return false;
   return (await hmac(clave, ts)) === firma;
+}
+
+/** ¿El refresh del token falló porque Google lo revocó o venció (hay que
+ *  reconectar) y no por un error pasajero de Google? */
+export function refreshPideReconectar(status: number): boolean {
+  return status === 400 || status === 401;
 }
 
 /** Página que ve Gian en el navegador tras autorizar. Sin datos personales. */

@@ -21,6 +21,7 @@ import {
   firmarEstado,
   googleGana,
   hubGana,
+  refreshPideReconectar,
   SCOPES,
   tieneEscritura,
   VENTANA_ADELANTE_MS,
@@ -89,8 +90,10 @@ async function tokenVigente(base: Db, c: Fila): Promise<string> {
     }),
   });
   if (!resp.ok) {
-    // invalid_grant = revocado o vencido: hay que volver a conectar.
-    throw new Reconectar(`refresh ${resp.status}`);
+    // invalid_grant (400/401) = revocado o vencido: hay que volver a conectar.
+    // Un 5xx o 429 es pasajero: no se le pide a Gian reconectar por eso.
+    if (refreshPideReconectar(resp.status)) throw new Reconectar(`refresh ${resp.status}`);
+    throw new Error(`refresh ${resp.status}`);
   }
   const t = await resp.json();
   await base.from("oauth_google").update({
@@ -118,15 +121,73 @@ interface Resumen {
   empujados_a_google: number;
 }
 
+// Marca de "esto lo escribió el sync": el trigger de 0072 la cambia por now()
+// (mismo reloj que actualizado_en). El valor que se manda da igual.
+const SYNC = () => ({ sincronizado_en: new Date().toISOString() });
+// Un sync colgado (la función murió a medias) libera el candado tras esto.
+const CANDADO_MS = 3 * 60_000;
+
+/** Corre [fn] sobre [items] con [n] a la vez (la función tiene tope de tiempo). */
+async function enParalelo<T>(items: T[], n: number, fn: (x: T) => Promise<void>): Promise<void> {
+  let i = 0;
+  const trabajadores = Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) {
+      const x = items[i++];
+      try {
+        await fn(x);
+      } catch (e) {
+        console.error("sync: un evento falló:", (e as Error).message);
+      }
+    }
+  });
+  await Promise.all(trabajadores);
+}
+
+function trozos<T>(xs: T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
+  return out;
+}
+
+async function tomarCandado(base: Db, email: string): Promise<boolean> {
+  const viejo = new Date(Date.now() - CANDADO_MS).toISOString();
+  const { data, error } = await base.from("oauth_google")
+    .update({ sincronizando_desde: new Date().toISOString() })
+    .eq("email", email)
+    .or(`sincronizando_desde.is.null,sincronizando_desde.lt.${viejo}`)
+    .select("email");
+  if (error) throw new Error(`candado: ${error.code ?? "?"}`);
+  return (data ?? []).length > 0;
+}
+
 async function sincronizar(base: Db, c: Fila): Promise<Resumen> {
+  const email = String(c.email);
+  const res: Resumen = {
+    email, creados: 0, actualizados: 0, mandados_a_papelera: 0, total_remoto: 0, empujados_a_google: 0,
+  };
+  // Otro sync ya está corriendo: no se pisan (evita subir dos veces lo mismo).
+  if (!(await tomarCandado(base, email))) return res;
+  try {
+    await sincronizarConCandado(base, c, res);
+  } finally {
+    await base.from("oauth_google").update({ sincronizando_desde: null }).eq("email", email);
+  }
+  return res;
+}
+
+async function sincronizarConCandado(base: Db, c: Fila, res: Resumen): Promise<void> {
   const email = String(c.email);
   const token = await tokenVigente(base, c);
   const ahora = Date.now();
   const desde = new Date(ahora - VENTANA_ATRAS_MS).toISOString();
   const hasta = new Date(ahora + VENTANA_ADELANTE_MS).toISOString();
-  const res: Resumen = {
-    email, creados: 0, actualizados: 0, mandados_a_papelera: 0, total_remoto: 0, empujados_a_google: 0,
-  };
+  const urlEvento = (id: unknown) => `${API}/${encodeURIComponent(String(id))}`;
+  const desligar = { external_id: null, external_account: null, google_updated_at: null };
+
+  // Lápidas: eventos ligados a Google que se borraron para siempre en el hub.
+  const lapidas = await filas(base.from("eventos_google_borrados").select("external_id")
+    .eq("external_account", email).limit(2000));
+  const borradosEnHub = new Set(lapidas.map((l) => String(l.external_id)));
 
   // 1) hub → Google (solo con permiso de escritura).
   if (tieneEscritura(c.scopes)) {
@@ -134,45 +195,49 @@ async function sincronizar(base: Db, c: Fila): Promise<Resumen> {
     const nuevos = await filas(base.from("eventos").select("*")
       .is("external_id", null).is("eliminado_en", null)
       .or(`recurrencia_freq.not.is.null,inicia_en.gte.${desde}`).limit(500));
-    for (const f of nuevos) {
+    await enParalelo(nuevos, 6, async (f) => {
       const r = await google(token, API, { method: "POST", body: JSON.stringify(cuerpoGoogle(f)) });
-      if (!r.ok) continue;
+      if (!r.ok) return;
       const g = await r.json();
       await base.from("eventos").update({
-        external_id: g.id, external_account: email, google_updated_at: g.updated,
+        external_id: g.id, external_account: email, google_updated_at: g.updated, ...SYNC(),
       }).eq("id", f.id);
       res.empujados_a_google++;
-    }
-    // b) Editados en el hub después del último sync.
-    const sincronizados = await filas(base.from("eventos").select("*")
-      .eq("external_account", email).not("external_id", "is", null).is("eliminado_en", null).limit(1000));
-    for (const f of sincronizados) {
-      if (!hubGana(f.actualizado_en, f.google_updated_at)) continue;
-      const r = await google(token, `${API}/${encodeURIComponent(String(f.external_id))}`, {
+    });
+    // b) Editados en el hub después de la última escritura del sync.
+    const ligados = await filas(base.from("eventos")
+      .select("*").eq("external_account", email).not("external_id", "is", null)
+      .is("eliminado_en", null).limit(5000));
+    const editados = ligados.filter((f) => hubGana(f.actualizado_en, f.sincronizado_en ?? f.google_updated_at));
+    await enParalelo(editados, 6, async (f) => {
+      const r = await google(token, urlEvento(f.external_id), {
         method: "PATCH", body: JSON.stringify(cuerpoGoogle(f)),
       });
-      if (r.ok) {
-        const g = await r.json();
-        await base.from("eventos").update({ google_updated_at: g.updated }).eq("id", f.id);
+      const g = r.ok ? await r.json() : null;
+      if (g && g.status !== "cancelled") {
+        await base.from("eventos").update({ google_updated_at: g.updated, ...SYNC() }).eq("id", f.id);
         res.empujados_a_google++;
-      } else if (r.status === 404 || r.status === 410) {
-        // Ya no existe allá: se vuelve a subir en el próximo sync.
-        await base.from("eventos").update({
-          external_id: null, external_account: null, google_updated_at: null,
-        }).eq("id", f.id);
+      } else if (g || r.status === 404 || r.status === 410) {
+        // Ya no existe allá: se desliga y el próximo sync lo vuelve a subir.
+        await base.from("eventos").update({ ...desligar, ...SYNC() }).eq("id", f.id);
       }
-    }
-    // c) Mandados a la papelera en el hub: se borran en Google.
-    const borrados = await filas(base.from("eventos").select("id,external_id")
+    });
+    // c) En la papelera del hub: se borran en Google.
+    const enPapelera = await filas(base.from("eventos").select("id,external_id")
       .eq("external_account", email).not("external_id", "is", null).not("eliminado_en", "is", null).limit(500));
-    for (const f of borrados) {
-      const r = await google(token, `${API}/${encodeURIComponent(String(f.external_id))}`, { method: "DELETE" });
+    await enParalelo(enPapelera, 6, async (f) => {
+      const r = await google(token, urlEvento(f.external_id), { method: "DELETE" });
       if (r.ok || r.status === 404 || r.status === 410) {
-        await base.from("eventos").update({
-          external_id: null, external_account: null, google_updated_at: null,
-        }).eq("id", f.id);
+        await base.from("eventos").update({ ...desligar, ...SYNC() }).eq("id", f.id);
       }
-    }
+    });
+    // d) Borrados para siempre en el hub: se borran en Google y la lápida se va.
+    await enParalelo([...borradosEnHub], 6, async (id) => {
+      const r = await google(token, urlEvento(id), { method: "DELETE" });
+      if (r.ok || r.status === 404 || r.status === 410) {
+        await base.from("eventos_google_borrados").delete().eq("external_account", email).eq("external_id", id);
+      }
+    });
   }
 
   // 2) Google → hub: instancias de la ventana.
@@ -194,46 +259,66 @@ async function sincronizar(base: Db, c: Fila): Promise<Resumen> {
 
   const delHub = await filas(base.from("eventos")
     .select("id,external_id,recurrencia_freq,actualizado_en,eliminado_en")
-    .eq("external_account", email).not("external_id", "is", null).limit(5000));
+    .eq("external_account", email).not("external_id", "is", null).limit(10000));
   const porExternal = new Map(delHub.map((f) => [String(f.external_id), f]));
   // Series del hub subidas a Google: sus instancias no se importan aparte.
   const seriesHub = new Set(delHub.filter((f) => f.recurrencia_freq).map((f) => String(f.external_id)));
 
   const vistos = new Set<string>();
+  const aInsertar: Fila[] = [];
+  const aActualizar: { id: unknown; cambios: Fila }[] = [];
   for (const ev of remotos) {
     if (ev.status === "cancelled") continue;
     if (ev.recurringEventId && seriesHub.has(String(ev.recurringEventId))) continue;
+    const id = String(ev.id);
+    if (borradosEnHub.has(id)) continue; // lo borraste en Matix: no vuelve
     const fila = filaDesdeGoogle(ev, email);
     if (!fila) continue;
-    const id = String(ev.id);
     vistos.add(id);
     const existente = porExternal.get(id);
     if (existente) {
       if (existente.recurrencia_freq) continue; // la serie la manda el hub
       if (!googleGana(ev.updated, existente.actualizado_en)) continue;
       const { origen: _o, ...cambios } = fila;
-      await base.from("eventos").update({
-        ...cambios, eliminado_en: null, google_updated_at: ev.updated,
-      }).eq("id", existente.id);
-      res.actualizados++;
+      aActualizar.push({
+        id: existente.id,
+        cambios: { ...cambios, eliminado_en: null, google_updated_at: ev.updated, ...SYNC() },
+      });
     } else {
-      const { error } = await base.from("eventos").insert({ ...fila, google_updated_at: ev.updated });
-      if (!error) res.creados++;
+      aInsertar.push({ ...fila, google_updated_at: ev.updated, ...SYNC() });
     }
   }
+  // Inserciones por lotes (la primera vez son cientos); si un lote choca con
+  // el índice único, se reintenta fila por fila para no perder el resto.
+  for (const lote of trozos(aInsertar, 200)) {
+    const { error } = await base.from("eventos").insert(lote);
+    if (!error) {
+      res.creados += lote.length;
+      continue;
+    }
+    await enParalelo(lote, 6, async (f) => {
+      const { error: e } = await base.from("eventos").insert(f);
+      if (!e) res.creados++;
+    });
+  }
+  await enParalelo(aActualizar, 8, async ({ id, cambios }) => {
+    const { error } = await base.from("eventos").update(cambios).eq("id", id);
+    if (!error) res.actualizados++;
+  });
 
-  // 3) Los de Google que ya no están allá (dentro de la ventana) → papelera.
+  // 3) Ligados a Google que ya no están allá (dentro de la ventana) →
+  //    papelera, vengan de Google o de Matix (lo borraste en Google).
   const vivos = await filas(base.from("eventos").select("id,external_id")
-    .eq("origen", "google").eq("external_account", email).is("eliminado_en", null)
-    .is("recurrencia_freq", null).gte("inicia_en", desde).lte("inicia_en", hasta).limit(5000));
-  for (const f of vivos) {
-    if (vistos.has(String(f.external_id))) continue;
-    await base.from("eventos").update({ eliminado_en: new Date().toISOString() }).eq("id", f.id);
-    res.mandados_a_papelera++;
+    .eq("external_account", email).not("external_id", "is", null).is("eliminado_en", null)
+    .is("recurrencia_freq", null).gte("inicia_en", desde).lte("inicia_en", hasta).limit(10000));
+  const idos = vivos.filter((f) => !vistos.has(String(f.external_id))).map((f) => f.id);
+  for (const lote of trozos(idos, 200)) {
+    const { error } = await base.from("eventos")
+      .update({ eliminado_en: new Date().toISOString(), ...SYNC() }).in("id", lote);
+    if (!error) res.mandados_a_papelera += lote.length;
   }
 
   await base.from("oauth_google").update({ ultimo_sync_en: new Date().toISOString() }).eq("email", email);
-  return res;
 }
 
 // ─── OAuth ───────────────────────────────────────────────────────────────
@@ -296,17 +381,20 @@ async function callback(url: URL): Promise<Response> {
     conectado_en: new Date().toISOString(),
   });
   if (e2) return texto("No pude guardar la conexión. Inténtalo de nuevo.", 500);
-  let nota = "Toca Sincronizar en Matix para traer tus eventos.";
-  try {
-    const c = await cuenta(base);
-    if (c) {
-      const s = await sincronizar(base, c);
-      nota = `Traje ${s.creados} eventos nuevos y subí ${s.empujados_a_google} de Matix.`;
+  // El primer sync puede traer cientos de eventos: corre en segundo plano
+  // para que esta página responda al toque.
+  const inicial = (async () => {
+    try {
+      const c = await cuenta(base);
+      if (c) await sincronizar(base, c);
+    } catch (e) {
+      console.error("sync inicial falló:", (e as Error).message);
     }
-  } catch (e) {
-    console.error("sync inicial falló:", (e as Error).message);
-  }
-  return texto(`Listo, Google Calendar quedó conectado. ${nota} Ya puedes volver a Matix.`);
+  })();
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(inicial);
+  else await inicial;
+  return texto("Listo, Google Calendar quedó conectado. Tus eventos van llegando a Matix en un momento. Ya puedes volver a Matix.");
 }
 
 // ─── Entrada ─────────────────────────────────────────────────────────────

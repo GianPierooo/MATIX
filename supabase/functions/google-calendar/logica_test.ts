@@ -12,7 +12,9 @@ import {
   hubGana,
   paginaResultado,
   recurrenciaGoogle,
+  refreshPideReconectar,
   tieneEscritura,
+  ultimoDiaTodoElDia,
 } from "./logica.ts";
 
 test("evento de Google con hora → fila del hub", () => {
@@ -130,4 +132,29 @@ test("la fila de Google trae recordar_en futuro y nada en el pasado o día enter
   const dia = filaDesdeGoogle({ id: "d", start: { date: "2026-12-24" }, end: { date: "2026-12-25" } }, "yo@x.com", antes)!;
   assert.equal(dia.recordatorio_offset_min, null);
   assert.equal(dia.recordar_en, null);
+});
+
+test("dia entero de varios dias guarda su ultimo dia; de un dia, sin fin", () => {
+  assert.deepEqual(ultimoDiaTodoElDia({ date: "2026-12-20" }, { date: "2026-12-21" }), null);
+  assert.deepEqual(ultimoDiaTodoElDia({ date: "2026-12-20" }, { date: "2026-12-24" }), "2026-12-23T00:00:00-05:00");
+  const f = filaDesdeGoogle({ id: "x", start: { date: "2026-12-20" }, end: { date: "2026-12-24" } }, "a@b.c")!;
+  assert.deepEqual(f.termina_en, "2026-12-23T00:00:00-05:00");
+  // Y al volver a subirlo, Google recibe los mismos 4 dias.
+  const g = cuerpoGoogle({ ...f, todo_el_dia: true }) as Record<string, Record<string, string>>;
+  assert.deepEqual(g.start.date, "2026-12-20");
+  assert.deepEqual(g.end.date, "2026-12-24");
+});
+
+test("hubGana compara contra la ultima escritura del sync", () => {
+  // Recien importado: actualizado_en ~ sincronizado_en -> no se sube.
+  assert.deepEqual(hubGana("2026-12-13T10:00:00.500Z", "2026-12-13T10:00:00.500Z"), false);
+  // Editado en Matix despues del sync -> se sube.
+  assert.deepEqual(hubGana("2026-12-13T11:00:00Z", "2026-12-13T10:00:00Z"), true);
+});
+
+test("solo 400/401 del refresh piden reconectar", () => {
+  assert.deepEqual(refreshPideReconectar(400), true);
+  assert.deepEqual(refreshPideReconectar(401), true);
+  assert.deepEqual(refreshPideReconectar(500), false);
+  assert.deepEqual(refreshPideReconectar(429), false);
 });
