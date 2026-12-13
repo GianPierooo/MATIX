@@ -139,6 +139,27 @@
                 android:resource="@xml/accessibility_service_config"/>
         </service>
 
+        <!-- Notificaciones locales (flutter_local_notifications 17): el plugin
+             NO declara sus receivers; sin estos, las alarmas programadas no
+             disparan, los botones (Hecho / Posponer) no llegan con la app
+             cerrada y al reiniciar el teléfono se pierde todo lo programado. -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"/>
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+
         <!-- Tier C.1 · kill switch: el botón «Detener» de la notificación manda
              este broadcast (interno, no exportado) y aborta el bucle al instante. -->
         <receiver

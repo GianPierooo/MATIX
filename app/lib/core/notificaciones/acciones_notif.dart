@@ -1,0 +1,107 @@
+import 'dart:ui' show DartPluginRegistrant;
+
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthClientOptions, SupabaseClient;
+
+import '../../config.dart';
+import '../notif_id.dart';
+import '../notificaciones_service.dart';
+import 'plan_avisos.dart';
+import 'registro_avisos.dart';
+
+/// ¿Es un botón de las notificaciones de Matix (no del push viejo)?
+bool esAccionMatix(String accion) => accion.startsWith('n_');
+
+/// Id de tarea de un payload `tarea:<id>`; `null` si no es de tarea.
+String? tareaDePayload(String? payload) =>
+    payload != null && payload.startsWith('tarea:')
+    ? payload.substring('tarea:'.length)
+    : null;
+
+/// Marca la tarea como hecha directo en Supabase (la misma RPC que usa la
+/// app). Cliente propio y efímero: funciona en el isolate de fondo, sin
+/// Riverpod ni `Supabase.initialize`.
+Future<bool> _completarTarea(String tareaId) async {
+  if (!MatixConfig.tieneSupabase) return false;
+  final db = SupabaseClient(
+    MatixConfig.supabaseUrl,
+    MatixConfig.supabaseAnonKey,
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+  );
+  try {
+    await db
+        .rpc('completar_tarea', params: {'p_id': tareaId})
+        .timeout(const Duration(seconds: 15));
+    return true;
+  } catch (e) {
+    debugPrint('Notif: no pude completar la tarea ($e).');
+    return false;
+  } finally {
+    await db.dispose();
+  }
+}
+
+/// Atiende un botón de una notificación de Matix. Nunca lanza.
+///
+/// - Hecho (tareas): completa la tarea en Supabase y suelta sus avisos. Si
+///   no hay red, avisa con una notificación para que no se pierda.
+/// - Posponer: vuelve a mostrar el mismo aviso en 10 min, 1 hora o mañana a
+///   las 9:00 (Lima). En Android la opción llega en [opcion] (la elegida en
+///   el botón "Posponer"); en iPhone cada opción es su propio botón.
+Future<void> atenderAccionNotif({
+  required String accion,
+  required int? notifId,
+  required String? payload,
+  String? opcion,
+  required bool enFondo,
+  NotificacionesService? servicio,
+}) async {
+  try {
+    if (enFondo) DartPluginRegistrant.ensureInitialized();
+    final svc = servicio ?? NotificacionesService();
+    await svc.inicializar();
+
+    if (accion == AccionNotif.hecho) {
+      final tareaId = tareaDePayload(payload);
+      if (tareaId == null) return;
+      final ok = await _completarTarea(tareaId);
+      if (ok) {
+        final base = notifIdDe(tareaId);
+        await svc.cancelar(base);
+        await svc.cancelar(idPospuesto(base));
+      } else {
+        await svc.mostrarAhora(
+          id: notifIdDe(tareaId),
+          titulo: 'No pude marcarla como hecha',
+          cuerpo: 'Parece que no hay internet. Tócala y márcala en Matix.',
+          payload: payload,
+        );
+      }
+      return;
+    }
+
+    final p = posposicionDe(accion, opcion);
+    if (p == null) return;
+    final reg = await RegistroAvisos.leer();
+    var original = notifId == null ? null : reg[notifId];
+    // Si ya era un pospuesto, posponerlo otra vez reusa su mismo id.
+    original ??= SolicitudAviso(
+      id: notifId ?? notifIdDeNudge('pospuesto-sin-id', 0),
+      canal: CanalNotif.recordatorios,
+      titulo: 'Recordatorio',
+      cuerpo: 'Lo pospusiste para ahora.',
+      cuando: DateTime.now(),
+      payload: payload,
+      acciones: tareaDePayload(payload) != null
+          ? AccionesAviso.tarea
+          : AccionesAviso.posponer,
+    );
+    final nuevo = original.grupo == GrupoAviso.pospuesto
+        ? original.copyWith(cuando: momentoPospuesto(DateTime.now(), p))
+        : solicitudPospuesta(original, DateTime.now(), p);
+    await svc.registrar(nuevo);
+  } catch (e) {
+    debugPrint('Notif: no pude atender el botón $accion ($e).');
+  }
+}

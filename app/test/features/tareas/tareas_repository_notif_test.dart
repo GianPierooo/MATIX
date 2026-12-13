@@ -37,6 +37,8 @@ class _NotifQueRevienta implements NotificacionesService {
     required DateTime cuando,
     bool exacto = false,
     String? payload,
+    CanalNotif canal = CanalNotif.recordatorios,
+    AccionesAviso acciones = AccionesAviso.ninguna,
   }) async {
     programarLlamadas++;
     throw _boom();

@@ -8,7 +8,7 @@ import '../config.dart';
 import '../core/notificaciones_service.dart';
 import '../core/plataforma.dart';
 import '../core/providers.dart';
-import '../features/semana/presentation/tu_semana_screen.dart';
+import '../features/avisos/presentation/notificaciones_screen.dart';
 import '../features/atajos/presentation/atajos_screen.dart';
 import '../features/autoupdate/data/update_service.dart';
 import '../features/autoupdate/presentation/update_dialog.dart';
@@ -2400,19 +2400,6 @@ class MasPrincipal extends ConsumerWidget {
   void _ir(BuildContext context, Widget w) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
 
-  Future<void> _hora(
-    BuildContext context,
-    int h,
-    int m,
-    void Function(int, int) listo,
-  ) async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: h, minute: m),
-    );
-    if (t != null) listo(t.hour, t.minute);
-  }
-
   Future<void> _agua(WidgetRef ref, PerfilNutricion p, bool v) async {
     final nuevo = PerfilNutricion.fromJson({
       ...p.toFila(),
@@ -2428,7 +2415,12 @@ class MasPrincipal extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final avisos = ref.watch(avisosLocalesProvider);
-    final avisosN = ref.read(avisosLocalesProvider.notifier);
+    final resumenAvisos = [
+      if (avisos.manana) 'Mañana ${avisos.horaManana}',
+      if (avisos.cierre) 'cierre ${avisos.horaCierre}',
+      if (avisos.silencio)
+        'silencio ${avisos.silencioDesde} a ${avisos.silencioHasta}',
+    ].join(' · ');
     final perfil = ref.watch(perfilNutricionProvider).valueOrNull;
     final ocultas = ref.watch(areasOcultasProvider);
     final uni = ref.watch(universidadActivaProvider);
@@ -2497,50 +2489,12 @@ class MasPrincipal extends ConsumerWidget {
             ]),
             const _TituloMas('AVISOS'),
             _GrupoMas([
-              _InterruptorMas(
-                titulo: 'Resumen de la mañana',
-                sub:
-                    'Todos los días a las '
-                    '${horaAviso(avisos.mananaHora, avisos.mananaMin)}',
-                valor: avisos.manana,
-                onCambio: (v) => avisosN.cambiar(avisos.copyWith(manana: v)),
-                onTap: () => _hora(
-                  context,
-                  avisos.mananaHora,
-                  avisos.mananaMin,
-                  (h, m) => avisosN.cambiar(
-                    avisos.copyWith(mananaHora: h, mananaMin: m),
-                  ),
-                ),
-              ),
-              _InterruptorMas(
-                titulo: 'Cierre del día',
-                sub:
-                    'A las ${horaAviso(avisos.cierreHora, avisos.cierreMin)}, '
-                    'con Matix dormilón',
-                valor: avisos.cierre,
-                onCambio: (v) => avisosN.cambiar(avisos.copyWith(cierre: v)),
-                onTap: () => _hora(
-                  context,
-                  avisos.cierreHora,
-                  avisos.cierreMin,
-                  (h, m) => avisosN.cambiar(
-                    avisos.copyWith(cierreHora: h, cierreMin: m),
-                  ),
-                ),
-              ),
-              _InterruptorMas(
-                titulo: 'Tu semana',
-                sub: 'Los domingos a las 19:00',
-                valor: avisos.semana,
-                onCambio: (v) => avisosN.cambiar(avisos.copyWith(semana: v)),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const TuSemanaScreen()),
-                ),
-              ),
               _FilaMas(
-                titulo: 'Recordatorios de tareas y eventos',
-                sub: 'A la hora que pongas en cada una',
+                titulo: 'Notificaciones',
+                sub: resumenAvisos.isEmpty
+                    ? 'Qué te aviso y cuándo'
+                    : resumenAvisos,
+                onTap: () => _ir(context, const NotificacionesScreen()),
               ),
               if (perfil != null)
                 _InterruptorMas(
@@ -2721,18 +2675,16 @@ class _InterruptorMas extends StatelessWidget {
     required this.sub,
     required this.valor,
     required this.onCambio,
-    this.onTap,
     this.punto,
   });
   final String titulo;
   final String sub;
   final bool valor;
   final ValueChanged<bool> onCambio;
-  final VoidCallback? onTap;
   final Color? punto;
   @override
   Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
+    onTap: () => onCambio(!valor),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
       child: Row(

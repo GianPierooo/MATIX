@@ -30,6 +30,15 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   cursos/clases, evaluaciones, cuadernos, categorías.
 - ✅ Papelera + restaurar + borrado permanente para tareas/eventos/apuntes.
 - ✅ Notificaciones locales + push (FCM) con scheduler cada minuto.
+- ✅ Notificaciones 100 % locales (NOTIFICACIONES, 13-dic-2026): recordatorios
+  de tareas y eventos programados en el teléfono (antes solo llegaban por push),
+  receivers del plugin en el AndroidManifest (sin ellos no disparaban ni
+  sobrevivían al reinicio), iPhone inicializado, botones Hecho / Posponer
+  (10 min, 1 h, mañana), tocar abre el item aunque la app esté cerrada, 5
+  canales (Recordatorios, Resumen del día, Atrasadas, Finanzas, Nutrición),
+  resumen de la mañana con lo del día, atrasadas en un solo aviso diario, horas
+  de silencio y pantalla Más > Notificaciones con permisos y prueba. Lógica en
+  `core/notificaciones/plan_avisos.dart` con tests.
 - ✅ Widgets de pantalla de inicio Android ("Próximo" + "Hoy", RemoteViews):
   la app empuja el plan determinista vía home_widget; solo lectura + deep link
   (marcar hecho es Fase 2). Refresco on-change + WorkManager. Render nativo se
@@ -152,6 +161,11 @@ estado" — para que el dueño NO dependa de un advisor externo para saber qué
 hay y qué falta.
 
 ### Validación en device estable
+- ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
+  (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
+  teléfono, tocar abre la tarea). Antes de publicar: decidir si se apagan
+  recordatorios, rituales y nudges del push de la Edge Function `recordatorios`
+  (si no, llegan duplicados; el cierre de las 22:00 ya se duplicaba).
 - ⚠️ Vista «Hoy» (timeline): falta validación en device (lo apuntó el
   inventario · listada como "falta validación en device" en ESTADO §INVENTARIO).
 - ⚠️ Overlay flotante del wake (multi-window): la lógica Dart y el manifiesto

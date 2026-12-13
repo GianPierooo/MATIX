@@ -79,6 +79,25 @@
 > minuto por pg_cron (`0056_cron_recordatorios`); manda los push FCM de tareas,
 > eventos, rituales y nudges sin el cerebro. Push de prueba aceptado por FCM.
 >
+> **NOTIFICACIONES (13-dic-2026): todo local.** Hallazgos: el AndroidManifest no
+> declaraba los receivers de `flutter_local_notifications` (las alarmas
+> programadas no disparaban, los botones no llegaban con la app cerrada y el
+> reinicio borraba todo); iOS nunca inicializaba las locales; tareas y eventos
+> NO se programaban en el teléfono (solo push); tocar con la app cerrada no
+> abría nada. Ahora: `core/notificaciones/` (plan puro + registro en el
+> teléfono + botones) y `features/avisos/` (sincronizador y pantalla Más >
+> Notificaciones). El sincronizador escucha tareas y eventos y rehace al abrir,
+> volver y cambiar algo: recordatorios a su hora con Hecho y Posponer (10 min,
+> 1 h, mañana 9:00; en Android un botón Posponer con opciones), atrasadas en UN
+> aviso al día (17:00), resumen de la mañana con lo de ese día (7 días
+> adelante), cierre del día y Tu semana. Cinco canales con su importancia,
+> horas de silencio (22:30 a 7:00; mueven atrasadas y Finanzas, saltan
+> comidas y agua, respetan lo que pusiste a una hora), tope de 60 en iPhone
+> (los más cercanos), y permisos con botón Arreglar. PENDIENTE de decidir antes
+> de publicar: la Edge Function `recordatorios` sigue mandando push de tareas,
+> eventos, rituales (briefing 8:00, cierre 22:00, repaso dom 20:00) y nudges;
+> con lo local llegarían dos veces.
+>
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase
 > (flag `calendario`). Migración `0063_eventos_rpc`: `editar_evento` y

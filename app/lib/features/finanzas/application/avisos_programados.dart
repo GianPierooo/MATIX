@@ -51,6 +51,7 @@ Future<void> aplicarAvisosProgramados(
           cuerpo: c,
           cuando: DateTime(f.year, f.month, f.day, 9),
           payload: 'finanzas',
+          canal: CanalNotif.finanzas,
         );
       } else {
         await n.cancelar(idAvisoPrevio(p.id));
@@ -62,6 +63,7 @@ Future<void> aplicarAvisosProgramados(
         cuerpo: c,
         cuando: DateTime(dia.year, dia.month, dia.day, 9),
         payload: 'finanzas',
+        canal: CanalNotif.finanzas,
       );
     } catch (_) {
       // Un aviso que no se pudo programar no debe romper la pantalla.

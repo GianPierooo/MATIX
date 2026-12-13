@@ -8,3 +8,6 @@ import 'package:flutter/foundation.dart';
 /// simular iOS con `debugDefaultTargetPlatformOverride`.
 bool get esAndroid =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+/// `true` solo en iPhone (mismo criterio que [esAndroid]).
+bool get esIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;

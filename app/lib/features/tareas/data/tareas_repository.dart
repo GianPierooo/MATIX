@@ -8,6 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../api/matix_client.dart';
 import '../../../core/notif_id.dart';
+import '../../../core/notificaciones/plan_avisos.dart'
+    show TareaAviso, idPospuesto, solicitudRecordatorioTarea;
 import '../../../core/notificaciones_service.dart';
 import '../../nudges/domain/nudges.dart' show kMaxNudges;
 import '../domain/tarea.dart';
@@ -95,15 +97,34 @@ Map<String, dynamic> filaNuevaTarea({
   if (recordarEn != null) 'recordar_en': recordarEn.toUtc().toIso8601String(),
 };
 
-/// Limpieza de alarmas locales viejas: el recordatorio y los nudges ya los
-/// manda el servidor por push (FCM). Común a las dos implementaciones.
+/// Recordatorio LOCAL de cada tarea (sin servidor): al crear, editar o
+/// restaurar se programa en el teléfono; al completar o borrar se cancela
+/// (con su pospuesto). El sincronizador de avisos rehace todo al abrir la
+/// app; esto es para que el cambio valga al instante. Común a las dos
+/// implementaciones.
 mixin _LimpiezaNotif {
   NotificacionesService get _notif;
 
-  /// Cancela la alarma local previa (de versiones viejas de la app) para no
-  /// dejar basura. El recordatorio de la tarea llega por push.
   Future<void> _reprogramarRecordatorio(Tarea t) async {
-    await _notifSeguro(() => _notif.cancelar(notifIdDe(t.id)));
+    await _notifSeguro(() async {
+      final s = t.eliminadoEn == null
+          ? solicitudRecordatorioTarea(
+              TareaAviso(
+                id: t.id,
+                titulo: t.titulo,
+                venceEn: t.venceEn,
+                recordarEn: t.recordarEn,
+                completada: t.completada,
+              ),
+              DateTime.now(),
+            )
+          : null;
+      if (s == null) {
+        await _notif.cancelar(notifIdDe(t.id));
+        return;
+      }
+      await _notif.registrar(s);
+    });
   }
 
   /// Corre un efecto de notificaciones sin dejar que su error escale: el
@@ -130,6 +151,7 @@ mixin _LimpiezaNotif {
 
   Future<void> _olvidarAlarmas(String id) => _notifSeguro(() async {
     await _notif.cancelar(notifIdDe(id));
+    await _notif.cancelar(idPospuesto(notifIdDe(id)));
     await _cancelarNudges(id);
   });
 }

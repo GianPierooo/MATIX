@@ -67,8 +67,8 @@ List<RecordatorioNutricion> planRecordatoriosNutricion(PerfilNutricion p) => [
     ),
 ];
 
-/// Aplica el plan con el servicio actual (canal general de recordatorios
-/// hasta que exista el canal Nutrición).
+/// Aplica el plan con el servicio de notificaciones, en el canal Nutrición
+/// (sin sonido, se puede silenciar aparte en Más > Notificaciones).
 Future<void> aplicarRecordatoriosNutricion(
   NotificacionesService n,
   PerfilNutricion p,
@@ -81,6 +81,8 @@ Future<void> aplicarRecordatoriosNutricion(
         cuerpo: r.cuerpo,
         hora: r.hora,
         minuto: r.minuto,
+        canal: CanalNotif.nutricion,
+        payload: 'nutricion',
       );
     } else {
       await n.cancelar(r.id);

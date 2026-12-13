@@ -1,0 +1,185 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/notif_id.dart';
+import '../../../core/notificaciones/plan_avisos.dart';
+import '../../../core/notificaciones/registro_avisos.dart';
+import '../../../core/notificaciones_service.dart';
+import '../../eventos/domain/evento.dart';
+import '../../eventos/domain/recurrencia.dart';
+import '../../eventos/providers/eventos_providers.dart';
+import '../../tareas/domain/tarea.dart';
+import '../../tareas/providers/tareas_providers.dart';
+
+/// Días de eventos que se miran hacia adelante (recordatorios de series y
+/// resumen de la mañana).
+const kDiasEventos = 14;
+
+TareaAviso tareaAviso(Tarea t) => TareaAviso(
+  id: t.id,
+  titulo: t.titulo,
+  venceEn: t.venceEn,
+  recordarEn: t.recordarEn,
+  completada: t.completada,
+);
+
+/// Ocurrencias de los eventos en `[ahora − 1 día, ahora + dias]`, con su
+/// recordatorio (inicio − offset) y el id estable de cada una (el mismo que
+/// usa `recordatoriosVentana`). Pura.
+List<OcurrenciaAviso> ocurrenciasAviso(
+  List<Evento> eventos,
+  DateTime ahora, {
+  int dias = kDiasEventos,
+}) {
+  final desde = ahora.subtract(const Duration(days: 1));
+  final hasta = ahora.add(Duration(days: dias));
+  final fuera = <OcurrenciaAviso>[];
+  for (final e in eventos) {
+    if (e.eliminadoEn != null) continue;
+    final regla = e.regla;
+    final offset = e.recordatorioOffsetMin;
+    if (regla == null) {
+      if (e.iniciaEn.isBefore(desde) || e.iniciaEn.isAfter(hasta)) continue;
+      fuera.add(
+        OcurrenciaAviso(
+          eventoId: e.id,
+          titulo: e.titulo,
+          inicio: e.iniciaEn,
+          notifId: notifIdDe(e.id),
+          recordarEn: offset != null
+              ? e.iniciaEn.subtract(Duration(minutes: offset))
+              : e.recordarEn,
+          todoElDia: e.todoElDia,
+          ubicacion: e.ubicacion,
+        ),
+      );
+      continue;
+    }
+    final occs = ocurrenciasEntre(
+      regla: regla,
+      inicioSerie: e.iniciaEn.toLocal(),
+      desde: desde.toLocal(),
+      hasta: hasta.toLocal(),
+    );
+    for (final occ in occs) {
+      fuera.add(
+        OcurrenciaAviso(
+          eventoId: e.id,
+          titulo: e.titulo,
+          inicio: occ.toUtc(),
+          notifId: notifIdDeOcurrencia(e.id, occ),
+          recordarEn: offset == null
+              ? null
+              : occ.subtract(Duration(minutes: offset)).toUtc(),
+          todoElDia: e.todoElDia,
+          ubicacion: e.ubicacion,
+        ),
+      );
+    }
+  }
+  return fuera;
+}
+
+/// Mantiene programados, en el teléfono, los avisos que salen de tus datos:
+/// recordatorios de tareas y eventos, atrasadas agrupadas, resumen de la
+/// mañana, cierre del día y Tu semana.
+///
+/// Se dispara solo: escucha la lista de tareas y la de eventos (que se
+/// recargan tras cualquier cambio, ver `invalidarHub`), y también al abrir
+/// la app, al volver a ella y al cambiar las preferencias. Sin red usa la
+/// última foto guardada.
+class SincronizadorAvisos {
+  SincronizadorAvisos(this._ref);
+  final Ref _ref;
+
+  List<Tarea>? _tareas;
+  List<Evento>? _eventos;
+  Timer? _espera;
+  bool _escuchando = false;
+
+  /// Empieza a escuchar tareas y eventos. Idempotente.
+  void iniciar() {
+    if (_escuchando || kIsWeb) return;
+    _escuchando = true;
+    _ref.listen<AsyncValue<List<Tarea>>>(tareasProvider, (_, s) {
+      final v = s.valueOrNull;
+      if (v == null) return;
+      _tareas = v;
+      _programarPronto();
+    }, fireImmediately: true);
+    _ref.listen<AsyncValue<List<Evento>>>(eventosProvider, (_, s) {
+      final v = s.valueOrNull;
+      if (v == null) return;
+      _eventos = v;
+      _programarPronto();
+    }, fireImmediately: true);
+  }
+
+  /// Junta cambios seguidos (crear + invalidar varias listas) en una pasada.
+  void _programarPronto() {
+    _espera?.cancel();
+    _espera = Timer(const Duration(milliseconds: 800), () {
+      unawaited(sincronizar());
+    });
+  }
+
+  /// Rehace el plan con lo último que se sabe y lo entrega. Nunca lanza.
+  Future<void> sincronizar() async {
+    if (kIsWeb) return;
+    final svc = _ref.read(notificacionesServiceProvider);
+    try {
+      final ahora = DateTime.now();
+      List<TareaAviso> tareas;
+      List<OcurrenciaAviso> eventos;
+      final t = _tareas;
+      final e = _eventos;
+      if (t != null && e != null) {
+        tareas = [for (final x in t) tareaAviso(x)];
+        eventos = ocurrenciasAviso(e, ahora);
+        await RegistroAvisos.guardarFoto(tareas, eventos);
+      } else {
+        final foto = await RegistroAvisos.leerFoto();
+        if (foto == null) {
+          // Sin datos ni foto: no tocamos los avisos de tareas/eventos; solo
+          // re-aplicamos lo que ya hay (preferencias nuevas, iPhone).
+          await svc.reaplicar();
+          return;
+        }
+        (tareas, eventos) = foto;
+        // Los eventos de la foto pueden ser de días atrás: se filtran por
+        // fecha en el plan (solo cuenta lo futuro).
+      }
+      final prefs = await RegistroAvisos.preferencias();
+      final plan = planSincronizado(
+        tareas: tareas,
+        eventos: eventos,
+        prefs: prefs,
+        ahora: ahora,
+      );
+      await svc.sincronizar(
+        plan,
+        tareasPendientes: idsTareasPendientes(tareas),
+      );
+    } catch (err) {
+      debugPrint('Avisos: no pude sincronizar ($err).');
+    }
+  }
+
+  /// Al volver a la app: pide datos frescos (el listener sincroniza) o, si
+  /// ya están, rehace el plan (los textos dependen de la hora).
+  void alVolver() {
+    if (kIsWeb) return;
+    if (_tareas == null || _eventos == null) {
+      unawaited(sincronizar());
+      return;
+    }
+    _ref.invalidate(tareasProvider);
+    _ref.invalidate(eventosProvider);
+  }
+}
+
+final sincronizadorAvisosProvider = Provider<SincronizadorAvisos>(
+  (ref) => SincronizadorAvisos(ref),
+);

@@ -22,6 +22,8 @@ class _NotifFake implements NotificacionesService {
     required DateTime cuando,
     bool exacto = false,
     String? payload,
+    CanalNotif canal = CanalNotif.recordatorios,
+    AccionesAviso acciones = AccionesAviso.ninguna,
   }) async {
     if (programarRetorno) programados.add(id);
     return programarRetorno;

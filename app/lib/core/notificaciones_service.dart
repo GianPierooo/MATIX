@@ -1,215 +1,541 @@
-import '../core/plataforma.dart';
+import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../core/plataforma.dart';
+import 'comandos/fechas_es.dart' show ahoraLima;
 import '../features/push/application/asistencia_background.dart'
     show manejarTapAsistencia;
 import '../features/push/application/rendicion_cuentas_background.dart'
     show manejarTapRendicionCuentas;
 import '../features/push/domain/intensidad_notif.dart';
+import 'notificaciones/acciones_notif.dart';
+import 'notificaciones/plan_avisos.dart';
+import 'notificaciones/preferencias_notif.dart' show HoraDia;
+import 'notificaciones/registro_avisos.dart';
+
+export 'notificaciones/plan_avisos.dart'
+    show CanalNotif, SolicitudAviso, AccionesAviso, RepiteAviso, GrupoAviso;
 
 /// Handler de tap en BACKGROUND / app cerrada.
 ///
-/// El plugin `flutter_local_notifications` lo llama en un isolate aparte
-/// cuando el usuario toca un BOTÓN DE ACCIÓN de la notificación con la app
-/// cerrada. Debe ser top-level con `@pragma('vm:entry-point')`. Decide qué
-/// hacer según el `actionId` y el `payload`.
+/// El plugin lo llama en un isolate aparte cuando el usuario toca un BOTÓN
+/// de la notificación con la app cerrada. Debe ser top-level con
+/// `@pragma('vm:entry-point')`.
 ///
-/// Caso rendición de cuentas: el `payload` viene como `rc:<tarea_id>` y el
-/// `actionId` es `hecho`/`manana`/`mas_tarde`. Llamamos al cerebro vía HTTP
-/// y NO abrimos la app — el botón actúa con la app cerrada.
+/// - Botones de Matix (`n_hecho`, `n_posponer`, `n_10`…): ver
+///   `notificaciones/acciones_notif.dart`. Funcionan sin abrir la app.
+/// - Rendición de cuentas / asistencia (push viejo del cerebro): se mantienen.
 @pragma('vm:entry-point')
-void manejarTapNotificacionEnBackground(NotificationResponse resp) {
+Future<void> manejarTapNotificacionEnBackground(
+  NotificationResponse resp,
+) async {
   final accion = resp.actionId;
   final payload = resp.payload;
-  if (accion == null || payload == null) return;
+  if (accion == null) return;
+  if (esAccionMatix(accion)) {
+    await atenderAccionNotif(
+      accion: accion,
+      notifId: resp.id,
+      payload: payload,
+      opcion: resp.input,
+      enFondo: true,
+    );
+    return;
+  }
+  if (payload == null) return;
   if (payload.startsWith('rc:')) {
-    final tareaId = payload.substring('rc:'.length);
-    // Fire-and-forget: el isolate de background tiene timeout corto. El handler
-    // valida y llama al cerebro; nunca lanza.
-    manejarTapRendicionCuentas(tareaId: tareaId, accion: accion);
+    await manejarTapRendicionCuentas(
+      tareaId: payload.substring('rc:'.length),
+      accion: accion,
+    );
   } else if (payload.startsWith('as:')) {
-    final eventoId = payload.substring('as:'.length);
-    manejarTapAsistencia(eventoId: eventoId, accion: accion);
+    manejarTapAsistencia(
+      eventoId: payload.substring('as:'.length),
+      accion: accion,
+    );
   }
 }
 
-/// Servicio de notificaciones locales del Paso 11.
+/// Estado de los permisos que hacen falta para que los avisos lleguen.
+/// `null` = no se pudo leer (o no aplica en esta plataforma).
+class EstadoPermisosNotif {
+  const EstadoPermisosNotif({
+    this.notificaciones,
+    this.alarmasExactas,
+    this.bateria,
+  });
+
+  /// Permiso de mostrar notificaciones (Android 13+ / iPhone).
+  final bool? notificaciones;
+
+  /// Alarmas exactas (Android 12+): sin esto, llegan con minutos de retraso.
+  final bool? alarmasExactas;
+
+  /// Batería sin restricciones (Android): los OEM como Honor matan la app.
+  final bool? bateria;
+
+  bool get todoBien =>
+      notificaciones != false && alarmasExactas != false && bateria != false;
+}
+
+/// Servicio de notificaciones LOCALES de Matix: sin servidor, sin red al
+/// momento de avisar. El teléfono las dispara aunque la app esté cerrada y
+/// el sistema las vuelve a programar al reiniciar (receivers en el
+/// AndroidManifest; en iPhone las guarda el propio iOS).
 ///
-/// Modelo simple: el cerebro no envía push. La app programa una
-/// `ScheduledNotification` por cada tarea / evento / evaluación que
-/// tenga `recordar_en` no nulo, usando el `id` de la fila como
-/// `notification_id` (estable, así puedo cancelar/reprogramar al
-/// editar o completar).
-///
-/// Llamar a `inicializar()` UNA VEZ al arrancar la app (desde `main`).
-/// El permiso runtime de Android 13+ se pide la primera vez que se
-/// intenta programar — si el usuario lo niega, se devuelve `false` y
-/// la app sigue funcionando sin notificación.
+/// Todo pasa por [registrar]: la solicitud se guarda en el registro del
+/// teléfono y se entrega al sistema respetando el canal (encendido o no),
+/// las horas de silencio y el tope de 64 del iPhone. Ver
+/// `notificaciones/plan_avisos.dart` para la lógica (pura y testeada).
 class NotificacionesService {
   NotificacionesService();
 
-  static const _canalId = 'matix_recordatorios';
-  static const _canalNombre = 'Recordatorios';
-  static const _canalDescripcion =
-      'Avisos antes de que venzan tareas, eventos y entregas.';
+  static const _canalPorDefecto = CanalNotif.recordatorios;
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
   bool _inicializado = false;
 
-  /// Zona horaria con la que quedó configurado el scheduling. Se resuelve
-  /// del dispositivo en `inicializar()`; si no se puede leer, Lima.
+  /// Matix vive en hora de Lima (regla del proyecto).
   String _zonaHoraria = 'America/Lima';
   String get zonaHoraria => _zonaHoraria;
 
-  /// Callback que dispara al tocar una notificación. El payload es
-  /// el string que se le pasó al programar (Capa 8 reducida usa
-  /// `'briefing'` para abrir la pantalla del briefing). Si el
-  /// payload es null o no hay handler registrado, no pasa nada.
   void Function(String? payload)? _onTapHandler;
+  void Function()? _onAccionHandler;
 
-  /// Registra el handler que se invocará al tocar una notificación.
-  /// Llamar desde `main`/`MatixApp.initState` con un callback que
-  /// usa un `GlobalKey<NavigatorState>` para navegar.
+  /// Handler al tocar una notificación (abre la pantalla del item).
   void registrarOnTap(void Function(String? payload) handler) {
     _onTapHandler = handler;
   }
 
+  /// Se llama después de atender un botón con la app abierta (para refrescar
+  /// lo que se ve).
+  void registrarOnAccion(void Function() handler) {
+    _onAccionHandler = handler;
+  }
+
+  static List<DarwinNotificationCategory> _categoriasIos() {
+    DarwinNotificationAction a(String id, String t) =>
+        DarwinNotificationAction.plain(id, t);
+    return [
+      DarwinNotificationCategory(
+        'matix_tarea',
+        actions: [
+          a(AccionNotif.hecho, 'Hecho'),
+          a(AccionNotif.diezMin, AccionNotif.opcionDiez),
+          a(AccionNotif.unaHora, AccionNotif.opcionHora),
+          a(AccionNotif.manana, AccionNotif.opcionManana),
+        ],
+      ),
+      DarwinNotificationCategory(
+        'matix_posponer',
+        actions: [
+          a(AccionNotif.diezMin, AccionNotif.opcionDiez),
+          a(AccionNotif.unaHora, AccionNotif.opcionHora),
+          a(AccionNotif.manana, AccionNotif.opcionManana),
+        ],
+      ),
+    ];
+  }
+
   Future<void> inicializar() async {
-    if (_inicializado) return;
+    if (_inicializado || kIsWeb) return;
     try {
-      // 1) Timezone — sin esto, `zonedSchedule` no puede programar.
       tz_data.initializeTimeZones();
-      // Matix vive en hora de Lima (regla del proyecto): todo se programa en
-      // America/Lima aunque el teléfono tenga otra zona configurada.
       const zona = 'America/Lima';
       tz.setLocalLocation(tz.getLocation(zona));
       _zonaHoraria = zona;
 
-      // 2) Plugin — con handler de tap para deep-links (briefing matutino,
-      // futuras notificaciones contextuales).
-      const initAndroid = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const settings = InitializationSettings(android: initAndroid);
+      final settings = InitializationSettings(
+        android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
+        // iPhone: NO pedimos permiso al arrancar (lo pide la primera vez
+        // que se programa algo, o el botón de Ajustes > Notificaciones).
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+          notificationCategories: _categoriasIos(),
+        ),
+      );
       await _plugin.initialize(
         settings,
-        onDidReceiveNotificationResponse: (resp) {
-          // App en foreground: ¿es un botón de rendición de cuentas?
-          final accion = resp.actionId;
-          final payload = resp.payload;
-          if (accion != null && payload != null && payload.startsWith('rc:')) {
-            manejarTapRendicionCuentas(
-              tareaId: payload.substring('rc:'.length),
-              accion: accion,
-            );
-            return;
-          }
-          if (accion != null && payload != null && payload.startsWith('as:')) {
-            manejarTapAsistencia(
-              eventoId: payload.substring('as:'.length),
-              accion: accion,
-            );
-            return;
-          }
-          _onTapHandler?.call(payload);
-        },
-        // App CERRADA / background: top-level handler para actions de notif.
+        onDidReceiveNotificationResponse: _alResponder,
         onDidReceiveBackgroundNotificationResponse:
             manejarTapNotificacionEnBackground,
       );
-
-      // 3) Crear el canal explícitamente. Aunque el plugin lo crea al
-      // primer `zonedSchedule`, hacerlo acá garantiza que exista (si no,
-      // en algunos OEM la notificación no se muestra) y es idempotente.
-      final android = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      // Tres canales por importancia: el heads-up y el full-screen los gobierna
-      // la importancia del canal (no se puede subir por-noti en Android 8+), por
-      // eso la intensidad elige canal. Idempotente.
-      await android?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          _canalId, // matix_recordatorios (alta) — heads-up
-          _canalNombre,
-          description: _canalDescripcion,
-          importance: Importance.high,
-        ),
-      );
-      await android?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          canalSuave, // importancia default — notificación estándar, sin saltar
-          'Avisos suaves',
-          description: 'Avisos sin interrumpir, para la intensidad suave.',
-          importance: Importance.defaultImportance,
-        ),
-      );
-      await android?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          canalCritico, // máxima — habilita el full-screen del modo máximo
-          'Avisos críticos',
-          description:
-              'Lo crítico vencido: puede aparecer como alarma sobre la pantalla.',
-          importance: Importance.max,
-        ),
-      );
+      await _crearCanales();
     } catch (e) {
-      // Nunca dejamos que un fallo de init (timezone, canal, o una caché
-      // de notificaciones ilegible del plugin) tumbe al caller. La app
-      // sigue; solo puede que no lleguen avisos hasta el próximo arranque.
+      // Un fallo de init no tumba la app: solo puede que no lleguen avisos
+      // hasta el próximo arranque.
       debugPrint('Notif: inicializar falló ($e). Sigo en modo degradado.');
     } finally {
-      // Marcamos inicializado pase lo que pase: no reintentamos en loop.
       _inicializado = true;
     }
   }
 
-  /// Pide los permisos relevantes para Android 13+. Devuelve `true` si
-  /// el usuario los concedió (o si ya los tenía). En iOS / desktop /
-  /// versiones de Android <13 devuelve `true` directamente.
+  Future<void> _alResponder(NotificationResponse resp) async {
+    final accion = resp.actionId;
+    final payload = resp.payload;
+    if (accion != null && esAccionMatix(accion)) {
+      await atenderAccionNotif(
+        accion: accion,
+        notifId: resp.id,
+        payload: payload,
+        opcion: resp.input,
+        enFondo: false,
+        servicio: this,
+      );
+      _onAccionHandler?.call();
+      return;
+    }
+    if (accion != null && payload != null && payload.startsWith('rc:')) {
+      await manejarTapRendicionCuentas(
+        tareaId: payload.substring('rc:'.length),
+        accion: accion,
+      );
+      return;
+    }
+    if (accion != null && payload != null && payload.startsWith('as:')) {
+      manejarTapAsistencia(
+        eventoId: payload.substring('as:'.length),
+        accion: accion,
+      );
+      return;
+    }
+    _onTapHandler?.call(payload);
+  }
+
+  /// Si la app se abrió por tocar una notificación (estaba cerrada), su
+  /// payload; si no, `null`. Se lee una sola vez al arrancar.
+  Future<String?> payloadDeApertura() async {
+    if (!_inicializado) await inicializar();
+    try {
+      final d = await _plugin.getNotificationAppLaunchDetails();
+      if (d == null || !d.didNotificationLaunchApp) return null;
+      final r = d.notificationResponse;
+      // Un botón con la app cerrada ya lo atendió el isolate de fondo.
+      if (r == null || r.actionId != null) return null;
+      return r.payload;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  AndroidFlutterLocalNotificationsPlugin? get _android => esAndroid
+      ? _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >()
+      : null;
+
+  IOSFlutterLocalNotificationsPlugin? get _ios => esIos
+      ? _plugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >()
+      : null;
+
+  static Importance _importancia(CanalNotif c) => switch (c) {
+    CanalNotif.recordatorios => Importance.high,
+    CanalNotif.nutricion => Importance.low,
+    _ => Importance.defaultImportance,
+  };
+
+  Future<void> _crearCanales() async {
+    final android = _android;
+    if (android == null) return;
+    for (final c in CanalNotif.values) {
+      await android.createNotificationChannel(
+        AndroidNotificationChannel(
+          c.id,
+          c.nombre,
+          description: c.descripcion,
+          importance: _importancia(c),
+        ),
+      );
+    }
+    // Canales del push viejo (intensidad): se mantienen para no romperlo.
+    await android.createNotificationChannel(
+      const AndroidNotificationChannel(
+        canalSuave,
+        'Avisos suaves',
+        description: 'Avisos sin interrumpir, para la intensidad suave.',
+        importance: Importance.defaultImportance,
+      ),
+    );
+    await android.createNotificationChannel(
+      const AndroidNotificationChannel(
+        canalCritico,
+        'Avisos críticos',
+        description:
+            'Lo crítico vencido: puede aparecer como alarma sobre la pantalla.',
+        importance: Importance.max,
+      ),
+    );
+  }
+
+  // ─── Permisos ─────────────────────────────────────────────────────────
+
+  /// Pide el permiso de notificaciones (Android 13+ / iPhone). `true` si
+  /// quedó concedido.
   Future<bool> pedirPermisos() async {
-    if (!esAndroid) return true;
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    if (android == null) return false;
-    final granted = await android.requestNotificationsPermission();
-    return granted ?? false;
+    if (kIsWeb) return false;
+    if (!_inicializado) await inicializar();
+    try {
+      if (esIos) {
+        final ok = await _ios?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        return ok ?? false;
+      }
+      final android = _android;
+      if (android == null) return true;
+      return await android.requestNotificationsPermission() ?? false;
+    } catch (e) {
+      debugPrint('Notif: no pude pedir permiso ($e).');
+      return false;
+    }
   }
 
-  /// Pide el permiso de alarmas exactas (Android 12+). Sin él, las
-  /// notificaciones `exacto: true` caen al modo inexacto. Abre la
-  /// pantalla del sistema; en Android 13+ con `USE_EXACT_ALARM` el
-  /// permiso ya viene concedido y esto suele ser innecesario.
+  /// Pide alarmas exactas (Android 12+). En algunos teléfonos el plugin no
+  /// abre nada: para esos está el canal nativo del diagnóstico.
   Future<bool> pedirPermisoAlarmasExactas() async {
-    if (!esAndroid) return true;
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    if (android == null) return false;
-    final granted = await android.requestExactAlarmsPermission();
-    return granted ?? false;
+    final android = _android;
+    if (android == null) return true;
+    try {
+      return await android.requestExactAlarmsPermission() ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
-  /// Programa una notificación que dispara en `cuando` (zona del
-  /// usuario). Si ya existía una con el mismo `id`, la reemplaza.
-  ///
-  /// `exacto`: usa `exactAllowWhileIdle` para que dispare al minuto. Si
-  /// el sistema rechaza la alarma exacta (permiso revocado en Android
-  /// 12), reintenta en modo inexacto en vez de propagar el error.
-  /// `payload`: string que recibe el handler de tap (deep link).
-  ///
-  /// Devuelve `true` si se programó. Si `cuando` ya pasó, devuelve
-  /// `false` y no programa nada (no tiene sentido recordar algo que
-  /// ya pasó).
+  Future<EstadoPermisosNotif> estadoPermisos() async {
+    if (kIsWeb) return const EstadoPermisosNotif();
+    if (!_inicializado) await inicializar();
+    try {
+      if (esIos) {
+        final o = await _ios?.checkPermissions();
+        return EstadoPermisosNotif(notificaciones: o?.isEnabled);
+      }
+      final android = _android;
+      if (android == null) return const EstadoPermisosNotif();
+      bool? bateria;
+      try {
+        bateria =
+            (await Permission.ignoreBatteryOptimizations.status).isGranted;
+      } catch (_) {}
+      return EstadoPermisosNotif(
+        notificaciones: await android.areNotificationsEnabled(),
+        alarmasExactas: await android.canScheduleExactNotifications(),
+        bateria: bateria,
+      );
+    } catch (e) {
+      debugPrint('Notif: no pude leer permisos ($e).');
+      return const EstadoPermisosNotif();
+    }
+  }
+
+  // ─── Registro y entrega ───────────────────────────────────────────────
+
+  /// Programa (o reemplaza, mismo id) un aviso. Devuelve `true` si quedó
+  /// entregado al sistema ahora mismo (si el tipo está apagado o cae en el
+  /// silencio con política "omitir", queda solo registrado).
+  Future<bool> registrar(SolicitudAviso s) async {
+    if (kIsWeb) return false;
+    if (!_inicializado) await inicializar();
+    final reg = await RegistroAvisos.leer();
+    reg[s.id] = s;
+    await RegistroAvisos.guardar(reg);
+    if (esIos) {
+      // Con tope: se recalcula todo para que entren los más cercanos.
+      await _aplicar(reg);
+      return true;
+    }
+    final prefs = await RegistroAvisos.preferencias();
+    final lista = materializar([s], prefs, DateTime.now());
+    if (lista.isEmpty) {
+      await _cancelarEnSistema(s.id);
+      return false;
+    }
+    return _entregar(lista.first);
+  }
+
+  /// Reemplaza TODOS los avisos del sincronizador con [plan]. Los pospuestos
+  /// de tareas que ya no están pendientes se sueltan.
+  Future<void> sincronizar(
+    List<SolicitudAviso> plan, {
+    Set<String>? tareasPendientes,
+  }) async {
+    if (kIsWeb) return;
+    if (!_inicializado) await inicializar();
+    final reg = await RegistroAvisos.leer();
+    final nuevos = {for (final s in plan) s.id: s};
+    final quitar = <int>[];
+    reg.forEach((id, s) {
+      if (s.grupo == GrupoAviso.sync && !nuevos.containsKey(id)) {
+        quitar.add(id);
+      } else if (s.grupo == GrupoAviso.pospuesto &&
+          tareasPendientes != null &&
+          !pospuestoVigente(s, tareasPendientes)) {
+        quitar.add(id);
+      }
+    });
+    for (final id in quitar) {
+      reg.remove(id);
+      await _cancelarEnSistema(id);
+    }
+    reg.addAll(nuevos);
+    await RegistroAvisos.guardar(reg);
+    await _aplicar(reg);
+  }
+
+  /// Vuelve a entregar todo según las preferencias de ahora (al cambiar un
+  /// interruptor, las horas de silencio, o al abrir la app).
+  Future<void> reaplicar() async {
+    if (kIsWeb) return;
+    if (!_inicializado) await inicializar();
+    await _aplicar(await RegistroAvisos.leer());
+  }
+
+  Future<void> _aplicar(Map<int, SolicitudAviso> reg) async {
+    final prefs = await RegistroAvisos.preferencias();
+    final ahora = DateTime.now();
+    final lista = materializar(
+      reg.values,
+      prefs,
+      ahora,
+      tope: esIos ? kTopeIos : null,
+    );
+    final entregar = {for (final s in lista) s.id};
+    for (final id in reg.keys) {
+      if (!entregar.contains(id)) await _cancelarEnSistema(id);
+    }
+    for (final s in lista) {
+      await _entregar(s);
+    }
+  }
+
+  NotificationDetails _detalles(SolicitudAviso s) {
+    final c = s.canal;
+    final botones = <AndroidNotificationAction>[
+      if (s.acciones == AccionesAviso.tarea)
+        const AndroidNotificationAction(
+          AccionNotif.hecho,
+          'Hecho',
+          cancelNotification: true,
+        ),
+      if (s.acciones != AccionesAviso.ninguna)
+        const AndroidNotificationAction(
+          AccionNotif.posponer,
+          'Posponer',
+          cancelNotification: true,
+          allowGeneratedReplies: false,
+          inputs: [
+            AndroidNotificationActionInput(
+              choices: AccionNotif.opciones,
+              allowFreeFormInput: false,
+              label: 'Posponer',
+            ),
+          ],
+        ),
+    ];
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        c.id,
+        c.nombre,
+        channelDescription: c.descripcion,
+        importance: _importancia(c),
+        priority: c == CanalNotif.recordatorios
+            ? Priority.high
+            : Priority.defaultPriority,
+        category: c == CanalNotif.recordatorios
+            ? AndroidNotificationCategory.reminder
+            : null,
+        styleInformation: BigTextStyleInformation(s.cuerpo),
+        actions: botones,
+        // Toca y se va; los botones también la cierran.
+        autoCancel: true,
+      ),
+      iOS: DarwinNotificationDetails(
+        threadIdentifier: c.id,
+        categoryIdentifier: switch (s.acciones) {
+          AccionesAviso.tarea => 'matix_tarea',
+          AccionesAviso.posponer => 'matix_posponer',
+          AccionesAviso.ninguna => null,
+        },
+        presentSound: c != CanalNotif.nutricion,
+        interruptionLevel: c == CanalNotif.nutricion
+            ? InterruptionLevel.passive
+            : InterruptionLevel.active,
+      ),
+    );
+  }
+
+  /// Entrega una solicitud YA materializada al sistema.
+  Future<bool> _entregar(SolicitudAviso s) async {
+    final zoned = tz.TZDateTime.from(s.cuando, tz.local);
+    if (s.repite == RepiteAviso.ninguna &&
+        !zoned.isAfter(tz.TZDateTime.now(tz.local))) {
+      return false;
+    }
+    final detalles = _detalles(s);
+    Future<void> agendar(AndroidScheduleMode modo) => _plugin.zonedSchedule(
+      s.id,
+      s.titulo,
+      s.cuerpo,
+      zoned,
+      detalles,
+      androidScheduleMode: modo,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      payload: s.payload,
+      matchDateTimeComponents: switch (s.repite) {
+        RepiteAviso.diaria => DateTimeComponents.time,
+        RepiteAviso.semanal => DateTimeComponents.dayOfWeekAndTime,
+        RepiteAviso.ninguna => null,
+      },
+    );
+    try {
+      try {
+        await agendar(
+          s.exacto
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      } on PlatformException {
+        // Sin permiso de alarma exacta: que llegue igual, con menos precisión.
+        if (!s.exacto) rethrow;
+        await agendar(AndroidScheduleMode.inexactAllowWhileIdle);
+      }
+      return true;
+    } catch (e) {
+      debugPrint('Notif: no pude programar ${s.id} ($e). Sigo sin avisar.');
+      return false;
+    }
+  }
+
+  Future<void> _cancelarEnSistema(int id) async {
+    try {
+      await _plugin.cancel(id);
+    } catch (e) {
+      debugPrint('Notif: no pude cancelar $id ($e). Sigo.');
+    }
+  }
+
+  // ─── API de siempre (la usan las secciones) ───────────────────────────
+
+  /// Programa un aviso único en [cuando]. Mismo id = reemplaza. `false` si
+  /// ya pasó, si su tipo está apagado o si no se pudo.
   Future<bool> programar({
     required int id,
     required String titulo,
@@ -217,68 +543,49 @@ class NotificacionesService {
     required DateTime cuando,
     bool exacto = false,
     String? payload,
+    CanalNotif canal = _canalPorDefecto,
+    AccionesAviso acciones = AccionesAviso.ninguna,
   }) async {
-    if (!_inicializado) await inicializar();
-    final ahora = tz.TZDateTime.now(tz.local);
-    final zoned = tz.TZDateTime.from(cuando, tz.local);
-    if (!zoned.isAfter(ahora)) return false;
-
-    const detalles = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _canalId,
-        _canalNombre,
-        channelDescription: _canalDescripcion,
-        importance: Importance.high,
-        priority: Priority.high,
+    if (!cuando.isAfter(DateTime.now())) return false;
+    return registrar(
+      SolicitudAviso(
+        id: id,
+        canal: canal,
+        titulo: titulo,
+        cuerpo: cuerpo,
+        cuando: cuando,
+        payload: payload,
+        acciones: acciones,
+        exacto: exacto,
       ),
     );
-
-    Future<void> agendar(AndroidScheduleMode modo) => _plugin.zonedSchedule(
-      id,
-      titulo,
-      cuerpo,
-      zoned,
-      detalles,
-      androidScheduleMode: modo,
-      // El parámetro es requerido por el API aunque solo aplica a iOS
-      // antes de iOS 10 (legacy). Como solo apuntamos Android, da
-      // igual el valor — usamos el equivalente al reloj del sistema.
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-      payload: payload,
-      // Sin `matchDateTimeComponents` — la repetición no se gestiona
-      // aquí (la repetición de tareas la maneja el cerebro creando una
-      // nueva fila al completar; este servicio solo programa instantes
-      // puntuales).
-    );
-
-    final modo = exacto
-        ? AndroidScheduleMode.exactAllowWhileIdle
-        : AndroidScheduleMode.inexactAllowWhileIdle;
-    try {
-      try {
-        await agendar(modo);
-      } on PlatformException {
-        // El permiso de alarma exacta puede estar revocado: degradamos a
-        // inexacta para que el aviso igual llegue (con menos precisión).
-        if (!exacto) rethrow;
-        await agendar(AndroidScheduleMode.inexactAllowWhileIdle);
-      }
-    } catch (e) {
-      // Falla de plataforma no recuperable del plugin (p.ej. la caché de
-      // notificaciones quedó ilegible: "Missing type parameter"). NO la
-      // propagamos: la tarea/bloque que nos llamó debe crearse igual —
-      // solo no llega este aviso. El resto de notifs se reparan solas en
-      // la próxima programación.
-      debugPrint('Notif: no pude programar $id ($e). Sigo sin avisar.');
-      return false;
-    }
-    return true;
   }
 
-  /// Programa una notificación SEMANAL el día [diaSemana] (1 = lunes,
-  /// 7 = domingo) a [hora]:[minuto], hora local (Lima). Mismo trato que
-  /// [programarDiaria]: idempotente por `id` y sin abortar si falla.
+  /// Aviso que se repite cada día a la misma hora de Lima.
+  Future<void> programarDiaria({
+    required int id,
+    required String titulo,
+    required String cuerpo,
+    required int hora,
+    required int minuto,
+    String? payload,
+    CanalNotif canal = _canalPorDefecto,
+  }) async {
+    await registrar(
+      SolicitudAviso(
+        id: id,
+        canal: canal,
+        titulo: titulo,
+        cuerpo: cuerpo,
+        cuando: proximasHoras(DateTime.now(), HoraDia(hora, minuto), 1).first,
+        repite: RepiteAviso.diaria,
+        payload: payload,
+        exacto: false,
+      ),
+    );
+  }
+
+  /// Aviso semanal: [diaSemana] (1 = lunes … 7 = domingo) a esa hora.
   Future<void> programarSemanal({
     required int id,
     required String titulo,
@@ -287,149 +594,56 @@ class NotificacionesService {
     required int hora,
     required int minuto,
     String? payload,
+    CanalNotif canal = CanalNotif.resumen,
   }) async {
-    if (!_inicializado) await inicializar();
-    final ahora = tz.TZDateTime.now(tz.local);
-    var primera = tz.TZDateTime(
-      tz.local,
-      ahora.year,
-      ahora.month,
-      ahora.day,
-      hora,
-      minuto,
+    final candidatas = proximasHoras(DateTime.now(), HoraDia(hora, minuto), 8);
+    final primera = candidatas.firstWhere(
+      (x) => ahoraLima(x).weekday == diaSemana,
+      orElse: () => candidatas.first,
     );
-    while (primera.weekday != diaSemana || !primera.isAfter(ahora)) {
-      primera = primera.add(const Duration(days: 1));
-    }
-    const detalles = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _canalId,
-        _canalNombre,
-        channelDescription: _canalDescripcion,
-        importance: Importance.high,
-        priority: Priority.high,
+    await registrar(
+      SolicitudAviso(
+        id: id,
+        canal: canal,
+        titulo: titulo,
+        cuerpo: cuerpo,
+        cuando: primera,
+        repite: RepiteAviso.semanal,
+        payload: payload,
+        exacto: false,
       ),
     );
-    try {
-      await _plugin.zonedSchedule(
-        id,
-        titulo,
-        cuerpo,
-        primera,
-        detalles,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-        payload: payload,
-      );
-    } catch (e) {
-      debugPrint('Notif: no pude programar la semanal $id ($e).');
-    }
   }
 
-  /// Programa una notificación que se repite **cada día a la misma
-  /// hora local**. Idempotente: re-programar con el mismo `id`
-  /// sustituye la programación previa.
-  ///
-  /// Se usa para recordatorios fijos del usuario (p.ej. el cierre del
-  /// día a las 21:30). Si la app pasa a segundo plano o se reinicia
-  /// el teléfono, Android la dispara igual (los receivers del plugin
-  /// se registran en el manifest).
-  Future<void> programarDiaria({
-    required int id,
-    required String titulo,
-    required String cuerpo,
-    required int hora,
-    required int minuto,
-    String? payload,
-  }) async {
-    if (!_inicializado) await inicializar();
-    final ahora = tz.TZDateTime.now(tz.local);
-    var primera = tz.TZDateTime(
-      tz.local,
-      ahora.year,
-      ahora.month,
-      ahora.day,
-      hora,
-      minuto,
-    );
-    // Si la hora de hoy ya pasó, programar para mañana.
-    if (!primera.isAfter(ahora)) {
-      primera = primera.add(const Duration(days: 1));
-    }
-
-    const detalles = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _canalId,
-        _canalNombre,
-        channelDescription: _canalDescripcion,
-        importance: Importance.high,
-        priority: Priority.high,
-      ),
-    );
-
-    try {
-      await _plugin.zonedSchedule(
-        id,
-        titulo,
-        cuerpo,
-        primera,
-        detalles,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        // Repite cada día a la misma hora — el plugin la vuelve a
-        // disparar sin que tengamos que reprogramarla.
-        matchDateTimeComponents: DateTimeComponents.time,
-        payload: payload,
-      );
-    } catch (e) {
-      // Igual que `programar`: no abortamos al caller por una falla del
-      // plugin (caché ilegible, OEM raro). El ajuste que la disparó
-      // (p.ej. el cierre diario) queda guardado igual.
-      debugPrint('Notif: no pude programar la diaria $id ($e).');
-    }
-  }
-
-  /// Detalles del canal de alta importancia (lo comparten el aviso
-  /// inmediato y los programados).
-  NotificationDetails _detallesAlta() => const NotificationDetails(
-    android: AndroidNotificationDetails(
-      _canalId,
-      _canalNombre,
-      channelDescription: _canalDescripcion,
-      importance: Importance.high,
-      priority: Priority.high,
-    ),
-  );
-
-  /// Muestra una notificación **inmediata** (no programada). Es para
-  /// diagnóstico: si esta aparece, el canal + el permiso de
-  /// notificaciones están bien, y el problema (si lo hay) está en el
-  /// AGENDADO (alarma exacta / batería del OEM), no en mostrar.
+  /// Notificación INMEDIATA (prueba de Ajustes, push en primer plano).
   Future<void> mostrarAhora({
     required int id,
     required String titulo,
     required String cuerpo,
     String? payload,
+    CanalNotif canal = _canalPorDefecto,
+    AccionesAviso acciones = AccionesAviso.ninguna,
   }) async {
+    if (kIsWeb) return;
     if (!_inicializado) await inicializar();
+    final s = SolicitudAviso(
+      id: id,
+      canal: canal,
+      titulo: titulo,
+      cuerpo: cuerpo,
+      cuando: DateTime.now(),
+      payload: payload,
+      acciones: acciones,
+    );
     try {
-      await _plugin.show(id, titulo, cuerpo, _detallesAlta(), payload: payload);
+      await _plugin.show(id, titulo, cuerpo, _detalles(s), payload: payload);
     } catch (e) {
       debugPrint('Notif: no pude mostrar ahora ($e).');
     }
   }
 
-  /// Muestra una notificación con BOTONES DE ACCIÓN.
-  ///
-  /// `acciones` es la lista de IDs en orden visible. Cada ID debe estar en
-  /// `_ETIQUETAS_ACCIONES` (mapeadas a texto legible). El handler de tap
-  /// (foreground y background) recibe `actionId` + `payload` y decide qué
-  /// hacer — funciona con la app cerrada.
-  ///
-  /// Usado por la rendición de cuentas: "hecho" / "mas_tarde" / "manana".
+  /// Notificación con botones del push viejo (rendición de cuentas y
+  /// asistencia). Se mantiene tal cual para no romper ese flujo.
   Future<void> mostrarConAcciones({
     required int id,
     required String titulo,
@@ -441,34 +655,16 @@ class NotificacionesService {
     bool abrirAppAlTap = false,
   }) async {
     if (!_inicializado) await inicializar();
-    final botones = <AndroidNotificationAction>[];
-    for (final a in acciones) {
-      final etiqueta = _etiquetasAcciones[a];
-      if (etiqueta == null) continue;
-      botones.add(
-        AndroidNotificationAction(
-          a,
-          etiqueta,
-          // `showsUserInterface` controla CÓMO se entrega el tap:
-          //  - false (default): el tap va al BroadcastReceiver interno del plugin
-          //    que spawna un isolate y llama al handler de background. En MagicOS
-          //    ese receiver puede ser matado por el SO y el tap se pierde — el
-          //    usuario reporta "le doy pero no se selecciona". Es lo que el
-          //    diagnóstico está para detectar.
-          //  - true: el tap abre la app (singleTop reusa la instancia viva) y
-          //    `onDidReceiveNotificationResponse` (foreground) dispara con el
-          //    actionId. Ruta confiable cuando el SO mata el background isolate.
-          // Para la PRUEBA del diagnóstico usamos true: queremos asegurar la
-          // evidencia de que la cadena del actionId funciona. Para producción
-          // dejamos false (no abrir la app por cada tap), pero el card in-app
-          // sigue cubriendo el caso donde el tap se pierde.
-          showsUserInterface: abrirAppAlTap,
-          cancelNotification: true,
-        ),
-      );
-    }
-    // La intensidad elige el mecanismo Android (canal/heads-up/persistente/
-    // full-screen). Mapeo PURO en `intensidad_notif.dart`.
+    final botones = <AndroidNotificationAction>[
+      for (final a in acciones)
+        if (_etiquetasAcciones[a] != null)
+          AndroidNotificationAction(
+            a,
+            _etiquetasAcciones[a]!,
+            showsUserInterface: abrirAppAlTap,
+            cancelNotification: true,
+          ),
+    ];
     final m = mecanismoDe(intensidad, critico: critico);
     final importancia = m.canal == canalSuave
         ? Importance.defaultImportance
@@ -477,17 +673,13 @@ class NotificacionesService {
       android: AndroidNotificationDetails(
         m.canal,
         _nombreCanal(m.canal),
-        channelDescription: _canalDescripcion,
+        channelDescription: CanalNotif.recordatorios.descripcion,
         importance: importancia,
         priority: m.headsUp ? Priority.high : Priority.defaultPriority,
         actions: botones,
-        // Persistente (intenso/máximo): no se desliza; se va al resolver con un
-        // botón (cancelNotification:true).
         ongoing: m.persistente,
-        // Full-screen (máximo + crítico): aparece sobre lo que uses, como alarma.
         fullScreenIntent: m.fullScreen,
         category: m.fullScreen ? AndroidNotificationCategory.alarm : null,
-        // Cuerpo expandible (la lista de tareas puede ser larga).
         styleInformation: BigTextStyleInformation(cuerpo),
       ),
     );
@@ -501,46 +693,34 @@ class NotificacionesService {
   String _nombreCanal(String canal) {
     if (canal == canalSuave) return 'Avisos suaves';
     if (canal == canalCritico) return 'Avisos críticos';
-    return _canalNombre;
+    return CanalNotif.recordatorios.nombre;
   }
 
-  /// Mapa de IDs → etiqueta visible del botón. Sincronizado con el cerebro:
-  /// `rendicion_cuentas.py` (tareas) y `asistencia_eventos.py` (eventos).
   static const _etiquetasAcciones = <String, String>{
-    // Tareas — "¿Hiciste X?": directo, de un toque, sin reproche.
     'hecho': 'Sí',
     'mas_tarde': 'No, más tarde',
     'manana': 'No, mañana',
-    // Asistencia — "¿Fuiste a X?".
     'si_fui': 'Sí fui',
     'no_fui': 'No fui',
     'reprogramar': 'Reprogramar',
   };
 
-  /// Cuántas notificaciones hay programadas (diagnóstico). 0 si la lectura
-  /// falla.
   Future<int> contarPendientes() async => (await pendientes()).length;
 
-  /// Cancela la notificación con ese `id` (no falla si no existía).
-  ///
-  /// Internamente el plugin lee su caché de notificaciones programadas
-  /// (Gson). Si esa lectura revienta — pasó al aplicar el plan del día
-  /// con una build minificada sin reglas R8: "Missing type parameter" —
-  /// NO propagamos: cancelar un aviso nunca debe tumbar el flujo que nos
-  /// llamó (crear el bloque, completar la tarea…).
+  /// Cancela el aviso y lo saca del registro (no falla si no existía).
   Future<void> cancelar(int id) async {
+    if (kIsWeb) return;
     if (!_inicializado) await inicializar();
-    try {
-      await _plugin.cancel(id);
-    } catch (e) {
-      debugPrint('Notif: no pude cancelar $id ($e). Sigo.');
-    }
+    final reg = await RegistroAvisos.leer();
+    if (reg.remove(id) != null) await RegistroAvisos.guardar(reg);
+    await _cancelarEnSistema(id);
   }
 
-  /// Cancela todas las notificaciones programadas. Útil al cerrar
-  /// sesión o al hacer reset completo.
+  /// Cancela todo (sistema y registro).
   Future<void> cancelarTodo() async {
+    if (kIsWeb) return;
     if (!_inicializado) await inicializar();
+    await RegistroAvisos.guardar({});
     try {
       await _plugin.cancelAll();
     } catch (e) {
@@ -548,11 +728,9 @@ class NotificacionesService {
     }
   }
 
-  /// Lista los ids actualmente programados (útil para diagnóstico y
-  /// para una eventual reconciliación contra los `recordar_en` de la
-  /// BD). Ante una falla del plugin devuelve lista vacía en vez de
-  /// propagar.
+  /// Ids programados ahora mismo en el sistema.
   Future<List<int>> pendientes() async {
+    if (kIsWeb) return const [];
     if (!_inicializado) await inicializar();
     try {
       final pend = await _plugin.pendingNotificationRequests();
@@ -564,8 +742,6 @@ class NotificacionesService {
   }
 }
 
-/// Provider singleton del servicio. La inicialización (carga de
-/// timezones + plugin) se hace lazy en el primer uso.
 final notificacionesServiceProvider = Provider<NotificacionesService>(
   (ref) => NotificacionesService(),
 );

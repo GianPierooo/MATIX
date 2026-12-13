@@ -38,6 +38,9 @@ import 'features/wakeword/data/wakeword_prefs.dart';
 import 'features/wakeword/domain/voz_overlay.dart';
 import 'features/wakeword/providers/wakeword_providers.dart';
 import 'features/tareas/presentation/nueva_tarea_screen.dart';
+import 'features/tareas/presentation/revision_vencidas_screen.dart';
+import 'features/nutricion/presentation/nutricion_screen.dart';
+import 'features/avisos/application/sincronizador_avisos.dart';
 import 'features/widgets_inicio/data/widget_service.dart';
 import 'features/widgets_inicio/domain/widget_datos.dart'
     show tareaIdDeCompletar;
@@ -132,10 +135,21 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // Mismo enrutado para el tap de una notificación local y para el de un
     // push de FCM (que trae el deep link en `data['payload']`).
     notis.registrarOnTap(_enrutarPayload);
+    // Botones de la notificación (Hecho / Posponer) con la app abierta:
+    // refrescamos el hub para que se vea el cambio.
+    notis.registrarOnAccion(() {
+      if (mounted) invalidarHub(ref);
+    });
     // Aseguramos la inicialización (carga timezones + plugin). Si
     // el usuario ya tiene la noti del briefing activa, el config
     // controller la reprograma al leer SharedPreferences.
     unawaited(notis.inicializar());
+    // Si la app se abrió por TOCAR una notificación (estaba cerrada), vamos
+    // directo a su pantalla (tarea, evento, resumen…).
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final p = await notis.payloadDeApertura();
+      if (p != null && mounted) _enrutarPayload(p);
+    });
     // Push (FCM · Capa 1): pide permiso, registra el token (Supabase) y
     // escucha mensajes. Best-effort.
     unawaited(ref.read(pushServiceProvider).inicializar());
@@ -187,13 +201,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
     //  - Refresco periódico en background (WorkManager, no agresivo).
     unawaited(WidgetService.registrarRefrescoPeriodico());
 
-    // Refresca la ventana móvil de recordatorios de eventos (Cal-3):
-    // las series recurrentes solo tienen agendados los próximos ~30
-    // días, así que al abrir la app reagendamos para que la ventana
-    // avance. Best-effort: si no hay red, la próxima apertura reintenta.
-    unawaited(
-      ref.read(eventosRepositoryProvider).refrescarVentanaRecordatorios(),
-    );
+    // Los recordatorios de eventos (y de tareas) los mantiene el
+    // sincronizador de avisos (`features/avisos/`), que arranca desde
+    // HomeShell y se rehace al volver a la app.
 
     // Compartir-a-Matix (Capa 7): escuchamos lo que se comparte a la
     // app abierta, y revisamos si la app fue ABIERTA por un compartido.
@@ -265,6 +275,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // dispositivos, tools de Matix, paso del tiempo). Re-armamos las del
       // resto del día — best-effort, no bloquea el resume.
       unawaited(_refrescarNotisProactivasEnResume());
+      // Avisos locales: datos frescos y plan rehecho (throttle 2 min).
+      _resincronizarAvisos();
     } else if (estado == AppLifecycleState.paused ||
         estado == AppLifecycleState.detached) {
       // A segundo plano. Con "segundo plano" ON el FGS YA está corriendo y
@@ -506,6 +518,18 @@ class _MatixAppState extends ConsumerState<MatixApp>
     }
   }
 
+  DateTime? _ultimaSyncAvisos;
+
+  /// Al volver al frente rehace los avisos locales (las horas y los textos
+  /// cambian con el tiempo, y pudo cambiar algo desde otro teléfono).
+  void _resincronizarAvisos() {
+    final ahora = DateTime.now();
+    final u = _ultimaSyncAvisos;
+    if (u != null && ahora.difference(u).inMinutes < 2) return;
+    _ultimaSyncAvisos = ahora;
+    ref.read(sincronizadorAvisosProvider).alVolver();
+  }
+
   /// Tap en un ítem/encabezado del widget de pantalla de inicio. El payload
   /// viaja en la query del URI (`matixwidget://abrir?payload=...`). Reusa el
   /// mismo enrutado que las notificaciones (Inicio / tarea / evento).
@@ -552,6 +576,17 @@ class _MatixAppState extends ConsumerState<MatixApp>
     } else if (payload == 'repaso') {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const RepasoSemanalScreen()),
+      );
+    } else if (payload == 'vencidas') {
+      // Aviso de atrasadas: revisarlas una por una.
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (_) => const RevisionVencidasScreen(dias: 0),
+        ),
+      );
+    } else if (payload == 'nutricion') {
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const NutricionScreen()),
       );
     } else if (payload == 'finanzas') {
       // Aviso de un pago programado: abre Finanzas, con «Por pagar» arriba.

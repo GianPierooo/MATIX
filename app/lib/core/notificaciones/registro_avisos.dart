@@ -1,0 +1,110 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'plan_avisos.dart';
+import 'preferencias_notif.dart';
+
+/// Registro, en el teléfono, de todo lo que Matix pidió programar.
+///
+/// Sirve para tres cosas: re-aplicar al cambiar preferencias (apagar
+/// Finanzas cancela sus avisos; encenderla los devuelve), respetar el tope de
+/// 64 pendientes del iPhone (entran los más cercanos) y que el isolate de
+/// fondo de los botones encuentre el aviso original para posponerlo. Es
+/// SharedPreferences para que funcione igual en el isolate principal y en el
+/// de fondo (por eso cada lectura hace `reload`).
+class RegistroAvisos {
+  const RegistroAvisos._();
+
+  static const _k = 'matix.notif.registro';
+  static const _kSnapshot = 'matix.notif.snapshot';
+
+  static Future<SharedPreferences> _p() async {
+    final p = await SharedPreferences.getInstance();
+    try {
+      await p.reload();
+    } catch (_) {}
+    return p;
+  }
+
+  /// Lo registrado, sin los únicos que ya pasaron hace más de un día.
+  static Future<Map<int, SolicitudAviso>> leer() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_k);
+      if (raw == null) return {};
+      final lista = jsonDecode(raw) as List;
+      final limite = DateTime.now().subtract(const Duration(days: 1));
+      final fuera = <int, SolicitudAviso>{};
+      for (final j in lista) {
+        final s = SolicitudAviso.fromJson((j as Map).cast<String, dynamic>());
+        if (s == null) continue;
+        if (s.repite == RepiteAviso.ninguna && s.cuando.isBefore(limite)) {
+          continue;
+        }
+        fuera[s.id] = s;
+      }
+      return fuera;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> guardar(Map<int, SolicitudAviso> registro) async {
+    try {
+      final p = await _p();
+      await p.setString(
+        _k,
+        jsonEncode([for (final s in registro.values) s.toJson()]),
+      );
+    } catch (_) {}
+  }
+
+  static Future<PreferenciasNotif> preferencias() async {
+    try {
+      final p = await _p();
+      return PreferenciasNotif.deLista(p.getStringList(kClavePrefsNotif));
+    } catch (_) {
+      return const PreferenciasNotif();
+    }
+  }
+
+  /// Última foto de tareas y eventos que vio el sincronizador. Si al abrir la
+  /// app no hay red, se rehace el plan con esta.
+  static Future<void> guardarFoto(
+    List<TareaAviso> tareas,
+    List<OcurrenciaAviso> eventos,
+  ) async {
+    try {
+      final p = await _p();
+      await p.setString(
+        _kSnapshot,
+        jsonEncode({
+          't': [for (final t in tareas) t.toJson()],
+          'e': [for (final e in eventos) e.toJson()],
+        }),
+      );
+    } catch (_) {}
+  }
+
+  static Future<(List<TareaAviso>, List<OcurrenciaAviso>)?> leerFoto() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kSnapshot);
+      if (raw == null) return null;
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      return (
+        [
+          for (final t in j['t'] as List)
+            TareaAviso.fromJson((t as Map).cast<String, dynamic>()),
+        ],
+        [
+          for (final e in j['e'] as List)
+            OcurrenciaAviso.fromJson((e as Map).cast<String, dynamic>()),
+        ],
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
