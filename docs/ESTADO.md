@@ -78,6 +78,12 @@
 > recordatorios HECHO: Edge Function `recordatorios` desplegada y llamada cada
 > minuto por pg_cron (`0056_cron_recordatorios`); manda los push FCM de tareas,
 > eventos, rituales y nudges sin el cerebro. Push de prueba aceptado por FCM.
+> Respaldo y seguridad (BASE, 13-dic-2026): respaldo diario de 49 tablas al
+> bucket privado `backups` (`tools/respaldo.py` + workflow `respaldo.yml`,
+> 30 días, con restauración), bitácora `auditoria_cambios` de todo lo editado
+> o borrado (`0072`, 30 días), push de prueba limitado a uno por minuto y
+> bucket `apuntes-img` privado (`0073`). Detalle y qué expone la anon key en
+> `docs/Respaldo.md`.
 >
 > **NOTIFICACIONES (13-dic-2026): todo local.** Hallazgos: el AndroidManifest no
 > declaraba los receivers de `flutter_local_notifications` (las alarmas
@@ -324,7 +330,7 @@
 | 7 — Visión | HECHA | cámara en vivo + `/matix/digitalizar-captura` |
 | 8 — Proactividad | Base HECHA | `matix/proactividad.py` con detectores de riesgo |
 
-Última migración aplicada en prod por BASE: `0056_cron_recordatorios.sql` (las sesiones crean migraciones en paralelo: mira `supabase/migrations/` y usa el siguiente número libre).
+Última migración aplicada en prod por BASE: `0073_apuntes_img_privado.sql` (las sesiones crean migraciones en paralelo: mira `supabase/migrations/` y usa el siguiente número libre).
 Migraciones 0038-0048 confirmadas aplicadas en prod.
 
 Bitácora viva del proyecto. Si la sesión se reinicia, lee primero

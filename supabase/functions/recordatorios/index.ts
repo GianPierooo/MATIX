@@ -196,7 +196,16 @@ async function paso<T>(nombre: string, f: () => Promise<T>): Promise<T | { error
   }
 }
 
+/**
+ * Push de prueba, como mucho uno por minuto. La función se llama con la anon
+ * key (que va dentro de la app), así que sin este tope cualquiera con la llave
+ * podría llenar el teléfono de avisos. La marca va en `pruebas_push`, cerrada.
+ */
 async function prueba(base: Db) {
+  const haceUnMinuto = new Date(Date.now() - 60_000).toISOString();
+  const { data: recientes } = await base.from("pruebas_push").select("id").gte("en", haceUnMinuto).limit(1);
+  if (recientes?.length) return { enviados: 0, fallidos: 0, detalle: ["espera_un_minuto"] };
+  await base.from("pruebas_push").insert({});
   const toks = await tokens(base);
   let enviados = 0;
   let fallidos = 0;

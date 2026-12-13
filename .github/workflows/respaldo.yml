@@ -1,0 +1,26 @@
+# Respaldo diario de los datos de Matix (BASE, 13-dic-2026).
+# El plan gratis de Supabase no tiene respaldos propios. Este job exporta todas
+# las tablas de datos del usuario a un JSON comprimido y lo guarda en el bucket
+# PRIVADO `backups` de Supabase (nada va al repo ni a artefactos públicos).
+# Quedan 30 días. Restaurar: ver docs/Respaldo.md.
+# Reusa los secrets del keep-alive (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY).
+name: Respaldo Supabase
+
+on:
+  schedule:
+    - cron: '10 9 * * *'   # a diario, 09:10 UTC (04:10 Lima)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  respaldar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Respaldar a Storage privado
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 tools/respaldo.py respaldar

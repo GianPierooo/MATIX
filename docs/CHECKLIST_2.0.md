@@ -16,6 +16,9 @@ la comprensión natural.
 > - ✅ 0.3 acceso anon: `0051_acceso_anon` (hub abierto a la app, internas cerradas).
 > - ✅ 0.5 cliente Supabase en la app (`app/lib/core/supabase/`, guía `docs/Guia_Repos_Supabase.md`; el CI de Android e iPhone ya pasa los defines).
 > - ✅ 0.4 Edge Function `recordatorios` desplegada; `0056_cron_recordatorios` la llama cada minuto (pg_cron + pg_net). FCM aceptó el push de prueba; falta que Gian confirme que llegó al teléfono.
+> - ✅ Respaldo diario (`tools/respaldo.py`, workflow `respaldo.yml`, bucket privado `backups`, 30 días) + bitácora `auditoria_cambios` (0072) + push de prueba 1/min + `apuntes-img` privado (0073). Ver `docs/Respaldo.md`.
+> - ⏳ Seguridad sin login (decide Gian): llaves `sb_publishable_` revocables, sesión anónima con RLS por `auth.uid()`, o quitar el DELETE directo a anon.
+> - ⏳ Sin internet: no hay cola offline; casi todo conserva lo escrito si falla, salvo el chat (borra el texto antes de enviar) y la fecha meta de proyectos (el error de red no se muestra).
 >
 > Fase 2 sin servidor (CALENDARIO):
 > - ✅ RPCs de eventos (`0063_eventos_rpc` + `supabase/tests/eventos_rpc_test.sql`): alcances de serie, papelera, asistencia, validación de la regla.
