@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/error_amable.dart';
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
+import '../../../widgets/refresco_matix.dart';
 import '../../../widgets/animados.dart';
 import '../../../theme/area_colors.dart';
 import '../domain/meta.dart';
@@ -120,7 +121,7 @@ class DetalleMetaScreen extends ConsumerWidget {
                 ],
               ),
             ),
-      body: RefreshIndicator(
+      body: RefrescoMatix(
         onRefresh: () async => ref.invalidate(metasProvider),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),

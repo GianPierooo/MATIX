@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/movimiento.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
@@ -39,7 +40,9 @@ class TarjetaTusMetas extends ConsumerWidget {
     return _marco(
       onTap: () => m.abrir == null
           ? _abrirMisMetas(context)
-          : Navigator.of(context).push(MaterialPageRoute(builder: m.abrir!)),
+          : Navigator.of(
+              context,
+            ).push(rutaDesdeTarjeta(context, m.abrir!(context))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

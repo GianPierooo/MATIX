@@ -117,7 +117,7 @@ class TarjetaMeta extends StatelessWidget {
             ? null
             : () => Navigator.of(
                 context,
-              ).push(MaterialPageRoute(builder: meta.abrir!)),
+              ).push(rutaDesdeTarjeta(context, meta.abrir!(context))),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(

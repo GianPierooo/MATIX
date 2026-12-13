@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/movimiento.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
+import '../../../widgets/refresco_matix.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../../widgets/estados.dart';
 import '../../../widgets/matix_personaje.dart';
@@ -71,7 +72,7 @@ class _MisMetasScreenState extends ConsumerState<MisMetasScreen> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
+        child: RefrescoMatix(
           onRefresh: () async {
             ref.invalidate(metasProvider);
             ref.invalidate(proyectosListProvider);
