@@ -10,7 +10,9 @@ La app la llama con `GoogleRepositorySupabase` (flag `calendario`).
 - **Conectar**: la app pide la URL de Google, Gian autoriza en el navegador y
   Google vuelve a `.../functions/v1/google-calendar/callback`. La función
   guarda los tokens en `oauth_google` (cerrada a la app) y hace el primer sync.
-- **Sincronizar** (botón): sube a Google lo nuevo y lo editado en Matix
+- **Sincronizar**: corre solo al abrir la Agenda o el Calendario y al volver
+  a la app (como mucho cada 10 min, con un indicador sutil); el botón de
+  Ajustes sigue para forzarlo. Sube a Google lo nuevo y lo editado en Matix
   (series con su RRULE y fechas excluidas), borra allá lo que mandaste a la
   papelera, trae lo de Google (30 días atrás, 1 año adelante) y manda a la
   papelera lo que se borró en Google. Si ambos lados cambiaron, gana el más

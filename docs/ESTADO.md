@@ -98,6 +98,10 @@
 > Calendar: Edge Function `google-calendar` desplegada con sus secretos
 > (11-dic) y tile visible en Ajustes; falta solo la URI en Google Cloud
 > (Gian) y reconectar → `docs/Google_Calendar.md`. Falta probarlo en el teléfono.
+> 13-dic: Agenda con huecos libres que se tocan para crear a esa hora, "+" y
+> Ahora en la Semana; Google se sincroniza solo al abrir Agenda o Calendario
+> o al volver a la app (cada 10 min como mucho, indicador sutil); los
+> eventos de Google traen aviso previo (su aviso emergente o 10 min).
 >
 > **Sin servidor, Fase 3 (FINANZAS, 10-dic-2026):** 3.1 movimientos por
 > Supabase HECHO: `MovimientosRepository` es interfaz con implementación

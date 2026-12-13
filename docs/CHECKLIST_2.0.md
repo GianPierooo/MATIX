@@ -27,6 +27,7 @@ la comprensión natural.
 > - ✅ Google Calendar: Edge Function `google-calendar` + app (tests verdes).
 > - ✅ Google: secretos subidos y función `google-calendar` desplegada (11-dic, OK de Gian); tile visible por defecto.
 > - ⏳ Google: Gian añade la URI de redirección en Google Cloud y reconecta (`docs/Google_Calendar.md`).
+> - ✅ Agenda: huecos libres tocables, "+" y Ahora en la Semana; sync de Google automático al abrir; avisos previos en eventos de Google (13-dic).
 > - ⏳ Prueba en el teléfono con el cerebro apagado.
 >
 > Fase 4 sin servidor (UNIVERSIDAD):
