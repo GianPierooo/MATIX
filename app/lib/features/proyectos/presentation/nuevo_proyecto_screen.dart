@@ -52,7 +52,9 @@ class _NuevoProyectoScreenState extends ConsumerState<NuevoProyectoScreen> {
             nombre: _nombre.text.trim(),
             descripcion: _desc.text.trim().isEmpty ? null : _desc.text.trim(),
             estado: _estado,
-            prioridad: _prioridad,
+            // El número solo vale para los activos (el selector se oculta
+            // en pausa): un pausado con número chocaría al reactivarlo.
+            prioridad: _estado == EstadoProyecto.activo ? _prioridad : null,
             lineaMeta: _linea.text.trim().isEmpty ? null : _linea.text.trim(),
           );
       ref.invalidate(proyectosListProvider);

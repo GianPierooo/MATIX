@@ -14,6 +14,7 @@ import '../../tareas/presentation/nueva_tarea_screen.dart';
 import '../../tareas/presentation/widgets/captura_tarea_rapida.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/bloque_protegido.dart';
+import '../domain/orden_proyectos.dart';
 import '../domain/proyecto.dart';
 import '../providers/proyectos_providers.dart';
 import 'selector_accion_siguiente.dart';
@@ -99,6 +100,92 @@ class DetalleProyectoScreen extends ConsumerWidget {
   }
 }
 
+/// Prioridad del proyecto activo (#1, #2, #3) con "Cambiar": elige el
+/// lugar y los demás se corren (RPC `proyectos_ordenar`, sin choques).
+class _Prioridad extends ConsumerWidget {
+  const _Prioridad({required this.proyecto});
+  final Proyecto proyecto;
+
+  Future<void> _cambiar(
+    BuildContext context,
+    WidgetRef ref,
+    List<Proyecto> activos,
+  ) async {
+    final actual = activos.indexWhere((p) => p.id == proyecto.id);
+    final pos = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'Elige su lugar; los demás se corren.',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ),
+            for (var i = 0; i < activos.length; i++)
+              ListTile(
+                leading: CircleAvatar(
+                  radius: 14,
+                  child: Text('${i + 1}', style: const TextStyle(fontSize: 13)),
+                ),
+                title: Text(
+                  i == actual ? '${activos[i].nombre} (este)' : activos[i].nombre,
+                ),
+                selected: i == actual,
+                onTap: () => Navigator.pop(ctx, i),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (pos == null || pos == actual) return;
+    try {
+      await ref
+          .read(proyectosRepositoryProvider)
+          .ordenar(ordenConMovido(activos, proyecto.id, pos));
+      ref.invalidate(proyectosListProvider);
+      ref.invalidate(proyectoProvider(proyecto.id));
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(textoDeError(e))));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final todos = ref.watch(proyectosListProvider).valueOrNull;
+    final activos = todos == null ? null : activosEnOrden(todos);
+    final n = proyecto.prioridad;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Row(
+        children: [
+          Text(
+            n == null ? 'Sin número de prioridad' : 'Prioridad #$n',
+            style: TextStyle(fontSize: 14, color: MatixColors.text),
+          ),
+          const Spacer(),
+          TextButton(
+            onPressed: activos == null || activos.length < 2
+                ? null
+                : () => _cambiar(context, ref, activos),
+            child: const Text('Cambiar'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Cuerpo extends ConsumerWidget {
   const _Cuerpo({required this.proyecto});
   final Proyecto proyecto;
@@ -108,20 +195,69 @@ class _Cuerpo extends ConsumerWidget {
     WidgetRef ref,
     EstadoProyecto nuevo,
   ) async {
+    final repo = ref.read(proyectosRepositoryProvider);
     try {
-      await ref
-          .read(proyectosRepositoryProvider)
-          .cambiarEstado(proyecto.id, nuevo);
+      // Reactivar uno pausado cuyo número ya tiene otro activo: la base lo
+      // rechazaría. En vez de un error, se ofrece dónde ponerlo.
+      if (nuevo == EstadoProyecto.activo) {
+        final todos = await ref.read(proyectosListProvider.future);
+        final otro = chocaAlReactivar(proyecto, todos);
+        if (otro != null) {
+          if (!context.mounted) return;
+          final activos = activosEnOrden(todos);
+          final pos = await _preguntarPosicion(context, otro, activos.length);
+          if (pos == null) return;
+          await repo.actualizar(proyecto.id, {
+            'estado': EstadoProyecto.activo.toJson(),
+            'prioridad': null,
+          });
+          await repo.ordenar(ordenConMovido(activos, proyecto.id, pos));
+          ref.invalidate(proyectosListProvider);
+          ref.invalidate(proyectoProvider(proyecto.id));
+          return;
+        }
+      }
+      await repo.cambiarEstado(proyecto.id, nuevo);
       ref.invalidate(proyectosListProvider);
       ref.invalidate(proyectoProvider(proyecto.id));
-    } on MatixApiException catch (e) {
+    } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(e.message)));
+        ).showSnackBar(SnackBar(content: Text(textoDeError(e))));
       }
     }
   }
+
+  /// "El #N ya lo tiene X": primero o al final. Null = cancelar.
+  Future<int?> _preguntarPosicion(
+    BuildContext context,
+    Proyecto otro,
+    int activos,
+  ) => showDialog<int>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('¿Dónde lo pongo?'),
+      content: Text(
+        'El número ${proyecto.prioridad} ya lo tiene «${otro.nombre}». '
+        'Puedo ponerlo primero y correr los demás, o al final.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Cancelar'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, activos),
+          child: const Text('Al final'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, 0),
+          child: const Text('Primero'),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -167,6 +303,9 @@ class _Cuerpo extends ConsumerWidget {
             ],
           ),
         ),
+
+        if (proyecto.estado == EstadoProyecto.activo && !proyecto.esSkill)
+          _Prioridad(proyecto: proyecto),
 
         _BloqueAccionSiguiente(proyecto: proyecto),
 

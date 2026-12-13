@@ -55,6 +55,10 @@ abstract class ProyectosRepository {
   /// Borra un nodo (una fase arrastra sus pasos).
   Future<void> borrarNodo(String nodoId) => throw _soloSupabase;
 
+  /// Reparte la prioridad 1, 2, 3... entre los activos en el orden dado, en
+  /// una sola transacción (RPC `proyectos_ordenar`, 0076).
+  Future<void> ordenar(List<String> ids) => throw _soloSupabase;
+
   static final _soloSupabase = MatixApiException(
     501,
     'Editar el plan necesita la base nueva.',
@@ -241,6 +245,11 @@ class ProyectosRepositorySupabase extends ProyectosRepository {
   @override
   Future<void> borrar(String id) => conErroresLegibles(
     () async => _db.from('proyectos').delete().eq('id', id),
+  );
+
+  @override
+  Future<void> ordenar(List<String> ids) => conErroresLegibles(
+    () async => _db.rpc('proyectos_ordenar', params: {'p_ids': ids}),
   );
 
   @override
