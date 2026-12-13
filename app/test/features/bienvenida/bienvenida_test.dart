@@ -12,7 +12,7 @@ Widget _app() => const ProviderScope(
 );
 
 void main() {
-  testWidgets('primer arranque: splash, luego bienvenida; Saltar la cierra',
+  testWidgets('primer arranque: splash, bienvenida; Saltar lleva a avisos',
       (t) async {
     SharedPreferences.setMockInitialValues({});
     await t.pumpWidget(_app());
@@ -22,6 +22,10 @@ void main() {
     await t.pump();
     expect(find.text('Hola, soy Matix'), findsOneWidget);
     await t.tap(find.text('Saltar'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 900));
+    expect(find.text('Te aviso a tiempo'), findsOneWidget);
+    await t.tap(find.text('Ahora no'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Hola, soy Matix'), findsNothing);
@@ -35,28 +39,31 @@ void main() {
     await t.pumpWidget(_app());
     await t.pump(const Duration(milliseconds: 1500));
     await t.pump();
-    await t.tap(find.text('Siguiente'));
+    await t.tap(find.text('Empezar'));
     await t.pump();
-    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 900));
     expect(find.text('Anota en segundos'), findsOneWidget);
-    expect(
-      find.text('Mantén presionado el botón Matix para conversar conmigo.'),
-      findsOneWidget,
-    );
+    // El chat está apagado: la bienvenida ya no lo promete.
+    expect(find.textContaining('presionado'), findsNothing);
     await t.tap(find.text('Siguiente'));
     await t.pump();
-    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 900));
     expect(find.text('¿Cómo te llamo?'), findsOneWidget);
     await t.enterText(find.byType(TextField), 'Gian');
+    await t.ensureVisible(find.text('Hacer ejercicio'));
+    await t.pump();
+    await t.tap(find.text('Hacer ejercicio'));
+    await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('Siguiente'));
     await t.pump();
-    await t.pump(const Duration(milliseconds: 600));
-    expect(find.text('Que las cosas vuelvan a ti'), findsOneWidget);
-    await t.tap(find.text('Empezar'));
+    await t.pump(const Duration(milliseconds: 900));
+    expect(find.text('Te aviso a tiempo'), findsOneWidget);
+    await t.tap(find.text('Ahora no'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
     final p = await SharedPreferences.getInstance();
     expect(p.getString('perfil_nombre'), 'Gian');
+    expect(p.getStringList(kBienvenidaMetas), ['Hacer ejercicio']);
     expect(p.getBool(kBienvenidaVista), isTrue);
     expect(find.text('APP'), findsOneWidget);
   });

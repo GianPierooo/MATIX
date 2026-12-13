@@ -1,6 +1,7 @@
-/// Bienvenida del primer arranque (4 pantallas): qué es Matix, cómo anotar
-/// y cómo abrir el chat, tu nombre y tus áreas, y los avisos con su
-/// explicación. Se puede saltar y volver a ver desde Más.
+/// Bienvenida del primer arranque (4 pasos, boceto fila 6): qué es Matix,
+/// cómo anotar, tu nombre y lo que quieres lograr, y los avisos. La mascota
+/// flota y cambia en cada paso (feliz, normal, piensa, celebra); el título y
+/// el texto suben escalonados. Se puede saltar y volver a ver desde Más.
 library;
 
 import 'dart:async';
@@ -8,7 +9,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/areas_visibles.dart';
 import '../../../core/movimiento.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../../theme/area_colors.dart';
@@ -21,8 +21,8 @@ import '../bienvenida.dart';
 class BienvenidaScreen extends ConsumerStatefulWidget {
   const BienvenidaScreen({super.key, this.alTerminar});
 
-  /// Qué hacer al terminar o saltar. Sin él (abierta desde Más), se cierra
-  /// la pantalla.
+  /// Qué hacer al terminar. Sin él (abierta desde Más), se cierra la
+  /// pantalla.
   final VoidCallback? alTerminar;
 
   @override
@@ -33,7 +33,9 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
   static const _total = 4;
   final _paginas = PageController();
   final _nombre = TextEditingController();
+  final _metas = <String>{};
   int _pagina = 0;
+  bool _pidiendo = false;
 
   @override
   void initState() {
@@ -41,6 +43,9 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
     ref.read(nombrePerfilProvider.future).then((n) {
       if (mounted && _nombre.text.isEmpty) _nombre.text = n;
     }, onError: (_) {});
+    metasElegidasBienvenida().then((m) {
+      if (mounted && _metas.isEmpty) setState(() => _metas.addAll(m));
+    });
   }
 
   @override
@@ -55,6 +60,10 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
     if (n.isNotEmpty) {
       await ref.read(nombrePerfilProvider.notifier).guardar(n);
     }
+    await guardarMetasBienvenida([
+      for (final m in kMetasBienvenida)
+        if (_metas.contains(m)) m,
+    ]);
     await ref.read(bienvenidaVistaProvider.notifier).marcarVista();
     Tacto.exito();
     if (!mounted) return;
@@ -65,121 +74,202 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
     }
   }
 
-  void _siguiente() {
+  void _ir(int i) {
     FocusScope.of(context).unfocus();
-    if (_pagina >= _total - 1) {
-      _terminar();
-      return;
-    }
     Tacto.ligero();
-    _paginas.nextPage(
+    _paginas.animateToPage(
+      i,
       duration: duracionMov(context, MovMatix.media + MovMatix.corta),
       curve: MovMatix.curva,
     );
   }
 
+  /// Último paso: pide el permiso de avisos y entra a la app (con o sin él).
+  Future<void> _activarAvisos() async {
+    if (_pidiendo) return;
+    setState(() => _pidiendo = true);
+    try {
+      await ref.read(notificacionesServiceProvider).pedirPermisos();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _pidiendo = false);
+    await _terminar();
+  }
+
+  void _siguiente() {
+    if (_pagina >= _total - 1) {
+      _activarAvisos();
+    } else {
+      _ir(_pagina + 1);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ultima = _pagina == _total - 1;
+    const textos = ['Empezar', 'Siguiente', 'Siguiente', 'Activar avisos'];
     return PopScope(
       canPop: _pagina == 0 && widget.alTerminar == null,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (_pagina > 0) {
-          _paginas.previousPage(
-            duration: duracionMov(context, MovMatix.media),
-            curve: MovMatix.curva,
-          );
-        }
+        if (_pagina > 0) _ir(_pagina - 1);
       },
       child: Scaffold(
         backgroundColor: MatixColors.bg,
         body: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+              begin: const Alignment(-0.2, -1),
+              end: const Alignment(0.2, 0.2),
               colors: [
-                MatixColors.purple.withValues(alpha: 0.16),
-                MatixColors.bg,
+                MatixColors.purple.withValues(
+                  alpha: MatixColors.esOscuro ? 0.22 : 0.12,
+                ),
                 MatixColors.bg,
               ],
             ),
           ),
           child: SafeArea(
-            child: Column(
-              children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                    child: AnimatedOpacity(
-                      opacity: ultima ? 0 : 1,
-                      duration: duracionMov(context, MovMatix.corta),
-                      child: TextButton(
-                        onPressed: ultima ? null : _terminar,
-                        child: const Text('Saltar'),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: PageView(
-                    controller: _paginas,
-                    onPageChanged: (i) => setState(() => _pagina = i),
-                    children: [
-                      const _PaginaHola(),
-                      const _PaginaAnotar(),
-                      _PaginaTu(nombre: _nombre),
-                      const _PaginaAvisos(),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < _total; i++)
-                        AnimatedContainer(
-                          duration: duracionMov(context, MovMatix.media),
-                          curve: MovMatix.curva,
-                          margin: const EdgeInsets.only(right: 6),
-                          width: i == _pagina ? 22 : 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: i == _pagina
-                                ? MatixColors.purple
-                                : MatixColors.hairline,
-                            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: Column(
+                children: [
+                  // Puntos que se estiran + Saltar (lleva a los avisos).
+                  SizedBox(
+                    height: 44,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < _total; i++)
+                          AnimatedContainer(
+                            duration: duracionMov(context, MovMatix.media),
+                            curve: MovMatix.curva,
+                            margin: const EdgeInsets.only(right: 6),
+                            width: i == _pagina ? 22 : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: i == _pagina
+                                  ? MatixColors.moradoFuerte
+                                  : MatixColors.hairline,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        const Spacer(),
+                        AnimatedOpacity(
+                          opacity: ultima ? 0 : 1,
+                          duration: duracionMov(context, MovMatix.corta),
+                          child: TextButton(
+                            onPressed: ultima ? null : () => _ir(_total - 1),
+                            style: TextButton.styleFrom(
+                              foregroundColor: MatixColors.muted,
+                              minimumSize: const Size(44, 40),
+                            ),
+                            child: const Text(
+                              'Saltar',
+                              style: TextStyle(fontSize: 14),
+                            ),
                           ),
                         ),
-                      const Spacer(),
-                      FilledButton(
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: PageView(
+                      controller: _paginas,
+                      onPageChanged: (i) => setState(() => _pagina = i),
+                      children: [
+                        const _Paso(
+                          gesto: GestoMatix.feliz,
+                          titulo: 'Hola, soy Matix',
+                          texto:
+                              'Tu centro de mando: lo que tienes que hacer, tu '
+                              'plata, tu comida y tus metas, en un solo lugar.',
+                        ),
+                        const _Paso(
+                          gesto: GestoMatix.normal,
+                          titulo: 'Anota en segundos',
+                          texto:
+                              'Toca el botón del centro y escribe como hablas: '
+                              '"pagar luz mañana 5pm". Yo entiendo fechas, '
+                              'montos y comidas, aun sin internet.',
+                          abajo: _DemoAnotar(),
+                        ),
+                        _Paso(
+                          gesto: GestoMatix.piensa,
+                          titulo: '¿Cómo te llamo?',
+                          texto:
+                              'Y elige qué quieres lograr. Te ayudo a llegar '
+                              'paso a paso.',
+                          abajo: _NombreYMetas(
+                            nombre: _nombre,
+                            elegidas: _metas,
+                            alCambiar: (m) => setState(() {
+                              Tacto.ligero();
+                              if (!_metas.remove(m)) _metas.add(m);
+                            }),
+                          ),
+                        ),
+                        const _Paso(
+                          gesto: GestoMatix.celebra,
+                          titulo: 'Te aviso a tiempo',
+                          texto:
+                              'Para recordarte pagos, tareas y metas necesito '
+                              'permiso de notificaciones. Todo se programa en '
+                              'tu teléfono, y eliges qué te aviso en Más.',
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: MatixColors.moradoFuerte.withValues(
+                              alpha: 0.3,
+                            ),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: FilledButton(
                         style: FilledButton.styleFrom(
                           backgroundColor: MatixColors.moradoFuerte,
                           foregroundColor: Colors.white,
-                          minimumSize: const Size(140, 50),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        onPressed: _siguiente,
+                        onPressed: _pidiendo ? null : _siguiente,
                         child: AnimatedSwitcher(
                           duration: duracionMov(context, MovMatix.corta),
                           child: Text(
-                            ultima ? 'Empezar' : 'Siguiente',
-                            key: ValueKey(ultima),
+                            _pidiendo ? 'Pidiendo permiso...' : textos[_pagina],
+                            key: ValueKey('$_pagina$_pidiendo'),
                             style: const TextStyle(
                               fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  if (ultima) ...[
+                    const SizedBox(height: 4),
+                    TextButton(
+                      onPressed: _pidiendo ? null : _terminar,
+                      style: TextButton.styleFrom(
+                        foregroundColor: MatixColors.muted,
+                      ),
+                      child: const Text('Ahora no'),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),
@@ -188,164 +278,244 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
   }
 }
 
-// ─── Piezas comunes ────────────────────────────────────────────────────────
+// ─── Piezas ────────────────────────────────────────────────────────────────
 
-/// Mascota sobre un halo de color que respira.
-class _Halo extends StatelessWidget {
-  const _Halo({required this.gesto, this.color});
+/// Mascota que flota suave (8 px arriba y abajo, 3 s); quieta con
+/// "reducir movimiento". Al cambiar de gesto da un pop.
+class _Flota extends StatefulWidget {
+  const _Flota({required this.gesto});
   final GestoMatix gesto;
-  final Color? color;
+
+  @override
+  State<_Flota> createState() => _FlotaState();
+}
+
+class _FlotaState extends State<_Flota> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (menosMovimiento(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? MatixColors.purple;
-    return Pulso(
-      amplitud: 0.035,
-      child: Container(
-        width: 168,
-        height: 168,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [c.withValues(alpha: 0.30), c.withValues(alpha: 0)],
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, hijo) => Transform.translate(
+        offset: Offset(0, -8 * Curves.easeInOut.transform(_c.value)),
+        child: hijo,
+      ),
+      child: Rebote(
+        clave: widget.gesto,
+        child: Container(
+          width: 168,
+          height: 168,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [
+                MatixColors.purple.withValues(alpha: 0.26),
+                MatixColors.purple.withValues(alpha: 0),
+              ],
+            ),
           ),
+          alignment: Alignment.center,
+          child: MatixPersonaje(gesto: widget.gesto, size: 132),
         ),
-        alignment: Alignment.center,
-        child: MatixPersonaje(gesto: gesto, size: 120),
       ),
     );
   }
 }
 
-class _Pagina extends StatelessWidget {
-  const _Pagina({
-    required this.arriba,
+class _Paso extends StatelessWidget {
+  const _Paso({
+    required this.gesto,
     required this.titulo,
     required this.texto,
     this.abajo,
   });
 
-  final Widget arriba;
+  final GestoMatix gesto;
   final String titulo;
   final String texto;
   final Widget? abajo;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(28, 8, 28, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(child: Aparecer(child: arriba)),
-          const SizedBox(height: 24),
-          Aparecer(
-            orden: 2,
-            child: Text(
-              titulo,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.6,
-                height: 1.15,
-                color: MatixColors.text,
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight - 16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _Flota(gesto: gesto),
+              const SizedBox(height: 14),
+              Aparecer(
+                orden: 1,
+                child: Text(
+                  titulo,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    height: 1.15,
+                    color: MatixColors.text,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Aparecer(
+                orden: 2,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 300),
+                  child: Text(
+                    texto,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.45,
+                      color: MatixColors.muted,
+                    ),
+                  ),
+                ),
+              ),
+              if (abajo != null) ...[
+                const SizedBox(height: 18),
+                Aparecer(orden: 3, child: abajo!),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Paso 3: nombre y chips de lo que quieres lograr.
+class _NombreYMetas extends StatelessWidget {
+  const _NombreYMetas({
+    required this.nombre,
+    required this.elegidas,
+    required this.alCambiar,
+  });
+  final TextEditingController nombre;
+  final Set<String> elegidas;
+  final ValueChanged<String> alCambiar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        TextField(
+          controller: nombre,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          style: TextStyle(fontSize: 16, color: MatixColors.text),
+          decoration: InputDecoration(
+            hintText: 'Tu nombre',
+            hintStyle: TextStyle(color: MatixColors.muted),
+            filled: true,
+            fillColor: MatixColors.card,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(
+                color: MatixColors.purple.withValues(alpha: 0.3),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Aparecer(
-            orden: 3,
-            child: Text(
-              texto,
-              style: TextStyle(
-                fontSize: 16,
-                height: 1.45,
-                color: MatixColors.muted,
-              ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: MatixColors.moradoFuerte, width: 2),
             ),
           ),
-          if (abajo != null) ...[
-            const SizedBox(height: 20),
-            Aparecer(orden: 4, child: abajo!),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final m in kMetasBienvenida)
+              _ChipMeta(
+                texto: m,
+                elegida: elegidas.contains(m),
+                onTap: () => alCambiar(m),
+              ),
           ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _Rasgo extends StatelessWidget {
-  const _Rasgo(this.area, this.texto);
-  final AreaMatix area;
+class _ChipMeta extends StatelessWidget {
+  const _ChipMeta({
+    required this.texto,
+    required this.elegida,
+    required this.onTap,
+  });
   final String texto;
+  final bool elegida;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
+    final d = duracionMov(context, MovMatix.corta);
+    return Semantics(
+      button: true,
+      selected: elegida,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedScale(
+          scale: elegida ? 1.04 : 1,
+          duration: d,
+          curve: MovMatix.resorte,
+          child: AnimatedContainer(
+            duration: d,
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: area.bg,
-              borderRadius: BorderRadius.circular(11),
+              color: elegida ? MatixColors.moradoFuerte : MatixColors.card,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: elegida
+                    ? MatixColors.moradoFuerte
+                    : MatixColors.hairline,
+              ),
             ),
-            child: Icon(area.icono, size: 19, color: area.fg),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
             child: Text(
               texto,
-              style: TextStyle(fontSize: 15, color: MatixColors.text),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: elegida ? Colors.white : MatixColors.text,
+              ),
             ),
           ),
-        ],
+        ),
       ),
-    );
-  }
-}
-
-// ─── 1. Hola ───────────────────────────────────────────────────────────────
-
-class _PaginaHola extends StatelessWidget {
-  const _PaginaHola();
-
-  @override
-  Widget build(BuildContext context) {
-    return const _Pagina(
-      arriba: _Halo(gesto: GestoMatix.feliz),
-      titulo: 'Hola, soy Matix',
-      texto:
-          'Tu centro de mando. Tareas, agenda, plata, comida y apuntes en un '
-          'solo lugar, para que nada se te olvide.',
-      abajo: Column(
-        children: [
-          _Rasgo(AreaMatix.tareas, 'Lo de hoy, primero y a la vista'),
-          _Rasgo(AreaMatix.agenda, 'Tu día en una línea de tiempo'),
-          _Rasgo(AreaMatix.finanzas, 'Cuánto gastas, sin hacer cuentas'),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── 2. Anotar y conversar ─────────────────────────────────────────────────
-
-class _PaginaAnotar extends StatelessWidget {
-  const _PaginaAnotar();
-
-  @override
-  Widget build(BuildContext context) {
-    return const _Pagina(
-      arriba: _DemoAnotar(),
-      titulo: 'Anota en segundos',
-      texto:
-          'Toca el botón Matix del centro, o la barra «Anota algo» en Hoy, y '
-          'escribe como hablas. Matix entiende fechas, montos y comidas, '
-          'aun sin internet.',
-      abajo: _DemoMantener(),
     );
   }
 }
@@ -451,245 +621,6 @@ class _DemoAnotarState extends State<_DemoAnotar> {
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Mantén presionado para conversar": el botón con una onda que crece.
-class _DemoMantener extends StatefulWidget {
-  const _DemoMantener();
-
-  @override
-  State<_DemoMantener> createState() => _DemoMantenerState();
-}
-
-class _DemoMantenerState extends State<_DemoMantener>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (menosMovimiento(context)) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: MatixColors.purple.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 56,
-            height: 56,
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (context, hijo) => Stack(
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    width: 36 + 20 * _c.value,
-                    height: 36 + 20 * _c.value,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: MatixColors.purple.withValues(
-                          alpha: (1 - _c.value) * 0.6,
-                        ),
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                  hijo!,
-                ],
-              ),
-              child: const MatixPersonaje(size: 36),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Mantén presionado el botón Matix para conversar conmigo.',
-              style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w600,
-                color: MatixColors.text,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── 3. Tú ─────────────────────────────────────────────────────────────────
-
-class _PaginaTu extends ConsumerWidget {
-  const _PaginaTu({required this.nombre});
-  final TextEditingController nombre;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ocultas = ref.watch(areasOcultasProvider);
-    return _Pagina(
-      arriba: const _Halo(gesto: GestoMatix.normal),
-      titulo: '¿Cómo te llamo?',
-      texto:
-          'Y elige qué quieres llevar. Lo que apagues no se borra: solo se '
-          'esconde, y lo vuelves a prender en Más.',
-      abajo: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: nombre,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
-            style: TextStyle(fontSize: 17, color: MatixColors.text),
-            decoration: InputDecoration(
-              hintText: 'Tu nombre',
-              hintStyle: TextStyle(color: MatixColors.muted),
-              filled: true,
-              fillColor: MatixColors.card,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final a in areasConInterruptor)
-                FilterChip(
-                  avatar: Icon(a.icono, size: 18, color: a.fg),
-                  label: Text(a.etiqueta),
-                  selected: areaVisible(ocultas, a),
-                  showCheckmark: false,
-                  selectedColor: a.bg,
-                  side: BorderSide(
-                    color: areaVisible(ocultas, a)
-                        ? a.fg.withValues(alpha: 0.5)
-                        : MatixColors.hairline,
-                  ),
-                  onSelected: (v) {
-                    Tacto.ligero();
-                    ref.read(areasOcultasProvider.notifier).mostrar(a, v);
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Tus metas (ahorrar, entrenar, leer…) las armas cuando quieras '
-            'desde Vida.',
-            style: TextStyle(fontSize: 13, color: MatixColors.muted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── 4. Avisos ─────────────────────────────────────────────────────────────
-
-class _PaginaAvisos extends ConsumerStatefulWidget {
-  const _PaginaAvisos();
-
-  @override
-  ConsumerState<_PaginaAvisos> createState() => _PaginaAvisosState();
-}
-
-class _PaginaAvisosState extends ConsumerState<_PaginaAvisos> {
-  bool? _concedido;
-  bool _pidiendo = false;
-
-  Future<void> _pedir() async {
-    setState(() => _pidiendo = true);
-    var ok = false;
-    try {
-      ok = await ref.read(notificacionesServiceProvider).pedirPermisos();
-    } catch (_) {}
-    if (!mounted) return;
-    if (ok) Tacto.exito();
-    setState(() {
-      _pidiendo = false;
-      _concedido = ok;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ok = _concedido == true;
-    return _Pagina(
-      arriba: Rebote(
-        clave: ok,
-        child: _Halo(
-          gesto: ok ? GestoMatix.celebra : GestoMatix.normal,
-          color: MatixColors.amber,
-        ),
-      ),
-      titulo: 'Que las cosas vuelvan a ti',
-      texto:
-          'Te aviso antes de cada tarea y evento, con botones para marcarla '
-          'hecha o dejarla para después sin abrir la app. Todo se programa en '
-          'tu teléfono: nada sale a internet.',
-      abajo: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-              foregroundColor: ok ? MatixColors.green : MatixColors.text,
-              side: BorderSide(
-                color: ok ? MatixColors.green : MatixColors.hairline,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            onPressed: ok || _pidiendo ? null : _pedir,
-            icon: Icon(
-              ok
-                  ? Icons.check_circle_rounded
-                  : Icons.notifications_active_outlined,
-            ),
-            label: Text(
-              ok
-                  ? 'Avisos activados'
-                  : (_pidiendo ? 'Pidiendo permiso…' : 'Activar avisos'),
-            ),
-          ),
-          if (_concedido == false) ...[
-            const SizedBox(height: 10),
-            Text(
-              'No hay permiso todavía. Lo puedes dar luego en Más, '
-              'Notificaciones.',
-              style: TextStyle(fontSize: 13, color: MatixColors.muted),
-            ),
-          ],
         ],
       ),
     );

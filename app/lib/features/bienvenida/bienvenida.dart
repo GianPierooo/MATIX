@@ -34,3 +34,32 @@ final bienvenidaVistaProvider =
     AsyncNotifierProvider<BienvenidaVistaNotifier, bool>(
       BienvenidaVistaNotifier.new,
     );
+
+/// Lo que elegiste lograr en la bienvenida ("Ahorrar", "Hacer ejercicio"...).
+/// METAS lo puede leer para sugerirte metas armadas.
+const kBienvenidaMetas = 'matix.bienvenida_metas';
+
+const kMetasBienvenida = [
+  'Ahorrar',
+  'Comer mejor',
+  'Ordenar mis pagos',
+  'Hacer ejercicio',
+  'Dormir mejor',
+  'Leer más',
+];
+
+Future<List<String>> metasElegidasBienvenida() async {
+  try {
+    final p = await SharedPreferences.getInstance();
+    return p.getStringList(kBienvenidaMetas) ?? const [];
+  } catch (_) {
+    return const [];
+  }
+}
+
+Future<void> guardarMetasBienvenida(List<String> metas) async {
+  try {
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList(kBienvenidaMetas, metas);
+  } catch (_) {}
+}
