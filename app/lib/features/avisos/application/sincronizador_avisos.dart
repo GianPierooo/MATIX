@@ -17,6 +17,8 @@ import '../../eventos/providers/eventos_providers.dart';
 import '../../finanzas/domain/pagos.dart' show AvisoPago;
 import '../../finanzas/providers/movimientos_providers.dart'
     show avisosDeudasProvider;
+import '../../hoy/domain/aviso_hoy.dart';
+import '../../hoy/providers/avisos_hoy_providers.dart';
 import '../../metas/domain/avisos_metas.dart';
 import '../../metas/domain/resumen_meta.dart';
 import '../../metas/providers/metas_providers.dart';
@@ -199,6 +201,13 @@ class SincronizadorAvisos {
       },
       fireImmediately: true,
     );
+    // "Lo importante hoy" de Hoy: el resumen de la mañana de hoy dice lo
+    // mismo, en el mismo orden.
+    _ref.listen<AsyncValue<List<AvisoHoy>>>(avisosHoyProvider, (_, s) {
+      final v = s.valueOrNull;
+      if (v == null) return;
+      unawaited(actualizarLoImportante([for (final a in v) a.titulo]));
+    }, fireImmediately: true);
     // Deudas que vencen (Finanzas): sin red se queda lo último que se vio.
     _ref.listen<List<AvisoPago>>(avisosDeudasProvider, (_, v) {
       _avisosDeudas = v;

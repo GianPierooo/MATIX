@@ -151,7 +151,9 @@
 > Bandeja de avisos (campana en Hoy): lo que sonó hoy y ayer, con su estado
 > (sin ver, lo abriste, listo, pospuesto, descartado) y su botón todavía
 > tocable (Listo, hecho / Ya pagué / Mover a hoy); tocar abre su pantalla.
-> El resumen de la mañana usa la línea de ritmo de Metas.
+> El resumen de la mañana de hoy dice "Lo importante hoy: A, B y C." con los
+> mismos `AvisoHoy` de Hoy (`avisosHoyProvider`); la bandeja los muestra arriba
+> como Pendiente hoy, con su botón y Quitar por hoy.
 >
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase

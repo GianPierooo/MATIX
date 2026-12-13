@@ -5,6 +5,8 @@ import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/notificaciones/registro_avisos.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../../theme/matix_colors.dart';
+import '../../hoy/domain/aviso_hoy.dart';
+import '../../hoy/providers/avisos_hoy_providers.dart';
 import '../domain/bandeja.dart';
 import 'notificaciones_screen.dart';
 
@@ -28,6 +30,8 @@ class BandejaAvisosScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(bandejaProvider);
+    final pendientes =
+        ref.watch(avisosHoyProvider).valueOrNull ?? const <AvisoHoy>[];
     return Scaffold(
       appBar: AppBar(
         title: const Text('Avisos'),
@@ -48,7 +52,7 @@ class BandejaAvisosScreen extends ConsumerWidget {
           accion: 'Reintentar',
           onTap: () => ref.invalidate(bandejaProvider),
         ),
-        data: (b) => b.vacia
+        data: (b) => b.vacia && pendientes.isEmpty
             ? const _Mensaje(
                 texto: 'Hoy y ayer no te avisé nada. Todo tranquilo.',
               )
@@ -57,6 +61,10 @@ class BandejaAvisosScreen extends ConsumerWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                   children: [
+                    if (pendientes.isNotEmpty) ...[
+                      const _Seccion('PENDIENTE HOY'),
+                      for (final a in pendientes) _Pendiente(aviso: a),
+                    ],
                     if (b.hoy.isNotEmpty) ...[
                       const _Seccion('HOY'),
                       for (final i in b.hoy) _Item(item: i),
@@ -184,6 +192,88 @@ class _Item extends ConsumerWidget {
                   ],
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un aviso de "Lo importante hoy" (lo mismo que muestra Hoy): su botón
+/// funciona aquí y se puede descartar por hoy.
+class _Pendiente extends ConsumerWidget {
+  const _Pendiente({required this.aviso});
+  final AvisoHoy aviso;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = aviso;
+    final svc = ref.read(notificacionesServiceProvider);
+    void abrir() {
+      if (a.ruta == null) return;
+      Navigator.of(context).pop();
+      svc.abrirPayload(a.ruta);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: MatixColors.card,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: a.ruta == null ? null : abrir,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 6, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  a.titulo,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+                if (a.detalle.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(a.detalle, style: TextStyle(color: MatixColors.muted)),
+                ],
+                Row(
+                  children: [
+                    if (a.accion != null)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(44, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: () async {
+                          final f = a.alAccionar;
+                          if (f == null) {
+                            abrir();
+                            return;
+                          }
+                          await f();
+                          ref.invalidate(avisosHoyProvider);
+                        },
+                        child: Text(a.accion!),
+                      ),
+                    const Spacer(),
+                    if (a.descartable)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(44, 44),
+                          foregroundColor: MatixColors.muted,
+                        ),
+                        onPressed: () => ref
+                            .read(descartadosHoyProvider.notifier)
+                            .descartar(a.id),
+                        child: const Text('Quitar por hoy'),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
