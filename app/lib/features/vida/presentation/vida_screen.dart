@@ -482,7 +482,7 @@ class _FilaSkills extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Skills: ${skills.join(', ')}',
+                'Habilidades: ${skills.join(', ')}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

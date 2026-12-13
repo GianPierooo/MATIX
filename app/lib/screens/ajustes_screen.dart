@@ -2584,7 +2584,7 @@ class MasPrincipal extends ConsumerWidget {
 String _subArea(AreaMatix a) => switch (a) {
   AreaMatix.finanzas => 'Cuentas, gastos y pagos',
   AreaMatix.nutricion => 'Comidas, agua y peso',
-  AreaMatix.proyectos => 'Tus 3 activos y skills',
+  AreaMatix.proyectos => 'Tus 3 activos y habilidades',
   AreaMatix.apuntes => 'Notas con etiquetas',
   _ => '',
 };

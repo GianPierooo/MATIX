@@ -9,6 +9,8 @@ import '../../../core/comandos/fechas_es.dart';
 import '../../../core/hub_refresh.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
+import '../../../core/movimiento.dart';
+import '../../../widgets/captura_linea.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../atajos/domain/atajo.dart';
@@ -97,6 +99,13 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
   bool _guardando = false;
   bool _escuchando = false;
 
+  // Etiquetas de tarea (día, hora, aviso): lo que el usuario cambió tocando.
+  /// Día/hora elegidos a mano (pared de Lima); manda sobre el texto.
+  DateTime? _manual;
+  bool _aviso = true;
+  bool _usarAlternativa = false;
+  DateTime? _venceLeido;
+
   @override
   void initState() {
     super.initState();
@@ -119,7 +128,15 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
   }
 
   void _alCambiar() {
-    setState(() {});
+    final vence = interpretarCaptura(_texto, DateTime.now()).venceEn;
+    setState(() {
+      // Si el texto trae otra fecha, manda el texto.
+      if (vence != _venceLeido) {
+        _manual = null;
+        _usarAlternativa = false;
+      }
+      _venceLeido = vence;
+    });
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 250), _buscarAtajo);
   }
@@ -147,6 +164,67 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
       if (p.isNotEmpty) return p;
     }
     return _ctrl.text.trim();
+  }
+
+  /// Lectura de tarea con la alternativa AM/PM si el usuario la eligió.
+  CapturaTarea _lecturaTarea(String texto) {
+    final c = interpretarCaptura(texto, DateTime.now());
+    return _usarAlternativa && c.alternativa != null ? c.alternativa! : c;
+  }
+
+  /// Plazo de la tarea en hora de pared de Lima, o null si no hay fecha.
+  DateTime? _plazoTarea(String texto) {
+    if (_manual != null) return _manual;
+    final v = _lecturaTarea(texto).venceEn;
+    return v == null ? null : ahoraLima(v);
+  }
+
+  Future<void> _cambiarDia() async {
+    final ahora = ahoraLima();
+    final base =
+        _plazoTarea(_texto) ??
+        DateTime.utc(ahora.year, ahora.month, ahora.day, 23, 59);
+    final f = await showDatePicker(
+      context: context,
+      initialDate: DateTime(base.year, base.month, base.day),
+      firstDate: DateTime(ahora.year, ahora.month, ahora.day),
+      lastDate: DateTime(ahora.year + 2),
+    );
+    if (f == null || !mounted) return;
+    Tacto.ligero();
+    setState(
+      () => _manual = DateTime.utc(
+        f.year,
+        f.month,
+        f.day,
+        base.hour,
+        base.minute,
+      ),
+    );
+  }
+
+  Future<void> _cambiarHora() async {
+    final ahora = ahoraLima();
+    final base =
+        _plazoTarea(_texto) ??
+        DateTime.utc(ahora.year, ahora.month, ahora.day, 23, 59);
+    final h = await showTimePicker(
+      context: context,
+      initialTime: tieneHora(base)
+          ? TimeOfDay(hour: base.hour, minute: base.minute)
+          : const TimeOfDay(hour: 9, minute: 0),
+    );
+    if (h == null || !mounted) return;
+    Tacto.ligero();
+    setState(
+      () => _manual = DateTime.utc(
+        base.year,
+        base.month,
+        base.day,
+        h.hour,
+        h.minute,
+      ),
+    );
   }
 
   ArbolCategorias get _arbol => ref.read(arbolCategoriasProvider);
@@ -184,10 +262,11 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     final ahora = DateTime.now();
     switch (tipo) {
       case TipoCaptura.tarea:
-        final c = interpretarCaptura(texto, ahora);
-        final cuando = c.venceEn == null
+        final c = _lecturaTarea(texto);
+        final plazo = _plazoTarea(texto);
+        final cuando = plazo == null
             ? 'sin fecha'
-            : fraseFecha(ahoraLima(c.venceEn!), ahoraLima());
+            : fraseFecha(plazo, ahoraLima());
         return _Vista(tipo, '${c.titulo} · $cuando');
       case TipoCaptura.evento:
         final c = interpretarCaptura(texto, ahora);
@@ -348,9 +427,19 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     final refrescarHub = invalidadorHub(context);
     switch (tipo) {
       case TipoCaptura.tarea:
-        final c = interpretarCaptura(texto, ahora);
+        final c = _lecturaTarea(texto);
+        final plazo = _plazoTarea(texto);
+        final vence = plazo == null ? null : limaAInstante(plazo);
+        final recordar = vence != null && _aviso && tieneHora(plazo!)
+            ? vence.subtract(const Duration(minutes: kAvisoMinutos))
+            : null;
         final repo = ref.read(tareasRepositoryProvider);
-        final t = await repo.crear(titulo: c.titulo, venceEn: c.venceEn);
+        final t = await repo.crear(
+          titulo: c.titulo,
+          venceEn: vence,
+          recordarEn: recordar,
+        );
+        Tacto.exito();
         invalidarHub(ref);
         return (
           'Tarea anotada: ${c.titulo}',
@@ -484,6 +573,78 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
 
   // ── UI ─────────────────────────────────────────────────────────────────
 
+  void _usarEjemplo(String e) {
+    _ctrl.text = e;
+    _ctrl.selection = TextSelection.collapsed(offset: e.length);
+  }
+
+  /// Día, hora y aviso de la tarea como etiquetas tocables.
+  Widget _etiquetasTarea() {
+    final texto = _texto;
+    final plazo = _plazoTarea(texto);
+    final ahora = ahoraLima();
+    final alt = interpretarCaptura(texto, DateTime.now()).alternativa;
+    final conHora = plazo != null && tieneHora(plazo);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: AnimatedSize(
+        duration: duracionMov(context, MovMatix.corta),
+        alignment: Alignment.topLeft,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (plazo != null)
+              EtiquetaToque(
+                texto: etiquetaDia(plazo, ahora),
+                fondo: MatixColors.green.withValues(alpha: 0.14),
+                color: MatixColors.green,
+                onTap: _cambiarDia,
+              ),
+            if (conHora)
+              EtiquetaToque(
+                texto: etiquetaHora(plazo),
+                fondo: MatixColors.accent.withValues(alpha: 0.12),
+                color: MatixColors.accent,
+                onTap: _cambiarHora,
+              )
+            else
+              EtiquetaToque(
+                texto: plazo == null ? 'Ponle día' : 'Ponle hora',
+                fondo: MatixColors.card,
+                color: MatixColors.muted,
+                onTap: plazo == null ? _cambiarDia : _cambiarHora,
+              ),
+            if (conHora)
+              EtiquetaToque(
+                texto: _aviso ? 'Aviso $kAvisoMinutos min antes' : 'Sin aviso',
+                fondo: _aviso
+                    ? MatixColors.amber.withValues(alpha: 0.16)
+                    : MatixColors.card,
+                color: _aviso ? MatixColors.amber : MatixColors.muted,
+                onTap: () {
+                  Tacto.ligero();
+                  setState(() => _aviso = !_aviso);
+                },
+              ),
+            if (alt != null && _manual == null)
+              EtiquetaToque(
+                texto: _usarAlternativa
+                    ? 'Mejor como antes'
+                    : (ahoraLima(alt.venceEn!).hour < 12
+                          ? '¿De la mañana?'
+                          : '¿De la tarde?'),
+                fondo: MatixColors.card,
+                color: MatixColors.muted,
+                onTap: () =>
+                    setState(() => _usarAlternativa = !_usarAlternativa),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final v = _vista();
@@ -562,7 +723,17 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            if (v != null) _VistaPrevia(vista: v, porAtajo: _atajo != null),
+            AnimatedSwitcher(
+              duration: duracionMov(context, MovMatix.corta),
+              child: v == null
+                  ? _Ejemplos(onElegir: _usarEjemplo)
+                  : _VistaPrevia(
+                      key: ValueKey(v.tipo),
+                      vista: v,
+                      porAtajo: _atajo != null,
+                    ),
+            ),
+            if (v?.tipo == TipoCaptura.tarea) _etiquetasTarea(),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -570,15 +741,15 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
               children: [
                 for (final t in TipoCaptura.values)
                   if (!ref.watch(areasOcultasProvider).contains(areaDe(t)))
-                  ChoiceChip(
-                    avatar: Icon(iconoDe(t), size: 18, color: areaDe(t).fg),
-                    label: Text(t.etiqueta),
-                    selected: tipoActivo == t,
-                    showCheckmark: false,
-                    selectedColor: areaDe(t).bg,
-                    onSelected: (_) =>
-                        setState(() => _forzado = _forzado == t ? null : t),
-                  ),
+                    ChoiceChip(
+                      avatar: Icon(iconoDe(t), size: 18, color: areaDe(t).fg),
+                      label: Text(t.etiqueta),
+                      selected: tipoActivo == t,
+                      showCheckmark: false,
+                      selectedColor: areaDe(t).bg,
+                      onSelected: (_) =>
+                          setState(() => _forzado = _forzado == t ? null : t),
+                    ),
               ],
             ),
             if (_forzado != null)
@@ -630,8 +801,55 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
   }
 }
 
+/// Con la caja vacía: ejemplos de cada tipo que se tocan para probar.
+class _Ejemplos extends StatelessWidget {
+  const _Ejemplos({required this.onElegir});
+  final ValueChanged<String> onElegir;
+
+  static const _lista = [
+    'Pagar la luz mañana 5pm',
+    'Gasté 15 en almuerzo con yape',
+    'Dentista el lunes a las 10am',
+    '2 vasos de agua',
+    'Idea: app de recetas',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Escribe como hablas. Matix entiende fechas, montos y comidas sin '
+          'internet; lo que reconoce lo puedes tocar para cambiarlo.',
+          style: TextStyle(fontSize: 13, color: MatixColors.muted, height: 1.4),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'PRUEBA CON',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.6,
+            color: MatixColors.muted,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final e in _lista)
+              ActionChip(label: Text(e), onPressed: () => onElegir(e)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _VistaPrevia extends StatelessWidget {
-  const _VistaPrevia({required this.vista, required this.porAtajo});
+  const _VistaPrevia({super.key, required this.vista, required this.porAtajo});
   final _Vista vista;
   final bool porAtajo;
 

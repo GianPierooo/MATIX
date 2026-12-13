@@ -101,7 +101,7 @@ class ProyectosListScreen extends ConsumerWidget {
                 for (final p in activos)
                   TarjetaProyecto(proyecto: p, siguiente: siguiente(p)),
                 if (skills.isNotEmpty) ...[
-                  const _Titulo('SKILLS'),
+                  const _Titulo('HABILIDADES'),
                   for (final p in skills)
                     TarjetaProyecto(proyecto: p, siguiente: siguiente(p)),
                 ],
