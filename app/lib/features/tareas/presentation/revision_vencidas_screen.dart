@@ -62,7 +62,16 @@ class _RevisionVencidasScreenState
       ref.invalidate(tareasProvider);
       ref.invalidate(tareasArchivadasProvider);
       if (!mounted) return;
-      _avisar(aviso, deshacer == null ? null : () => _deshacer(t, deshacer));
+      // Se puede tocar "Deshacer" después de volver atrás: el contenedor de
+      // la app y el messenger siguen vivos aunque esta pantalla ya no.
+      final cont = ProviderScope.containerOf(context, listen: false);
+      final messenger = ScaffoldMessenger.of(context);
+      _avisar(
+        aviso,
+        deshacer == null
+            ? null
+            : () => _deshacer(t, deshacer, cont: cont, messenger: messenger),
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() => _vistas.remove(t.id));
@@ -72,14 +81,23 @@ class _RevisionVencidasScreenState
     }
   }
 
-  Future<void> _deshacer(Tarea t, Future<void> Function() deshacer) async {
+  Future<void> _deshacer(
+    Tarea t,
+    Future<void> Function() deshacer, {
+    required ProviderContainer cont,
+    required ScaffoldMessengerState messenger,
+  }) async {
     try {
       await deshacer();
-      ref.invalidate(tareasProvider);
-      ref.invalidate(tareasArchivadasProvider);
+      cont.invalidate(tareasProvider);
+      cont.invalidate(tareasArchivadasProvider);
       if (mounted) setState(() => _vistas.remove(t.id));
     } catch (_) {
-      if (mounted) _avisar('No pude deshacerlo. Revisa tu conexión.', null);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('No pude deshacerlo. Revisa tu conexión.'),
+        ),
+      );
     }
   }
 
@@ -234,11 +252,12 @@ class _RevisionVencidasScreenState
       ref.invalidate(tareasProvider);
       ref.invalidate(tareasArchivadasProvider);
       if (!mounted) return;
+      final cont = ProviderScope.containerOf(context, listen: false);
       _avisar(n == 1 ? 'Archivé 1 tarea.' : 'Archivé $n tareas.', () async {
         try {
           await archivo.desarchivar(ids);
-          ref.invalidate(tareasProvider);
-          ref.invalidate(tareasArchivadasProvider);
+          cont.invalidate(tareasProvider);
+          cont.invalidate(tareasArchivadasProvider);
         } catch (_) {
           if (mounted) {
             _avisar('No pude deshacerlo. Revisa tu conexión.', null);

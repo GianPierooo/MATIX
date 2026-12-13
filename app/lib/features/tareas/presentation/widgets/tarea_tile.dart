@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/errores_legibles.dart';
 import '../../../../core/movimiento.dart';
 import '../../../../core/urgencia.dart';
 import '../../../../theme/matix_colors.dart';
@@ -16,7 +19,10 @@ class TareaTile extends StatefulWidget {
   });
 
   final Tarea tarea;
-  final ValueChanged<bool> onToggleCompletada;
+
+  /// Guarda el cambio. Si lanza (sin internet), la fila vuelve a como
+  /// estaba y avisa.
+  final FutureOr<void> Function(bool) onToggleCompletada;
   final VoidCallback onTap;
 
   /// Texto adicional bajo el título (ej. el curso, la categoría).
@@ -41,14 +47,34 @@ class _TareaTileState extends State<TareaTile> {
     }
   }
 
-  void _toggle(bool v) {
+  /// Mientras se guarda, otro toque no hace nada (un doble toque
+  /// completaba y reabría en un instante).
+  bool _guardando = false;
+
+  Future<void> _toggle(bool v) async {
+    if (_guardando) return;
     if (v) {
       Tacto.exito();
     } else {
       Tacto.ligero();
     }
-    setState(() => _optimista = v);
-    widget.onToggleCompletada(v);
+    setState(() {
+      _optimista = v;
+      _guardando = true;
+    });
+    try {
+      await widget.onToggleCompletada(v);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _optimista = null);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(content: Text('No pude marcarla. ${textoDeError(e)}')),
+        );
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
   }
 
   @override

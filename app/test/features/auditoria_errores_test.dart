@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/api/matix_client.dart';
+import 'package:matix/core/error_amable.dart';
 import 'package:matix/core/errores_legibles.dart';
 import 'package:matix/features/apuntes/data/apuntes_repository.dart';
 import 'package:matix/features/apuntes/domain/apunte.dart';
@@ -78,6 +79,19 @@ void main() {
           isA<MatixApiException>()
               .having((e) => e.message, 'message', kSinConexion),
         ),
+      );
+    });
+
+    test(
+        'explicarError muestra el mensaje de Supabase y solo culpa al '
+        'servidor cuando es el servidor', () {
+      expect(
+        explicarError(MatixApiException(409, 'Ya tienes 3 proyectos activos')),
+        'Ya tienes 3 proyectos activos',
+      );
+      expect(
+        explicarError(MatixApiException(0, 'x')),
+        contains('servidor'),
       );
     });
 

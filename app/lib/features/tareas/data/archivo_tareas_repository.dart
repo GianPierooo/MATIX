@@ -14,9 +14,18 @@ class ArchivoTareasRepository {
   ArchivoTareasRepository(
     this._db, {
     AvisosTareas avisos = const AvisosTareasNulos(),
-  }) : _avisos = avisos;
+    Future<void> Function(String id)? alArchivar,
+    Future<void> Function(Tarea t)? alDesarchivar,
+  }) : _avisos = avisos,
+       _alArchivar = alArchivar,
+       _alDesarchivar = alDesarchivar;
   final SupabaseClient _db;
   final AvisosTareas _avisos;
+
+  /// Alarmas locales (ver `TareasRepositorySupabase.alArchivar`). Si vienen,
+  /// ya incluyen los hooks de [_avisos].
+  final Future<void> Function(String id)? _alArchivar;
+  final Future<void> Function(Tarea t)? _alDesarchivar;
 
   /// Archiva las pendientes indicadas. Devuelve cuántas archivó (ignora
   /// completadas, en papelera o ya archivadas).
@@ -24,7 +33,8 @@ class ArchivoTareasRepository {
     if (ids.isEmpty) return 0;
     final r = await _db.rpc('archivar_tareas', params: {'p_ids': ids});
     for (final id in ids) {
-      await _seguro(() => _avisos.alQuitar(id));
+      final f = _alArchivar;
+      await _seguro(() => f != null ? f(id) : _avisos.alQuitar(id));
     }
     return (r as num?)?.toInt() ?? 0;
   }
@@ -35,8 +45,13 @@ class ArchivoTareasRepository {
     final r = await _db.rpc('desarchivar_tareas', params: {'p_ids': ids});
     await _seguro(() async {
       final filas = await _db.from('tareas').select().inFilter('id', ids);
+      final f = _alDesarchivar;
       for (final t in filas.map(Tarea.fromJson)) {
-        if (!t.completada) await _avisos.alGuardar(t);
+        if (f != null) {
+          await f(t);
+        } else if (!t.completada) {
+          await _avisos.alGuardar(t);
+        }
       }
     });
     return (r as num?)?.toInt() ?? 0;

@@ -110,7 +110,25 @@ bool posponeAHoy(Tarea t, DateTime ahora) {
 
 /// Cambios para posponer con el gesto: conserva la hora, mueve el
 /// recordatorio y suma una reprogramación (alimenta el aviso honesto).
-Map<String, dynamic> cambiosPosponer(Tarea t, DateTime ahora) => {
-  ...cambiosReprogramar(t, diaPosponer(t, ahora), ahora),
-  'veces_reprogramada': t.vecesReprogramada + 1,
-};
+///
+/// Si la tarea tenía un bloque (del plan del día) y su entrega real
+/// (`vence_en`) cae el día nuevo o después, solo suelta el bloque: posponer
+/// el rato de trabajo no puede adelantar la fecha de entrega.
+Map<String, dynamic> cambiosPosponer(Tarea t, DateTime ahora) {
+  final dia = diaPosponer(t, ahora);
+  final v = t.venceEn;
+  if (t.bloqueFin != null && v != null) {
+    final l = ahoraLima(v);
+    if (!DateTime.utc(l.year, l.month, l.day).isBefore(dia)) {
+      return {
+        'bloque_inicio': null,
+        'bloque_fin': null,
+        'veces_reprogramada': t.vecesReprogramada + 1,
+      };
+    }
+  }
+  return {
+    ...cambiosReprogramar(t, dia, ahora),
+    'veces_reprogramada': t.vecesReprogramada + 1,
+  };
+}

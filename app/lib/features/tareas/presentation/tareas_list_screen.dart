@@ -5,6 +5,7 @@ import 'archivadas_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errores_legibles.dart';
 import '../../../core/hub_refresh.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
@@ -21,7 +22,6 @@ import 'nueva_tarea_screen.dart';
 import 'widgets/filtros_sheet.dart';
 import 'widgets/tarea_tile.dart';
 import '../../../widgets/estados.dart';
-import '../../../core/error_amable.dart';
 
 class TareasListScreen extends ConsumerWidget {
   const TareasListScreen({super.key});
@@ -167,7 +167,7 @@ class TareasListScreen extends ConsumerWidget {
             child: filtradas.when(
               loading: () => const Esqueleto(),
               error: (e, _) => _Error(
-                mensaje: explicarError(e),
+                mensaje: textoDeError(e),
                 onRetry: () => ref.invalidate(tareasProvider),
               ),
               data: (lista) => lista.isEmpty
@@ -411,12 +411,13 @@ class _FilaTarea extends ConsumerWidget {
           invalidarHub(ref);
           // Solo ofrecemos deshacer al completar.
           if (v && context.mounted) {
+            final refrescar = invalidadorHub(context);
             mostrarSnackbarDeshacer(
               context,
               mensaje: '«${t.titulo}» completada',
               onUndo: () async {
                 await repo.marcarCompletada(t.id, completada: false);
-                invalidarHub(ref);
+                refrescar();
               },
             );
           }
@@ -487,7 +488,7 @@ class _ListaPorCurso extends ConsumerWidget {
                 ),
                 onToggleCompletada: (v) async {
                   await repo.marcarCompletada(t.id, completada: v);
-                  ref.invalidate(tareasProvider);
+                  invalidarHub(ref);
                 },
               ),
             ),

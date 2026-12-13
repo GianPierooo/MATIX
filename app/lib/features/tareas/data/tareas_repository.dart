@@ -338,6 +338,20 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
   @override
   final NotificacionesService _notif;
 
+  /// Para el archivo: archivar apaga las alarmas locales de la tarea (si
+  /// no, el recordatorio de algo archivado seguía sonando) y desarchivar
+  /// las vuelve a programar. Nunca lanzan.
+  Future<void> alArchivar(String id) async {
+    await _olvidarAlarmas(id);
+    await _quitada(id);
+  }
+
+  Future<void> alDesarchivar(Tarea t) async {
+    if (t.completada) return;
+    await _reprogramarRecordatorio(t);
+    await _guardada(t);
+  }
+
   static const _tabla = 'tareas';
   static const _tablaSub = 'subtareas';
 

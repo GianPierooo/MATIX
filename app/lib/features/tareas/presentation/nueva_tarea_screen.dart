@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/errores_legibles.dart';
+import '../../../core/hub_refresh.dart';
 import '../../../core/undo_snackbar.dart';
+import '../../../widgets/estados.dart';
 import '../../../core/urgencia.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
@@ -16,7 +18,6 @@ import '../providers/tareas_providers.dart';
 import '../../../config.dart';
 import 'widgets/mover_hueco.dart';
 import 'widgets/selector_tarea_evento.dart';
-import '../../../core/error_amable.dart';
 
 class NuevaTareaScreen extends ConsumerStatefulWidget {
   const NuevaTareaScreen({super.key, this.tareaId, this.tituloInicial});
@@ -57,6 +58,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
   bool _nudgesSilenciados = false;
 
   bool _cargandoInicial = false;
+  bool _cargaFallida = false;
   bool _guardando = false;
   String? _error;
 
@@ -81,11 +83,16 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
   }
 
   Future<void> _cargarTarea() async {
-    setState(() => _cargandoInicial = true);
+    setState(() {
+      _cargandoInicial = true;
+      _cargaFallida = false;
+      _error = null;
+    });
     try {
       final t = await ref
           .read(tareasRepositoryProvider)
           .obtener(widget.tareaId!);
+      if (!mounted) return;
       setState(() {
         _tituloCtrl.text = t.titulo;
         _notaCtrl.text = t.nota ?? '';
@@ -100,14 +107,41 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         _nudgesSilenciados = t.nudgesSilenciada;
       });
     } catch (e) {
-      setState(() => _error = explicarError(e));
+      if (!mounted) return;
+      setState(() {
+        _cargaFallida = true;
+        _error = textoDeError(e);
+      });
     } finally {
       if (mounted) setState(() => _cargandoInicial = false);
     }
   }
 
+  /// Tras mover al hueco: trae SOLO las fechas nuevas, sin pisar lo que el
+  /// usuario esté escribiendo en el título, la nota u otros campos.
+  Future<void> _refrescarFechas() async {
+    try {
+      final t = await ref
+          .read(tareasRepositoryProvider)
+          .obtener(widget.tareaId!);
+      if (!mounted) return;
+      setState(() {
+        _venceEn = t.venceEn?.toLocal();
+        _venceOriginal = _venceEn;
+        _recordarEn = t.recordarEn?.toLocal();
+      });
+    } catch (_) {
+      // Si no se pudo releer, el formulario se queda como está.
+    }
+  }
+
   Future<void> _guardar() async {
+    if (_guardando) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_repeticion != null && _venceEn == null) {
+      setState(() => _error = 'Para que se repita, ponle una fecha.');
+      return;
+    }
     if (_recordarEn != null &&
         _venceEn != null &&
         _recordarEn!.isAfter(_venceEn!)) {
@@ -154,10 +188,8 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
       }
       ref.invalidate(tareasProvider);
       if (mounted) Navigator.of(context).pop();
-    } on MatixApiException catch (e) {
-      setState(() => _error = 'Error ${e.statusCode}: ${e.message}');
     } catch (e) {
-      setState(() => _error = explicarError(e));
+      if (mounted) setState(() => _error = textoDeError(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -177,10 +209,10 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         ref,
         t,
         alDeshacer: () {
-          if (mounted) _cargarTarea();
+          if (mounted) _refrescarFechas();
         },
       );
-      if (ok && mounted) await _cargarTarea();
+      if (ok && mounted) await _refrescarFechas();
     } catch (_) {
       if (mounted) setState(() => _error = kSinAgenda);
     } finally {
@@ -217,8 +249,9 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     final titulo = _tituloCtrl.text.trim();
     try {
       await repo.borrar(tareaId);
-      ref.invalidate(tareasProvider);
       if (!mounted) return;
+      final refrescar = invalidadorHub(context);
+      refrescar();
       Navigator.of(context).pop();
       // El usuario ya volvió a la lista — el snackbar aparece allí
       // sobre el Scaffold padre. El ScaffoldMessenger es de toda
@@ -230,11 +263,11 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
             : '«$titulo» en la papelera',
         onUndo: () async {
           await repo.restaurar(tareaId);
-          ref.invalidate(tareasProvider);
+          refrescar();
         },
       );
     } catch (e) {
-      setState(() => _error = explicarError(e));
+      if (mounted) setState(() => _error = textoDeError(e));
     }
   }
 
@@ -259,6 +292,12 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
       ),
       body: _cargandoInicial
           ? Center(child: CircularProgressIndicator(color: MatixColors.accent))
+          : _cargaFallida
+          // Sin el formulario: guardar campos vacíos pisaría la tarea real.
+          ? EstadoError(
+              texto: _error ?? kFalloGenerico,
+              onReintentar: _cargarTarea,
+            )
           : SafeArea(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -770,7 +809,7 @@ class _DropdownRef extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
-          'Error. ${explicarError(e)}',
+          textoDeError(e),
           style: TextStyle(color: MatixColors.red, fontSize: 12),
         ),
       ),
@@ -837,7 +876,23 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
     super.dispose();
   }
 
+  /// Corre un cambio de subtarea y refresca; si falla (sin internet), lo
+  /// dice en vez de quedarse callado.
+  Future<void> _seguro(Future<void> Function() op) async {
+    try {
+      await op();
+      ref.invalidate(subtareasDeProvider(widget.tareaId));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(textoDeError(e))));
+    }
+  }
+
   Future<void> _agregar() async {
+    // Dos Enter seguidos no crean la subtarea dos veces.
+    if (_agregando) return;
     final t = _nuevaCtrl.text.trim();
     if (t.isEmpty) return;
     setState(() => _agregando = true);
@@ -853,6 +908,12 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
       );
       _nuevaCtrl.clear();
       ref.invalidate(subtareasDeProvider(widget.tareaId));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(SnackBar(content: Text(textoDeError(e))));
+      }
     } finally {
       if (mounted) setState(() => _agregando = false);
     }
@@ -881,7 +942,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
             ),
           ),
           error: (e, _) => Text(
-            'Error cargando subtareas. ${explicarError(e)}',
+            'No pude cargar las subtareas. ${textoDeError(e)}',
             style: TextStyle(color: MatixColors.red, fontSize: 12),
           ),
           data: (lista) => Column(
@@ -899,13 +960,17 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
                     ),
                     child: Row(
                       children: [
-                        GestureDetector(
-                          onTap: () async {
-                            await repo.actualizarSubtarea(s.id, {
+                        Semantics(
+                          button: true,
+                          checked: s.completada,
+                          label: s.titulo,
+                          child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _seguro(
+                            () => repo.actualizarSubtarea(s.id, {
                               'completada': !s.completada,
-                            });
-                            ref.invalidate(subtareasDeProvider(widget.tareaId));
-                          },
+                            }),
+                          ),
                           child: Container(
                             width: 20,
                             height: 20,
@@ -932,6 +997,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
                                 : null,
                           ),
                         ),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -948,12 +1014,10 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Borrar',
+                          tooltip: 'Borrar subtarea',
                           iconSize: 18,
-                          onPressed: () async {
-                            await repo.borrarSubtarea(s.id);
-                            ref.invalidate(subtareasDeProvider(widget.tareaId));
-                          },
+                          onPressed: () =>
+                              _seguro(() => repo.borrarSubtarea(s.id)),
                           icon: Icon(
                             Icons.delete_outline,
                             color: MatixColors.muted,
@@ -981,6 +1045,7 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
             ),
             const SizedBox(width: 8),
             IconButton(
+              tooltip: 'Añadir subtarea',
               onPressed: _agregando ? null : _agregar,
               icon: Icon(Icons.add_circle, color: MatixColors.accent),
             ),

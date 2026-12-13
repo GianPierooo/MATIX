@@ -28,7 +28,12 @@ String explicarError(Object? e) {
     return 'La base de datos no respondió bien. Vuelve a probar en un rato.';
   }
   if (e is MatixApiException) {
-    return 'Esta función necesitaba el servidor, que ya no está activo.';
+    // statusCode 0 = el servidor (cerebro) no está. Los demás vienen de
+    // Supabase ya traducidos (`conErroresLegibles`): "Ya tienes 3 proyectos
+    // activos", "Eso ya no está en el hub", "No hay conexión"...
+    return e.statusCode == 0
+        ? 'Esta función necesitaba el servidor, que ya no está activo.'
+        : e.message;
   }
   final texto = e.toString().toLowerCase();
   if (texto.contains('socketexception') ||

@@ -341,6 +341,11 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     String texto,
   ) async {
     final ahora = DateTime.now();
+    // El "Deshacer" corre con la hoja ya cerrada: su `ref` ya no sirve
+    // ("Cannot use ref after the widget was disposed"). Se refresca con el
+    // contenedor de la app, que vive siempre.
+    final cont = ProviderScope.containerOf(context, listen: false);
+    final refrescarHub = invalidadorHub(context);
     switch (tipo) {
       case TipoCaptura.tarea:
         final c = interpretarCaptura(texto, ahora);
@@ -351,7 +356,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
           'Tarea anotada: ${c.titulo}',
           () async {
             await repo.borrar(t.id);
-            invalidarHub(ref);
+            refrescarHub();
           },
         );
       case TipoCaptura.evento:
@@ -369,7 +374,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
           'Evento agendado: ${e.titulo}',
           () async {
             await repo.borrar(e.id);
-            ref.invalidate(eventosProvider);
+            cont.invalidate(eventosProvider);
           },
         );
       case TipoCaptura.gasto:
@@ -383,7 +388,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
               '${montoSoles(l.monto)}',
           () async {
             await repo.borrar(m.id);
-            ref.invalidate(movimientosListProvider);
+            cont.invalidate(movimientosListProvider);
           },
         );
       case TipoCaptura.comida:
@@ -415,7 +420,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
           'Anotado en ${r.$1.etiqueta.toLowerCase()}',
           () async {
             await repo.borrarRegistros([for (final x in rs) x.id]);
-            refrescarDia(ref, dia);
+            _refrescarDiaEn(cont, dia);
           },
         );
       case TipoCaptura.agua:
@@ -431,7 +436,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
           'Sumé $ml ml de agua',
           () async {
             await repo.borrarAgua(a.id);
-            refrescarDia(ref, dia);
+            _refrescarDiaEn(cont, dia);
           },
         );
       case TipoCaptura.apunte:
@@ -442,10 +447,17 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
           'Apunte guardado',
           () async {
             await repo.borrar(ap.id);
-            ref.invalidate(apuntesListProvider);
+            cont.invalidate(apuntesListProvider);
           },
         );
     }
+  }
+
+  /// Lo mismo que `refrescarDia` de Nutrición, sobre el contenedor.
+  static void _refrescarDiaEn(ProviderContainer cont, DateTime dia) {
+    cont.invalidate(resumenDiaProvider(soloDia(dia)));
+    cont.invalidate(historialNutricionProvider);
+    cont.invalidate(notaDiaProvider(soloDia(dia)));
   }
 
   Future<void> _dictar() async {

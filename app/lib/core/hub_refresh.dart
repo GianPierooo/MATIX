@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/eventos/providers/eventos_providers.dart';
@@ -20,13 +21,24 @@ import '../features/tareas/providers/tareas_providers.dart';
 ///
 /// Es barato (cada provider recarga lazy, solo si hay un widget watcheándolo)
 /// y safe (no hace red por sí mismo).
-void invalidarHub(WidgetRef ref) {
-  ref.invalidate(tareasProvider);
-  ref.invalidate(planDiaProvider);
-  ref.invalidate(rolloverProvider);
-  ref.invalidate(proyectosListProvider);
+void invalidarHub(WidgetRef ref) => _invalidarTodo(ref.invalidate);
+
+/// Igual que [invalidarHub], pero para lo que corre cuando la pantalla ya
+/// pudo cerrarse (el "Deshacer" de un snackbar, un await largo): usa el
+/// contenedor de la app, que vive siempre, en vez del `ref` del widget, que
+/// lanza "Cannot use ref after the widget was disposed".
+void Function() invalidadorHub(BuildContext context) {
+  final contenedor = ProviderScope.containerOf(context, listen: false);
+  return () => _invalidarTodo(contenedor.invalidate);
+}
+
+void _invalidarTodo(void Function(ProviderOrFamily) invalidar) {
+  invalidar(tareasProvider);
+  invalidar(planDiaProvider);
+  invalidar(rolloverProvider);
+  invalidar(proyectosListProvider);
   // Pendientes de confirmar y eventos: cualquier mutación los puede afectar
   // (completar una tarea la saca de pendientes; cambiar un evento idem).
-  ref.invalidate(pendientesConfirmacionProvider);
-  ref.invalidate(eventosProvider);
+  invalidar(pendientesConfirmacionProvider);
+  invalidar(eventosProvider);
 }

@@ -46,13 +46,14 @@ Future<void> moverTareaConDeshacer(
   invalidarHub(ref);
   if (!context.mounted) return;
   final nueva = DateTime.parse(cambios['vence_en'] as String);
+  final refrescar = invalidadorHub(context);
   mostrarSnackbarDeshacer(
     context,
     mensaje:
         '«${t.titulo}» para ${fraseFecha(ahoraLima(nueva), ahoraLima(ahora))}',
     onUndo: () async {
       await repo.actualizar(t.id, cambiosDeshacerMover(t));
-      invalidarHub(ref);
+      refrescar();
     },
   );
 }
@@ -84,6 +85,7 @@ Future<void> moverVariasAHoy(
   }
   invalidarHub(ref);
   if (movidas.isEmpty || !context.mounted) return;
+  final refrescar = invalidadorHub(context);
   mostrarSnackbarDeshacer(
     context,
     mensaje: movidas.length == 1
@@ -93,7 +95,7 @@ Future<void> moverVariasAHoy(
       for (final t in movidas) {
         await repo.actualizar(t.id, cambiosDeshacerMover(t));
       }
-      invalidarHub(ref);
+      refrescar();
     },
   );
 }
@@ -118,12 +120,13 @@ Future<void> completarConDeshacer(
   }
   invalidarHub(ref);
   if (!context.mounted) return;
+  final refrescar = invalidadorHub(context);
   mostrarSnackbarDeshacer(
     context,
     mensaje: '«${t.titulo}» hecha',
     onUndo: () async {
       await repo.marcarCompletada(t.id, completada: false);
-      invalidarHub(ref);
+      refrescar();
     },
   );
 }
@@ -151,14 +154,19 @@ Future<void> posponerConDeshacer(
   }
   invalidarHub(ref);
   if (!context.mounted) return;
-  final nueva = DateTime.parse(cambios['vence_en'] as String);
+  // Sin 'vence_en' = solo se soltó el bloque: la entrega sigue igual.
+  final venceNuevo = cambios['vence_en'] as String?;
+  final nueva = venceNuevo != null ? DateTime.parse(venceNuevo) : t.venceEn!;
+  final cuando = fraseFecha(ahoraLima(nueva), ahoraLima(ahora));
+  final refrescar = invalidadorHub(context);
   mostrarSnackbarDeshacer(
     context,
-    mensaje:
-        '«${t.titulo}» para ${fraseFecha(ahoraLima(nueva), ahoraLima(ahora))}',
+    mensaje: venceNuevo != null
+        ? '«${t.titulo}» para $cuando'
+        : 'Solté el rato de «${t.titulo}»; la entrega sigue para $cuando',
     onUndo: () async {
       await repo.actualizar(t.id, cambiosDeshacerMover(t));
-      invalidarHub(ref);
+      refrescar();
     },
   );
 }

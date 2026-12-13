@@ -82,12 +82,13 @@ Future<bool> moverAlSiguienteHueco(
   }
   invalidarHub(ref);
   if (!context.mounted) return true;
+  final refrescar = invalidadorHub(context);
   mostrarSnackbarDeshacer(
     context,
     mensaje: '«${t.titulo}» para ${fraseHueco(hueco, ahora)}',
     onUndo: () async {
       await repo.actualizar(t.id, cambiosDeshacerMover(t));
-      invalidarHub(ref);
+      refrescar();
       alDeshacer?.call();
     },
   );
@@ -132,6 +133,7 @@ Future<void> moverVariasAlPlanificador(
 
   final repo = ref.read(tareasRepositoryProvider);
   final movidas = <Tarea>[];
+  var fallo = false;
   try {
     for (var i = 0; i < aColocar.length; i++) {
       final h = huecos[i];
@@ -140,28 +142,32 @@ Future<void> moverVariasAlPlanificador(
       movidas.add(aColocar[i]);
     }
   } catch (_) {
-    avisar('No pude moverlas todas. Revisa tu conexión.');
+    fallo = true;
   }
   invalidarHub(ref);
   if (movidas.isEmpty) {
-    avisar(kSinHueco);
+    // Si falló la red, eso es lo que hay que decir (no "no hay hueco").
+    avisar(fallo ? 'No pude moverlas. Revisa tu conexión.' : kSinHueco);
     return;
   }
   if (!context.mounted) return;
+  final refrescar = invalidadorHub(context);
   final sobran = aColocar.length - movidas.length;
   final base = movidas.length == 1
       ? 'Acomodé 1 tarea en tu agenda'
       : 'Acomodé ${movidas.length} tareas en tu agenda';
   mostrarSnackbarDeshacer(
     context,
-    mensaje: sobran == 0
+    mensaje: fallo
+        ? '$base. Las demás no se movieron: revisa tu conexión.'
+        : sobran == 0
         ? base
         : '$base. ${sobran == 1 ? '1 no cupo' : '$sobran no cupieron'} en 7 días.',
     onUndo: () async {
       for (final t in movidas) {
         await repo.actualizar(t.id, cambiosDeshacerMover(t));
       }
-      invalidarHub(ref);
+      refrescar();
     },
   );
 }

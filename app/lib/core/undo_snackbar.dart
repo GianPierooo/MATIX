@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/matix_colors.dart';
-import '../core/error_amable.dart';
+import 'errores_legibles.dart';
 
 /// Muestra un snackbar con la acción "Deshacer" durante unos
 /// segundos (Capa 2 Paso 5: el hub indulgente).
@@ -41,7 +41,7 @@ void mostrarSnackbarDeshacer(
           } catch (e) {
             messenger.showSnackBar(
               SnackBar(
-                content: Text('No se pudo deshacer. ${explicarError(e)}'),
+                content: Text('No se pudo deshacer. ${textoDeError(e)}'),
                 backgroundColor: MatixColors.red,
                 behavior: SnackBarBehavior.floating,
               ),

@@ -274,12 +274,18 @@ final tareasFiltradasProvider = Provider<AsyncValue<List<Tarea>>>((ref) {
 // ───────────────────── Archivo (0065) ─────────────────────────────────────
 
 /// Archivo de tareas: archivar no borra y se puede deshacer.
-final archivoTareasRepositoryProvider = Provider<ArchivoTareasRepository>(
-  (ref) => ArchivoTareasRepository(
+final archivoTareasRepositoryProvider = Provider<ArchivoTareasRepository>((
+  ref,
+) {
+  final tareas = ref.watch(tareasRepositoryProvider);
+  final sb = tareas is TareasRepositorySupabase ? tareas : null;
+  return ArchivoTareasRepository(
     ref.watch(supabaseClientProvider),
     avisos: ref.watch(avisosTareasProvider),
-  ),
-);
+    alArchivar: sb?.alArchivar,
+    alDesarchivar: sb?.alDesarchivar,
+  );
+});
 
 /// Las tareas archivadas (pantalla "Archivadas").
 final tareasArchivadasProvider = FutureProvider<List<Tarea>>((ref) {

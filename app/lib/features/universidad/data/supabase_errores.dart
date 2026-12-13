@@ -24,7 +24,12 @@ MatixApiException traducirPostgrest(PostgrestException e) {
   if (e.code == 'PGRST116') {
     return MatixApiException(404, 'Eso ya no está en el hub.');
   }
-  return MatixApiException(400, 'No pude guardar el cambio: ${e.message}');
+  // El texto de Postgres es técnico ("violates not-null constraint"...): al
+  // usuario solo le sirve saber que no se guardó.
+  return MatixApiException(
+    400,
+    'No pude guardar el cambio. Vuelve a probar en un rato.',
+  );
 }
 
 /// Ejecuta [op] y convierte los errores de Supabase en [MatixApiException].
