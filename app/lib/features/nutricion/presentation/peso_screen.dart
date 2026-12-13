@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
+import '../domain/motivo_error.dart';
 import '../domain/peso.dart';
 import '../domain/registro.dart';
 import '../providers/nutricion_providers.dart';
@@ -40,7 +41,7 @@ class PesoScreen extends ConsumerWidget {
             child: Column(
               children: [
                 Text(
-                  'No pude cargar tus pesos: $e',
+                  'No pude cargar tus pesos. ${motivoError(e)}',
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
@@ -123,9 +124,9 @@ Future<void> registrarPeso(BuildContext context, WidgetRef ref) async {
     );
   } catch (e) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('No pude guardar el peso: $e')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('No pude guardar el peso. ${motivoError(e)}')),
+    );
   }
 }
 

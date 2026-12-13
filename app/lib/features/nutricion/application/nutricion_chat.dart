@@ -37,23 +37,45 @@ class NutricionChat implements ExtensionChatLocal {
 
   Future<List<Alimento>> _cat() async => _catalogo ??= await _repo.catalogo();
 
+  /// Lo que se responde si la base no contesta (casi siempre, sin internet).
+  /// Nunca se lanza el error: el chat lo mostraría con "Reintentar" y, si lo
+  /// que falló fue la lectura de después de guardar, reintentar duplicaba
+  /// el registro.
+  static const sinConexion =
+      'No pude guardarlo ahorita (¿sin internet?). Inténtalo de nuevo en un '
+      'rato o regístralo desde Nutrición.';
+
   @override
   Future<ChatTurno?> intentar(String mensaje) async {
-    final p = _pendiente;
-    _pendiente = null;
-    if (p != null) {
-      final r = await _resolverPendiente(p, mensaje);
-      if (r != null) return r;
+    try {
+      final p = _pendiente;
+      _pendiente = null;
+      if (p != null) {
+        final r = await _resolverPendiente(p, mensaje);
+        if (r != null) return r;
+      }
+      final orden = detectarNutricion(mensaje);
+      if (orden == null) return null;
+      final ahora = _reloj();
+      return switch (orden) {
+        OrdenComer() => await _comer(orden, ahora),
+        OrdenAgua() => await _agua(orden, ahora),
+        OrdenPeso() => await _peso(orden, ahora),
+        OrdenConsulta() => await _consulta(ahora),
+      };
+    } catch (_) {
+      return _turno(sinConexion);
     }
-    final orden = detectarNutricion(mensaje);
-    if (orden == null) return null;
-    final ahora = _reloj();
-    return switch (orden) {
-      OrdenComer() => await _comer(orden, ahora),
-      OrdenAgua() => _agua(orden, ahora),
-      OrdenPeso() => _peso(orden, ahora),
-      OrdenConsulta() => _consulta(ahora),
-    };
+  }
+
+  /// [_textoHoy] para después de guardar: si la lectura falla, lo guardado
+  /// ya está y se confirma igual, sin el resumen.
+  Future<String> _textoHoySeguro(DateTime ahora) async {
+    try {
+      return await _textoHoy(ahora);
+    } catch (_) {
+      return '';
+    }
   }
 
   // ── Comer ──────────────────────────────────────────────────────────────
@@ -201,9 +223,9 @@ class NutricionChat implements ExtensionChatLocal {
               : '${r.nombre} (${r.descripcionPorcion})',
         )
         .join(', ');
-    final hoy = await _textoHoy(ahora);
+    final hoy = await _textoHoySeguro(ahora);
     return _turno(
-      'Anoté en ${_articulo(comida)}: $lista, $kcal kcal. $hoy$faltan',
+      'Anoté en ${_articulo(comida)}: $lista, $kcal kcal.${hoy.isEmpty ? '' : ' $hoy'}$faltan',
       tablas: tablasComida,
       tools: const ['registrar_comida'],
     );
@@ -230,10 +252,10 @@ class NutricionChat implements ExtensionChatLocal {
       ),
     );
     final kcal = rs.fold<double>(0, (a, x) => a + x.macros.kcal).round();
-    final texto = await _textoHoy(ahora);
+    final texto = await _textoHoySeguro(ahora);
     return _turno(
       'Copié lo de ayer en ${_articulo(comida)}: '
-      '${rs.map((x) => x.nombre).join(', ')}, $kcal kcal. $texto',
+      '${rs.map((x) => x.nombre).join(', ')}, $kcal kcal.${texto.isEmpty ? '' : ' $texto'}',
       tablas: tablasComida,
       tools: const ['registrar_comida'],
     );
@@ -251,14 +273,18 @@ class NutricionChat implements ExtensionChatLocal {
       );
     }
     await _repo.agregarAgua(ml, ahora);
-    final metas = await _metas(ahora, perfil: perfil);
-    final r = rangoDiaLima(soloDia(ahoraLima(ahora)));
-    final total = (await _repo.aguaEntre(
-      r.desde,
-      r.hasta,
-    )).fold<int>(0, (a, x) => a + x.ml);
+    var llevas = '';
+    try {
+      final metas = await _metas(ahora, perfil: perfil);
+      final r = rangoDiaLima(soloDia(ahoraLima(ahora)));
+      final total = (await _repo.aguaEntre(
+        r.desde,
+        r.hasta,
+      )).fold<int>(0, (a, x) => a + x.ml);
+      llevas = ' Hoy llevas $total de ${metas.aguaMl} ml.';
+    } catch (_) {}
     return _turno(
-      'Sumé $ml ml de agua. Hoy llevas $total de ${metas.aguaMl} ml.',
+      'Sumé $ml ml de agua.$llevas',
       tablas: const ['nutri_agua'],
       tools: const ['registrar_agua'],
     );
@@ -275,8 +301,14 @@ class NutricionChat implements ExtensionChatLocal {
   }
 
   Future<ChatTurno> _consulta(DateTime ahora) async {
-    final texto = await _textoHoy(ahora, conAgua: true);
-    return _turno(texto);
+    try {
+      return _turno(await _textoHoy(ahora, conAgua: true));
+    } catch (_) {
+      return _turno(
+        'No pude ver tu día ahorita (¿sin internet?). Prueba en '
+        'un rato o míralo en Nutrición.',
+      );
+    }
   }
 
   /// "Hoy vas 1450 de 2567 kcal (te faltan 1117) y 60 de 126 g de proteína."

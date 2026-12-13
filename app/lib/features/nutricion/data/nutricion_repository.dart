@@ -86,6 +86,11 @@ abstract class NutricionRepository {
   /// Marca ítems del plan como hechos con el registro que crearon (o los
   /// desmarca con registroId null, para deshacer).
   Future<void> marcarPlan(String id, {required bool hecho, String? registroId});
+
+  /// Devuelve a pendiente los ítems del plan que se marcaron con el registro
+  /// [registroId] (antes de borrarlo: si no, el plan seguía diciendo "Lo
+  /// comí" sin registro). Devuelve los ids desmarcados, para deshacer.
+  Future<List<String>> desmarcarPlanDeRegistro(String registroId);
 }
 
 class NutricionRepositorySupabase implements NutricionRepository {
@@ -317,5 +322,15 @@ class NutricionRepositorySupabase implements NutricionRepository {
         .from('nutri_plan')
         .update({'hecho': hecho, 'registro_id': registroId})
         .eq('id', id);
+  }
+
+  @override
+  Future<List<String>> desmarcarPlanDeRegistro(String registroId) async {
+    final r = await _db
+        .from('nutri_plan')
+        .update({'hecho': false, 'registro_id': null})
+        .eq('registro_id', registroId)
+        .select('id');
+    return [for (final j in r) j['id'] as String];
   }
 }

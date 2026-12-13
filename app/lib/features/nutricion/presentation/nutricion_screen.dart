@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
+import '../domain/motivo_error.dart';
 import '../domain/perfil.dart';
 import '../domain/registro.dart';
 import '../domain/resumen_dia.dart';
@@ -28,15 +29,39 @@ class NutricionScreen extends ConsumerStatefulWidget {
   ConsumerState<NutricionScreen> createState() => _NutricionScreenState();
 }
 
-class _NutricionScreenState extends ConsumerState<NutricionScreen> {
-  late DateTime _dia = hoyLima();
+class _NutricionScreenState extends ConsumerState<NutricionScreen>
+    with WidgetsBindingObserver {
+  /// null = "hoy": sigue al día de Lima aunque la pantalla quede abierta
+  /// pasada la medianoche (si no, lo de la mañana caía en el día de ayer).
+  DateTime? _diaElegido;
+
+  DateTime get _dia => _diaElegido ?? hoyLima();
 
   bool get _esHoy => _dia == hoyLima();
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Al volver a la app se redibuja: si cambió el día, "Hoy" ya es el nuevo.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) setState(() {});
+  }
+
   void _moverDia(int delta) {
+    final hoy = hoyLima();
     final nuevo = _dia.add(Duration(days: delta));
-    if (nuevo.isAfter(hoyLima())) return;
-    setState(() => _dia = nuevo);
+    if (nuevo.isAfter(hoy)) return;
+    setState(() => _diaElegido = nuevo == hoy ? null : nuevo);
   }
 
   String _tituloDia() {
@@ -158,7 +183,10 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
               children: [
                 Icon(Icons.error_outline, color: MatixColors.red, size: 40),
                 const SizedBox(height: 12),
-                Text('No pude cargar tu día: $e', textAlign: TextAlign.center),
+                Text(
+                  'No pude cargar tu día. ${motivoError(e)}',
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _refrescar,

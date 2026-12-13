@@ -16,6 +16,11 @@ class _Repo implements NutricionRepository {
   final pesosG = <DateTime, double>{};
   var _n = 0;
 
+  /// Simulan quedarse sin internet al leer o al escribir.
+  var leerFalla = false;
+  var escribirFalla = false;
+  static final _sinRed = Exception('ClientException: Failed host lookup');
+
   static Alimento _a(
     String id,
     String nombre,
@@ -49,6 +54,7 @@ class _Repo implements NutricionRepository {
   Future<List<RegistroComida>> insertarRegistros(
     List<Map<String, dynamic>> filas,
   ) async {
+    if (escribirFalla) throw _sinRed;
     final rs = [
       for (final f in filas) RegistroComida.fromJson({...f, 'id': 'r${_n++}'}),
     ];
@@ -58,15 +64,19 @@ class _Repo implements NutricionRepository {
 
   @override
   Future<List<RegistroComida>> registrosEntre(DateTime d, DateTime h) async =>
-      registros
-          .where((r) => !r.comidoEn.isBefore(d) && r.comidoEn.isBefore(h))
-          .toList();
+      leerFalla
+      ? throw _sinRed
+      : registros
+            .where((r) => !r.comidoEn.isBefore(d) && r.comidoEn.isBefore(h))
+            .toList();
 
   @override
-  Future<List<RegistroAgua>> aguaEntre(DateTime d, DateTime h) async => agua;
+  Future<List<RegistroAgua>> aguaEntre(DateTime d, DateTime h) async =>
+      leerFalla ? throw _sinRed : agua;
 
   @override
   Future<RegistroAgua> agregarAgua(int ml, DateTime en) async {
+    if (escribirFalla) throw _sinRed;
     final a = RegistroAgua(id: 'a${_n++}', registradoEn: en, ml: ml);
     agua.add(a);
     return a;
@@ -192,6 +202,39 @@ void main() {
     expect(t.respuesta, 'eco');
     final ayuda = await m.enviar(historial: const [], mensaje: 'blablabla');
     expect(ayuda.respuesta, endsWith('También: «eco».'));
+  });
+
+  group('sin internet', () {
+    test('si falla guardar, lo dice y no lanza', () async {
+      repo.escribirFalla = true;
+      final t = (await chat.intentar('almorcé lomo saltado'))!;
+      expect(t.respuesta, NutricionChat.sinConexion);
+      expect(t.tablasCambiadas, isEmpty);
+      expect(repo.registros, isEmpty);
+    });
+
+    test('si guarda pero falla la lectura de después, confirma igual '
+        '(no invita a reintentar y duplicar)', () async {
+      repo.leerFalla = true;
+      final t = (await chat.intentar('almorcé lomo saltado'))!;
+      expect(repo.registros, hasLength(1));
+      expect(t.respuesta, startsWith('Anoté en el almuerzo: Lomo saltado'));
+      expect(t.respuesta, isNot(contains('  ')));
+      expect(t.tablasCambiadas, ['nutri_registros']);
+    });
+
+    test('agua: guarda aunque no pueda leer el total', () async {
+      repo.leerFalla = true;
+      final t = (await chat.intentar('tomé 2 vasos de agua'))!;
+      expect(repo.agua, hasLength(1));
+      expect(t.respuesta, 'Sumé 500 ml de agua.');
+    });
+
+    test('cuánto llevo sin internet responde algo útil', () async {
+      repo.leerFalla = true;
+      final t = (await chat.intentar('cuánto llevo hoy'))!;
+      expect(t.respuesta, contains('sin internet'));
+    });
   });
 }
 

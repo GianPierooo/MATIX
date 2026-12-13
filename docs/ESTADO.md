@@ -1283,6 +1283,13 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   recientes y favoritos de la comida de la hora), anillo de kcal animado y
   agua con un toque en toda la tarjeta. Recordatorios opcionales con plan puro
   (`planRecordatoriosNutricion`); van por el canal "Nutrición" (90aa10d).
+  Auditoría (13-dic-2026): sin internet los mensajes dicen "no hay internet"
+  en vez del error técnico (`motivoError`); el chat de Nutrición ya no lanza
+  errores (si guardó y falló la lectura de después, confirma igual: antes
+  "Reintentar" duplicaba el registro); Hoy sigue al día nuevo pasada la
+  medianoche; el tip y la próxima comida del plan en Inicio se recalculan con
+  la hora; borrar un registro de "Lo comí" devuelve el ítem del plan a
+  pendiente (y Deshacer lo vuelve a marcar).
 - Cierre del día + Briefing + Repaso semanal: rituales. COMPLETO.
 - Captura cámara (visión): captura + revisión de tareas/eventos/recibos + OCR.
   COMPLETO (foto, no cámara en vivo).

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/undo_snackbar.dart';
+import '../domain/motivo_error.dart';
 import '../domain/atajos.dart';
 import '../domain/guardada.dart';
 import '../domain/registro.dart';
@@ -35,9 +36,9 @@ Future<void> agregarVaso(
     );
   } catch (e) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('No pude sumar el agua: $e')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('No pude sumar el agua. ${motivoError(e)}')),
+    );
   }
 }
 
@@ -100,9 +101,9 @@ Future<void> copiarRegistros(
     _deshacerRegistros(context, ref, rs, dia);
   } catch (e) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('No pude copiar: $e')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('No pude copiar. ${motivoError(e)}')),
+    );
   }
 }
 
@@ -151,9 +152,9 @@ Future<void> usarAtajo(
     _deshacerRegistros(context, ref, rs, dia);
   } catch (e) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('No pude registrar: $e')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('No pude registrar. ${motivoError(e)}')),
+    );
   }
 }
 
@@ -217,7 +218,7 @@ Future<void> guardarComoComida(
         content: Text(
           repetido
               ? 'Ya tienes una comida guardada con ese nombre.'
-              : 'No pude guardar: $e',
+              : 'No pude guardar. ${motivoError(e)}',
         ),
       ),
     );
@@ -233,22 +234,42 @@ Future<void> borrarRegistroConDeshacer(
 ) async {
   final repo = ref.read(nutricionRepoProvider);
   try {
-    await repo.borrarRegistro(r.id);
+    // Si vino de "Lo comí" del plan, ese ítem vuelve a quedar pendiente.
+    var delPlan = const <String>[];
+    try {
+      delPlan = await repo.desmarcarPlanDeRegistro(r.id);
+    } catch (_) {}
+    try {
+      await repo.borrarRegistro(r.id);
+    } catch (_) {
+      // No se borró: el plan vuelve a quedar como estaba.
+      for (final id in delPlan) {
+        try {
+          await repo.marcarPlan(id, hecho: true, registroId: r.id);
+        } catch (_) {}
+      }
+      rethrow;
+    }
     refrescarDia(ref, dia);
+    if (delPlan.isNotEmpty) ref.invalidate(planSemanaProvider);
     if (!context.mounted) return;
     mostrarSnackbarDeshacer(
       context,
       mensaje: 'Borré ${r.nombre}',
       onUndo: () async {
         await repo.insertarRegistro(filaDeRegistro(r));
+        for (final id in delPlan) {
+          await repo.marcarPlan(id, hecho: true, registroId: r.id);
+        }
         refrescarDia(ref, dia);
+        if (delPlan.isNotEmpty) ref.invalidate(planSemanaProvider);
       },
     );
   } catch (e) {
     refrescarDia(ref, dia);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('No pude borrar: $e')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('No pude borrar. ${motivoError(e)}')),
+    );
   }
 }

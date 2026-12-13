@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/matix_colors.dart';
+import '../domain/motivo_error.dart';
 import '../domain/ajuste.dart';
 import '../providers/nutricion_providers.dart';
 import 'widgets_nutricion.dart';
@@ -41,9 +42,9 @@ class _TarjetaAjusteSemanalState extends ConsumerState<TarjetaAjusteSemanal> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('No pude guardar: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No pude guardar. ${motivoError(e)}')),
+      );
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

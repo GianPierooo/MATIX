@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
+import '../domain/motivo_error.dart';
 import '../domain/plan.dart';
 import '../domain/registro.dart';
 import '../providers/nutricion_providers.dart';
@@ -80,9 +81,9 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       ref.invalidate(planSemanaProvider(_lunes));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('No pude armar el plan: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No pude armar el plan. ${motivoError(e)}')),
+      );
     } finally {
       if (mounted) setState(() => _armando = false);
     }
@@ -149,7 +150,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               children: [
                 Icon(Icons.error_outline, color: MatixColors.red, size: 40),
                 const SizedBox(height: 12),
-                Text('No pude cargar el plan: $e', textAlign: TextAlign.center),
+                Text(
+                  'No pude cargar el plan. ${motivoError(e)}',
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => ref.invalidate(planSemanaProvider(_lunes)),
@@ -442,9 +446,9 @@ Future<void> _opcionesItem(
     ref.invalidate(planSemanaProvider(lunes));
   } catch (e) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('No pude cambiar el plan: $e')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('No pude cambiar el plan. ${motivoError(e)}')),
+    );
   }
 }
 
@@ -494,8 +498,8 @@ Future<void> loComiDelPlan(
     );
   } catch (e) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('No pude registrarlo: $e')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('No pude registrarlo. ${motivoError(e)}')),
+    );
   }
 }

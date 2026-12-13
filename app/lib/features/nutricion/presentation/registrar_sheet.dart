@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/matix_colors.dart';
+import '../domain/motivo_error.dart';
 import '../domain/alimento.dart';
 import '../domain/busqueda.dart';
 import '../domain/guardada.dart';
@@ -129,9 +130,9 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('No pude registrar: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No pude registrar. ${motivoError(e)}')),
+      );
     }
   }
 
@@ -169,7 +170,11 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
       if (!mounted) return;
       setState(() => _guardando = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No pude registrar la comida guardada: $e')),
+        SnackBar(
+          content: Text(
+            'No pude registrar la comida guardada. ${motivoError(e)}',
+          ),
+        ),
       );
     }
   }
@@ -184,7 +189,9 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No pude guardar el favorito: $e')),
+        SnackBar(
+          content: Text('No pude guardar el favorito. ${motivoError(e)}'),
+        ),
       );
     }
   }
@@ -259,7 +266,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
               child: CircularProgressIndicator(color: MatixColors.accent),
             ),
             error: (e, _) => _Error(
-              mensaje: 'No pude cargar el catálogo: $e',
+              mensaje: 'No pude cargar el catálogo. ${motivoError(e)}',
               onReintentar: () => ref.invalidate(catalogoNutricionProvider),
             ),
             data: (catalogo) => _elegido == null
@@ -709,9 +716,9 @@ class _RegistroRapidoDialogState extends ConsumerState<_RegistroRapidoDialog> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('No pude registrar: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No pude registrar. ${motivoError(e)}')),
+      );
     }
   }
 
@@ -769,7 +776,7 @@ class _ListaGuardadas extends ConsumerWidget {
             child: CircularProgressIndicator(color: MatixColors.accent),
           ),
           error: (e, _) => _Error(
-            mensaje: 'No pude cargar tus comidas guardadas: $e',
+            mensaje: 'No pude cargar tus comidas guardadas. ${motivoError(e)}',
             onReintentar: () => ref.invalidate(guardadasProvider),
           ),
           data: (gs) => gs.isEmpty

@@ -19,7 +19,7 @@ class TarjetaNotaDia extends ConsumerWidget {
     final esHoy = dia == hoy;
     final diaNota = esHoy ? hoy.subtract(const Duration(days: 1)) : dia;
     final nota = ref.watch(notaDiaProvider(diaNota)).valueOrNull;
-    final tip = esHoy ? ref.watch(tipDelDiaProvider).valueOrNull : null;
+    final tip = esHoy ? ref.watch(tipDelDiaProvider(hoy)).valueOrNull : null;
     final hayNota = nota != null && !nota.vacia;
     if (!hayNota && tip == null) return const SizedBox.shrink();
 
@@ -111,7 +111,7 @@ class TipDelDiaLinea extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tip = ref.watch(tipDelDiaProvider).valueOrNull;
+    final tip = ref.watch(tipDelDiaProvider(hoyLima())).valueOrNull;
     if (tip == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8),

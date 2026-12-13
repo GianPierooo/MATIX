@@ -112,7 +112,7 @@ class _ProximaDelPlan extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(proximaDelPlanProvider).valueOrNull;
+    final p = proximaDelPlanAhora(ref);
     if (p == null) return const SizedBox.shrink();
     final nombres = p.items.map((i) => i.nombre).join(', ');
     return Padding(

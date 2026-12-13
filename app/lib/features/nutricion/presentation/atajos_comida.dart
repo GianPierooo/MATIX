@@ -64,7 +64,11 @@ class AtajosComida extends ConsumerWidget {
                 for (final a in atajos)
                   ActionChip(
                     key: ValueKey(_clave(a)),
-                    avatar: Icon(_icono(a), size: 18, color: MatixColors.accent),
+                    avatar: Icon(
+                      _icono(a),
+                      size: 18,
+                      color: MatixColors.accent,
+                    ),
                     label: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 200),
                       child: Text(

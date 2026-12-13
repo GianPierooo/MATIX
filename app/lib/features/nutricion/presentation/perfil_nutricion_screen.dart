@@ -7,6 +7,7 @@ import '../../../core/notificaciones_service.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
 import '../application/recordatorios_nutricion.dart';
+import '../domain/motivo_error.dart';
 import '../domain/perfil.dart';
 import '../providers/nutricion_providers.dart';
 import 'peso_screen.dart';
@@ -36,7 +37,7 @@ class PerfilNutricionScreen extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'No pude cargar tu perfil: $e',
+                  'No pude cargar tu perfil. ${motivoError(e)}',
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
@@ -188,9 +189,9 @@ class _FormularioState extends ConsumerState<_Formulario> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('No pude guardar: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No pude guardar. ${motivoError(e)}')),
+      );
     }
   }
 

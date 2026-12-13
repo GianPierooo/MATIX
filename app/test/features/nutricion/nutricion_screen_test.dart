@@ -22,6 +22,17 @@ class _RepoFalso implements NutricionRepository {
   final List<Alimento> alimentos;
   final agua = <RegistroAgua>[];
   final insertadas = <Map<String, dynamic>>[];
+  final borrados = <String>[];
+  final desmarcados = <String>[];
+
+  @override
+  Future<void> borrarRegistro(String id) async => borrados.add(id);
+
+  @override
+  Future<List<String>> desmarcarPlanDeRegistro(String registroId) async {
+    desmarcados.add(registroId);
+    return const ['plan1'];
+  }
 
   @override
   Future<List<RegistroComida>> insertarRegistros(
@@ -102,6 +113,33 @@ void main() {
     expect(find.text('Lomo saltado con arroz'), findsOneWidget);
     expect(find.text('662 kcal'), findsOneWidget);
     expect(find.text('Nada registrado.'), findsNWidgets(3));
+  });
+
+  testWidgets('borrar un registro devuelve su ítem del plan a pendiente', (
+    t,
+  ) async {
+    final repo = _RepoFalso(
+      registros: [
+        RegistroComida(
+          id: 'r1',
+          comidoEn: DateTime.now().toUtc(),
+          comida: Comida.almuerzo,
+          nombre: 'Lomo saltado con arroz',
+          macros: const Macros(kcal: 662),
+        ),
+      ],
+    );
+    await t.pumpWidget(_app(repo));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Lomo saltado con arroz'));
+    await t.pumpAndSettle();
+    await t.longPress(find.text('Lomo saltado con arroz'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Borrar Lomo saltado con arroz'));
+    await t.pumpAndSettle();
+    expect(repo.desmarcados, ['r1']);
+    expect(repo.borrados, ['r1']);
+    expect(find.text('Borré Lomo saltado con arroz'), findsOneWidget);
   });
 
   testWidgets('error: mensaje y reintentar', (t) async {

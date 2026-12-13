@@ -94,10 +94,13 @@ final notaDiaProvider = FutureProvider.family<NotaDia, DateTime>((
   return notaDelDia(r, metas, cat);
 });
 
-/// El tip de hoy, según lo que más te falló en los últimos 7 días (sin
-/// contar hoy, que aún no termina).
-final tipDelDiaProvider = FutureProvider<Tip>((ref) async {
-  final hoy = hoyLima();
+/// El tip del día [hoy] (clave: el día de Lima, así cambia a medianoche),
+/// según lo que más te falló en los 7 días anteriores (sin contar hoy, que
+/// aún no termina).
+final tipDelDiaProvider = FutureProvider.family<Tip, DateTime>((
+  ref,
+  hoy,
+) async {
   final historial = await ref.watch(historialNutricionProvider.future);
   final metas = await ref.watch(metasNutricionProvider.future);
   final cat = await ref.watch(catalogoPorIdProvider.future);
@@ -129,16 +132,17 @@ final planSemanaProvider = FutureProvider.family<List<ItemPlan>, DateTime>((
       .planEntre(lunes, lunes.add(const Duration(days: 6)));
 });
 
-/// Para Inicio: la próxima comida del plan de hoy, si hay plan.
-final proximaDelPlanProvider =
-    FutureProvider<({Comida comida, List<ItemPlan> items})?>((ref) async {
-      final hoy = hoyLima();
-      final plan = await ref.watch(planSemanaProvider(lunesDe(hoy)).future);
-      return proximaDelPlan(
-        plan.where((i) => i.fecha == hoy).toList(),
-        ahoraLima(),
-      );
-    });
+/// Para Inicio: la próxima comida del plan de hoy, si hay plan. Se calcula
+/// al dibujar con la hora de ese momento (el plan de la semana sí queda en
+/// caché): así a la 1 pm ya muestra el almuerzo y no el desayuno de la
+/// mañana.
+({Comida comida, List<ItemPlan> items})? proximaDelPlanAhora(WidgetRef ref) {
+  final ahora = ahoraLima();
+  final hoy = soloDia(ahora);
+  final plan = ref.watch(planSemanaProvider(lunesDe(hoy))).valueOrNull;
+  if (plan == null) return null;
+  return proximaDelPlan(plan.where((i) => i.fecha == hoy).toList(), ahora);
+}
 
 /// La propuesta de ajuste semanal de la meta (null si no toca).
 final propuestaAjusteProvider = FutureProvider<PropuestaAjuste?>((ref) async {

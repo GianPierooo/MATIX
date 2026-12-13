@@ -95,6 +95,18 @@ en Supabase. **Nunca** van al repo (es público) ni a los logs.
   (`matix_nutricion`, 90aa10d): sin sonido, respeta el interruptor de
   Más > Notificaciones y las horas de silencio; tocar el aviso abre Nutrición.
 
+### Auditoría de huecos (13-dic-2026)
+- Errores en palabras de persona (`domain/motivo_error.dart`): sin internet,
+  "Parece que no hay internet..."; error de la base, con su código.
+- Chat local: nunca lanza. Si falla guardar, lo dice; si guardó y falla la
+  lectura del resumen, confirma sin el resumen (no hay "Reintentar" que
+  duplique).
+- Medianoche: si estabas en Hoy, Hoy sigue siendo hoy (también al volver a la
+  app). El tip del día va por día y la próxima comida del plan se calcula con
+  la hora del momento.
+- Borrar un registro que vino de "Lo comí" devuelve el ítem del plan a
+  pendiente (`desmarcarPlanDeRegistro`); Deshacer lo vuelve a marcar.
+
 ### Agua y peso
 - Agua: "+1 vaso" (tamaño configurable, 250 ml por defecto) desde Hoy, Inicio
   y por voz. Deshacer el último.
