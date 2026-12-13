@@ -282,10 +282,13 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
       switch (_lista) {
         case _Lista.recientes:
           final porId = {for (final a in catalogo) a.id: a};
-          items = recientesOrdenados(
-            historial,
-            ahora: DateTime.now().toUtc(),
-          ).map((id) => porId[id]).whereType<Alimento>().toList();
+          // Recientes primero y luego tus favoritos, sin repetir.
+          final ids = <String>{
+            ...recientesOrdenados(historial, ahora: DateTime.now().toUtc()),
+            for (final a in catalogo)
+              if (a.favorito) a.id,
+          };
+          items = ids.map((id) => porId[id]).whereType<Alimento>().toList();
           vacio =
               'Aún no tienes recientes. Busca lo que comiste y desde '
               'mañana te lo pongo aquí arriba.';

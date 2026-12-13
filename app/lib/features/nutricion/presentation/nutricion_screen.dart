@@ -11,6 +11,7 @@ import '../domain/resumen_dia.dart';
 import '../providers/nutricion_providers.dart';
 import 'acciones_nutricion.dart';
 import 'ajuste_card.dart';
+import 'atajos_comida.dart';
 import 'nota_dia.dart';
 import 'peso_screen.dart';
 import 'plan_screen.dart';
@@ -142,6 +143,7 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen> {
               ),
             ),
           ),
+        if (_esHoy) AtajosComida(dia: _dia),
         if (_esHoy) const TarjetaAjusteSemanal(),
         resumenAsync.when(
           loading: () => Padding(

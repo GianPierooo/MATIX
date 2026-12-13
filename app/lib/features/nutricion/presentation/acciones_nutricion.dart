@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/undo_snackbar.dart';
+import '../domain/atajos.dart';
 import '../domain/guardada.dart';
 import '../domain/registro.dart';
 import '../providers/nutricion_providers.dart';
@@ -102,6 +103,57 @@ Future<void> copiarRegistros(
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text('No pude copiar: $e')));
+  }
+}
+
+/// Un toque en un atajo: registra al toque en [comida] del día [dia] y
+/// ofrece Deshacer.
+Future<void> usarAtajo(
+  BuildContext context,
+  WidgetRef ref, {
+  required Atajo atajo,
+  required Comida comida,
+  required DateTime dia,
+}) async {
+  final repo = ref.read(nutricionRepoProvider);
+  final en = instanteParaRegistro(comida, dia, DateTime.now().toUtc());
+  try {
+    final rs = await repo.insertarRegistros(switch (atajo) {
+      AtajoRepetirAyer(:final registros) => filasCopiaDeRegistros(
+        registros,
+        comida: comida,
+        comidoEn: en,
+      ),
+      AtajoGuardada(:final guardada) => filasRegistroDesdeGuardada(
+        guardada,
+        comida: comida,
+        comidoEn: en,
+      ),
+      AtajoAlimento(:final alimento, :final porcion, :final cantidad) => [
+        filaRegistroDesdeAlimento(
+          alimento: alimento,
+          porcion: porcion,
+          cantidad: cantidad,
+          comida: comida,
+          comidoEn: en,
+        ),
+      ],
+    });
+    if (atajo is AtajoGuardada) {
+      // El contador de usos solo ordena: si falla, no importa.
+      try {
+        await repo.sumarUsoGuardada(atajo.guardada);
+        ref.invalidate(guardadasProvider);
+      } catch (_) {}
+    }
+    refrescarDia(ref, dia);
+    if (!context.mounted) return;
+    _deshacerRegistros(context, ref, rs, dia);
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('No pude registrar: $e')));
   }
 }
 

@@ -4,16 +4,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:matix/features/nutricion/data/nutricion_repository.dart';
 import 'package:matix/features/nutricion/domain/alimento.dart';
+import 'package:matix/features/nutricion/domain/guardada.dart';
 import 'package:matix/features/nutricion/domain/perfil.dart';
 import 'package:matix/features/nutricion/domain/registro.dart';
 import 'package:matix/features/nutricion/presentation/nutricion_screen.dart';
 import 'package:matix/features/nutricion/providers/nutricion_providers.dart';
 
 class _RepoFalso implements NutricionRepository {
-  _RepoFalso({this.registros = const [], this.falla = false});
+  _RepoFalso({
+    this.registros = const [],
+    this.falla = false,
+    this.alimentos = const [],
+  });
   final List<RegistroComida> registros;
   final bool falla;
+  final List<Alimento> alimentos;
   final agua = <RegistroAgua>[];
+  final insertadas = <Map<String, dynamic>>[];
+
+  @override
+  Future<List<RegistroComida>> insertarRegistros(
+    List<Map<String, dynamic>> filas,
+  ) async {
+    insertadas.addAll(filas);
+    return [
+      for (final f in filas)
+        RegistroComida.fromJson({...f, 'id': 'n${insertadas.length}'}),
+    ];
+  }
+
+  @override
+  Future<List<ComidaGuardada>> guardadas() async => const [];
 
   @override
   Future<List<RegistroComida>> registrosEntre(DateTime d, DateTime h) async {
@@ -38,7 +59,7 @@ class _RepoFalso implements NutricionRepository {
   Future<List<RegistroPeso>> pesos({int limite = 120}) async => const [];
 
   @override
-  Future<List<Alimento>> catalogo() async => const [];
+  Future<List<Alimento>> catalogo() async => alimentos;
 
   @override
   dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
@@ -97,5 +118,20 @@ void main() {
     await t.pumpAndSettle();
     expect(repo.agua.single.ml, 250);
     expect(find.text('Agua: 1 de 9 vasos'), findsOneWidget);
+  });
+
+  testWidgets('un toque en un favorito lo registra con Deshacer', (t) async {
+    final repo = _RepoFalso(
+      alimentos: const [
+        Alimento(id: 'palta', nombre: 'Palta', kcal: 160, favorito: true),
+      ],
+    );
+    await t.pumpWidget(_app(repo));
+    await t.pumpAndSettle();
+    expect(find.textContaining('UN TOQUE'), findsOneWidget);
+    await t.tap(find.text('Palta · 160'));
+    await t.pumpAndSettle();
+    expect(repo.insertadas.single['alimento_id'], 'palta');
+    expect(find.textContaining('Registrado: Palta'), findsOneWidget);
   });
 }
