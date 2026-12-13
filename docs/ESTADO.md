@@ -137,6 +137,14 @@
 > a Ana", "le pagué 30 a Ana" (abono si hay deuda; si no, gasto), "quién me
 > debe". Falta: probar todo Finanzas en el teléfono con el cerebro apagado.
 >
+> Más dinámico (13-dic-2026): transición suave entre pantallas (fundido y
+> leve subida en Android; iPhone conserva la suya), esqueletos de carga en
+> vez de ruedita en las listas principales, mascota en los estados vacíos,
+> completar una tarea se ve al instante (check con pop, título tachado) con
+> vibración ligera, y toque al cruzar el umbral al deslizar. Todo respeta
+> "quitar animaciones" del sistema (`core/movimiento.dart`). Falta: Inicio
+> simplificado y Avisos, cuando lleguen sus bocetos.
+>
 > Bocetos fila 4, pantallas internas (11-dic-2026, falta probar en el
 > teléfono): Papelera con chip por tipo, "Se borra en N días", Recuperar y
 > Vaciar con confirmación; lo que cumple 30 días en la papelera se borra
