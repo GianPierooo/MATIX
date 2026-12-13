@@ -211,4 +211,16 @@ void main() {
       expect(materializar([_r(1, DateTime.utc(2026, 12, 10, 20), c: CanalNotif.ejercicio)], sinSilencio.copyWith(ejercicio: false), ahora), isEmpty);
     });
   });
+
+  test('resumen de la mañana con Lo importante hoy, solo ese día', () {
+    final l = loImportanteDeHoy(['Pagar luz vence hoy', 'Entreno 18:00', 'Hora de dormir', 'Agua'], ahora);
+    expect(l.paraElDia(ahora), 'Lo importante hoy: Pagar luz vence hoy, Entreno 18:00 y Hora de dormir. Y 1 más en Hoy.');
+    expect(l.paraElDia(ahora.add(const Duration(days: 1))), isNull);
+    expect(LoImportante.fromJson(l.toJson())!.paraElDia(ahora), l.paraElDia(ahora));
+    final temprano = DateTime.utc(2026, 12, 10, 11); // 6:00 Lima
+    final plan = planSincronizado(tareas: const [], eventos: const [], prefs: sinSilencio, ahora: temprano, loImportante: loImportanteDeHoy(['A'], temprano));
+    final hoy = plan.firstWhere((s) => s.payload == 'manana');
+    expect(hoy.cuerpo, 'Lo importante hoy: A.');
+    expect(plan.where((s) => s.payload == 'manana').skip(1).first.cuerpo, isNot(contains('Lo importante')));
+  });
 }

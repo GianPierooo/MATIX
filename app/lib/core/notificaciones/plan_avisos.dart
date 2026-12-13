@@ -1147,6 +1147,51 @@ String extraResumenManana(
   return partes.join(' ');
 }
 
+/// "Lo importante hoy" de Hoy (los `AvisoHoy` de cada área, ya ordenados)
+/// tal como se vio un día. El resumen de la mañana de ESE día lo usa; los
+/// de otros días se arman con tareas y eventos.
+class LoImportante {
+  const LoImportante({required this.dia, required this.titulos});
+
+  /// Día de Lima (fecha a medianoche UTC).
+  final DateTime dia;
+
+  /// Títulos de los avisos, del más al menos importante.
+  final List<String> titulos;
+
+  /// El cuerpo del resumen si [cuando] cae ese día; si no, `null`.
+  String? paraElDia(DateTime cuando) {
+    if (_diaLima(cuando) != dia) return null;
+    if (titulos.isEmpty) {
+      return 'Hoy no tienes nada urgente. Buen día para avanzar lo tuyo.';
+    }
+    final top = titulos.take(3).toList();
+    if (top.length == 1) return 'Lo importante hoy: ${top.single}.';
+    return 'Lo importante hoy: ${enumerar(top)}.'
+        '${titulos.length > 3 ? ' Y ${titulos.length - 3} más en Hoy.' : ''}';
+  }
+
+  Map<String, dynamic> toJson() => {
+    'd': dia.toIso8601String(),
+    't': titulos,
+  };
+
+  static LoImportante? fromJson(Map<String, dynamic> j) {
+    try {
+      return LoImportante(
+        dia: DateTime.parse(j['d'] as String),
+        titulos: (j['t'] as List).cast<String>(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// [LoImportante] de hoy con estos títulos.
+LoImportante loImportanteDeHoy(List<String> titulos, DateTime ahora) =>
+    LoImportante(dia: _diaLima(ahora), titulos: titulos);
+
 /// Cuerpo del aviso del domingo (Tu semana) con el avance de las metas.
 String cuerpoTuSemana(List<MetaAviso> metas) {
   const base = 'Mira cómo te fue y elige el foco de la próxima.';
@@ -1173,6 +1218,7 @@ List<SolicitudAviso> planSincronizado({
   Set<String> ritualesPush = const {},
   List<PagoAviso> pagos = const [],
   List<MetaAviso> metas = const [],
+  LoImportante? loImportante,
 }) {
   final fuera = <SolicitudAviso>[];
 
@@ -1246,6 +1292,25 @@ List<SolicitudAviso> planSincronizado({
   if (prefs.manana && !ritualesPush.contains('briefing')) {
     final horas = proximasHoras(ahora, prefs.horaManana, kDiasResumen);
     for (var i = 0; i < horas.length; i++) {
+      final importante = loImportante?.paraElDia(horas[i]);
+      if (importante != null) {
+        // Lo mismo que muestra "Lo importante hoy" en Hoy.
+        fuera.add(
+          SolicitudAviso(
+            id: idResumenManana(i),
+            canal: CanalNotif.resumen,
+            titulo: 'Buenos días',
+            cuerpo: importante,
+            cuando: horas[i],
+            payload: 'manana',
+            grupo: GrupoAviso.sync,
+            lineas: loImportante!.titulos.length > 1
+                ? loImportante.titulos.take(3).toList()
+                : null,
+          ),
+        );
+        continue;
+      }
       final (t, c) = textoResumenManana(horas[i], tareas, eventos);
       final extra = extraResumenManana(
         horas[i],

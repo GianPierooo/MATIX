@@ -255,6 +255,7 @@ class SincronizadorAvisos {
         ritualesPush: await _ritualesPush(),
         pagos: await _pagos(),
         metas: await RegistroAvisos.leerMetas(),
+        loImportante: await RegistroAvisos.leerLoImportante(),
       );
       plan.addAll([for (final a in _avisosMetas) solicitudMeta(a, ahora)]);
       if (prefs.pagos) {
@@ -323,6 +324,15 @@ class SincronizadorAvisos {
   Future<void> actualizarSueno(List<FranjaSueno> franjas) async {
     await RegistroAvisos.guardarFranjasSueno(franjas);
     await _ref.read(notificacionesServiceProvider).reaplicar();
+  }
+
+  /// "Lo importante hoy" (los `AvisoHoy` ya ordenados, sus títulos): el
+  /// resumen de la mañana de hoy dice lo mismo que muestra Hoy.
+  Future<void> actualizarLoImportante(List<String> titulos) async {
+    await RegistroAvisos.guardarLoImportante(
+      loImportanteDeHoy(titulos, DateTime.now()),
+    );
+    _programarPronto();
   }
 
   /// Rehace el plan pronto (p. ej. después de marcar un pago).

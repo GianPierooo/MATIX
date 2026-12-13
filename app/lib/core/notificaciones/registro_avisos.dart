@@ -23,6 +23,7 @@ class RegistroAvisos {
   static const _kMetas = 'matix.notif.metas';
   static const _kSueno = 'matix.notif.sueno';
   static const _kEntregados = 'matix.notif.entregados';
+  static const _kImportante = 'matix.notif.lo_importante';
   static const _kBitacora = 'matix.notif.bitacora';
 
   /// Cuánto se guarda para la bandeja (hoy y ayer, con margen).
@@ -222,6 +223,27 @@ class RegistroAvisos {
       ];
     } catch (_) {
       return const [];
+    }
+  }
+
+  /// "Lo importante hoy" tal como lo vio Hoy (para el resumen de la mañana).
+  static Future<void> guardarLoImportante(LoImportante l) async {
+    try {
+      final p = await _p();
+      await p.setString(_kImportante, jsonEncode(l.toJson()));
+    } catch (_) {}
+  }
+
+  static Future<LoImportante?> leerLoImportante() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kImportante);
+      if (raw == null) return null;
+      return LoImportante.fromJson(
+        (jsonDecode(raw) as Map).cast<String, dynamic>(),
+      );
+    } catch (_) {
+      return null;
     }
   }
 
