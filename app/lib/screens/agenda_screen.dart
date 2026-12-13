@@ -9,6 +9,9 @@ import '../features/eventos/presentation/nuevo_evento_screen.dart';
 import '../features/eventos/providers/eventos_providers.dart';
 import '../features/google/presentation/indicador_sync_google.dart';
 import '../features/hoy/domain/hoy.dart';
+import '../features/sueno/domain/horario_sueno.dart';
+import '../features/sueno/presentation/sueno_screen.dart';
+import '../features/sueno/providers/sueno_providers.dart';
 import '../features/hoy/presentation/hoy_screen.dart';
 import '../features/tareas/domain/tarea.dart';
 import '../features/tareas/presentation/nueva_tarea_screen.dart';
@@ -42,6 +45,12 @@ DateTime _hoy() {
   final l = pared(DateTime.now());
   return DateTime(l.year, l.month, l.day);
 }
+
+/// La noche que empieza el día [d] según SUEÑO, o null si aún no carga.
+NocheProgramada? _noche(WidgetRef ref, DateTime d) => ref
+    .watch(horarioSuenoProvider)
+    .valueOrNull
+    ?.nocheDe(DateTime.utc(d.year, d.month, d.day));
 
 DiaAgenda _dia(WidgetRef ref, DateTime d) {
   final eventos = ref.watch(eventosDelDiaProvider(d)).valueOrNull ?? const [];
@@ -227,9 +236,11 @@ class _VistaHoy extends ConsumerWidget {
     final d = _dia(ref, hoy);
     final ahora = DateTime.now();
     final iAhora = indiceAhora(d.conHora, ahora);
+    final noche = _noche(ref, hoy);
     final huecos = ref.watch(filtroAgendaProvider) == FiltroAgenda.tareas
         ? const <HuecoLibre>[]
-        : huecosLibres(hoy, d.conHora, ahora);
+        : huecosLibres(hoy, d.conHora, ahora,
+            hastaHora: topeHuecos(hoy, noche?.inicio));
     var h = 0;
     final proximos = [
       for (final dia in diasDesde(hoy.add(const Duration(days: 1)), 6))
@@ -276,6 +287,7 @@ class _VistaHoy extends ConsumerWidget {
               ],
               if (iAhora == d.conHora.length) const _LineaAhora(),
               for (; h < huecos.length; h++) _FilaHueco(huecos[h]),
+              if (noche != null) _FilaDormir(noche),
             ],
           ),
         ),
@@ -450,6 +462,49 @@ class _FilaHora extends StatelessWidget {
 }
 
 /// Un rato libre del día: se toca y abre la hoja rápida a esa hora.
+/// Bloque suave de solo lectura con la hora de dormir (lo manda SUEÑO).
+/// Al tocarlo abre Cuerpo > Sueño.
+class _FilaDormir extends StatelessWidget {
+  const _FilaDormir(this.noche, {this.compacta = false});
+  final NocheProgramada noche;
+  final bool compacta;
+
+  @override
+  Widget build(BuildContext context) {
+    final tono = MatixColors.muted;
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const SuenoScreen()),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: compacta ? 4 : 6,
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: tono.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.bedtime_outlined, size: 16, color: tono),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Dormir · ${rangoDormir(noche.inicio, noche.fin)}',
+                  style: TextStyle(fontSize: 13, color: tono),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _FilaHueco extends StatelessWidget {
   const _FilaHueco(this.h);
   final HuecoLibre h;
@@ -608,8 +663,16 @@ class _SinHora extends StatelessWidget {
 
 /// Un día compacto: encabezado y sus ítems en una línea cada uno.
 class _ResumenDia extends StatelessWidget {
-  const _ResumenDia(this.d, {this.titulo, this.conAgregar = false});
+  const _ResumenDia(
+    this.d, {
+    this.titulo,
+    this.conAgregar = false,
+    this.noche,
+  });
   final DiaAgenda d;
+
+  /// Hora de dormir de ese día (vista Semana); null = no se muestra.
+  final NocheProgramada? noche;
   final String? titulo;
 
   /// Muestra el "+" para crear en ese día y, si es hoy, la marca de Ahora.
@@ -690,7 +753,8 @@ class _ResumenDia extends StatelessWidget {
                 tono: AreaMatix.tareas.fg,
                 onTap: () => _abrirItem(context, ItemAgenda.tarea(t)),
               ),
-            if (!d.vacio) const SizedBox(height: 6),
+            if (noche != null) _FilaDormir(noche!, compacta: true),
+            if (!d.vacio || noche != null) const SizedBox(height: 6),
           ],
         ),
       ),
@@ -761,6 +825,7 @@ class _VistaSemana extends ConsumerWidget {
           _ResumenDia(
             _dia(ref, dias[i]),
             conAgregar: true,
+            noche: _noche(ref, dias[i]),
             titulo: i == 0
                 ? 'Hoy · ${_fechaLarga(dias[i])}'
                 : i == 1

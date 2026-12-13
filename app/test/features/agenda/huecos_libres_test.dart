@@ -78,4 +78,22 @@ void main() {
     final h = huecosLibres(dia12, const [], lima(11, 9));
     expect(h.first.inicioInstante.toUtc(), lima(12, 8));
   });
+
+  group('bloque Dormir', () {
+    // 23:00 del 13-dic en Lima = 04:00Z del 14; 07:00 del 14 = 12:00Z.
+    final acuesta = DateTime.utc(2026, 12, 14, 4);
+    final levanta = DateTime.utc(2026, 12, 14, 12);
+    test('rango en hora de Lima', () {
+      expect(rangoDormir(acuesta, levanta), '23:00 a 07:00');
+    });
+    test('los huecos terminan a la hora de dormir si es antes de las 22', () {
+      final dia = DateTime.utc(2026, 12, 13);
+      // 21:30 Lima = 02:30Z del 14.
+      expect(topeHuecos(dia, DateTime.utc(2026, 12, 14, 2, 30)), 21);
+      expect(topeHuecos(dia, acuesta), 22);
+      // Se acuesta pasada la medianoche: no recorta.
+      expect(topeHuecos(dia, DateTime.utc(2026, 12, 14, 6)), 22);
+      expect(topeHuecos(dia, null), 22);
+    });
+  });
 }

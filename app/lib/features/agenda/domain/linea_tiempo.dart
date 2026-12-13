@@ -199,3 +199,22 @@ List<HuecoLibre> huecosLibres(
   if (cursor.isBefore(limite)) agregar(cursor, limite);
   return out;
 }
+
+String _hm(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// Texto del bloque "Dormir" de la Agenda: "23:00 a 07:00" en hora de Lima.
+/// [inicio] y [fin] son instantes (la noche que expone SUEÑO).
+String rangoDormir(DateTime inicio, DateTime fin) =>
+    '${_hm(pared(inicio))} a ${_hm(pared(fin))}';
+
+/// Hora en que dejan de contarse huecos libres el día [dia] (pared de Lima):
+/// la de acostarse si cae ese mismo día y antes de [hastaHora]; si no,
+/// [hastaHora]. Pura.
+int topeHuecos(DateTime dia, DateTime? inicioSueno, {int hastaHora = 22}) {
+  if (inicioSueno == null) return hastaHora;
+  final p = pared(inicioSueno);
+  final mismoDia =
+      p.year == dia.year && p.month == dia.month && p.day == dia.day;
+  return mismoDia && p.hour < hastaHora ? p.hour : hastaHora;
+}
