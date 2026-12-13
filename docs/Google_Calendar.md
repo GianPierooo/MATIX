@@ -37,7 +37,7 @@ La app la llama con `GoogleRepositorySupabase` (flag `calendario`).
   Público). En modo Prueba Google vence el acceso cada 7 días; para que no
   venza, publicar la app (En producción) aunque quede sin verificar.
 - 12-dic-2026: Gian reconectó con permiso de escritura.
-- 13-dic-2026 (auditoría, migración `0072`): el sync compara contra
+- 13-dic-2026 (auditoría, migración `0075`): el sync compara contra
   `eventos.sincronizado_en` (lo pone un trigger con el reloj de la base) para
   saber si algo se editó en Matix; antes cada evento importado se volvía a
   subir a Google (eco). Importa por lotes de 200 y corre con candado

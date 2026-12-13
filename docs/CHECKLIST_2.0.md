@@ -31,7 +31,7 @@ la comprensión natural.
 > - ✅ Google: secretos subidos y función `google-calendar` desplegada (11-dic, OK de Gian); tile visible por defecto.
 > - ⏳ Google: Gian añade la URI de redirección en Google Cloud y reconecta (`docs/Google_Calendar.md`).
 > - ✅ Agenda: huecos libres tocables, "+" y Ahora en la Semana; sync de Google automático al abrir; avisos previos en eventos de Google (13-dic).
-> - ✅ Auditoría Calendario/Google (13-dic, `0072`): sync sin eco, por lotes y con candado; sin borrados que reaparecen ni duplicados al restaurar; días enteros de varios días; aviso de reconectar; errores legibles.
+> - ✅ Auditoría Calendario/Google (13-dic, `0075`): sync sin eco, por lotes y con candado; sin borrados que reaparecen ni duplicados al restaurar; días enteros de varios días; aviso de reconectar; errores legibles.
 > - ⏳ Gian decide: qué hacer con los eventos de Google al desconectar; si se publica la pantalla de consentimiento (vence cada 7 días en Prueba).
 > - ⏳ Prueba en el teléfono con el cerebro apagado.
 >

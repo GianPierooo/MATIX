@@ -121,7 +121,7 @@ interface Resumen {
   empujados_a_google: number;
 }
 
-// Marca de "esto lo escribió el sync": el trigger de 0072 la cambia por now()
+// Marca de "esto lo escribió el sync": el trigger de 0075 la cambia por now()
 // (mismo reloj que actualizado_en). El valor que se manda da igual.
 const SYNC = () => ({ sincronizado_en: new Date().toISOString() });
 // Un sync colgado (la función murió a medias) libera el candado tras esto.
