@@ -12,6 +12,8 @@ import 'formato_finanzas.dart';
 import 'medidores_finanzas_widgets.dart';
 import 'movimientos_filtrados_screen.dart';
 import '../domain/medidores_finanzas.dart';
+import '../../../widgets/estados.dart';
+import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 
 /// Dashboard de Finanzas (Finanzas-3): pocos gráficos pero claros sobre
 /// los movimientos ya registrados. Gastos por categoría (en qué se te va
@@ -36,22 +38,16 @@ class _DashboardFinanzasScreenState
   @override
   Widget build(BuildContext context) {
     final movimientosAsync = ref.watch(movimientosListProvider);
-    final ahora = DateTime.now();
+    final ahora = ahoraLima();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard')),
       body: movimientosAsync.when(
         loading: () =>
             Center(child: CircularProgressIndicator(color: MatixColors.accent)),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(MatixSpacing.xl4),
-            child: Text(
-              'No pude cargar tus movimientos.\n$e',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: MatixColors.muted),
-            ),
-          ),
+        error: (_, _) => EstadoError(
+          texto: 'No pude cargar tus movimientos. Revisa tu internet.',
+          onReintentar: () => ref.invalidate(movimientosListProvider),
         ),
         data: (todos) {
           final delPeriodo = movimientosDelPeriodo(todos, ahora, _periodo);

@@ -225,6 +225,21 @@ void main() {
     expect(c.read(extraccionReciboControllerProvider).fase, FaseRecibo.creado);
   });
 
+  test('doble toque en una transferencia no la guarda dos veces', () async {
+    final mov = _FakeMovRepo();
+    final c = _contenedor(propuesta: const ReciboPropuesto(), mov: mov);
+    final ctrl = c.read(extraccionReciboControllerProvider.notifier);
+    Future<void> tocar() => ctrl.crear(
+          monto: 100,
+          tipo: TipoMovimiento.transferencia,
+          cuentaId: 'bcp',
+          cuentaDestinoId: 'yape',
+          fecha: DateTime(2026, 12, 11),
+        );
+    await Future.wait([tocar(), tocar()]);
+    expect(mov.creados, 1);
+  });
+
   test('una transferencia sin destino o a la misma cuenta no se guarda', () async {
     final mov = _FakeMovRepo();
     final c = _contenedor(propuesta: const ReciboPropuesto(), mov: mov);

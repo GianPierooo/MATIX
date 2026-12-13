@@ -11,6 +11,8 @@ import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'formato_finanzas.dart';
 import 'iconos_finanzas.dart';
+import '../domain/captura_rapida.dart' show saldoDeCampo;
+import '../../../widgets/estados.dart';
 
 /// Tus cuentas (efectivo, Yape, banco…) con su saldo. Al crear o editar una
 /// cuenta escribes cuánto tiene HOY y Matix calcula el saldo inicial que
@@ -36,13 +38,9 @@ class CuentasScreen extends ConsumerWidget {
       body: cuentasAsync.when(
         loading: () => Center(
             child: CircularProgressIndicator(color: MatixColors.accent)),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(MatixSpacing.xl4),
-            child: Text('No pude cargar tus cuentas.\n$e',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: MatixColors.muted)),
-          ),
+        error: (_, _) => EstadoError(
+          texto: 'No pude cargar tus cuentas. Revisa tu internet.',
+          onReintentar: () => ref.invalidate(cuentasFinProvider),
         ),
         data: (cuentas) {
           if (cuentas.isEmpty) {
@@ -95,7 +93,7 @@ class CuentasScreen extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('No pude guardarlo: $e')));
+            .showSnackBar(SnackBar(content: Text(errorLegible(e))));
       }
     }
   }
@@ -127,7 +125,7 @@ class CuentasScreen extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('No pude guardarla: $e')));
+            .showSnackBar(SnackBar(content: Text(errorLegible(e, accion: 'guardarla'))));
       }
     }
   }
@@ -225,8 +223,7 @@ class _DialogoCuentaState extends State<_DialogoCuenta> {
 
   void _aceptar() {
     final nombre = _nombre.text.trim();
-    final txt = _saldo.text.trim().replaceAll(',', '.');
-    final saldo = txt.isEmpty ? 0.0 : double.tryParse(txt);
+    final saldo = saldoDeCampo(_saldo.text);
     if (nombre.isEmpty || saldo == null) {
       setState(() => _error = 'Pon un nombre y un saldo válido.');
       return;

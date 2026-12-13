@@ -157,6 +157,8 @@ class ExtraccionReciboController extends Notifier<EstadoRecibo> {
   }
 
   Future<void> _guardar(MovimientoListo listo) async {
+    // Marca «creando» antes de esperar: un doble toque no guarda dos veces.
+    state = state.copyWith(fase: FaseRecibo.creando, error: null);
     try {
       await guardarListo(ref.read(movimientosRepoProvider), listo);
       ref.invalidate(movimientosListProvider);

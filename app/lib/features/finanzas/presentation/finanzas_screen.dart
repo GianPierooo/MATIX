@@ -36,6 +36,7 @@ import 'iconos_finanzas.dart';
 import 'tu_mes_screen.dart';
 import '../../../config.dart';
 import '../../../widgets/estados.dart';
+import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 
 /// Sección de Finanzas (Finanzas-1): la lista de movimientos del mes y un
 /// resumen claro (ingresos, gastos, balance), con corte por mes. Vive
@@ -53,7 +54,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
   @override
   void initState() {
     super.initState();
-    final hoy = DateTime.now();
+    final hoy = ahoraLima();
     _mes = DateTime(hoy.year, hoy.month);
     // Avisos locales de los pagos programados: se reprograman cada vez que
     // llega la lista (idempotente).
@@ -133,7 +134,9 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No pude abrir la cámara / galería: $e')),
+          const SnackBar(
+              content: Text('No pude abrir la cámara ni la galería. '
+                  'Revisa los permisos de Matix en Ajustes del teléfono.')),
         );
       }
       return;
@@ -263,15 +266,9 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
       ),
       body: movimientosAsync.when(
         loading: () => const Esqueleto(),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(MatixSpacing.xl4),
-            child: Text(
-              'No pude cargar tus movimientos.\n$e',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: MatixColors.muted),
-            ),
-          ),
+        error: (_, _) => EstadoError(
+          texto: 'No pude cargar tus movimientos. Revisa tu internet.',
+          onReintentar: () => ref.invalidate(movimientosListProvider),
         ),
         data: (todos) {
           final delMes = movimientosDeMes(todos, _mes.year, _mes.month);
@@ -325,8 +322,8 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 ),
                 const SizedBox(height: MatixSpacing.l),
                 _ResumenCard(resumen: resumen),
-                if (_mes.year == DateTime.now().year &&
-                    _mes.month == DateTime.now().month) ...[
+                if (_mes.year == ahoraLima().year &&
+                    _mes.month == ahoraLima().month) ...[
                   const SizedBox(height: MatixSpacing.l),
                   // La tarjeta de saldo abre "Tu mes" (entró, salió, topes).
                   GestureDetector(

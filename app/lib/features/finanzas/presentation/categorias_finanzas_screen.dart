@@ -7,6 +7,8 @@ import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'iconos_finanzas.dart';
+import '../../../widgets/estados.dart';
+import 'formato_finanzas.dart';
 
 /// Categorías de Finanzas: principales con sus subcategorías. Puedes
 /// renombrar, agregar subcategorías o principales nuevas y archivar las que
@@ -59,7 +61,7 @@ class _CategoriasFinanzasScreenState
           .archivarCategoria(c.id, archivada: !c.archivada);
       ref.invalidate(categoriasFinProvider);
     } catch (e) {
-      _avisar('No pude guardarlo: $e');
+      _avisar(errorLegible(e));
     }
   }
 
@@ -85,13 +87,9 @@ class _CategoriasFinanzasScreenState
       body: async.when(
         loading: () => Center(
             child: CircularProgressIndicator(color: MatixColors.accent)),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(MatixSpacing.xl4),
-            child: Text('No pude cargar las categorías.\n$e',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: MatixColors.muted)),
-          ),
+        error: (_, _) => EstadoError(
+          texto: 'No pude cargar las categorías. Revisa tu internet.',
+          onReintentar: () => ref.invalidate(categoriasFinProvider),
         ),
         data: (_) => ListView(
           padding: const EdgeInsets.fromLTRB(

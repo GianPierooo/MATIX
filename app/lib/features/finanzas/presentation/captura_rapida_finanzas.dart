@@ -14,6 +14,7 @@ import '../providers/movimientos_providers.dart';
 import 'editor_movimiento_screen.dart';
 import 'formato_finanzas.dart';
 import 'iconos_finanzas.dart';
+import '../data/movimientos_repository.dart';
 
 DateTime hoyLima() {
   final l = ahoraLima();
@@ -66,7 +67,15 @@ Future<bool> guardarRapido(
             onPressed: () async {
               try {
                 await repo.borrar(m.id);
-              } catch (_) {}
+              } catch (e) {
+                // Si no se pudo, que no crea que se deshizo: sigue anotado.
+                if (e is! MovimientoNoEncontrado) {
+                  messenger.showSnackBar(SnackBar(
+                    content: Text('${errorLegible(e, accion: 'deshacerlo')} '
+                        'Sigue anotado; bórralo desde la lista.'),
+                  ));
+                }
+              }
               ref.invalidate(movimientosListProvider);
             },
           ),

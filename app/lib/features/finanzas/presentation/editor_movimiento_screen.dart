@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../../../theme/matix_spacing.dart';
@@ -13,6 +12,8 @@ import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'iconos_finanzas.dart';
 import 'selector_categoria.dart';
+import 'formato_finanzas.dart';
+import 'captura_rapida_finanzas.dart' show hoyLima;
 
 /// Categorías sugeridas cuando NO hay catálogo (modo cerebro): el campo cae
 /// al texto libre de Finanzas-1.
@@ -54,7 +55,7 @@ class _EditorMovimientoScreenState
   String? _categoriaId;
   String? _cuentaId;
   String? _cuentaDestinoId;
-  DateTime _fecha = DateTime.now();
+  DateTime _fecha = hoyLima();
   bool _cargando = false;
   bool _guardando = false;
   String? _error;
@@ -126,7 +127,7 @@ class _EditorMovimientoScreenState
             ref.read(arbolCategoriasProvider).buscar(m.categoria, m.tipo)?.id;
       });
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = errorLegible(e, accion: 'abrir este movimiento'));
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
@@ -143,10 +144,7 @@ class _EditorMovimientoScreenState
   }
 
   double? _parseMonto() {
-    final txt = _monto.text.trim().replaceAll(',', '.');
-    final v = double.tryParse(txt);
-    if (v == null || v <= 0) return null;
-    return v;
+    return montoDeCampo(_monto.text);
   }
 
   Future<void> _guardar() async {
@@ -209,10 +207,8 @@ class _EditorMovimientoScreenState
       }
       ref.invalidate(movimientosListProvider);
       if (mounted) Navigator.of(context).pop(true);
-    } on MatixApiException catch (e) {
-      setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = errorLegible(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -244,15 +240,10 @@ class _EditorMovimientoScreenState
       await ref.read(movimientosRepoProvider).borrar(widget.movimientoId!);
       ref.invalidate(movimientosListProvider);
       if (mounted) Navigator.of(context).pop();
-    } on MatixApiException catch (e) {
-      setState(() {
-        _guardando = false;
-        _error = e.message;
-      });
     } catch (e) {
       setState(() {
         _guardando = false;
-        _error = e.toString();
+        _error = errorLegible(e, accion: 'borrarlo');
       });
     }
   }
