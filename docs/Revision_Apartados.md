@@ -210,7 +210,7 @@ Ya está en curso: bienvenida y sistema de movimiento. Se suma:
 | Parte | Sesión | Estado |
 |---|---|---|
 | Hoy nueva + `AvisoHoy` + Vida 4 tarjetas + carcasa Cuerpo + botón Matix + chat deshabilitado | REDISEÑO | pendiente |
-| Plata: asistente, pantalla principal, avisos | FINANZAS | pendiente |
+| Plata: asistente, pantalla principal, avisos | FINANZAS | hecho en código (13-dic): asistente de 3 pasos que se pueden saltar (cuentas con saldo, día de pago, pagos fijos), pantalla en el orden pedido (saldo con detalle por cuenta, este mes con barra contra el tope, pagos de la semana, metas de compra, en qué se va, últimos movimientos), tarjeta Plata en Vida y `avisosHoyFinanzasProvider` en `features/finanzas/application/avisos_hoy_finanzas.dart` (pagos hoy, mañana y atrasados con "Ya pagué"; tope al 80 y 100 %); falta probar en el teléfono |
 | Comida compacta + días de entreno + avisos | NUTRICIÓN | pendiente |
 | Ejercicio completo + box + Calistenia | EJERCICIO | hecho en código (0100 aplicada): plan, rutinas y plantillas, progresiones, en vivo con descanso que avisa, box con campanas, historial, Calistenia pasada, providers para Hoy, Nutrición, Agenda y Metas; falta probar en el teléfono y que REDISEÑO lo coloque en Cuerpo |
 | Sueño, alarma y despertar | SUEÑO | hecho en código (13-dic): horario por día, rutina -60/-15, alarma nativa Android y AlarmKit, registro, racha, gráfico, meta, avisos de Hoy; falta probar en los teléfonos y la lectura de Health Connect / HealthKit |

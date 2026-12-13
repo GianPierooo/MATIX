@@ -351,6 +351,23 @@
 > bien / te atrasaste semanal, ya juntaste, se pasó la fecha) y
 > `avisosDeudasProvider` (deuda que vence: un día antes y el día).
 >
+> Plata (13-dic-2026, Revision_Apartados §2): la pantalla de Finanzas va
+> en este orden: saldo total en verde (al tocarlo, el detalle por cuenta y
+> lo apartado para metas), "Este mes" (entró, salió, te queda y la barra
+> del gasto contra el tope), pagos por hacer de la semana, metas de compra,
+> "En qué se va la plata" (categorías del mes con barras) y los últimos
+> movimientos. Asistente de primer uso en 3 pasos que se pueden saltar:
+> cuentas con su saldo (ajusta el saldo inicial sin tocar movimientos), día
+> de pago (se guarda en el teléfono; con monto crea el Sueldo como ingreso
+> fijo) y hasta 5 pagos fijos. Reemplaza el "Tienes · Poner saldo". En Vida,
+> la tarjeta muestra el saldo total, "Esta semana pagas S/ X" y con cuánto
+> cierras el mes. `avisosHoyFinanzasProvider` (con `AvisoHoy`) da a Hoy los
+> pagos de hoy, de mañana y atrasados con "Ya pagué" de un toque, y el tope
+> al 80 % y al 100 %. Detalle de cada meta de compra con aportes rápidos
+> +50/+100/+200 y Pagos por hacer con "esta semana / resto del mes", tira
+> de dos semanas y "Ya pagué" que tacha. Finanzas usa los animados
+> compartidos (`widgets/animados.dart`).
+>
 > Entreno (13-dic-2026, sesión EJERCICIO): pestaña Entreno de Cuerpo
 > (`features/ejercicio/`, `EntrenoTab` para la carcasa de REDISEÑO y
 > `EntrenoScreen` suelta). Migración `0100_ejercicio` (rutinas, plan semanal,
