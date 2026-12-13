@@ -281,6 +281,24 @@
 > Deshacer avisa si no pudo borrar; fechas de Finanzas en hora de Lima; la
 > transferencia desde un recibo ya no se guarda dos veces con doble toque.
 >
+> Metas (13-dic-2026, sesión METAS): metas generales de tres tipos: con
+> número ("leer 12 libros", avances que suman), hábito ("gimnasio 3 veces por
+> semana", con racha de semanas y días que tocan) e hito ("terminar el
+> curso", con pasos). Cada una con su porqué, fecha límite opcional y
+> siguiente paso. Migración `0090_metas` (metas, metas_avances, metas_pasos).
+> Lógica pura en `features/metas/domain/ritmo_metas.dart`: ritmo esperado vs.
+> real ("vas adelantado", "te faltan 2 esta semana"), riesgo, siguiente paso
+> sugerido, celebración con la mascota y semana de lunes a domingo en hora de
+> Lima. "Mis metas" en Vida junta las generales con las de Finanzas y
+> Nutrición vía `ResumenMeta` (`domain/resumen_meta.dart`; cada área enchufa
+> su provider en `providers/fuentes_metas.dart`); las en riesgo y atrasadas
+> van arriba y resaltadas. Registro en un toque ("Hoy sí", "+1"), pasar un
+> paso a Tareas con un toque. Tarjeta `TarjetaTusMetas` lista para Hoy (la
+> coloca REDISEÑO) y avisos puros `avisosMetasDeHoy` / `avisosMetasGeneralesProvider`
+> para el canal Metas (los programa NOTIFICACIONES; payload `meta:<id>`).
+> Falta: probar en el teléfono; enchufar Finanzas y Nutrición; tarjeta en Hoy
+> y canal Metas.
+>
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración
 > `0058_nutricion` (6 tablas con acceso anon + catálogo semilla de 76

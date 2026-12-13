@@ -1,0 +1,31 @@
+/// Enchufes de las otras áreas para "Mis metas".
+///
+/// FINANZAS y NUTRICIÓN: expongan en SU carpeta un provider que devuelva
+/// `Future<List<ResumenMeta>>` (ver `../domain/resumen_meta.dart`) y cambien
+/// SOLO el cuerpo del provider de su área aquí abajo por
+/// `ref.watch(suProvider.future)`. Es la única línea que tocan fuera de su
+/// carpeta. Mientras no lo hagan, su área aporta una lista vacía.
+///
+/// Reglas del contrato:
+/// - `id` único dentro del área; `area` = la suya.
+/// - `progreso` de 0 a 1; `estado` según su propio ritmo (en riesgo,
+///   atrasada, al día, sin fecha, adelantada, cumplida, en pausa).
+/// - `detalle`: una línea en tú peruano, sin emojis ni markdown.
+/// - `abrir`: la pantalla de la meta (o la del área).
+/// - Si falla la carga, que el provider lance: "Mis metas" muestra las demás
+///   y un aviso chico para esa área.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/resumen_meta.dart';
+
+/// Metas de compra y pagos (dueño: FINANZAS).
+final resumenMetasFinanzasProvider = FutureProvider<List<ResumenMeta>>(
+  (ref) async => const <ResumenMeta>[],
+);
+
+/// Metas de nutrición (dueño: NUTRICIÓN).
+final resumenMetasNutricionProvider = FutureProvider<List<ResumenMeta>>(
+  (ref) async => const <ResumenMeta>[],
+);

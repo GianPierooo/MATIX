@@ -4,8 +4,8 @@
 ///
 /// Uso sugerido (lo cablea NOTIFICACIONES): cada vez que cambian las metas o
 /// al abrir la app, `avisosMetasDeHoy(metas, ahoraLima())` y programar cada
-/// [AvisoMeta] a su [AvisoMeta.hora] de hoy, con id estable a partir de
-/// [AvisoMeta.clave] y payload [AvisoMeta.payload]. Los de días pasados ya no
+/// [AvisoMetaGeneral] a su [AvisoMetaGeneral.hora] de hoy, con id estable a partir de
+/// [AvisoMetaGeneral.clave] y payload [AvisoMetaGeneral.payload]. Los de días pasados ya no
 /// se programan; si la meta se cumple, el próximo cálculo ya no lo trae.
 library;
 
@@ -13,8 +13,8 @@ import 'meta.dart';
 import 'resumen_meta.dart';
 import 'ritmo_metas.dart';
 
-class AvisoMeta {
-  const AvisoMeta({
+class AvisoMetaGeneral {
+  const AvisoMetaGeneral({
     required this.clave,
     required this.metaId,
     required this.titulo,
@@ -37,7 +37,8 @@ class AvisoMeta {
   String get payload => 'meta:$metaId';
 
   @override
-  String toString() => 'AvisoMeta($clave, $titulo / $cuerpo @ $hora:$minuto)';
+  String toString() =>
+      'AvisoMetaGeneral($clave, $titulo / $cuerpo @ $hora:$minuto)';
 }
 
 /// Hora por defecto de los avisos de hábito (si no hecho aún) y de los de
@@ -47,15 +48,18 @@ const int kHoraAvisoRiesgo = 9;
 
 /// Avisos de hoy para las metas activas. [ahora] es la hora de pared de Lima;
 /// solo devuelve avisos cuya hora todavía no pasó.
-List<AvisoMeta> avisosMetasDeHoy(List<MetaCompleta> metas, DateTime ahora) {
+List<AvisoMetaGeneral> avisosMetasDeHoy(
+  List<MetaCompleta> metas,
+  DateTime ahora,
+) {
   final hoy = soloDiaMeta(ahora);
   final dia = diaIso(hoy);
-  final out = <AvisoMeta>[];
+  final out = <AvisoMetaGeneral>[];
   for (final mc in metas) {
     final m = mc.meta;
     if (!m.activa) continue;
     final r = calcularRitmo(mc, hoy);
-    if (r.estado == EstadoMeta.cumplida) continue;
+    if (r.estado == EstadoAvanceMeta.cumplida) continue;
 
     switch (m.tipo) {
       case TipoMeta.habito:
@@ -63,7 +67,7 @@ List<AvisoMeta> avisosMetasDeHoy(List<MetaCompleta> metas, DateTime ahora) {
         final veces = m.vecesSemana ?? 1;
         if (r.tocaHoy) {
           out.add(
-            AvisoMeta(
+            AvisoMetaGeneral(
               clave: 'meta:${m.id}:$dia:toca',
               metaId: m.id,
               titulo: 'Hoy toca: ${m.titulo}',
@@ -75,7 +79,7 @@ List<AvisoMeta> avisosMetasDeHoy(List<MetaCompleta> metas, DateTime ahora) {
             r.faltanSemana >= r.diasQuedanSemana) {
           // Sin días fijos: avisa cuando ya no hay margen.
           out.add(
-            AvisoMeta(
+            AvisoMetaGeneral(
               clave: 'meta:${m.id}:$dia:justo',
               metaId: m.id,
               titulo: r.diasQuedanSemana == 1
@@ -95,7 +99,7 @@ List<AvisoMeta> avisosMetasDeHoy(List<MetaCompleta> metas, DateTime ahora) {
         if (restantes != null &&
             (restantes == 7 || restantes == 3 || restantes == 1)) {
           out.add(
-            AvisoMeta(
+            AvisoMetaGeneral(
               clave: 'meta:${m.id}:$dia:fecha',
               metaId: m.id,
               titulo: restantes == 1
@@ -105,11 +109,11 @@ List<AvisoMeta> avisosMetasDeHoy(List<MetaCompleta> metas, DateTime ahora) {
               hora: kHoraAvisoRiesgo,
             ),
           );
-        } else if (r.estado == EstadoMeta.enRiesgo &&
+        } else if (r.estado == EstadoAvanceMeta.enRiesgo &&
             hoy.weekday == DateTime.monday) {
           // En riesgo: un aviso los lunes, para no fastidiar.
           out.add(
-            AvisoMeta(
+            AvisoMetaGeneral(
               clave: 'meta:${m.id}:$dia:riesgo',
               metaId: m.id,
               titulo: '${m.titulo} va en riesgo',

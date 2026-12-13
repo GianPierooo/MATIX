@@ -18,6 +18,7 @@ import '../../nutricion/presentation/nutricion_screen.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../proyectos/presentation/proyectos_list_screen.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
+import '../../metas/presentation/tarjetas_metas.dart';
 import '../domain/resumen_vida.dart';
 import '../../../core/universidad_activa.dart';
 import '../../../screens/universidad_screen.dart';
@@ -67,6 +68,8 @@ class VidaScreen extends ConsumerWidget {
                 style: TextStyle(fontSize: 14, color: MatixColors.muted),
               ),
               const SizedBox(height: 16),
+              const TarjetaMetasVida(),
+              const SizedBox(height: 12),
               if (ver(AreaMatix.finanzas)) ...[
                 const _TarjetaFinanzas(),
                 const SizedBox(height: 12),

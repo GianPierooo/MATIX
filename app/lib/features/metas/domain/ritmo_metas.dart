@@ -10,8 +10,8 @@ import 'dart:math' as math;
 import 'meta.dart';
 import 'resumen_meta.dart';
 
-class RitmoMeta {
-  const RitmoMeta({
+class RitmoMetaGeneral {
+  const RitmoMetaGeneral({
     required this.estado,
     required this.progreso,
     required this.linea,
@@ -26,7 +26,7 @@ class RitmoMeta {
     this.diasRestantes,
   });
 
-  final EstadoMeta estado;
+  final EstadoAvanceMeta estado;
 
   /// 0 a 1.
   final double progreso;
@@ -90,7 +90,7 @@ String _deObjetivo(double real, double objetivo, String? unidad) {
 
 // ── ritmo ─────────────────────────────────────────────────────────────────
 
-RitmoMeta calcularRitmo(MetaCompleta mc, DateTime hoy) {
+RitmoMetaGeneral calcularRitmo(MetaCompleta mc, DateTime hoy) {
   final m = mc.meta;
   final dia = soloDiaMeta(hoy);
   final base = switch (m.tipo) {
@@ -99,32 +99,40 @@ RitmoMeta calcularRitmo(MetaCompleta mc, DateTime hoy) {
     TipoMeta.hito => _ritmoHito(m, mc.pasos, dia),
   };
   if (m.estado == EstadoGuardado.pausada) {
-    return _con(base, EstadoMeta.pausada, 'En pausa. ${base.linea}');
+    return _con(base, EstadoAvanceMeta.pausada, 'En pausa. ${base.linea}');
   }
   if (m.estado == EstadoGuardado.cumplida &&
-      base.estado != EstadoMeta.cumplida) {
-    return _con(base, EstadoMeta.cumplida, 'Meta cumplida.', progreso: 1);
+      base.estado != EstadoAvanceMeta.cumplida) {
+    return _con(base, EstadoAvanceMeta.cumplida, 'Meta cumplida.', progreso: 1);
   }
   return base;
 }
 
-RitmoMeta _con(RitmoMeta r, EstadoMeta e, String linea, {double? progreso}) =>
-    RitmoMeta(
-      estado: e,
-      progreso: progreso ?? r.progreso,
-      linea: linea,
-      real: r.real,
-      esperado: r.esperado,
-      hechasSemana: r.hechasSemana,
-      faltanSemana: r.faltanSemana,
-      diasQuedanSemana: r.diasQuedanSemana,
-      hechoHoy: r.hechoHoy,
-      tocaHoy: r.tocaHoy,
-      racha: r.racha,
-      diasRestantes: r.diasRestantes,
-    );
+RitmoMetaGeneral _con(
+  RitmoMetaGeneral r,
+  EstadoAvanceMeta e,
+  String linea, {
+  double? progreso,
+}) => RitmoMetaGeneral(
+  estado: e,
+  progreso: progreso ?? r.progreso,
+  linea: linea,
+  real: r.real,
+  esperado: r.esperado,
+  hechasSemana: r.hechasSemana,
+  faltanSemana: r.faltanSemana,
+  diasQuedanSemana: r.diasQuedanSemana,
+  hechoHoy: r.hechoHoy,
+  tocaHoy: r.tocaHoy,
+  racha: r.racha,
+  diasRestantes: r.diasRestantes,
+);
 
-RitmoMeta _ritmoNumerica(Meta m, List<AvanceMeta> avances, DateTime hoy) {
+RitmoMetaGeneral _ritmoNumerica(
+  Meta m,
+  List<AvanceMeta> avances,
+  DateTime hoy,
+) {
   final objetivo = m.objetivo ?? 1;
   final real = avances
       .where((a) => !soloDiaMeta(a.fecha).isAfter(hoy))
@@ -133,8 +141,8 @@ RitmoMeta _ritmoNumerica(Meta m, List<AvanceMeta> avances, DateTime hoy) {
   final txt = _deObjetivo(real, objetivo, m.unidad);
 
   if (real >= objetivo - 1e-9) {
-    return RitmoMeta(
-      estado: EstadoMeta.cumplida,
+    return RitmoMetaGeneral(
+      estado: EstadoAvanceMeta.cumplida,
       progreso: 1,
       linea: 'Meta cumplida: $txt.',
       real: real,
@@ -142,8 +150,8 @@ RitmoMeta _ritmoNumerica(Meta m, List<AvanceMeta> avances, DateTime hoy) {
   }
   final limite = m.fechaLimite;
   if (limite == null) {
-    return RitmoMeta(
-      estado: EstadoMeta.sinRitmo,
+    return RitmoMetaGeneral(
+      estado: EstadoAvanceMeta.sinRitmo,
       progreso: progreso,
       linea: 'Llevas $txt.',
       real: real,
@@ -151,8 +159,8 @@ RitmoMeta _ritmoNumerica(Meta m, List<AvanceMeta> avances, DateTime hoy) {
   }
   final restantes = _dias(hoy, limite) + 1;
   if (restantes <= 0) {
-    return RitmoMeta(
-      estado: EstadoMeta.enRiesgo,
+    return RitmoMetaGeneral(
+      estado: EstadoAvanceMeta.enRiesgo,
       progreso: progreso,
       linea: 'Se pasó la fecha y llevas $txt.',
       real: real,
@@ -177,8 +185,8 @@ RitmoMeta _ritmoNumerica(Meta m, List<AvanceMeta> avances, DateTime hoy) {
           (restantes <= 7 && progreso < 0.8));
 
   if (enRiesgo) {
-    return RitmoMeta(
-      estado: EstadoMeta.enRiesgo,
+    return RitmoMetaGeneral(
+      estado: EstadoAvanceMeta.enRiesgo,
       progreso: progreso,
       linea:
           'En riesgo: te faltan ${numMeta(falta)} y quedan '
@@ -189,8 +197,8 @@ RitmoMeta _ritmoNumerica(Meta m, List<AvanceMeta> avances, DateTime hoy) {
     );
   }
   if (diff > tol) {
-    return RitmoMeta(
-      estado: EstadoMeta.adelantada,
+    return RitmoMetaGeneral(
+      estado: EstadoAvanceMeta.adelantada,
       progreso: progreso,
       linea:
           'Vas adelantado: $txt; a esta fecha tocaban '
@@ -201,8 +209,8 @@ RitmoMeta _ritmoNumerica(Meta m, List<AvanceMeta> avances, DateTime hoy) {
     );
   }
   if (diff >= -tol) {
-    return RitmoMeta(
-      estado: EstadoMeta.enCamino,
+    return RitmoMetaGeneral(
+      estado: EstadoAvanceMeta.enCamino,
       progreso: progreso,
       linea: 'Vas al día: $txt.',
       real: real,
@@ -215,8 +223,8 @@ RitmoMeta _ritmoNumerica(Meta m, List<AvanceMeta> avances, DateTime hoy) {
   final alDia = entero
       ? (esperado - real).ceilToDouble()
       : _redondeoArriba(esperado - real);
-  return RitmoMeta(
-    estado: EstadoMeta.atrasada,
+  return RitmoMetaGeneral(
+    estado: EstadoAvanceMeta.atrasada,
     progreso: progreso,
     linea: 'Te faltan ${numMeta(alDia)} para ir al día ($txt).',
     real: real,
@@ -263,7 +271,7 @@ int rachaSemanas(Meta m, List<AvanceMeta> avances, DateTime hoy) {
   return racha;
 }
 
-RitmoMeta _ritmoHabito(Meta m, List<AvanceMeta> avances, DateTime hoy) {
+RitmoMetaGeneral _ritmoHabito(Meta m, List<AvanceMeta> avances, DateTime hoy) {
   final veces = m.vecesSemana ?? 1;
   final lunes = lunesDe(hoy);
   final dias = _diasConAvance(avances, lunes, hoy);
@@ -278,7 +286,7 @@ RitmoMeta _ritmoHabito(Meta m, List<AvanceMeta> avances, DateTime hoy) {
   final llevas = 'Llevas $hechas de $veces esta semana';
   final rachaTxt = racha >= 2 ? ' Racha de $racha semanas.' : '';
 
-  RitmoMeta r(EstadoMeta e, String linea) => RitmoMeta(
+  RitmoMetaGeneral r(EstadoAvanceMeta e, String linea) => RitmoMetaGeneral(
     estado: e,
     progreso: progreso,
     linea: linea,
@@ -294,13 +302,13 @@ RitmoMeta _ritmoHabito(Meta m, List<AvanceMeta> avances, DateTime hoy) {
 
   if (faltan == 0) {
     return r(
-      EstadoMeta.adelantada,
+      EstadoAvanceMeta.adelantada,
       'Semana cumplida: $hechas de $veces.$rachaTxt',
     );
   }
   if (faltan > disponibles) {
     return r(
-      EstadoMeta.enRiesgo,
+      EstadoAvanceMeta.enRiesgo,
       disponibles <= 0
           ? '$llevas; esta semana ya no llegas. La próxima va.'
           : '$llevas; te faltan $faltan y solo '
@@ -309,7 +317,7 @@ RitmoMeta _ritmoHabito(Meta m, List<AvanceMeta> avances, DateTime hoy) {
   }
   if (faltan == disponibles) {
     return r(
-      EstadoMeta.enRiesgo,
+      EstadoAvanceMeta.enRiesgo,
       '$llevas; te faltan $faltan y quedan ${_diasTxt(disponibles)}: '
       '${disponibles == 1 ? 'hoy sí o sí' : 'toca todos'}.',
     );
@@ -317,18 +325,18 @@ RitmoMeta _ritmoHabito(Meta m, List<AvanceMeta> avances, DateTime hoy) {
   final esperadas = (veces * (hoy.weekday - 1) / 7).floor();
   if (hechas < esperadas) {
     return r(
-      EstadoMeta.atrasada,
+      EstadoAvanceMeta.atrasada,
       'Te ${_plural(faltan, 'falta 1', 'faltan $faltan')} esta semana '
       '(llevas $hechas de $veces).',
     );
   }
   return r(
-    EstadoMeta.enCamino,
+    EstadoAvanceMeta.enCamino,
     '$llevas; te ${_plural(faltan, 'falta 1', 'faltan $faltan')}.$rachaTxt',
   );
 }
 
-RitmoMeta _ritmoHito(Meta m, List<PasoMeta> pasos, DateTime hoy) {
+RitmoMetaGeneral _ritmoHito(Meta m, List<PasoMeta> pasos, DateTime hoy) {
   final total = pasos.length;
   final hechos = pasos.where((p) => p.hecho).length;
   final progreso = total == 0 ? 0.0 : hechos / total;
@@ -337,8 +345,8 @@ RitmoMeta _ritmoHito(Meta m, List<PasoMeta> pasos, DateTime hoy) {
       : '$hechos de $total ${_plural(total, 'paso', 'pasos')}';
 
   if (total > 0 && hechos == total) {
-    return RitmoMeta(
-      estado: EstadoMeta.adelantada,
+    return RitmoMetaGeneral(
+      estado: EstadoAvanceMeta.adelantada,
       progreso: 1,
       linea: 'Todos los pasos hechos. Márcala como cumplida.',
       real: hechos.toDouble(),
@@ -346,8 +354,8 @@ RitmoMeta _ritmoHito(Meta m, List<PasoMeta> pasos, DateTime hoy) {
   }
   final limite = m.fechaLimite;
   if (limite == null) {
-    return RitmoMeta(
-      estado: EstadoMeta.sinRitmo,
+    return RitmoMetaGeneral(
+      estado: EstadoAvanceMeta.sinRitmo,
       progreso: progreso,
       linea: total == 0
           ? 'Sin pasos todavía: agrega el primero.'
@@ -357,8 +365,8 @@ RitmoMeta _ritmoHito(Meta m, List<PasoMeta> pasos, DateTime hoy) {
   }
   final restantes = _dias(hoy, limite) + 1;
   if (restantes <= 0) {
-    return RitmoMeta(
-      estado: EstadoMeta.enRiesgo,
+    return RitmoMetaGeneral(
+      estado: EstadoAvanceMeta.enRiesgo,
       progreso: progreso,
       linea: 'Se pasó la fecha ($pasosTxt).',
       real: hechos.toDouble(),
@@ -372,17 +380,17 @@ RitmoMeta _ritmoHito(Meta m, List<PasoMeta> pasos, DateTime hoy) {
       ? 'Vence hoy'
       : 'Quedan ${_diasTxt(restantes)}';
 
-  EstadoMeta estado;
+  EstadoAvanceMeta estado;
   if (restantes <= 7 && progreso < 0.7) {
-    estado = EstadoMeta.enRiesgo;
+    estado = EstadoAvanceMeta.enRiesgo;
   } else if (progreso < esperado - 0.15) {
-    estado = EstadoMeta.atrasada;
+    estado = EstadoAvanceMeta.atrasada;
   } else if (total > 0 && progreso > esperado + 0.15) {
-    estado = EstadoMeta.adelantada;
+    estado = EstadoAvanceMeta.adelantada;
   } else {
-    estado = EstadoMeta.enCamino;
+    estado = EstadoAvanceMeta.enCamino;
   }
-  return RitmoMeta(
+  return RitmoMetaGeneral(
     estado: estado,
     progreso: progreso,
     linea: '$quedaTxt; $pasosTxt.',
@@ -396,11 +404,12 @@ RitmoMeta _ritmoHito(Meta m, List<PasoMeta> pasos, DateTime hoy) {
 
 /// El siguiente paso concreto: el que escribió Gian; si no, el primer paso
 /// pendiente; si no, una sugerencia según el ritmo.
-String? sugerirSiguientePaso(MetaCompleta mc, RitmoMeta r) {
+String? sugerirSiguientePaso(MetaCompleta mc, RitmoMetaGeneral r) {
   final m = mc.meta;
   final propio = m.siguientePaso?.trim();
   if (propio != null && propio.isNotEmpty) return propio;
-  if (r.estado == EstadoMeta.cumplida || r.estado == EstadoMeta.pausada) {
+  if (r.estado == EstadoAvanceMeta.cumplida ||
+      r.estado == EstadoAvanceMeta.pausada) {
     return null;
   }
   final pendientes = mc.pasos.where((p) => !p.hecho).toList()
@@ -456,9 +465,9 @@ ResumenMeta resumirMeta(
 
 /// Qué celebrar tras registrar un avance o marcar un paso: compara el ritmo
 /// de antes con el de después. `null` si no hay nada que celebrar.
-String? celebracion(Meta m, RitmoMeta antes, RitmoMeta despues) {
-  if (despues.estado == EstadoMeta.cumplida &&
-      antes.estado != EstadoMeta.cumplida) {
+String? celebracion(Meta m, RitmoMetaGeneral antes, RitmoMetaGeneral despues) {
+  if (despues.estado == EstadoAvanceMeta.cumplida &&
+      antes.estado != EstadoAvanceMeta.cumplida) {
     return 'Lo lograste: ${m.titulo}. Bien ahí.';
   }
   if (m.tipo == TipoMeta.habito &&

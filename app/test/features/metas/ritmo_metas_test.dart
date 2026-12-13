@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/core/comandos/fechas_es.dart';
+import 'package:matix/features/metas/data/metas_repository.dart';
 import 'package:matix/features/metas/domain/avisos_metas.dart';
 import 'package:matix/features/metas/domain/meta.dart';
 import 'package:matix/features/metas/domain/resumen_meta.dart';
@@ -56,7 +57,7 @@ void main() {
         MetaCompleta(libros(), [av(d(2, 1)), av(d(3, 1), 2)], const []),
         d(6, 1),
       );
-      expect(r.estado, EstadoMeta.sinRitmo);
+      expect(r.estado, EstadoAvanceMeta.sinRitmo);
       expect(r.linea, 'Llevas 3 de 12 libros.');
       expect(r.progreso, closeTo(0.25, 1e-9));
     });
@@ -68,7 +69,7 @@ void main() {
         MetaCompleta(libros(limite: limite), avs, const []),
         d(7, 2),
       );
-      expect(r.estado, EstadoMeta.adelantada);
+      expect(r.estado, EstadoAvanceMeta.adelantada);
       expect(r.linea, startsWith('Vas adelantado: 8 de 12 libros'));
     });
 
@@ -78,7 +79,7 @@ void main() {
         MetaCompleta(libros(limite: limite), avs, const []),
         d(7, 2),
       );
-      expect(r.estado, EstadoMeta.enCamino);
+      expect(r.estado, EstadoAvanceMeta.enCamino);
     });
 
     test('atrasado dice cuánto falta para ir al día', () {
@@ -87,7 +88,7 @@ void main() {
         MetaCompleta(libros(limite: limite), avs, const []),
         d(7, 2),
       );
-      expect(r.estado, EstadoMeta.atrasada);
+      expect(r.estado, EstadoAvanceMeta.atrasada);
       expect(r.linea, 'Te faltan 3 para ir al día (4 de 12 libros).');
     });
 
@@ -96,7 +97,7 @@ void main() {
         MetaCompleta(libros(limite: limite), [av(d(1, 5), 2)], const []),
         d(9, 1),
       );
-      expect(r.estado, EstadoMeta.enRiesgo);
+      expect(r.estado, EstadoAvanceMeta.enRiesgo);
       expect(r.linea, startsWith('En riesgo: te faltan 10'));
     });
 
@@ -105,7 +106,7 @@ void main() {
         MetaCompleta(libros(limite: d(6, 30)), [av(d(1, 5))], const []),
         d(7, 1),
       );
-      expect(r.estado, EstadoMeta.enRiesgo);
+      expect(r.estado, EstadoAvanceMeta.enRiesgo);
       expect(r.linea, contains('Se pasó la fecha'));
     });
 
@@ -114,12 +115,12 @@ void main() {
         MetaCompleta(libros(limite: limite), [av(d(3, 1), 12)], const []),
         d(4, 1),
       );
-      expect(r.estado, EstadoMeta.cumplida);
+      expect(r.estado, EstadoAvanceMeta.cumplida);
       final futuro = calcularRitmo(
         MetaCompleta(libros(), [av(d(5, 1), 12)], const []),
         d(4, 1),
       );
-      expect(futuro.estado, isNot(EstadoMeta.cumplida));
+      expect(futuro.estado, isNot(EstadoAvanceMeta.cumplida));
     });
 
     test('siguiente paso sugerido: ritmo por semana', () {
@@ -152,7 +153,7 @@ void main() {
       expect(r.hechasSemana, 1);
       expect(r.faltanSemana, 2);
       expect(r.diasQuedanSemana, 5);
-      expect(r.estado, EstadoMeta.enCamino);
+      expect(r.estado, EstadoAvanceMeta.enCamino);
       expect(r.linea, 'Llevas 1 de 3 esta semana; te faltan 2.');
     });
 
@@ -171,7 +172,7 @@ void main() {
         MetaCompleta(gym(), const [], const []),
         d(12, 10),
       );
-      expect(r.estado, EstadoMeta.atrasada);
+      expect(r.estado, EstadoAvanceMeta.atrasada);
       expect(r.linea, 'Te faltan 3 esta semana (llevas 0 de 3).');
     });
 
@@ -180,7 +181,7 @@ void main() {
         MetaCompleta(gym(), [av(d(12, 7))], const []),
         d(12, 12),
       );
-      expect(r.estado, EstadoMeta.enRiesgo);
+      expect(r.estado, EstadoAvanceMeta.enRiesgo);
       expect(r.linea, contains('toca todos'));
     });
 
@@ -189,7 +190,7 @@ void main() {
         MetaCompleta(gym(), [av(d(12, 7))], const []),
         d(12, 13),
       );
-      expect(r.estado, EstadoMeta.enRiesgo);
+      expect(r.estado, EstadoAvanceMeta.enRiesgo);
       expect(r.linea, contains('solo queda 1 día'));
     });
 
@@ -212,7 +213,7 @@ void main() {
         av(d(12, 7)), av(d(12, 8)), av(d(12, 9)),
       ];
       final r = calcularRitmo(MetaCompleta(gym(), avs, const []), d(12, 10));
-      expect(r.estado, EstadoMeta.adelantada);
+      expect(r.estado, EstadoAvanceMeta.adelantada);
       expect(r.racha, 3);
       expect(r.linea, 'Semana cumplida: 3 de 3. Racha de 3 semanas.');
     });
@@ -264,7 +265,7 @@ void main() {
       ]);
       final r = calcularRitmo(mc, d(12, 5));
       expect(r.progreso, closeTo(1 / 3, 1e-9));
-      expect(r.estado, EstadoMeta.sinRitmo);
+      expect(r.estado, EstadoAvanceMeta.sinRitmo);
       expect(sugerirSiguientePaso(mc, r), 'Módulo 2');
     });
 
@@ -275,7 +276,7 @@ void main() {
         paso('c'),
       ]);
       final r = calcularRitmo(mc, d(12, 15));
-      expect(r.estado, EstadoMeta.enRiesgo);
+      expect(r.estado, EstadoAvanceMeta.enRiesgo);
       expect(r.linea, 'Quedan 6 días; 1 de 3 pasos.');
     });
 
@@ -290,13 +291,13 @@ void main() {
       );
       expect(
         calcularRitmo(MetaCompleta(m, const [], const []), d(6, 1)).estado,
-        EstadoMeta.pausada,
+        EstadoAvanceMeta.pausada,
       );
     });
   });
 
   group('orden y Hoy', () {
-    ResumenMeta r(String id, EstadoMeta e, double p) => ResumenMeta(
+    ResumenMeta r(String id, EstadoAvanceMeta e, double p) => ResumenMeta(
       id: id,
       titulo: id,
       area: AreaMeta.general,
@@ -307,13 +308,13 @@ void main() {
 
     test('la más atrasada va primero; cumplidas y pausadas no cuentan', () {
       final l = [
-        r('a', EstadoMeta.enCamino, 0.1),
-        r('b', EstadoMeta.atrasada, 0.6),
-        r('c', EstadoMeta.atrasada, 0.2),
-        r('d', EstadoMeta.cumplida, 1),
+        r('a', EstadoAvanceMeta.enCamino, 0.1),
+        r('b', EstadoAvanceMeta.atrasada, 0.6),
+        r('c', EstadoAvanceMeta.atrasada, 0.2),
+        r('d', EstadoAvanceMeta.cumplida, 1),
       ];
       expect(masAtrasada(l)!.id, 'c');
-      expect(masAtrasada([r('x', EstadoMeta.cumplida, 1)]), isNull);
+      expect(masAtrasada([r('x', EstadoAvanceMeta.cumplida, 1)]), isNull);
     });
   });
 
@@ -371,5 +372,30 @@ void main() {
     expect(f['porque'], isNull);
     expect(numMeta(4.5), '4,5');
     expect(numMeta(12), '12');
+  });
+
+  test('fila de Supabase con avances y pasos embebidos', () {
+    final mc = MetasGeneralesRepository.completaDesdeFila({
+      'id': 'x',
+      'titulo': 'Gimnasio',
+      'tipo': 'habito',
+      'estado': 'activa',
+      'inicio': '2026-12-01',
+      'veces_semana': 3,
+      'dias_semana': [1, 3, 5],
+      'metas_avances': [
+        {'id': 'a2', 'meta_id': 'x', 'fecha': '2026-12-09', 'cantidad': '1'},
+        {'id': 'a1', 'meta_id': 'x', 'fecha': '2026-12-07', 'cantidad': 1},
+      ],
+      'metas_pasos': [
+        {'id': 'p2', 'meta_id': 'x', 'titulo': 'b', 'orden': 1},
+        {'id': 'p1', 'meta_id': 'x', 'titulo': 'a', 'orden': 0, 'hecho': true},
+      ],
+    });
+    expect(mc.meta.tipo, TipoMeta.habito);
+    expect(mc.meta.diasSemana, [1, 3, 5]);
+    expect(mc.avances.map((a) => a.id), ['a1', 'a2']);
+    expect(mc.pasos.first.hecho, isTrue);
+    expect(calcularRitmo(mc, d(12, 9)).hechasSemana, 2);
   });
 }

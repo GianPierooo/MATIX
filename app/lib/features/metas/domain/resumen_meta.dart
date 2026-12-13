@@ -22,7 +22,7 @@ enum AreaMeta {
 }
 
 /// Cómo va la meta respecto a su ritmo esperado.
-enum EstadoMeta {
+enum EstadoAvanceMeta {
   /// No llega a tiempo si sigue así, o se pasó la fecha.
   enRiesgo,
 
@@ -48,18 +48,18 @@ enum EstadoMeta {
   int get prioridad => index;
 
   String get etiqueta => switch (this) {
-    EstadoMeta.enRiesgo => 'En riesgo',
-    EstadoMeta.atrasada => 'Atrasada',
-    EstadoMeta.enCamino => 'Al día',
-    EstadoMeta.sinRitmo => 'Sin fecha',
-    EstadoMeta.adelantada => 'Adelantada',
-    EstadoMeta.cumplida => 'Cumplida',
-    EstadoMeta.pausada => 'En pausa',
+    EstadoAvanceMeta.enRiesgo => 'En riesgo',
+    EstadoAvanceMeta.atrasada => 'Atrasada',
+    EstadoAvanceMeta.enCamino => 'Al día',
+    EstadoAvanceMeta.sinRitmo => 'Sin fecha',
+    EstadoAvanceMeta.adelantada => 'Adelantada',
+    EstadoAvanceMeta.cumplida => 'Cumplida',
+    EstadoAvanceMeta.pausada => 'En pausa',
   };
 
   /// Si merece resaltarse (fondo ámbar en la lista, candidata para Hoy).
   bool get requiereAtencion =>
-      this == EstadoMeta.enRiesgo || this == EstadoMeta.atrasada;
+      this == EstadoAvanceMeta.enRiesgo || this == EstadoAvanceMeta.atrasada;
 }
 
 class ResumenMeta {
@@ -81,7 +81,7 @@ class ResumenMeta {
 
   /// 0 a 1.
   final double progreso;
-  final EstadoMeta estado;
+  final EstadoAvanceMeta estado;
 
   /// Una línea de ritmo, en tú peruano y sin emojis: "Llevas 1 de 3 esta
   /// semana; te faltan 2", "Te faltan S/ 300 para la bici".
@@ -109,8 +109,8 @@ ResumenMeta? masAtrasada(Iterable<ResumenMeta> metas) {
       metas
           .where(
             (m) =>
-                m.estado != EstadoMeta.cumplida &&
-                m.estado != EstadoMeta.pausada,
+                m.estado != EstadoAvanceMeta.cumplida &&
+                m.estado != EstadoAvanceMeta.pausada,
           )
           .toList()
         ..sort(compararPorAtraso);

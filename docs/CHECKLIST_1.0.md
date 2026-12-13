@@ -164,6 +164,11 @@ estado" — para que el dueño NO dependa de un advisor externo para saber qué
 hay y qué falta.
 
 ### Validación en device estable
+- ⚠️ Metas (13-dic-2026): probar en el teléfono crear un hábito, un número y
+  un hito; "Hoy sí" y "+1" desde Mis metas; la celebración al cumplir la
+  semana; pasar un paso a Tareas. Pendiente de otras sesiones: enchufar las
+  metas de Finanzas y Nutrición en `fuentes_metas.dart`, la tarjeta "Tus
+  metas" en Hoy y el canal Metas de avisos.
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea). Antes de publicar: decidir si se apagan
