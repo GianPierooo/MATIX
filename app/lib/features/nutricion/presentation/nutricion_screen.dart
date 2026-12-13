@@ -316,7 +316,7 @@ class _Dia extends ConsumerWidget {
   }
 }
 
-/// Menú de un registro (mantener presionado): borrar con deshacer.
+/// Menú de un registro (tocar o mantener presionado): borrar con deshacer.
 Future<void> _opciones(
   BuildContext context,
   WidgetRef ref,
@@ -453,6 +453,7 @@ class _SeccionComida extends ConsumerWidget {
                 for (final r in items)
                   ListTile(
                     dense: true,
+                    onTap: () => _opciones(context, ref, r),
                     onLongPress: () => _opciones(context, ref, r),
                     title: Text(r.nombre),
                     subtitle: r.descripcionPorcion.isEmpty

@@ -133,7 +133,7 @@ void main() {
     await t.pumpAndSettle();
     await t.ensureVisible(find.text('Lomo saltado con arroz'));
     await t.pumpAndSettle();
-    await t.longPress(find.text('Lomo saltado con arroz'));
+    await t.tap(find.text('Lomo saltado con arroz'));
     await t.pumpAndSettle();
     await t.tap(find.text('Borrar Lomo saltado con arroz'));
     await t.pumpAndSettle();
