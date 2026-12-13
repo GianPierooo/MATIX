@@ -3,20 +3,29 @@
 library;
 
 import 'plan_semanal.dart';
+import 'progresiones.dart';
 import 'sesion.dart';
 
 /// Racha de entrenos según el plan: cuenta los días entrenados hacia atrás y
 /// solo se corta cuando un día PLANIFICADO quedó sin entreno. Descansar en un
 /// día libre no rompe nada. Hoy, si toca y aún no entrenó, no corta (todavía
 /// está a tiempo). Sin plan, cuenta días seguidos con entreno.
-int rachaEntrenos(Set<DateTime> diasEntrenados, PlanSemanal plan, DateTime hoyLima) {
+int rachaEntrenos(
+  Set<DateTime> diasEntrenados,
+  PlanSemanal plan,
+  DateTime hoyLima,
+) {
   final hoy = diaDe(hoyLima);
   final dias = diasEntrenados.map(diaDe).toSet();
   if (dias.isEmpty) return 0;
   final primero = dias.reduce((a, b) => a.isBefore(b) ? a : b);
   final sinPlan = plan.vacioDeEntrenos;
   var racha = 0;
-  for (var d = hoy; !d.isBefore(primero); d = d.subtract(const Duration(days: 1))) {
+  for (
+    var d = hoy;
+    !d.isBefore(primero);
+    d = d.subtract(const Duration(days: 1))
+  ) {
     final entreno = dias.contains(d);
     if (entreno) {
       racha++;
@@ -117,8 +126,9 @@ class Record {
   }
 }
 
-String _kg(double v) =>
-    v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1).replaceAll('.', ',');
+String _kg(double v) => v == v.roundToDouble()
+    ? v.toInt().toString()
+    : v.toStringAsFixed(1).replaceAll('.', ',');
 
 /// Récords por ejercicio (nombre tal cual se registró).
 Map<String, Record> records(List<Sesion> sesiones) {
@@ -182,11 +192,17 @@ List<String> recordsNuevos(List<Sesion> antes, Sesion nueva) {
     final deEj = nueva.series.where((s) => s.ejercicio == x.ejercicio);
     final p = previos[x.ejercicio];
     final reps = deEj.map((s) => s.reps ?? 0).fold(0, (a, b) => a > b ? a : b);
-    final seg = deEj.map((s) => s.segundos ?? 0).fold(0, (a, b) => a > b ? a : b);
-    final kg = deEj.map((s) => s.lastreKg ?? 0).fold(0.0, (a, b) => a > b ? a : b);
+    final seg = deEj
+        .map((s) => s.segundos ?? 0)
+        .fold(0, (a, b) => a > b ? a : b);
+    final kg = deEj
+        .map((s) => s.lastreKg ?? 0)
+        .fold(0.0, (a, b) => a > b ? a : b);
     if (p == null) continue; // primera vez: no es récord, es estreno
     if (kg > 0 && kg > (p.maxLastre ?? 0)) {
-      res.add('${x.ejercicio}: +${_kg(kg)} kg (antes ${_kg(p.maxLastre ?? 0)})');
+      res.add(
+        '${x.ejercicio}: +${_kg(kg)} kg (antes ${_kg(p.maxLastre ?? 0)})',
+      );
     } else if (reps > 0 && reps > (p.maxReps ?? 0)) {
       res.add('${x.ejercicio}: $reps reps (antes ${p.maxReps ?? 0})');
     } else if (seg > 0 && seg > (p.maxSegundos ?? 0)) {
@@ -199,14 +215,123 @@ List<String> recordsNuevos(List<Sesion> antes, Sesion nueva) {
 /// La última vez que hizo [ejercicio]: sus series, para mostrar "la vez
 /// pasada" y prellenar el contador. Vacío si nunca.
 List<SerieRegistrada> ultimaVez(List<Sesion> sesiones, String ejercicio) {
-  final ordenadas = [...sesiones]..sort((a, b) {
-    final d = b.dia.compareTo(a.dia);
-    if (d != 0) return d;
-    return (b.inicio ?? b.dia).compareTo(a.inicio ?? a.dia);
-  });
+  final ordenadas = [...sesiones]
+    ..sort((a, b) {
+      final d = b.dia.compareTo(a.dia);
+      if (d != 0) return d;
+      return (b.inicio ?? b.dia).compareTo(a.inicio ?? a.dia);
+    });
   for (final s in ordenadas) {
     final xs = s.series.where((x) => x.ejercicio == ejercicio).toList();
     if (xs.isNotEmpty) return xs;
   }
   return const [];
+}
+
+/// Cómo va una progresión en el nivel actual, para la tarjeta de Entreno.
+enum EstadoProgresion { sinDatos, enCamino, casiSubes, listo, maximo }
+
+class AvanceProgresion {
+  const AvanceProgresion({
+    required this.progresion,
+    required this.nivel,
+    required this.valor,
+    required this.estado,
+  });
+
+  final Progresion progresion;
+  final int nivel;
+
+  /// 0..1: qué tan cerca está de la meta del nivel (1 = la cumplió).
+  final double valor;
+  final EstadoProgresion estado;
+
+  /// Texto corto del estado ("Casi subes", "Sube a Pistol").
+  String get etiqueta => switch (estado) {
+    EstadoProgresion.sinDatos => 'Sin datos aún',
+    EstadoProgresion.enCamino => 'En camino',
+    EstadoProgresion.casiSubes => 'Casi subes',
+    EstadoProgresion.listo => 'Sube a ${progresion.nivel(nivel + 1).nombre}',
+    EstadoProgresion.maximo => 'Nivel máximo',
+  };
+
+  /// "Diamante · meta 3 × 15".
+  String get detalle {
+    final n = progresion.nivel(nivel);
+    return '${n.nombre} · meta ${n.metaTexto}';
+  }
+}
+
+/// Avance en el nivel actual según la ÚLTIMA sesión en que hizo ese nivel:
+/// promedio de las mejores series contra la meta. Desde el 80 % es "Casi
+/// subes"; si la cumplió, toca subir.
+AvanceProgresion avanceProgresion(
+  Progresion p,
+  int nivel,
+  List<Sesion> sesiones,
+) {
+  final i = nivel.clamp(0, p.ultimo);
+  final n = p.nivel(i);
+  final ordenadas = [...sesiones]..sort((a, b) => b.dia.compareTo(a.dia));
+  List<SerieRegistrada> ultimas = const [];
+  for (final s in ordenadas) {
+    final xs = s.series
+        .where((x) => x.progresion == p.clave && (x.nivel ?? i) == i)
+        .toList();
+    if (xs.isNotEmpty) {
+      ultimas = xs;
+      break;
+    }
+  }
+  AvanceProgresion de(double v, EstadoProgresion e) =>
+      AvanceProgresion(progresion: p, nivel: i, valor: v, estado: e);
+  if (ultimas.isEmpty) {
+    return de(
+      0,
+      i >= p.ultimo ? EstadoProgresion.maximo : EstadoProgresion.sinDatos,
+    );
+  }
+  final hechas = [
+    for (final x in ultimas) SerieHecha(reps: x.reps, segundos: x.segundos),
+  ];
+  final mejores = [...hechas.map((s) => s.valor(n.tipo))]
+    ..sort((a, b) => b.compareTo(a));
+  var suma = 0.0;
+  for (var k = 0; k < n.series; k++) {
+    final v = k < mejores.length ? mejores[k] : 0;
+    suma += (v / n.meta).clamp(0.0, 1.0);
+  }
+  final valor = suma / n.series;
+  if (cumpleNivel(n, hechas)) {
+    return de(
+      1,
+      i >= p.ultimo ? EstadoProgresion.maximo : EstadoProgresion.listo,
+    );
+  }
+  return de(
+    valor,
+    valor >= 0.8 ? EstadoProgresion.casiSubes : EstadoProgresion.enCamino,
+  );
+}
+
+/// Etiqueta corta del día del plan para la semana (cabe en un cuadrito):
+/// "Box", o el enfoque de la rutina ("Empuje", "Tirón", "Pierna", "Core").
+String etiquetaCortaDia(DiaPlan d, String? nombreRutina, String? enfoque) {
+  if (d.tipo == TipoDia.box) return 'Box';
+  switch (enfoque) {
+    case 'empuje':
+      return 'Empuje';
+    case 'tiron':
+      return 'Tirón';
+    case 'piernas':
+      return 'Pierna';
+    case 'core':
+      return 'Core';
+    case 'completo':
+      return 'Todo';
+  }
+  final n = (nombreRutina ?? '').trim();
+  if (n.isEmpty) return 'Entreno';
+  final primera = n.split(RegExp(r'\s+')).first;
+  return primera.length > 7 ? primera.substring(0, 6) : primera;
 }

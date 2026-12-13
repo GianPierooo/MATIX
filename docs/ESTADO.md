@@ -378,8 +378,15 @@
 > Empezar), `resumenMetaEjercicioProvider` enchufado en Mis metas ("Entrenar
 > N veces por semana"), `planSemanalProvider` y `mostrarEntrenoRapido` para
 > la hoja Matix. "Hoy toca" se programa solo a la hora del plan (7 días).
-> Los avisos usan el canal Ejercicio de NOTIFICACIONES en cuanto exista;
-> mientras, el de Resumen. Falta: probarlo en el teléfono.
+> Avisos en el canal Ejercicio: fin del descanso y campanas con prioridad
+> (`programarConPrioridad`), "Hoy toca" normal; tocar cualquiera abre
+> Entreno (payload `ejercicio`). Diseño de la fila 7 del lienzo: tarjeta
+> ámbar "Hoy toca" con Empezar, semana L-D con el tipo de entreno en cada
+> día y racha de semanas, progresiones con barra y estado (En camino, Casi
+> subes desde el 80 %, Sube a X), accesos a Box y Rutinas; entreno en vivo
+> en pantalla oscura con "la última vez" y el récord de cada serie; box en
+> rojo profundo con barras de rounds, fase PELEA / ÚLTIMOS 10 / DESCANSO y
+> la modalidad elegible en pleno round. Falta: probarlo en el teléfono.
 >
 > Metas (13-dic-2026, sesión METAS): metas generales de tres tipos: con
 > número ("leer 12 libros", avances que suman), hábito ("gimnasio 3 veces por

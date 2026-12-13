@@ -153,7 +153,9 @@ class _TarjetaProgresion extends ConsumerWidget {
                       child: Text(
                         n.nombre,
                         style: TextStyle(
-                          fontWeight: i == actual ? FontWeight.w700 : FontWeight.w400,
+                          fontWeight: i == actual
+                              ? FontWeight.w700
+                              : FontWeight.w400,
                           color: MatixColors.text,
                         ),
                       ),

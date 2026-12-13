@@ -106,7 +106,10 @@ class EntrenoVivo {
       registros: [...registros, r],
       descanso: fin || e.descansoSeg <= 0
           ? null
-          : Descanso(inicio: ahora, duracion: Duration(seconds: e.descansoSeg)),
+          : Descanso(
+              inicio: ahora,
+              duracion: Duration(seconds: e.descansoSeg),
+            ),
       sinDescanso: fin || e.descansoSeg <= 0,
     );
   }

@@ -12,8 +12,18 @@ import '../providers/ejercicio_providers.dart';
 import 'widgets_entreno.dart';
 
 const _meses = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
-  'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 
 String _fechaCorta(DateTime d) =>
@@ -39,7 +49,9 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('¿Borrar este entreno?'),
-        content: Text('${s.titulo}, ${_fechaCorta(s.dia)}. No se puede deshacer.'),
+        content: Text(
+          '${s.titulo}, ${_fechaCorta(s.dia)}. No se puede deshacer.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -64,7 +76,8 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
   @override
   Widget build(BuildContext context) {
     final sesiones = ref.watch(sesionesProvider);
-    final plan = ref.watch(planSemanalProvider).valueOrNull ?? PlanSemanal.vacio;
+    final plan =
+        ref.watch(planSemanalProvider).valueOrNull ?? PlanSemanal.vacio;
     return Scaffold(
       appBar: AppBar(title: const Text('Historial')),
       body: sesiones.when(
@@ -75,7 +88,8 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
           if (ss.isEmpty) {
             return const EstadoVacio(
               texto: 'Aún no hay entrenos guardados.',
-              ejemplo: 'Cuando termines uno, aquí verás tu racha, tu volumen y tus récords.',
+              ejemplo:
+                  'Cuando termines uno, aquí verás tu racha, tu volumen y tus récords.',
             );
           }
           final hoy = ahoraLima();
@@ -88,7 +102,9 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
           );
           final vol = volumenSemanal(ss, hoy);
           final recs = records(ss).values.toList()
-            ..sort((a, b) => (b.dia ?? DateTime(0)).compareTo(a.dia ?? DateTime(0)));
+            ..sort(
+              (a, b) => (b.dia ?? DateTime(0)).compareTo(a.dia ?? DateTime(0)),
+            );
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
             children: [
@@ -96,7 +112,10 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
                 children: [
                   _Dato('$racha', 'entrenos de racha'),
                   const SizedBox(width: 8),
-                  _Dato('$semanas', semanas == 1 ? 'semana cumplida' : 'semanas cumplidas'),
+                  _Dato(
+                    '$semanas',
+                    semanas == 1 ? 'semana cumplida' : 'semanas cumplidas',
+                  ),
                   const SizedBox(width: 8),
                   _Dato('${ss.length}', 'entrenos en 6 meses'),
                 ],
@@ -123,7 +142,9 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
                               Expanded(child: Text(r.ejercicio)),
                               Text(
                                 r.texto,
-                                style: const TextStyle(fontWeight: FontWeight.w700),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ],
                           ),
@@ -154,17 +175,24 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
                             children: [
                               Text(
                                 s.titulo,
-                                style: const TextStyle(fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               Text(
                                 [
                                   _fechaCorta(s.dia),
-                                  if (s.duracionMin != null && s.duracionMin! > 0)
+                                  if (s.duracionMin != null &&
+                                      s.duracionMin! > 0)
                                     '${s.duracionMin} min',
                                   if (s.box != null) '${s.box!.rounds} rounds',
-                                  if (s.series.isNotEmpty) '${s.series.length} series',
+                                  if (s.series.isNotEmpty)
+                                    '${s.series.length} series',
                                 ].join(' · '),
-                                style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: MatixColors.muted,
+                                ),
                               ),
                             ],
                           ),
@@ -199,7 +227,10 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
               s.titulo,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
-            Text(_fechaCorta(s.dia), style: TextStyle(color: MatixColors.muted)),
+            Text(
+              _fechaCorta(s.dia),
+              style: TextStyle(color: MatixColors.muted),
+            ),
             const SizedBox(height: 12),
             if (s.box != null)
               Text(
@@ -337,7 +368,9 @@ class _Calendario extends StatelessWidget {
                 _CeldaDia(
                   dia: DateTime.utc(mes.year, mes.month, d),
                   hecho: dias.contains(DateTime.utc(mes.year, mes.month, d)),
-                  planificado: plan.tocaEl(DateTime.utc(mes.year, mes.month, d)),
+                  planificado: plan.tocaEl(
+                    DateTime.utc(mes.year, mes.month, d),
+                  ),
                   hoy: hoy,
                 ),
             ],
@@ -413,14 +446,18 @@ class _Barras extends StatelessWidget {
                 for (final (i, v) in vol.indexed)
                   Expanded(
                     child: Semantics(
-                      label: 'Semana del ${v.lunes.day}/${v.lunes.month}: ${v.reps} repeticiones, ${v.sesiones} entrenos',
+                      label:
+                          'Semana del ${v.lunes.day}/${v.lunes.month}: ${v.reps} repeticiones, ${v.sesiones} entrenos',
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           if (v.reps > 0)
                             Text(
                               '${v.reps}',
-                              style: TextStyle(fontSize: 10, color: MatixColors.muted),
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: MatixColors.muted,
+                              ),
                             ),
                           TweenAnimationBuilder<double>(
                             tween: Tween(end: max == 0 ? 0 : v.reps / max),

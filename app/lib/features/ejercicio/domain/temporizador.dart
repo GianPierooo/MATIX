@@ -34,10 +34,7 @@ class Descanso {
   Descanso ajustar(DateTime ahora, int segundos) {
     final nueva = duracion + Duration(seconds: segundos);
     final minimo = ahora.difference(inicio);
-    return Descanso(
-      inicio: inicio,
-      duracion: nueva < minimo ? minimo : nueva,
-    );
+    return Descanso(inicio: inicio, duracion: nueva < minimo ? minimo : nueva);
   }
 }
 
@@ -116,12 +113,14 @@ class EstadoRounds {
   final Duration duracionFase;
 
   /// Últimos segundos del round (para ponerlo en rojo y avisar).
-  bool ultimos(int seg) =>
-      fase == FaseRound.round && restante.inSeconds < seg;
+  bool ultimos(int seg) => fase == FaseRound.round && restante.inSeconds < seg;
 
   double get progreso => duracionFase.inMilliseconds <= 0
       ? 1
-      : (1 - restante.inMilliseconds / duracionFase.inMilliseconds).clamp(0.0, 1.0);
+      : (1 - restante.inMilliseconds / duracionFase.inMilliseconds).clamp(
+          0.0,
+          1.0,
+        );
 }
 
 /// Dónde va el temporizador de rounds [transcurrido] después de empezar
@@ -214,17 +213,21 @@ List<Campana> campanasRounds(ConfigRounds c, DateTime inicio) {
     res.add(Campana(t, TipoCampana.inicioRound, i));
     final fin = t.add(Duration(seconds: c.roundSeg));
     if (c.avisoFinalSeg > 0 && c.roundSeg > c.avisoFinalSeg) {
-      res.add(Campana(
-        fin.subtract(Duration(seconds: c.avisoFinalSeg)),
-        TipoCampana.ultimosSegundos,
-        i,
-      ));
+      res.add(
+        Campana(
+          fin.subtract(Duration(seconds: c.avisoFinalSeg)),
+          TipoCampana.ultimosSegundos,
+          i,
+        ),
+      );
     }
-    res.add(Campana(
-      fin,
-      i == c.rounds ? TipoCampana.finTodo : TipoCampana.finRound,
-      i,
-    ));
+    res.add(
+      Campana(
+        fin,
+        i == c.rounds ? TipoCampana.finTodo : TipoCampana.finRound,
+        i,
+      ),
+    );
     t = fin.add(Duration(seconds: c.descansoSeg));
   }
   return res;

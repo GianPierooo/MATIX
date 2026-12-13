@@ -124,19 +124,22 @@ Future<void> _sincronizarHoyToca(
   final firma = [
     diaDe(ahora).toIso8601String(),
     hechoHoy,
-    for (final d in plan.activos) '${d.dia}${d.tipo.name}${d.rutinaId}${d.hora}:${d.minuto}',
+    for (final d in plan.activos)
+      '${d.dia}${d.tipo.name}${d.rutinaId}${d.hora}:${d.minuto}',
     for (final r in rutinas) '${r.id}${r.nombre}${r.minutosEstimados}',
   ].join('|');
   if (firma == _firmaAvisos) return;
   _firmaAvisos = firma;
   try {
-    await ref.read(avisosEntrenoProvider).hoyToca(
-      plan,
-      ahora,
-      (p) => nombreDiaPlan(p, rutinas),
-      (p) => minutosDiaPlan(p, rutinas),
-      hechoHoy: hechoHoy,
-    );
+    await ref
+        .read(avisosEntrenoProvider)
+        .hoyToca(
+          plan,
+          ahora,
+          (p) => nombreDiaPlan(p, rutinas),
+          (p) => minutosDiaPlan(p, rutinas),
+          hechoHoy: hechoHoy,
+        );
   } catch (_) {
     _firmaAvisos = null;
   }

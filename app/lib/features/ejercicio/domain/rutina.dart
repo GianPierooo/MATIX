@@ -35,10 +35,8 @@ enum Enfoque {
   completo,
   otro;
 
-  static Enfoque deNombre(String? n) => Enfoque.values.firstWhere(
-    (e) => e.name == n,
-    orElse: () => Enfoque.otro,
-  );
+  static Enfoque deNombre(String? n) =>
+      Enfoque.values.firstWhere((e) => e.name == n, orElse: () => Enfoque.otro);
 
   String get etiqueta => switch (this) {
     Enfoque.empuje => 'Empuje',

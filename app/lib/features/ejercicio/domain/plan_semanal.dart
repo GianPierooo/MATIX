@@ -142,7 +142,11 @@ class PlanSemanal {
   /// incluidos).
   List<DateTime> diasPlanificados(DateTime desde, DateTime hasta) {
     final res = <DateTime>[];
-    for (var d = diaDe(desde); !d.isAfter(diaDe(hasta)); d = d.add(const Duration(days: 1))) {
+    for (
+      var d = diaDe(desde);
+      !d.isAfter(diaDe(hasta));
+      d = d.add(const Duration(days: 1))
+    ) {
       if (tocaEl(d)) res.add(d);
     }
     return res;

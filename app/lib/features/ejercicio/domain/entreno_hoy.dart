@@ -124,7 +124,8 @@ class AvisoEjercicio {
 /// cuando ya pasó la hora del plan.
 List<AvisoEjercicio> avisosEjercicio(EntrenoDeHoy hoy, DateTime ahoraLima) {
   if (!hoy.pendiente) return const [];
-  final pasoLaHora = hoy.hora != null &&
+  final pasoLaHora =
+      hoy.hora != null &&
       (ahoraLima.hour * 60 + ahoraLima.minute) >= hoy.hora! * 60 + hoy.minuto;
   // De noche ya no insiste.
   if (ahoraLima.hour >= 22) return const [];

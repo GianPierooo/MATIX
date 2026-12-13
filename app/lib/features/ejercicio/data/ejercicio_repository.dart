@@ -113,12 +113,13 @@ class EjercicioRepositorySupabase implements EjercicioRepository {
   @override
   Future<void> guardarPlan(List<DiaPlan> dias) async {
     if (dias.isEmpty) return;
-    await _db
-        .from('ejercicio_plan')
-        .upsert([
-          for (final d in dias)
-            {...d.toFila(), 'actualizado_en': DateTime.now().toUtc().toIso8601String()},
-        ], onConflict: 'dia');
+    await _db.from('ejercicio_plan').upsert([
+      for (final d in dias)
+        {
+          ...d.toFila(),
+          'actualizado_en': DateTime.now().toUtc().toIso8601String(),
+        },
+    ], onConflict: 'dia');
   }
 
   @override
@@ -143,18 +144,19 @@ class EjercicioRepositorySupabase implements EjercicioRepository {
     final id = fila['id'] as String;
     if (s.series.isNotEmpty) {
       try {
-        await _db
-            .from('ejercicio_series')
-            .insert([for (final x in s.series) x.toFila(id)]);
+        await _db.from('ejercicio_series').insert([
+          for (final x in s.series) x.toFila(id),
+        ]);
       } catch (_) {
         // Sin series a medias: si fallan, la sesión tampoco queda.
         await _db.from('ejercicio_sesiones').delete().eq('id', id);
         rethrow;
       }
     }
-    return Sesion.fromJson({...fila, 'ejercicio_series': [
-      for (final x in s.series) x.toFila(id),
-    ]});
+    return Sesion.fromJson({
+      ...fila,
+      'ejercicio_series': [for (final x in s.series) x.toFila(id)],
+    });
   }
 
   @override
@@ -200,7 +202,11 @@ class EjercicioRepositorySupabase implements EjercicioRepository {
   }
 
   @override
-  Future<void> avanceMeta(String clave, DateTime diaLima, {String? nota}) async {
+  Future<void> avanceMeta(
+    String clave,
+    DateTime diaLima, {
+    String? nota,
+  }) async {
     try {
       final m = await _db
           .from('metas')

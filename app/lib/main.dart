@@ -12,6 +12,7 @@ import 'config.dart';
 import 'core/notificaciones/acciones_notif.dart'
     show posponerAvisoA, tituloDeAviso;
 import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
+import 'features/ejercicio/presentation/entreno_screen.dart';
 import 'features/sueno/application/acciones_sueno.dart';
 import 'features/sueno/presentation/sueno_screen.dart';
 import 'features/avisos/application/mover_vencidas_hoy.dart';
@@ -22,7 +23,8 @@ import 'core/providers.dart';
 import 'core/supabase/supabase_base.dart';
 import 'features/finanzas/presentation/finanzas_screen.dart';
 import 'features/finanzas/presentation/programados_screen.dart';
-import 'features/finanzas/providers/movimientos_providers.dart' show programadosProvider;
+import 'features/finanzas/providers/movimientos_providers.dart'
+    show programadosProvider;
 import 'features/apuntes/presentation/editor_apunte_screen.dart';
 import 'features/apuntes/providers/apuntes_providers.dart';
 import 'features/briefing/presentation/briefing_screen.dart';
@@ -56,7 +58,8 @@ import 'features/nutricion/presentation/nutricion_screen.dart';
 import 'features/nutricion/presentation/peso_screen.dart';
 import 'features/avisos/application/sincronizador_avisos.dart';
 import 'features/widgets_inicio/data/widget_service.dart';
-import 'features/widgets_inicio/domain/widget_hoy.dart' show hastaMedianocheLima;
+import 'features/widgets_inicio/domain/widget_hoy.dart'
+    show hastaMedianocheLima;
 import 'features/widgets_inicio/domain/widget_datos.dart'
     show tareaIdDeCompletar;
 import 'core/hub_refresh.dart';
@@ -660,9 +663,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
       );
     } catch (_) {
       messenger?.showSnackBar(
-        const SnackBar(
-          content: Text('No pude moverlas. Revisa tu conexión.'),
-        ),
+        const SnackBar(content: Text('No pude moverlas. Revisa tu conexión.')),
       );
     }
   }
@@ -773,6 +774,12 @@ class _MatixAppState extends ConsumerState<MatixApp>
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const SuenoScreen()),
       );
+    } else if (payload == 'ejercicio' ||
+        (payload != null && payload.startsWith('ejercicio:'))) {
+      // Avisos de Entreno (hoy toca, fin del descanso, campanas del box).
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const EntrenoScreen()),
+      );
     } else if (payload == 'nutricion:peso') {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const PesoScreen()),
@@ -796,12 +803,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
     } else if (payload == 'hoy' ||
         payload == 'set_dia' ||
         payload == 'rollover' ||
-        // Ejercicio y Sueño: hasta que tengan su pantalla, abren Hoy.
-        payload == 'ejercicio' ||
-        payload == 'sueno' ||
-        (payload != null &&
-            (payload.startsWith('ejercicio:') ||
-                payload.startsWith('sueno:')))) {
+        // Sueño con sufijo: hasta que tenga su pantalla, abre Hoy.
+        (payload != null && payload.startsWith('sueno:'))) {
       // Proactividad (pre-libre / hueco), el set del día y el rollover abren
       // Inicio, donde el robot ofrece lo tocable (mover/soltar) sin abrir chat.
       ref.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.inicio;
@@ -882,7 +885,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
       debugShowCheckedModeBanner: false,
       theme: buildMatixTheme(brillo),
       themeAnimationDuration: Duration.zero,
-      home: ConfigBanner(child: Arranque(child: HomeShell(client: _client))),
+      home: ConfigBanner(
+        child: Arranque(child: HomeShell(client: _client)),
+      ),
     );
   }
 }

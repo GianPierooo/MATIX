@@ -150,7 +150,8 @@ class Sesion {
 
   int? get duracionMin {
     if (minutos != null) return minutos;
-    if (inicio != null && fin != null) return fin!.difference(inicio!).inMinutes;
+    if (inicio != null && fin != null)
+      return fin!.difference(inicio!).inMinutes;
     return box?.minutos;
   }
 
@@ -169,10 +170,14 @@ class Sesion {
           ? InfoBox.fromJson(Map<String, dynamic>.from(j['box'] as Map))
           : null,
       notas: j['notas'] as String?,
-      series: [
-        for (final s in (j['ejercicio_series'] as List? ?? const []))
-          SerieRegistrada.fromJson(Map<String, dynamic>.from(s as Map)),
-      ]..sort((a, b) => a.orden != b.orden ? a.orden - b.orden : a.serie - b.serie),
+      series:
+          [
+            for (final s in (j['ejercicio_series'] as List? ?? const []))
+              SerieRegistrada.fromJson(Map<String, dynamic>.from(s as Map)),
+          ]..sort(
+            (a, b) =>
+                a.orden != b.orden ? a.orden - b.orden : a.serie - b.serie,
+          ),
     );
   }
 

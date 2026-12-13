@@ -95,8 +95,15 @@ void main() {
     for (var i = 0; i < 5; i++) {
       await t.pump(const Duration(milliseconds: 300));
     }
-    expect(find.text('Hoy toca Empuje'), findsOneWidget);
+    expect(find.textContaining('HOY TOCA'), findsOneWidget);
+    expect(find.text('Tus progresiones'), findsOneWidget);
+    expect(find.text('Rutinas'), findsOneWidget);
     expect(find.text('Empezar'), findsOneWidget);
+    await t.scrollUntilVisible(
+      find.text('Tus rutinas'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Tus rutinas'), findsOneWidget);
     expect(avisos.llamadas, contains('hoyToca'));
   });
@@ -126,18 +133,18 @@ void main() {
     );
     await t.pump();
     expect(find.text('Dominada'), findsOneWidget);
-    expect(find.text('Serie 1 de 2'), findsOneWidget);
+    expect(find.text('Serie 1 de 2 · meta 8-10'), findsOneWidget);
     await t.tap(find.bySemanticsLabel('Menos'));
     await t.pump();
-    await t.tap(find.text('Hecho: 9 reps'));
+    await t.tap(find.text('Serie hecha: 9 reps'));
     await t.pump();
     expect(find.text('Descanso'), findsOneWidget);
     expect(avisos.llamadas, contains('descanso'));
-    await t.tap(find.text('Ya, sigo'));
+    await t.tap(find.text('Saltar descanso'));
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('Serie 2 de 2'), findsOneWidget);
+    expect(find.text('Serie 2 de 2 · meta 8-10'), findsOneWidget);
     // La segunda serie arranca con lo de la primera.
-    await t.tap(find.text('Hecho: 9 reps'));
+    await t.tap(find.text('Serie hecha: 9 reps'));
     await t.pump();
     await t.pump(const Duration(seconds: 2));
     expect(find.text('Entreno completo'), findsWidgets);
@@ -153,7 +160,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Empezar'));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('Prepárate'), findsOneWidget);
+    expect(find.text('PREPÁRATE'), findsOneWidget);
     expect(avisos.llamadas, contains('campanas'));
     // El temporizador va contra el reloj real (su lógica se prueba en
     // ejercicio_logica_test); aquí basta con que arranque y se pueda parar.

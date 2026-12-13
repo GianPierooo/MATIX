@@ -5,6 +5,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../metas/providers/metas_providers.dart';
 import '../domain/entreno_vivo.dart';
 import '../domain/historial.dart';
 import '../domain/plan_semanal.dart';
@@ -138,6 +139,8 @@ Future<Sesion> guardarBox(
     nota: '${box.rounds} rounds de ${box.modalidad.etiqueta.toLowerCase()}',
   );
   refrescarEntreno(ref);
+  // La meta "Volver al box" sumó un avance: Mis metas lo muestra al toque.
+  ref.invalidate(metasProvider);
   return s;
 }
 

@@ -17,6 +17,47 @@ import '../domain/temporizador.dart';
 import '../providers/ejercicio_providers.dart';
 import 'widgets_entreno.dart';
 
+/// Pantalla oscura del boceto "Entreno en vivo": se lee de lejos, con el
+/// teléfono en el piso, y no encandila entre series.
+const _fondoVivo = Color(0xFF141722);
+const _botonVivo = Color(0xFF2A2F3E);
+const _ambarVivo = Color(0xFFF59E0B);
+const _tenue = Color(0xB3FFFFFF);
+
+ThemeData _temaVivo(BuildContext context) {
+  final base = Theme.of(context);
+  final cs = ColorScheme.fromSeed(
+    seedColor: _ambarVivo,
+    brightness: Brightness.dark,
+  ).copyWith(primary: _ambarVivo, onPrimary: _fondoVivo, surface: _fondoVivo);
+  return base.copyWith(
+    colorScheme: cs,
+    brightness: Brightness.dark,
+    scaffoldBackgroundColor: _fondoVivo,
+    textTheme: base.textTheme.apply(
+      bodyColor: Colors.white,
+      displayColor: Colors.white,
+    ),
+    iconTheme: const IconThemeData(color: Colors.white),
+  );
+}
+
+/// Botón grande de abajo (ámbar con tinta oscura), como en el boceto.
+Widget _botonGrande(String texto, VoidCallback? onPressed) => SizedBox(
+  height: 58,
+  width: double.infinity,
+  child: FilledButton(
+    style: FilledButton.styleFrom(
+      backgroundColor: _ambarVivo,
+      foregroundColor: _fondoVivo,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+    ),
+    onPressed: onPressed,
+    child: Text(texto),
+  ),
+);
+
 /// Entreno en vivo: ejercicio actual, serie X de N, registro en un toque y
 /// descanso animado que avisa al terminar aunque la pantalla esté apagada.
 class EntrenoVivoScreen extends ConsumerStatefulWidget {
@@ -155,7 +196,9 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
     final sig = _v.actual;
     await avisos.finDescanso(
       d.fin,
-      sig == null ? 'lo que sigue' : '${sig.nombre}, ${_v.textoSerie.toLowerCase()}',
+      sig == null
+          ? 'lo que sigue'
+          : '${sig.nombre}, ${_v.textoSerie.toLowerCase()}',
     );
   }
 
@@ -232,86 +275,115 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
       onPopInvokedWithResult: (popped, _) {
         if (!popped) _salir();
       },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Terminar',
-            icon: const Icon(Icons.close),
-            onPressed: _salir,
-          ),
-          title: Text(widget.titulo),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(6),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: BarraAnimada(
-                valor: _v.progreso,
-                color: colorEntreno,
-                alto: 6,
+      child: Theme(
+        data: _temaVivo(context),
+        child: Scaffold(
+          backgroundColor: _fondoVivo,
+          appBar: AppBar(
+            backgroundColor: _fondoVivo,
+            foregroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            automaticallyImplyLeading: false,
+            leadingWidth: 104,
+            leading: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFB9AEFF),
+                textStyle: const TextStyle(fontSize: 15),
+              ),
+              onPressed: _salir,
+              child: const Text('Terminar'),
+            ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Text(
+                  terminado
+                      ? widget.titulo
+                      : '${widget.titulo} · ejercicio ${_v.indice + 1} de ${_v.ejercicios.length}',
+                  style: const TextStyle(fontSize: 13, color: _tenue),
+                ),
+              ),
+            ],
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: BarraAnimada(
+                  valor: _v.progreso,
+                  color: _ambarVivo,
+                  fondo: _botonVivo,
+                  alto: 6,
+                ),
               ),
             ),
           ),
-        ),
-        body: SafeArea(
-          child: AnimatedSwitcher(
-            duration: duracionMov(context, MovMatix.media),
-            child: terminado
-                ? _Resumen(
-                    key: const ValueKey('resumen'),
-                    v: _v,
-                    resultado: _resultado,
-                    guardando: _guardando,
-                    error: _errorGuardar,
-                    reintentar: _guardar,
-                  )
-                : _v.descanso != null
-                ? _VistaDescanso(
-                    key: const ValueKey('descanso'),
-                    v: _v,
-                    ajustar: (s) {
-                      setState(() => _v = _v.ajustarDescanso(DateTime.now(), s));
-                      _programarDescanso();
-                    },
-                    saltar: () {
-                      setState(() => _v = _v.sinDescanso());
-                      _programarDescanso();
-                    },
-                  )
-                : _VistaSerie(
-                    key: ValueKey('serie${_v.indice}#${_v.serie}'),
-                    v: _v,
-                    valor: _valor,
-                    lastre: _lastre,
-                    ultima: _v.actual == null
-                        ? const []
-                        : ultimaVez(sesiones, _v.actual!.nombre),
-                    cuentaInicio: _cuentaInicio,
-                    cambiarValor: (x) => setState(() => _valor = x.clamp(0, 999)),
-                    cambiarLastre: (x) =>
-                        setState(() => _lastre = x.clamp(0, 200).toDouble()),
-                    iniciarCuenta: () =>
-                        setState(() => _cuentaInicio = DateTime.now()),
-                    pararCuenta: () => setState(() {
-                      _valor = DateTime.now()
-                          .difference(_cuentaInicio!)
-                          .inSeconds;
-                      _cuentaInicio = null;
-                    }),
-                    registrar: _registrar,
-                    saltar: () => setState(() {
-                      _v = _v.saltarEjercicio();
-                      if (_v.terminado) _guardar();
-                    }),
-                    deshacer: _v.registros.isEmpty
-                        ? null
-                        : () {
-                            setState(() {
-                              _v = _v.deshacer();
-                              _claveValor = '';
-                            });
-                            _programarDescanso();
-                          },
-                  ),
+          body: SafeArea(
+            child: AnimatedSwitcher(
+              duration: duracionMov(context, MovMatix.media),
+              child: terminado
+                  ? _Resumen(
+                      key: const ValueKey('resumen'),
+                      v: _v,
+                      resultado: _resultado,
+                      guardando: _guardando,
+                      error: _errorGuardar,
+                      reintentar: _guardar,
+                    )
+                  : _v.descanso != null
+                  ? _VistaDescanso(
+                      key: const ValueKey('descanso'),
+                      v: _v,
+                      ajustar: (s) {
+                        setState(
+                          () => _v = _v.ajustarDescanso(DateTime.now(), s),
+                        );
+                        _programarDescanso();
+                      },
+                      saltar: () {
+                        setState(() => _v = _v.sinDescanso());
+                        _programarDescanso();
+                      },
+                    )
+                  : _VistaSerie(
+                      key: ValueKey('serie${_v.indice}#${_v.serie}'),
+                      v: _v,
+                      valor: _valor,
+                      lastre: _lastre,
+                      ultima: _v.actual == null
+                          ? const []
+                          : ultimaVez(sesiones, _v.actual!.nombre),
+                      record: _v.actual == null
+                          ? null
+                          : records(sesiones)[_v.actual!.nombre],
+                      cuentaInicio: _cuentaInicio,
+                      cambiarValor: (x) =>
+                          setState(() => _valor = x.clamp(0, 999)),
+                      cambiarLastre: (x) =>
+                          setState(() => _lastre = x.clamp(0, 200).toDouble()),
+                      iniciarCuenta: () =>
+                          setState(() => _cuentaInicio = DateTime.now()),
+                      pararCuenta: () => setState(() {
+                        _valor = DateTime.now()
+                            .difference(_cuentaInicio!)
+                            .inSeconds;
+                        _cuentaInicio = null;
+                      }),
+                      registrar: _registrar,
+                      saltar: () => setState(() {
+                        _v = _v.saltarEjercicio();
+                        if (_v.terminado) _guardar();
+                      }),
+                      deshacer: _v.registros.isEmpty
+                          ? null
+                          : () {
+                              setState(() {
+                                _v = _v.deshacer();
+                                _claveValor = '';
+                              });
+                              _programarDescanso();
+                            },
+                    ),
+            ),
           ),
         ),
       ),
@@ -326,6 +398,7 @@ class _VistaSerie extends StatelessWidget {
     required this.valor,
     required this.lastre,
     required this.ultima,
+    this.record,
     required this.cuentaInicio,
     required this.cambiarValor,
     required this.cambiarLastre,
@@ -340,6 +413,7 @@ class _VistaSerie extends StatelessWidget {
   final int valor;
   final double lastre;
   final List<SerieRegistrada> ultima;
+  final Record? record;
   final DateTime? cuentaInicio;
   final ValueChanged<int> cambiarValor;
   final ValueChanged<double> cambiarLastre;
@@ -363,44 +437,59 @@ class _VistaSerie extends StatelessWidget {
     final transcurrido = contando
         ? DateTime.now().difference(cuentaInicio!).inSeconds
         : 0;
-    final mostrado = contando ? (e.segundos - transcurrido).clamp(0, 9999) : valor;
+    final mostrado = contando
+        ? (e.segundos - transcurrido).clamp(0, 9999)
+        : valor;
     final p = progresionDe(e.progresion);
+    final meta = switch (e.tipo) {
+      TipoEjercicio.reps =>
+        e.repsMin == e.repsMax ? '${e.repsMax}' : '${e.repsMin}-${e.repsMax}',
+      TipoEjercicio.tiempo => '${e.segundos} s',
+      TipoEjercicio.rondas => '${e.repsMax} rondas',
+    };
+    // "La última vez" de ESTA serie (o la última que hizo) y su récord.
+    String? ultimaTexto;
+    if (ultima.isNotEmpty) {
+      final x = ultima.length >= v.serie ? ultima[v.serie - 1] : ultima.last;
+      ultimaTexto = tiempo ? '${x.segundos ?? 0} s' : '${x.reps ?? 0}';
+      if (x.lastreKg != null && x.lastreKg! > 0) {
+        ultimaTexto = '$ultimaTexto con +${_kg(x.lastreKg!)} kg';
+      }
+    }
+    final rec = record == null
+        ? null
+        : tiempo
+        ? (record!.maxSegundos == null ? null : '${record!.maxSegundos} s')
+        : (record!.maxReps == null ? null : '${record!.maxReps}');
+    final pie = [
+      if (ultimaTexto != null) 'La última vez: $ultimaTexto',
+      if (rec != null) 'récord: $rec',
+    ].join(' · ');
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
         Text(
-          'Ejercicio ${v.indice + 1} de ${v.ejercicios.length}',
-          style: TextStyle(color: MatixColors.muted),
+          e.nombre,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 15, color: _tenue),
         ),
         const SizedBox(height: 4),
         Text(
-          e.nombre,
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-            color: MatixColors.text,
+          '${v.textoSerie} · meta $meta${e.porLado ? ' por lado' : ''}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
           ),
         ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            Pildora(v.textoSerie),
-            Pildora(e.prescripcion, color: MatixColors.muted),
-            if (p != null && e.nivel != null)
-              Pildora(
-                'Nivel ${e.nivel! + 1} de ${p.niveles.length}',
-                color: MatixColors.accent,
-              ),
-          ],
-        ),
-        if (ultima.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text(
-            'La vez pasada: ${ultima.map((s) => tiempo ? '${s.segundos ?? 0} s' : '${s.reps ?? 0}').join(', ')}'
-            '${ultima.any((s) => s.lastreKg != null) ? ' con +${ultima.first.lastreKg} kg' : ''}',
-            style: TextStyle(color: MatixColors.muted),
+        if (p != null && e.nivel != null) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: Pildora(
+              'Nivel ${e.nivel! + 1} de ${p.niveles.length}',
+              color: _ambarVivo,
+            ),
           ),
         ],
         const SizedBox(height: 28),
@@ -410,7 +499,9 @@ class _VistaSerie extends StatelessWidget {
             _BotonRedondo(
               icono: Icons.remove,
               etiqueta: 'Menos',
-              onTap: contando ? null : () => cambiarValor(valor - (tiempo ? 5 : 1)),
+              onTap: contando
+                  ? null
+                  : () => cambiarValor(valor - (tiempo ? 5 : 1)),
             ),
             Expanded(
               child: Column(
@@ -418,25 +509,30 @@ class _VistaSerie extends StatelessWidget {
                   Rebote(
                     clave: mostrado,
                     child: Text(
-                      tiempo && contando ? mmss(Duration(seconds: mostrado)) : '$mostrado',
+                      tiempo && contando
+                          ? mmss(Duration(seconds: mostrado))
+                          : '$mostrado',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 88,
+                        fontSize: 96,
                         height: 1,
-                        fontWeight: FontWeight.w800,
-                        color: c,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -3,
+                        color: Colors.white,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
-                  Text(unidad, style: TextStyle(color: MatixColors.muted)),
+                  Text(unidad, style: const TextStyle(color: _tenue)),
                 ],
               ),
             ),
             _BotonRedondo(
               icono: Icons.add,
               etiqueta: 'Más',
-              onTap: contando ? null : () => cambiarValor(valor + (tiempo ? 5 : 1)),
+              onTap: contando
+                  ? null
+                  : () => cambiarValor(valor + (tiempo ? 5 : 1)),
             ),
           ],
         ),
@@ -462,7 +558,10 @@ class _VistaSerie extends StatelessWidget {
               ),
               Text(
                 lastre == 0 ? 'Sin lastre' : '+${_kg(lastre)} kg de lastre',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
               ),
               IconButton(
                 tooltip: 'Más lastre',
@@ -472,22 +571,20 @@ class _VistaSerie extends StatelessWidget {
             ],
           ),
         ],
-        const SizedBox(height: 28),
-        SizedBox(
-          height: 60,
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: c,
-              textStyle: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            onPressed: contando ? null : registrar,
-            child: Text(
-              tiempo ? 'Hecho: $valor s' : 'Hecho: $valor ${e.tipo == TipoEjercicio.rondas ? 'rondas' : 'reps'}',
-            ),
+        if (pie.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text(
+            pie,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: _tenue),
           ),
+        ],
+        const SizedBox(height: 28),
+        _botonGrande(
+          tiempo
+              ? 'Serie hecha: $valor s'
+              : 'Serie hecha: $valor ${e.tipo == TipoEjercicio.rondas ? 'rondas' : 'reps'}',
+          contando ? null : registrar,
         ),
         const SizedBox(height: 8),
         Row(
@@ -510,7 +607,7 @@ class _VistaSerie extends StatelessWidget {
           Text(
             'Después: ${v.siguiente!.nombre} · ${v.siguiente!.prescripcion}',
             textAlign: TextAlign.center,
-            style: TextStyle(color: MatixColors.muted, fontSize: 13),
+            style: const TextStyle(color: _tenue, fontSize: 13),
           ),
         ],
       ],
@@ -523,7 +620,11 @@ String _kg(double v) => v == v.roundToDouble()
     : v.toStringAsFixed(1).replaceAll('.', ',');
 
 class _BotonRedondo extends StatelessWidget {
-  const _BotonRedondo({required this.icono, required this.etiqueta, this.onTap});
+  const _BotonRedondo({
+    required this.icono,
+    required this.etiqueta,
+    this.onTap,
+  });
   final IconData icono;
   final String etiqueta;
   final VoidCallback? onTap;
@@ -534,7 +635,7 @@ class _BotonRedondo extends StatelessWidget {
       button: true,
       label: etiqueta,
       child: Material(
-        color: fondoEntreno,
+        color: _botonVivo,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -547,7 +648,7 @@ class _BotonRedondo extends StatelessWidget {
           child: SizedBox(
             width: 64,
             height: 64,
-            child: Icon(icono, size: 32, color: colorEntreno),
+            child: Icon(icono, size: 32, color: Colors.white),
           ),
         ),
       ),
@@ -573,72 +674,79 @@ class _VistaDescanso extends StatelessWidget {
     final restante = d.restante(ahora);
     final sig = v.actual;
     final ultimos = restante.inSeconds < 10;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      child: Column(
+        children: [
+          if (sig != null)
             Text(
-              'Descanso',
-              style: TextStyle(fontSize: 18, color: MatixColors.muted),
-            ),
-            const SizedBox(height: 16),
-            AnilloAnimado(
-              valor: 1 - d.progreso(ahora),
-              size: 240,
-              grosor: 16,
-              color: ultimos ? MatixColors.amber : colorEntreno,
-              child: Text(
-                mmss(restante + const Duration(milliseconds: 999)),
-                style: TextStyle(
-                  fontSize: 64,
-                  fontWeight: FontWeight.w800,
-                  color: MatixColors.text,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                OutlinedButton(
-                  onPressed: () => ajustar(-15),
-                  child: const Text('-15 s'),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: () => ajustar(15),
-                  child: const Text('+15 s'),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: colorEntreno),
-                  onPressed: saltar,
-                  child: const Text('Ya, sigo'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            if (sig != null)
-              Text(
-                'Sigue: ${sig.nombre} · ${v.textoSerie}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: MatixColors.text,
-                ),
-              ),
-            const SizedBox(height: 6),
-            Text(
-              'Te aviso al terminar, aunque bloquees el teléfono.',
+              'Sigue: ${sig.nombre} · ${v.textoSerie}',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
             ),
-          ],
-        ),
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnilloAnimado(
+                      valor: 1 - d.progreso(ahora),
+                      size: 220,
+                      grosor: 14,
+                      color: ultimos ? const Color(0xFFFCA5A5) : _ambarVivo,
+                      fondo: _botonVivo,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'Descanso',
+                            style: TextStyle(fontSize: 13, color: _tenue),
+                          ),
+                          Text(
+                            mmss(restante + const Duration(milliseconds: 999)),
+                            style: const TextStyle(
+                              fontSize: 52,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Te aviso al terminar aunque apagues la pantalla',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: _tenue),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        OutlinedButton(
+                          onPressed: () => ajustar(-15),
+                          child: const Text('-15 s'),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: () => ajustar(15),
+                          child: const Text('+15 s'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          _botonGrande('Saltar descanso', saltar),
+        ],
       ),
     );
   }
@@ -668,11 +776,16 @@ class _ResumenState extends ConsumerState<_Resumen> {
 
   Future<void> _subir(SugerenciaNivel s) async {
     try {
-      await ref.read(ejercicioRepoProvider).ponerNivel(s.progresion.clave, s.hacia);
+      await ref
+          .read(ejercicioRepoProvider)
+          .ponerNivel(s.progresion.clave, s.hacia);
       ref.invalidate(nivelesProvider);
       if (!mounted) return;
       setState(() => _subidas.add(s.progresion.clave));
-      celebrar(context, texto: 'Subiste a ${s.progresion.nivel(s.hacia).nombre}');
+      celebrar(
+        context,
+        texto: 'Subiste a ${s.progresion.nivel(s.hacia).nombre}',
+      );
     } catch (e) {
       if (mounted) avisarError(context, e);
     }
@@ -684,16 +797,16 @@ class _ResumenState extends ConsumerState<_Resumen> {
     final r = widget.resultado;
     final minutos = DateTime.now().difference(v.inicio).inMinutes;
     final reps = v.registros.fold(0, (a, s) => a + (s.reps ?? 0));
-    final grande = TextStyle(
+    const grande = TextStyle(
       fontSize: 26,
       fontWeight: FontWeight.w800,
-      color: MatixColors.text,
+      color: Colors.white,
     );
     Widget dato(num n, String t) => Expanded(
       child: Column(
         children: [
           ContadorAnimado(valor: n, style: grande),
-          Text(t, style: TextStyle(color: MatixColors.muted, fontSize: 12)),
+          Text(t, style: const TextStyle(color: _tenue, fontSize: 12)),
         ],
       ),
     );
@@ -706,14 +819,15 @@ class _ResumenState extends ConsumerState<_Resumen> {
               : widget.error != null
               ? 'No se pudo guardar'
               : 'Entreno completo',
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,
-            color: MatixColors.text,
+            color: Colors.white,
           ),
         ),
         const SizedBox(height: 16),
         TarjetaEntreno(
+          color: _botonVivo,
           child: Row(
             children: [
               dato(minutos, 'minutos'),
@@ -726,7 +840,7 @@ class _ResumenState extends ConsumerState<_Resumen> {
           const SizedBox(height: 12),
           Text(
             'Revisa tu conexión. Lo que hiciste sigue aquí.',
-            style: TextStyle(color: MatixColors.muted),
+            style: TextStyle(color: _tenue),
           ),
           const SizedBox(height: 8),
           FilledButton(
@@ -735,7 +849,7 @@ class _ResumenState extends ConsumerState<_Resumen> {
           ),
         ],
         if (r != null && r.records.isNotEmpty) ...[
-          const TituloSeccion('Récords nuevos'),
+          const _TituloVivo('Récords nuevos'),
           for (final t in r.records)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
@@ -743,21 +857,24 @@ class _ResumenState extends ConsumerState<_Resumen> {
                 children: [
                   Icon(Icons.emoji_events_outlined, color: MatixColors.amber),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(t)),
+                  Expanded(
+                    child: Text(t, style: const TextStyle(color: Colors.white)),
+                  ),
                 ],
               ),
             ),
         ],
         if (r != null && r.sugerencias.isNotEmpty) ...[
-          const TituloSeccion('Listo para subir de nivel'),
+          const _TituloVivo('Listo para subir de nivel'),
           for (final s in r.sugerencias)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: TarjetaEntreno(
+                color: _botonVivo,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.texto),
+                    Text(s.texto, style: const TextStyle(color: Colors.white)),
                     const SizedBox(height: 8),
                     Align(
                       alignment: Alignment.centerRight,
@@ -768,7 +885,8 @@ class _ResumenState extends ConsumerState<_Resumen> {
                             )
                           : FilledButton(
                               style: FilledButton.styleFrom(
-                                backgroundColor: colorEntreno,
+                                backgroundColor: _ambarVivo,
+                                foregroundColor: _fondoVivo,
                               ),
                               onPressed: () => _subir(s),
                               child: const Text('Subir de nivel'),
@@ -780,11 +898,29 @@ class _ResumenState extends ConsumerState<_Resumen> {
             ),
         ],
         const SizedBox(height: 20),
-        FilledButton(
-          onPressed: widget.guardando ? null : () => Navigator.of(context).pop(),
-          child: const Text('Listo'),
+        _botonGrande(
+          'Listo',
+          widget.guardando ? null : () => Navigator.of(context).pop(),
         ),
       ],
     );
   }
+}
+
+class _TituloVivo extends StatelessWidget {
+  const _TituloVivo(this.texto);
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
+    child: Text(
+      texto,
+      style: const TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
+    ),
+  );
 }

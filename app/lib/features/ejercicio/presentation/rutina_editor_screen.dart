@@ -20,9 +20,7 @@ class RutinaEditorScreen extends ConsumerStatefulWidget {
 }
 
 class _RutinaEditorState extends ConsumerState<RutinaEditorScreen> {
-  late final _nombre = TextEditingController(
-    text: widget.rutina?.nombre ?? '',
-  );
+  late final _nombre = TextEditingController(text: widget.rutina?.nombre ?? '');
   late Enfoque _enfoque = widget.rutina?.enfoque ?? Enfoque.otro;
   late List<EjercicioRutina> _ejs = [...?widget.rutina?.ejercicios];
   bool _guardando = false;
@@ -99,10 +97,8 @@ class _RutinaEditorState extends ConsumerState<RutinaEditorScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => HojaEjercicio(
-        inicial: i == null ? null : _ejs[i],
-        niveles: niveles,
-      ),
+      builder: (_) =>
+          HojaEjercicio(inicial: i == null ? null : _ejs[i], niveles: niveles),
     );
     if (res == null) return;
     _tocar(() => i == null ? _ejs.add(res) : _ejs[i] = res);
@@ -217,7 +213,9 @@ class _RutinaEditorState extends ConsumerState<RutinaEditorScreen> {
                           children: [
                             Text(
                               e.nombre,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             Text(
                               '${e.prescripcion} · descanso ${e.descansoSeg} s'
@@ -242,7 +240,8 @@ class _RutinaEditorState extends ConsumerState<RutinaEditorScreen> {
                       ),
                       IconButton(
                         tooltip: 'Quitar',
-                        onPressed: () => _tocar(() => _ejs = [..._ejs]..removeAt(i)),
+                        onPressed: () =>
+                            _tocar(() => _ejs = [..._ejs]..removeAt(i)),
                         icon: const Icon(Icons.delete_outline, size: 20),
                       ),
                     ],
@@ -267,8 +266,7 @@ class HojaEjercicio extends StatefulWidget {
 }
 
 class _HojaEjercicioState extends State<HojaEjercicio> {
-  late EjercicioRutina _e =
-      widget.inicial ?? const EjercicioRutina(nombre: '');
+  late EjercicioRutina _e = widget.inicial ?? const EjercicioRutina(nombre: '');
   late final _nombre = TextEditingController(text: _e.nombre);
 
   @override
@@ -277,30 +275,35 @@ class _HojaEjercicioState extends State<HojaEjercicio> {
     super.dispose();
   }
 
-  Widget _paso(String t, int valor, ValueChanged<int> cambiar, {int paso = 1, String sufijo = ''}) =>
-      Row(
-        children: [
-          Expanded(child: Text(t)),
-          IconButton(
-            tooltip: 'Menos',
-            onPressed: () => cambiar(valor - paso),
-            icon: const Icon(Icons.remove_circle_outline),
-          ),
-          SizedBox(
-            width: 56,
-            child: Text(
-              '$valor$sufijo',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Más',
-            onPressed: () => cambiar(valor + paso),
-            icon: const Icon(Icons.add_circle_outline),
-          ),
-        ],
-      );
+  Widget _paso(
+    String t,
+    int valor,
+    ValueChanged<int> cambiar, {
+    int paso = 1,
+    String sufijo = '',
+  }) => Row(
+    children: [
+      Expanded(child: Text(t)),
+      IconButton(
+        tooltip: 'Menos',
+        onPressed: () => cambiar(valor - paso),
+        icon: const Icon(Icons.remove_circle_outline),
+      ),
+      SizedBox(
+        width: 56,
+        child: Text(
+          '$valor$sufijo',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Más',
+        onPressed: () => cambiar(valor + paso),
+        icon: const Icon(Icons.add_circle_outline),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -322,7 +325,10 @@ class _HojaEjercicioState extends State<HojaEjercicio> {
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Progresión'),
               items: [
-                const DropdownMenuItem(value: null, child: Text('Ninguna (ejercicio libre)')),
+                const DropdownMenuItem(
+                  value: null,
+                  child: Text('Ninguna (ejercicio libre)'),
+                ),
                 for (final x in progresiones)
                   DropdownMenuItem(value: x.clave, child: Text(x.nombre)),
               ],
@@ -354,7 +360,9 @@ class _HojaEjercicioState extends State<HojaEjercicio> {
                     DropdownMenuItem(value: i, child: Text(n.nombre)),
                 ],
                 onChanged: (i) => setState(() {
-                  _e = i == null ? _e.copyWith(quitarNivel: true) : _e.copyWith(nivel: i);
+                  _e = i == null
+                      ? _e.copyWith(quitarNivel: true)
+                      : _e.copyWith(nivel: i);
                   final r = resolverEjercicio(_e, widget.niveles);
                   _e = _e.copyWith(tipo: r.tipo);
                   _nombre.text = r.nombre;
@@ -374,7 +382,8 @@ class _HojaEjercicioState extends State<HojaEjercicio> {
                   ButtonSegment(value: t, label: Text(t.etiqueta)),
               ],
               selected: {_e.tipo},
-              onSelectionChanged: (s) => setState(() => _e = _e.copyWith(tipo: s.first)),
+              onSelectionChanged: (s) =>
+                  setState(() => _e = _e.copyWith(tipo: s.first)),
             ),
             const SizedBox(height: 8),
             _paso(
@@ -388,7 +397,10 @@ class _HojaEjercicioState extends State<HojaEjercicio> {
                 _e.repsMin,
                 (v) => setState(() {
                   final m = v.clamp(1, 200);
-                  _e = _e.copyWith(repsMin: m, repsMax: _e.repsMax < m ? m : null);
+                  _e = _e.copyWith(
+                    repsMin: m,
+                    repsMax: _e.repsMax < m ? m : null,
+                  );
                 }),
               ),
               _paso(
@@ -396,7 +408,10 @@ class _HojaEjercicioState extends State<HojaEjercicio> {
                 _e.repsMax,
                 (v) => setState(() {
                   final m = v.clamp(1, 200);
-                  _e = _e.copyWith(repsMax: m, repsMin: _e.repsMin > m ? m : null);
+                  _e = _e.copyWith(
+                    repsMax: m,
+                    repsMin: _e.repsMin > m ? m : null,
+                  );
                 }),
               ),
             ],
@@ -404,14 +419,18 @@ class _HojaEjercicioState extends State<HojaEjercicio> {
               _paso(
                 'Segundos',
                 _e.segundos,
-                (v) => setState(() => _e = _e.copyWith(segundos: v.clamp(5, 1800))),
+                (v) => setState(
+                  () => _e = _e.copyWith(segundos: v.clamp(5, 1800)),
+                ),
                 paso: 5,
                 sufijo: ' s',
               ),
             _paso(
               'Descanso',
               _e.descansoSeg,
-              (v) => setState(() => _e = _e.copyWith(descansoSeg: v.clamp(0, 600))),
+              (v) => setState(
+                () => _e = _e.copyWith(descansoSeg: v.clamp(0, 600)),
+              ),
               paso: 15,
               sufijo: ' s',
             ),
@@ -470,7 +489,10 @@ class _PlantillasScreenState extends ConsumerState<PlantillasScreen> {
           if (_elegidas.contains(p.clave)) p,
       ]);
       if (!mounted) return;
-      avisar(context, 'Listo, ya están en tus rutinas. Arma tu semana en Plan semanal.');
+      avisar(
+        context,
+        'Listo, ya están en tus rutinas. Arma tu semana en Plan semanal.',
+      );
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) avisarError(context, e);
@@ -482,7 +504,8 @@ class _PlantillasScreenState extends ConsumerState<PlantillasScreen> {
   @override
   Widget build(BuildContext context) {
     final ya = {
-      for (final r in ref.watch(rutinasProvider).valueOrNull ?? const <Rutina>[])
+      for (final r
+          in ref.watch(rutinasProvider).valueOrNull ?? const <Rutina>[])
         r.plantilla,
     };
     Widget fila(Plantilla p) {
@@ -492,7 +515,9 @@ class _PlantillasScreenState extends ConsumerState<PlantillasScreen> {
         onChanged: tiene
             ? null
             : (v) => setState(
-                () => v == true ? _elegidas.add(p.clave) : _elegidas.remove(p.clave),
+                () => v == true
+                    ? _elegidas.add(p.clave)
+                    : _elegidas.remove(p.clave),
               ),
         title: Text(p.rutina.nombre),
         subtitle: Text(

@@ -6,7 +6,6 @@ library;
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../../../core/comandos/fechas_es.dart' show limaAInstante;
-import '../../../core/notificaciones/plan_avisos.dart';
 import '../../../core/notificaciones_service.dart';
 import '../domain/plan_semanal.dart';
 import '../domain/temporizador.dart';
@@ -14,14 +13,8 @@ import '../domain/temporizador.dart';
 /// Payload que abre Cuerpo > Entreno.
 const payloadEjercicio = 'ejercicio';
 
-/// El canal Ejercicio (de NOTIFICACIONES). Mientras no exista, el de Resumen:
-/// sin tope diario ni agrupación, para que ninguna campana se pierda.
-CanalNotif get canalEjercicio {
-  for (final c in CanalNotif.values) {
-    if (c.name == 'ejercicio') return c;
-  }
-  return CanalNotif.resumen;
-}
+/// El canal Ejercicio (de NOTIFICACIONES): sin tope diario ni agrupación.
+const canalEjercicio = CanalNotif.ejercicio;
 
 /// Id estable para un aviso de Entreno (FNV-1a de 31 bits).
 int idAvisoEjercicio(String clave) {
@@ -42,22 +35,37 @@ class AvisosEntreno {
 
   static final _idDescanso = idAvisoEjercicio('descanso');
 
-  Future<void> _poner(int id, String titulo, String cuerpo, DateTime cuando) async {
+  /// [prioridad]: fin del descanso y campanas. Lo pediste tú en ese
+  /// momento, así que suena con prioridad (pantalla apagada, horas de
+  /// silencio). "Hoy toca" va normal y respeta el silencio.
+  Future<void> _poner(
+    int id,
+    String titulo,
+    String cuerpo,
+    DateTime cuando, {
+    bool prioridad = true,
+  }) async {
     if (!cuando.isAfter(DateTime.now())) return;
     try {
-      await _notif.registrar(
-        SolicitudAviso(
+      if (prioridad) {
+        await _notif.programarConPrioridad(
           id: id,
-          canal: canalEjercicio,
           titulo: titulo,
           cuerpo: cuerpo,
           cuando: cuando,
           payload: payloadEjercicio,
-          // Lo pediste tú en ese momento: suena igual en horas de silencio.
-          politica: PoliticaSilencio.respetar,
+        );
+      } else {
+        await _notif.programar(
+          id: id,
+          titulo: titulo,
+          cuerpo: cuerpo,
+          cuando: cuando,
           exacto: true,
-        ),
-      );
+          canal: canalEjercicio,
+          payload: payloadEjercicio,
+        );
+      }
     } catch (e) {
       debugPrint('Entreno: no pude programar el aviso ($e).');
     }
@@ -119,6 +127,7 @@ class AvisosEntreno {
         'Hoy toca $n',
         'Son las ${p.dia.horaTexto}: unos ${minutosDe(p.dia)} min y listo.',
         limaAInstante(p.cuando),
+        prioridad: false,
       );
     }
     for (var i = 0; i < 8; i++) {

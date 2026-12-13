@@ -460,4 +460,63 @@ void main() {
       expect(m.estado, EstadoAvanceMeta.adelantada);
     });
   });
+
+  group('avance de progresiones', () {
+    final flex = progresionDe('flexion')!;
+    SerieRegistrada f(int reps, {int nivel = 3}) => SerieRegistrada(
+      ejercicio: 'Flexión diamante',
+      progresion: 'flexion',
+      nivel: nivel,
+      reps: reps,
+    );
+
+    test('sin series del nivel: sin datos', () {
+      final a = avanceProgresion(flex, 3, const []);
+      expect(a.estado, EstadoProgresion.sinDatos);
+      expect(a.valor, 0);
+      expect(a.detalle, 'Flexión diamante · meta 3 × 12');
+    });
+
+    test('al 80 % o más: casi subes; menos: en camino', () {
+      final casi = avanceProgresion(flex, 3, [
+        Sesion(dia: lunes, series: [f(12), f(10), f(9)]),
+      ]);
+      expect(casi.estado, EstadoProgresion.casiSubes);
+      expect(casi.etiqueta, 'Casi subes');
+      final lejos = avanceProgresion(flex, 3, [
+        Sesion(dia: lunes, series: [f(6), f(5), f(4)]),
+      ]);
+      expect(lejos.estado, EstadoProgresion.enCamino);
+      expect(lejos.valor, closeTo(15 / 36, 0.001));
+    });
+
+    test('cuenta la última sesión, y si cumplió toca subir', () {
+      final a = avanceProgresion(flex, 3, [
+        Sesion(dia: lunes, series: [f(4), f(4), f(4)]),
+        Sesion(
+          dia: lunes.add(const Duration(days: 2)),
+          series: [f(12), f(13), f(12)],
+        ),
+      ]);
+      expect(a.estado, EstadoProgresion.listo);
+      expect(a.valor, 1);
+      expect(a.etiqueta, 'Sube a Flexión arquero');
+    });
+
+    test('series de otro nivel no cuentan', () {
+      final a = avanceProgresion(flex, 3, [
+        Sesion(dia: lunes, series: [f(20, nivel: 2), f(20, nivel: 2)]),
+      ]);
+      expect(a.estado, EstadoProgresion.sinDatos);
+    });
+
+    test('etiqueta corta del día', () {
+      const box = DiaPlan(dia: 1, tipo: TipoDia.box);
+      const rut = DiaPlan(dia: 2, tipo: TipoDia.rutina);
+      expect(etiquetaCortaDia(box, null, null), 'Box');
+      expect(etiquetaCortaDia(rut, 'Empuje en casa', 'empuje'), 'Empuje');
+      expect(etiquetaCortaDia(rut, 'Bloque2Fuerza', 'otro'), 'Bloque');
+      expect(etiquetaCortaDia(rut, 'Día A', 'otro'), 'Día');
+    });
+  });
 }

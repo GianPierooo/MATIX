@@ -74,7 +74,9 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
       _faseAnterior = null;
     });
     _tic = Timer.periodic(const Duration(milliseconds: 200), (_) => _alTic());
-    unawaited(ref.read(ejercicioRepoProvider).guardarRounds(c).catchError((_) {}));
+    unawaited(
+      ref.read(ejercicioRepoProvider).guardarRounds(c).catchError((_) {}),
+    );
     await _avisos.campanas(c, ahora);
   }
 
@@ -118,7 +120,9 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
   }
 
   Future<void> _parar() async {
-    final hechos = _c == null ? 0 : roundsHechos(_c!, _transcurrido(DateTime.now()));
+    final hechos = _c == null
+        ? 0
+        : roundsHechos(_c!, _transcurrido(DateTime.now()));
     _tic?.cancel();
     await _avisos.quitarCampanas();
     if (!mounted) return;
@@ -174,7 +178,34 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
         if (!popped) _parar();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Box')),
+        backgroundColor: _corriendo ? _fondoBox : null,
+        appBar: _corriendo
+            ? AppBar(
+                backgroundColor: _rojoProfundo,
+                foregroundColor: Colors.white,
+                surfaceTintColor: Colors.transparent,
+                automaticallyImplyLeading: false,
+                leadingWidth: 96,
+                leading: TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: _rojoClaro,
+                    textStyle: const TextStyle(fontSize: 15),
+                  ),
+                  onPressed: _parar,
+                  child: const Text('Terminar'),
+                ),
+                actions: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: Text(
+                      '${_minSeg(_c!.roundSeg)} de round · '
+                      '${_minSeg(_c!.descansoSeg)} de descanso',
+                      style: const TextStyle(fontSize: 13, color: _tenueBox),
+                    ),
+                  ),
+                ],
+              )
+            : AppBar(title: const Text('Box')),
         body: SafeArea(
           child: AnimatedSwitcher(
             duration: duracionMov(context, MovMatix.media),
@@ -184,8 +215,9 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
                     c: _c!,
                     estado: estadoRounds(_c!, _transcurrido(DateTime.now())),
                     enPausa: _enPausa,
+                    modalidad: _modalidad,
+                    cambiarModalidad: (m) => setState(() => _modalidad = m),
                     pausar: _pausar,
-                    parar: _parar,
                   )
                 : _Configurar(
                     key: const ValueKey('config'),
@@ -263,20 +295,32 @@ class _Configurar extends StatelessWidget {
               fila(
                 'Rounds',
                 '${c.rounds}',
-                () => cambiar(c.copyWith(rounds: (c.rounds - 1).clamp(1, kMaxRoundsAviso))),
-                () => cambiar(c.copyWith(rounds: (c.rounds + 1).clamp(1, kMaxRoundsAviso))),
+                () => cambiar(
+                  c.copyWith(rounds: (c.rounds - 1).clamp(1, kMaxRoundsAviso)),
+                ),
+                () => cambiar(
+                  c.copyWith(rounds: (c.rounds + 1).clamp(1, kMaxRoundsAviso)),
+                ),
               ),
               fila(
                 'Duración del round',
                 mmss(Duration(seconds: c.roundSeg)),
-                () => cambiar(c.copyWith(roundSeg: (c.roundSeg - 30).clamp(30, 600))),
-                () => cambiar(c.copyWith(roundSeg: (c.roundSeg + 30).clamp(30, 600))),
+                () => cambiar(
+                  c.copyWith(roundSeg: (c.roundSeg - 30).clamp(30, 600)),
+                ),
+                () => cambiar(
+                  c.copyWith(roundSeg: (c.roundSeg + 30).clamp(30, 600)),
+                ),
               ),
               fila(
                 'Descanso',
                 mmss(Duration(seconds: c.descansoSeg)),
-                () => cambiar(c.copyWith(descansoSeg: (c.descansoSeg - 15).clamp(0, 300))),
-                () => cambiar(c.copyWith(descansoSeg: (c.descansoSeg + 15).clamp(0, 300))),
+                () => cambiar(
+                  c.copyWith(descansoSeg: (c.descansoSeg - 15).clamp(0, 300)),
+                ),
+                () => cambiar(
+                  c.copyWith(descansoSeg: (c.descansoSeg + 15).clamp(0, 300)),
+                ),
               ),
             ],
           ),
@@ -320,106 +364,210 @@ class _Configurar extends StatelessWidget {
   }
 }
 
+/// Colores del boceto "Box: rounds": rojo profundo que baja a la noche.
+const _rojoProfundo = Color(0xFF3B0A0A);
+const _fondoBox = Color(0xFF141722);
+const _rojo = Color(0xFFDC2626);
+const _rojoClaro = Color(0xFFFCA5A5);
+const _tenueBox = Color(0xBFFFFFFF);
+
+/// "3 min", "1 min", "90 s", "1:30 min".
+String _minSeg(int seg) {
+  if (seg < 60) return '$seg s';
+  if (seg % 60 == 0) return '${seg ~/ 60} min';
+  return '${mmss(Duration(seconds: seg))} min';
+}
+
 class _VistaRounds extends StatelessWidget {
   const _VistaRounds({
     super.key,
     required this.c,
     required this.estado,
     required this.enPausa,
+    required this.modalidad,
+    required this.cambiarModalidad,
     required this.pausar,
-    required this.parar,
   });
   final ConfigRounds c;
   final EstadoRounds estado;
   final bool enPausa;
+  final ModalidadBox modalidad;
+  final ValueChanged<ModalidadBox> cambiarModalidad;
   final VoidCallback pausar;
-  final VoidCallback parar;
 
   @override
   Widget build(BuildContext context) {
     final ultimos = estado.ultimos(c.avisoFinalSeg);
-    final (titulo, color) = switch (estado.fase) {
-      FaseRound.preparacion => ('Prepárate', MatixColors.muted),
-      FaseRound.round => (
-        'Round ${estado.round} de ${c.rounds}',
-        ultimos ? MatixColors.red : colorEntreno,
-      ),
-      FaseRound.descanso => ('Descanso', MatixColors.teal),
-      FaseRound.terminado => ('Terminaste', MatixColors.green),
+    final (fase, colorFase) = switch (estado.fase) {
+      FaseRound.preparacion => ('PREPÁRATE', _tenueBox),
+      FaseRound.round =>
+        ultimos
+            ? ('ÚLTIMOS ${c.avisoFinalSeg}', _rojoClaro)
+            : ('PELEA', Colors.white),
+      FaseRound.descanso => ('DESCANSO', const Color(0xFF7DD3C0)),
+      FaseRound.terminado => ('TERMINASTE', const Color(0xFF86EFAC)),
     };
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+    final terminado = estado.fase == FaseRound.terminado;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: [0, 0.6],
+          colors: [_rojoProfundo, _fondoBox],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              titulo,
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-            if (estado.fase == FaseRound.descanso)
-              Text(
-                'Sigue el round ${estado.round}',
-                style: TextStyle(color: MatixColors.muted),
-              ),
-            const SizedBox(height: 20),
-            AnilloAnimado(
-              valor: 1 - estado.progreso,
-              size: 260,
-              grosor: 18,
-              color: color,
-              child: Text(
-                mmss(estado.restante + const Duration(milliseconds: 999)),
-                style: TextStyle(
-                  fontSize: 68,
-                  fontWeight: FontWeight.w800,
-                  color: MatixColors.text,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 1; i <= c.rounds; i++)
-                  Container(
-                    width: 10,
-                    height: 10,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: i < estado.round ||
-                              estado.fase == FaseRound.terminado
-                          ? colorEntreno
-                          : MatixColors.hairline,
+            Semantics(
+              label: 'Round ${estado.round} de ${c.rounds}',
+              excludeSemantics: true,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (var i = 1; i <= c.rounds; i++)
+                    AnimatedContainer(
+                      duration: duracionMov(context, MovMatix.media),
+                      width: c.rounds > 10 ? 18 : 30,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                        color: i < estado.round || terminado
+                            ? _rojo
+                            : i == estado.round
+                            ? _rojoClaro
+                            : Colors.white.withValues(alpha: 0.2),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 28),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: pausar,
-                  icon: Icon(enPausa ? Icons.play_arrow : Icons.pause),
-                  label: Text(enPausa ? 'Seguir' : 'Pausa'),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        enPausa ? 'EN PAUSA' : fase,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 2,
+                          color: enPausa ? _tenueBox : colorFase,
+                        ),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          mmss(
+                            estado.restante + const Duration(milliseconds: 999),
+                          ),
+                          style: const TextStyle(
+                            fontSize: 104,
+                            height: 1.1,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -3,
+                            color: Colors.white,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      Text(
+                        estado.fase == FaseRound.descanso
+                            ? 'Sigue el round ${estado.round} de ${c.rounds}'
+                            : 'Round ${estado.round} de ${c.rounds}',
+                        style: const TextStyle(fontSize: 14, color: _tenueBox),
+                      ),
+                      const SizedBox(height: 24),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final m in ModalidadBox.values)
+                            _ChipModalidad(
+                              texto: m.etiqueta,
+                              activo: m == modalidad,
+                              onTap: () => cambiarModalidad(m),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 12),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: colorEntreno),
-                  onPressed: parar,
-                  icon: const Icon(Icons.stop),
-                  label: const Text('Terminar'),
+              ),
+            ),
+            SizedBox(
+              height: 58,
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _rojo,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ],
+                onPressed: terminado ? null : pausar,
+                child: Text(enPausa ? 'Seguir' : 'Pausar'),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Campana al inicio y al final · aviso a los ${c.avisoFinalSeg} segundos',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: Color(0xA6FFFFFF)),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChipModalidad extends StatelessWidget {
+  const _ChipModalidad({
+    required this.texto,
+    required this.activo,
+    required this.onTap,
+  });
+  final String texto;
+  final bool activo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: activo,
+      child: Material(
+        color: activo ? _rojo.withValues(alpha: 0.35) : Colors.transparent,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: activo ? _rojo : Colors.white.withValues(alpha: 0.3),
+          ),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            child: Text(
+              texto,
+              style: const TextStyle(fontSize: 13, color: Colors.white),
+            ),
+          ),
         ),
       ),
     );
@@ -481,16 +629,21 @@ class _HojaRegistroBoxState extends State<_HojaRegistroBox> {
               const Expanded(child: Text('Rounds hechos')),
               IconButton(
                 tooltip: 'Menos',
-                onPressed: () => setState(() => _rounds = (_rounds - 1).clamp(1, 30)),
+                onPressed: () =>
+                    setState(() => _rounds = (_rounds - 1).clamp(1, 30)),
                 icon: const Icon(Icons.remove_circle_outline),
               ),
               Text(
                 '$_rounds',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               IconButton(
                 tooltip: 'Más',
-                onPressed: () => setState(() => _rounds = (_rounds + 1).clamp(1, 30)),
+                onPressed: () =>
+                    setState(() => _rounds = (_rounds + 1).clamp(1, 30)),
                 icon: const Icon(Icons.add_circle_outline),
               ),
             ],
@@ -507,7 +660,8 @@ class _HojaRegistroBoxState extends State<_HojaRegistroBox> {
             width: double.infinity,
             child: FilledButton(
               style: FilledButton.styleFrom(backgroundColor: colorEntreno),
-              onPressed: () => Navigator.pop(context, (_rounds, _m, _notas.text)),
+              onPressed: () =>
+                  Navigator.pop(context, (_rounds, _m, _notas.text)),
               child: const Text('Guardar'),
             ),
           ),

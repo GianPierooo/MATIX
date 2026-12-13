@@ -21,9 +21,8 @@ class NivelProgresion {
   final int series;
   final TipoEjercicio tipo;
 
-  String get metaTexto => tipo == TipoEjercicio.tiempo
-      ? '$series × $meta s'
-      : '$series × $meta';
+  String get metaTexto =>
+      tipo == TipoEjercicio.tiempo ? '$series × $meta s' : '$series × $meta';
 }
 
 class Progresion {
@@ -47,23 +46,33 @@ const _t = TipoEjercicio.tiempo;
 
 /// El catálogo. Las claves no cambian nunca (se guardan en la base).
 const progresiones = <Progresion>[
-  Progresion('flexion', 'Flexiones', [
-    NivelProgresion('Flexión en pared', meta: 20),
-    NivelProgresion('Flexión inclinada', meta: 15),
-    NivelProgresion('Flexión normal', meta: 15),
-    NivelProgresion('Flexión diamante', meta: 12),
-    NivelProgresion('Flexión arquero', meta: 8),
-    NivelProgresion('Pseudo planche push-up', meta: 10),
-    NivelProgresion('Flexión a una mano asistida', meta: 6),
-  ], porLado: {4, 6}),
-  Progresion('dominada', 'Dominadas', [
-    NivelProgresion('Remo australiano', meta: 15),
-    NivelProgresion('Dominada negativa', meta: 6),
-    NivelProgresion('Dominada', meta: 10),
-    NivelProgresion('Dominada lastrada', meta: 5, series: 4),
-    NivelProgresion('Dominada arquero', meta: 6),
-    NivelProgresion('Dominada a una mano asistida', meta: 4),
-  ], porLado: {4, 5}),
+  Progresion(
+    'flexion',
+    'Flexiones',
+    [
+      NivelProgresion('Flexión en pared', meta: 20),
+      NivelProgresion('Flexión inclinada', meta: 15),
+      NivelProgresion('Flexión normal', meta: 15),
+      NivelProgresion('Flexión diamante', meta: 12),
+      NivelProgresion('Flexión arquero', meta: 8),
+      NivelProgresion('Pseudo planche push-up', meta: 10),
+      NivelProgresion('Flexión a una mano asistida', meta: 6),
+    ],
+    porLado: {4, 6},
+  ),
+  Progresion(
+    'dominada',
+    'Dominadas',
+    [
+      NivelProgresion('Remo australiano', meta: 15),
+      NivelProgresion('Dominada negativa', meta: 6),
+      NivelProgresion('Dominada', meta: 10),
+      NivelProgresion('Dominada lastrada', meta: 5, series: 4),
+      NivelProgresion('Dominada arquero', meta: 6),
+      NivelProgresion('Dominada a una mano asistida', meta: 4),
+    ],
+    porLado: {4, 5},
+  ),
   Progresion('fondo', 'Fondos', [
     NivelProgresion('Fondo en banco', meta: 15),
     NivelProgresion('Fondo negativo en paralelas', meta: 8),
@@ -91,13 +100,18 @@ const progresiones = <Progresion>[
     NivelProgresion('Straddle front lever', meta: 8, tipo: _t),
     NivelProgresion('Front lever', meta: 6, tipo: _t),
   ]),
-  Progresion('sentadilla', 'Piernas', [
-    NivelProgresion('Sentadilla', meta: 25),
-    NivelProgresion('Sentadilla búlgara', meta: 12),
-    NivelProgresion('Pistol asistida', meta: 8),
-    NivelProgresion('Pistol squat', meta: 6),
-    NivelProgresion('Shrimp squat', meta: 6),
-  ], porLado: {1, 2, 3, 4}),
+  Progresion(
+    'sentadilla',
+    'Piernas',
+    [
+      NivelProgresion('Sentadilla', meta: 25),
+      NivelProgresion('Sentadilla búlgara', meta: 12),
+      NivelProgresion('Pistol asistida', meta: 8),
+      NivelProgresion('Pistol squat', meta: 6),
+      NivelProgresion('Shrimp squat', meta: 6),
+    ],
+    porLado: {1, 2, 3, 4},
+  ),
   Progresion('lsit', 'L-sit', [
     NivelProgresion('Tuck sit', meta: 20, tipo: _t),
     NivelProgresion('L-sit a una pierna', meta: 15, tipo: _t),
@@ -116,7 +130,11 @@ const progresiones = <Progresion>[
   ]),
   Progresion('plancha', 'Plancha', [
     NivelProgresion('Plancha', meta: 60, tipo: _t),
-    NivelProgresion('Plancha con brazos extendidos al frente', meta: 45, tipo: _t),
+    NivelProgresion(
+      'Plancha con brazos extendidos al frente',
+      meta: 45,
+      tipo: _t,
+    ),
     NivelProgresion('Hollow hold', meta: 40, tipo: _t),
   ]),
 ];
@@ -174,15 +192,16 @@ SugerenciaNivel? sugerirSubida(
   final p = progresionDe(clave);
   if (p == null || nivelActual >= p.ultimo) return null;
   if (!cumpleNivel(p.nivel(nivelActual), series)) return null;
-  return SugerenciaNivel(progresion: p, desde: nivelActual, hacia: nivelActual + 1);
+  return SugerenciaNivel(
+    progresion: p,
+    desde: nivelActual,
+    hacia: nivelActual + 1,
+  );
 }
 
 /// El ejercicio concreto que toca: si tiene progresión, el nombre y la meta
 /// salen del nivel (fijo de la rutina o el actual del usuario).
-EjercicioRutina resolverEjercicio(
-  EjercicioRutina e,
-  Map<String, int> niveles,
-) {
+EjercicioRutina resolverEjercicio(EjercicioRutina e, Map<String, int> niveles) {
   final p = progresionDe(e.progresion);
   if (p == null) return e;
   final fijo = e.nivel != null;

@@ -57,7 +57,8 @@ class _EntrenoRapidoState extends ConsumerState<_EntrenoRapido> {
   Widget build(BuildContext context) {
     final hoy = ref.watch(entrenoDeHoyProvider).valueOrNull;
     final rutinas = ref.watch(rutinasProvider).valueOrNull ?? const <Rutina>[];
-    _titulo ??= hoy?.titulo ?? (rutinas.isEmpty ? 'Entreno' : rutinas.first.nombre);
+    _titulo ??=
+        hoy?.titulo ?? (rutinas.isEmpty ? 'Entreno' : rutinas.first.nombre);
     final opciones = {
       for (final r in rutinas) r.nombre,
       'Calistenia libre',
@@ -82,7 +83,9 @@ class _EntrenoRapidoState extends ConsumerState<_EntrenoRapido> {
               children: [
                 Expanded(
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: colorEntreno),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colorEntreno,
+                    ),
                     onPressed: () {
                       final nav = Navigator.of(context);
                       final ctx = nav.context;
@@ -90,7 +93,11 @@ class _EntrenoRapidoState extends ConsumerState<_EntrenoRapido> {
                       empezarLoDeHoy(ctx, ref);
                     },
                     icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(hoy?.pendiente == true ? 'Empezar ${hoy!.titulo}' : 'Empezar'),
+                    label: Text(
+                      hoy?.pendiente == true
+                          ? 'Empezar ${hoy!.titulo}'
+                          : 'Empezar',
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -98,7 +105,9 @@ class _EntrenoRapidoState extends ConsumerState<_EntrenoRapido> {
                   onPressed: () {
                     final nav = Navigator.of(context);
                     nav.pop();
-                    nav.push(MaterialPageRoute(builder: (_) => const BoxScreen()));
+                    nav.push(
+                      MaterialPageRoute(builder: (_) => const BoxScreen()),
+                    );
                   },
                   icon: const Icon(Icons.sports_mma_outlined),
                   label: const Text('Box'),
@@ -108,7 +117,10 @@ class _EntrenoRapidoState extends ConsumerState<_EntrenoRapido> {
             const SizedBox(height: 18),
             Text(
               'O anota uno que ya hiciste',
-              style: TextStyle(fontWeight: FontWeight.w700, color: MatixColors.text),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: MatixColors.text,
+              ),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -134,13 +146,18 @@ class _EntrenoRapidoState extends ConsumerState<_EntrenoRapido> {
                 const Expanded(child: Text('Duración')),
                 IconButton(
                   tooltip: 'Menos',
-                  onPressed: () => setState(() => _minutos = (_minutos - 5).clamp(5, 240)),
+                  onPressed: () =>
+                      setState(() => _minutos = (_minutos - 5).clamp(5, 240)),
                   icon: const Icon(Icons.remove_circle_outline),
                 ),
-                Text('$_minutos min', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(
+                  '$_minutos min',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 IconButton(
                   tooltip: 'Más',
-                  onPressed: () => setState(() => _minutos = (_minutos + 5).clamp(5, 240)),
+                  onPressed: () =>
+                      setState(() => _minutos = (_minutos + 5).clamp(5, 240)),
                   icon: const Icon(Icons.add_circle_outline),
                 ),
               ],
