@@ -214,7 +214,7 @@ Ya está en curso: bienvenida y sistema de movimiento. Se suma:
 | Comida compacta + días de entreno + avisos | NUTRICIÓN | pendiente |
 | Ejercicio completo + box + Calistenia | EJERCICIO | hecho en código (0100 aplicada): plan, rutinas y plantillas, progresiones, en vivo con descanso que avisa, box con campanas, historial, Calistenia pasada, providers para Hoy, Nutrición, Agenda y Metas; falta probar en el teléfono y que REDISEÑO lo coloque en Cuerpo |
 | Sueño, alarma y despertar | SUEÑO | hecho en código (13-dic): horario por día, rutina -60/-15, alarma nativa Android y AlarmKit, registro, racha, gráfico, meta, avisos de Hoy; falta probar en los teléfonos y la lectura de Health Connect / HealthKit |
-| Proyectos y habilidades en Metas + meta más atrasada | METAS | hecho (0091; proyectos y habilidades en Mis metas, box con clave 'box', `metaMasAtrasadaProvider`). Falta `avisosHoyMetasProvider` cuando REDISEÑO publique `AvisoHoy` |
+| Proyectos y habilidades en Metas + meta más atrasada | METAS | hecho (0091; proyectos y habilidades en Mis metas, box con clave 'box', `metaMasAtrasadaProvider`). `avisosHoyMetasProvider` hecho |
 | Proyectos: entrada desde Metas + avisos de atrasadas | TAREAS | en curso: `resumenMetasProyectosProvider` y texto de atrasadas hechos; falta `avisosHoyTareasProvider` (espera `AvisoHoy`) y quitar entradas viejas (espera a METAS) |
 | Agenda: entrenos, sueño y avisos de eventos | CALENDARIO | pendiente |
 | Bandeja, canales Ejercicio y Sueño, resumen con AvisoHoy, silencio por sueño | NOTIFICACIONES | en curso: bandeja (campana de Hoy), canales Ejercicio y Sueño con prioridad, "Me voy a dormir" y silencio por sueño hechos (SUEÑO manda sus franjas con `actualizarSueno`). Falta el resumen con `AvisoHoy` (espera a REDISEÑO) |

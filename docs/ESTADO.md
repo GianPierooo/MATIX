@@ -412,9 +412,10 @@
 > qué, siguiente paso con "Pasar a tareas" y el botón grande "Hoy lo hice"
 > con la celebración compartida (`celebrar`). Tarjeta morada "Metas" para
 > Vida (`TarjetaMetasVida`). El canal Metas de NOTIFICACIONES ya está
-> conectado. Falta: probar en el teléfono; `avisosHoyMetasProvider` cuando
-> REDISEÑO publique `AvisoHoy`; enchufar Finanzas, Nutrición, Ejercicio y
-> Sueño en `fuentes_metas.dart`.
+> conectado. `avisosHoyMetasProvider` (hábito que toca hoy con "Hoy lo
+> hice" en un toque; meta o proyecto en riesgo; máximo 2). Finanzas,
+> Nutrición, Ejercicio y Sueño ya enchufados en Mis metas. Falta: probar en
+> el teléfono.
 >
 > Sueño (13-dic-2026, sesión SUEÑO): pestaña Sueño (`features/sueno/`, hoy
 > como pantalla suelta y desde Perfil > Me despierto / Me duermo, lista para

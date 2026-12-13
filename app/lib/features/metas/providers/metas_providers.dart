@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/supabase/supabase_base.dart';
 import '../data/metas_repository.dart';
+import '../../hoy/domain/aviso_hoy.dart';
+import '../domain/avisos_hoy_metas.dart';
 import '../domain/avisos_metas.dart';
 import '../domain/meta.dart';
 import '../domain/resumen_meta.dart';
@@ -146,6 +148,37 @@ final avisosMetasGeneralesProvider = FutureProvider<List<AvisoMetaGeneral>>((
 ) async {
   final l = await ref.watch(metasProvider.future);
   return avisosMetasDeHoy(l, ahoraLima());
+});
+
+/// "Lo importante hoy" de Metas (lo junta Hoy, de REDISEÑO). Hábito que toca
+/// hoy con "Hoy lo hice" en un toque; meta o proyecto en riesgo con
+/// "Siguiente paso". Si los proyectos no cargan, avisa solo de las metas.
+final avisosHoyMetasProvider = FutureProvider<List<AvisoHoy>>((ref) async {
+  final generales = await ref.watch(metasProvider.future);
+  List<ResumenMeta> proyectos;
+  try {
+    proyectos = await ref.watch(resumenMetasProyectosProvider.future);
+  } catch (_) {
+    proyectos = const [];
+  }
+  final repo = ref.watch(metasRepositoryProvider);
+  final hoy = hoyMetas();
+  return [
+    for (final a in avisosHoyMetas(
+      generales: generales,
+      proyectos: proyectos,
+      hoy: hoy,
+    ))
+      a.id.endsWith(':hoy')
+          ? a.copyWith(
+              alAccionar: () async {
+                final metaId = a.id.split(':')[1];
+                await repo.registrarAvance(metaId, dia: hoy);
+                ref.invalidate(metasProvider);
+              },
+            )
+          : a,
+  ];
 });
 
 /// Refresca todo lo de metas tras un cambio.

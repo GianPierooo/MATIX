@@ -181,9 +181,8 @@ hay y qué falta.
   un hito; "Hoy sí" y "+1" desde Mis metas; la celebración al cumplir la
   semana; pasar un paso a Tareas; que los proyectos y las habilidades
   (Practicar Inglés, Guitarra…) y "Volver al box" salgan en Mis metas.
-  Pendiente de otras sesiones: enchufar Finanzas, Nutrición, Ejercicio y
-  Sueño en `fuentes_metas.dart`, la tarjeta "Tus metas" en Hoy y
-  `avisosHoyMetasProvider` cuando exista `AvisoHoy`.
+  Ya enchufadas Finanzas, Nutrición, Ejercicio y Sueño; avisos de Metas en
+  "Lo importante hoy". REDISEÑO coloca las tarjetas en Hoy y Vida.
 - ⚠️ Sueño (13-dic-2026): probar la alarma en el Honor (con la pantalla
   bloqueada y en silencio, "Ya estoy despierto", "5 min más" dos veces,
   reiniciar el teléfono) y en el iPhone con iOS 26 (permiso de alarmas,
