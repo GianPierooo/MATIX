@@ -10,6 +10,7 @@ import '../../../theme/matix_spacing.dart';
 import '../../apuntes/presentation/apuntes_list_screen.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../finanzas/domain/medidores_finanzas.dart';
+import '../../finanzas/domain/pagos.dart' show resumenPagosSemana;
 import '../../finanzas/presentation/finanzas_screen.dart';
 import '../../finanzas/presentation/formato_finanzas.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
@@ -203,58 +204,62 @@ class _TarjetaFinanzas extends ConsumerWidget {
     } else {
       final p = proyeccionMes(movs.value!, prog, ahoraLima());
       final r = resumenFinanzasVida(cuentasAsync.value!, saldos, p);
+      // Plata (Revision_Apartados §2): saldo total y lo que pagas esta
+      // semana; sin cuentas invita al asistente de 3 pasos.
+      final semana = resumenPagosSemana(
+        ref.watch(pagosPrevistosProvider),
+        ahoraLima(),
+      );
+      final pagas = semana.estaSemana + semana.atrasado;
+      final nCuentas = cuentasAsync.value!.where((c) => !c.archivada).length;
       if (!r.hayCuentas) {
-        cuerpo = _errorTexto('Agrega tus cuentas para ver cuánto tienes.');
+        cuerpo = _errorTexto(
+          'Arma tu Plata en 3 pasos: tus cuentas, tu día de pago y tus '
+          'pagos fijos.',
+        );
       } else {
-        cuerpo = Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        cuerpo = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Tienes',
-                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                  ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      r.sinSaldo ? 'Poner saldo' : _signo(r.tienes),
-                      style: TextStyle(
-                        fontSize: r.sinSaldo ? 20 : 28,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                        color: r.sinSaldo
-                            ? AreaMatix.finanzas.fg
-                            : MatixColors.text,
-                      ),
-                    ),
-                  ),
-                ],
+            if (pagas > 0)
+              Text(
+                'Esta semana pagas ${montoSoles(pagas)}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: semana.nAtrasados > 0
+                      ? MatixColors.red
+                      : MatixColors.amber,
+                ),
+              ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: ContadorAnimado(
+                valor: r.tienes,
+                formato: (v) => _signo(v.toDouble()),
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                  color: MatixColors.text,
+                ),
               ),
             ),
-            if (!r.sinSaldo)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'Cierras el mes con',
-                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                  ),
-                  Text(
-                    _signo(r.cierras),
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: r.cierras < 0
-                          ? MatixColors.amber
-                          : AreaMatix.finanzas.fg,
-                    ),
-                  ),
-                ],
+            Text(
+              r.sinSaldo
+                  ? 'Pon el saldo de tus cuentas para ver lo real'
+                  : 'En $nCuentas ${nCuentas == 1 ? 'cuenta' : 'cuentas'}'
+                        ' · cierras el mes con ${_signo(r.cierras)}',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: r.sinSaldo
+                    ? AreaMatix.finanzas.fg
+                    : r.cierras < 0
+                    ? MatixColors.amber
+                    : MatixColors.muted,
               ),
+            ),
           ],
         );
       }
