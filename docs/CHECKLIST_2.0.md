@@ -119,7 +119,7 @@ Sin servidor · Nutrición (Fase 8, sección nueva, `docs/Nutricion.md`):
 - ✅ N4 recordatorios de comidas y agua, ajuste semanal de la meta (`0064`).
 - ✅ N4 barra a elección hecha y luego retirada en el rediseño (7f9fca5): barra fija; Nutrición se abre desde Vida.
 - ✅ Más dinámico y simple (13-dic-2026): atajos de un toque para la comida de la hora (lo de ayer, guardadas, recientes y favoritos), anillo de kcal animado, agua con un toque en toda la tarjeta, recordatorios como plan puro listo para el canal Nutrición.
-- ⏳ Canal Android "Nutrición" para los recordatorios (lo hace NOTIFICACIONES; hoy usan el canal general).
+- ✅ Canal Android "Nutrición" para los recordatorios (NOTIFICACIONES, 90aa10d): sin sonido, respeta el interruptor y las horas de silencio, tocar abre Nutrición.
 - ⏳ Confirmar a mano los valores del INS del catálogo; prueba en device.
 
 Primera racha (telemetría + determinismo + handlers):

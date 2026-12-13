@@ -1247,7 +1247,7 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Desde 13-dic-2026: atajos de un toque arriba (lo de ayer, guardadas,
   recientes y favoritos de la comida de la hora), anillo de kcal animado y
   agua con un toque en toda la tarjeta. Recordatorios opcionales con plan puro
-  (`planRecordatoriosNutricion`); el canal "Nutrición" queda para NOTIFICACIONES.
+  (`planRecordatoriosNutricion`); van por el canal "Nutrición" (90aa10d).
 - Cierre del día + Briefing + Repaso semanal: rituales. COMPLETO.
 - Captura cámara (visión): captura + revisión de tareas/eventos/recibos + OCR.
   COMPLETO (foto, no cámara en vivo).

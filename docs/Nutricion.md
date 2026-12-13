@@ -91,8 +91,9 @@ en Supabase. **Nunca** van al repo (es público) ni a los logs.
 - Agua: tocar cualquier parte de la tarjeta suma un vaso; los vasos se llenan.
 - En Registrar, la pestaña Recientes muestra también tus favoritos.
 - Recordatorios (apagados por defecto): `planRecordatoriosNutricion` es puro y
-  dice qué programar o cancelar; el canal Android "Nutrición"
-  (`matix_nutricion`) lo agrega la sesión NOTIFICACIONES.
+  dice qué programar o cancelar. Van por el canal Android "Nutrición"
+  (`matix_nutricion`, 90aa10d): sin sonido, respeta el interruptor de
+  Más > Notificaciones y las horas de silencio; tocar el aviso abre Nutrición.
 
 ### Agua y peso
 - Agua: "+1 vaso" (tamaño configurable, 250 ml por defecto) desde Hoy, Inicio
