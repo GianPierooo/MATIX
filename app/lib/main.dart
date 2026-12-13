@@ -170,6 +170,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
             _enrutarPayload('vencidas');
           case AccionNotif.moverHoy:
             unawaited(_moverVencidasHoy());
+          case AccionNotif.dormir:
+            // "Me voy a dormir": abre Sueño (la sección registra la hora).
+            _enrutarPayload(payload ?? 'sueno');
         }
       });
     });
@@ -782,7 +785,13 @@ class _MatixAppState extends ConsumerState<MatixApp>
       );
     } else if (payload == 'hoy' ||
         payload == 'set_dia' ||
-        payload == 'rollover') {
+        payload == 'rollover' ||
+        // Ejercicio y Sueño: hasta que tengan su pantalla, abren Hoy.
+        payload == 'ejercicio' ||
+        payload == 'sueno' ||
+        (payload != null &&
+            (payload.startsWith('ejercicio:') ||
+                payload.startsWith('sueno:')))) {
       // Proactividad (pre-libre / hueco), el set del día y el rollover abren
       // Inicio, donde el robot ofrece lo tocable (mover/soltar) sin abrir chat.
       ref.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.inicio;

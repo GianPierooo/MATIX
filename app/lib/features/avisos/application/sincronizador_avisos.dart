@@ -317,6 +317,13 @@ class SincronizadorAvisos {
     _programarPronto();
   }
 
+  /// Franjas de sueño de los próximos días (sección Sueño): mientras
+  /// duermes no suena nada salvo el canal Sueño y lo de prioridad.
+  Future<void> actualizarSueno(List<FranjaSueno> franjas) async {
+    await RegistroAvisos.guardarFranjasSueno(franjas);
+    await _ref.read(notificacionesServiceProvider).reaplicar();
+  }
+
   /// Rehace el plan pronto (p. ej. después de marcar un pago).
   void pedirSincronizar() => _programarPronto();
 

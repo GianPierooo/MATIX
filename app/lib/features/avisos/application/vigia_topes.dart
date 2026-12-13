@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/notif_id.dart';
 import '../../../core/notificaciones_service.dart';
+import '../../finanzas/domain/metas.dart' show AvisoMeta;
 import '../../finanzas/domain/planificacion.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 
@@ -39,6 +40,9 @@ List<String> recordarTopes(List<String> previas, Iterable<String> nuevas) {
   return sobra > 0 ? todas.sublist(sobra) : todas;
 }
 
+/// Un aviso que se manda una sola vez por [clave].
+typedef AvisoUnaVez = ({String clave, String titulo, String cuerpo});
+
 /// Avisa, en el canal Finanzas, cuando un gasto te acerca (80 %) o te pasa
 /// (100 %) de un tope. Una sola vez por clave. Escucha `avisosTopeProvider`,
 /// que se recalcula al abrir la app y cada vez que cambian los movimientos.
@@ -55,16 +59,35 @@ class VigiaTopes {
     _escuchando = true;
     _ref.listen<List<AvisoTope>>(avisosTopeProvider, (_, avisos) {
       // En fila: dos cambios seguidos no mandan el mismo aviso dos veces.
-      _cola = _cola.then((_) => _revisar(avisos));
+      _cola = _cola.then(
+        (_) => _revisar([
+          for (final a in avisos)
+            (clave: a.clave, titulo: a.titulo, cuerpo: a.cuerpo),
+        ]),
+      );
+    }, fireImmediately: true);
+    // Metas de compra de Finanzas ("vas bien", "te atrasaste", "ya
+    // juntaste", "se pasó la fecha"): mismo trato, una vez por clave.
+    _ref.listen<List<AvisoMeta>>(avisosMetasProvider, (_, avisos) {
+      _cola = _cola.then(
+        (_) => _revisar([
+          for (final a in avisos)
+            (clave: a.clave, titulo: a.titulo, cuerpo: a.cuerpo),
+        ]),
+      );
     }, fireImmediately: true);
   }
 
-  Future<void> _revisar(List<AvisoTope> avisos) async {
+  Future<void> _revisar(List<AvisoUnaVez> avisos) async {
     if (avisos.isEmpty) return;
     try {
       final sp = await SharedPreferences.getInstance();
       final previas = sp.getStringList(kClaveTopesAvisados) ?? const [];
-      final nuevos = topesPorAvisar(avisos, previas);
+      final ya = previas.toSet();
+      final nuevos = [
+        for (final a in avisos)
+          if (!ya.contains(a.clave)) a,
+      ];
       if (nuevos.isEmpty) return;
       final svc = _ref.read(notificacionesServiceProvider);
       for (final a in nuevos) {

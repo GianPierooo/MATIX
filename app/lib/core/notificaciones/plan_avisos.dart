@@ -50,6 +50,18 @@ enum CanalNotif {
   /// Metas: la que va más atrasada y el avance del domingo.
   metas('matix_metas', 'Metas', 'Cómo van tus metas, sin presión.'),
 
+  /// Entreno: hoy toca, fin del descanso y campana de rounds. Suena con la
+  /// pantalla apagada.
+  ejercicio(
+    'matix_ejercicio',
+    'Ejercicio',
+    'Hoy toca entreno, fin del descanso y campana de rounds.',
+  ),
+
+  /// Hora de dormir y rutina de la noche. La alarma de despertar es nativa
+  /// (canal matix_alarma) y no pasa por aquí.
+  sueno('matix_sueno', 'Sueño', 'Hora de dormir y rutina de la noche.'),
+
   /// Comidas y agua: entran sin sonido.
   nutricion(
     'matix_nutricion',
@@ -76,6 +88,8 @@ enum CanalNotif {
     CanalNotif.finanzas => p.finanzas,
     CanalNotif.pagos => p.pagos,
     CanalNotif.metas => p.metas,
+    CanalNotif.ejercicio => p.ejercicio,
+    CanalNotif.sueno => p.sueno,
     CanalNotif.nutricion => p.nutricion,
   };
 
@@ -88,6 +102,8 @@ enum CanalNotif {
     CanalNotif.finanzas => 2,
     CanalNotif.pagos => 3,
     CanalNotif.metas => 1,
+    CanalNotif.ejercicio => null,
+    CanalNotif.sueno => null,
     CanalNotif.nutricion => 6,
   };
 
@@ -104,6 +120,8 @@ enum CanalNotif {
     CanalNotif.finanzas => PoliticaSilencio.mover,
     CanalNotif.pagos => PoliticaSilencio.mover,
     CanalNotif.metas => PoliticaSilencio.mover,
+    CanalNotif.ejercicio => PoliticaSilencio.respetar,
+    CanalNotif.sueno => PoliticaSilencio.respetar,
     CanalNotif.nutricion => PoliticaSilencio.omitir,
   };
 }
@@ -139,6 +157,9 @@ enum AccionesAviso {
   /// Pagos: Ya pagué (sin abrir la app) / Mañana.
   pago,
 
+  /// Hora de ir a la cama: "Me voy a dormir" (registra la hora).
+  dormir,
+
   /// Cobros: Ya lo recibí / Mañana.
   cobro,
 }
@@ -171,6 +192,7 @@ class SolicitudAviso {
     this.exacto = true,
     this.clave,
     this.lineas,
+    this.prioridad = false,
   }) : _politica = politica;
 
   final int id;
@@ -198,6 +220,10 @@ class SolicitudAviso {
   /// Líneas para el estilo grande de Android (avisos agrupados).
   final List<String>? lineas;
 
+  /// Suena sí o sí a su hora: sin horas de silencio, sin silencio de sueño,
+  /// sin tope diario y sin agrupar (fin del descanso, campana de rounds).
+  final bool prioridad;
+
   PoliticaSilencio get politica => _politica ?? canal.politica;
 
   SolicitudAviso copyWith({
@@ -219,6 +245,7 @@ class SolicitudAviso {
     exacto: exacto,
     clave: clave,
     lineas: lineas,
+    prioridad: prioridad,
   );
 
   Map<String, dynamic> toJson() => {
@@ -235,6 +262,7 @@ class SolicitudAviso {
     'x': exacto,
     if (clave != null) 'k': clave,
     if (lineas != null) 'l': lineas,
+    if (prioridad) 'u': true,
   };
 
   static SolicitudAviso? fromJson(Map<String, dynamic> j) {
@@ -255,6 +283,7 @@ class SolicitudAviso {
         exacto: (j['x'] as bool?) ?? true,
         clave: j['k'] as String?,
         lineas: (j['l'] as List?)?.cast<String>(),
+        prioridad: (j['u'] as bool?) ?? false,
       );
     } catch (_) {
       return null;
@@ -320,6 +349,7 @@ List<SolicitudAviso> materializar(
   DateTime ahora, {
   int? tope,
   Map<String, DateTime> hechos = const {},
+  List<FranjaSueno> sueno = const [],
 }) {
   final repetidos = <SolicitudAviso>[];
   var unicos = <SolicitudAviso>[];
@@ -328,6 +358,13 @@ List<SolicitudAviso> materializar(
     if (!vistos.add(s.id)) continue; // sin duplicados por id
     if (!s.canal.encendidoEn(prefs)) continue;
     final hechoHasta = s.clave == null ? null : hechos[s.clave];
+    if (s.prioridad) {
+      final c = proximoDisparo(s, ahora);
+      if (s.repite != RepiteAviso.ninguna || c.isAfter(ahora)) {
+        repetidos.add(s.copyWith(cuando: c));
+      }
+      continue;
+    }
     if (s.repite != RepiteAviso.ninguna) {
       var r = s;
       if (enSilencio(r.cuando, prefs)) {
@@ -349,6 +386,15 @@ List<SolicitudAviso> materializar(
         cuando = fueraDeSilencio(cuando, prefs);
       }
     }
+    // Mientras duermes no suena nada (salvo el canal Sueño): lo que se
+    // salta en silencio se salta; lo demás espera a que te despiertes.
+    if (s.canal != CanalNotif.sueno) {
+      final f = franjaDe(cuando, sueno);
+      if (f != null) {
+        if (s.politica == PoliticaSilencio.omitir) continue;
+        cuando = f.fin;
+      }
+    }
     if (!cuando.isAfter(ahora)) continue;
     if (hechoHasta != null && cuando.isBefore(hechoHasta)) continue;
     unicos.add(cuando == s.cuando ? s : s.copyWith(cuando: cuando));
@@ -358,6 +404,17 @@ List<SolicitudAviso> materializar(
   if (tope == null) return [...repetidos, ...unicos];
   final libres = (tope - repetidos.length).clamp(0, unicos.length);
   return [...repetidos.take(tope), ...unicos.take(libres)];
+}
+
+/// Una franja de sueño (instantes reales). La arma la sección Sueño.
+typedef FranjaSueno = ({DateTime inicio, DateTime fin});
+
+/// La franja de sueño que contiene [instante], o `null`.
+FranjaSueno? franjaDe(DateTime instante, List<FranjaSueno> franjas) {
+  for (final f in franjas) {
+    if (!instante.isBefore(f.inicio) && instante.isBefore(f.fin)) return f;
+  }
+  return null;
 }
 
 /// Junta los avisos de un canal agrupable ([CanalNotif.agrupa]) que caen en
@@ -463,8 +520,12 @@ abstract final class AccionNotif {
   static const verVencidas = 'n_ver';
   static const moverHoy = 'n_hoy';
 
+  /// Sueño: "Me voy a dormir" (abre la app y registra la hora).
+  static const dormir = 'n_dormir';
+  static const etiquetaDormir = 'Me voy a dormir';
+
   /// Botones que abren la app (los atiende main.dart, no el fondo).
-  static const abrenApp = {elegir, verVencidas, moverHoy};
+  static const abrenApp = {elegir, verVencidas, moverHoy, dormir};
 
   static const etiquetaHecho = 'Listo, hecho';
   static const etiquetaElegir = 'Posponer…';

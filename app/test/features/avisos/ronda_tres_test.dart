@@ -180,4 +180,35 @@ void main() {
     expect(s.cuando, DateTime.utc(2026, 12, 11, 14));
     expect(s.payload, 'pagos');
   });
+
+  group('ejercicio y sueño', () {
+    final noche = (inicio: DateTime.utc(2026, 12, 11, 3), fin: DateTime.utc(2026, 12, 11, 11)); // 22:00 a 6:00 Lima
+    final dentro = DateTime.utc(2026, 12, 11, 5);
+
+    test('mientras duermes: lo demás espera a que despiertes, nutrición se salta', () {
+      final l = materializar([
+        _r(1, dentro),
+        _r(2, dentro, c: CanalNotif.nutricion),
+        _r(3, dentro, c: CanalNotif.sueno),
+      ], sinSilencio, ahora, sueno: [noche]);
+      expect(l.map((s) => s.id), unorderedEquals([1, 3]));
+      expect(l.firstWhere((s) => s.id == 1).cuando, noche.fin);
+      expect(l.firstWhere((s) => s.id == 3).cuando, dentro);
+    });
+
+    test('prioridad: suena a su hora aunque haya silencio, sueño o tope', () {
+      final p = SolicitudAviso(id: 9, canal: CanalNotif.ejercicio, titulo: 'Se acabó el descanso', cuerpo: 'c', cuando: dentro, prioridad: true);
+      final l = materializar([p], const PreferenciasNotif(), ahora, sueno: [noche]);
+      expect(l.single.cuando, dentro);
+      expect(SolicitudAviso.fromJson(p.toJson())!.prioridad, isTrue);
+    });
+
+    test('canales y preferencias nuevas', () {
+      expect(CanalNotif.deId('matix_ejercicio'), CanalNotif.ejercicio);
+      expect(CanalNotif.deId('matix_sueno'), CanalNotif.sueno);
+      final q = PreferenciasNotif.deLista(const PreferenciasNotif(ejercicio: false, sueno: false).aLista());
+      expect((q.ejercicio, q.sueno), (false, false));
+      expect(materializar([_r(1, DateTime.utc(2026, 12, 10, 20), c: CanalNotif.ejercicio)], sinSilencio.copyWith(ejercicio: false), ahora), isEmpty);
+    });
+  });
 }

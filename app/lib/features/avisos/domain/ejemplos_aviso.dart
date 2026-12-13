@@ -38,6 +38,7 @@ List<String> botonesDe(AccionesAviso a) => switch (a) {
     AccionNotif.etiquetaPague,
     AccionNotif.opcionManana,
   ],
+  AccionesAviso.dormir => const [AccionNotif.etiquetaDormir],
   AccionesAviso.cobro => const [
     AccionNotif.etiquetaRecibi,
     AccionNotif.opcionManana,
@@ -126,6 +127,17 @@ List<EjemploAviso> ejemplosAviso(DateTime ahora) {
       canal: CanalNotif.metas,
       titulo: 'Tu semana',
       cuerpo: cuerpoTuSemana(metas),
+    ),
+    const EjemploAviso(
+      canal: CanalNotif.ejercicio,
+      titulo: 'Se acabó el descanso',
+      cuerpo: 'Serie 3 de 4: flexiones. Tú puedes.',
+    ),
+    EjemploAviso(
+      canal: CanalNotif.sueno,
+      titulo: 'Hora de ir a la cama',
+      cuerpo: 'Si te acuestas ahora, duermes 7 h 45 min.',
+      botones: botonesDe(AccionesAviso.dormir),
     ),
     const EjemploAviso(
       canal: CanalNotif.nutricion,

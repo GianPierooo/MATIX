@@ -176,6 +176,10 @@ class NotificacionesService {
         ],
       ),
       DarwinNotificationCategory(
+        'matix_dormir',
+        actions: [abre(AccionNotif.dormir, AccionNotif.etiquetaDormir)],
+      ),
+      DarwinNotificationCategory(
         'matix_posponer',
         actions: [
           a(AccionNotif.diezMin, AccionNotif.opcionDiez),
@@ -296,6 +300,8 @@ class NotificacionesService {
 
   static Importance _importancia(CanalNotif c) => switch (c) {
     CanalNotif.recordatorios => Importance.high,
+    CanalNotif.ejercicio => Importance.high,
+    CanalNotif.sueno => Importance.high,
     CanalNotif.nutricion => Importance.low,
     _ => Importance.defaultImportance,
   };
@@ -419,6 +425,7 @@ class NotificacionesService {
       prefs,
       DateTime.now(),
       hechos: await RegistroAvisos.hechos(),
+      sueno: await RegistroAvisos.franjasSueno(),
     );
     if (lista.isEmpty) {
       await _cancelarEnSistema(s.id);
@@ -428,6 +435,7 @@ class NotificacionesService {
   }
 
   static bool _dependeDeOtros(SolicitudAviso s) =>
+      !s.prioridad &&
       s.repite == RepiteAviso.ninguna &&
       (s.canal.agrupa || s.canal.topeDiario != null);
 
@@ -499,6 +507,7 @@ class NotificacionesService {
       ahora,
       tope: esIos ? kTopeIos : null,
       hechos: await RegistroAvisos.hechos(),
+      sueno: await RegistroAvisos.franjasSueno(),
     );
     final entregar = {for (final s in lista) s.id};
     for (final id in reg.keys) {
@@ -554,6 +563,13 @@ class NotificacionesService {
           cancelNotification: true,
         ),
       ],
+      if (s.acciones == AccionesAviso.dormir)
+        const AndroidNotificationAction(
+          AccionNotif.dormir,
+          AccionNotif.etiquetaDormir,
+          cancelNotification: true,
+          showsUserInterface: true,
+        ),
       if (s.acciones == AccionesAviso.vencidas) ...const [
         AndroidNotificationAction(
           AccionNotif.verVencidas,
@@ -604,6 +620,7 @@ class NotificacionesService {
           AccionesAviso.vencidas => 'matix_vencidas',
           AccionesAviso.pago => 'matix_pago',
           AccionesAviso.cobro => 'matix_cobro',
+          AccionesAviso.dormir => 'matix_dormir',
           AccionesAviso.ninguna => null,
         },
         presentSound: c != CanalNotif.nutricion,
@@ -690,6 +707,33 @@ class NotificacionesService {
         payload: payload,
         acciones: acciones,
         exacto: exacto,
+      ),
+    );
+  }
+
+  /// Como [programar], pero suena sí o sí a su hora y exacto: sin horas de
+  /// silencio, sin silencio de sueño, sin tope diario y sin agrupar. Para el
+  /// fin del descanso y la campana de rounds.
+  Future<bool> programarConPrioridad({
+    required int id,
+    required String titulo,
+    required String cuerpo,
+    required DateTime cuando,
+    String? payload,
+    CanalNotif canal = CanalNotif.ejercicio,
+    AccionesAviso acciones = AccionesAviso.ninguna,
+  }) async {
+    if (!cuando.isAfter(DateTime.now())) return false;
+    return registrar(
+      SolicitudAviso(
+        id: id,
+        canal: canal,
+        titulo: titulo,
+        cuerpo: cuerpo,
+        cuando: cuando,
+        payload: payload,
+        acciones: acciones,
+        prioridad: true,
       ),
     );
   }

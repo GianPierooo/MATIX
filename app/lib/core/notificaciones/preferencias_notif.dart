@@ -53,6 +53,8 @@ class PreferenciasNotif {
     this.pagos = true,
     this.metas = true,
     this.pesarte = false,
+    this.ejercicio = true,
+    this.sueno = true,
   });
 
   /// Resumen de la mañana.
@@ -105,6 +107,12 @@ class PreferenciasNotif {
   /// Nutrición: recordarme pesarme el lunes a las 7:30.
   final bool pesarte;
 
+  /// Entreno: hoy toca, fin del descanso y campana de rounds.
+  final bool ejercicio;
+
+  /// Hora de dormir y rutina de la noche (la alarma va aparte).
+  final bool sueno;
+
   HoraDia get horaManana => HoraDia(mananaHora, mananaMin);
   HoraDia get horaCierre => HoraDia(cierreHora, cierreMin);
   HoraDia get horaVencidas => HoraDia(vencidasHora, vencidasMin);
@@ -134,6 +142,8 @@ class PreferenciasNotif {
     bool? pagos,
     bool? metas,
     bool? pesarte,
+    bool? ejercicio,
+    bool? sueno,
   }) => PreferenciasNotif(
     manana: manana ?? this.manana,
     mananaHora: mananaHora ?? this.mananaHora,
@@ -157,6 +167,8 @@ class PreferenciasNotif {
     pagos: pagos ?? this.pagos,
     metas: metas ?? this.metas,
     pesarte: pesarte ?? this.pesarte,
+    ejercicio: ejercicio ?? this.ejercicio,
+    sueno: sueno ?? this.sueno,
   );
 
   /// Serializa en el orden histórico (los 7 primeros son los de
@@ -186,6 +198,8 @@ class PreferenciasNotif {
       b(pagos),
       b(metas),
       b(pesarte),
+      b(ejercicio),
+      b(sueno),
     ];
   }
 
@@ -220,6 +234,8 @@ class PreferenciasNotif {
         pagos: b(19, f.pagos),
         metas: b(20, f.metas),
         pesarte: b(21, f.pesarte),
+        ejercicio: b(22, f.ejercicio),
+        sueno: b(23, f.sueno),
       );
     } catch (_) {
       return f;

@@ -21,6 +21,7 @@ class RegistroAvisos {
   static const _kHechos = 'matix.notif.hechos';
   static const _kPagos = 'matix.notif.pagos';
   static const _kMetas = 'matix.notif.metas';
+  static const _kSueno = 'matix.notif.sueno';
 
   static Future<SharedPreferences> _p() async {
     final p = await SharedPreferences.getInstance();
@@ -182,6 +183,37 @@ class RegistroAvisos {
       return [
         for (final j in jsonDecode(raw) as List)
           ?MetaAviso.fromJson((j as Map).cast<String, dynamic>()),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Franjas de sueño de los próximos días (las manda la sección Sueño).
+  static Future<void> guardarFranjasSueno(List<FranjaSueno> franjas) async {
+    try {
+      final p = await _p();
+      await p.setString(
+        _kSueno,
+        jsonEncode([
+          for (final f in franjas)
+            [f.inicio.toUtc().toIso8601String(), f.fin.toUtc().toIso8601String()],
+        ]),
+      );
+    } catch (_) {}
+  }
+
+  static Future<List<FranjaSueno>> franjasSueno() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kSueno);
+      if (raw == null) return const [];
+      return [
+        for (final f in jsonDecode(raw) as List)
+          (
+            inicio: DateTime.parse((f as List)[0] as String),
+            fin: DateTime.parse(f[1] as String),
+          ),
       ];
     } catch (_) {
       return const [];

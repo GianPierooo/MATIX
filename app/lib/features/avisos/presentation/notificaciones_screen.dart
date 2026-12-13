@@ -355,6 +355,22 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
               },
             ),
           ]),
+          const _Titulo('CUERPO'),
+          _Grupo([
+            _Interruptor(
+              titulo: 'Ejercicio',
+              sub: 'Hoy toca entreno, fin del descanso y campana de rounds',
+              valor: p.ejercicio,
+              onCambio: (v) => cambiar(p.copyWith(ejercicio: v)),
+            ),
+            _Interruptor(
+              titulo: 'Sueño',
+              sub: 'Hora de dormir. Mientras duermes, nada más suena (la '
+                  'alarma sí)',
+              valor: p.sueno,
+              onCambio: (v) => cambiar(p.copyWith(sueno: v)),
+            ),
+          ]),
           const _Titulo('OTROS'),
           _Grupo([
             _Fila(
