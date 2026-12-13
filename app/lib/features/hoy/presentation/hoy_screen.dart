@@ -37,6 +37,7 @@ import '../../perfil/presentation/perfil_screen.dart' show nombrePerfilProvider;
 import '../domain/hoy.dart';
 import '../../../widgets/refresco_matix.dart';
 import '../../../widgets/animados.dart';
+import '../../../widgets/tarjeta_matix.dart';
 
 /// Hoy simple: ¿qué hago ahora? Saludo, la tarjeta AHORA con Hecho y
 /// Después, lo que queda para luego hoy, cuánto gastaste y comiste, lo
@@ -53,40 +54,43 @@ class HoyScreen extends ConsumerWidget {
     final ahora = DateTime.now();
     final abajo = MatixLayout.scrollBottom(context);
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Stack(
-          children: [
-            RefrescoMatix(
-              onRefresh: () async {
-                ref.invalidate(tareasProvider);
-                ref.invalidate(eventosProvider);
-                ref.invalidate(programadosProvider);
-                ref.invalidate(proyectosListProvider);
-                ref.invalidate(resumenDiaProvider(hoyLima()));
-                ref.invalidate(movimientosListProvider);
-              },
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(20, 12, 20, abajo + 64),
-                children: [
-                  _Cabecera(ahora: ahora),
-                  const SizedBox(height: 16),
-                  const Aparecer(child: _TarjetaAhora()),
-                  const Aparecer(orden: 1, child: _TareasDeHoy()),
-                  const _ResumenChico(),
-                  const _Atrasadas(),
-                  const _PendientePorArea(),
-                  if (esNoche(ahora)) const _CierreDelDia(),
-                ],
+      body: FondoMatix(
+        color: MatixColors.purple,
+        child: SafeArea(
+          bottom: false,
+          child: Stack(
+            children: [
+              RefrescoMatix(
+                onRefresh: () async {
+                  ref.invalidate(tareasProvider);
+                  ref.invalidate(eventosProvider);
+                  ref.invalidate(programadosProvider);
+                  ref.invalidate(proyectosListProvider);
+                  ref.invalidate(resumenDiaProvider(hoyLima()));
+                  ref.invalidate(movimientosListProvider);
+                },
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(20, 12, 20, abajo + 64),
+                  children: [
+                    _Cabecera(ahora: ahora),
+                    const SizedBox(height: 16),
+                    const Aparecer(child: _TarjetaAhora()),
+                    const Aparecer(orden: 1, child: _TareasDeHoy()),
+                    const _ResumenChico(),
+                    const _Atrasadas(),
+                    const _PendientePorArea(),
+                    if (esNoche(ahora)) const _CierreDelDia(),
+                  ],
+                ),
               ),
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: abajo - MatixLayout.holgura + 8,
-              child: _BarraAnota(onTap: () => abrirCaptura(context)),
-            ),
-          ],
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: abajo - MatixLayout.holgura + 8,
+                child: _BarraAnota(onTap: () => abrirCaptura(context)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -193,92 +197,116 @@ class _TarjetaAhora extends ConsumerWidget {
         : '${s.franja} · ${s.cuanto(ahora)}';
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Material(
-        color: MatixColors.moradoFuerte,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () {
-            if (tarea != null) {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => NuevaTareaScreen(tareaId: tarea.id),
-                ),
-              );
-            } else {
-              ref.read(pestanaProvider.notifier).state = Pestana.agenda;
-            }
-          },
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  enCurso ? 'AHORA' : 'SIGUIENTE',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.6,
-                    color: Color(0xE6FFFFFF),
+      child: DecoratedBox(
+        // Degradado morado con brillo arriba a la izquierda y sombra del
+        // mismo tono: la tarjeta principal del día se siente viva.
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF8466F2),
+              MatixColors.moradoFuerte,
+              Color(0xFF4F38B8),
+            ],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: MatixColors.moradoFuerte.withValues(alpha: 0.35),
+              blurRadius: 22,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              if (tarea != null) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => NuevaTareaScreen(tareaId: tarea.id),
                   ),
-                ),
-                const SizedBox(height: 6),
-                AnimatedSwitcher(
-                  duration: duracionMov(context, MovMatix.media),
-                  child: Text(
-                    titulo,
-                    key: ValueKey(titulo),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                );
+              } else {
+                ref.read(pestanaProvider.notifier).state = Pestana.agenda;
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    enCurso ? 'AHORA' : 'SIGUIENTE',
                     style: const TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w700,
-                      height: 1.25,
-                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
+                      color: Color(0xE6FFFFFF),
                     ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  sub,
-                  style: const TextStyle(fontSize: 14, color: Colors.white),
-                ),
-                if (tarea != null) ...[
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: MatixColors.moradoFuerte,
-                            minimumSize: const Size(0, 44),
-                          ),
-                          icon: const Icon(Icons.check_rounded, size: 18),
-                          label: const Text('Hecho'),
-                          onPressed: () {
-                            Tacto.exito();
-                            completarConDeshacer(context, ref, tarea);
-                          },
-                        ),
+                  const SizedBox(height: 6),
+                  AnimatedSwitcher(
+                    duration: duracionMov(context, MovMatix.media),
+                    child: Text(
+                      titulo,
+                      key: ValueKey(titulo),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
+                        height: 1.25,
+                        color: Colors.white,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white70),
-                            minimumSize: const Size(0, 44),
-                          ),
-                          onPressed: () => posponerConHoja(context, ref, tarea),
-                          child: const Text('Después'),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    sub,
+                    style: const TextStyle(fontSize: 14, color: Colors.white),
+                  ),
+                  if (tarea != null) ...[
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: MatixColors.moradoFuerte,
+                              minimumSize: const Size(0, 44),
+                            ),
+                            icon: const Icon(Icons.check_rounded, size: 18),
+                            label: const Text('Hecho'),
+                            onPressed: () {
+                              Tacto.exito();
+                              completarConDeshacer(context, ref, tarea);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Colors.white70),
+                              minimumSize: const Size(0, 44),
+                            ),
+                            onPressed: () =>
+                                posponerConHoja(context, ref, tarea),
+                            child: const Text('Después'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -506,6 +534,15 @@ BoxDecoration _caja() => BoxDecoration(
   color: MatixColors.card,
   borderRadius: BorderRadius.circular(16),
   border: Border.all(color: MatixColors.hairline),
+  boxShadow: MatixColors.esOscuro
+      ? null
+      : [
+          BoxShadow(
+            color: MatixColors.shadowSoft,
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
 );
 
 void abrirNuevaTarea(BuildContext context) {

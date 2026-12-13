@@ -26,6 +26,7 @@ import '../../universidad/providers/universidad_providers.dart';
 import '../../../widgets/refresco_matix.dart';
 import '../../../core/movimiento.dart';
 import '../../../widgets/animados.dart';
+import '../../../widgets/tarjeta_matix.dart';
 
 /// Vida: ¿cómo voy en cada área? Una tarjeta por área con su número clave;
 /// tocarla abre la pantalla propia del área.
@@ -37,70 +38,73 @@ class VidaScreen extends ConsumerWidget {
     final ocultas = ref.watch(areasOcultasProvider);
     bool ver(AreaMatix a) => areaVisible(ocultas, a);
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: RefrescoMatix(
-          onRefresh: () async {
-            ref.invalidate(movimientosListProvider);
-            ref.invalidate(cuentasFinProvider);
-            ref.invalidate(programadosProvider);
-            ref.invalidate(proyectosListProvider);
-            ref.invalidate(apuntesListProvider);
-            ref.invalidate(resumenDiaProvider(hoyLima()));
-          },
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              20,
-              20,
-              MatixLayout.scrollBottom(context),
-            ),
-            children: [
-              Text(
-                'Vida',
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
-                  color: MatixColors.text,
-                ),
+      body: FondoMatix(
+        color: MatixColors.teal,
+        child: SafeArea(
+          bottom: false,
+          child: RefrescoMatix(
+            onRefresh: () async {
+              ref.invalidate(movimientosListProvider);
+              ref.invalidate(cuentasFinProvider);
+              ref.invalidate(programadosProvider);
+              ref.invalidate(proyectosListProvider);
+              ref.invalidate(apuntesListProvider);
+              ref.invalidate(resumenDiaProvider(hoyLima()));
+            },
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MatixLayout.scrollBottom(context),
               ),
-              const SizedBox(height: 2),
-              Text(
-                'Cómo vas en cada área',
-                style: TextStyle(fontSize: 14, color: MatixColors.muted),
-              ),
-              const SizedBox(height: 16),
-              const Aparecer(child: TarjetaMetasVida()),
-              const SizedBox(height: 12),
-              if (ver(AreaMatix.finanzas)) ...[
-                const Aparecer(orden: 1, child: _TarjetaFinanzas()),
-                const SizedBox(height: 12),
-              ],
-              if (ver(AreaMatix.nutricion)) ...[
-                const Aparecer(orden: 2, child: _TarjetaNutricion()),
-                const SizedBox(height: 12),
-              ],
-              if (ver(AreaMatix.proyectos) || ver(AreaMatix.apuntes))
-                Aparecer(
-                  orden: 3,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (ver(AreaMatix.proyectos))
-                        const Expanded(child: _TarjetaProyectos()),
-                      if (ver(AreaMatix.proyectos) && ver(AreaMatix.apuntes))
-                        const SizedBox(width: 12),
-                      if (ver(AreaMatix.apuntes))
-                        const Expanded(child: _TarjetaApuntes()),
-                    ],
+              children: [
+                Text(
+                  'Vida',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    color: MatixColors.text,
                   ),
                 ),
-              if (ver(AreaMatix.proyectos)) const _FilaSkills(),
-              if (ref.watch(universidadActivaProvider))
-                const _TarjetaUniversidad(),
-              const _FilaSemana(),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  'Cómo vas en cada área',
+                  style: TextStyle(fontSize: 14, color: MatixColors.muted),
+                ),
+                const SizedBox(height: 16),
+                const Aparecer(child: TarjetaMetasVida()),
+                const SizedBox(height: 12),
+                if (ver(AreaMatix.finanzas)) ...[
+                  const Aparecer(orden: 1, child: _TarjetaFinanzas()),
+                  const SizedBox(height: 12),
+                ],
+                if (ver(AreaMatix.nutricion)) ...[
+                  const Aparecer(orden: 2, child: _TarjetaNutricion()),
+                  const SizedBox(height: 12),
+                ],
+                if (ver(AreaMatix.proyectos) || ver(AreaMatix.apuntes))
+                  Aparecer(
+                    orden: 3,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (ver(AreaMatix.proyectos))
+                          const Expanded(child: _TarjetaProyectos()),
+                        if (ver(AreaMatix.proyectos) && ver(AreaMatix.apuntes))
+                          const SizedBox(width: 12),
+                        if (ver(AreaMatix.apuntes))
+                          const Expanded(child: _TarjetaApuntes()),
+                      ],
+                    ),
+                  ),
+                if (ver(AreaMatix.proyectos)) const _FilaSkills(),
+                if (ref.watch(universidadActivaProvider))
+                  const _TarjetaUniversidad(),
+                const _FilaSemana(),
+              ],
+            ),
           ),
         ),
       ),
@@ -112,27 +116,21 @@ class VidaScreen extends ConsumerWidget {
 void _abrir(BuildContext context, Widget pantalla) =>
     Navigator.of(context).push(rutaDesdeTarjeta<void>(context, pantalla));
 
-/// Tarjeta blanca de borde suave, esquinas 20, toda tocable.
+/// Tarjeta de Vida: la [TarjetaMatix] común, teñida con su área.
 class TarjetaVida extends StatelessWidget {
-  const TarjetaVida({super.key, required this.onTap, required this.child});
+  const TarjetaVida({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.area,
+  });
   final VoidCallback onTap;
   final Widget child;
+  final AreaMatix? area;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: MatixColors.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: MatixColors.hairline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: const EdgeInsets.all(16), child: child),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      TarjetaMatix(onTap: onTap, area: area, child: child);
 }
 
 class _Cabecera extends StatelessWidget {
@@ -262,6 +260,7 @@ class _TarjetaFinanzas extends ConsumerWidget {
       }
     }
     return TarjetaVida(
+      area: AreaMatix.finanzas,
       onTap: () => _abrir(context, const FinanzasScreen()),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,6 +337,7 @@ class _TarjetaNutricion extends ConsumerWidget {
       );
     }
     return TarjetaVida(
+      area: AreaMatix.nutricion,
       onTap: () => _abrir(context, const NutricionScreen()),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -449,6 +449,7 @@ class _FilaSemana extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: TarjetaVida(
+        area: AreaMatix.matix,
         onTap: () => _abrir(context, const TuSemanaScreen()),
         child: Row(
           children: [
@@ -517,6 +518,7 @@ class _TarjetaUniversidad extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: TarjetaVida(
+        area: AreaMatix.universidad,
         onTap: () => _abrir(context, const UniversidadScreen()),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

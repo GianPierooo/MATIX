@@ -19,6 +19,7 @@ import '../theme/area_colors.dart';
 import '../theme/matix_colors.dart';
 import '../theme/matix_spacing.dart';
 import '../widgets/refresco_matix.dart';
+import '../widgets/tarjeta_matix.dart';
 
 /// Qué rango muestra la Agenda. La cáscara lo cambia cuando el chat pide
 /// "llévame a tareas" (Hoy) o "al calendario" (Mes).
@@ -63,92 +64,95 @@ class AgendaScreen extends ConsumerWidget {
         ref.watch(tareasProvider).hasError ||
         ref.watch(eventosProvider).hasError;
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: RefrescoMatix(
-          onRefresh: () async {
-            ref.invalidate(tareasProvider);
-            ref.invalidate(eventosProvider);
-          },
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              16,
-              20,
-              MatixLayout.scrollBottom(context),
-            ),
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Agenda',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                        color: MatixColors.text,
+      body: FondoMatix(
+        color: MatixColors.accent,
+        child: SafeArea(
+          bottom: false,
+          child: RefrescoMatix(
+            onRefresh: () async {
+              ref.invalidate(tareasProvider);
+              ref.invalidate(eventosProvider);
+            },
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                20,
+                MatixLayout.scrollBottom(context),
+              ),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Agenda',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.5,
+                          color: MatixColors.text,
+                        ),
                       ),
                     ),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const TareasListScreen(),
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const TareasListScreen(),
+                        ),
                       ),
+                      child: const Text('Todas las tareas'),
                     ),
-                    child: const Text('Todas las tareas'),
-                  ),
-                ],
-              ),
-              const IndicadorSyncGoogle(),
-              const SizedBox(height: 12),
-              SegmentedButton<VistaAgenda>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final v in VistaAgenda.values)
-                    ButtonSegment(value: v, label: Text(v.etiqueta)),
-                ],
-                selected: {vista},
-                onSelectionChanged: (s) =>
-                    ref.read(vistaAgendaProvider.notifier).state = s.first,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final f in FiltroAgenda.values)
-                    ChoiceChip(
-                      label: Text(f.etiqueta),
-                      selected: filtro == f,
-                      showCheckmark: false,
-                      onSelected: (_) =>
-                          ref.read(filtroAgendaProvider.notifier).state = f,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (error && cargando)
-                _Aviso(
-                  texto: 'No pude cargar tu agenda.',
-                  accion: 'Reintentar',
-                  onAccion: () {
-                    ref.invalidate(tareasProvider);
-                    ref.invalidate(eventosProvider);
+                  ],
+                ),
+                const IndicadorSyncGoogle(),
+                const SizedBox(height: 12),
+                SegmentedButton<VistaAgenda>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final v in VistaAgenda.values)
+                      ButtonSegment(value: v, label: Text(v.etiqueta)),
+                  ],
+                  selected: {vista},
+                  onSelectionChanged: (s) =>
+                      ref.read(vistaAgendaProvider.notifier).state = s.first,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final f in FiltroAgenda.values)
+                      ChoiceChip(
+                        label: Text(f.etiqueta),
+                        selected: filtro == f,
+                        showCheckmark: false,
+                        onSelected: (_) =>
+                            ref.read(filtroAgendaProvider.notifier).state = f,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (error && cargando)
+                  _Aviso(
+                    texto: 'No pude cargar tu agenda.',
+                    accion: 'Reintentar',
+                    onAccion: () {
+                      ref.invalidate(tareasProvider);
+                      ref.invalidate(eventosProvider);
+                    },
+                  )
+                else if (cargando)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else
+                  switch (vista) {
+                    VistaAgenda.hoy => const _VistaHoy(),
+                    VistaAgenda.semana => const _VistaSemana(),
+                    VistaAgenda.mes => const _VistaMes(),
                   },
-                )
-              else if (cargando)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else
-                switch (vista) {
-                  VistaAgenda.hoy => const _VistaHoy(),
-                  VistaAgenda.semana => const _VistaSemana(),
-                  VistaAgenda.mes => const _VistaMes(),
-                },
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -920,7 +924,9 @@ class _CeldaDia extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: esHoy ? FontWeight.w700 : FontWeight.w500,
-                  color: elegido ? MatixColors.tintaSobre(acento) : MatixColors.text,
+                  color: elegido
+                      ? MatixColors.tintaSobre(acento)
+                      : MatixColors.text,
                 ),
               ),
             ),
