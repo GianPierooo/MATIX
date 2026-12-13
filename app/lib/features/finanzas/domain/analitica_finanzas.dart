@@ -115,3 +115,11 @@ List<MesTotales> ingresosVsGastosPorMes(
   }
   return [for (final k in orden) buckets[k]!];
 }
+
+/// Las [n] categorías más grandes y, si hay más, el resto sumado como
+/// «Lo demás» (para el gráfico «en qué se va la plata»).
+List<CategoriaTotal> topCategorias(List<CategoriaTotal> cats, int n) {
+  if (cats.length <= n) return cats;
+  final resto = cats.skip(n).fold<int>(0, (s, c) => s + (c.total * 100).round());
+  return [...cats.take(n), CategoriaTotal('Lo demás', resto / 100)];
+}

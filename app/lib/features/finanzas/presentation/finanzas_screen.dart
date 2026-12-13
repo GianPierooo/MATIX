@@ -14,16 +14,13 @@ import '../../matix/providers/navegacion_matix_provider.dart';
 import '../../../core/notificaciones_service.dart';
 import '../application/avisos_programados.dart';
 import '../domain/catalogo_finanzas.dart';
-import '../domain/medidores_finanzas.dart';
 import '../domain/planificacion.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart';
 import 'gasto_rapido_sheet.dart';
-import 'resumen_tope_mes.dart';
 import '../../captura_camara/presentation/captura_camara_screen.dart';
 import 'deudas_screen.dart';
-import 'medidores_finanzas_widgets.dart';
 import 'movimientos_filtrados_screen.dart';
 import 'presupuestos_screen.dart';
 import 'programados_screen.dart';
@@ -39,6 +36,7 @@ import '../../../widgets/estados.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import 'metas_screen.dart';
 import 'pagos_widgets.dart';
+import 'plata_widgets.dart';
 
 /// Sección de Finanzas (Finanzas-1): la lista de movimientos del mes y un
 /// resumen claro (ingresos, gastos, balance), con corte por mes. Vive
@@ -302,9 +300,21 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 96,
               ),
               children: [
-                // Lo primero: cuánto llevas este mes contra tu tope.
-                const ResumenTopeMesCard(),
-                const SizedBox(height: MatixSpacing.l),
+                // Orden de Plata (Revision_Apartados §2): saldo, este mes,
+                // pagos de la semana, metas, en qué se va y movimientos.
+                const AsistentePlataBanner(),
+                const SaldoTotalCard(),
+                const SizedBox(height: MatixSpacing.m),
+                const EsteMesCard(),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const TuMesScreen()),
+                    ),
+                    child: const Text('Cómo cierras el mes'),
+                  ),
+                ),
                 const CapturaRapidaFinanzas(),
                 if (!kIsWeb) ...[
                   const SizedBox(height: MatixSpacing.m),
@@ -327,48 +337,38 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 const PagosSemanaCard(),
                 const SizedBox(height: MatixSpacing.s),
                 const MetasResumenCard(),
+                const SizedBox(height: MatixSpacing.s),
+                EnQueSeVaCard(
+                  alTocar: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const DashboardFinanzasScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: MatixSpacing.s),
+                const PresupuestosCard(),
                 const SizedBox(height: MatixSpacing.l),
-                const PorPagarCard(),
+                Text(
+                  'ÚLTIMOS MOVIMIENTOS',
+                  style: TextStyle(
+                    fontSize: 12,
+                    letterSpacing: 0.6,
+                    fontWeight: FontWeight.w600,
+                    color: MatixColors.muted,
+                  ),
+                ),
                 _SelectorMes(
                   mes: _mes,
                   onAnterior: () => _cambiarMes(-1),
                   onSiguiente: () => _cambiarMes(1),
                 ),
-                const SizedBox(height: MatixSpacing.l),
-                _ResumenCard(resumen: resumen),
-                if (_mes.year == ahoraLima().year &&
-                    _mes.month == ahoraLima().month) ...[
-                  const SizedBox(height: MatixSpacing.l),
-                  // La tarjeta de saldo abre "Tu mes" (entró, salió, topes).
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const TuMesScreen()),
-                    ),
-                    child: const MedidoresMesCard(),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const TuMesScreen()),
-                      ),
-                      child: const Text('Ver tu mes'),
-                    ),
-                  ),
+                // El mes en curso ya está arriba («Este mes»); los pasados
+                // muestran su balance aquí.
+                if (_mes.year != ahoraLima().year ||
+                    _mes.month != ahoraLima().month) ...[
+                  const SizedBox(height: MatixSpacing.m),
+                  _ResumenCard(resumen: resumen),
                 ],
-                if (cuentas.any((c) => !c.archivada)) ...[
-                  const SizedBox(height: MatixSpacing.l),
-                  _CuentasCard(
-                    cuentas: cuentas.where((c) => !c.archivada).toList(),
-                    saldos: ref.watch(saldosCuentasProvider),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CuentasScreen()),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: MatixSpacing.l),
-                const PresupuestosCard(),
                 const SizedBox(height: MatixSpacing.l),
                 if (delMes.isEmpty)
                   const _VacioMes()
@@ -679,103 +679,6 @@ class _VacioMes extends StatelessWidget {
             style: TextStyle(color: MatixColors.muted, height: 1.4),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Saldo de cada cuenta y el total, como el medidor de balance de Wallet.
-class _CuentasCard extends StatelessWidget {
-  const _CuentasCard({
-    required this.cuentas,
-    required this.saldos,
-    required this.onTap,
-  });
-  final List<Cuenta> cuentas;
-  final Map<String, double> saldos;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = cuentas.fold<double>(0, (t, c) => t + (saldos[c.id] ?? 0));
-    final faltan = cuentas.any((c) => faltaSaldo(c, saldos[c.id] ?? 0));
-    return Material(
-      color: MatixColors.card,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(MatixSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'Tus cuentas',
-                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${total < 0 ? '− ' : ''}${montoSoles(total)}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: total < 0 && !faltan
-                          ? MatixColors.red
-                          : MatixColors.text,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: MatixSpacing.m),
-              for (final c in cuentas)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    children: [
-                      Icon(
-                        iconoCuenta(c.tipo),
-                        size: 16,
-                        color: MatixColors.muted,
-                      ),
-                      const SizedBox(width: MatixSpacing.m),
-                      Expanded(
-                        child: Text(
-                          c.nombre,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: MatixColors.text,
-                          ),
-                        ),
-                      ),
-                      if (faltaSaldo(c, saldos[c.id] ?? 0))
-                        Text(
-                          'Poner saldo',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: MatixColors.accent,
-                          ),
-                        )
-                      else
-                        Text(
-                          '${(saldos[c.id] ?? 0) < 0 ? '− ' : ''}'
-                          '${montoSoles(saldos[c.id] ?? 0)}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: (saldos[c.id] ?? 0) < 0
-                                ? MatixColors.red
-                                : MatixColors.text,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
       ),
     );
   }

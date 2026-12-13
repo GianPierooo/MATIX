@@ -47,7 +47,19 @@ class PagosSemanaCard extends ConsumerWidget {
             .push(MaterialPageRoute(builder: (_) => const ProgramadosScreen())),
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: _ResumenSemana(r: r),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                r.nSemana + r.nAtrasados == 0
+                    ? 'Pagos por hacer'
+                    : 'Pagos por hacer · ${r.nSemana + r.nAtrasados} esta semana',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              _ResumenSemana(r: r),
+            ],
+          ),
         ),
       ),
     );
