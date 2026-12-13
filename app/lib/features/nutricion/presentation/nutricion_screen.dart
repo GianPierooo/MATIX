@@ -7,6 +7,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
 import '../domain/motivo_error.dart';
 import '../../mascota/presentation/avatar_matix.dart';
+import '../domain/ayuda_metas.dart';
 import '../domain/metas_dia.dart';
 import '../domain/perfil.dart';
 import '../domain/peso.dart';
@@ -567,6 +568,19 @@ class _MetasDelDia extends ConsumerWidget {
         ? null
         : textoRacha(rachaNutricion(historial, metas, dia));
     final celebrar = esHoy && c.todo;
+    final catalogo = ref.watch(catalogoNutricionProvider).valueOrNull;
+    final sugerencia = !esHoy || historial == null || catalogo == null
+        ? null
+        : sugerenciaProteina(
+            proteinaHoy: t.proteina,
+            metaProteina: metas.proteina,
+            historial: historial,
+            catalogo: catalogo,
+            ahora: DateTime.now().toUtc(),
+          );
+    final semana = historial == null
+        ? null
+        : resumenSemana(historial, metas, dia);
 
     return TarjetaNutri(
       child: Column(
@@ -617,6 +631,32 @@ class _MetasDelDia extends ConsumerWidget {
               ],
             ),
           ],
+          if (sugerencia != null) ...[
+            const SizedBox(height: 10),
+            Text(sugerencia.texto, style: const TextStyle(height: 1.3)),
+            if (sugerencia.ideas.isNotEmpty)
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final i in sugerencia.ideas)
+                    ActionChip(
+                      avatar: Icon(
+                        Icons.add,
+                        size: 16,
+                        color: MatixColors.accent,
+                      ),
+                      label: Text(i.atajo.alimento.nombre),
+                      onPressed: () => usarAtajo(
+                        context,
+                        ref,
+                        atajo: i.atajo,
+                        comida: comidaPorHora(ahoraLima()),
+                        dia: dia,
+                      ),
+                    ),
+                ],
+              ),
+          ],
           if (racha != null) ...[
             const SizedBox(height: 8),
             Row(
@@ -634,6 +674,13 @@ class _MetasDelDia extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
+          ],
+          if (semana != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              semana.texto(metas),
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
             ),
           ],
         ],
