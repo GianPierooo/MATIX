@@ -100,6 +100,18 @@ class CuentasScreen extends ConsumerWidget {
 
   Future<void> _editar(BuildContext context, WidgetRef ref, Cuenta? c,
       List<Movimiento> movimientos) async {
+    // Sin movimientos ni deudas cargados el saldo de hoy saldría mal y el
+    // saldo inicial calculado descuadraría la cuenta.
+    if (c != null &&
+        (!ref.read(movimientosListProvider).hasValue ||
+            !ref.read(deudasProvider).hasValue)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Aún no cargan tus movimientos. Revisa tu internet '
+              'e inténtalo en un momento.')));
+      ref.invalidate(movimientosListProvider);
+      ref.invalidate(deudasProvider);
+      return;
+    }
     final resultado = await showDialog<_DatosCuenta>(
       context: context,
       builder: (_) => _DialogoCuenta(
