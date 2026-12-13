@@ -1,59 +1,51 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:matix/api/matix_client.dart';
 import 'package:matix/features/rituales/data/rituales_repository.dart';
 
-/// Tests del repo de config de rituales (Push Capa 3a): que lea la config
-/// del cerebro y que el cambio pegue al endpoint correcto. Sin red.
-
-class _FakeClient implements MatixClient {
-  String? lastPath;
-  Map<String, dynamic>? lastBody;
-
-  @override
-  Future<List<dynamic>> getList(String path) async {
-    return [
-      {'ritual': 'briefing', 'activo': true, 'hora': 8, 'minuto': 0},
-      {'ritual': 'cierre', 'activo': false, 'hora': 22, 'minuto': 30},
-    ];
-  }
-
-  @override
-  Future<Map<String, dynamic>> patch(
-      String path, Map<String, dynamic> body) async {
-    lastPath = path;
-    lastBody = body;
-    return const {'ok': true};
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
+/// Tests de la config de rituales (tabla `config_rituales` en Supabase): la
+/// lectura de una fila y las columnas que se cambian. Sin red.
 void main() {
-  test('obtener devuelve la config del ritual pedido', () async {
-    final repo = RitualesRepository(_FakeClient());
-    final b = await repo.obtener('briefing');
-    expect(b, isNotNull);
-    expect(b!.activo, isTrue);
+  test('ritualDeFila lee la config', () {
+    final b = ritualDeFila({
+      'ritual': 'briefing',
+      'activo': true,
+      'hora': 8,
+      'minuto': 0,
+      'dia_semana': null,
+    });
+    expect(b.activo, isTrue);
     expect(b.hora, 8);
     expect(b.minuto, 0);
+    expect(b.diaSemana, isNull);
 
-    final c = await repo.obtener('cierre');
-    expect(c!.activo, isFalse);
-    expect(c.hora, 22);
-    expect(c.minuto, 30);
+    final r = ritualDeFila({
+      'ritual': 'repaso',
+      'activo': false,
+      'hora': 20,
+      'minuto': 30,
+      'dia_semana': 7,
+    });
+    expect(r.activo, isFalse);
+    expect(r.hora, 20);
+    expect(r.minuto, 30);
+    expect(r.diaSemana, 7);
   });
 
-  test('obtener devuelve null si el ritual no está', () async {
-    final repo = RitualesRepository(_FakeClient());
-    expect(await repo.obtener('inexistente'), isNull);
+  test('ritualDeFila tolera columnas faltantes', () {
+    final c = ritualDeFila({'ritual': 'cierre'});
+    expect(c.activo, isTrue);
+    expect(c.hora, 0);
+    expect(c.diaSemana, isNull);
   });
 
-  test('actualizar hace PATCH al endpoint del ritual con el cuerpo', () async {
-    final fake = _FakeClient();
-    final repo = RitualesRepository(fake);
-    await repo.actualizar('cierre', activo: true, hora: 21, minuto: 15);
-    expect(fake.lastPath, '/api/v1/rituales/cierre');
-    expect(fake.lastBody, {'activo': true, 'hora': 21, 'minuto': 15});
+  test('cambiosRitual manda dia_semana solo si viene', () {
+    expect(cambiosRitual(activo: true, hora: 21, minuto: 15), {
+      'activo': true,
+      'hora': 21,
+      'minuto': 15,
+    });
+    expect(
+      cambiosRitual(activo: false, hora: 20, minuto: 0, diaSemana: 7),
+      {'activo': false, 'hora': 20, 'minuto': 0, 'dia_semana': 7},
+    );
   });
 }
