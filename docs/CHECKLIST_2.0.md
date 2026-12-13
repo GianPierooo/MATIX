@@ -116,6 +116,9 @@ Sin servidor · Finanzas (Fase 3):
 - ✅ Gasto en dos toques (monto + categoría sugerida) con check animado; resumen del mes arriba con tope general (0071) y barra que cambia de color; lógica de avisos de tope al 80 % y 100 % lista para Notificaciones.
 - ✅ Aviso de tope como notificación (canal Finanzas, una vez por clave; `vigia_topes.dart`, 4c99a81).
 - ✅ Auditoría de Finanzas: montos con un solo lector («1,200» = 1200), abonos de deudas sin pasarse, errores legibles con Reintentar, Deshacer que avisa si falla, fechas en hora de Lima, transferencia del recibo sin duplicar.
+- ✅ Metas de compra (0080): apartar sin mover saldos, ritmo por semana/mes, compra que crea un solo gasto, celebración; Pagos por hacer con semana, atrasados y calendario (programados + deudas).
+- ⏳ Avisos de metas y de deudas que vencen como notificación (lógica lista: `avisosMetasProvider`, `avisosDeudasProvider`; los conecta NOTIFICACIONES).
+- ⏳ Provider de metas en formato `ResumenMeta` para "Mis metas" en Vida (espera el formato de METAS).
 - ⏳ Probar Finanzas en el teléfono con el cerebro apagado (incluye fotos reales de boletas y Yape).
 - ✅ 3.C pagos programados (0068: registrar/saltar por RPC sin duplicar entre teléfonos, aviso local el día antes y el día, «Por pagar» en Finanzas e Inicio, «qué me toca pagar» en el chat) y presupuestos por categoría (mensual o semanal, ritmo por día, aviso al 80 % y 100 % al guardar).
 

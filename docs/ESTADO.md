@@ -300,6 +300,20 @@
 > Deshacer avisa si no pudo borrar; fechas de Finanzas en hora de Lima; la
 > transferencia desde un recibo ya no se guarda dos veces con doble toque.
 >
+> Metas de compra y Pagos por hacer (13-dic-2026, migración
+> `0080_finanzas_metas_compra`): "quiero comprar X por S/ N para tal fecha"
+> con anillo animado, cuánto apartar por semana o por mes, "Apartar" y "Me
+> ahorré algo" en un toque, "Ya la compré" (crea UN gasto y libera lo
+> apartado) y celebración con la mascota. Apartar NO mueve saldos: la plata
+> sigue en su cuenta y Cuentas muestra lo apartado y lo libre
+> (`apartadoPorCuenta`); no se aparta más de lo libre ni de lo que falta.
+> "Pagos por hacer" (la pantalla de programados) suma "esta semana pagas",
+> atrasados en rojo y calendario del mes; une programados de gasto y deudas
+> que debes con vencimiento (`domain/pagos.dart`), sin tablas nuevas.
+> Lógica de avisos lista para NOTIFICACIONES: `avisosMetasProvider` (vas
+> bien / te atrasaste semanal, ya juntaste, se pasó la fecha) y
+> `avisosDeudasProvider` (deuda que vence: un día antes y el día).
+>
 > Metas (13-dic-2026, sesión METAS): metas generales de tres tipos: con
 > número ("leer 12 libros", avances que suman), hábito ("gimnasio 3 veces por
 > semana", con racha de semanas y días que tocan) e hito ("terminar el
