@@ -107,7 +107,7 @@ Sin servidor · Finanzas (Fase 3):
 - ✅ 3.E deudas (0069): quién te debe y a quién le debes, abonos que la cierran solos, mueven el saldo de la cuenta sin contar como gasto; en el chat «le presté 50 a Juan», «Juan me devolvió 20», «le debo 30 a Ana», «quién me debe».
 - ✅ Recibos y Yape/Plin con la cámara sin IA: lector local (TOTAL, base + IGV, RUC, fecha, comercio, cuenta), clasificación y extracción de tareas/eventos locales; revisión antes de guardar.
 - ✅ Gasto en dos toques (monto + categoría sugerida) con check animado; resumen del mes arriba con tope general (0071) y barra que cambia de color; lógica de avisos de tope al 80 % y 100 % lista para Notificaciones.
-- ⏳ Aviso de tope como notificación (lo dispara NOTIFICACIONES con `avisosTopeProvider`).
+- ✅ Aviso de tope como notificación (canal Finanzas, una vez por clave; `vigia_topes.dart`, 4c99a81).
 - ⏳ Probar Finanzas en el teléfono con el cerebro apagado (incluye fotos reales de boletas y Yape).
 - ✅ 3.C pagos programados (0068: registrar/saltar por RPC sin duplicar entre teléfonos, aviso local el día antes y el día, «Por pagar» en Finanzas e Inicio, «qué me toca pagar» en el chat) y presupuestos por categoría (mensual o semanal, ritmo por día, aviso al 80 % y 100 % al guardar).
 
