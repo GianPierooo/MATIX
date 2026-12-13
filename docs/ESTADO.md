@@ -142,6 +142,14 @@
 > Ahora en la Semana; Google se sincroniza solo al abrir Agenda o Calendario
 > o al volver a la app (cada 10 min como mucho, indicador sutil); los
 > eventos de Google traen aviso previo (su aviso emergente o 10 min).
+> Auditoría 13-dic (`0072`): Gian ya reconectó (1012 eventos de Google en el
+> hub). El sync ya no hace eco (antes reescribía en Google cada evento
+> importado), corre por lotes en segundos con candado, lo borrado para siempre
+> no reaparece (lápidas), restaurar no duplica, los días enteros de varios días
+> no se recortan y salen en todos sus días, lo borrado en Google va a la
+> papelera también si nació en Matix, un error pasajero ya no pide reconectar,
+> y si Google pide reconectar la Agenda lo dice con una línea que lleva a
+> Ajustes. Errores sin internet con mensaje legible en Calendario.
 >
 > **Sin servidor, Fase 3 (FINANZAS, 10-dic-2026):** 3.1 movimientos por
 > Supabase HECHO: `MovimientosRepository` es interfaz con implementación

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../api/matix_client.dart';
 import '../../../config.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../providers/google_providers.dart';
@@ -27,7 +28,15 @@ bool debeSincronizarGoogle({
   return true;
 }
 
-enum EstadoSyncGoogle { quieto, sincronizando, listo, fallo }
+/// [reconectar]: Google revocó o venció el permiso (la función responde 409);
+/// es el único fallo que se le muestra a Gian, porque solo él lo arregla.
+enum EstadoSyncGoogle { quieto, sincronizando, listo, fallo, reconectar }
+
+/// Estado tras un fallo del sync. Pura (testeable).
+EstadoSyncGoogle estadoTrasFallo(Object e) =>
+    e is MatixApiException && e.statusCode == 409
+        ? EstadoSyncGoogle.reconectar
+        : EstadoSyncGoogle.fallo;
 
 /// Sync de Google automático y silencioso. La UI solo muestra un indicador
 /// sutil mientras corre; si falla no molesta (el botón de Ajustes sigue ahí).
@@ -41,6 +50,10 @@ class SyncGoogleAuto extends Notifier<EstadoSyncGoogle> {
     if (!MatixConfig.googleVisible) return;
     if (state == EstadoSyncGoogle.sincronizando) return;
     final t = ahora ?? DateTime.now();
+    // Tras pedir reconectar se reintenta en cada vuelta a la app: así el aviso
+    // se va apenas Gian reconecta en Ajustes.
+    final pendienteReconectar = state == EstadoSyncGoogle.reconectar;
+    if (pendienteReconectar) _ultimoIntento = null;
     if (_ultimoIntento != null &&
         t.difference(_ultimoIntento!) < intervaloSyncAuto) {
       return;
@@ -48,7 +61,13 @@ class SyncGoogleAuto extends Notifier<EstadoSyncGoogle> {
     final repo = ref.read(googleRepositoryProvider);
     try {
       final s = await repo.status();
-      if (!debeSincronizarGoogle(
+      if (!s.conectado) {
+        // Desconectado (p. ej. desde Ajustes): nada que avisar.
+        if (pendienteReconectar) state = EstadoSyncGoogle.quieto;
+        return;
+      }
+      if (!pendienteReconectar &&
+          !debeSincronizarGoogle(
         conectado: s.conectado,
         ahora: t,
         ultimoIntento: _ultimoIntento,
@@ -62,9 +81,9 @@ class SyncGoogleAuto extends Notifier<EstadoSyncGoogle> {
       ref.invalidate(eventosProvider);
       ref.invalidate(googleStatusProvider);
       state = EstadoSyncGoogle.listo;
-    } catch (_) {
+    } catch (e) {
       _ultimoIntento = t;
-      state = EstadoSyncGoogle.fallo;
+      state = estadoTrasFallo(e);
     }
   }
 }

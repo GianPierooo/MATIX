@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../finanzas/presentation/formato_finanzas.dart' show errorLegible;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,7 +103,25 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
       body: eventos.when(
         loading: () =>
             Center(child: CircularProgressIndicator(color: MatixColors.accent)),
-        error: (e, _) => Center(child: Text(e.toString())),
+        error: (e, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  errorLegible(e, accion: 'cargar tu calendario'),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => ref.invalidate(eventosProvider),
+                  child: const Text('Reintentar'),
+                ),
+              ],
+            ),
+          ),
+        ),
         data: (todos) => Column(
           children: [
             _ToggleVista(

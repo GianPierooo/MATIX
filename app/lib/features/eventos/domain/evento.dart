@@ -111,9 +111,11 @@ class Evento {
     );
   }
 
-  /// `true` si una ocurrencia del evento empieza en el día local `dia`.
-  /// Para eventos únicos compara el día del inicio; para recurrentes expande
-  /// la regla restringida a ese día.
+  /// `true` si el evento cae en el día local `dia`. Un evento único cae en
+  /// todos los días que cubre: del día de inicio al de fin (un día entero de
+  /// varios días guarda su último día; uno con hora que cruza la medianoche
+  /// también sale el día siguiente). Para recurrentes expande la regla
+  /// restringida a ese día.
   bool ocurreEn(DateTime dia) {
     if (regla != null) {
       return eventoOcurreEnDia(
@@ -125,7 +127,14 @@ class Evento {
     final ini = iniciaEn.toLocal();
     final iniDia = DateTime(ini.year, ini.month, ini.day);
     final esteDia = DateTime(dia.year, dia.month, dia.day);
-    return iniDia.isAtSameMomentAs(esteDia);
+    if (iniDia.isAtSameMomentAs(esteDia)) return true;
+    if (esteDia.isBefore(iniDia) || terminaEn == null) return false;
+    // Con hora, el fin es exclusivo (termina a las 00:00 = no toca ese día).
+    final fin = todoElDia
+        ? terminaEn!.toLocal()
+        : terminaEn!.toLocal().subtract(const Duration(microseconds: 1));
+    final finDia = DateTime(fin.year, fin.month, fin.day);
+    return !esteDia.isAfter(finDia);
   }
 
   factory Evento.fromJson(Map<String, dynamic> json) => Evento(

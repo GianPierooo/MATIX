@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
+import '../../finanzas/presentation/formato_finanzas.dart' show errorLegible;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -263,7 +264,7 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
     } on MatixApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = errorLegible(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -316,7 +317,7 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
     } on MatixApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = errorLegible(e, accion: 'borrarlo'));
     } finally {
       if (mounted) setState(() => _borrando = false);
     }

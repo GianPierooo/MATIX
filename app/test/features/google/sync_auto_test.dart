@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/api/matix_client.dart';
 import 'package:matix/features/google/application/sync_auto.dart';
 import 'package:matix/features/google/data/google_repository.dart';
 import 'package:matix/features/google/providers/google_providers.dart';
@@ -9,6 +10,7 @@ class _Repo implements GoogleRepository {
   GoogleStatus estado;
   int syncs = 0;
   bool fallar = false;
+  Object? error;
 
   @override
   Future<GoogleStatus> status() async => estado;
@@ -16,6 +18,7 @@ class _Repo implements GoogleRepository {
   @override
   Future<GoogleSyncResumen> sincronizar() async {
     syncs++;
+    if (error != null) throw error!;
     if (fallar) throw Exception('sin red');
     return GoogleSyncResumen.fromJson(const {
       'email': 'x',
@@ -96,5 +99,37 @@ void main() {
     await c.read(syncGoogleAutoProvider.notifier).alAbrir(ahora: t);
     expect(repo.syncs, 0);
     expect(c.read(syncGoogleAutoProvider), EstadoSyncGoogle.quieto);
+  });
+
+  test('token vencido (409) muestra reconectar y se va al reconectar',
+      () async {
+    final repo = _Repo(const GoogleStatus(conectado: true))
+      ..error = MatixApiException(409, 'La conexión con Google venció.');
+    final c = ProviderContainer(
+      overrides: [googleRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(c.dispose);
+    final n = c.read(syncGoogleAutoProvider.notifier);
+    await n.alAbrir(ahora: t);
+    expect(c.read(syncGoogleAutoProvider), EstadoSyncGoogle.reconectar);
+    // Reconectó en Ajustes (el callback ya sincronizó hace 1 min): al volver
+    // a la app se reintenta aunque esté dentro del intervalo.
+    repo
+      ..error = null
+      ..estado = GoogleStatus(
+        conectado: true,
+        ultimoSyncEn: t.add(const Duration(minutes: 1)),
+      );
+    await n.alAbrir(ahora: t.add(const Duration(minutes: 2)));
+    expect(repo.syncs, 2);
+    expect(c.read(syncGoogleAutoProvider), EstadoSyncGoogle.listo);
+  });
+
+  test('estadoTrasFallo: solo el 409 pide reconectar', () {
+    expect(estadoTrasFallo(MatixApiException(409, 'x')),
+        EstadoSyncGoogle.reconectar);
+    expect(estadoTrasFallo(MatixApiException(502, 'x')),
+        EstadoSyncGoogle.fallo);
+    expect(estadoTrasFallo(Exception('sin red')), EstadoSyncGoogle.fallo);
   });
 }

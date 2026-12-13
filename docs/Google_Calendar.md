@@ -36,8 +36,18 @@ La app la llama con `GoogleRepositorySupabase` (flag `calendario`).
   conecta Matix tiene que estar en "Usuarios de prueba" (Google Auth Platform >
   Público). En modo Prueba Google vence el acceso cada 7 días; para que no
   venza, publicar la app (En producción) aunque quede sin verificar.
-- En la app sale el aviso de reconectar (la conexión vieja es de solo lectura y
-  del cliente anterior): tocar Reconectar, aceptar y luego Sincronizar.
+- 12-dic-2026: Gian reconectó con permiso de escritura.
+- 13-dic-2026 (auditoría, migración `0072`): el sync compara contra
+  `eventos.sincronizado_en` (lo pone un trigger con el reloj de la base) para
+  saber si algo se editó en Matix; antes cada evento importado se volvía a
+  subir a Google (eco). Importa por lotes de 200 y corre con candado
+  (`oauth_google.sincronizando_desde`, 3 min). Los eventos ligados a Google
+  que se borran para siempre en Matix dejan una lápida
+  (`eventos_google_borrados`): el sync los borra en Google y no los vuelve a
+  traer. Restaurar desde la papelera conserva el vínculo. Un día entero de
+  varios días guarda su último día. Un 5xx del refresh no pide reconectar;
+  solo el 400/401. El primer sync tras conectar corre en segundo plano.
+  Medido: primer sync tras el arreglo 22 s, el siguiente 4 s sin cambios.
 
 ## Para activarlo
 
