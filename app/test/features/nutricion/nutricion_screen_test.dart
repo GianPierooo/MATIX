@@ -9,6 +9,7 @@ import 'package:matix/features/nutricion/domain/guardada.dart';
 import 'package:matix/features/nutricion/domain/perfil.dart';
 import 'package:matix/features/nutricion/domain/habito.dart';
 import 'package:matix/features/nutricion/domain/registro.dart';
+import 'package:matix/features/nutricion/presentation/comida_compacta.dart';
 import 'package:matix/features/nutricion/presentation/nutricion_screen.dart';
 import 'package:matix/features/nutricion/presentation/widgets_nutricion.dart';
 import 'package:matix/features/nutricion/providers/nutricion_providers.dart';
@@ -108,6 +109,30 @@ Widget _app(NutricionRepository repo) => ProviderScope(
 void main() {
   setUpAll(() => initializeDateFormatting('es'));
 
+  testWidgets('pestaña Comida compacta: tres anillos, +vaso y Tus metas', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [nutricionRepoProvider.overrideWithValue(_RepoFalso())],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: ComidaCompacta()),
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Calorías'), findsOneWidget);
+    expect(find.text('Proteína'), findsOneWidget);
+    expect(find.text('Agua'), findsOneWidget);
+    expect(find.text('Registrar'), findsOneWidget);
+    expect(find.text('Tus metas de comida'), findsOneWidget);
+    await t.tap(find.text('+250 ml'));
+    await t.pumpAndSettle();
+    expect(find.text('0,3 L'), findsOneWidget);
+  });
+
   testWidgets('día vacío: comidas sin registros y meta de referencia', (
     t,
   ) async {
@@ -176,12 +201,12 @@ void main() {
     final repo = _RepoFalso();
     await t.pumpWidget(_app(repo));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('1 vaso'));
+    await t.ensureVisible(find.text('250 ml'));
     await t.pumpAndSettle();
-    await t.tap(find.text('1 vaso'));
+    await t.tap(find.text('250 ml'));
     await t.pumpAndSettle();
     expect(repo.agua.single.ml, 250);
-    expect(find.text('Agua: 1 de 9 vasos'), findsOneWidget);
+    expect(find.text('Agua: 250 de 2200 ml'), findsOneWidget);
   });
 
   testWidgets('un toque en un favorito lo registra con Deshacer', (t) async {
@@ -222,9 +247,9 @@ void main() {
     final repo = _RepoFalso();
     await t.pumpWidget(_app(repo));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('Agua: 0 de 9 vasos'));
+    await t.ensureVisible(find.text('Agua: 0 de 2200 ml'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Agua: 0 de 9 vasos'));
+    await t.tap(find.text('Agua: 0 de 2200 ml'));
     await t.pumpAndSettle();
     expect(repo.agua.length, 1);
     expect(find.byIcon(Icons.water_drop), findsOneWidget);
@@ -234,7 +259,7 @@ void main() {
     await t.pumpWidget(_app(_RepoFalso()));
     await t.pumpAndSettle();
     expect(find.byType(AnilloMeta), findsNWidgets(2));
-    expect(find.text('0/9'), findsOneWidget);
+    expect(find.text('0,0 L'), findsOneWidget);
   });
 
   testWidgets('hábito: un toque suma una vez (1 de 3)', (t) async {

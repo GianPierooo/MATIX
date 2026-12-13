@@ -187,7 +187,8 @@ final resumenMetasDeNutricionProvider = FutureProvider<List<ResumenMeta>>((
   final hoy = hoyLima();
   final perfil = await ref.watch(perfilNutricionProvider.future);
   final pesos = await ref.watch(pesosProvider.future);
-  final metas = await ref.watch(metasNutricionProvider.future);
+  final metas = await ref.watch(metasDeHoyProvider.future);
+  final base = await ref.watch(metasNutricionProvider.future);
   final dia = await ref.watch(resumenDiaProvider(hoy).future);
   final cat = await ref.watch(catalogoPorIdProvider.future);
   final historial = await ref.watch(historialNutricionProvider.future);
@@ -208,7 +209,7 @@ final resumenMetasDeNutricionProvider = FutureProvider<List<ResumenMeta>>((
       catalogo: cat,
       metaVerduras: perfil.metaVerduras,
       ahoraLimaPared: pared,
-      racha: rachaNutricion(historial, metas, hoy),
+      racha: rachaNutricion(historial, base, hoy),
       abrir: nutricion,
     ),
     for (final h in habitos)

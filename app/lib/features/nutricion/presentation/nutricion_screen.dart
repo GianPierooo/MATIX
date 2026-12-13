@@ -80,6 +80,7 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen>
   Future<void> _refrescar() async {
     refrescarDia(ref, _dia);
     ref.invalidate(metasNutricionProvider);
+    ref.invalidate(metasDeHoyProvider);
     await ref.read(resumenDiaProvider(_dia).future);
   }
 
@@ -87,7 +88,9 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen>
   Widget build(BuildContext context) {
     final resumenAsync = ref.watch(resumenDiaProvider(_dia));
     final metas =
-        ref.watch(metasNutricionProvider).valueOrNull ??
+        ref
+            .watch(_esHoy ? metasDeHoyProvider : metasNutricionProvider)
+            .valueOrNull ??
         MetasNutricion.porDefecto;
     final perfil = ref.watch(perfilNutricionProvider).valueOrNull;
 
@@ -221,6 +224,9 @@ class _Dia extends ConsumerWidget {
     final vaso = ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250;
     final vasos = (resumen.aguaMl / vaso).floor();
     final metaVasos = (metas.aguaMl / vaso).ceil();
+    final ajuste = dia == hoyLima()
+        ? ref.watch(ajusteEntrenoHoyProvider).valueOrNull
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -271,6 +277,28 @@ class _Dia extends ConsumerWidget {
                   style: TextStyle(fontSize: 12, color: MatixColors.muted),
                 ),
               ),
+              if (ajuste != null) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.fitness_center,
+                      size: 14,
+                      color: MatixColors.accent,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        ajuste.texto,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: MatixColors.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -287,11 +315,11 @@ class _Dia extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Agua: $vasos de $metaVasos vasos',
+                      'Agua: ${resumen.aguaMl} de ${metas.aguaMl} ml',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      '${resumen.aguaMl} / ${metas.aguaMl} ml',
+                      '$vasos de $metaVasos vasos de $vaso ml',
                       style: TextStyle(fontSize: 12, color: MatixColors.muted),
                     ),
                     const SizedBox(height: 6),
@@ -302,7 +330,7 @@ class _Dia extends ConsumerWidget {
               FilledButton.tonalIcon(
                 onPressed: () => agregarVaso(context, ref, dia),
                 icon: const Icon(Icons.add),
-                label: const Text('1 vaso'),
+                label: Text('$vaso ml'),
               ),
             ],
           ),
@@ -558,16 +586,18 @@ class _MetasDelDia extends ConsumerWidget {
     final perfil = ref.watch(perfilNutricionProvider).valueOrNull;
     final cat = ref.watch(catalogoPorIdProvider).valueOrNull ?? const {};
     final metaVerduras = perfil?.metaVerduras;
-    final vaso = perfil?.vasoMl ?? 250;
     final t = resumen.total;
     final c = cumplimientoDia(resumen, metas, cat, metaVerduras: metaVerduras);
     final esHoy = dia == hoyLima();
     final historial = esHoy
         ? ref.watch(historialNutricionProvider).valueOrNull
         : null;
+    // Los días pasados se miden con la meta base (sin el ajuste de entreno
+    // de hoy).
+    final base = ref.watch(metasNutricionProvider).valueOrNull ?? metas;
     final racha = historial == null
         ? null
-        : textoRacha(rachaNutricion(historial, metas, dia));
+        : textoRacha(rachaNutricion(historial, base, dia));
     final celebrar = esHoy && c.todo;
     final catalogo = ref.watch(catalogoNutricionProvider).valueOrNull;
     final sugerencia = !esHoy || historial == null || catalogo == null
@@ -581,7 +611,7 @@ class _MetasDelDia extends ConsumerWidget {
           );
     final semana = historial == null
         ? null
-        : resumenSemana(historial, metas, dia);
+        : resumenSemana(historial, base, dia);
 
     return TarjetaNutri(
       child: Column(
@@ -601,9 +631,7 @@ class _MetasDelDia extends ConsumerWidget {
                 etiqueta: 'Agua',
                 valor: resumen.aguaMl.toDouble(),
                 meta: metas.aguaMl,
-                texto:
-                    '${(resumen.aguaMl / vaso).floor()}/'
-                    '${(metas.aguaMl / vaso).ceil()}',
+                texto: litros(resumen.aguaMl),
                 color: MatixColors.accent,
               ),
               if (metaVerduras != null)
@@ -679,7 +707,7 @@ class _MetasDelDia extends ConsumerWidget {
           ],
           if (historial != null) ...[
             const SizedBox(height: 10),
-            _PuntosSemana(puntos: puntosSemana(historial, metas, dia)),
+            _PuntosSemana(puntos: puntosSemana(historial, base, dia)),
           ],
           if (semana != null) ...[
             const SizedBox(height: 6),

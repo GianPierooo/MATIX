@@ -3,7 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/nutricion_repository.dart';
+import '../../ejercicio/domain/entreno_hoy.dart';
+import '../../ejercicio/providers/ejercicio_providers.dart';
+import '../../hoy/domain/aviso_hoy.dart';
 import '../domain/ajuste.dart';
+import '../domain/ajuste_entreno.dart';
+import '../domain/avisos_nutricion.dart';
 import '../domain/alimento.dart';
 import '../domain/consejos.dart';
 import '../domain/guardada.dart';
@@ -74,6 +79,33 @@ final metasNutricionProvider = FutureProvider<MetasNutricion>((ref) async {
     pesoKg: pesos.isEmpty ? null : pesos.first.kg,
     hoy: ahoraLima(),
   );
+});
+
+/// El ajuste de hoy si entrenas (EJERCICIO). Nunca falla: sin datos de
+/// entreno, null.
+final ajusteEntrenoHoyProvider = FutureProvider<AjusteEntreno?>((ref) async {
+  final metas = await ref.watch(metasNutricionProvider.future);
+  EntrenoDeHoy e;
+  try {
+    e = await ref.watch(entrenoDeHoyProvider.future);
+  } catch (_) {
+    return null;
+  }
+  return ajusteEntreno(
+    entrena: e.entrena,
+    metas: metas,
+    minutos: e.minutosEstimados,
+    intenso: e.tipo == TipoEntreno.box,
+    titulo: e.titulo,
+  );
+});
+
+/// Las metas de HOY: las del perfil más el ajuste si hoy entrenas. Los días
+/// pasados usan [metasNutricionProvider] (sin ajuste).
+final metasDeHoyProvider = FutureProvider<MetasNutricion>((ref) async {
+  final metas = await ref.watch(metasNutricionProvider.future);
+  final a = await ref.watch(ajusteEntrenoHoyProvider.future);
+  return metasConEntreno(metas, a);
 });
 
 /// El catálogo por id (para las etiquetas de lo registrado).
@@ -175,3 +207,37 @@ void refrescarDia(WidgetRef ref, DateTime dia) {
   ref.invalidate(historialNutricionProvider);
   ref.invalidate(notaDiaProvider(soloDia(dia)));
 }
+
+/// "Lo importante hoy" de Comida (Revision_Apartados §1): agua baja por la
+/// tarde (con +1 vaso en un toque) y proteína pendiente por la noche. Si
+/// falla la carga, lista vacía: Hoy no se rompe.
+final avisosHoyNutricionProvider = FutureProvider<List<AvisoHoy>>((ref) async {
+  try {
+    final hoy = hoyLima();
+    final resumen = await ref.watch(resumenDiaProvider(hoy).future);
+    final metas = await ref.watch(metasDeHoyProvider.future);
+    final perfil = await ref.watch(perfilNutricionProvider.future);
+    final avisos = avisosNutricion(
+      ahoraLima: ahoraLima(),
+      metas: metas,
+      aguaMl: resumen.aguaMl,
+      proteina: resumen.total.proteina,
+      vasoMl: perfil.vasoMl,
+    );
+    return [
+      for (final a in avisos)
+        a.id == 'comida:agua'
+            ? a.copyWith(
+                alAccionar: () async {
+                  await ref
+                      .read(nutricionRepoProvider)
+                      .agregarAgua(perfil.vasoMl, DateTime.now().toUtc());
+                  ref.invalidate(resumenDiaProvider(hoy));
+                },
+              )
+            : a,
+    ];
+  } catch (_) {
+    return const [];
+  }
+});

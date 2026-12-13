@@ -22,8 +22,7 @@ class TarjetaNutricionInicio extends ConsumerWidget {
     final hoy = hoyLima();
     final resumenAsync = ref.watch(resumenDiaProvider(hoy));
     final metas =
-        ref.watch(metasNutricionProvider).valueOrNull ??
-        MetasNutricion.porDefecto;
+        ref.watch(metasDeHoyProvider).valueOrNull ?? MetasNutricion.porDefecto;
 
     void abrir() => Navigator.of(
       context,

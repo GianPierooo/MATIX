@@ -375,3 +375,7 @@ class PastillasEtiquetas extends StatelessWidget {
     );
   }
 }
+
+/// "1,2 L" (para el centro de un anillo chico).
+String litros(int ml) =>
+    '${(ml / 1000).toStringAsFixed(1).replaceAll('.', ',')} L';

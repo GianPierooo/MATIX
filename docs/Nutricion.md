@@ -120,6 +120,24 @@ en Supabase. **Nunca** van al repo (es público) ni a los logs.
   (`application/metas_nutricion_vida.dart`) da la meta de peso, las metas de
   hoy y cada hábito en `ResumenMeta`.
 - "Snacks" ahora se llama "Entre comidas".
+- Boceto (fila 6 del lienzo): la tendencia de peso se dibuja al entrar, con
+  una proyección punteada verde hasta la meta (a tu ritmo actual o al ritmo
+  sano del plan); siete puntos de la semana (verde = cumpliste).
+
+### Cuerpo > Comida (13-dic-2026, Revision_Apartados §2)
+- `ComidaCompacta` (`presentation/comida_compacta.dart`): contenido de la
+  pestaña Comida de Cuerpo. Tres anillos animados (kcal con desborde, proteína,
+  agua en litros), Registrar, atajos de un toque, +vaso en ml y "Tus metas de
+  comida" (abre la pantalla completa creciendo desde la tarjeta).
+- Agua en ml primero ("Agua: 750 de 2200 ml"), el vaso como unidad rápida.
+- Días de entreno (`domain/ajuste_entreno.dart`): si `entrenoDeHoyProvider`
+  de EJERCICIO dice `entrena`, las metas de hoy (`metasDeHoyProvider`) suman
+  minutos × 6 kcal (× 9 en box, entre 150 y 500, a carbos), +10 % de
+  proteína (mín. 10 g) y +500 ml de agua. Los días pasados, la racha y los
+  puntos de la semana se miden con la meta base.
+- `avisosHoyNutricionProvider` (List<AvisoHoy>): agua baja desde las 15:00
+  (por debajo del 80 % de lo esperado a esa hora; botón "+1 vaso" que suma sin
+  salir de Hoy) y proteína pendiente desde las 19:00 (faltan 20 g o más).
 
 ### Auditoría de huecos (13-dic-2026)
 - Errores en palabras de persona (`domain/motivo_error.dart`): sin internet,

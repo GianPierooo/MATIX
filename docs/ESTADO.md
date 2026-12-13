@@ -487,6 +487,11 @@
 > en Hoy, tú aceptas). Barra a elección
 > hecha: en Ajustes eliges las 4 pestañas de los lados (Matix siempre al
 > centro); por defecto, la de siempre. Falta la prueba en device.
+> Cuerpo > Comida (13-dic): `ComidaCompacta` (tres anillos, Registrar,
+> atajos, +vaso en ml, Tus metas de comida) para la pestaña de Cuerpo; agua en
+> ml; metas de hoy con ajuste de entreno (EJERCICIO); `avisosHoyNutricionProvider`
+> (agua baja de tarde con +1 vaso, proteína pendiente de noche); peso con
+> tendencia animada y proyección punteada a la meta; puntos de la semana.
 >
 > **Sin servidor, Fase 1 (TAREAS, 10-dic-2026):** 1.1 RPCs y triggers de
 > tareas en Postgres HECHO (`0053`, `0057`: completar/reabrir con repetición +

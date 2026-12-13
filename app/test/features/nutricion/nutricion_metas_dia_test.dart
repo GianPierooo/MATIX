@@ -74,10 +74,11 @@ void main() {
   });
 
   test('puntos de la semana: cumplido, sin cumplir y sin registro', () {
-    final p = puntosSemana([
-      r(menos(1), 2000, 100),
-      r(menos(2), 800, 20),
-    ], metas, hoy);
+    final p = puntosSemana(
+      [r(menos(1), 2000, 100), r(menos(2), 800, 20)],
+      metas,
+      hoy,
+    );
     expect(p, hasLength(7));
     expect(p.last.dia, hoy);
     expect(p[5].cumplido, isTrue);
