@@ -1,0 +1,169 @@
+/// Acciones de Entreno que tocan la base: armar el plan desde plantillas,
+/// guardar un entreno (con récords y sugerencias de nivel) y registrar box.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../domain/entreno_vivo.dart';
+import '../domain/historial.dart';
+import '../domain/plan_semanal.dart';
+import '../domain/plantillas.dart';
+import '../domain/progresiones.dart';
+import '../domain/rutina.dart';
+import '../domain/sesion.dart';
+import '../providers/ejercicio_providers.dart';
+
+/// Crea las rutinas de [plantillas] (las que aún no tenga) y devuelve todas
+/// las rutinas creadas o encontradas, en el mismo orden.
+Future<List<Rutina>> usarPlantillas(
+  WidgetRef ref,
+  List<Plantilla> plantillas,
+) async {
+  final repo = ref.read(ejercicioRepoProvider);
+  final actuales = await repo.rutinas();
+  var orden = actuales.length;
+  final res = <Rutina>[];
+  for (final p in plantillas) {
+    final ya = actuales.where((r) => r.plantilla == p.clave);
+    if (ya.isNotEmpty) {
+      res.add(ya.first);
+      continue;
+    }
+    res.add(await repo.guardarRutina(p.paraGuardar(orden: orden++)));
+  }
+  refrescarEntreno(ref);
+  return res;
+}
+
+/// La semana del Bloque 2: lunes a sábado a las [hora], domingo libre.
+Future<void> usarBloque2(WidgetRef ref, {int hora = 7, int minuto = 0}) async {
+  final rutinas = await usarPlantillas(ref, plantillasBloque2);
+  final dias = <DiaPlan>[
+    for (var i = 0; i < 6; i++)
+      DiaPlan(dia: i + 1, rutinaId: rutinas[i].id, hora: hora, minuto: minuto),
+    const DiaPlan(dia: 7, activo: false),
+  ];
+  await ref.read(ejercicioRepoProvider).guardarPlan(dias);
+  refrescarEntreno(ref);
+}
+
+class ResultadoEntreno {
+  const ResultadoEntreno({
+    required this.sesion,
+    required this.records,
+    required this.sugerencias,
+  });
+  final Sesion sesion;
+  final List<String> records;
+  final List<SugerenciaNivel> sugerencias;
+}
+
+/// Las sugerencias de subir de nivel que deja [registros]: solo para el
+/// nivel en el que está el usuario (si entrenó una variante más fácil a
+/// propósito, no insiste).
+List<SugerenciaNivel> sugerenciasDe(
+  List<SerieRegistrada> registros,
+  Map<String, int> niveles,
+) {
+  final grupos = <String, List<SerieRegistrada>>{};
+  for (final r in registros) {
+    if (r.progresion == null || r.nivel == null) continue;
+    (grupos['${r.progresion}#${r.nivel}'] ??= []).add(r);
+  }
+  final res = <SugerenciaNivel>[];
+  final vistas = <String>{};
+  for (final g in grupos.values) {
+    final clave = g.first.progresion!;
+    final nivel = g.first.nivel!;
+    final actual = niveles[clave] ?? 0;
+    if (nivel < actual || vistas.contains(clave)) continue;
+    final s = sugerirSubida(clave, nivel, [
+      for (final x in g) SerieHecha(reps: x.reps, segundos: x.segundos),
+    ]);
+    if (s != null) {
+      vistas.add(clave);
+      res.add(s);
+    }
+  }
+  return res;
+}
+
+Future<ResultadoEntreno> guardarEntreno(WidgetRef ref, EntrenoVivo v) async {
+  final repo = ref.read(ejercicioRepoProvider);
+  final ahora = DateTime.now();
+  final hoy = diaDe(ahoraLima(ahora));
+  List<Sesion> antes = const [];
+  Map<String, int> niveles = const {};
+  try {
+    antes = await ref.read(sesionesProvider.future);
+    niveles = await ref.read(nivelesProvider.future);
+  } catch (_) {}
+  final sesion = await repo.guardarSesion(v.aSesion(ahora, hoy));
+  refrescarEntreno(ref);
+  return ResultadoEntreno(
+    sesion: sesion,
+    records: recordsNuevos(antes, sesion),
+    sugerencias: sugerenciasDe(sesion.series, niveles),
+  );
+}
+
+/// Guarda una sesión de box y suma un avance a la meta "Volver al box".
+Future<Sesion> guardarBox(
+  WidgetRef ref, {
+  required InfoBox box,
+  DateTime? inicio,
+  DateTime? fin,
+  String? notas,
+}) async {
+  final repo = ref.read(ejercicioRepoProvider);
+  final hoy = diaDe(ahoraLima());
+  final s = await repo.guardarSesion(
+    Sesion(
+      tipo: TipoSesion.box,
+      titulo: 'Box · ${box.modalidad.etiqueta}',
+      dia: hoy,
+      inicio: inicio,
+      fin: fin,
+      minutos: inicio != null && fin != null
+          ? fin.difference(inicio).inMinutes
+          : box.minutos,
+      box: box,
+      notas: notas,
+    ),
+  );
+  await repo.avanceMeta(
+    'box',
+    hoy,
+    nota: '${box.rounds} rounds de ${box.modalidad.etiqueta.toLowerCase()}',
+  );
+  refrescarEntreno(ref);
+  return s;
+}
+
+/// "Ya entrené": registra un entreno sin series (lo hizo sin la app).
+Future<Sesion> registrarRapido(
+  WidgetRef ref, {
+  required String titulo,
+  required int minutos,
+  String? rutinaId,
+  DateTime? dia,
+}) async {
+  final s = await ref
+      .read(ejercicioRepoProvider)
+      .guardarSesion(
+        Sesion(
+          tipo: TipoSesion.calistenia,
+          titulo: titulo,
+          rutinaId: rutinaId,
+          dia: diaDe(dia ?? ahoraLima()),
+          minutos: minutos,
+        ),
+      );
+  refrescarEntreno(ref);
+  return s;
+}
+
+/// Los ejercicios de una rutina con el nivel del usuario ya aplicado.
+List<EjercicioRutina> ejerciciosResueltos(Rutina r, Map<String, int> niveles) =>
+    [for (final e in r.ejercicios) resolverEjercicio(e, niveles)];

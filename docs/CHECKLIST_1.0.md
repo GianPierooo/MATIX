@@ -168,6 +168,12 @@ estado" — para que el dueño NO dependa de un advisor externo para saber qué
 hay y qué falta.
 
 ### Validación en device estable
+- ⚠️ Entreno (13-dic-2026): probar en el teléfono "Seguir con el Bloque 2",
+  un entreno en vivo completo con el descanso avisando con la pantalla
+  apagada, subir de nivel, un box con campanas con el teléfono bloqueado y
+  que sume a "Volver al box", y el aviso "Hoy toca" a la hora del plan.
+  Pendiente de otras sesiones: colocar `EntrenoTab` en Cuerpo, la cajita de
+  Hoy, la opción Entreno de la hoja Matix y el canal Ejercicio.
 - ⚠️ Metas (13-dic-2026): probar en el teléfono crear un hábito, un número y
   un hito; "Hoy sí" y "+1" desde Mis metas; la celebración al cumplir la
   semana; pasar un paso a Tareas; que los proyectos y las habilidades

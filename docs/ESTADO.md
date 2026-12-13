@@ -334,6 +334,36 @@
 > bien / te atrasaste semanal, ya juntaste, se pasó la fecha) y
 > `avisosDeudasProvider` (deuda que vence: un día antes y el día).
 >
+> Entreno (13-dic-2026, sesión EJERCICIO): pestaña Entreno de Cuerpo
+> (`features/ejercicio/`, `EntrenoTab` para la carcasa de REDISEÑO y
+> `EntrenoScreen` suelta). Migración `0100_ejercicio` (rutinas, plan semanal,
+> sesiones de calistenia y box, series, nivel por progresión, ajustes).
+> Calistenia deja de ser habilidad: el proyecto queda aparcado con nota y su
+> nivel (Bloque 2, ~40 flexiones, ~30 dominadas) pasa a `ejercicio_config`.
+> Plan semanal por día con hora de Lima (calistenia o box); primer uso con
+> "Seguir con el Bloque 2" (lun a sáb 7:00, las 6 rutinas de su biblioteca)
+> o plantillas en casa (empuje, tirón, piernas, core, cuerpo completo).
+> Rutinas editables (series × reps, tiempo o rondas; descanso; por lado;
+> lastre). 11 progresiones de calistenia (flexiones, dominadas, fondos, HSPU,
+> muscle-up, front lever, piernas, L-sit, core colgado, dragon flag,
+> plancha): al cumplir la meta en todas las series sugiere subir. Entreno en
+> vivo: ejercicio y serie X de N, contador ± en un toque que arranca con lo
+> de la vez pasada, cuenta para los de tiempo, lastre, deshacer y saltar;
+> descanso con anillo que avisa al terminar con notificación local (pantalla
+> apagada); al final resumen, récords nuevos, subir de nivel y celebración.
+> Box: rounds configurables con campana al empezar y terminar cada round y
+> aviso de los últimos 10 s (programados como notificaciones), pausa, y
+> registro (saco, sombra, cuerda, sparring) que suma un avance a la meta
+> "Volver al box" (clave `box` de METAS). Historial: calendario del mes,
+> racha que no se corta en días libres, semanas cumplidas, volumen por
+> semana y récords. Para otras áreas: `entrenoDeHoyProvider` (Hoy,
+> Nutrición, Agenda), `avisosHoyEjercicioProvider` (aviso "Hoy toca X" con
+> Empezar), `resumenMetaEjercicioProvider` enchufado en Mis metas ("Entrenar
+> N veces por semana"), `planSemanalProvider` y `mostrarEntrenoRapido` para
+> la hoja Matix. "Hoy toca" se programa solo a la hora del plan (7 días).
+> Los avisos usan el canal Ejercicio de NOTIFICACIONES en cuanto exista;
+> mientras, el de Resumen. Falta: probarlo en el teléfono.
+>
 > Metas (13-dic-2026, sesión METAS): metas generales de tres tipos: con
 > número ("leer 12 libros", avances que suman), hábito ("gimnasio 3 veces por
 > semana", con racha de semanas y días que tocan) e hito ("terminar el

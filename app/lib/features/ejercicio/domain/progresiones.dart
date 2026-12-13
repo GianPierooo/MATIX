@@ -185,8 +185,14 @@ EjercicioRutina resolverEjercicio(
 ) {
   final p = progresionDe(e.progresion);
   if (p == null) return e;
+  final fijo = e.nivel != null;
   final i = (e.nivel ?? niveles[p.clave] ?? 0).clamp(0, p.ultimo);
   final n = p.nivel(i);
+  // Nivel fijo (plantilla con variante elegida): manda la prescripción de la
+  // rutina. Nivel del usuario: la meta sale del nivel.
+  if (fijo) {
+    return e.copyWith(nombre: n.nombre, tipo: n.tipo, nivel: i);
+  }
   return e.copyWith(
     nombre: n.nombre,
     tipo: n.tipo,

@@ -1,0 +1,169 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
+import 'package:matix/features/ejercicio/application/avisos_entreno.dart';
+import 'package:matix/features/ejercicio/data/ejercicio_repository.dart';
+import 'package:matix/features/ejercicio/domain/plan_semanal.dart';
+import 'package:matix/features/ejercicio/domain/rutina.dart';
+import 'package:matix/features/ejercicio/domain/sesion.dart';
+import 'package:matix/features/ejercicio/domain/temporizador.dart';
+import 'package:matix/features/ejercicio/presentation/box_screen.dart';
+import 'package:matix/features/ejercicio/presentation/entreno_screen.dart';
+import 'package:matix/features/ejercicio/presentation/entreno_vivo_screen.dart';
+import 'package:matix/features/ejercicio/providers/ejercicio_providers.dart';
+
+class _RepoFalso implements EjercicioRepository {
+  _RepoFalso({this.rutinasIni = const [], this.planIni = PlanSemanal.vacio});
+  final List<Rutina> rutinasIni;
+  final PlanSemanal planIni;
+  final guardadas = <Sesion>[];
+  final metas = <String>[];
+
+  @override
+  Future<List<Rutina>> rutinas() async => rutinasIni;
+  @override
+  Future<PlanSemanal> plan() async => planIni;
+  @override
+  Future<List<Sesion>> sesionesEntre(DateTime d, DateTime h) async => guardadas;
+  @override
+  Future<Sesion> guardarSesion(Sesion s) async {
+    guardadas.add(s);
+    return s;
+  }
+
+  @override
+  Future<Map<String, int>> niveles() async => const {};
+  @override
+  Future<ConfigEjercicio> config() async => const ConfigEjercicio();
+  @override
+  Future<void> guardarRounds(ConfigRounds c) async {}
+  @override
+  Future<void> avanceMeta(String clave, DateTime d, {String? nota}) async =>
+      metas.add(clave);
+
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
+}
+
+class _AvisosFalso implements AvisosEntreno {
+  final llamadas = <String>[];
+  @override
+  Future<void> finDescanso(DateTime fin, String siguiente) async =>
+      llamadas.add('descanso');
+  @override
+  Future<void> quitarDescanso() async => llamadas.add('quitar');
+  @override
+  Future<void> campanas(ConfigRounds c, DateTime inicio) async =>
+      llamadas.add('campanas');
+  @override
+  Future<void> quitarCampanas() async => llamadas.add('quitarCampanas');
+  @override
+  Future<void> hoyToca(
+    PlanSemanal plan,
+    DateTime ahoraLima,
+    String Function(DiaPlan) nombreDe,
+    int Function(DiaPlan) minutosDe, {
+    bool hechoHoy = false,
+  }) async => llamadas.add('hoyToca');
+}
+
+Widget _app(_RepoFalso repo, _AvisosFalso avisos, Widget hijo) => ProviderScope(
+  overrides: [
+    ejercicioRepoProvider.overrideWithValue(repo),
+    avisosEntrenoProvider.overrideWithValue(avisos),
+  ],
+  child: MaterialApp(home: hijo),
+);
+
+void main() {
+  const empuje = Rutina(
+    id: 'r1',
+    nombre: 'Empuje',
+    enfoque: Enfoque.empuje,
+    ejercicios: [EjercicioRutina(nombre: 'Fondos', series: 3)],
+  );
+
+  testWidgets('la pestaña muestra lo que toca hoy y las rutinas', (t) async {
+    final hoy = ahoraLima().weekday;
+    final repo = _RepoFalso(
+      rutinasIni: const [empuje],
+      planIni: PlanSemanal([DiaPlan(dia: hoy, rutinaId: 'r1', hora: 23, minuto: 59)]),
+    );
+    final avisos = _AvisosFalso();
+    await t.pumpWidget(_app(repo, avisos, const Scaffold(body: EntrenoTab())));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('Hoy toca Empuje'), findsOneWidget);
+    expect(find.text('Empezar'), findsOneWidget);
+    expect(find.text('Tus rutinas'), findsOneWidget);
+    expect(avisos.llamadas, contains('hoyToca'));
+  });
+
+  testWidgets('sin rutinas ofrece seguir con el Bloque 2', (t) async {
+    final repo = _RepoFalso();
+    await t.pumpWidget(_app(repo, _AvisosFalso(), const Scaffold(body: EntrenoTab())));
+    await t.pumpAndSettle();
+    expect(find.text('Hoy descansas'), findsOneWidget);
+    expect(find.textContaining('Bloque 2'), findsOneWidget);
+  });
+
+  testWidgets('entreno en vivo: registra, descansa, avisa y guarda', (t) async {
+    final repo = _RepoFalso();
+    final avisos = _AvisosFalso();
+    await t.pumpWidget(
+      _app(
+        repo,
+        avisos,
+        const EntrenoVivoScreen(
+          titulo: 'Tirón',
+          ejercicios: [
+            EjercicioRutina(nombre: 'Dominada', series: 2, repsMax: 10, descansoSeg: 60),
+          ],
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.text('Dominada'), findsOneWidget);
+    expect(find.text('Serie 1 de 2'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Menos'));
+    await t.pump();
+    await t.tap(find.text('Hecho: 9 reps'));
+    await t.pump();
+    expect(find.text('Descanso'), findsOneWidget);
+    expect(avisos.llamadas, contains('descanso'));
+    await t.tap(find.text('Ya, sigo'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Serie 2 de 2'), findsOneWidget);
+    // La segunda serie arranca con lo de la primera.
+    await t.tap(find.text('Hecho: 9 reps'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 2));
+    expect(find.text('Entreno completo'), findsWidgets);
+    expect(repo.guardadas.single.series.map((s) => s.reps), [9, 9]);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('box: rounds con campanas y registro que suma a la meta', (t) async {
+    final repo = _RepoFalso();
+    final avisos = _AvisosFalso();
+    await t.pumpWidget(_app(repo, avisos, const BoxScreen()));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Empezar'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Prepárate'), findsOneWidget);
+    expect(avisos.llamadas, contains('campanas'));
+    // El temporizador va contra el reloj real (su lógica se prueba en
+    // ejercicio_logica_test); aquí basta con que arranque y se pueda parar.
+    await t.tap(find.text('Terminar'));
+    await t.pumpAndSettle();
+    expect(find.text('Guardar sesión de box'), findsOneWidget);
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    expect(repo.guardadas.single.tipo, TipoSesion.box);
+    expect(repo.metas, ['box']);
+    expect(avisos.llamadas, contains('quitarCampanas'));
+  });
+}
