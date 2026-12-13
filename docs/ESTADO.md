@@ -1460,6 +1460,12 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   medianoche; el tip y la próxima comida del plan en Inicio se recalculan con
   la hora; borrar un registro de "Lo comí" devuelve el ítem del plan a
   pendiente (y Deshacer lo vuelve a marcar).
+  Metas (13-dic-2026, migraciones 0085-0086): peso meta y fecha con ritmo
+  sano explicado (kcal y proteína calculadas), peso en un toque con línea de
+  meta y proyección de llegada, anillos de proteína/agua/verduras, racha,
+  hábitos con check de un toque, "te faltan X g de proteína, por ejemplo..."
+  con tus comidas, resumen de 7 días, la mascota celebra, y las metas de
+  Nutrición salen en Mis metas (Vida). "Snacks" pasó a "Entre comidas".
 - Cierre del día + Briefing + Repaso semanal: rituales. COMPLETO.
 - Captura cámara (visión): captura + revisión de tareas/eventos/recibos + OCR.
   COMPLETO (foto, no cámara en vivo).

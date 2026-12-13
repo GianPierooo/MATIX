@@ -95,6 +95,32 @@ en Supabase. **Nunca** van al repo (es público) ni a los logs.
   (`matix_nutricion`, 90aa10d): sin sonido, respeta el interruptor de
   Más > Notificaciones y las horas de silencio; tocar el aviso abre Nutrición.
 
+### Metas (13-dic-2026)
+- Meta principal (Perfil y metas > Tu meta de peso): peso meta y fecha
+  opcional. `domain/meta_peso.dart` calcula un ritmo sano (bajar hasta 1 % del
+  peso por semana, máx. 1 kg; subir hasta 0,5 kg; sin fecha 0,5 % o 0,25 kg),
+  1 kg ≈ 7700 kcal, piso de 1500/1200 kcal, y proteína 2 g/kg al bajar. Lo
+  explica en simple y con "Usar este plan" pasa objetivo, ritmo, ajuste y
+  proteína al perfil (migración 0085).
+- Peso: el diálogo viene con el último peso y botones −/+ 0,1 (un toque y
+  Guardar); el gráfico muestra la media móvil y la línea de la meta; "a tu
+  ritmo actual llegas hacia el ...". En Hoy, "Hoy toca pesarte" los lunes o
+  tras 7 días sin pesarte.
+- Metas del día en anillos animados: proteína, agua y verduras (opcional,
+  porciones con etiqueta `verduras`). Racha = días seguidos con kcal en rango
+  y proteína al 90 %. Si cumples todo, la mascota celebra.
+- Hábitos (migración 0086, `nutri_habitos` + `nutri_habito_checks`): veces al
+  día y días (diario, entre semana, fin de semana); check de un toque (2/3,
+  3/3, otro toque vuelve a 0), racha por hábito, quitar con mantener
+  presionado (no borra lo marcado).
+- Ayuda: "Te faltan 40 g de proteína. Por ejemplo: ..." con tus recientes y
+  favoritos (chip de un toque para registrarlo) y resumen de los últimos 7
+  días.
+- Mis metas (Vida): `resumenMetasDeNutricionProvider`
+  (`application/metas_nutricion_vida.dart`) da la meta de peso, las metas de
+  hoy y cada hábito en `ResumenMeta`.
+- "Snacks" ahora se llama "Entre comidas".
+
 ### Auditoría de huecos (13-dic-2026)
 - Errores en palabras de persona (`domain/motivo_error.dart`): sin internet,
   "Parece que no hay internet..."; error de la base, con su código.

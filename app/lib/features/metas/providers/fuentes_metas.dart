@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ejercicio/providers/ejercicio_providers.dart';
 import '../../finanzas/presentation/resumen_metas_finanzas.dart';
+import '../../nutricion/application/metas_nutricion_vida.dart';
 import '../../sueno/providers/sueno_providers.dart' show metasSuenoProvider;
 import '../domain/resumen_meta.dart';
 
@@ -30,7 +31,7 @@ final resumenMetasFinanzasProvider = FutureProvider<List<ResumenMeta>>(
 
 /// Metas de nutrición (dueño: NUTRICIÓN).
 final resumenMetasNutricionProvider = FutureProvider<List<ResumenMeta>>(
-  (ref) async => const <ResumenMeta>[],
+  (ref) => ref.watch(resumenMetasDeNutricionProvider.future),
 );
 
 /// Metas de entreno (dueño: EJERCICIO).
