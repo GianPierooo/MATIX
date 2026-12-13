@@ -185,6 +185,13 @@
 > a Ana", "le pagué 30 a Ana" (abono si hay deuda; si no, gasto), "quién me
 > debe". Falta: probar todo Finanzas en el teléfono con el cerebro apagado.
 >
+> Revisión transversal de UI (13-dic-2026): errores en español claro
+> (`core/error_amable.dart`, `explicarError`) en vez de la excepción cruda;
+> Más sin inglés ni "cerebro", intensidad de avisos oculta sin servidor y filas
+> solo-Android ocultas en iPhone; texto legible sobre color en modo oscuro
+> (`MatixColors.tintaSobre`, `moradoFuerte`); toques de 44 px; Buscar y Tu
+> semana con cargando y error; saludo de Hoy con el nombre del Perfil.
+>
 > Más simple, fila 5 (13-dic-2026): Hoy simple (tarjeta AHORA con Hecho y
 > Después, Luego hoy, Gastaste hoy y Comiste, barra fija "Anota algo"),
 > Anotar en una línea (`widgets/captura_linea.dart`: día, hora y aviso 15
