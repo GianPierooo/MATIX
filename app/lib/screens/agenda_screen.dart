@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../features/agenda/domain/linea_tiempo.dart';
+import '../features/ejercicio/presentation/entreno_screen.dart';
+import '../features/ejercicio/providers/ejercicio_providers.dart';
 import '../features/eventos/domain/evento.dart';
 import '../features/eventos/presentation/evento_rapido_sheet.dart';
 import '../features/eventos/presentation/nuevo_evento_screen.dart';
@@ -51,6 +53,33 @@ NocheProgramada? _noche(WidgetRef ref, DateTime d) => ref
     .watch(horarioSuenoProvider)
     .valueOrNull
     ?.nocheDe(DateTime.utc(d.year, d.month, d.day));
+
+/// Entreno que el plan de EJERCICIO pone el día [d], o null.
+({String texto, DateTime? inicio, int minutos})? _entreno(
+  WidgetRef ref,
+  DateTime d,
+) {
+  final plan = ref.watch(planSemanalProvider).valueOrNull;
+  final dp = plan?.queToca(d);
+  if (dp == null) return null;
+  final rutinas = ref.watch(rutinasProvider).valueOrNull ?? const [];
+  final min = minutosDiaPlan(dp, rutinas);
+  final hecho = d == _hoy() &&
+      (ref.watch(entrenoDeHoyProvider).valueOrNull?.hecho ?? false);
+  final partes = [
+    'Entreno · ${nombreDiaPlan(dp, rutinas)}',
+    if (dp.horaTexto != null) dp.horaTexto!,
+    hecho ? 'hecho' : '$min min',
+  ];
+  return (
+    texto: partes.join(' · '),
+    // Pared de Lima (UTC sin zona), como los huecos.
+    inicio: dp.hora == null
+        ? null
+        : DateTime.utc(d.year, d.month, d.day, dp.hora!, dp.minuto),
+    minutos: min,
+  );
+}
 
 DiaAgenda _dia(WidgetRef ref, DateTime d) {
   final eventos = ref.watch(eventosDelDiaProvider(d)).valueOrNull ?? const [];
@@ -237,10 +266,15 @@ class _VistaHoy extends ConsumerWidget {
     final ahora = DateTime.now();
     final iAhora = indiceAhora(d.conHora, ahora);
     final noche = _noche(ref, hoy);
+    final entreno = _entreno(ref, hoy);
     final huecos = ref.watch(filtroAgendaProvider) == FiltroAgenda.tareas
         ? const <HuecoLibre>[]
-        : huecosLibres(hoy, d.conHora, ahora,
-            hastaHora: topeHuecos(hoy, noche?.inicio));
+        : sinChoque(
+            huecosLibres(hoy, d.conHora, ahora,
+                hastaHora: topeHuecos(hoy, noche?.inicio)),
+            entreno?.inicio,
+            entreno?.minutos ?? 0,
+          );
     var h = 0;
     final proximos = [
       for (final dia in diasDesde(hoy.add(const Duration(days: 1)), 6))
@@ -260,6 +294,7 @@ class _VistaHoy extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         for (final e in d.todoElDia) _FilaTodoElDia(e),
+        if (entreno != null) _BloqueEntreno(entreno.texto),
         Container(
           decoration: _caja(),
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -470,11 +505,48 @@ class _FilaDormir extends StatelessWidget {
   final bool compacta;
 
   @override
+  Widget build(BuildContext context) => _BloqueSuave(
+        icono: Icons.bedtime_outlined,
+        texto: 'Dormir · ${rangoDormir(noche.inicio, noche.fin)}',
+        compacta: compacta,
+        abre: const SuenoScreen(),
+      );
+}
+
+/// Entreno planificado (lo manda EJERCICIO). Al tocarlo abre Cuerpo > Entreno.
+class _BloqueEntreno extends StatelessWidget {
+  const _BloqueEntreno(this.texto, {this.compacta = false});
+  final String texto;
+  final bool compacta;
+
+  @override
+  Widget build(BuildContext context) => _BloqueSuave(
+        icono: Icons.fitness_center,
+        texto: texto,
+        compacta: compacta,
+        abre: const EntrenoScreen(),
+      );
+}
+
+/// Bloque suave de solo lectura de otra área de Vida.
+class _BloqueSuave extends StatelessWidget {
+  const _BloqueSuave({
+    required this.icono,
+    required this.texto,
+    required this.abre,
+    this.compacta = false,
+  });
+  final IconData icono;
+  final String texto;
+  final Widget abre;
+  final bool compacta;
+
+  @override
   Widget build(BuildContext context) {
     final tono = MatixColors.muted;
     return InkWell(
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const SuenoScreen()),
+        MaterialPageRoute(builder: (_) => abre),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -489,11 +561,11 @@ class _FilaDormir extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.bedtime_outlined, size: 16, color: tono),
+              Icon(icono, size: 16, color: tono),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Dormir · ${rangoDormir(noche.inicio, noche.fin)}',
+                  texto,
                   style: TextStyle(fontSize: 13, color: tono),
                 ),
               ),
@@ -668,8 +740,12 @@ class _ResumenDia extends StatelessWidget {
     this.titulo,
     this.conAgregar = false,
     this.noche,
+    this.entreno,
   });
   final DiaAgenda d;
+
+  /// Entreno planificado ese día (texto del bloque); null = no hay.
+  final String? entreno;
 
   /// Hora de dormir de ese día (vista Semana); null = no se muestra.
   final NocheProgramada? noche;
@@ -715,7 +791,7 @@ class _ResumenDia extends StatelessWidget {
                 ],
               ),
             ),
-            if (d.vacio)
+            if (d.vacio && entreno == null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
                 child: Text(
@@ -723,6 +799,7 @@ class _ResumenDia extends StatelessWidget {
                   style: TextStyle(fontSize: 13, color: MatixColors.muted),
                 ),
               ),
+            if (entreno != null) _BloqueEntreno(entreno!, compacta: true),
             for (final e in d.todoElDia)
               _LineaCompacta(
                 hora: 'Día',
@@ -826,6 +903,7 @@ class _VistaSemana extends ConsumerWidget {
             _dia(ref, dias[i]),
             conAgregar: true,
             noche: _noche(ref, dias[i]),
+            entreno: _entreno(ref, dias[i])?.texto,
             titulo: i == 0
                 ? 'Hoy · ${_fechaLarga(dias[i])}'
                 : i == 1

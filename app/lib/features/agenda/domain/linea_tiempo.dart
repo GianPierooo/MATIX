@@ -218,3 +218,18 @@ int topeHuecos(DateTime dia, DateTime? inicioSueno, {int hastaHora = 22}) {
       p.year == dia.year && p.month == dia.month && p.day == dia.day;
   return mismoDia && p.hour < hastaHora ? p.hour : hastaHora;
 }
+
+/// Quita los huecos que se cruzan con un bloque fijo de otra área (el entreno
+/// planificado): [inicio] en pared de Lima, de [minutos]. Pura.
+List<HuecoLibre> sinChoque(
+  List<HuecoLibre> huecos,
+  DateTime? inicio,
+  int minutos,
+) {
+  if (inicio == null || minutos <= 0) return huecos;
+  final fin = inicio.add(Duration(minutes: minutos));
+  return [
+    for (final h in huecos)
+      if (!(h.inicio.isBefore(fin) && h.fin.isAfter(inicio))) h,
+  ];
+}
