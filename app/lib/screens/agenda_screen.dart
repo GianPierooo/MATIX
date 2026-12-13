@@ -710,7 +710,7 @@ class _LineaCompacta extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
             SizedBox(
@@ -919,7 +919,7 @@ class _CeldaDia extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: esHoy ? FontWeight.w700 : FontWeight.w500,
-                  color: elegido ? Colors.white : MatixColors.text,
+                  color: elegido ? MatixColors.tintaSobre(acento) : MatixColors.text,
                 ),
               ),
             ),

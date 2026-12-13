@@ -1580,7 +1580,7 @@ class _DiagnosticoFila extends StatelessWidget {
               tooltip: 'Reintentar',
               icon: const Icon(Icons.refresh, size: 18),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               onPressed: onReintentar,
             ),
           ],
@@ -2154,7 +2154,7 @@ class _PildoraIntensidad extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           child: Text(
             texto,
             style: TextStyle(

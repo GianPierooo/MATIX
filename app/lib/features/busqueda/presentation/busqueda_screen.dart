@@ -27,6 +27,7 @@ import '../../tareas/providers/tareas_providers.dart';
 import '../../universidad/presentation/detalle_curso_screen.dart';
 import '../../universidad/providers/universidad_providers.dart';
 import '../../../core/universidad_activa.dart';
+import '../../../widgets/estados.dart';
 
 /// Búsqueda global por texto sobre todo lo cargado en cliente.
 /// Filtra sobre los providers cacheados — no hace queries extra al
@@ -65,6 +66,27 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
     final cursos = ref.watch(universidadActivaProvider)
         ? ref.watch(cursosListProvider).valueOrNull ?? const <Curso>[]
         : const <Curso>[];
+
+    // Si alguna fuente aún carga o falló, "Sin resultados" mentiría.
+    final uniActiva = ref.watch(universidadActivaProvider);
+    final estados = <AsyncValue<Object?>>[
+      ref.watch(tareasProvider),
+      ref.watch(eventosProvider),
+      if (ver(AreaMatix.proyectos)) ref.watch(proyectosListProvider),
+      if (ver(AreaMatix.finanzas)) ref.watch(movimientosListProvider),
+      if (ver(AreaMatix.apuntes)) ref.watch(apuntesListProvider),
+      if (uniActiva) ref.watch(cursosListProvider),
+    ];
+    final cargando = estados.any((a) => a.isLoading && !a.hasValue);
+    final fallo = estados.any((a) => a.hasError && !a.hasValue);
+    void reintentar() {
+      ref.invalidate(tareasProvider);
+      ref.invalidate(eventosProvider);
+      ref.invalidate(proyectosListProvider);
+      ref.invalidate(movimientosListProvider);
+      ref.invalidate(apuntesListProvider);
+      ref.invalidate(cursosListProvider);
+    }
 
     final q = normFecha(_q.trim());
     bool hay(String? t) => t != null && normFecha(t).contains(q);
@@ -163,6 +185,13 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
       ),
       body: q.isEmpty
           ? const _Hint()
+          : grupos.isEmpty && cargando
+          ? const Esqueleto(filas: 4)
+          : grupos.isEmpty && fallo
+          ? EstadoError(
+              texto: 'No pude buscar en todo. Revisa tu internet.',
+              onReintentar: reintentar,
+            )
           : grupos.isEmpty
           ? const _SinResultados()
           : ListView(

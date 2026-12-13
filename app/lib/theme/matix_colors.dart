@@ -152,6 +152,19 @@ class MatixColors {
     return x;
   }
 
+  /// Morado fijo (el del modo claro) para tarjetas llenas con texto blanco:
+  /// el morado del modo oscuro es claro y el blanco encima no se lee.
+  static const Color moradoFuerte = Color(0xFF6B4FD8);
+
+  /// Texto legible SOBRE un fondo lleno de color: blanco si el fondo es
+  /// oscuro, casi negro si es claro (lo que dé más contraste).
+  static Color tintaSobre(Color fondo) {
+    final l = fondo.computeLuminance();
+    final conBlanco = 1.05 / (l + 0.05);
+    final conOscuro = (l + 0.05) / 0.0555;
+    return conBlanco >= conOscuro ? const Color(0xFFFFFFFF) : const Color(0xFF0E1222);
+  }
+
   static double _contrasteSobreBlanco(Color c) =>
       1.05 / (c.computeLuminance() + 0.05);
 

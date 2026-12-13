@@ -130,15 +130,16 @@ class _NuevoCursoScreenState extends ConsumerState<NuevoCursoScreen> {
               0xFF000000 | int.parse(c.substring(1), radix: 16),
             );
             return GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () => setState(() => _color = sel ? null : c),
               child: Container(
-                width: 32,
-                height: 32,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
                   border: sel
-                      ? Border.all(color: Colors.white, width: 3)
+                      ? Border.all(color: MatixColors.text, width: 3)
                       : null,
                 ),
               ),

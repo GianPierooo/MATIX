@@ -251,7 +251,9 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                       selected: _comida == c,
                       selectedColor: MatixColors.teal,
                       labelStyle: TextStyle(
-                        color: _comida == c ? Colors.white : MatixColors.text,
+                        color: _comida == c
+                            ? MatixColors.tintaSobre(MatixColors.teal)
+                            : MatixColors.text,
                       ),
                       showCheckmark: false,
                       onSelected: (_) => setState(() => _comida = c),

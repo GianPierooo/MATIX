@@ -178,7 +178,7 @@ class _TarjetaAhora extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Material(
-        color: MatixColors.purple,
+        color: MatixColors.moradoFuerte,
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -204,7 +204,7 @@ class _TarjetaAhora extends ConsumerWidget {
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.6,
-                    color: Colors.white70,
+                    color: Color(0xE6FFFFFF),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -236,7 +236,7 @@ class _TarjetaAhora extends ConsumerWidget {
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
                             backgroundColor: Colors.white,
-                            foregroundColor: MatixColors.purple,
+                            foregroundColor: MatixColors.moradoFuerte,
                             minimumSize: const Size(0, 44),
                           ),
                           icon: const Icon(Icons.check_rounded, size: 18),
@@ -252,7 +252,7 @@ class _TarjetaAhora extends ConsumerWidget {
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white54),
+                            side: const BorderSide(color: Colors.white70),
                             minimumSize: const Size(0, 44),
                           ),
                           onPressed: () => posponerConHoja(context, ref, tarea),
@@ -461,7 +461,7 @@ class _Titulo extends StatelessWidget {
               onTap: onAccion,
               borderRadius: BorderRadius.circular(8),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
                 child: Text(
                   accion!,
                   style: TextStyle(

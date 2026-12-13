@@ -321,7 +321,7 @@ class _NoConectadoBody extends StatelessWidget {
                   label: const Text('Ya autoricé'),
                   style: FilledButton.styleFrom(
                     backgroundColor: MatixColors.green,
-                    foregroundColor: Colors.white,
+                    foregroundColor: MatixColors.tintaSobre(MatixColors.green),
                   ),
                 ),
               ),

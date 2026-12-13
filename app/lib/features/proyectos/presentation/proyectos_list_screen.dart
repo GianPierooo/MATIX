@@ -187,10 +187,10 @@ class TarjetaProyecto extends StatelessWidget {
     final naranja = AreaMatix.proyectos.fg;
     final quieto = p.diasQuieto >= 14;
     final tagBg = quieto
-        ? (p.enRiesgo ? const Color(0xFFFFF1D6) : MatixColors.hairline)
+        ? (p.enRiesgo ? MatixColors.amber.withValues(alpha: 0.16) : MatixColors.hairline)
         : MatixColors.green.withValues(alpha: 0.14);
     final tagFg = quieto
-        ? (p.enRiesgo ? const Color(0xFF8A5A00) : MatixColors.muted)
+        ? (p.enRiesgo ? MatixColors.amber : MatixColors.muted)
         : MatixColors.green;
     final meta = textoMeta(p);
     return Padding(

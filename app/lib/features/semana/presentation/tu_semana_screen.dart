@@ -18,6 +18,7 @@ import '../../proyectos/providers/proyectos_providers.dart';
 import '../../tareas/domain/tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/resumen_semana.dart';
+import '../../../widgets/estados.dart';
 
 /// Tu semana: el repaso del domingo, sin IA. Números clave, tareas hechas
 /// por día y una sugerencia de foco para la próxima semana.
@@ -28,7 +29,20 @@ class TuSemanaScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ocultas = ref.watch(areasOcultasProvider);
     bool ver(AreaMatix a) => areaVisible(ocultas, a);
-    final tareas = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
+    // Sin las tareas, la semana saldría en cero: mejor esperar o avisar.
+    final tareasAsync = ref.watch(tareasProvider);
+    if (!tareasAsync.hasValue) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Tu semana')),
+        body: tareasAsync.hasError
+            ? EstadoError(
+                texto: 'No pude armar tu semana. Revisa tu internet.',
+                onReintentar: () => ref.invalidate(tareasProvider),
+              )
+            : const Esqueleto(filas: 4, alto: 80),
+      );
+    }
+    final tareas = tareasAsync.value ?? const <Tarea>[];
     final movs = ver(AreaMatix.finanzas)
         ? ref.watch(movimientosListProvider).valueOrNull ?? const <Movimiento>[]
         : const <Movimiento>[];

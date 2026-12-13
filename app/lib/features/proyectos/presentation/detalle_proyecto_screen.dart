@@ -125,7 +125,7 @@ class _Cuerpo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final calorColor = proyecto.enRiesgo
-        ? const Color(0xFF8A5A00)
+        ? MatixColors.amber
         : proyecto.sinActividad
         ? MatixColors.muted
         : MatixColors.green;

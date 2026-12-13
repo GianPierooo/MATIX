@@ -505,7 +505,8 @@ class _TarjetaUniversidad extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final n = ref.watch(cursosListProvider).valueOrNull?.length;
+    final cursos = ref.watch(cursosListProvider);
+    final n = cursos.valueOrNull?.length;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: TarjetaVida(
@@ -516,7 +517,11 @@ class _TarjetaUniversidad extends ConsumerWidget {
             const _Cabecera(AreaMatix.universidad, 'Universidad'),
             const SizedBox(height: 8),
             Text(
-              n == null ? 'Cargando…' : (n == 1 ? '1 curso' : '$n cursos'),
+              n != null
+                  ? (n == 1 ? '1 curso' : '$n cursos')
+                  : (cursos.hasError
+                        ? 'No pude cargar tus cursos'
+                        : 'Cargando…'),
               style: TextStyle(fontSize: 13, color: MatixColors.muted),
             ),
           ],

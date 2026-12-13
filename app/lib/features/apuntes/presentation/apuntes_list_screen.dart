@@ -40,7 +40,7 @@ class _ApuntesListScreenState extends ConsumerState<ApuntesListScreen> {
         heroTag: 'nuevo-apunte',
         onPressed: _nuevo,
         backgroundColor: amarillo,
-        foregroundColor: Colors.white,
+        foregroundColor: MatixColors.tintaSobre(amarillo),
         label: const Text('Nuevo apunte'),
       ),
       body: apuntes.when(
@@ -107,7 +107,7 @@ class _ApuntesListScreenState extends ConsumerState<ApuntesListScreen> {
                               labelStyle: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: _etiqueta == t
-                                    ? Colors.white
+                                    ? MatixColors.tintaSobre(amarillo)
                                     : MatixColors.text,
                               ),
                               side: BorderSide.none,

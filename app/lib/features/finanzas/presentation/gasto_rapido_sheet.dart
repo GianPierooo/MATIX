@@ -263,7 +263,11 @@ class _Hecho extends StatelessWidget {
                   color: MatixColors.green,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.check, color: Colors.white, size: 44),
+                child: Icon(
+                  Icons.check,
+                  color: MatixColors.tintaSobre(MatixColors.green),
+                  size: 44,
+                ),
               ),
               const SizedBox(height: 10),
               Text(
