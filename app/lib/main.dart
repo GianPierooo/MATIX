@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'api/matix_client.dart';
+import 'config.dart';
 import 'core/notificaciones/acciones_notif.dart'
     show posponerAvisoA, tituloDeAviso;
 import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
@@ -43,13 +44,13 @@ import 'features/wakeword/data/wakeword_prefs.dart';
 import 'features/wakeword/domain/voz_overlay.dart';
 import 'features/wakeword/providers/wakeword_providers.dart';
 import 'features/tareas/presentation/nueva_tarea_screen.dart';
+import 'features/tareas/providers/tareas_providers.dart';
 import 'features/tareas/presentation/revision_vencidas_screen.dart';
 import 'features/nutricion/presentation/nutricion_screen.dart';
 import 'features/avisos/application/sincronizador_avisos.dart';
 import 'features/widgets_inicio/data/widget_service.dart';
 import 'features/widgets_inicio/domain/widget_datos.dart'
     show tareaIdDeCompletar;
-import 'features/push/application/rendicion_cuentas_background.dart';
 import 'core/hub_refresh.dart';
 import 'screens/home_shell.dart';
 import 'theme/matix_colors.dart';
@@ -616,12 +617,31 @@ class _MatixAppState extends ConsumerState<MatixApp>
   }
 
   /// Marca una tarea como hecha desde el botón "hecho" del widget de Inicio
-  /// (payload `completar:<id>`). Reusa la cadena probada de rendición de cuentas
-  /// (`POST /push/rendicion-cuentas/accion`, accion='hecho'), refresca el hub y
-  /// aterriza en Inicio para que el día y el widget reflejen el cambio.
+  /// (payload `completar:<id>`). Va por el repositorio de Tareas (Supabase
+  /// directo, el mismo «hecho» de la app, que además suelta sus avisos),
+  /// refresca el hub y aterriza en Inicio para que el día y el widget
+  /// reflejen el cambio. Antes iba al cerebro, que ya no existe.
   Future<void> _completarDesdeWidget(String tareaId) async {
-    await manejarTapRendicionCuentas(tareaId: tareaId, accion: 'hecho');
+    var ok = true;
+    try {
+      await ref
+          .read(tareasRepositoryProvider)
+          .marcarCompletada(tareaId, completada: true);
+    } catch (e) {
+      debugPrint('Widget: no pude completar la tarea ($e).');
+      ok = false;
+    }
     if (!mounted) return;
+    if (!ok) {
+      final ctx = _navigatorKey.currentContext;
+      if (ctx != null) {
+        ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+          const SnackBar(
+            content: Text('No pude marcarla como hecha. Revisa tu conexión.'),
+          ),
+        );
+      }
+    }
     invalidarHub(ref);
     ref.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.inicio;
   }
@@ -629,9 +649,16 @@ class _MatixAppState extends ConsumerState<MatixApp>
   /// Enruta un payload de notificación/push a su pantalla. Lo comparten el
   /// tap de una notificación local y el de un push de FCM.
   void _enrutarPayload(String? payload) {
+    // `briefing` y `cierre` son avisos viejos del cerebro: sin él abren las
+    // versiones locales (resumen de la mañana y cierre de noche), que arman
+    // su contenido con tus datos, sin servidor.
     if (payload == 'briefing') {
       _navigatorKey.currentState?.push(
-        MaterialPageRoute(builder: (_) => const BriefingScreen()),
+        MaterialPageRoute(
+          builder: (_) => MatixConfig.cerebroActivo
+              ? const BriefingScreen()
+              : const ResumenMananaScreen(),
+        ),
       );
     } else if (payload == 'cierre_dia') {
       _navigatorKey.currentState?.push(
@@ -647,7 +674,11 @@ class _MatixAppState extends ConsumerState<MatixApp>
       );
     } else if (payload == 'cierre') {
       _navigatorKey.currentState?.push(
-        MaterialPageRoute(builder: (_) => const CierreScreen()),
+        MaterialPageRoute(
+          builder: (_) => MatixConfig.cerebroActivo
+              ? const CierreScreen()
+              : const CierreDiaScreen(),
+        ),
       );
     } else if (payload == 'repaso') {
       _navigatorKey.currentState?.push(
