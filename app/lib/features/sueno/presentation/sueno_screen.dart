@@ -270,20 +270,25 @@ class _AhoraState extends ConsumerState<_Ahora> {
     setState(() => _guardando = true);
     final acc = ref.read(accionesSuenoProvider);
     try {
+      String mensaje;
       if (a == AccionSueno.meVoyADormir) {
         await acc.meVoyADormir();
+        mensaje = 'Listo, anoté tu hora. Que descanses.';
       } else {
         await acc.yaEstoyDespierto();
+        // Como el boceto: al confirmar, cuánto dormiste.
+        final noches = await ref.read(nochesSuenoProvider.future);
+        final d = noches
+            .where((n) => n.noche == nocheDeDespertar(DateTime.now()))
+            .firstOrNull
+            ?.dormido;
+        mensaje = d == null
+            ? 'Buen día. Anoté a qué hora te levantaste.'
+            : 'Buen día. Dormiste ${duracionTexto(d)}.';
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            a == AccionSueno.meVoyADormir
-                ? 'Listo, anoté tu hora. Que descanses.'
-                : 'Buenos días. Anoté a qué hora te levantaste.',
-          ),
-        ),
+        SnackBar(content: Text(mensaje)),
       );
     } catch (_) {
       if (!mounted) return;
@@ -488,9 +493,10 @@ class _Semana extends StatelessWidget {
                           toY: (barras[i].horas ?? 0).clamp(0, 10).toDouble(),
                           width: 16,
                           borderRadius: BorderRadius.circular(5),
+                          // Boceto fila 7: índigo si cumplió, ámbar si no.
                           color: barras[i].cumplida
-                              ? MatixColors.green
-                              : MatixColors.purple.withValues(alpha: 0.7),
+                              ? const Color(0xFF4338CA)
+                              : MatixColors.amber,
                         ),
                       ],
                     ),
@@ -503,8 +509,8 @@ class _Semana extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'La franja verde es tu meta: de 7 a 8 h. En verde, las noches '
-            'cumplidas (horas y hora de acostarte).',
+            'La franja verde es tu meta: de 7 a 8 h. En índigo, las noches '
+            'cumplidas; en ámbar, las que no.',
             style: TextStyle(color: MatixColors.muted, fontSize: 12),
           ),
         ],

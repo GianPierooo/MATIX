@@ -117,8 +117,10 @@ final metasSuenoProvider = FutureProvider<List<ResumenMeta>>((ref) async {
   final noches = await ref.watch(nochesSuenoProvider.future);
   final ahora = DateTime.now();
   final p = progresoMetaSueno(noches, h, ahora);
-  final estado = p.cumplidas >= 5
-      ? EstadoAvanceMeta.cumplida
+  // Criterio acordado con METAS: 7 de 7 adelantada; si ya no llega esta
+  // semana, en riesgo; por debajo del ritmo, atrasada; si no, al día.
+  final estado = p.cumplidas >= 7
+      ? EstadoAvanceMeta.adelantada
       : p.enRiesgo
       ? EstadoAvanceMeta.enRiesgo
       : p.atrasada
