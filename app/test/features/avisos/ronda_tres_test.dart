@@ -3,6 +3,7 @@ import 'package:matix/core/notificaciones/plan_avisos.dart';
 import 'package:matix/core/notificaciones/preferencias_notif.dart';
 import 'package:matix/features/avisos/application/sincronizador_avisos.dart';
 import 'package:matix/features/avisos/domain/ejemplos_aviso.dart';
+import 'package:matix/features/finanzas/domain/pagos.dart' show AvisoPago;
 import 'package:matix/features/metas/domain/avisos_metas.dart';
 import 'package:matix/features/metas/domain/resumen_meta.dart';
 
@@ -171,5 +172,12 @@ void main() {
     expect(s.canal, CanalNotif.metas);
     expect(s.cuando, DateTime.utc(2026, 12, 10, 23));
     expect(s.payload, 'meta:m1');
+  });
+
+  test('deuda que vence: canal Pagos a las 9:00 de Lima', () {
+    final s = solicitudDeuda(AvisoPago(clave: 'fin-deuda-1-2026-12-11-dia', titulo: 'Hoy vence lo de Ana', cuerpo: 'c', cuando: DateTime(2026, 12, 11, 9)));
+    expect(s.canal, CanalNotif.pagos);
+    expect(s.cuando, DateTime.utc(2026, 12, 11, 14));
+    expect(s.payload, 'pagos');
   });
 }

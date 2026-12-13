@@ -138,7 +138,8 @@
 > aviso, que al tocarla te lo manda. Metas conectado: el sincronizador programa
 > los avisos de hoy de `avisosMetasDeHoy` (hábito que toca, fecha cerca, en
 > riesgo los lunes; tocar abre la meta) y usa "Mis metas" para el resumen de
-> la mañana y el domingo.
+> la mañana y el domingo. Las deudas que vencen (`avisosDeudasProvider` de
+> Finanzas) también llegan por el canal Pagos y abren Por pagar.
 >
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase

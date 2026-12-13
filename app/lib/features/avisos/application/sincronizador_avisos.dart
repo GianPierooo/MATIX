@@ -14,6 +14,9 @@ import '../../../core/notificaciones_service.dart';
 import '../../eventos/domain/evento.dart';
 import '../../eventos/domain/recurrencia.dart';
 import '../../eventos/providers/eventos_providers.dart';
+import '../../finanzas/domain/pagos.dart' show AvisoPago;
+import '../../finanzas/providers/movimientos_providers.dart'
+    show avisosDeudasProvider;
 import '../../metas/domain/avisos_metas.dart';
 import '../../metas/domain/resumen_meta.dart';
 import '../../metas/providers/metas_providers.dart';
@@ -120,6 +123,28 @@ SolicitudAviso solicitudMeta(AvisoMetaGeneral a, DateTime ahora) {
   );
 }
 
+/// Aviso de una deuda que vence (lo decide Finanzas, `avisosDeudasPorVencer`;
+/// `cuando` es hora de pared de Lima). Canal Pagos; tocar abre Por pagar.
+/// Pura.
+SolicitudAviso solicitudDeuda(AvisoPago a) => SolicitudAviso(
+  id: notifIdDeNudge(a.clave, 0),
+  canal: CanalNotif.pagos,
+  titulo: a.titulo,
+  cuerpo: a.cuerpo,
+  cuando: limaAInstante(
+    DateTime.utc(
+      a.cuando.year,
+      a.cuando.month,
+      a.cuando.day,
+      a.cuando.hour,
+      a.cuando.minute,
+    ),
+  ),
+  payload: 'pagos',
+  grupo: GrupoAviso.sync,
+  exacto: false,
+);
+
 /// Los rituales activos de las filas de `config_rituales`. Pura.
 Set<String> ritualesActivos(List<dynamic> filas) => {
   for (final f in filas)
@@ -142,6 +167,7 @@ class SincronizadorAvisos {
   List<Tarea>? _tareas;
   List<Evento>? _eventos;
   List<AvisoMetaGeneral> _avisosMetas = const [];
+  List<AvisoPago>? _avisosDeudas;
   Timer? _espera;
   bool _escuchando = false;
 
@@ -172,6 +198,11 @@ class SincronizadorAvisos {
       },
       fireImmediately: true,
     );
+    // Deudas que vencen (Finanzas): sin red se queda lo último que se vio.
+    _ref.listen<List<AvisoPago>>(avisosDeudasProvider, (_, v) {
+      _avisosDeudas = v;
+      _programarPronto();
+    });
     _ref.listen<MetasDeTodas>(todasLasMetasProvider, (_, t) {
       if (t.cargando) return;
       unawaited(
@@ -225,6 +256,9 @@ class SincronizadorAvisos {
         metas: await RegistroAvisos.leerMetas(),
       );
       plan.addAll([for (final a in _avisosMetas) solicitudMeta(a, ahora)]);
+      if (prefs.pagos) {
+        plan.addAll([for (final a in _avisosDeudas ?? const <AvisoPago>[]) solicitudDeuda(a)]);
+      }
       await svc.sincronizar(
         plan,
         tareasPendientes: idsTareasPendientes(tareas),
