@@ -426,7 +426,6 @@ class _VistaSerie extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = v.actual!;
-    final c = colorEntreno;
     final tiempo = e.tipo == TipoEjercicio.tiempo;
     final unidad = switch (e.tipo) {
       TipoEjercicio.reps => e.porLado ? 'reps por lado' : 'reps',
