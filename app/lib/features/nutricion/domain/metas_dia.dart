@@ -107,3 +107,39 @@ String? textoRacha(int dias) => switch (dias) {
   1 => '1 día cumpliendo tus metas. Mañana suma otro.',
   _ => '$dias días seguidos cumpliendo tus metas.',
 };
+
+/// Los últimos 7 días (de hace 6 días a hoy) para los puntos de la semana:
+/// `cumplido` es true si cumpliste, false si registraste sin cumplir y null
+/// si no registraste nada.
+List<({DateTime dia, bool? cumplido})> puntosSemana(
+  List<RegistroComida> historial,
+  MetasNutricion metas,
+  DateTime hoy,
+) {
+  final h = soloDia(hoy);
+  final porDia = <DateTime, List<RegistroComida>>{};
+  for (final r in historial) {
+    (porDia[soloDia(ahoraLima(r.comidoEn))] ??= []).add(r);
+  }
+  return [
+    for (var i = 6; i >= 0; i--)
+      () {
+        final d = h.subtract(Duration(days: i));
+        final rs = porDia[d];
+        return (
+          dia: d,
+          cumplido: rs == null || rs.isEmpty
+              ? null
+              : cumplimientoDia(
+                  ResumenDia(dia: d, registros: rs, agua: const []),
+                  metas,
+                  const {},
+                ).cumplido,
+        );
+      }(),
+  ];
+}
+
+/// Inicial del día de la semana: L M M J V S D.
+String inicialDia(DateTime d) =>
+    const ['L', 'M', 'M', 'J', 'V', 'S', 'D'][d.weekday - 1];

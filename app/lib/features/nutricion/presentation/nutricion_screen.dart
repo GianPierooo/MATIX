@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/comandos/fechas_es.dart';
+import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
 import '../domain/motivo_error.dart';
@@ -676,6 +677,10 @@ class _MetasDelDia extends ConsumerWidget {
               ],
             ),
           ],
+          if (historial != null) ...[
+            const SizedBox(height: 10),
+            _PuntosSemana(puntos: puntosSemana(historial, metas, dia)),
+          ],
           if (semana != null) ...[
             const SizedBox(height: 6),
             Text(
@@ -685,6 +690,56 @@ class _MetasDelDia extends ConsumerWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Siete puntos, uno por día: verde si cumpliste, contorno si registraste
+/// sin cumplir, tenue si no registraste.
+class _PuntosSemana extends StatelessWidget {
+  const _PuntosSemana({required this.puntos});
+  final List<({DateTime dia, bool? cumplido})> puntos;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (final (i, p) in puntos.indexed)
+          Column(
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: duracionMov(
+                  context,
+                  MovMatix.media + MovMatix.escalon * i,
+                ),
+                curve: MovMatix.resorte,
+                builder: (_, v, child) =>
+                    Transform.scale(scale: v, child: child),
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: p.cumplido == true ? MatixColors.green : null,
+                    border: Border.all(
+                      width: 2,
+                      color: p.cumplido == null
+                          ? MatixColors.muted.withValues(alpha: 0.35)
+                          : MatixColors.green,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                inicialDia(p.dia),
+                style: TextStyle(fontSize: 10, color: MatixColors.muted),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/notificaciones_service.dart'
     show notificacionesServiceProvider;
+import '../../../core/movimiento.dart';
 import '../../../core/undo_snackbar.dart';
 import '../application/recordatorios_nutricion.dart' show avisarPesoHecho;
 import '../../../theme/matix_colors.dart';
@@ -278,6 +279,12 @@ class _ConPesos extends ConsumerWidget {
                 pesos: pesos,
                 tendencia: tendencia,
                 pesoMeta: pesoMeta,
+                llegada: _llegadaParaGrafico(
+                  tendencia: tendencia.last.kg,
+                  pesoMeta: pesoMeta,
+                  ritmo: ritmo,
+                  perfil: perfil,
+                ),
               ),
             ),
           ),
@@ -312,20 +319,74 @@ class _ConPesos extends ConsumerWidget {
   }
 }
 
+/// Hasta dónde dibujar la proyección punteada: a tu ritmo actual si vas hacia
+/// la meta; si no, al ritmo sano del plan. null si no hay meta o queda a más
+/// de un año (no se lee bien en el gráfico).
+DateTime? _llegadaParaGrafico({
+  required double tendencia,
+  required double? pesoMeta,
+  required double? ritmo,
+  required PerfilNutricion? perfil,
+}) {
+  if (pesoMeta == null || (pesoMeta - tendencia).abs() < 0.5) return null;
+  final hoy = hoyLima();
+  final f =
+      llegadaAlRitmoActual(
+        pesoActual: tendencia,
+        pesoMeta: pesoMeta,
+        ritmoKgSemana: ritmo,
+        hoy: hoy,
+      ) ??
+      planMetaPeso(
+        pesoActual: tendencia,
+        pesoMeta: pesoMeta,
+        fechaMeta: perfil?.fechaMeta,
+        hoy: hoy,
+        sexo: perfil?.sexo,
+      ).llegada;
+  if (f == null || f.difference(hoy).inDays > 365) return null;
+  return f;
+}
+
+/// Pesadas (puntos), tendencia (línea que se dibuja al entrar), la meta
+/// (línea verde) y la proyección punteada hasta la meta.
 class _Grafico extends StatelessWidget {
-  const _Grafico({required this.pesos, required this.tendencia, this.pesoMeta});
+  const _Grafico({
+    required this.pesos,
+    required this.tendencia,
+    this.pesoMeta,
+    this.llegada,
+  });
   final List<RegistroPeso> pesos;
   final List<({DateTime fecha, double kg})> tendencia;
   final double? pesoMeta;
+  final DateTime? llegada;
 
   @override
   Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: duracionMov(context, MovMatix.larga * 2),
+      curve: MovMatix.curva,
+      builder: (context, v, _) => _dibujar(v),
+    );
+  }
+
+  /// [avance] de 0 a 1: cuánto de la tendencia ya se dibujó; la proyección
+  /// aparece al final.
+  Widget _dibujar(double avance) {
     final base = tendencia.first.fecha;
     double x(DateTime f) => f.difference(base).inDays.toDouble();
+    final visibles = (tendencia.length * avance).ceil().clamp(
+      2,
+      tendencia.length,
+    );
+    final meta = pesoMeta;
+    final fin = llegada;
     final kgs = [
       ...pesos.map((p) => p.kg),
       ...tendencia.map((t) => t.kg),
-      ?pesoMeta,
+      ?meta,
     ];
     final minY = (kgs.reduce((a, b) => a < b ? a : b) - 1).floorToDouble();
     final maxY = (kgs.reduce((a, b) => a > b ? a : b) + 1).ceilToDouble();
@@ -337,9 +398,9 @@ class _Grafico extends StatelessWidget {
         gridData: const FlGridData(show: false),
         extraLinesData: ExtraLinesData(
           horizontalLines: [
-            if (pesoMeta != null)
+            if (meta != null)
               HorizontalLine(
-                y: pesoMeta!,
+                y: meta,
                 color: MatixColors.green,
                 strokeWidth: 1.5,
                 dashArray: [6, 4],
@@ -369,12 +430,33 @@ class _Grafico extends StatelessWidget {
             ),
           ),
           LineChartBarData(
-            spots: [for (final t in tendencia) FlSpot(x(t.fecha), t.kg)],
+            spots: [
+              for (final t in tendencia.take(visibles))
+                FlSpot(x(t.fecha), t.kg),
+            ],
             isCurved: true,
             barWidth: 3,
             color: MatixColors.accent,
             dotData: const FlDotData(show: false),
           ),
+          if (meta != null && fin != null && avance >= 1)
+            LineChartBarData(
+              spots: [
+                FlSpot(x(tendencia.last.fecha), tendencia.last.kg),
+                FlSpot(x(fin), meta),
+              ],
+              barWidth: 2,
+              color: MatixColors.green,
+              dashArray: [5, 5],
+              dotData: FlDotData(
+                checkToShowDot: (s, _) => s.y == meta,
+                getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                  radius: 4,
+                  color: MatixColors.green,
+                  strokeWidth: 0,
+                ),
+              ),
+            ),
         ],
       ),
     );
