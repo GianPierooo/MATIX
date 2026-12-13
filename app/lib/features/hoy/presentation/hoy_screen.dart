@@ -659,16 +659,34 @@ class _TareasDeHoy extends ConsumerWidget {
   }
 }
 
-class FilaTareaCheck extends ConsumerWidget {
-  const FilaTareaCheck({required this.t});
+class FilaTareaCheck extends ConsumerStatefulWidget {
+  const FilaTareaCheck({super.key, required this.t});
   final Tarea t;
 
-  Future<void> _completar(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<FilaTareaCheck> createState() => _FilaTareaCheckState();
+}
+
+class _FilaTareaCheckState extends ConsumerState<FilaTareaCheck> {
+  /// Marcada en pantalla antes de que responda la base (se ve al instante).
+  bool _hecha = false;
+
+  Tarea get t => widget.t;
+
+  Future<void> _completar() async {
+    if (_hecha) return;
+    Tacto.exito();
+    setState(() => _hecha = true);
+    // Deja ver el check y el tachado antes de que la fila se vaya.
+    await Future<void>.delayed(
+      duracionMov(context, MovMatix.media + MovMatix.corta),
+    );
+    if (!mounted) return;
     final repo = ref.read(tareasRepositoryProvider);
     try {
       await repo.marcarCompletada(t.id, completada: true);
       ref.invalidate(tareasProvider);
-      if (!context.mounted) return;
+      if (!mounted) return;
       mostrarSnackbarDeshacer(
         context,
         mensaje: 'Hecha: ${t.titulo}',
@@ -678,7 +696,8 @@ class FilaTareaCheck extends ConsumerWidget {
         },
       );
     } catch (_) {
-      if (!context.mounted) return;
+      if (!mounted) return;
+      setState(() => _hecha = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No pude marcarla. Intenta de nuevo.')),
       );
@@ -686,8 +705,10 @@ class FilaTareaCheck extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final conHora = tareaTieneHora(t);
+    final color = AreaMatix.tareas.fg;
+    final d = duracionMov(context, MovMatix.corta);
     final pasada = conHora && t.plazoEfectivo!.isBefore(DateTime.now());
     return InkWell(
       onTap: () => Navigator.of(context).push(
@@ -701,18 +722,65 @@ class FilaTareaCheck extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            Checkbox(
-              value: false,
-              onChanged: (_) => _completar(context, ref),
-              shape: const CircleBorder(),
-              activeColor: AreaMatix.tareas.fg,
+            Semantics(
+              button: true,
+              checked: _hecha,
+              label: 'Marcar hecha',
+              child: InkResponse(
+                onTap: _completar,
+                radius: 22,
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
+                    child: AnimatedScale(
+                      scale: _hecha ? 1.12 : 1,
+                      duration: d,
+                      curve: MovMatix.resorte,
+                      child: AnimatedContainer(
+                        duration: d,
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _hecha ? color : Colors.transparent,
+                          border: Border.all(color: color, width: 2),
+                        ),
+                        child: AnimatedSwitcher(
+                          duration: d,
+                          transitionBuilder: (c, a) =>
+                              ScaleTransition(scale: a, child: c),
+                          child: _hecha
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  key: const ValueKey(true),
+                                  size: 15,
+                                  color: MatixColors.tintaSobre(color),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
             Expanded(
-              child: Text(
-                t.titulo,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 15, color: MatixColors.text),
+              child: AnimatedDefaultTextStyle(
+                duration: d,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: _hecha ? MatixColors.muted : MatixColors.text,
+                  decoration: _hecha
+                      ? TextDecoration.lineThrough
+                      : TextDecoration.none,
+                  decorationColor: MatixColors.muted,
+                ),
+                child: Text(
+                  t.titulo,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             if (conHora)

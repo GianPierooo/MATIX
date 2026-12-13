@@ -61,6 +61,8 @@ import '../theme/area_colors.dart';
 import '../widgets/matix_personaje.dart';
 import '../core/error_amable.dart';
 import '../features/bienvenida/presentation/bienvenida_screen.dart';
+import '../widgets/tarjeta_matix.dart';
+import '../widgets/animados.dart';
 
 /// Pantalla de Ajustes — informativa en Capa 1.
 ///
@@ -2436,151 +2438,161 @@ class MasPrincipal extends ConsumerWidget {
     final ocultas = ref.watch(areasOcultasProvider);
     final uni = ref.watch(universidadActivaProvider);
     final atajos = ref.watch(_numAtajosProvider).valueOrNull;
+    final nombre = ref.watch(nombrePerfilProvider).valueOrNull?.trim() ?? '';
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            24,
-            20,
-            MatixLayout.scrollBottom(context),
-          ),
-          children: [
-            Row(
-              children: [
-                const MatixPersonaje(size: 48),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Más',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                        color: MatixColors.text,
+      body: FondoMatix(
+        color: MatixColors.pink,
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              24,
+              20,
+              MatixLayout.scrollBottom(context),
+            ),
+            children: [
+              Row(
+                children: [
+                  const Pulso(child: MatixPersonaje(size: 48)),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Más',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.5,
+                          color: MatixColors.text,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Configura Matix a tu manera',
-                      style: TextStyle(fontSize: 13, color: MatixColors.muted),
-                    ),
-                  ],
+                      Text(
+                        nombre.isEmpty
+                            ? 'Configura Matix a tu manera'
+                            : 'Hola, $nombre. Configura Matix a tu manera',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: MatixColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const _TituloMas('TÚ'),
+              _GrupoMas([
+                _FilaMas(
+                  titulo: 'Perfil',
+                  sub: 'Tu día, tu cuerpo y tu plata',
+                  onTap: () => _ir(context, const PerfilScreen()),
                 ),
-              ],
-            ),
-            const _TituloMas('TÚ'),
-            _GrupoMas([
-              _FilaMas(
-                titulo: 'Perfil',
-                sub: 'Tu día, tu cuerpo y tu plata',
-                onTap: () => _ir(context, const PerfilScreen()),
-              ),
-              const _AparienciaTile(),
-            ]),
-            const _TituloMas('MATIX'),
-            _GrupoMas([
-              _FilaMas(
-                titulo: 'Atajos',
-                sub: atajos == null || atajos == 0
-                    ? 'Frases que le enseñaste'
-                    : atajos == 1
-                    ? '1 atajo que le enseñaste'
-                    : '$atajos atajos que le enseñaste',
-                onTap: () => _ir(context, const AtajosScreen()),
-              ),
-              _FilaMas(
-                titulo: 'Voz de Matix',
-                sub: 'Voz del teléfono, tono y velocidad',
-                onTap: () => _ir(context, const VozMatixScreen()),
-              ),
-            ]),
-            const _TituloMas('AVISOS'),
-            _GrupoMas([
-              _FilaMas(
-                titulo: 'Notificaciones',
-                sub: resumenAvisos.isEmpty
-                    ? 'Qué te aviso y cuándo'
-                    : resumenAvisos,
-                onTap: () => _ir(context, const NotificacionesScreen()),
-              ),
-              if (perfil != null)
+                const _AparienciaTile(),
+              ]),
+              const _TituloMas('MATIX'),
+              _GrupoMas([
+                _FilaMas(
+                  titulo: 'Atajos',
+                  sub: atajos == null || atajos == 0
+                      ? 'Frases que le enseñaste'
+                      : atajos == 1
+                      ? '1 atajo que le enseñaste'
+                      : '$atajos atajos que le enseñaste',
+                  onTap: () => _ir(context, const AtajosScreen()),
+                ),
+                _FilaMas(
+                  titulo: 'Voz de Matix',
+                  sub: 'Voz del teléfono, tono y velocidad',
+                  onTap: () => _ir(context, const VozMatixScreen()),
+                ),
+              ]),
+              const _TituloMas('AVISOS'),
+              _GrupoMas([
+                _FilaMas(
+                  titulo: 'Notificaciones',
+                  sub: resumenAvisos.isEmpty
+                      ? 'Qué te aviso y cuándo'
+                      : resumenAvisos,
+                  onTap: () => _ir(context, const NotificacionesScreen()),
+                ),
+                if (perfil != null)
+                  _InterruptorMas(
+                    titulo: 'Agua cada 2 horas',
+                    sub: 'De 10:00 a 19:00',
+                    valor: perfil.recordatorioAgua,
+                    onCambio: (v) => _agua(ref, perfil, v),
+                  ),
+                _FilaMas(
+                  titulo: 'Probar una notificación',
+                  acento: true,
+                  onTap: onProbar,
+                ),
+              ]),
+              const _TituloMas('ÁREAS QUE VES'),
+              _GrupoMas([
+                for (final a in areasConInterruptor)
+                  _InterruptorMas(
+                    punto: a.fg,
+                    titulo: a.etiqueta,
+                    sub: _subArea(a),
+                    valor: !ocultas.contains(a),
+                    onCambio: (v) =>
+                        ref.read(areasOcultasProvider.notifier).mostrar(a, v),
+                  ),
                 _InterruptorMas(
-                  titulo: 'Agua cada 2 horas',
-                  sub: 'De 10:00 a 19:00',
-                  valor: perfil.recordatorioAgua,
-                  onCambio: (v) => _agua(ref, perfil, v),
+                  punto: MatixColors.muted,
+                  titulo: 'Universidad',
+                  sub: uni
+                      ? 'Cursos, horario y evaluaciones'
+                      : 'Terminada. Tus datos quedan guardados',
+                  valor: uni,
+                  onCambio: (v) => cambiarUniversidad(ref, v),
                 ),
-              _FilaMas(
-                titulo: 'Probar una notificación',
-                acento: true,
-                onTap: onProbar,
-              ),
-            ]),
-            const _TituloMas('ÁREAS QUE VES'),
-            _GrupoMas([
-              for (final a in areasConInterruptor)
-                _InterruptorMas(
-                  punto: a.fg,
-                  titulo: a.etiqueta,
-                  sub: _subArea(a),
-                  valor: !ocultas.contains(a),
-                  onCambio: (v) =>
-                      ref.read(areasOcultasProvider.notifier).mostrar(a, v),
+              ]),
+              const _TituloMas('CUENTAS Y DATOS'),
+              _GrupoMas([
+                if (MatixConfig.googleVisible) const ConexionGoogleTile(),
+                _FilaMas(
+                  titulo: 'Papelera',
+                  sub: 'Restaura lo que borraste',
+                  onTap: () => _ir(context, const PapeleraScreen()),
                 ),
-              _InterruptorMas(
-                punto: MatixColors.muted,
-                titulo: 'Universidad',
-                sub: uni
-                    ? 'Cursos, horario y evaluaciones'
-                    : 'Terminada. Tus datos quedan guardados',
-                valor: uni,
-                onCambio: (v) => cambiarUniversidad(ref, v),
+                _FilaMas(
+                  titulo: 'Exportar mis datos',
+                  sub: 'Un archivo con todo lo tuyo',
+                  onTap: () => exportarDatos(context, ref),
+                ),
+                _FilaMas(
+                  titulo: 'Ver la bienvenida',
+                  sub: 'Qué es Matix, cómo anotar y conversar',
+                  onTap: () => _ir(context, const BienvenidaScreen()),
+                ),
+              ]),
+              const SizedBox(height: 14),
+              Material(
+                color: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: MatixColors.hairline),
+                ),
+                child: _FilaMas(
+                  titulo: 'Avanzado',
+                  sub: 'Diagnóstico de avisos, alarmas exactas, Universidad',
+                  onTap: () =>
+                      _ir(context, const AjustesScreen(avanzado: true)),
+                ),
               ),
-            ]),
-            const _TituloMas('CUENTAS Y DATOS'),
-            _GrupoMas([
-              if (MatixConfig.googleVisible) const ConexionGoogleTile(),
-              _FilaMas(
-                titulo: 'Papelera',
-                sub: 'Restaura lo que borraste',
-                onTap: () => _ir(context, const PapeleraScreen()),
+              const SizedBox(height: 14),
+              Text(
+                'Matix versión ${MatixConfig.buildNumber} · '
+                '${esAndroid ? 'Android' : 'iPhone'} · hora de Lima',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: MatixColors.muted),
               ),
-              _FilaMas(
-                titulo: 'Exportar mis datos',
-                sub: 'Un archivo con todo lo tuyo',
-                onTap: () => exportarDatos(context, ref),
-              ),
-              _FilaMas(
-                titulo: 'Ver la bienvenida',
-                sub: 'Qué es Matix, cómo anotar y conversar',
-                onTap: () => _ir(context, const BienvenidaScreen()),
-              ),
-            ]),
-            const SizedBox(height: 14),
-            Material(
-              color: Colors.transparent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: MatixColors.hairline),
-              ),
-              child: _FilaMas(
-                titulo: 'Avanzado',
-                sub: 'Diagnóstico de avisos, alarmas exactas, Universidad',
-                onTap: () => _ir(context, const AjustesScreen(avanzado: true)),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Matix versión ${MatixConfig.buildNumber} · '
-              '${esAndroid ? 'Android' : 'iPhone'} · hora de Lima',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: MatixColors.muted),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -2626,6 +2638,15 @@ class _GrupoMas extends StatelessWidget {
       color: MatixColors.card,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: MatixColors.hairline),
+      boxShadow: MatixColors.esOscuro
+          ? null
+          : [
+              BoxShadow(
+                color: MatixColors.shadowSoft,
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
     ),
     clipBehavior: Clip.antiAlias,
     child: Column(
