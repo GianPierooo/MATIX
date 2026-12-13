@@ -192,6 +192,25 @@
 > (`MatixColors.tintaSobre`, `moradoFuerte`); toques de 44 px; Buscar y Tu
 > semana con cargando y error; saludo de Hoy con el nombre del Perfil.
 >
+> Auditoría de Tareas, Proyectos, Apuntes, Búsqueda y Papelera (13-dic-2026):
+> tareas repetidas sin desfase (mensual/anual en hora de Lima: 31 ene, 28 feb,
+> 31 mar), la siguiente nace en el futuro aunque estuviera atrasada, deshacer
+> "Hecha" ya no deja copias y la copia hereda subtareas (`0074`, aplicada);
+> sin internet nada se queda cargando ni muestra la excepción cruda
+> (`conErroresLegibles` traduce la red; `core/errores_legibles.dart`); Editar
+> tarea y Editar apunte no dejan guardar encima si la carga falló, y el apunte
+> avisa antes de salir sin guardar; el check de la fila vuelve atrás y avisa
+> si no se guardó (y el doble toque ya no completa y reabre); los Deshacer
+> funcionan aunque la pantalla ya se cerró (`invalidadorHub`); posponer una
+> tarea con bloque no adelanta su entrega; archivar apaga sus alarmas locales;
+> borrar definitivo de eventos y apuntes solo toca lo que sigue en la
+> papelera; el selector de fecha meta no se cae con metas viejas. Falta:
+> probarlo en el teléfono. Decide Gian: si "Vaciar papelera" debe respetar el
+> filtro elegido (hoy vacía todo, y el diálogo dice cuántas); dónde editar la
+> prioridad de un proyecto (un pausado puede quedar sin poder reactivarse si
+> otro tomó su número); y si vale la pena listas perezosas para cientos de
+> tareas y apuntes (hoy se pintan todas de una).
+>
 > Más simple, fila 5 (13-dic-2026): Hoy simple (tarjeta AHORA con Hecho y
 > Después, Luego hoy, Gastaste hoy y Comiste, barra fija "Anota algo"),
 > Anotar en una línea (`widgets/captura_linea.dart`: día, hora y aviso 15

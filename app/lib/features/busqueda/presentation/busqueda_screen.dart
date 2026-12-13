@@ -30,8 +30,8 @@ import '../../../core/universidad_activa.dart';
 import '../../../widgets/estados.dart';
 
 /// Búsqueda global por texto sobre todo lo cargado en cliente.
-/// Filtra sobre los providers cacheados — no hace queries extra al
-/// cerebro.
+/// Filtra sobre los providers cacheados — no hace queries extra a la
+/// base ni al servidor.
 class BusquedaScreen extends ConsumerStatefulWidget {
   const BusquedaScreen({super.key});
   @override
@@ -175,6 +175,7 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
         actions: [
           if (_q.isNotEmpty)
             IconButton(
+              tooltip: 'Borrar búsqueda',
               icon: const Icon(Icons.close),
               onPressed: () {
                 _ctrl.clear();
@@ -304,7 +305,7 @@ class _Hint extends StatelessWidget {
     child: Padding(
       padding: EdgeInsets.all(32),
       child: Text(
-        'Busca tareas, eventos, gastos, apuntes y proyectos.',
+        'Busca tareas, eventos, gastos, apuntes, proyectos y cursos.',
         textAlign: TextAlign.center,
         style: TextStyle(color: MatixColors.muted),
       ),

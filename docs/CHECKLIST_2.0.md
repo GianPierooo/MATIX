@@ -101,6 +101,8 @@ Sin servidor · Tareas (Fase 1):
 - ✅ Planificador local (Fase 5): mover lo atrasado al siguiente hueco libre (disponibilidad, eventos, clases, Lima) desde Limpiar atrasadas y el detalle, con deshacer.
 - ✅ Más simple: deslizar hecha/posponer con deshacer, vistas Hoy / Próximo / Algún día, atrasadas con Todo a hoy o Con el planificador, tarea de proyecto en una línea.
 - ✅ Hooks de avisos de Tareas (`avisosTareasProvider`) listos para Notificaciones.
+- ✅ Auditoría 13-dic (Tareas, Proyectos, Apuntes, Búsqueda, Papelera): repetidas sin desfase ni copias (`0074`), sin internet sin excepciones crudas ni guardar encima tras carga fallida, Deshacer con pantalla cerrada, posponer no adelanta la entrega, archivar apaga alarmas, borrar definitivo solo de la papelera.
+- ⏳ Decisiones de Gian pendientes de la auditoría (ver ESTADO): Vaciar papelera con filtro, editar prioridad de proyecto, rendimiento con cientos de tareas/apuntes.
 - ⏳ 1.6 prueba en device y uso real 2-3 días.
 
 Sin servidor · Finanzas (Fase 3):
