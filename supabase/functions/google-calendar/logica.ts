@@ -40,13 +40,34 @@ function fechaGoogle(d: unknown): { iso: string | null; todoElDia: boolean } {
 }
 
 /** Fila del hub para un evento de Google (instancia, singleEvents=true). */
-export function filaDesdeGoogle(ev: Fila, email: string): Fila | null {
+/** Minutos de aviso cuando el evento usa los avisos por defecto de Google
+ *  (la API no dice cuáles son): los mismos 10 min que el hub por defecto. */
+export const AVISO_GOOGLE_POR_DEFECTO_MIN = 10;
+
+/** Minutos de aviso previo de un evento de Google: el aviso emergente más
+ *  temprano que tenga, o el por defecto si usa los de su calendario. null si
+ *  el evento no tiene avisos emergentes (p. ej. solo correo o ninguno). */
+export function avisoGoogleMin(ev: Fila): number | null {
+  const r = ev.reminders as Fila | undefined;
+  if (!r || r.useDefault !== false) return AVISO_GOOGLE_POR_DEFECTO_MIN;
+  const mins = ((r.overrides as Fila[] | undefined) ?? [])
+    .filter((o) => !o.method || o.method === "popup")
+    .map((o) => Number(o.minutes))
+    .filter((n) => Number.isFinite(n) && n >= 0);
+  return mins.length ? Math.max(...mins) : null;
+}
+
+export function filaDesdeGoogle(ev: Fila, email: string, ahoraMs = Date.now()): Fila | null {
   const ini = fechaGoogle(ev.start);
   if (!ini.iso || !ev.id) return null;
   const fin = fechaGoogle(ev.end);
   // En Google el fin de un día entero es EXCLUSIVO (día siguiente): el hub
   // guarda el día de inicio y no inventa un fin que la app mostraría raro.
   const todo = ini.todoElDia || fin.todoElDia;
+  // Aviso previo (solo con hora): el push de `recordatorios` y las alarmas
+  // locales de la app salen de recordar_en. Si ya pasó, no se pone.
+  const aviso = todo ? null : avisoGoogleMin(ev);
+  const recMs = aviso == null ? NaN : Date.parse(ini.iso) - aviso * 60_000;
   return {
     titulo: String(ev.summary ?? "").trim() || "(sin título)",
     descripcion: String(ev.description ?? "").trim() || null,
@@ -57,6 +78,8 @@ export function filaDesdeGoogle(ev: Fila, email: string): Fila | null {
     origen: "google",
     external_id: String(ev.id),
     external_account: email,
+    recordatorio_offset_min: aviso,
+    recordar_en: Number.isFinite(recMs) && recMs > ahoraMs ? new Date(recMs).toISOString() : null,
   };
 }
 

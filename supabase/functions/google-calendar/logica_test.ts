@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  avisoGoogleMin,
   cuerpoGoogle,
   estadoValido,
   filaDesdeGoogle,
@@ -101,4 +102,32 @@ test("state firmado: vale 15 min y no se puede falsificar", async () => {
 
 test("la página escapa el mensaje", () => {
   assert.match(paginaResultado(false, "<b>x</b>"), /&lt;b&gt;x&lt;\/b&gt;/);
+});
+
+test("aviso previo de Google: por defecto 10 min, emergente más temprano, o ninguno", () => {
+  assert.equal(avisoGoogleMin({}), 10);
+  assert.equal(avisoGoogleMin({ reminders: { useDefault: true } }), 10);
+  assert.equal(avisoGoogleMin({
+    reminders: { useDefault: false, overrides: [
+      { method: "popup", minutes: 5 }, { method: "popup", minutes: 30 }, { method: "email", minutes: 1440 },
+    ] },
+  }), 30);
+  assert.equal(avisoGoogleMin({ reminders: { useDefault: false, overrides: [{ method: "email", minutes: 60 }] } }), null);
+  assert.equal(avisoGoogleMin({ reminders: { useDefault: false } }), null);
+});
+
+test("la fila de Google trae recordar_en futuro y nada en el pasado o día entero", () => {
+  const ev = {
+    id: "r", start: { dateTime: "2026-12-11T17:00:00-05:00" }, end: { dateTime: "2026-12-11T18:00:00-05:00" },
+    reminders: { useDefault: false, overrides: [{ method: "popup", minutes: 30 }] },
+  };
+  const antes = Date.parse("2026-12-11T10:00:00-05:00");
+  const f = filaDesdeGoogle(ev, "yo@x.com", antes)!;
+  assert.equal(f.recordatorio_offset_min, 30);
+  assert.equal(f.recordar_en, "2026-12-11T21:30:00.000Z");
+  const tarde = Date.parse("2026-12-11T16:45:00-05:00");
+  assert.equal(filaDesdeGoogle(ev, "yo@x.com", tarde)!.recordar_en, null);
+  const dia = filaDesdeGoogle({ id: "d", start: { date: "2026-12-24" }, end: { date: "2026-12-25" } }, "yo@x.com", antes)!;
+  assert.equal(dia.recordatorio_offset_min, null);
+  assert.equal(dia.recordar_en, null);
 });
