@@ -7,7 +7,9 @@ import '../../../core/notificaciones_service.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
 import '../application/recordatorios_nutricion.dart';
+import '../domain/meta_peso.dart';
 import '../domain/motivo_error.dart';
+import '../domain/peso.dart';
 import '../domain/perfil.dart';
 import '../providers/nutricion_providers.dart';
 import 'peso_screen.dart';
@@ -92,11 +94,22 @@ class _FormularioState extends ConsumerState<_Formulario> {
   late final _aguaManual = TextEditingController(
     text: widget.inicial.metaAguaMlManual?.toString() ?? '',
   );
+  late final _pesoMeta = TextEditingController(
+    text:
+        widget.inicial.pesoMetaKg?.toStringAsFixed(1).replaceAll('.', ',') ??
+        '',
+  );
+  late DateTime? _fechaMeta = widget.inicial.fechaMeta;
+  late final _verduras = TextEditingController(
+    text: widget.inicial.metaVerduras?.toString() ?? '',
+  );
   bool _guardando = false;
 
   @override
   void dispose() {
     for (final c in [
+      _pesoMeta,
+      _verduras,
       _talla,
       _ajuste,
       _protKg,
@@ -132,6 +145,9 @@ class _FormularioState extends ConsumerState<_Formulario> {
     ajusteRevisadoEn: widget.inicial.ajusteRevisadoEn,
     recordatorioComidas: _recComidas,
     recordatorioAgua: _recAgua,
+    pesoMetaKg: _d(_pesoMeta),
+    fechaMeta: _fechaMeta,
+    metaVerduras: _i(_verduras),
   );
 
   String? _validar(PerfilNutricion p) {
@@ -158,6 +174,14 @@ class _FormularioState extends ConsumerState<_Formulario> {
     final pr = p.metaProteinaManual;
     if (pr != null && (pr < 30 || pr > 400)) {
       return 'La meta de proteína va entre 30 y 400 g.';
+    }
+    final pm = p.pesoMetaKg;
+    if (pm != null && (pm < 25 || pm > 300)) {
+      return 'El peso meta va entre 25 y 300 kg.';
+    }
+    final v = p.metaVerduras;
+    if (v != null && (v < 1 || v > 10)) {
+      return 'Las verduras van entre 1 y 10 porciones al día.';
     }
     final a = p.metaAguaMlManual;
     if (a != null && (a < 500 || a > 6000)) {
@@ -206,11 +230,54 @@ class _FormularioState extends ConsumerState<_Formulario> {
     if (f != null) setState(() => _nacimiento = f);
   }
 
+  Future<void> _elegirFechaMeta() async {
+    final hoy = ahoraLima();
+    final f = await showDatePicker(
+      context: context,
+      initialDate: _fechaMeta ?? DateTime(hoy.year, hoy.month + 3, hoy.day),
+      firstDate: DateTime(hoy.year, hoy.month, hoy.day + 7),
+      lastDate: DateTime(hoy.year + 5),
+    );
+    if (f != null) {
+      setState(() => _fechaMeta = DateTime.utc(f.year, f.month, f.day));
+    }
+  }
+
+  /// Pasa el plan al formulario (objetivo, ritmo, ajuste y proteína). Quita
+  /// la meta de kcal a mano, que si no taparía el cálculo.
+  void _usarPlan(PlanMetaPeso plan) {
+    setState(() {
+      _objetivo = plan.objetivo;
+      _ritmo.text = plan.ritmoKgSemana.toString().replaceAll('.', ',');
+      _ajuste.text = '${plan.ajusteKcal}';
+      _protKg.text = plan.proteinaGKg.toString();
+      _kcalManual.text = '';
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Listo, ajusté tu objetivo y tu ritmo. Toca Guardar.'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pesos = ref.watch(pesosProvider).valueOrNull ?? const [];
     final peso = pesos.isEmpty ? null : pesos.first.kg;
-    final metas = calcularMetas(_armar(), pesoKg: peso, hoy: ahoraLima());
+    final perfil = _armar();
+    final metas = calcularMetas(perfil, pesoKg: peso, hoy: ahoraLima());
+    final tendencia = pesos.isEmpty ? null : tendenciaPeso(pesos).last.kg;
+    final pesoMeta = perfil.pesoMetaKg;
+    final plan = tendencia == null || pesoMeta == null
+        ? null
+        : planMetaPeso(
+            pesoActual: tendencia,
+            pesoMeta: pesoMeta,
+            fechaMeta: _fechaMeta,
+            hoy: ahoraLima(),
+            mantenimiento: metas.mantenimiento,
+            sexo: _sexo,
+          );
 
     return PantallaScroll(
       appBar: AppBar(
@@ -260,6 +327,71 @@ class _FormularioState extends ConsumerState<_Formulario> {
             ],
           ),
         ),
+        const SizedBox(height: 20),
+        const _Titulo('Tu meta de peso'),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const Key('peso-meta'),
+                controller: _pesoMeta,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Quiero llegar a',
+                  suffixText: 'kg',
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Para el'),
+                subtitle: Text(
+                  _fechaMeta == null ? 'Sin fecha' : fechaCorta(_fechaMeta!),
+                ),
+                trailing: _fechaMeta == null
+                    ? const Icon(Icons.edit_calendar_outlined)
+                    : IconButton(
+                        tooltip: 'Quitar fecha',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(() => _fechaMeta = null),
+                      ),
+                onTap: _elegirFechaMeta,
+              ),
+            ),
+          ],
+        ),
+        if (pesoMeta != null && tendencia == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Registra tu peso y te digo a qué ritmo ir.',
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+            ),
+          ),
+        if (plan != null) ...[
+          const SizedBox(height: 8),
+          TarjetaNutri(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(plan.texto, style: const TextStyle(height: 1.35)),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.tonal(
+                    onPressed: () => _usarPlan(plan),
+                    child: const Text('Usar este plan'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         const _Titulo('Tus datos'),
         SegmentedButton<String>(
@@ -365,7 +497,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
           decoration: const InputDecoration(
             labelText: 'Ritmo por semana (para el ajuste semanal)',
             suffixText: 'kg',
-            helperText: 'Para ganar músculo: entre 0,25 y 0,5 kg.',
+            helperText:
+                'Lo calcula tu meta de peso; para ganar músculo, 0,25 a 0,5 kg.',
           ),
         ),
         const SizedBox(height: 20),
@@ -392,6 +525,16 @@ class _FormularioState extends ConsumerState<_Formulario> {
           decoration: const InputDecoration(
             labelText: 'Tamaño de tu vaso',
             suffixText: 'ml',
+          ),
+        ),
+        const SizedBox(height: 20),
+        const _Titulo('Verduras (opcional)'),
+        TextField(
+          controller: _verduras,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Porciones de verduras al día',
+            helperText: 'Déjalo vacío si no quieres seguirlo. Recomendado: 3.',
           ),
         ),
         const SizedBox(height: 20),

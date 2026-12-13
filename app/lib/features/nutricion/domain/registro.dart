@@ -11,7 +11,7 @@ enum Comida {
   desayuno('desayuno', 'Desayuno'),
   almuerzo('almuerzo', 'Almuerzo'),
   cena('cena', 'Cena'),
-  snack('snack', 'Snacks');
+  snack('snack', 'Entre comidas');
 
   const Comida(this.valor, this.etiqueta);
   final String valor;

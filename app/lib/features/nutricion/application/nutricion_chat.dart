@@ -361,7 +361,7 @@ class NutricionChat implements ExtensionChatLocal {
     Comida.desayuno => 'el desayuno',
     Comida.almuerzo => 'el almuerzo',
     Comida.cena => 'la cena',
-    Comida.snack => 'snacks',
+    Comida.snack => 'lo de entre comidas',
   };
 
   static String _ejemplo(Comida c) => switch (c) {

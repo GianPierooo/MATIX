@@ -62,6 +62,9 @@ class PerfilNutricion {
     this.ajusteRevisadoEn,
     this.recordatorioComidas = false,
     this.recordatorioAgua = false,
+    this.pesoMetaKg,
+    this.fechaMeta,
+    this.metaVerduras,
   });
 
   factory PerfilNutricion.fromJson(Map<String, dynamic> j) => PerfilNutricion(
@@ -85,6 +88,11 @@ class PerfilNutricion {
         : _dia(DateTime.parse(j['ajuste_revisado_en'] as String)),
     recordatorioComidas: (j['recordatorio_comidas'] as bool?) ?? false,
     recordatorioAgua: (j['recordatorio_agua'] as bool?) ?? false,
+    pesoMetaKg: (j['peso_meta_kg'] as num?)?.toDouble(),
+    fechaMeta: j['fecha_meta'] == null
+        ? null
+        : _dia(DateTime.parse(j['fecha_meta'] as String)),
+    metaVerduras: (j['meta_verduras'] as num?)?.toInt(),
   );
 
   /// `hombre` o `mujer`.
@@ -109,6 +117,13 @@ class PerfilNutricion {
   final DateTime? ajusteRevisadoEn;
   final bool recordatorioComidas;
   final bool recordatorioAgua;
+
+  /// Meta principal: el peso al que quieres llegar (y cuándo, opcional).
+  final double? pesoMetaKg;
+  final DateTime? fechaMeta;
+
+  /// Porciones de verduras al día (null = no la sigues).
+  final int? metaVerduras;
 
   /// Ritmo con signo: + para ganar, − para bajar, 0 para mantener.
   double get ritmoObjetivo => switch (objetivo) {
@@ -138,6 +153,9 @@ class PerfilNutricion {
     ajusteRevisadoEn: ajusteRevisadoEn ?? this.ajusteRevisadoEn,
     recordatorioComidas: recordatorioComidas,
     recordatorioAgua: recordatorioAgua,
+    pesoMetaKg: pesoMetaKg,
+    fechaMeta: fechaMeta,
+    metaVerduras: metaVerduras,
   );
 
   bool get completo => sexo != null && nacimiento != null && tallaCm != null;
@@ -165,6 +183,9 @@ class PerfilNutricion {
         : _iso(ajusteRevisadoEn!),
     'recordatorio_comidas': recordatorioComidas,
     'recordatorio_agua': recordatorioAgua,
+    'peso_meta_kg': pesoMetaKg,
+    'fecha_meta': fechaMeta == null ? null : _iso(fechaMeta!),
+    'meta_verduras': metaVerduras,
   };
 }
 
