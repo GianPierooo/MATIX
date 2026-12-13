@@ -146,7 +146,8 @@
 > del descanso, campana de rounds); `AccionesAviso.dormir` trae "Me voy a
 > dormir"; mientras duermes (franjas de `actualizarSueno`) nada suena salvo
 > Sueño y lo de prioridad: lo demás espera a que despiertes y Nutrición se
-> salta. Falta enlazar `horarioSuenoProvider` cuando SUEÑO lo suba.
+> salta. SUEÑO manda las franjas de las próximas noches con `actualizarSueno`
+> y "Me voy a dormir" registra la hora real.
 > Bandeja de avisos (campana en Hoy): lo que sonó hoy y ayer, con su estado
 > (sin ver, lo abriste, listo, pospuesto, descartado) y su botón todavía
 > tocable (Listo, hecho / Ya pagué / Mover a hoy); tocar abre su pantalla.
