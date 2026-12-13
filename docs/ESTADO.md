@@ -135,8 +135,10 @@
 > con el avance de las metas. Nutrición suma "Pesarme" (lunes 7:30). Tocar
 > abre la pantalla exacta (Por pagar, Peso, Nutrición). Más > Notificaciones
 > con secciones Finanzas y Nutrición y "Así se ven": vista previa de cada
-> aviso, que al tocarla te lo manda. Metas: el canal y la lógica están; falta
-> que la sección METAS pase sus metas (`SincronizadorAvisos.actualizarMetas`).
+> aviso, que al tocarla te lo manda. Metas conectado: el sincronizador programa
+> los avisos de hoy de `avisosMetasDeHoy` (hábito que toca, fecha cerca, en
+> riesgo los lunes; tocar abre la meta) y usa "Mis metas" para el resumen de
+> la mañana y el domingo.
 >
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase

@@ -49,6 +49,7 @@ import 'features/wakeword/providers/wakeword_providers.dart';
 import 'features/tareas/presentation/nueva_tarea_screen.dart';
 import 'features/tareas/providers/tareas_providers.dart';
 import 'features/tareas/presentation/revision_vencidas_screen.dart';
+import 'features/metas/presentation/detalle_meta_screen.dart';
 import 'features/nutricion/presentation/nutricion_screen.dart';
 import 'features/nutricion/presentation/peso_screen.dart';
 import 'features/avisos/application/sincronizador_avisos.dart';
@@ -799,6 +800,15 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // pantalla, reusando la cadena probada de rendición de cuentas.
       final idc = tareaIdDeCompletar(payload);
       if (idc != null) unawaited(_completarDesdeWidget(idc));
+    } else if (payload != null && payload.startsWith('meta:')) {
+      // Aviso del canal Metas: abre esa meta.
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (_) => DetalleMetaScreen(
+            metaId: payload.substring('meta:'.length).split(':').first,
+          ),
+        ),
+      );
     } else if (payload != null && payload.startsWith('proyecto:')) {
       // Proactividad (reposición): abre el proyecto, con su próxima acción y la
       // descomposición lista para arrancar.

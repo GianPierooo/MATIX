@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/comandos/fechas_es.dart' show ahoraLima, limaAInstante;
 import '../../../core/supabase/supabase_base.dart';
 
 import '../../../core/notif_id.dart';
@@ -13,6 +14,9 @@ import '../../../core/notificaciones_service.dart';
 import '../../eventos/domain/evento.dart';
 import '../../eventos/domain/recurrencia.dart';
 import '../../eventos/providers/eventos_providers.dart';
+import '../../metas/domain/avisos_metas.dart';
+import '../../metas/domain/resumen_meta.dart';
+import '../../metas/providers/metas_providers.dart';
 import '../../tareas/domain/tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
 
@@ -85,6 +89,37 @@ List<OcurrenciaAviso> ocurrenciasAviso(
   return fuera;
 }
 
+/// Lo que el resumen y el domingo necesitan de una meta de "Mis metas".
+/// El atraso sale del estado que calcula la sección Metas. Pura.
+MetaAviso metaAvisoDe(ResumenMeta r) => MetaAviso(
+  id: '${r.area.name}:${r.id}',
+  titulo: r.titulo,
+  avance: r.progreso,
+  atraso: switch (r.estado) {
+    EstadoAvanceMeta.enRiesgo => 0.3,
+    EstadoAvanceMeta.atrasada => 0.15,
+    _ => 0,
+  },
+);
+
+/// Un aviso del canal Metas (lo decide `avisosMetasDeHoy`) para hoy a su
+/// hora de Lima. Pura.
+SolicitudAviso solicitudMeta(AvisoMetaGeneral a, DateTime ahora) {
+  final hoy = ahoraLima(ahora);
+  return SolicitudAviso(
+    id: notifIdDeNudge(a.clave, 0),
+    canal: CanalNotif.metas,
+    titulo: a.titulo,
+    cuerpo: a.cuerpo,
+    cuando: limaAInstante(
+      DateTime.utc(hoy.year, hoy.month, hoy.day, a.hora, a.minuto),
+    ),
+    payload: a.payload,
+    grupo: GrupoAviso.sync,
+    exacto: false,
+  );
+}
+
 /// Los rituales activos de las filas de `config_rituales`. Pura.
 Set<String> ritualesActivos(List<dynamic> filas) => {
   for (final f in filas)
@@ -106,6 +141,7 @@ class SincronizadorAvisos {
 
   List<Tarea>? _tareas;
   List<Evento>? _eventos;
+  List<AvisoMetaGeneral> _avisosMetas = const [];
   Timer? _espera;
   bool _escuchando = false;
 
@@ -124,6 +160,23 @@ class SincronizadorAvisos {
       if (v == null) return;
       _eventos = v;
       _programarPronto();
+    }, fireImmediately: true);
+    // Metas: sus avisos de hoy y la foto para el resumen y el domingo.
+    _ref.listen<AsyncValue<List<AvisoMetaGeneral>>>(
+      avisosMetasGeneralesProvider,
+      (_, s) {
+        final v = s.valueOrNull;
+        if (v == null) return;
+        _avisosMetas = v;
+        _programarPronto();
+      },
+      fireImmediately: true,
+    );
+    _ref.listen<MetasDeTodas>(todasLasMetasProvider, (_, t) {
+      if (t.cargando) return;
+      unawaited(
+        actualizarMetas([for (final m in t.metas) metaAvisoDe(m)]),
+      );
     }, fireImmediately: true);
   }
 
@@ -171,6 +224,7 @@ class SincronizadorAvisos {
         pagos: await _pagos(),
         metas: await RegistroAvisos.leerMetas(),
       );
+      plan.addAll([for (final a in _avisosMetas) solicitudMeta(a, ahora)]);
       await svc.sincronizar(
         plan,
         tareasPendientes: idsTareasPendientes(tareas),

@@ -959,6 +959,7 @@ class MetaAviso {
     required this.avance,
     this.inicio,
     this.limite,
+    this.atraso,
   });
 
   final String id;
@@ -966,6 +967,10 @@ class MetaAviso {
 
   /// De 0 a 1.
   final double avance;
+
+  /// Atraso ya calculado por la sección Metas (0 a 1). Si viene, manda
+  /// sobre lo que se deduce de [inicio] y [limite].
+  final double? atraso;
   final DateTime? inicio;
   final DateTime? limite;
 
@@ -980,6 +985,7 @@ class MetaAviso {
 
   /// Cuánto va por detrás de lo esperado (0 si va al día o adelantada).
   double atrasoA(DateTime ahora) {
+    if (atraso != null) return atraso!.clamp(0.0, 1.0);
     final e = esperadoA(ahora);
     if (e == null) return 0;
     return (e - avance).clamp(0.0, 1.0);
@@ -993,6 +999,7 @@ class MetaAviso {
     'a': avance,
     if (inicio != null) 'i': inicio!.toUtc().toIso8601String(),
     if (limite != null) 'l': limite!.toUtc().toIso8601String(),
+    if (atraso != null) 'x': atraso,
   };
 
   static MetaAviso? fromJson(Map<String, dynamic> j) {
@@ -1003,6 +1010,7 @@ class MetaAviso {
         avance: (j['a'] as num).toDouble(),
         inicio: j['i'] == null ? null : DateTime.parse(j['i'] as String),
         limite: j['l'] == null ? null : DateTime.parse(j['l'] as String),
+        atraso: (j['x'] as num?)?.toDouble(),
       );
     } catch (_) {
       return null;

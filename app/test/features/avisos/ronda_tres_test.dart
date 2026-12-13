@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/core/notificaciones/plan_avisos.dart';
 import 'package:matix/core/notificaciones/preferencias_notif.dart';
+import 'package:matix/features/avisos/application/sincronizador_avisos.dart';
 import 'package:matix/features/avisos/domain/ejemplos_aviso.dart';
+import 'package:matix/features/metas/domain/avisos_metas.dart';
+import 'package:matix/features/metas/domain/resumen_meta.dart';
 
 /// Tercera ronda de avisos: Pagos con "Ya pagué", Metas, tope diario,
 /// agrupar, no avisar lo hecho y la vista previa. Puro.
@@ -157,5 +160,16 @@ void main() {
       expect(emoji.hasMatch(t), isFalse);
       expect(RegExp(r'\b(tenés|querés|podés|vos)\b').hasMatch(t), isFalse);
     }
+  });
+
+  test('lo que llega de la sección Metas', () {
+    const r = ResumenMeta(id: 'm1', titulo: 'Correr', area: AreaMeta.general, progreso: 0.3, estado: EstadoAvanceMeta.enRiesgo, detalle: 'd');
+    final m = metaAvisoDe(r);
+    expect(metaMasAtrasada([m], ahora)!.titulo, 'Correr');
+    const a = AvisoMetaGeneral(clave: 'meta:m1:2026-12-10:toca', metaId: 'm1', titulo: 'Hoy toca: Correr', cuerpo: 'Llevas 1 de 3 esta semana.', hora: 18);
+    final s = solicitudMeta(a, ahora);
+    expect(s.canal, CanalNotif.metas);
+    expect(s.cuando, DateTime.utc(2026, 12, 10, 23));
+    expect(s.payload, 'meta:m1');
   });
 }
