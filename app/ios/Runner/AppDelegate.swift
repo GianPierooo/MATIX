@@ -17,5 +17,9 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // Sueño: alarma de despertar (AlarmKit en iOS 26+, avisos en iOS anterior).
+    if let r = engineBridge.pluginRegistry.registrar(forPlugin: "AlarmaSuenoPlugin") {
+      AlarmaSuenoPlugin.register(with: r)
+    }
   }
 }

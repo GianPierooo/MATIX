@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Matix usa alarmas para despertarte a la hora de tu horario de sueño, aunque el iPhone esté en silencio.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Matix usa el micrófono para que le dictes tareas, notas y recordatorios con tu voz.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

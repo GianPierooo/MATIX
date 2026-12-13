@@ -1,0 +1,184 @@
+/// Lo que hace Sueño fuera de la pantalla: programar la alarma y la rutina de
+/// la noche, y registrar los botones "Me voy a dormir" / "Ya estoy despierto"
+/// (también los que se tocaron con la app cerrada).
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/notif_id.dart';
+import '../../../core/notificaciones_service.dart';
+import '../domain/horario_sueno.dart';
+import '../domain/registro_sueno.dart';
+import '../providers/sueno_providers.dart';
+
+/// Ids fijos de la rutina: 2 avisos por noche, para las próximas 2 noches.
+int idRutina(int noche, int aviso) =>
+    notifIdDeNudge('sueno-rutina', noche * 2 + aviso);
+
+/// Payload que abre la pestaña Sueño.
+const payloadSueno = 'sueno';
+
+/// Deja la alarma y la rutina al día con el horario (al abrir la app, al
+/// volver y al cambiar el horario). No lanza.
+Future<void> sincronizarSueno(Ref ref) async {
+  try {
+    final h = await ref.read(horarioSuenoProvider.future);
+    final prefs = await ref.read(prefsSuenoProvider.future);
+    final ahora = DateTime.now();
+    final nativa = ref.read(alarmaNativaProvider);
+    if (prefs.alarma) {
+      await nativa.programar(
+        h.proximasAlarmas(ahora, n: 7),
+        titulo: 'Ya tienes que levantarte',
+        posponerMax: kPosponerMaximo,
+        posponerMin: kPosponer.inMinutes,
+      );
+    } else {
+      await nativa.cancelar();
+    }
+    await _programarRutina(ref, h, prefs.rutina, ahora);
+  } catch (e) {
+    debugPrint('Sueño: no pude sincronizar ($e).');
+  }
+}
+
+Future<void> _programarRutina(
+  Ref ref,
+  HorarioSueno h,
+  bool activa,
+  DateTime ahora,
+) async {
+  final n = ref.read(notificacionesServiceProvider);
+  for (var i = 0; i < 4; i++) {
+    await n.cancelar(idRutina(i ~/ 2, i % 2));
+  }
+  if (!activa) return;
+  var noche = h.proximaHoraDeDormir(ahora);
+  for (var k = 0; k < 2; k++) {
+    final avisos = rutinaNoche(noche, ahora);
+    for (final a in avisos) {
+      await n.programar(
+        id: idRutina(k, a.conBoton ? 1 : 0),
+        titulo: a.titulo,
+        cuerpo: a.cuerpo,
+        cuando: a.cuando,
+        exacto: true,
+        payload: payloadSueno,
+        canal: CanalNotif.recordatorios,
+      );
+    }
+    noche = h.nocheDe(noche.diaLima.add(const Duration(days: 1)));
+  }
+}
+
+/// "Me voy a dormir": guarda la hora real de acostarse.
+Future<void> registrarMeVoyADormir(Ref ref, [DateTime? en]) async {
+  final t = (en ?? DateTime.now()).toUtc();
+  final repo = ref.read(suenoRepositoryProvider);
+  final dia = nocheDeAcostarse(t);
+  final previa = await repo.noche(dia);
+  await repo.guardar(
+    (previa ?? NocheSueno(noche: dia)).copyWith(
+      acostado: t,
+      fuente: FuenteSueno.boton,
+    ),
+  );
+  // Se acostó antes de su hora: los avisos que faltaban de esta noche (el
+  // primer par de la rutina) sobran.
+  try {
+    final h = await ref.read(horarioSuenoProvider.future);
+    if (h.proximaHoraDeDormir(t).diaLima == dia) {
+      final n = ref.read(notificacionesServiceProvider);
+      for (var i = 0; i < 2; i++) {
+        await n.cancelar(idRutina(0, i));
+      }
+    }
+  } catch (_) {}
+  ref.invalidate(nochesSuenoProvider);
+}
+
+/// "Ya estoy despierto": guarda la hora real y apaga lo que esté sonando.
+Future<void> registrarDespierto(
+  Ref ref, {
+  DateTime? en,
+  int pospuso = 0,
+}) async {
+  final t = (en ?? DateTime.now()).toUtc();
+  await ref.read(alarmaNativaProvider).detener();
+  final repo = ref.read(suenoRepositoryProvider);
+  final dia = nocheDeDespertar(t);
+  final previa = await repo.noche(dia);
+  final base = previa ?? NocheSueno(noche: dia);
+  await repo.guardar(
+    base.copyWith(
+      despertado: base.despertado ?? t,
+      pospuso: base.pospuso + pospuso,
+    ),
+  );
+  ref.invalidate(nochesSuenoProvider);
+}
+
+/// Pasa a Supabase lo que se tocó en la alarma con la app cerrada.
+Future<void> procesarEventosAlarma(Ref ref) async {
+  try {
+    final eventos = await ref.read(alarmaNativaProvider).eventos();
+    if (eventos.isEmpty) return;
+    var pospuso = 0;
+    for (final e in eventos) {
+      if (e.tipo == 'pospuso') pospuso++;
+      if (e.tipo == 'despierto') {
+        await registrarDespierto(ref, en: e.en, pospuso: pospuso);
+        pospuso = 0;
+      }
+    }
+    if (pospuso > 0) {
+      // Pospuso y todavía no confirma: lo anotamos en la noche de anoche.
+      final repo = ref.read(suenoRepositoryProvider);
+      final dia = nocheDeDespertar(eventos.last.en);
+      final previa = await repo.noche(dia) ?? NocheSueno(noche: dia);
+      await repo.guardar(previa.copyWith(pospuso: previa.pospuso + pospuso));
+      ref.invalidate(nochesSuenoProvider);
+    }
+  } catch (e) {
+    debugPrint('Sueño: no pude leer los eventos de la alarma ($e).');
+  }
+}
+
+/// Al abrir la app y al volver al frente.
+Future<void> alVolverSueno(Ref ref) async {
+  await procesarEventosAlarma(ref);
+  await sincronizarSueno(ref);
+}
+
+/// Para llamar desde widgets (los `WidgetRef` no son `Ref`).
+final accionesSuenoProvider = Provider<AccionesSueno>(AccionesSueno.new);
+
+class AccionesSueno {
+  AccionesSueno(this._ref);
+
+  final Ref _ref;
+
+  Future<void> sincronizar() => sincronizarSueno(_ref);
+  Future<void> alVolver() => alVolverSueno(_ref);
+  Future<void> meVoyADormir([DateTime? en]) =>
+      registrarMeVoyADormir(_ref, en);
+  Future<void> yaEstoyDespierto([DateTime? en]) =>
+      registrarDespierto(_ref, en: en);
+
+  Future<void> guardarHorario(HorarioSueno h) async {
+    await _ref.read(suenoRepositoryProvider).guardarHorario(h);
+    _ref.invalidate(horarioSuenoProvider);
+    await sincronizarSueno(_ref);
+  }
+
+  Future<void> guardarNoche(NocheSueno n) async {
+    await _ref.read(suenoRepositoryProvider).guardar(n);
+    _ref.invalidate(nochesSuenoProvider);
+  }
+
+  Future<void> borrarNoche(DateTime noche) async {
+    await _ref.read(suenoRepositoryProvider).borrar(noche);
+    _ref.invalidate(nochesSuenoProvider);
+  }
+}

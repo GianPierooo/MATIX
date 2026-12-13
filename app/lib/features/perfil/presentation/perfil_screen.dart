@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../sueno/domain/horario_sueno.dart' show horaAmPm;
+import '../../sueno/presentation/sueno_screen.dart';
+import '../../sueno/providers/sueno_providers.dart' show horarioSuenoProvider;
 import '../../../core/areas_visibles.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
@@ -115,6 +119,12 @@ class PerfilScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final nombre = ref.watch(nombrePerfilProvider).valueOrNull ?? '';
     final avisos = ref.watch(avisosLocalesProvider);
+    // Horas de Sueño de hoy (día de Lima): una sola fuente con la pestaña
+    // Sueño de Cuerpo.
+    final suenoHoy = ref
+        .watch(horarioSuenoProvider)
+        .valueOrNull
+        ?.dia(ahoraLima().weekday);
     final ocultas = ref.watch(areasOcultasProvider);
     final verNutricion = areaVisible(ocultas, AreaMatix.nutricion);
     final verFinanzas = areaVisible(ocultas, AreaMatix.finanzas);
@@ -207,6 +217,18 @@ class PerfilScreen extends ConsumerWidget {
           ),
           const _Titulo('TU DÍA'),
           _Grupo([
+            _Fila(
+              etiqueta: 'Me despierto',
+              valor: suenoHoy == null
+                  ? 'Sin horario'
+                  : horaAmPm(suenoHoy.despertar),
+              onTap: () => _ir(context, const SuenoScreen()),
+            ),
+            _Fila(
+              etiqueta: 'Me duermo',
+              valor: suenoHoy == null ? 'Sin horario' : horaAmPm(suenoHoy.dormir),
+              onTap: () => _ir(context, const SuenoScreen()),
+            ),
             _Fila(
               etiqueta: 'Resumen de la mañana',
               valor: avisos.manana

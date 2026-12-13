@@ -19,6 +19,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../finanzas/presentation/resumen_metas_finanzas.dart';
+import '../../sueno/providers/sueno_providers.dart' show metasSuenoProvider;
 import '../domain/resumen_meta.dart';
 
 /// Metas de compra y pagos (dueño: FINANZAS).
@@ -38,5 +39,5 @@ final resumenMetasEjercicioProvider = FutureProvider<List<ResumenMeta>>(
 
 /// Meta de sueño (dueño: SUEÑO).
 final resumenMetasSuenoProvider = FutureProvider<List<ResumenMeta>>(
-  (ref) async => const <ResumenMeta>[],
+  (ref) => ref.watch(metasSuenoProvider.future),
 );

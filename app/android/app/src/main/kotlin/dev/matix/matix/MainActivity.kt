@@ -256,6 +256,9 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+
+        // Sueño: alarma de despertar nativa (setAlarmClock + pantalla completa).
+        AlarmaCanal.registrar(this, flutterEngine)
     }
 
     /** ¿Está nuestro servicio de accesibilidad habilitado por el usuario? Lo

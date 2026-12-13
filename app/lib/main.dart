@@ -12,6 +12,8 @@ import 'config.dart';
 import 'core/notificaciones/acciones_notif.dart'
     show posponerAvisoA, tituloDeAviso;
 import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
+import 'features/sueno/application/acciones_sueno.dart';
+import 'features/sueno/presentation/sueno_screen.dart';
 import 'features/avisos/application/mover_vencidas_hoy.dart';
 import 'core/notificaciones_service.dart';
 import 'widgets/hoja_posponer.dart' show elegirPosponer;
@@ -332,6 +334,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
       unawaited(_refrescarNotisProactivasEnResume());
       // Avisos locales: datos frescos y plan rehecho (throttle 2 min).
       _resincronizarAvisos();
+      // Sueño: lo que se tocó en la alarma con la app cerrada y la alarma de
+      // las próximas mañanas al día.
+      unawaited(ref.read(accionesSuenoProvider).alVolver());
     } else if (estado == AppLifecycleState.paused ||
         estado == AppLifecycleState.detached) {
       // A segundo plano. Con "segundo plano" ON el FGS YA está corriendo y
@@ -762,6 +767,10 @@ class _MatixAppState extends ConsumerState<MatixApp>
         MaterialPageRoute(
           builder: (_) => const RevisionVencidasScreen(dias: 0),
         ),
+      );
+    } else if (payload == 'sueno' || payload == 'sueno_despertar') {
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const SuenoScreen()),
       );
     } else if (payload == 'nutricion:peso') {
       _navigatorKey.currentState?.push(

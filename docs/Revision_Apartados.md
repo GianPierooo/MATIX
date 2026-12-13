@@ -173,14 +173,14 @@ Ya está en curso: bienvenida y sistema de movimiento. Se suma:
 - **Metas**: "Dormir 7-8 h, de 10 pm a 5-7 am" como meta de hábito, vía `ResumenMeta`.
 - **Ajustes**: reusa las horas de Perfil, "Me despierto" y "Me duermo".
 
-**Qué permite cada plataforma** (la sesión lo verifica antes de construir):
+**Qué permite cada plataforma** (verificado por SUEÑO el 13-dic-2026 con la documentación oficial; las correcciones a la tabla original van en negrita):
 
 | | Android | iPhone |
 |---|---|---|
-| Alarma propia que suena aunque el teléfono esté en silencio y bloqueado | Sí. `AlarmManager.setAlarmClock` (exacta, aparece en la barra y sobrevive al modo Doze) más una notificación con pantalla completa (`USE_FULL_SCREEN_INTENT`, permitida para apps de alarma) y sonido en el canal de alarma. En el Honor hay que quitar la optimización de batería; la guía ya existe en Más > Notificaciones. | Desde iOS 26: **AlarmKit**, que da alarmas de verdad que suenan en silencio y en Focus, con pantalla de alarma y botones propios ("Ya estoy despierto", "Posponer"). Exige un plugin nativo en Swift y el permiso de alarmas. En iOS anterior a 26 solo hay una notificación local sensible al tiempo: no suena en modo silencio y no es una alarma real. |
-| Crear una alarma en el Reloj del sistema | Sí, con el intent `AlarmClock.ACTION_SET_ALARM` (permiso `SET_ALARM`). Matix no puede leerla ni apagarla después; sirve como respaldo. | No: Apple no deja que las apps creen alarmas en el Reloj. Se puede ofrecer un Atajo que abra el Reloj. |
-| Leer cuánto dormiste | Health Connect: sesiones de sueño, si el teléfono o reloj las registra. | HealthKit: análisis del sueño (lectura), si usa el horario de sueño de Salud o un reloj. |
-| Botón "Ya estoy despierto" sin abrir la app | Acción de la notificación de la alarma. | Botón de AlarmKit. |
+| Alarma propia que suena aunque el teléfono esté en silencio y bloqueado | Sí. `AlarmManager.setAlarmClock` (exacta, aparece como "próxima alarma" y suena en Doze). **Necesita permiso de alarmas exactas: `USE_EXACT_ALARM` se concede solo en Android 13+ (la restricción de Play no aplica al APK propio); en Android 12, `SCHEDULE_EXACT_ALARM`.** **El sonido lo pone un servicio en primer plano (tipo `mediaPlayback`) con `USAGE_ALARM`**, y la pantalla de alarma va por notificación con pantalla completa. **En Android 14+ la pantalla completa puede venir apagada: la app lo revisa (`canUseFullScreenIntent`) y lleva a Ajustes.** Tras reiniciar o cambiar la hora se reprograma sola. En el Honor hay que quitar la optimización de batería. | Desde iOS 26: **AlarmKit**, alarmas de verdad que suenan en silencio y en Concentración. Plugin propio en Swift + `NSAlarmKitUsageDescription` (**no pide entitlement**). **Corrección: desde iOS 26.1 el botón principal (detener) lo rotula el sistema; solo en 26.0 se puede llamar "Ya estoy despierto".** **El "Posponer" con cuenta regresiva de AlarmKit exige una extensión de widget (Live Activity); Matix no la usa: "5 min más" es un botón propio que programa otra alarma fija a +5 min (tope 2).** En iOS anterior a 26: notificaciones locales, **sin el nivel "sensible al tiempo" (pide un entitlement que no está activado)**; no suenan en modo silencio. **Compilar exige el SDK de iOS 26 (Xcode 26.x): el runner `macos-15` lo trae pero no por defecto; el CI elige el más nuevo.** |
+| Crear una alarma en el Reloj del sistema | Sí, con `AlarmClock.ACTION_SET_ALARM` (permiso normal `SET_ALARM`). Matix no puede leerla; **`ACTION_DISMISS_ALARM` existe pero muestra la app Reloj, no apaga en silencio**. Sirve como respaldo. | No: no hay API pública. Se puede ofrecer un Atajo que abra el Reloj. |
+| Leer cuánto dormiste | Health Connect (`READ_SLEEP`): sesiones de sueño, si el teléfono o reloj las registra. **Requiere Google Play services (no va en Huawei sin GMS; el Honor con GMS sí). Con el plugin `health`, `MainActivity` debe pasar a `FlutterFragmentActivity`; la versión 14 pide AGP 9.1, la 13.3.2 va con compileSdk 36.** | HealthKit: `sleepAnalysis` (lectura). **Pide activar la capacidad HealthKit en el App ID y regenerar el perfil de firma (el CI puede hacerlo con `enable-capabilities`), más `NSHealthShareUsageDescription`.** |
+| Botón "Ya estoy despierto" sin abrir la app | Acción de la notificación de la alarma y la pantalla de alarma propia. | **El botón detener de AlarmKit (rotulado por el sistema en 26.1+), que registra la hora vía `LiveActivityIntent`.** |
 
 **Cómo se construye**:
 
@@ -213,7 +213,7 @@ Ya está en curso: bienvenida y sistema de movimiento. Se suma:
 | Plata: asistente, pantalla principal, avisos | FINANZAS | pendiente |
 | Comida compacta + días de entreno + avisos | NUTRICIÓN | pendiente |
 | Ejercicio completo + box + Calistenia | EJERCICIO | pendiente |
-| Sueño, alarma y despertar | SUEÑO | pendiente |
+| Sueño, alarma y despertar | SUEÑO | hecho en código (13-dic): horario por día, rutina -60/-15, alarma nativa Android y AlarmKit, registro, racha, gráfico, meta, avisos de Hoy; falta probar en los teléfonos y la lectura de Health Connect / HealthKit |
 | Proyectos y habilidades en Metas + meta más atrasada | METAS | hecho (0091; proyectos y habilidades en Mis metas, box con clave 'box', `metaMasAtrasadaProvider`). Falta `avisosHoyMetasProvider` cuando REDISEÑO publique `AvisoHoy` |
 | Proyectos: entrada desde Metas + avisos de atrasadas | TAREAS | en curso: `resumenMetasProyectosProvider` y texto de atrasadas hechos; falta `avisosHoyTareasProvider` (espera `AvisoHoy`) y quitar entradas viejas (espera a METAS) |
 | Agenda: entrenos, sueño y avisos de eventos | CALENDARIO | pendiente |

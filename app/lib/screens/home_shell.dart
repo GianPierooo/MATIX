@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/matix_client.dart';
 import '../config.dart';
+import '../features/sueno/application/acciones_sueno.dart';
 import '../features/avisos/avisos_locales.dart';
 import '../features/autoupdate/data/update_service.dart';
 import '../features/autoupdate/presentation/update_dialog.dart';
@@ -61,6 +62,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       (_) {
         limpiarAvisosSiUniversidadApagada(ref);
         ref.read(avisosLocalesProvider.notifier).iniciar();
+        ref.read(accionesSuenoProvider).alVolver();
       },
     );
     // Sin cerebro (Railway ya no existe) no hay nada que pinguear.

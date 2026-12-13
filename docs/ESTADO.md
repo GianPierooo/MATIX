@@ -369,6 +369,24 @@
 > REDISEÑO publique `AvisoHoy`; enchufar Finanzas, Nutrición, Ejercicio y
 > Sueño en `fuentes_metas.dart`.
 >
+> Sueño (13-dic-2026, sesión SUEÑO): pestaña Sueño (`features/sueno/`, hoy
+> como pantalla suelta y desde Perfil > Me despierto / Me duermo, lista para
+> la carcasa de Cuerpo como `SuenoTab`). Migración `0105_sueno`
+> (`sueno_horario` por día, 22:00 a 6:00 por defecto; `sueno_registros` por
+> noche). Horario por día de la semana con aviso si quedan menos de 7 h;
+> rutina de la noche (avisos a -60 y -15 min, payload `sueno`); alarma de
+> despertar NATIVA: Android con `setAlarmClock` + servicio que suena por el
+> canal de alarma + pantalla completa (`AlarmaSueno.kt`), iPhone con AlarmKit
+> en iOS 26+ y 3 avisos en iOS anterior (`AlarmaSueno.swift`); "Ya estoy
+> despierto" en un toque y "5 min más" con tope de 2; lo tocado con la app
+> cerrada se registra al volver. Registro de horas, racha, gráfico semanal
+> con la franja de 7 a 8 h y consejo ("hoy intenta acostarte 9:30 pm").
+> Contratos: `horarioSuenoProvider` (silencio y Agenda),
+> `avisosHoySuenoProvider` (Hoy), meta "Dormir 7-8 h" enchufada en
+> `fuentes_metas.dart`. CI: job `ios-build-check` compila iOS sin firmar en
+> cada cambio nativo de iOS. Falta: probar en el Honor y en el iPhone, y la
+> lectura opcional de Health Connect / HealthKit.
+>
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración
 > `0058_nutricion` (6 tablas con acceso anon + catálogo semilla de 76

@@ -88,6 +88,7 @@ jobs:
     outputs:
       app: ${{ steps.decide.outputs.app }}
       android: ${{ steps.filter.outputs.android }}
+      ios: ${{ steps.filter.outputs.ios }}
       modo: ${{ steps.decide.outputs.modo }}
     steps:
       - uses: actions/checkout@v4
@@ -100,6 +101,11 @@ jobs:
               - 'app/**'
             android:
               - 'app/android/**'
+              - 'app/third_party/**'
+              - 'app/pubspec.lock'
+              - '.github/workflows/release.yml'
+            ios:
+              - 'app/ios/**'
               - 'app/third_party/**'
               - 'app/pubspec.lock'
               - '.github/workflows/release.yml'
@@ -239,6 +245,50 @@ jobs:
           flutter pub get
           flutter build apk --release --target-platform android-arm64 --no-tree-shake-icons
           ls -la build/app/outputs/flutter-apk/
+
+  # ── iOS: ¿compila? (sin firmar, sin publicar) ───────────────────────────
+  # En cada push que toque lo nativo de iOS se compila el Runner con el Xcode
+  # 26+ del runner (AlarmKit de Sueño necesita el SDK de iOS 26). No firma, no
+  # sube nada a TestFlight y el .app se borra con la VM. Usa un
+  # GoogleService-Info.plist de mentira (sin secretos).
+  ios-build-check:
+    name: Build iOS de prueba (sin firmar)
+    needs: [changes]
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 26 o más nuevo
+        run: |
+          set -euo pipefail
+          XC=$(ls -d /Applications/Xcode_*.app | grep -E 'Xcode_[0-9]+(\.[0-9]+)*\.app$' | sort -V | tail -1)
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.1
+          cache: true
+      - name: GoogleService-Info.plist de mentira
+        run: |
+          cat > app/ios/Runner/GoogleService-Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>API_KEY</key><string>AIzaDUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY</string>
+          <key>GCM_SENDER_ID</key><string>000000000000</string>
+          <key>BUNDLE_ID</key><string>dev.matix.matix</string>
+          <key>PROJECT_ID</key><string>dummy-ci</string>
+          <key>GOOGLE_APP_ID</key><string>1:000000000000:ios:0000000000000000</string>
+          </dict></plist>
+          PLIST
+      - name: flutter build ios --no-codesign
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign --no-tree-shake-icons
 
   build-and-publish:
     needs: [changes, gate-flutter, gate-cerebro, gate-agente-pc]
