@@ -54,11 +54,11 @@ class MatixChatLocal implements MatixChatRepository {
   _Espera? _espera;
 
   static const String ayuda =
-      'Sin el cerebro entiendo frases cortas como: «crea tarea pagar la luz el '
+      'Por ahora entiendo frases cortas como: «crea tarea pagar la luz el '
       '15», «recuérdame llamar al banco mañana a las 3pm», «qué tareas tengo '
       'hoy», «completa la tarea pagar la luz», «mueve la tarea dentista para el '
       'viernes», «borra la tarea X», «restaura la tarea X» o «anota: una idea». '
-      'Para lo demás, usa las secciones del hub.';
+      'Para lo demás, usa las secciones de la app.';
 
   @override
   Future<ChatTurno> enviar({
@@ -72,7 +72,7 @@ class MatixChatLocal implements MatixChatRepository {
     if (imagenes.isNotEmpty || (documentoTexto?.isNotEmpty ?? false)) {
       _espera = null;
       return _turno(
-        'Sin el cerebro todavía no puedo leer imágenes ni '
+        'Todavía no puedo leer imágenes ni '
         'documentos. Cuéntame en una frase qué quieres anotar.',
       );
     }

@@ -63,8 +63,16 @@ class PerfilScreen extends ConsumerWidget {
         .read(avisosLocalesProvider.notifier)
         .cambiar(
           manana
-              ? a.copyWith(mananaHora: elegida.hour, mananaMin: elegida.minute)
-              : a.copyWith(cierreHora: elegida.hour, cierreMin: elegida.minute),
+              ? a.copyWith(
+                  manana: true,
+                  mananaHora: elegida.hour,
+                  mananaMin: elegida.minute,
+                )
+              : a.copyWith(
+                  cierre: true,
+                  cierreHora: elegida.hour,
+                  cierreMin: elegida.minute,
+                ),
         );
   }
 

@@ -286,7 +286,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
         children: [
           const _Seccion('Notificaciones'),
           _Accion(
-            label: 'Pedir permiso (Android 13+)',
+            label: 'Pedir permiso de avisos',
             icon: Icons.notifications_active_outlined,
             onTap: _pedirPermiso,
             subtitle: _permisoNotifs == null
@@ -305,8 +305,11 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
                 'están bien.',
           ),
 
-          const _Seccion('Intensidad de los avisos'),
-          const _IntensidadAvisosTile(),
+          // La intensidad solo la leía el cerebro: sin él, no hace nada.
+          if (MatixConfig.cerebroActivo) ...[
+            const _Seccion('Intensidad de los avisos'),
+            const _IntensidadAvisosTile(),
+          ],
 
           const _Seccion('Repaso semanal'),
           const _RepasoSemanalTile(),
@@ -399,6 +402,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           ],
           const _Seccion('Universidad'),
           const UniversidadSwitchTile(),
+          const _Seccion('Diagnóstico de avisos'),
           _Accion(
             label: 'Diagnóstico de notificaciones',
             icon: Icons.health_and_safety_outlined,
@@ -409,12 +413,14 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
               MaterialPageRoute(builder: (_) => const DiagnosticoNotisScreen()),
             ),
           ),
-          _Accion(
-            label: 'Permitir alarmas exactas (Android 12+)',
-            icon: Icons.alarm_on_outlined,
-            onTap: _pedirExactas,
-            subtitle: 'Necesario para que las programadas disparen al minuto.',
-          ),
+          if (esAndroid)
+            _Accion(
+              label: 'Permitir alarmas exactas',
+              icon: Icons.alarm_on_outlined,
+              onTap: _pedirExactas,
+              subtitle:
+                  'Necesario para que las programadas disparen al minuto.',
+            ),
           _Accion(
             label: _consultandoNotifs
                 ? 'Consultando…'
@@ -436,48 +442,51 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           // Entrega en background — crítico en MagicOS/Honor, donde el SO
           // mata apps de fondo agresivamente y los pushes / botones de
           // acción se vuelven poco confiables sin esta exención.
-          Consumer(
-            builder: (context, ref, _) {
-              final estado = ref.watch(exencionBateriaProvider);
-              return estado.when(
-                data: (exenta) => _Accion(
-                  label: exenta
-                      ? 'Entrega en background: OK'
-                      : 'Entrega en background: optimizada',
-                  icon: exenta
-                      ? Icons.battery_charging_full
-                      : Icons.battery_alert_outlined,
-                  subtitle: exenta
-                      ? 'Matix puede entregar pushes y los botones de acción '
-                            'funcionan aunque la app esté cerrada.'
-                      : 'En Honor/MagicOS y otros OEM, el SO puede atrasar o '
-                            'cancelar pushes y los botones de acción si Matix '
-                            'está optimizada. Toca para conceder la exención.',
-                  subtitleColor: exenta ? MatixColors.green : MatixColors.amber,
-                  onTap: exenta
-                      ? null
-                      : () async {
-                          await ref
-                              .read(entregaBackgroundServiceProvider)
-                              .pedirExencion();
-                          ref.invalidate(exencionBateriaProvider);
-                        },
-                ),
-                loading: () => const _Accion(
-                  label: 'Entrega en background',
-                  icon: Icons.battery_unknown,
-                  subtitle: 'Comprobando…',
-                  onTap: null,
-                ),
-                error: (_, _) => const _Accion(
-                  label: 'Entrega en background',
-                  icon: Icons.battery_unknown,
-                  subtitle: 'No pude comprobar el estado.',
-                  onTap: null,
-                ),
-              );
-            },
-          ),
+          if (esAndroid)
+            Consumer(
+              builder: (context, ref, _) {
+                final estado = ref.watch(exencionBateriaProvider);
+                return estado.when(
+                  data: (exenta) => _Accion(
+                    label: exenta
+                        ? 'Entrega en segundo plano: OK'
+                        : 'Entrega en segundo plano: optimizada',
+                    icon: exenta
+                        ? Icons.battery_charging_full
+                        : Icons.battery_alert_outlined,
+                    subtitle: exenta
+                        ? 'Matix puede entregar avisos y los botones de acción '
+                              'funcionan aunque la app esté cerrada.'
+                        : 'En Honor/MagicOS y otros OEM, el SO puede atrasar o '
+                              'cancelar avisos y los botones de acción si Matix '
+                              'está optimizada. Toca para conceder la exención.',
+                    subtitleColor: exenta
+                        ? MatixColors.green
+                        : MatixColors.amber,
+                    onTap: exenta
+                        ? null
+                        : () async {
+                            await ref
+                                .read(entregaBackgroundServiceProvider)
+                                .pedirExencion();
+                            ref.invalidate(exencionBateriaProvider);
+                          },
+                  ),
+                  loading: () => const _Accion(
+                    label: 'Entrega en segundo plano',
+                    icon: Icons.battery_unknown,
+                    subtitle: 'Comprobando…',
+                    onTap: null,
+                  ),
+                  error: (_, _) => const _Accion(
+                    label: 'Entrega en segundo plano',
+                    icon: Icons.battery_unknown,
+                    subtitle: 'No pude comprobar el estado.',
+                    onTap: null,
+                  ),
+                );
+              },
+            ),
 
           _Accion(
             label: _probando ? 'Programando…' : 'Probar EN 1 MINUTO',
@@ -492,8 +501,8 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             icon: Icons.cloud_outlined,
             onTap: _probando ? null : _enviarPushPrueba,
             subtitle:
-                'Push REAL desde el cerebro. Este SÍ debería llegar '
-                'aunque el OEM mate la app.',
+                'Aviso real desde Supabase. Este SÍ debería llegar '
+                'aunque el teléfono cierre la app.',
           ),
 
           if (MatixConfig.cerebroActivo)
@@ -584,7 +593,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           // conservan el número del release sobre el que se aplican).
           const _Fila(
             label: 'Versión',
-            value: 'build ${MatixConfig.buildNumber}',
+            value: 'versión ${MatixConfig.buildNumber}',
           ),
           _Fila(label: 'Plataforma', value: esAndroid ? 'Android' : 'iPhone'),
         ],
@@ -1440,7 +1449,7 @@ class _BuscarActualizacionTile extends ConsumerWidget {
               buildLocal: result.buildLocal,
               buildRemoto: result.info.buildNumber,
               estadoLabel:
-                  'Hay actualización · build ${result.info.buildNumber} (${result.info.version})',
+                  'Hay actualización · versión ${result.info.buildNumber} (${result.info.version})',
               estadoColor: MatixColors.accent,
               detalle: result.info.notas,
               ctaLabel: 'Descargar e instalar',
@@ -1580,14 +1589,14 @@ class _DiagnosticoFila extends StatelessWidget {
         _linea(
           'Instalado',
           buildLocal == 0
-              ? 'build 0 (no inyectado — build local)'
-              : 'build $buildLocal',
+              ? 'versión 0 (compilada en local)'
+              : 'versión $buildLocal',
           color: buildLocal == 0 ? MatixColors.muted : MatixColors.text,
         ),
         const SizedBox(height: 2),
         _linea(
           'Disponible',
-          buildRemoto == null ? '—' : 'build $buildRemoto',
+          buildRemoto == null ? '—' : 'versión $buildRemoto',
           color: buildRemoto == null ? MatixColors.muted : MatixColors.text,
         ),
         const SizedBox(height: 6),
@@ -2191,7 +2200,7 @@ class _GuiaMaximo extends ConsumerWidget {
                 child: Text(
                   'Para el modo máximo (alarma sobre la pantalla), el '
                   'fabricante (Honor/MagicOS) exige unos permisos extra. Sin '
-                  'ellos, el sistema bloquea el full-screen.',
+                  'ellos, el sistema no deja abrirlo a pantalla completa.',
                   style: TextStyle(
                     fontSize: 12,
                     color: MatixColors.text,
@@ -2206,7 +2215,7 @@ class _GuiaMaximo extends ConsumerWidget {
             ok: exenta,
             texto: exenta
                 ? 'Batería: sin restricciones (OK).'
-                : 'Batería: concédela arriba en "Entrega en background".',
+                : 'Batería: concédela arriba en "Entrega en segundo plano".',
           ),
           const SizedBox(height: 8),
           _PasoMaximo(
@@ -2560,7 +2569,7 @@ class MasPrincipal extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              'Matix build ${MatixConfig.buildNumber} · '
+              'Matix versión ${MatixConfig.buildNumber} · '
               '${esAndroid ? 'Android' : 'iPhone'} · hora de Lima',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: MatixColors.muted),

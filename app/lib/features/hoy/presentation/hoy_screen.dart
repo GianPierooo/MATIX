@@ -33,6 +33,7 @@ import '../../tareas/presentation/revision_vencidas_screen.dart';
 import '../../tareas/presentation/widgets/captura_tarea_rapida.dart';
 import '../../tareas/presentation/widgets/deslizar_tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
+import '../../perfil/presentation/perfil_screen.dart' show nombrePerfilProvider;
 import '../domain/hoy.dart';
 
 /// Hoy simple: ¿qué hago ahora? Saludo, la tarjeta AHORA con Hecho y
@@ -107,6 +108,7 @@ class _Cabecera extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tareas = ref.watch(tareasProvider).valueOrNull;
+    final nombre = ref.watch(nombrePerfilProvider).valueOrNull?.trim() ?? '';
     final todoHecho =
         tareas != null &&
         tareasParaHoy(tareas, ahora).isEmpty &&
@@ -132,7 +134,7 @@ class _Cabecera extends ConsumerWidget {
                 ),
               ),
               Text(
-                '${saludo(ahora)}, Gian',
+                nombre.isEmpty ? saludo(ahora) : '${saludo(ahora)}, $nombre',
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,

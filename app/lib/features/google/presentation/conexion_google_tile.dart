@@ -62,7 +62,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
     } on MatixApiException catch (e) {
       setState(() => _errorAccion = _mensajeApi(e));
     } catch (e) {
-      setState(() => _errorAccion = 'No pude iniciar OAuth. ${explicarError(e)}');
+      setState(() => _errorAccion = 'No pude abrir la conexión con Google. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _abriendoOAuth = false);
     }
@@ -95,7 +95,7 @@ class _ConexionGoogleTileState extends ConsumerState<ConexionGoogleTile> {
         ref.invalidate(googleStatusProvider);
       }
     } catch (e) {
-      setState(() => _errorAccion = 'Sync falló. ${explicarError(e)}');
+      setState(() => _errorAccion = 'No pude sincronizar. ${explicarError(e)}');
     } finally {
       if (mounted) setState(() => _sincronizando = false);
     }
@@ -291,7 +291,7 @@ class _NoConectadoBody extends StatelessWidget {
               ? 'Te abrí Chrome para que autorices. Cuando termines, '
                     'vuelve aquí y toca "Ya autoricé".'
               : 'Conecta tu cuenta para ver tus eventos del Google '
-                    'Calendar en el hub.',
+                    'Calendar dentro de Matix.',
           style: TextStyle(
             fontSize: 12.5,
             color: MatixColors.muted,
@@ -393,7 +393,7 @@ class _ConectadoBody extends StatelessWidget {
         Text(
           status.ultimoSyncEn == null
               ? 'Sin sincronizar todavía.'
-              : 'Último sync: ${fmt.format(ahoraLima(status.ultimoSyncEn!))}',
+              : 'Última sincronización: ${fmt.format(ahoraLima(status.ultimoSyncEn!))}',
           style: TextStyle(fontSize: 11.5, color: MatixColors.muted),
         ),
         if (resumen != null) ...[

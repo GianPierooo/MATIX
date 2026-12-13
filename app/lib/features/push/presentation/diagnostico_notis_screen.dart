@@ -237,7 +237,7 @@ class _DiagnosticoNotisScreenState extends ConsumerState<DiagnosticoNotisScreen>
                 ayuda: 'No pude comprobar el estado.'),
           ),
           _Estado(
-            label: 'Pantalla completa (full-screen intent)',
+            label: 'Pantalla completa',
             ok: _puedeFullScreen,
             cta: _puedeFullScreen == true ? null : 'Conceder',
             onCta: _puedeFullScreen == true ? null : _pedirFullScreen,
@@ -258,8 +258,8 @@ class _DiagnosticoNotisScreenState extends ConsumerState<DiagnosticoNotisScreen>
           const _Bloque(
             texto:
                 'Manda una notificación REAL con tres botones. Al tocar uno, '
-                'el handler de background hace POST al cerebro y deja '
-                'evidencia abajo (status + cuándo).',
+                'la app lo registra en segundo plano y deja '
+                'constancia abajo (qué tocaste y cuándo).',
           ),
           const SizedBox(height: 8),
           SizedBox(
