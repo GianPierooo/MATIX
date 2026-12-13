@@ -9,6 +9,7 @@ import '../../../screens/pestana_provider.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
+import '../../../widgets/captura_linea.dart';
 import '../../../widgets/hoja_posponer.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../../busqueda/presentation/busqueda_screen.dart';
@@ -81,7 +82,7 @@ class HoyScreen extends ConsumerWidget {
               left: 16,
               right: 16,
               bottom: abajo - MatixLayout.holgura + 8,
-              child: _BarraAnota(onTap: () => abrirNuevaTarea(context)),
+              child: _BarraAnota(onTap: () => abrirCapturaLinea(context)),
             ),
           ],
         ),
