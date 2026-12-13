@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/comandos/fechas_es.dart';
 import '../../../core/errores_legibles.dart';
 import '../../../core/hub_refresh.dart';
 import '../../../core/undo_snackbar.dart';
@@ -96,9 +97,9 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
       setState(() {
         _tituloCtrl.text = t.titulo;
         _notaCtrl.text = t.nota ?? '';
-        _venceEn = t.venceEn?.toLocal();
+        _venceEn = _aPared(t.venceEn);
         _venceOriginal = _venceEn;
-        _recordarEn = t.recordarEn?.toLocal();
+        _recordarEn = _aPared(t.recordarEn);
         _prioridad = t.prioridad;
         _repeticion = t.repeticion;
         _categoriaId = t.categoriaId;
@@ -126,9 +127,9 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
           .obtener(widget.tareaId!);
       if (!mounted) return;
       setState(() {
-        _venceEn = t.venceEn?.toLocal();
+        _venceEn = _aPared(t.venceEn);
         _venceOriginal = _venceEn;
-        _recordarEn = t.recordarEn?.toLocal();
+        _recordarEn = _aPared(t.recordarEn);
       });
     } catch (_) {
       // Si no se pudo releer, el formulario se queda como está.
@@ -160,13 +161,13 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         await repo.actualizar(widget.tareaId!, {
           'titulo': _tituloCtrl.text.trim(),
           'nota': _notaCtrl.text.trim().isEmpty ? null : _notaCtrl.text.trim(),
-          'vence_en': _venceEn?.toUtc().toIso8601String(),
+          'vence_en': _aInstante(_venceEn)?.toIso8601String(),
           'prioridad': _prioridad.toJson(),
           'categoria_id': _categoriaId,
           'curso_id': _cursoId,
           'proyecto_id': _proyectoId,
           'repeticion': _repeticion?.toJson(),
-          'recordar_en': _recordarEn?.toUtc().toIso8601String(),
+          'recordar_en': _aInstante(_recordarEn)?.toIso8601String(),
           'nudges_silenciada': _nudgesSilenciados,
           if (_venceEn != _venceOriginal) ...{
             'bloque_inicio': null,
@@ -177,13 +178,13 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         await repo.crear(
           titulo: _tituloCtrl.text.trim(),
           nota: _notaCtrl.text.trim().isEmpty ? null : _notaCtrl.text.trim(),
-          venceEn: _venceEn,
+          venceEn: _aInstante(_venceEn),
           prioridad: _prioridad,
           categoriaId: _categoriaId,
           cursoId: _cursoId,
           proyectoId: _proyectoId,
           repeticion: _repeticion,
-          recordarEn: _recordarEn,
+          recordarEn: _aInstante(_recordarEn),
         );
       }
       ref.invalidate(tareasProvider);
@@ -412,7 +413,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 8, left: 2),
                             child: ContadorUrgencia(
-                              objetivo: _venceEn!,
+                              objetivo: _aInstante(_venceEn)!,
                               fondo: true,
                             ),
                           ),
@@ -548,9 +549,10 @@ class _ChipsCuando extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ahora = DateTime.now();
-    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
-    final manana = DateTime(hoy.year, hoy.month, hoy.day + 1);
+    // Hora de pared de Lima, aunque el teléfono esté en otra zona.
+    final ahora = ahoraLima();
+    final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+    final manana = DateTime.utc(hoy.year, hoy.month, hoy.day + 1);
     final otro = diaAtajo(ahora);
     bool esDia(DateTime d) =>
         valor != null &&
@@ -705,7 +707,7 @@ class _DateTimeRow extends StatelessWidget {
   final String placeholder;
 
   Future<void> _pick(BuildContext context) async {
-    final ahora = DateTime.now();
+    final ahora = ahoraLima();
     final fecha = await showDatePicker(
       context: context,
       initialDate: valor ?? ahora,
@@ -720,7 +722,7 @@ class _DateTimeRow extends StatelessWidget {
     );
     if (hora == null) return;
     onPick(
-      DateTime(fecha.year, fecha.month, fecha.day, hora.hour, hora.minute),
+      DateTime.utc(fecha.year, fecha.month, fecha.day, hora.hour, hora.minute),
     );
   }
 
@@ -965,38 +967,38 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
                           checked: s.completada,
                           label: s.titulo,
                           child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _seguro(
-                            () => repo.actualizarSubtarea(s.id, {
-                              'completada': !s.completada,
-                            }),
-                          ),
-                          child: Container(
-                            width: 20,
-                            height: 20,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: s.completada
-                                  ? MatixColors.green
-                                  : Colors.transparent,
-                              border: s.completada
-                                  ? null
-                                  : Border.all(
-                                      color: MatixColors.tinte.withValues(
-                                        alpha: 0.18,
-                                      ),
-                                      width: 1.6,
-                                    ),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _seguro(
+                              () => repo.actualizarSubtarea(s.id, {
+                                'completada': !s.completada,
+                              }),
                             ),
-                            child: s.completada
-                                ? Icon(
-                                    Icons.check,
-                                    size: 13,
-                                    color: MatixColors.bg,
-                                  )
-                                : null,
+                            child: Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: s.completada
+                                    ? MatixColors.green
+                                    : Colors.transparent,
+                                border: s.completada
+                                    ? null
+                                    : Border.all(
+                                        color: MatixColors.tinte.withValues(
+                                          alpha: 0.18,
+                                        ),
+                                        width: 1.6,
+                                      ),
+                              ),
+                              child: s.completada
+                                  ? Icon(
+                                      Icons.check,
+                                      size: 13,
+                                      color: MatixColors.bg,
+                                    )
+                                  : null,
+                            ),
                           ),
-                        ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -1055,3 +1057,13 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
     );
   }
 }
+
+/// El formulario guarda las fechas como hora de pared de Lima (contenedor
+/// UTC, ver `fechas_es.dart`): así Hoy, Mañana y el selector proponen la
+/// hora de Lima aunque el teléfono esté en otra zona. Al guardar se pasa al
+/// instante real.
+DateTime? _aPared(DateTime? instante) =>
+    instante == null ? null : ahoraLima(instante);
+
+DateTime? _aInstante(DateTime? pared) =>
+    pared == null ? null : limaAInstante(pared);

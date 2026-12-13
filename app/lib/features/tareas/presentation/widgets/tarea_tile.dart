@@ -1,3 +1,4 @@
+import '../../../../core/comandos/fechas_es.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -254,7 +255,7 @@ class _VenceLabel extends StatelessWidget {
     // "Tu día". Antes solo se mostraba `venceEn`, así que una tarea agendada
     // pero sin vencimiento aparecía como "—".
     if (tarea.estaAgendada) {
-      final local = tarea.bloqueInicio!.toLocal();
+      final local = ahoraLima(tarea.bloqueInicio!);
       final texto = _etiquetaFecha(local, agendada: true);
       return Row(
         children: [
@@ -292,7 +293,7 @@ class _VenceLabel extends StatelessWidget {
       );
     }
 
-    final local = v.toLocal();
+    final local = ahoraLima(v);
     final texto = _etiquetaFecha(local, agendada: false);
     // Escala de color por cercanía (tranquilo → ámbar → rojo). Sin cuenta
     // regresiva viva acá para no poner un timer por fila; el contador vivo
@@ -316,10 +317,11 @@ class _VenceLabel extends StatelessWidget {
 
   /// Formato consistente "Hoy · 14:30" / "Mañana · 09:00" / "MIÉ · 10:00" /
   /// "12 jun · 15:00", para venceEn y para el bloque agendado.
+  /// [local] es hora de pared de Lima (`ahoraLima`), igual que `ahora`.
   String _etiquetaFecha(DateTime local, {required bool agendada}) {
-    final ahora = DateTime.now();
-    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
-    final dia = DateTime(local.year, local.month, local.day);
+    final ahora = ahoraLima();
+    final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+    final dia = DateTime.utc(local.year, local.month, local.day);
     final diff = dia.difference(hoy).inDays;
     if (diff == 0) return 'Hoy · ${DateFormat.Hm().format(local)}';
     if (diff == 1) return 'Mañana · ${DateFormat.Hm().format(local)}';

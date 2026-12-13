@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/core/comandos/fechas_es.dart';
 import 'package:matix/features/tareas/domain/cuando_tarea.dart';
 
 void main() {
@@ -35,4 +36,18 @@ void main() {
       DateTime(2026, 12, 11, 23, 59),
     );
   });
-}
+
+  test('con la pared de Lima (UTC) devuelve UTC y respeta la hora de Lima', () {
+    // 13-dic 22:30 en Lima = 14-dic 03:30 UTC: un teléfono en otra zona
+    // vería otro día; el atajo usa el día y la hora de Lima.
+    final ahora = ahoraLima(DateTime.utc(2026, 12, 14, 3, 30));
+    expect(ahora.day, 13);
+    final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+    final f = fechaCuando(hoy, ahora);
+    expect(f.isUtc, isTrue);
+    expect((f.day, f.hour, f.minute), (13, 23, 0));
+    expect(limaAInstante(f), DateTime.utc(2026, 12, 14, 4));
+    final atajo = diaAtajo(ahora);
+    expect(atajo.isUtc, isTrue);
+    expect(atajo.weekday, DateTime.friday);
+  });}
