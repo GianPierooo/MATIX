@@ -18,6 +18,7 @@ import '../domain/proyecto.dart';
 import '../providers/proyectos_providers.dart';
 import 'selector_accion_siguiente.dart';
 import 'widgets/arbol_editable.dart';
+import '../../../core/error_amable.dart';
 
 class DetalleProyectoScreen extends ConsumerWidget {
   const DetalleProyectoScreen({super.key, required this.proyectoId});
@@ -487,11 +488,13 @@ class _FechaMeta extends ConsumerWidget {
       });
       ref.invalidate(proyectoProvider(proyecto.id));
       ref.invalidate(proyectosListProvider);
-    } on MatixApiException catch (e) {
+    } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No pude guardar la fecha meta. ${explicarError(e)}'),
+          ),
+        );
       }
     }
   }

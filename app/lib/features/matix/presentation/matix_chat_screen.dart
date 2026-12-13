@@ -163,6 +163,14 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
           documentoNombre: doc?.nombre,
           documentoTexto: doc?.texto,
         );
+    // Sin internet (u otro fallo) lo escrito no se pierde: vuelve al campo
+    // para corregirlo o reenviarlo, salvo que ya hayas escrito otra cosa.
+    if (mounted &&
+        ref.read(chatMatixProvider).errorUltimoEnvio != null &&
+        _controller.text.isEmpty) {
+      _controller.text = texto;
+      _controller.selection = TextSelection.collapsed(offset: texto.length);
+    }
     _scrollAlFinal();
     if (mounted) _focusInput.requestFocus();
   }
