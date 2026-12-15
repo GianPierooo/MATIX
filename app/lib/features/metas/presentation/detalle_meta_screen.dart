@@ -7,6 +7,7 @@ import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/refresco_matix.dart';
 import '../../../widgets/animados.dart';
+import '../../../widgets/estados.dart';
 import '../../../theme/area_colors.dart';
 import '../domain/meta.dart';
 import '../domain/resumen_meta.dart';
@@ -29,10 +30,13 @@ class DetalleMetaScreen extends ConsumerWidget {
     if (mc == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: Center(
-          child: lista.isLoading
-              ? const CircularProgressIndicator()
-              : Padding(
+        body: lista.isLoading
+            ? const Padding(
+                padding: EdgeInsets.all(20),
+                child: Esqueleto(filas: 4, alto: 96),
+              )
+            : Center(
+                child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
                     lista.hasError
@@ -42,7 +46,7 @@ class DetalleMetaScreen extends ConsumerWidget {
                     style: TextStyle(color: MatixColors.muted),
                   ),
                 ),
-        ),
+              ),
       );
     }
     final m = mc.meta;
