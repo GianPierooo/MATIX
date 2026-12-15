@@ -56,6 +56,9 @@ class MainActivity : FlutterActivity() {
             consumirIntent()
         }
 
+        // Plata · captura automática por avisos (PlataNotificacionesService.kt).
+        PlataCaptura.registrar(this, flutterEngine.dartExecutor.binaryMessenger)
+
         channelShare = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, canalShare).also {
             it.setMethodCallHandler { call, result ->
                 when (call.method) {

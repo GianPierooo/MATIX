@@ -124,6 +124,8 @@ Sin servidor · Finanzas (Fase 3):
 - ✅ Provider de metas en formato `ResumenMeta` para "Mis metas" en Vida (metas de compra y pagos del mes, `resumenMetasCompraProvider`).
 - ✅ Bocetos de la fila 6: detalle de Meta de compra (tarjeta verde, aportes rápidos +50/+100/+200, por qué, cuenta, aviso, últimos aportes) y Pagos por hacer (esta semana / resto del mes, tira de dos semanas, fecha grande, "Ya pagué" que tacha).
 - ✅ Plata (Revision_Apartados §2): asistente de primer uso en 3 pasos, pantalla principal en el orden pedido, tarjeta Plata en Vida y `avisosHoyFinanzasProvider` para Hoy.
+- ✅ Captura automática tipo Monedita (0081-0082, docs/Captura_Automatica_Plata.md): parser único en SQL para correos de BCP, Interbank, Sip y agora y para avisos de Android, dedupe por id y entre vías (monto, ±3 min, comercio), cuenta por fuente, reglas por palabra más último uso del comercio, transferencias propias automáticas, modo revisar o instante, bandeja Por revisar / Sin categoría / No entendido, lector de avisos nativo con guía de permiso y batería, y Apps Script con LEEME.
+- ⏳ Captura automática: desplegar la Edge Function `plata-captura` y su secreto (la CLI pide el OK de Gian), pegar el Apps Script en el Gmail y probar el lector de avisos en el Honor (necesita release completa). Los formatos de los avisos de Android se afinan con lo que caiga en "No entendido".
 - ⏳ Probar Finanzas en el teléfono con el cerebro apagado (incluye fotos reales de boletas y Yape).
 - ✅ 3.C pagos programados (0068: registrar/saltar por RPC sin duplicar entre teléfonos, aviso local el día antes y el día, «Por pagar» en Finanzas e Inicio, «qué me toca pagar» en el chat) y presupuestos por categoría (mensual o semanal, ritmo por día, aviso al 80 % y 100 % al guardar).
 

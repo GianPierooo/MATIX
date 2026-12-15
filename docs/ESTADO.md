@@ -221,6 +221,20 @@
 > a Ana", "le pagué 30 a Ana" (abono si hay deuda; si no, gasto), "quién me
 > debe". Falta: probar todo Finanzas en el teléfono con el cerebro apagado.
 >
+> Captura automática de Plata (15-dic-2026, tipo Monedita, sin IA ni
+> servidor): los yapeos, plineos y consumos con tarjeta entran solos por dos
+> vías que terminan en `fin_capturas` (0081): el Apps Script del Gmail
+> (`tools/apps-script/`, cada 5 min, importa 30 días) llama a la Edge
+> Function `plata-captura`, y en Android un lector de avisos nativo filtra
+> Yape y los bancos en el teléfono. Un solo parser en SQL entiende BCP
+> (débito, yapeo, wardadito), Interbank/Plin, Sip, agora y los avisos;
+> deduplica, pone cuenta por fuente y categoría (reglas por palabra y último
+> uso del comercio), y lo que va entre tus cuentas entra como transferencia.
+> En Plata: "Gastos que entran solos" (revisar antes o guardar al instante,
+> salud del lector y del correo, qué capta cada vía) y la bandeja Por
+> revisar / Sin categoría / No entendido. Falta: desplegar la función con su
+> secreto (OK de Gian), pegar el script y release completa para el lector.
+>
 > Revisión transversal de UI (13-dic-2026): errores en español claro
 > (`core/error_amable.dart`, `explicarError`) en vez de la excepción cruda;
 > Más sin inglés ni "cerebro", intensidad de avisos oculta sin servidor y filas

@@ -36,7 +36,9 @@ import 'tu_mes_screen.dart';
 import '../../../config.dart';
 import '../../../widgets/estados.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import 'captura_auto_screen.dart';
 import 'metas_screen.dart';
+import '../providers/captura_auto_providers.dart';
 import 'pagos_widgets.dart';
 import 'plata_widgets.dart';
 import '../../../core/movimiento.dart' show Aparecer, Tacto;
@@ -222,6 +224,13 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
             ).push(MaterialPageRoute(builder: (_) => crear())),
             itemBuilder: (_) => [
               PopupMenuItem(
+                value: () => const CapturaAutoScreen(),
+                child: const ListTile(
+                  leading: Icon(Icons.auto_awesome_outlined),
+                  title: Text('Gastos que entran solos'),
+                ),
+              ),
+              PopupMenuItem(
                 value: () => const ProgramadosScreen(),
                 child: const ListTile(
                   leading: Icon(Icons.event_repeat),
@@ -296,6 +305,8 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
               ref.invalidate(topeMesProvider);
               ref.invalidate(metasCompraProvider);
               ref.invalidate(deudasProvider);
+              ref.invalidate(capturasProvider);
+              ref.invalidate(configCapturaProvider);
             },
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
@@ -308,6 +319,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 // Orden de Plata (Revision_Apartados §2): saldo, este mes,
                 // pagos de la semana, metas, en qué se va y movimientos.
                 const AsistentePlataBanner(),
+                const TarjetaCapturas(),
                 const Aparecer(orden: 0, child: SaldoTotalCard()),
                 const SizedBox(height: MatixSpacing.m),
                 const Aparecer(orden: 1, child: EsteMesCard()),

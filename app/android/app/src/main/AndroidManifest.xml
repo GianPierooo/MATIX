@@ -140,6 +140,21 @@
                 android:resource="@xml/accessibility_service_config"/>
         </service>
 
+        <!-- Plata · captura automática: lee SOLO los avisos de Yape y los
+             bancos (filtro por paquete y por monto en soles, en el teléfono).
+             Exported y con BIND_NOTIFICATION_LISTENER_SERVICE: así lo exige
+             Android, y solo el sistema puede enlazarlo. El usuario lo activa
+             en Ajustes > Acceso a notificaciones. -->
+        <service
+            android:name=".PlataNotificacionesService"
+            android:exported="true"
+            android:label="Matix · gastos de Yape y bancos"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
+
         <!-- Notificaciones locales (flutter_local_notifications 17): el plugin
              NO declara sus receivers; sin estos, las alarmas programadas no
              disparan, los botones (Hecho / Posponer) no llegan con la app
