@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:math' show min;
 import '../../finanzas/presentation/formato_finanzas.dart' show errorLegible;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
+import '../../../widgets/estados.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../captura_camara/presentation/boton_camara.dart';
 import '../../cursos/domain/curso.dart';
@@ -101,8 +104,7 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
         ],
       ),
       body: eventos.when(
-        loading: () =>
-            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
+        loading: () => const Esqueleto(),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -159,8 +161,12 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
           mes: _mes,
           diaSeleccionado: _dia,
           eventos: todos,
-          onTap: (d) => setState(() => _dia = d),
+          onTap: (d) {
+            Tacto.ligero();
+            setState(() => _dia = d);
+          },
           onLongPress: (d) {
+            Tacto.fuerte();
             setState(() => _dia = d);
             abrirEventoRapido(context, dia: d);
           },
@@ -221,6 +227,7 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
             eventos: todos,
             cursosPorId: cursosPorId,
             onTapDia: (d) => setState(() {
+              Tacto.ligero();
               _dia = d;
               _vista = VistaCalendario.dia;
             }),
@@ -563,171 +570,177 @@ class _ListaDelDia extends StatelessWidget {
         MatixLayout.bottomNavGuard(context),
       ),
       itemCount: filas.length + (mostrarAhora ? 1 : 0),
-      itemBuilder: (context, i) {
-        if (mostrarAhora && i == idxAhora) {
-          return _LineaAhora(ahora: horaLima());
-        }
-        final fi = (mostrarAhora && i > idxAhora) ? i - 1 : i;
-        final f = filas[fi];
-        final tieneChoque = choca[fi];
-        // Lo que ya terminó hoy se atenúa: la vista se lee de un vistazo.
-        final yaPaso =
-            mostrarAhora &&
-            !f.todoElDia &&
-            (f.fin ?? f.inicio).isBefore(horaLima());
-        final tarjeta = Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: tieneChoque
-                ? MatixColors.red.withValues(alpha: 0.10)
-                : MatixColors.card,
-            borderRadius: BorderRadius.circular(12),
-            border: tieneChoque
-                ? Border.all(color: MatixColors.red.withValues(alpha: 0.40))
-                : null,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 52,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      f.todoElDia
-                          ? 'Todo el día'
-                          : DateFormat.Hm().format(f.inicio),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: MatixColors.text,
-                      ),
-                    ),
-                    if (f.fin != null && !f.todoElDia)
-                      Text(
-                        DateFormat.Hm().format(f.fin!),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: MatixColors.muted,
-                        ),
-                      ),
-                  ],
-                ),
+      // Las filas entran escalonadas (nada si el sistema pide menos movimiento).
+      itemBuilder: (context, i) => Aparecer(
+        orden: min(i, 8),
+        child: Builder(
+          builder: (context) {
+            if (mostrarAhora && i == idxAhora) {
+              return _LineaAhora(ahora: horaLima());
+            }
+            final fi = (mostrarAhora && i > idxAhora) ? i - 1 : i;
+            final f = filas[fi];
+            final tieneChoque = choca[fi];
+            // Lo que ya terminó hoy se atenúa: la vista se lee de un vistazo.
+            final yaPaso =
+                mostrarAhora &&
+                !f.todoElDia &&
+                (f.fin ?? f.inicio).isBefore(horaLima());
+            final tarjeta = Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: tieneChoque
+                    ? MatixColors.red.withValues(alpha: 0.10)
+                    : MatixColors.card,
+                borderRadius: BorderRadius.circular(12),
+                border: tieneChoque
+                    ? Border.all(color: MatixColors.red.withValues(alpha: 0.40))
+                    : null,
               ),
-              const SizedBox(width: 12),
-              Container(
-                width: 4,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: f.color,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 52,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Expanded(
-                          child: Text(
-                            f.titulo,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: MatixColors.text,
-                            ),
+                        Text(
+                          f.todoElDia
+                              ? 'Todo el día'
+                              : DateFormat.Hm().format(f.inicio),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: MatixColors.text,
                           ),
                         ),
-                        if (f.esRecurrente)
-                          Padding(
-                            padding: EdgeInsets.only(left: 6),
-                            child: Icon(
-                              Icons.repeat,
-                              size: 14,
+                        if (f.fin != null && !f.todoElDia)
+                          Text(
+                            DateFormat.Hm().format(f.fin!),
+                            style: TextStyle(
+                              fontSize: 11,
                               color: MatixColors.muted,
-                            ),
-                          ),
-                        if (f.esClase)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: f.color.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'SEMANAL',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                color: f.color,
-                              ),
                             ),
                           ),
                       ],
                     ),
-                    if (f.subtitulo != null)
-                      Text(
-                        f.subtitulo!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: MatixColors.muted,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-        final contenido = yaPaso
-            ? Opacity(opacity: 0.5, child: tarjeta)
-            : tarjeta;
-        // Una clase abre su edición (día, horas, aula); un evento, el editor.
-        final sesion = f.sesion;
-        if (f.evento == null) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: sesion == null
-                ? contenido
-                : Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => showDialog<void>(
-                        context: context,
-                        builder: (_) => SesionClaseDialog(
-                          cursoId: sesion.cursoId,
-                          sesion: sesion,
-                        ),
-                      ),
-                      child: contenido,
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 4,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: f.color,
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-          );
-        }
-        final ev = f.evento!;
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => NuevoEventoScreen(evento: ev),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                f.titulo,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: MatixColors.text,
+                                ),
+                              ),
+                            ),
+                            if (f.esRecurrente)
+                              Padding(
+                                padding: EdgeInsets.only(left: 6),
+                                child: Icon(
+                                  Icons.repeat,
+                                  size: 14,
+                                  color: MatixColors.muted,
+                                ),
+                              ),
+                            if (f.esClase)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: f.color.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'SEMANAL',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: f.color,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        if (f.subtitulo != null)
+                          Text(
+                            f.subtitulo!,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: MatixColors.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+            final contenido = yaPaso
+                ? Opacity(opacity: 0.5, child: tarjeta)
+                : tarjeta;
+            // Una clase abre su edición (día, horas, aula); un evento, el editor.
+            final sesion = f.sesion;
+            if (f.evento == null) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: sesion == null
+                    ? contenido
+                    : Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => SesionClaseDialog(
+                              cursoId: sesion.cursoId,
+                              sesion: sesion,
+                            ),
+                          ),
+                          child: contenido,
+                        ),
+                      ),
+              );
+            }
+            final ev = f.evento!;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => NuevoEventoScreen(evento: ev),
+                    ),
+                  ),
+                  child: contenido,
                 ),
               ),
-              child: contenido,
-            ),
-          ),
-        );
-      },
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -856,12 +869,15 @@ class _VistaSemana extends StatelessWidget {
         MatixLayout.bottomNavGuard(context),
       ),
       children: [
-        for (final d in dias)
-          _DiaSemanaSeccion(
-            dia: d,
-            eventos: eventos.where((e) => e.ocurreEn(d)).toList(),
-            cursosPorId: cursosPorId,
-            onTapDia: () => onTapDia(d),
+        for (var i = 0; i < dias.length; i++)
+          Aparecer(
+            orden: i,
+            child: _DiaSemanaSeccion(
+              dia: dias[i],
+              eventos: eventos.where((e) => e.ocurreEn(dias[i])).toList(),
+              cursosPorId: cursosPorId,
+              onTapDia: () => onTapDia(dias[i]),
+            ),
           ),
       ],
     );

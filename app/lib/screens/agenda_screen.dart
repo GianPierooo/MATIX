@@ -1,7 +1,10 @@
+import 'dart:math' show min;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../core/movimiento.dart';
 import '../features/agenda/domain/linea_tiempo.dart';
 import '../features/ejercicio/presentation/entreno_screen.dart';
 import '../features/ejercicio/providers/ejercicio_providers.dart';
@@ -23,6 +26,7 @@ import '../features/tareas/providers/tareas_providers.dart';
 import '../theme/area_colors.dart';
 import '../theme/matix_colors.dart';
 import '../theme/matix_spacing.dart';
+import '../widgets/estados.dart';
 import '../widgets/refresco_matix.dart';
 import '../widgets/tarjeta_matix.dart';
 
@@ -64,7 +68,8 @@ NocheProgramada? _noche(WidgetRef ref, DateTime d) => ref
   if (dp == null) return null;
   final rutinas = ref.watch(rutinasProvider).valueOrNull ?? const [];
   final min = minutosDiaPlan(dp, rutinas);
-  final hecho = d == _hoy() &&
+  final hecho =
+      d == _hoy() &&
       (ref.watch(entrenoDeHoyProvider).valueOrNull?.hecho ?? false);
   final partes = [
     'Entreno · ${nombreDiaPlan(dp, rutinas)}',
@@ -151,8 +156,10 @@ class AgendaScreen extends ConsumerWidget {
                       ButtonSegment(value: v, label: Text(v.etiqueta)),
                   ],
                   selected: {vista},
-                  onSelectionChanged: (s) =>
-                      ref.read(vistaAgendaProvider.notifier).state = s.first,
+                  onSelectionChanged: (s) {
+                    Tacto.ligero();
+                    ref.read(vistaAgendaProvider.notifier).state = s.first;
+                  },
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -163,8 +170,10 @@ class AgendaScreen extends ConsumerWidget {
                         label: Text(f.etiqueta),
                         selected: filtro == f,
                         showCheckmark: false,
-                        onSelected: (_) =>
-                            ref.read(filtroAgendaProvider.notifier).state = f,
+                        onSelected: (_) {
+                          Tacto.ligero();
+                          ref.read(filtroAgendaProvider.notifier).state = f;
+                        },
                       ),
                   ],
                 ),
@@ -179,16 +188,30 @@ class AgendaScreen extends ConsumerWidget {
                     },
                   )
                 else if (cargando)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
+                  // Esqueleto es un ListView: necesita alto fijo aquí.
+                  const SizedBox(
+                    height: 4 * 66 + 16,
+                    child: Esqueleto(filas: 4),
                   )
                 else
-                  switch (vista) {
-                    VistaAgenda.hoy => const _VistaHoy(),
-                    VistaAgenda.semana => const _VistaSemana(),
-                    VistaAgenda.mes => const _VistaMes(),
-                  },
+                  AnimatedSwitcher(
+                    duration: duracionMov(context, MovMatix.media),
+                    switchInCurve: MovMatix.curva,
+                    switchOutCurve: MovMatix.salida,
+                    // Arriba: la vista nueva no salta al medio mientras crece.
+                    layoutBuilder: (actual, previos) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previos, ?actual],
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(vista),
+                      child: switch (vista) {
+                        VistaAgenda.hoy => const _VistaHoy(),
+                        VistaAgenda.semana => const _VistaSemana(),
+                        VistaAgenda.mes => const _VistaMes(),
+                      },
+                    ),
+                  ),
               ],
             ),
           ),
@@ -270,8 +293,12 @@ class _VistaHoy extends ConsumerWidget {
     final huecos = ref.watch(filtroAgendaProvider) == FiltroAgenda.tareas
         ? const <HuecoLibre>[]
         : sinChoque(
-            huecosLibres(hoy, d.conHora, ahora,
-                hastaHora: topeHuecos(hoy, noche?.inicio)),
+            huecosLibres(
+              hoy,
+              d.conHora,
+              ahora,
+              hastaHora: topeHuecos(hoy, noche?.inicio),
+            ),
             entreno?.inicio,
             entreno?.minutos ?? 0,
           );
@@ -301,12 +328,9 @@ class _VistaHoy extends ConsumerWidget {
           child: Column(
             children: [
               if (d.conHora.isEmpty && huecos.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    'Nada con hora hoy. Anota algo con el botón Matix.',
-                    style: TextStyle(fontSize: 14, color: MatixColors.muted),
-                  ),
+                const EstadoVacio(
+                  texto: 'Nada con hora hoy.',
+                  ejemplo: 'Anota algo con el botón Matix.',
                 ),
               for (var i = 0; i < d.conHora.length; i++) ...[
                 if (i == iAhora) const _LineaAhora(),
@@ -318,7 +342,13 @@ class _VistaHoy extends ConsumerWidget {
                   h++
                 )
                   _FilaHueco(huecos[h]),
-                _FilaHora(d.conHora[i], pasado: d.conHora[i].pasado(ahora)),
+                Aparecer(
+                  orden: min(i, 8),
+                  child: _FilaHora(
+                    d.conHora[i],
+                    pasado: d.conHora[i].pasado(ahora),
+                  ),
+                ),
               ],
               if (iAhora == d.conHora.length) const _LineaAhora(),
               for (; h < huecos.length; h++) _FilaHueco(huecos[h]),
@@ -506,11 +536,11 @@ class _FilaDormir extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _BloqueSuave(
-        icono: Icons.bedtime_outlined,
-        texto: 'Dormir · ${rangoDormir(noche.inicio, noche.fin)}',
-        compacta: compacta,
-        abre: const SuenoScreen(),
-      );
+    icono: Icons.bedtime_outlined,
+    texto: 'Dormir · ${rangoDormir(noche.inicio, noche.fin)}',
+    compacta: compacta,
+    abre: const SuenoScreen(),
+  );
 }
 
 /// Entreno planificado (lo manda EJERCICIO). Al tocarlo abre Cuerpo > Entreno.
@@ -521,11 +551,11 @@ class _BloqueEntreno extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _BloqueSuave(
-        icono: Icons.fitness_center,
-        texto: texto,
-        compacta: compacta,
-        abre: const EntrenoScreen(),
-      );
+    icono: Icons.fitness_center,
+    texto: texto,
+    compacta: compacta,
+    abre: const EntrenoScreen(),
+  );
 }
 
 /// Bloque suave de solo lectura de otra área de Vida.
@@ -545,9 +575,8 @@ class _BloqueSuave extends StatelessWidget {
   Widget build(BuildContext context) {
     final tono = MatixColors.muted;
     return InkWell(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => abre),
-      ),
+      onTap: () =>
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => abre)),
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: 14,
@@ -564,10 +593,7 @@ class _BloqueSuave extends StatelessWidget {
               Icon(icono, size: 16, color: tono),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  texto,
-                  style: TextStyle(fontSize: 13, color: tono),
-                ),
+                child: Text(texto, style: TextStyle(fontSize: 13, color: tono)),
               ),
             ],
           ),
