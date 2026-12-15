@@ -2,8 +2,6 @@ import 'widgets/captura_tarea_rapida.dart';
 import 'widgets/deslizar_tarea.dart';
 import 'widgets/mover_hueco.dart';
 import 'archivadas_screen.dart';
-import 'dart:math' show min;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -246,7 +244,7 @@ class _ListaPlana extends StatelessWidget {
       itemCount: tareas.length,
       itemBuilder: (_, i) => Aparecer(
         key: ValueKey(tareas[i].id),
-        orden: min(i, 8),
+        orden: i <= 8 ? i : 0,
         child: _FilaTarea(tarea: tareas[i]),
       ),
     );
@@ -295,7 +293,7 @@ class _ListaAgrupada extends StatelessWidget {
         MatixLayout.bottomNavGuard(context),
       ),
       itemCount: filas.length,
-      itemBuilder: (_, i) => Aparecer(orden: min(i, 8), child: filas[i]()),
+      itemBuilder: (_, i) => Aparecer(orden: i <= 8 ? i : 0, child: filas[i]()),
     );
   }
 }
@@ -525,7 +523,7 @@ class _ListaPorCurso extends ConsumerWidget {
         final curso = mapaCursos[k];
         final lista = grupos[k]!;
         return Aparecer(
-          orden: min(i, 8),
+          orden: i <= 8 ? i : 0,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

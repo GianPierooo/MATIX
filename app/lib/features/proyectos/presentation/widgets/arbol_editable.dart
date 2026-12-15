@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../api/matix_client.dart';
 import '../../../../theme/matix_colors.dart';
+import '../../../../widgets/check_matix.dart';
 import '../../../../widgets/estados.dart';
 import '../../domain/plantillas_arbol.dart';
 import '../../domain/proyecto.dart';
@@ -351,6 +352,16 @@ class _FaseTile extends ConsumerWidget {
                   {'estado': siguienteEstadoNodo(pasos[i].estado)},
                 ),
               ),
+              // El check marca o desmarca de una (sin pasar por "en curso").
+              onCheck: (v) => _cambiar(
+                context,
+                ref,
+                proyectoId,
+                () => ref.read(proyectosRepositoryProvider).editarNodo(
+                  pasos[i].id,
+                  {'estado': v ? 'hecho' : 'pendiente'},
+                ),
+              ),
               menu: _MenuNodo(
                 esFase: false,
                 esPrimero: i == 0,
@@ -460,28 +471,42 @@ class _PasoTile extends StatelessWidget {
   const _PasoTile({
     required this.paso,
     required this.onTap,
+    required this.onCheck,
     required this.menu,
   });
   final NodoArbol paso;
+
+  /// Tocar la fila avanza el estado (pendiente → en curso → hecho).
   final VoidCallback onTap;
+  final ValueChanged<bool> onCheck;
   final Widget menu;
 
   @override
   Widget build(BuildContext context) {
-    final (icono, color) = paso.hecho
-        ? (Icons.check_circle, MatixColors.green)
-        : paso.enCurso
-        ? (Icons.timelapse, MatixColors.accent)
-        : (Icons.circle_outlined, MatixColors.muted);
     return InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
           children: [
-            Icon(icono, size: 18, color: color),
-            const SizedBox(width: 8),
+            CheckMatix(
+              marcado: paso.hecho,
+              size: 20,
+              etiqueta: paso.hecho ? 'Paso hecho' : 'Marcar paso como hecho',
+              onChanged: onCheck,
+            ),
+            if (paso.enCurso) ...[
+              Tooltip(
+                message: 'En curso',
+                child: Icon(
+                  Icons.timelapse,
+                  size: 16,
+                  color: MatixColors.accent,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
             Expanded(
               child: Text(
                 paso.titulo,
