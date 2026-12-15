@@ -155,7 +155,7 @@ class _ApuntesListScreenState extends ConsumerState<ApuntesListScreen> {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({super.key, required this.apunte});
+  const _Card({required this.apunte});
   final Apunte apunte;
   @override
   Widget build(BuildContext context) {
