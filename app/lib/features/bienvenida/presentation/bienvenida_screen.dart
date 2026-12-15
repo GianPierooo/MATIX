@@ -1,5 +1,5 @@
 /// Bienvenida del primer arranque (4 pasos, boceto fila 6): qué es Matix,
-/// cómo anotar, tu nombre y lo que quieres lograr, y los avisos. La mascota
+/// cómo anotar, lo que quieres lograr, y los avisos. La mascota
 /// flota y cambia en cada paso (feliz, normal, piensa, celebra); el título y
 /// el texto suben escalonados. Se puede saltar y volver a ver desde Más.
 library;
@@ -32,7 +32,7 @@ class BienvenidaScreen extends ConsumerStatefulWidget {
 class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
   static const _total = 4;
   final _paginas = PageController();
-  final _nombre = TextEditingController();
+  String _nombre = 'Gian';
   final _metas = <String>{};
   int _pagina = 0;
   bool _pidiendo = false;
@@ -40,8 +40,11 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
   @override
   void initState() {
     super.initState();
+    // Gian es el único usuario: no se le pregunta el nombre. Se saluda
+    // con el del perfil si existe y, si no, con "Gian".
     ref.read(nombrePerfilProvider.future).then((n) {
-      if (mounted && _nombre.text.isEmpty) _nombre.text = n;
+      final limpio = n.trim();
+      if (mounted && limpio.isNotEmpty) setState(() => _nombre = limpio);
     }, onError: (_) {});
     metasElegidasBienvenida().then((m) {
       if (mounted && _metas.isEmpty) setState(() => _metas.addAll(m));
@@ -51,15 +54,10 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
   @override
   void dispose() {
     _paginas.dispose();
-    _nombre.dispose();
     super.dispose();
   }
 
   Future<void> _terminar() async {
-    final n = _nombre.text.trim();
-    if (n.isNotEmpty) {
-      await ref.read(nombrePerfilProvider.notifier).guardar(n);
-    }
     await guardarMetasBienvenida([
       for (final m in kMetasBienvenida)
         if (_metas.contains(m)) m,
@@ -195,12 +193,11 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
                         ),
                         _Paso(
                           gesto: GestoMatix.piensa,
-                          titulo: '¿Cómo te llamo?',
+                          titulo: 'Hola, $_nombre',
                           texto:
-                              'Y elige qué quieres lograr. Te ayudo a llegar '
+                              'Elige qué quieres lograr. Te ayudo a llegar '
                               'paso a paso.',
-                          abajo: _NombreYMetas(
-                            nombre: _nombre,
+                          abajo: _Metas(
                             elegidas: _metas,
                             alCambiar: (m) => setState(() {
                               Tacto.ligero();
@@ -409,14 +406,9 @@ class _Paso extends StatelessWidget {
   }
 }
 
-/// Paso 3: nombre y chips de lo que quieres lograr.
-class _NombreYMetas extends StatelessWidget {
-  const _NombreYMetas({
-    required this.nombre,
-    required this.elegidas,
-    required this.alCambiar,
-  });
-  final TextEditingController nombre;
+/// Paso 3: chips de lo que quieres lograr.
+class _Metas extends StatelessWidget {
+  const _Metas({required this.elegidas, required this.alCambiar});
   final Set<String> elegidas;
   final ValueChanged<String> alCambiar;
 
@@ -424,33 +416,6 @@ class _NombreYMetas extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        TextField(
-          controller: nombre,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          style: TextStyle(fontSize: 16, color: MatixColors.text),
-          decoration: InputDecoration(
-            hintText: 'Tu nombre',
-            hintStyle: TextStyle(color: MatixColors.muted),
-            filled: true,
-            fillColor: MatixColors.card,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(
-                color: MatixColors.purple.withValues(alpha: 0.3),
-              ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: MatixColors.moradoFuerte, width: 2),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 8,

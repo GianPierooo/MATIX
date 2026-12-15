@@ -33,7 +33,7 @@ void main() {
     expect(p.getBool(kBienvenidaVista), isTrue);
   });
 
-  testWidgets('se recorren las 4 pantallas y Empezar guarda el nombre',
+  testWidgets('se recorren las 4 pantallas sin pedir el nombre',
       (t) async {
     SharedPreferences.setMockInitialValues({});
     await t.pumpWidget(_app());
@@ -48,8 +48,9 @@ void main() {
     await t.tap(find.text('Siguiente'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 900));
-    expect(find.text('¿Cómo te llamo?'), findsOneWidget);
-    await t.enterText(find.byType(TextField), 'Gian');
+    // Ya sabe quién es: saluda con "Gian" por defecto, sin campo de nombre.
+    expect(find.text('Hola, Gian'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
     await t.ensureVisible(find.text('Hacer ejercicio'));
     await t.pump();
     await t.tap(find.text('Hacer ejercicio'));
@@ -62,10 +63,24 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
     final p = await SharedPreferences.getInstance();
-    expect(p.getString('perfil_nombre'), 'Gian');
+    expect(p.getString('perfil_nombre'), isNull);
     expect(p.getStringList(kBienvenidaMetas), ['Hacer ejercicio']);
     expect(p.getBool(kBienvenidaVista), isTrue);
     expect(find.text('APP'), findsOneWidget);
+  });
+
+  testWidgets('el paso 3 saluda con el nombre del perfil', (t) async {
+    SharedPreferences.setMockInitialValues({'perfil_nombre': 'Gian Piero'});
+    await t.pumpWidget(_app());
+    await t.pump(const Duration(milliseconds: 1500));
+    await t.pump();
+    await t.tap(find.text('Empezar'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 900));
+    await t.tap(find.text('Siguiente'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 900));
+    expect(find.text('Hola, Gian Piero'), findsOneWidget);
   });
 
   testWidgets('si ya la viste, solo el splash y la app', (t) async {

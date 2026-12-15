@@ -63,15 +63,24 @@ class CuerpoScreen extends StatelessWidget {
                   height: 40,
                   margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   padding: const EdgeInsets.all(3),
+                  // Pista opaca: en claro un gris azulado muy suave, en
+                  // oscuro una superficie algo más alta que el fondo. Así
+                  // las pestañas no elegidas siempre se leen.
                   decoration: BoxDecoration(
-                    color: MatixColors.hairline.withValues(alpha: 0.6),
+                    color: MatixColors.cardHi,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: MatixColors.hairline),
                   ),
                   child: TabBar(
                     dividerHeight: 0,
                     indicatorSize: TabBarIndicatorSize.tab,
                     indicator: BoxDecoration(
-                      color: MatixColors.card,
+                      color: MatixColors.esOscuro
+                          ? Color.alphaBlend(
+                              MatixColors.tinte.withValues(alpha: 0.10),
+                              MatixColors.cardHi,
+                            )
+                          : MatixColors.card,
                       borderRadius: BorderRadius.circular(10),
                       boxShadow: MatixColors.esOscuro
                           ? null
@@ -84,10 +93,16 @@ class CuerpoScreen extends StatelessWidget {
                             ],
                     ),
                     labelColor: MatixColors.text,
-                    unselectedLabelColor: MatixColors.muted,
+                    unselectedLabelColor: MatixColors.text.withValues(
+                      alpha: 0.72,
+                    ),
                     labelStyle: const TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    unselectedLabelStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
                     ),
                     splashBorderRadius: BorderRadius.circular(10),
                     onTap: (_) => Tacto.ligero(),
