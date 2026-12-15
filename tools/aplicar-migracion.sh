@@ -29,11 +29,12 @@ SQL_FILE="${1:-}"
 PAYLOAD=$(python -c "import json,sys; print(json.dumps({'query': open(sys.argv[1], encoding='utf-8').read()}))" "$SQL_FILE")
 
 # La respuesta + el código HTTP en la última línea (sin archivos temporales).
-OUT=$(curl -s -w $'\n%{http_code}' \
+# El JSON va por stdin: una migración grande no cabe como argumento.
+OUT=$(printf '%s' "$PAYLOAD" | curl -s -w $'\n%{http_code}' \
   -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
   -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
-  -d "$PAYLOAD")
+  --data-binary @-)
 HTTP=$(printf '%s' "$OUT" | tail -n1)
 BODY=$(printf '%s' "$OUT" | sed '$d')
 

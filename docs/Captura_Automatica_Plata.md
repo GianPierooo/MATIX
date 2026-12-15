@@ -75,3 +75,163 @@ Notas de parseo:
 Nada de datos personales en el repo, en logs ni en tests: los tests usan
 ejemplos inventados con esta forma. El secreto de la Edge Function va en
 variables de entorno de Supabase, nunca en el código.
+
+## Análisis de Monedita (15-dic-2026)
+
+Fuentes públicas: la web moneditaapp.com (incluidas `/privacidad` y
+`/terminos`), su ficha de Google Play (`com.monedita.app`) y la de App Store.
+No hay reseñas escritas ni prensa: la app tiene 10+ descargas en Play y una
+sola calificación en App Store, así que esto describe lo que la app dice
+hacer, no lo que está probado que funciona.
+
+### Qué es
+
+App peruana de finanzas en soles, hecha por una persona natural. Es una PWA
+en React empaquetada para Android, iOS y web, con una asistente con IA
+("Moni"). Plan gratis (registro a mano y por voz, presupuestos, metas, 2
+cuentas) y Pro a S/ 9.90 al mes o S/ 89.90 al año. **La captura automática
+por correo es solo Pro.**
+
+### Flujo de conexión
+
+- **Correo, tres caminos**: OAuth a Gmail (pasa por un tercero, Composio, que
+  pide acceso completo y guarda registros hasta un año), OAuth a Outlook, o
+  reenvío a una dirección propia con un filtro por dominio del banco. Detecta
+  si el reenvío no llega ("Esperando el primer correo") y avisa que el correo
+  del trabajo o la universidad puede bloquearlo. Si luego conectas por OAuth,
+  ofrece apagar el reenvío para no duplicar.
+- **Después de conectar**: lee correos recientes para detectar qué tarjetas
+  tienes y a qué tarjeta va cada gasto (por los últimos 4 dígitos), muestra
+  "Importando tus movimientos" con barra de avance y te deja seguir usando la
+  app. El saldo arranca en cero.
+- **Notificaciones (solo Android)**: viene apagado. Una pantalla "que tus
+  yapeos y plines se anoten solos" explica qué lee y qué no, y guía el
+  permiso paso a paso (en Xiaomi, la pantalla roja de "Peligro"). Botón
+  "Quitar el ahorro de batería". Si en 3 días no llega ningún aviso y no está
+  exenta, sugiere quitar el ahorro. Si Android revoca el acceso, lo dice y
+  ofrece volver a darlo. Muestra el estado en vivo: "el último llegó hace X"
+  o "vi un aviso pero no pude mandarlo, revisa tu internet".
+- **iPhone**: un Atajo que filtra en el teléfono y borra el código de
+  seguridad de Yape antes de enviar.
+
+### Qué capta y qué no (lo dice la propia app)
+
+- Correo: BCP, Interbank, BBVA, Scotiabank, Agora, Falabella, Ripley, BanBif,
+  Banco de la Nación, Pichincha, Mibanco, Pibank, cajas, iO, Yape y Plin.
+  **Sip no aparece.**
+- Lo que el correo no capta: Yape solo manda correo desde S/ 10; Yape y Plin
+  avisan cuando pagas, no cuando te pagan; el banco no avisa los depósitos.
+  Los correos de Yape y Plin no traen tarjeta: pide asociarlos a una cuenta.
+- Lector de notificaciones: solo la app Yape, solo los Plin de Interbank,
+  BBVA y Scotiabank, y las compras de iO. Lo demás (claves, códigos) se
+  descarta en el teléfono.
+- No cuenta dos veces el pago de la tarjeta de crédito.
+
+### Revisión, categorías y duplicados
+
+- "Guardar al instante" o "revisar antes"; si revisas, confirma en el chat.
+- Tarjetas "N sin categoría" y "N sin cuenta"; "No hay nada pendiente".
+- Reglas por palabra ("cuando el nombre diga esto, va a esta categoría") en
+  una pantalla de reglas. Además usa IA (Gemini y un respaldo) para leer el
+  correo.
+- Guarda el id de cada aviso para no procesarlo dos veces y detecta "cargo
+  doble".
+- Transferencias entre cuentas propias: a mano. No encontré detección
+  automática.
+
+### Avisos y resúmenes
+
+"Tu número en la mañana" (cuánto puedes gastar hoy), aviso por cada gasto
+registrado con lo que te queda, pagos fijos 2 días antes y el día, pago de
+tarjeta, gastos fuera de lo normal ("Rappi 3 veces esta semana"), cierre del
+día, racha y resúmenes semanal y mensual tipo "stories".
+
+### Privacidad
+
+Dice guardar solo monto, comercio, fecha y últimos 4 dígitos, no el correo.
+Pero el texto completo pasa por un LLM externo y por Composio (logs hasta un
+año en EE. UU.).
+
+### Qué copiamos
+
+1. Filtro en el teléfono: lista blanca de paquetes **y** que el texto tenga
+   un monto en soles. Lo demás nunca sale del teléfono.
+2. Borrar el código de seguridad de Yape y cualquier clave antes de subir.
+3. Panel de salud del lector: "último aviso hace X", alerta si pasan 3 días
+   sin avisos, detectar que Android apagó el acceso y ofrecer reactivarlo.
+4. Guía de permisos con botones directos a "acceso a notificaciones" y a
+   "batería sin restricciones", con pasos para Honor.
+5. Aviso honesto de qué cubre cada vía (tabla de abajo).
+6. Interruptor "Guardar al instante / Revisar antes" y tarjetas "N por
+   revisar / N sin categoría" en Plata.
+7. Reglas por palabra editables, y que al corregir una categoría la próxima
+   vez del mismo comercio ya salga bien.
+8. Asociar cada fuente (Yape, BCP débito, Sip crédito…) a una cuenta una vez.
+9. El pago de la tarjeta no es gasto.
+10. Dedupe doble: id del correo o notificación, más monto, ±3 min y comercio
+    parecido entre vías.
+
+### Qué hacemos mejor
+
+1. **Gratis y sin terceros**: Apps Script corre en la cuenta de Google del
+   dueño, sin OAuth de una app no verificada, sin Composio, sin LLM. Todo es
+   regex auditable.
+2. **Sip y agora sí** (Monedita no los lista).
+3. **Transferencias propias automáticas**: wardadito, yapeo a ti mismo (por
+   tus nombres guardados en la config, nunca en el repo) y pago de tarjeta.
+4. **Lo que no se entendió no se pierde**: queda en "No entendido" con su
+   texto para revisarlo; lo entendido guarda solo los campos y se borra el
+   texto crudo.
+5. **Aprende de ti sin IA**: la categoría del último uso de ese comercio.
+6. Sin rachas ni "stories" que presionan.
+7. Pedir el saldo inicial de cada cuenta en vez de arrancar en cero (ya lo
+   hace el asistente de Plata).
+
+### Qué no copiamos
+
+Pasar el correo por terceros, mandar el texto bancario a una IA, la captura
+detrás de pago o cupos, la gamificación de rachas y arrancar el saldo en cero.
+
+### Qué capta cada vía (para mostrar en la app)
+
+| Movimiento | Correo (Apps Script) | Notificación (Android) |
+|---|---|---|
+| Consumo con tarjeta BCP, Sip | Sí | Si la app del banco avisa |
+| Yapeo que envías desde BCP | Sí (desde el mínimo que elegiste) | Sí |
+| Yapeo que **recibes** | No | Sí |
+| Plin que envías (Interbank) | Sí | Sí |
+| Plin que recibes | No | Sí |
+| Wardadito, pago de tarjeta | Sí (como transferencia) | Depende del banco |
+| iPhone | Sí | No existe |
+
+### Diseño elegido
+
+- **Un solo parser, en SQL** (`0081`): las dos vías dejan el texto en
+  `fin_capturas` y un trigger parsea, deduplica, deduce cuenta y categoría,
+  y guarda al instante si ese es el modo. Un formato nuevo se arregla en un
+  solo lugar y se prueba con `tools/test-sql.sh`.
+- Correo: Apps Script → Edge Function `plata-captura` (secreto en variables
+  de Supabase) → `fin_capturas`.
+- Notificación: servicio nativo → `fin_capturas` con la anon key de la app
+  (como todo lo demás, ver 0051), con cola local si no hay internet.
+
+### Boceto de la bandeja
+
+```
+┌ Plata ─────────────────────────────┐
+│ 3 por revisar · 1 sin categoría  > │   ← tarjeta en Plata
+└────────────────────────────────────┘
+
+┌ Por revisar ──────────────────────────┐
+│ Hoy                                   │
+│ ─ S/ 29.90  SPOTIFY      Suscripciones│
+│   BCP débito · correo   [Guardar] [x] │
+│ ─ S/ 12.50  Maria        Ingreso      │
+│   Yape · aviso          [Guardar] [x] │
+│ ─ S/ 50.00  A ti mismo   Transferencia│
+│   BCP → ?               [Elegir cuenta]│
+│ [Guardar todo lo que tiene categoría] │
+│                                       │
+│ No entendido (1)                     >│
+└───────────────────────────────────────┘
+```
