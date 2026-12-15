@@ -1,3 +1,4 @@
+import '../../../core/movimiento.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -117,7 +118,7 @@ class _FilaHabito extends ConsumerWidget {
       onTap: () => _tocar(context, ref),
       onLongPress: () => _quitar(context, ref),
       leading: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
+        duration: duracionMov(context, const Duration(milliseconds: 200)),
         transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
         child: Icon(
           listo

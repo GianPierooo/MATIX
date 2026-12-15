@@ -124,6 +124,16 @@ en Supabase. **Nunca** van al repo (es público) ni a los logs.
   una proyección punteada verde hasta la meta (a tu ritmo actual o al ritmo
   sano del plan); siete puntos de la semana (verde = cumpliste).
 
+### Movimiento (15-dic-2026)
+- Cargas con `Esqueleto` (Nutrición, Comida compacta, Peso, catálogo y
+  guardadas de Registrar); "Nada registrado" con `EstadoVacio`; las comidas
+  del día entran escalonadas con `Aparecer`.
+- `Tacto.exito` al registrar comida (también atajos y copiar) y al sumar agua.
+- Cumplir todas las metas de hoy dispara `celebrar` una vez al día
+  (`presentation/celebracion_nutricion.dart`, recuerda el día en el teléfono).
+- Las duraciones fijas pasan por `duracionMov` (menos movimiento = sin
+  animación).
+
 ### Cuerpo > Comida (13-dic-2026, Revision_Apartados §2)
 - `ComidaCompacta` (`presentation/comida_compacta.dart`): contenido de la
   pestaña Comida de Cuerpo. Tres anillos animados (kcal con desborde, proteína,

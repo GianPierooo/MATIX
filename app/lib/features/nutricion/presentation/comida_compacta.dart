@@ -1,3 +1,4 @@
+import '../../../widgets/estados.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,11 +34,9 @@ class ComidaCompacta extends ConsumerWidget {
       children: [
         TarjetaNutri(
           child: resumenAsync.when(
-            loading: () => SizedBox(
-              height: 120,
-              child: Center(
-                child: CircularProgressIndicator(color: MatixColors.accent),
-              ),
+            loading: () => const SizedBox(
+              height: 2 * 68 + 16,
+              child: Esqueleto(filas: 2, alto: 56),
             ),
             error: (_, _) => Row(
               children: [

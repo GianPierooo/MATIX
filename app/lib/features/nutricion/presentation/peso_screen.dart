@@ -1,3 +1,4 @@
+import '../../../widgets/estados.dart';
 import 'dart:async';
 
 import 'package:fl_chart/fl_chart.dart';
@@ -38,10 +39,11 @@ class PesoScreen extends ConsumerWidget {
       onRefresh: () async => ref.invalidate(pesosProvider),
       children: [
         pesosAsync.when(
-          loading: () => Padding(
-            padding: EdgeInsets.only(top: 80),
-            child: Center(
-              child: CircularProgressIndicator(color: MatixColors.accent),
+          loading: () => const Padding(
+            padding: EdgeInsets.only(top: 16),
+            child: SizedBox(
+              height: 4 * 84 + 16,
+              child: Esqueleto(filas: 4, alto: 72),
             ),
           ),
           error: (e, _) => Padding(

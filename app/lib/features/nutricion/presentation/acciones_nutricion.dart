@@ -1,3 +1,4 @@
+import '../../../core/movimiento.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -30,6 +31,7 @@ Future<void> agregarVaso(
     final vaso = (await ref.read(perfilNutricionProvider.future)).vasoMl;
     final en = instanteParaRegistro(Comida.snack, dia, DateTime.now().toUtc());
     final a = await repo.agregarAgua(vaso, en);
+    Tacto.exito();
     refrescarDia(ref, dia);
     unawaited(avisarAguaHecha(ref.read(notificacionesServiceProvider), dia));
     if (!context.mounted) return;
@@ -72,6 +74,7 @@ void _deshacerRegistros(
   List<RegistroComida> rs,
   DateTime dia,
 ) {
+  Tacto.exito();
   final repo = ref.read(nutricionRepoProvider);
   final kcal = rs.fold<double>(0, (a, r) => a + r.macros.kcal).round();
   mostrarSnackbarDeshacer(

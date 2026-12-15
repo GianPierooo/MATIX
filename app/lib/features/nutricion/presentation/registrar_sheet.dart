@@ -1,3 +1,4 @@
+import '../../../widgets/estados.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -264,9 +265,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
           ),
         Expanded(
           child: catalogoAsync.when(
-            loading: () => Center(
-              child: CircularProgressIndicator(color: MatixColors.accent),
-            ),
+            loading: () => const Esqueleto(filas: 6),
             error: (e, _) => _Error(
               mensaje: 'No pude cargar el catálogo. ${motivoError(e)}',
               onReintentar: () => ref.invalidate(catalogoNutricionProvider),
@@ -774,9 +773,7 @@ class _ListaGuardadas extends ConsumerWidget {
     return ref
         .watch(guardadasProvider)
         .when(
-          loading: () => Center(
-            child: CircularProgressIndicator(color: MatixColors.accent),
-          ),
+          loading: () => const Esqueleto(filas: 4),
           error: (e, _) => _Error(
             mensaje: 'No pude cargar tus comidas guardadas. ${motivoError(e)}',
             onReintentar: () => ref.invalidate(guardadasProvider),

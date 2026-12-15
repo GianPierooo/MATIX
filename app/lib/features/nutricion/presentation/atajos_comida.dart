@@ -1,3 +1,4 @@
+import '../../../core/movimiento.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -54,7 +55,7 @@ class AtajosComida extends ConsumerWidget {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 250),
+            duration: duracionMov(context, const Duration(milliseconds: 250)),
             curve: Curves.easeOut,
             alignment: Alignment.topLeft,
             child: Wrap(

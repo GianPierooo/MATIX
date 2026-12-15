@@ -1,3 +1,5 @@
+import '../../../widgets/estados.dart';
+import '../../../widgets/matix_personaje.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -7,7 +9,6 @@ import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
 import '../domain/motivo_error.dart';
-import '../../mascota/presentation/avatar_matix.dart';
 import '../domain/ayuda_metas.dart';
 import '../domain/metas_dia.dart';
 import '../domain/perfil.dart';
@@ -18,6 +19,7 @@ import '../providers/nutricion_providers.dart';
 import 'acciones_nutricion.dart';
 import 'ajuste_card.dart';
 import 'atajos_comida.dart';
+import 'celebracion_nutricion.dart';
 import 'habitos_nutricion.dart';
 import 'nota_dia.dart';
 import 'peso_screen.dart';
@@ -181,10 +183,11 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen>
         if (_esHoy) const TarjetaAjusteSemanal(),
         if (_esHoy) const _TarjetaPesarse(),
         resumenAsync.when(
-          loading: () => Padding(
-            padding: EdgeInsets.only(top: 80),
-            child: Center(
-              child: CircularProgressIndicator(color: MatixColors.accent),
+          loading: () => const Padding(
+            padding: EdgeInsets.only(top: 16),
+            child: SizedBox(
+              height: 4 * 84 + 16,
+              child: Esqueleto(filas: 4, alto: 72),
             ),
           ),
           error: (e, _) => Padding(
@@ -474,13 +477,7 @@ class _SeccionComida extends ConsumerWidget {
             ),
           )
         else if (items.isEmpty)
-          Padding(
-            padding: EdgeInsets.fromLTRB(4, 0, 4, 4),
-            child: Text(
-              'Nada registrado.',
-              style: TextStyle(fontSize: 13, color: MatixColors.muted),
-            ),
-          )
+          const EstadoVacio(texto: 'Nada registrado.', gesto: GestoMatix.duerme)
         else
           Material(
             color: MatixColors.card,
@@ -488,34 +485,37 @@ class _SeccionComida extends ConsumerWidget {
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
-                for (final r in items)
-                  ListTile(
-                    dense: true,
-                    onTap: () => _opciones(context, ref, r),
-                    onLongPress: () => _opciones(context, ref, r),
-                    title: Text(r.nombre),
-                    subtitle: r.descripcionPorcion.isEmpty
-                        ? null
-                        : Text(
-                            r.descripcionPorcion,
-                            style: TextStyle(color: MatixColors.muted),
+                for (final (i, r) in items.indexed)
+                  Aparecer(
+                    orden: i,
+                    child: ListTile(
+                      dense: true,
+                      onTap: () => _opciones(context, ref, r),
+                      onLongPress: () => _opciones(context, ref, r),
+                      title: Text(r.nombre),
+                      subtitle: r.descripcionPorcion.isEmpty
+                          ? null
+                          : Text(
+                              r.descripcionPorcion,
+                              style: TextStyle(color: MatixColors.muted),
+                            ),
+                      trailing: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${r.macros.kcal.round()} kcal',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${r.macros.kcal.round()} kcal',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        Text(
-                          '${gTxt(r.macros.proteina)} prot.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: MatixColors.muted,
+                          Text(
+                            '${gTxt(r.macros.proteina)} prot.',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: MatixColors.muted,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -598,7 +598,11 @@ class _MetasDelDia extends ConsumerWidget {
     final racha = historial == null
         ? null
         : textoRacha(rachaNutricion(historial, base, dia));
-    final celebrar = esHoy && c.todo;
+    if (esHoy && c.todo) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) celebrarMetasDeHoy(context, dia);
+      });
+    }
     final catalogo = ref.watch(catalogoNutricionProvider).valueOrNull;
     final sugerencia = !esHoy || historial == null || catalogo == null
         ? null
@@ -645,21 +649,6 @@ class _MetasDelDia extends ConsumerWidget {
                 ),
             ],
           ),
-          if (celebrar) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const AvatarMatix(size: 40, celebrando: true),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'Cumpliste todas tus metas de hoy. Así se hace.',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-          ],
           if (sugerencia != null) ...[
             const SizedBox(height: 10),
             Text(sugerencia.texto, style: const TextStyle(height: 1.3)),

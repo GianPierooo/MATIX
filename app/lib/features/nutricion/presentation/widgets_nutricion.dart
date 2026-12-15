@@ -1,3 +1,4 @@
+import '../../../core/movimiento.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -79,7 +80,7 @@ class BarraMeta extends StatelessWidget {
         // Se llena animado desde donde estaba (desde 0 la primera vez).
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: frac),
-          duration: duracionProgreso,
+          duration: duracionMov(context, duracionProgreso),
           curve: Curves.easeOutCubic,
           builder: (_, v, _) => ClipRRect(
             borderRadius: BorderRadius.circular(99),
@@ -121,7 +122,7 @@ class AnilloKcal extends StatelessWidget {
       dimension: tamano,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: frac),
-        duration: duracionProgreso,
+        duration: duracionMov(context, duracionProgreso),
         curve: Curves.easeOutCubic,
         builder: (_, v, child) => CustomPaint(
           painter: _PintorAnillo(
@@ -138,7 +139,7 @@ class AnilloKcal extends StatelessWidget {
               // El número también cuenta hacia arriba.
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: kcal),
-                duration: duracionProgreso,
+                duration: duracionMov(context, duracionProgreso),
                 curve: Curves.easeOutCubic,
                 builder: (_, v, _) => Text(
                   '${v.round()}',
@@ -205,7 +206,7 @@ class AnilloMeta extends StatelessWidget {
           dimension: tamano,
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: frac),
-            duration: duracionProgreso,
+            duration: duracionMov(context, duracionProgreso),
             curve: Curves.easeOutCubic,
             builder: (_, v, child) => CustomPaint(
               painter: _PintorAnillo(
@@ -293,7 +294,7 @@ class VasosAgua extends StatelessWidget {
       children: [
         for (var i = 0; i < total; i++)
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
+            duration: duracionMov(context, const Duration(milliseconds: 300)),
             transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
             child: Icon(
               i < vasos ? Icons.water_drop : Icons.water_drop_outlined,
