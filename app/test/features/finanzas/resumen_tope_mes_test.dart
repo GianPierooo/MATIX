@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/widgets/animados.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/finanzas/domain/planificacion.dart';
@@ -53,7 +54,7 @@ void main() {
     await _montar(t, movs: [_gasto(120)]);
     expect(find.text('S/ 120.00'), findsOneWidget);
     expect(find.text('Ponte un tope'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(BarraAnimada), findsNothing);
   });
 
   testWidgets('con tope muestra barra, porcentaje y lo que queda', (t) async {
@@ -64,11 +65,10 @@ void main() {
     );
     expect(find.text('de S/ 1,000.00'), findsOneWidget);
     expect(find.text('85 %'), findsOneWidget);
-    final barra = t.widget<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
-    );
-    expect(barra.value, closeTo(0.85, 0.001));
+    final barra = t.widget<BarraAnimada>(find.byType(BarraAnimada));
+    expect(barra.valor, closeTo(0.85, 0.001));
     expect(barra.color, MatixColors.amber);
+    expect(barra.alerta, isFalse);
     expect(find.textContaining('Te quedan S/ 150.00'), findsOneWidget);
   });
 
@@ -78,10 +78,9 @@ void main() {
       movs: [_gasto(1200)],
       tope: const Presupuesto(id: 't', categoriaId: kTopeGeneral, monto: 1000),
     );
-    final barra = t.widget<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
-    );
+    final barra = t.widget<BarraAnimada>(find.byType(BarraAnimada));
     expect(barra.color, MatixColors.red);
+    expect(barra.alerta, isTrue);
     expect(find.text('Te pasaste por S/ 200.00.'), findsOneWidget);
   });
 }

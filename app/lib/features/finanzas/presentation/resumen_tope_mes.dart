@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/movimiento.dart' show duracionMov;
+import '../../../widgets/animados.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../domain/movimiento.dart';
@@ -82,18 +82,14 @@ class ResumenTopeMesCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    // El número sube contando cuando cambia.
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(end: gastado),
-                      duration: duracionMov(context, const Duration(milliseconds: 600)),
-                      curve: Curves.easeOutCubic,
-                      builder: (_, v, _) => Text(
-                        montoSoles(v),
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          color: MatixColors.text,
-                        ),
+                    // El número cuenta desde 0 al entrar y al cambiar.
+                    ContadorAnimado(
+                      valor: gastado,
+                      formato: (v) => montoSoles(v.toDouble()),
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: MatixColors.text,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -128,7 +124,12 @@ class ResumenTopeMesCard extends ConsumerWidget {
                 ),
                 if (avance != null) ...[
                   const SizedBox(height: 10),
-                  _BarraAnimada(fraccion: avance.fraccion),
+                  BarraAnimada(
+                    valor: avance.fraccion,
+                    color: colorDeFraccion(avance.fraccion),
+                    alto: 10,
+                    alerta: avance.fraccion >= 1,
+                  ),
                 ],
                 const SizedBox(height: 8),
                 Text(
@@ -138,31 +139,6 @@ class ResumenTopeMesCard extends ConsumerWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Barra que se llena desde donde estaba hasta [fraccion] y va cambiando de
-/// color en el camino (verde → ámbar → rojo).
-class _BarraAnimada extends StatelessWidget {
-  const _BarraAnimada({required this.fraccion});
-  final double fraccion;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: fraccion),
-      duration: duracionMov(context, const Duration(milliseconds: 700)),
-      curve: Curves.easeOutCubic,
-      builder: (_, f, _) => ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: LinearProgressIndicator(
-          value: f.clamp(0, 1).toDouble(),
-          minHeight: 10,
-          color: colorDeFraccion(f),
-          backgroundColor: MatixColors.hairline,
         ),
       ),
     );
