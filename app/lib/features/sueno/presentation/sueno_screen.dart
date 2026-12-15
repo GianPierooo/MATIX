@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
+import '../../../widgets/animados.dart';
+import '../../../widgets/estados.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../application/acciones_sueno.dart';
 import '../data/alarma_nativa.dart';
@@ -72,7 +74,9 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
     ref.invalidate(horarioSuenoProvider);
     ref.invalidate(nochesSuenoProvider);
     ref.invalidate(estadoAlarmaProvider);
-    await ref.read(nochesSuenoProvider.future).catchError((_) => <NocheSueno>[]);
+    await ref
+        .read(nochesSuenoProvider.future)
+        .catchError((_) => <NocheSueno>[]);
   }
 
   @override
@@ -85,7 +89,10 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
     final h = horario.valueOrNull;
     final n = noches.valueOrNull;
     if (h == null || n == null) {
-      return Center(child: CircularProgressIndicator(color: MatixColors.accent));
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Esqueleto(filas: 4, alto: 120),
+      );
     }
     final ahora = DateTime.now();
     return RefreshIndicator(
@@ -93,21 +100,18 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          _Anoche(horario: h, noches: n, ahora: ahora),
-          const SizedBox(height: 12),
-          _Ahora(horario: h, noches: n, ahora: ahora),
-          const SizedBox(height: 12),
-          _Semana(horario: h, noches: n, ahora: ahora),
-          const SizedBox(height: 12),
-          const _AlarmaCard(),
-          if (SaludNativa.soportado) ...[
-            const SizedBox(height: 12),
-            const _SaludCard(),
+          for (final (i, t) in [
+            _Anoche(horario: h, noches: n, ahora: ahora),
+            _Ahora(horario: h, noches: n, ahora: ahora),
+            _Semana(horario: h, noches: n, ahora: ahora),
+            const _AlarmaCard(),
+            if (SaludNativa.soportado) const _SaludCard(),
+            _HorarioCard(horario: h),
+            _UltimasNoches(horario: h, noches: n),
+          ].indexed) ...[
+            if (i > 0) const SizedBox(height: 12),
+            Aparecer(orden: i, child: t),
           ],
-          const SizedBox(height: 12),
-          _HorarioCard(horario: h),
-          const SizedBox(height: 12),
-          _UltimasNoches(horario: h, noches: n),
         ],
       ),
     );
@@ -161,7 +165,10 @@ class _Error extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
-          FilledButton(onPressed: onReintentar, child: const Text('Reintentar')),
+          FilledButton(
+            onPressed: onReintentar,
+            child: const Text('Reintentar'),
+          ),
         ],
       ),
     ),
@@ -170,6 +177,12 @@ class _Error extends StatelessWidget {
 
 /// Cabecera del boceto Sueño (lienzo fila 7): cuánto dormiste anoche, en
 /// una tarjeta índigo con la mascota.
+const _estiloAnoche = TextStyle(
+  color: Colors.white,
+  fontSize: 26,
+  fontWeight: FontWeight.w700,
+);
+
 class _Anoche extends StatelessWidget {
   const _Anoche({
     required this.horario,
@@ -184,11 +197,14 @@ class _Anoche extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = ahoraLima(ahora);
-    final dia = DateTime.utc(p.year, p.month, p.day)
-        .subtract(const Duration(days: 1));
+    final dia = DateTime.utc(
+      p.year,
+      p.month,
+      p.day,
+    ).subtract(const Duration(days: 1));
     final n = noches.where((x) => x.noche == dia).firstOrNull;
     final d = n?.dormido;
-    final String grande;
+    final String? grande;
     final String chico;
     if (d == null) {
       grande = 'Sin dato';
@@ -197,10 +213,15 @@ class _Anoche extends StatelessWidget {
                 'falta la hora de levantarte'
           : 'Toca "Me voy a dormir" esta noche y lo cuento yo';
     } else {
-      grande = duracionTexto(d);
-      chico = '${hhmm(minutoLima(n!.acostado!))} a '
+      grande = null;
+      chico =
+          '${hhmm(minutoLima(n!.acostado!))} a '
           '${hhmm(minutoLima(n.despertado!))} · '
-          '${nocheCumplida(n, horario) ? 'meta cumplida' : d < kSuenoMinimo ? 'te faltó sueño' : 'fuera de tu meta'}';
+          '${nocheCumplida(n, horario)
+              ? 'meta cumplida'
+              : d < kSuenoMinimo
+              ? 'te faltó sueño'
+              : 'fuera de tu meta'}';
     }
     return Container(
       padding: const EdgeInsets.all(16),
@@ -221,7 +242,14 @@ class _Anoche extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const MatixPersonaje(gesto: GestoMatix.duerme, size: 64),
+          AnilloAnimado(
+            valor: d == null ? 0 : d.inMinutes / kSuenoIdeal.inMinutes,
+            color: Colors.white,
+            fondo: const Color(0x33FFFFFF),
+            size: 76,
+            grosor: 5,
+            child: const MatixPersonaje(gesto: GestoMatix.duerme, size: 52),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -231,17 +259,20 @@ class _Anoche extends StatelessWidget {
                   'Anoche',
                   style: TextStyle(color: Color(0xD9FFFFFF), fontSize: 13),
                 ),
-                Text(
-                  grande,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
+                if (grande != null)
+                  Text(grande, style: _estiloAnoche)
+                else
+                  ContadorAnimado(
+                    valor: d!.inMinutes,
+                    formato: (v) => duracionTexto(Duration(minutes: v.round())),
+                    style: _estiloAnoche,
                   ),
-                ),
                 Text(
                   chico,
-                  style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 13),
+                  style: const TextStyle(
+                    color: Color(0xD9FFFFFF),
+                    fontSize: 13,
+                  ),
                 ),
               ],
             ),
@@ -272,30 +303,43 @@ class _Ahora extends ConsumerStatefulWidget {
 class _AhoraState extends ConsumerState<_Ahora> {
   bool _guardando = false;
 
+  /// Sube con cada toque guardado: hace saltar el botón.
+  int _toques = 0;
+
   Future<void> _accion(AccionSueno a) async {
     setState(() => _guardando = true);
     final acc = ref.read(accionesSuenoProvider);
     try {
       String mensaje;
+      var cumplio = false;
       if (a == AccionSueno.meVoyADormir) {
         await acc.meVoyADormir();
         mensaje = 'Listo, anoté tu hora. Que descanses.';
       } else {
+        cumplio = false;
         await acc.yaEstoyDespierto();
         // Como el boceto: al confirmar, cuánto dormiste.
         final noches = await ref.read(nochesSuenoProvider.future);
-        final d = noches
+        final n = noches
             .where((n) => n.noche == nocheDeDespertar(DateTime.now()))
-            .firstOrNull
-            ?.dormido;
+            .firstOrNull;
+        cumplio = n != null && nocheCumplida(n, widget.horario);
+        final d = n?.dormido;
         mensaje = d == null
             ? 'Buen día. Anoté a qué hora te levantaste.'
             : 'Buen día. Dormiste ${duracionTexto(d)}.';
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(mensaje)),
-      );
+      Tacto.exito();
+      setState(() => _toques++);
+      if (cumplio) {
+        // Cumplió sus horas: fiesta corta (sin confeti si pide menos
+        // movimiento).
+        celebrar(context, texto: 'Cumpliste tus horas');
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(mensaje)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -329,19 +373,13 @@ class _AhoraState extends ConsumerState<_Ahora> {
             children: [
               Icon(Icons.bedtime_outlined, color: MatixColors.purple),
               const SizedBox(width: 8),
-              Text(
-                dormir,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
+              Text(dormir, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(width: 10),
               Icon(Icons.arrow_forward, size: 18, color: MatixColors.muted),
               const SizedBox(width: 10),
               Icon(Icons.wb_sunny_outlined, color: MatixColors.amber),
               const SizedBox(width: 8),
-              Text(
-                despertar,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
+              Text(despertar, style: Theme.of(context).textTheme.headlineSmall),
             ],
           ),
           const SizedBox(height: 4),
@@ -350,48 +388,51 @@ class _AhoraState extends ConsumerState<_Ahora> {
             '${noche.alarma ? '' : ' · sin alarma'}',
             style: TextStyle(color: MatixColors.muted),
           ),
-          if (consejo != null) ...[
-            const SizedBox(height: 10),
-            Text(consejo),
-          ],
+          if (consejo != null) ...[const SizedBox(height: 10), Text(consejo)],
           const SizedBox(height: 14),
           if (aviso != null) ...[
             Text(aviso.detalle, style: TextStyle(color: MatixColors.muted)),
             const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _guardando ? null : () => _accion(aviso.accion),
-                icon: Icon(
-                  aviso.accion == AccionSueno.meVoyADormir
-                      ? Icons.bedtime
-                      : Icons.wb_sunny,
-                ),
-                label: Text(aviso.textoAccion),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
+            Rebote(
+              clave: _toques,
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _guardando ? null : () => _accion(aviso.accion),
+                  icon: Icon(
+                    aviso.accion == AccionSueno.meVoyADormir
+                        ? Icons.bedtime
+                        : Icons.wb_sunny,
+                  ),
+                  label: Text(aviso.textoAccion),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
                 ),
               ),
             ),
           ] else
-            Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _guardando
-                      ? null
-                      : () => _accion(AccionSueno.meVoyADormir),
-                  icon: const Icon(Icons.bedtime_outlined),
-                  label: const Text('Me voy a dormir'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _guardando
-                      ? null
-                      : () => _accion(AccionSueno.yaEstoyDespierto),
-                  icon: const Icon(Icons.wb_sunny_outlined),
-                  label: const Text('Ya estoy despierto'),
-                ),
-              ],
+            Rebote(
+              clave: _toques,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _guardando
+                        ? null
+                        : () => _accion(AccionSueno.meVoyADormir),
+                    icon: const Icon(Icons.bedtime_outlined),
+                    label: const Text('Me voy a dormir'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _guardando
+                        ? null
+                        : () => _accion(AccionSueno.yaEstoyDespierto),
+                    icon: const Icon(Icons.wb_sunny_outlined),
+                    label: const Text('Ya estoy despierto'),
+                  ),
+                ],
+              ),
             ),
         ],
       ),
@@ -426,16 +467,19 @@ class _Semana extends StatelessWidget {
           Row(
             children: [
               _Dato(
-                valor: prom == null
-                    ? '-'
-                    : duracionTexto(Duration(minutes: (prom * 60).round())),
+                valor: prom == null ? null : prom * 60,
+                formato: (v) => duracionTexto(Duration(minutes: v.round())),
                 etiqueta: 'promedio',
               ),
               _Dato(
-                valor: '$r',
+                valor: r,
                 etiqueta: r == 1 ? 'noche seguida' : 'noches seguidas',
               ),
-              _Dato(valor: '${p.cumplidas} de 7', etiqueta: 'esta semana'),
+              _Dato(
+                valor: p.cumplidas,
+                formato: (v) => '${v.round()} de 7',
+                etiqueta: 'esta semana',
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -467,7 +511,10 @@ class _Semana extends StatelessWidget {
                       interval: 2,
                       getTitlesWidget: (v, _) => Text(
                         '${v.toInt()}h',
-                        style: TextStyle(color: MatixColors.muted, fontSize: 10),
+                        style: TextStyle(
+                          color: MatixColors.muted,
+                          fontSize: 10,
+                        ),
                       ),
                     ),
                   ),
@@ -526,20 +573,28 @@ class _Semana extends StatelessWidget {
 }
 
 class _Dato extends StatelessWidget {
-  const _Dato({required this.valor, required this.etiqueta});
-  final String valor;
+  const _Dato({required this.valor, this.formato, required this.etiqueta});
+
+  /// null: aún no hay dato ("-").
+  final num? valor;
+  final String Function(num v)? formato;
   final String etiqueta;
+
+  static const _estilo = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
 
   @override
   Widget build(BuildContext context) => Expanded(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (valor == null)
+          const Text('-', style: _estilo)
+        else
+          ContadorAnimado(valor: valor!, formato: formato, style: _estilo),
         Text(
-          valor,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          etiqueta,
+          style: TextStyle(color: MatixColors.muted, fontSize: 12),
         ),
-        Text(etiqueta, style: TextStyle(color: MatixColors.muted, fontSize: 12)),
       ],
     ),
   );
@@ -552,7 +607,8 @@ class _AlarmaCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final estado = ref.watch(estadoAlarmaProvider).valueOrNull;
-    final prefs = ref.watch(prefsSuenoProvider).valueOrNull ?? const PrefsSueno();
+    final prefs =
+        ref.watch(prefsSuenoProvider).valueOrNull ?? const PrefsSueno();
     final nativa = ref.read(alarmaNativaProvider);
     final acc = ref.read(accionesSuenoProvider);
     final falta = estado?.falta;
@@ -672,7 +728,8 @@ class _SaludCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final estado = ref.watch(estadoSaludProvider).valueOrNull;
-    final prefs = ref.watch(prefsSuenoProvider).valueOrNull ?? const PrefsSueno();
+    final prefs =
+        ref.watch(prefsSuenoProvider).valueOrNull ?? const PrefsSueno();
     final salud = ref.read(saludNativaProvider);
     final acc = ref.read(accionesSuenoProvider);
     final disp = estado?.disponible;
@@ -697,7 +754,9 @@ class _SaludCard extends ConsumerWidget {
     }
 
     Future<void> activar(bool v) async {
-      await ref.read(prefsSuenoProvider.notifier).guardar(prefs.copyWith(salud: v));
+      await ref
+          .read(prefsSuenoProvider.notifier)
+          .guardar(prefs.copyWith(salud: v));
       if (!v) return;
       var permiso = estado?.permiso ?? false;
       if (!permiso) {
@@ -709,14 +768,16 @@ class _SaludCard extends ConsumerWidget {
 
     final String detalle;
     if (disp == DisponibleSalud.faltaInstalar) {
-      detalle = 'Para leer tu sueño del reloj o de otra app, instala Health '
+      detalle =
+          'Para leer tu sueño del reloj o de otra app, instala Health '
           'Connect.';
     } else if (disp != DisponibleSalud.disponible) {
       detalle = 'Este teléfono no tiene $app.';
     } else if (prefs.salud && !(estado?.permiso ?? false)) {
       detalle = 'Falta darle permiso a Matix para leer tu sueño.';
     } else {
-      detalle = 'Si un reloj u otra app guarda tu sueño, lo traigo para las '
+      detalle =
+          'Si un reloj u otra app guarda tu sueño, lo traigo para las '
           'noches en que no tocaste los botones. Tus toques siempre mandan.';
     }
 
@@ -806,11 +867,7 @@ class _HorarioCard extends ConsumerWidget {
                     ),
                     if (!horario.dia(d % 7 + 1).alarma) ...[
                       const SizedBox(width: 6),
-                      Icon(
-                        Icons.alarm_off,
-                        size: 16,
-                        color: MatixColors.muted,
-                      ),
+                      Icon(Icons.alarm_off, size: 16, color: MatixColors.muted),
                     ],
                   ],
                 ),
@@ -887,7 +944,11 @@ Future<void> editarDiaSueno(
                   title: Text('Me despierto (${_diasLargos[sig - 1]})'),
                   trailing: Text(horaAmPm(despertar)),
                   onTap: () async {
-                    final t = await _elegir(ctx, despertar, 'Hora de levantarte');
+                    final t = await _elegir(
+                      ctx,
+                      despertar,
+                      'Hora de levantarte',
+                    );
                     if (t != null) {
                       set(() => despertar = t.hour * 60 + t.minute);
                     }
@@ -939,7 +1000,10 @@ Future<void> editarDiaSueno(
   } else {
     nuevo = nuevo
         .conDia(d, nuevo.dia(d).copyWith(dormir: dormir))
-        .conDia(sig, nuevo.dia(sig).copyWith(despertar: despertar, alarma: alarma));
+        .conDia(
+          sig,
+          nuevo.dia(sig).copyWith(despertar: despertar, alarma: alarma),
+        );
   }
   try {
     await ref.read(accionesSuenoProvider).guardarHorario(nuevo);
@@ -960,8 +1024,11 @@ class _UltimasNoches extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ahoraLima();
-    final ayer = DateTime.utc(p.year, p.month, p.day)
-        .subtract(const Duration(days: 1));
+    final ayer = DateTime.utc(
+      p.year,
+      p.month,
+      p.day,
+    ).subtract(const Duration(days: 1));
     final lista = noches.take(14).toList();
     return _Tarjeta(
       child: Column(
@@ -983,10 +1050,12 @@ class _UltimasNoches extends ConsumerWidget {
             ],
           ),
           if (lista.isEmpty)
-            Text(
-              'Todavía no hay noches. Toca "Me voy a dormir" al acostarte y '
-              '"Ya estoy despierto" al levantarte, o anótala a mano.',
-              style: TextStyle(color: MatixColors.muted),
+            const EstadoVacio(
+              gesto: GestoMatix.duerme,
+              texto: 'Todavía no hay noches.',
+              ejemplo:
+                  'Toca "Me voy a dormir" al acostarte y "Ya estoy '
+                  'despierto" al levantarte, o anótala a mano.',
             ),
           for (final n in lista)
             ListTile(
@@ -1102,8 +1171,8 @@ Future<void> editarNocheSueno(
     );
   } catch (_) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('No pude guardar la noche.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('No pude guardar la noche.')));
   }
 }
