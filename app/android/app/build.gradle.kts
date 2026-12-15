@@ -65,6 +65,11 @@ android {
                 // `storeFile` en key.properties es relativa a android/.
                 storeFile = rootProject.file(keystoreProperties["storeFile"] as String)
                 storePassword = keystoreProperties["storePassword"] as String
+                // Con minSdk 26 el build firma solo con v2, y el instalador del
+                // Honor rechazó ese APK ("el paquete no es válido"). Forzamos
+                // también la firma v1 (JAR), como tenían los builds anteriores.
+                enableV1Signing = true
+                enableV2Signing = true
             }
         }
     }
