@@ -202,9 +202,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         extendBody: true,
         body: Stack(
           children: [
-            IndexedStack(
-              index: ref.watch(pestanaProvider),
-              children: const [
+            PestanasPerezosas(
+              indice: ref.watch(pestanaProvider),
+              pestanas: const [
                 HoyScreen(),
                 AgendaScreen(),
                 MatixChatScreen(),
@@ -366,7 +366,8 @@ class _SideTab extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
+              duration: duracionMov(context, MovMatix.corta),
+              curve: MovMatix.curva,
               padding: active
                   ? const EdgeInsets.symmetric(horizontal: 14, vertical: 4)
                   : const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
@@ -459,6 +460,68 @@ class _CenterTab extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Las pestañas de la barra: cada una se construye la primera vez que se
+/// abre (así su entrada escalonada se ve, no corre a escondidas al
+/// arrancar), se conserva después como en un IndexedStack, y al cambiar
+/// entra con un fundido corto. Las de atrás quedan sin tickers.
+class PestanasPerezosas extends StatefulWidget {
+  const PestanasPerezosas({
+    super.key,
+    required this.indice,
+    required this.pestanas,
+  });
+
+  final int indice;
+  final List<Widget> pestanas;
+
+  @override
+  State<PestanasPerezosas> createState() => _PestanasPerezosasState();
+}
+
+class _PestanasPerezosasState extends State<PestanasPerezosas>
+    with SingleTickerProviderStateMixin {
+  late final Set<int> _abiertas = {widget.indice};
+  late final AnimationController _fundido = AnimationController(
+    vsync: this,
+    duration: MovMatix.corta,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(PestanasPerezosas old) {
+    super.didUpdateWidget(old);
+    if (old.indice != widget.indice) {
+      _abiertas.add(widget.indice);
+      if (!menosMovimiento(context)) _fundido.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _fundido.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: _fundido, curve: MovMatix.curva),
+      child: IndexedStack(
+        index: widget.indice,
+        children: [
+          for (var i = 0; i < widget.pestanas.length; i++)
+            _abiertas.contains(i)
+                ? TickerMode(
+                    enabled: i == widget.indice,
+                    child: widget.pestanas[i],
+                  )
+                : const SizedBox.shrink(),
+        ],
       ),
     );
   }

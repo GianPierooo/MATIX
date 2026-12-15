@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../widgets/estados.dart' show Esqueleto;
+import '../core/movimiento.dart' show Aparecer;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -286,7 +288,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           0,
           MatixLayout.scrollBottom(context),
         ),
-        children: [
+        children: _escalonar([
           const _Seccion('Notificaciones'),
           _Accion(
             label: 'Pedir permiso de avisos',
@@ -599,11 +601,17 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             value: 'versión ${MatixConfig.buildNumber}',
           ),
           _Fila(label: 'Plataforma', value: esAndroid ? 'Android' : 'iPhone'),
-        ],
+        ]),
       ),
     );
   }
 }
+
+/// Entrada escalonada de las secciones de Más (las de abajo, sin más espera:
+/// a partir de la octava entran juntas).
+List<Widget> _escalonar(List<Widget> hijos) => [
+  for (final (i, h) in hijos.indexed) Aparecer(orden: i < 8 ? i : 8, child: h),
+];
 
 class _Seccion extends StatelessWidget {
   const _Seccion(this.text);
@@ -1520,13 +1528,9 @@ class _DiagnosticoLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        SizedBox(
-          width: 16,
-          height: 16,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: MatixColors.accent,
-          ),
+        const SizedBox(
+          width: 120,
+          child: Esqueleto(filas: 1, alto: 16, dentro: true),
         ),
         const SizedBox(width: 12),
         Text(
@@ -2452,7 +2456,7 @@ class MasPrincipal extends ConsumerWidget {
               20,
               MatixLayout.scrollBottom(context),
             ),
-            children: [
+            children: _escalonar([
               Row(
                 children: [
                   const Pulso(child: MatixPersonaje(size: 48)),
@@ -2591,7 +2595,7 @@ class MasPrincipal extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: MatixColors.muted),
               ),
-            ],
+            ]),
           ),
         ),
       ),

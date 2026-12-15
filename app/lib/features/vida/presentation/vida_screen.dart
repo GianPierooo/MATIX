@@ -1,4 +1,5 @@
 import '../../semana/presentation/tu_semana_screen.dart';
+import '../../../widgets/estados.dart' show Esqueleto;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -161,13 +162,9 @@ class _Cabecera extends StatelessWidget {
   }
 }
 
-Widget _cargando() => Padding(
-  padding: const EdgeInsets.symmetric(vertical: 10),
-  child: LinearProgressIndicator(
-    minHeight: 3,
-    color: MatixColors.accent,
-    backgroundColor: MatixColors.hairline,
-  ),
+Widget _cargando() => const Padding(
+  padding: EdgeInsets.only(top: 10),
+  child: Esqueleto(filas: 2, alto: 28, dentro: true),
 );
 
 Widget _errorTexto(String t) => Padding(

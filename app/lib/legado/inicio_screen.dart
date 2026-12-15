@@ -1,5 +1,10 @@
 // ignore_for_file: use_null_aware_elements
 
+// OCULTO (15-dic-2026): el Inicio viejo, reemplazado por Hoy. Nadie lo abre;
+// se guarda aquí (no se borra) por si hace falta rescatar algo. Sus
+// funciones puras siguen probadas en test/features/inicio. No lo importes
+// desde la app.
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -50,8 +55,8 @@ import '../features/tareas/providers/tareas_providers.dart';
 import '../features/universidad/providers/universidad_providers.dart';
 import '../theme/matix_colors.dart';
 import '../theme/matix_spacing.dart';
-import 'ajustes_screen.dart';
-import 'universidad_screen.dart';
+import '../screens/ajustes_screen.dart';
+import '../screens/universidad_screen.dart';
 import '../config.dart';
 import '../core/error_amable.dart';
 
@@ -414,7 +419,11 @@ class _BotonDespertarState extends ConsumerState<_BotonDespertar> {
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('No pude armar tu día. ${explicarError(e)}')));
+          ..showSnackBar(
+            SnackBar(
+              content: Text('No pude armar tu día. ${explicarError(e)}'),
+            ),
+          );
       }
     } finally {
       if (mounted) setState(() => _cargando = false);
@@ -1490,7 +1499,8 @@ class _IdeaReflote extends ConsumerWidget {
         _mostrar(context, 'Listo, la quitamos del reflote por ahora.');
       }
     } catch (e) {
-      if (context.mounted) _mostrar(context, 'No pude retomarla. ${explicarError(e)}');
+      if (context.mounted)
+        _mostrar(context, 'No pude retomarla. ${explicarError(e)}');
     }
   }
 
@@ -1520,7 +1530,8 @@ class _IdeaReflote extends ConsumerWidget {
           ),
         );
     } catch (e) {
-      if (context.mounted) _mostrar(context, 'No pude crear la tarea. ${explicarError(e)}');
+      if (context.mounted)
+        _mostrar(context, 'No pude crear la tarea. ${explicarError(e)}');
     }
   }
 
@@ -1532,7 +1543,8 @@ class _IdeaReflote extends ConsumerWidget {
         _mostrar(context, 'Archivada. No volverá a aparecer.');
       }
     } catch (e) {
-      if (context.mounted) _mostrar(context, 'No pude archivar. ${explicarError(e)}');
+      if (context.mounted)
+        _mostrar(context, 'No pude archivar. ${explicarError(e)}');
     }
   }
 

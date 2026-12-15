@@ -28,9 +28,9 @@ class StubScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Ajustes',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AjustesScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const AjustesScreen())),
           ),
         ],
       ),

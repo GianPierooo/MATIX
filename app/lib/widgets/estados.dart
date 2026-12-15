@@ -97,9 +97,18 @@ class EstadoError extends StatelessWidget {
 /// Esqueleto de carga: filas grises que laten suave mientras llegan los
 /// datos (en vez de una ruedita). Quieto si el sistema pide menos movimiento.
 class Esqueleto extends StatefulWidget {
-  const Esqueleto({super.key, this.filas = 5, this.alto = 56});
+  const Esqueleto({
+    super.key,
+    this.filas = 5,
+    this.alto = 56,
+    this.dentro = false,
+  });
   final int filas;
   final double alto;
+
+  /// true si va dentro de otra lista o tarjeta: ocupa solo lo suyo, sin
+  /// relleno propio.
+  final bool dentro;
 
   @override
   State<Esqueleto> createState() => _EsqueletoState();
@@ -145,7 +154,10 @@ class _EsqueletoState extends State<Esqueleto>
     );
     final lista = ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      shrinkWrap: widget.dentro,
+      padding: widget.dentro
+          ? EdgeInsets.zero
+          : const EdgeInsets.fromLTRB(16, 16, 16, 0),
       children: [for (var i = 0; i < widget.filas; i++) fila(i)],
     );
     return Semantics(

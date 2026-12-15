@@ -91,7 +91,11 @@ Bandeja armarBandeja({
     if (t.isBefore(ayer0) || t.isAfter(ahora)) return;
     if (!vistos.add('${s.id}@${t.millisecondsSinceEpoch ~/ 60000}')) return;
     items.add(
-      ItemBandeja(aviso: s, cuando: t, estado: _estado(s.id, t, bitacora, activas, ahora)),
+      ItemBandeja(
+        aviso: s,
+        cuando: t,
+        estado: _estado(s.id, t, bitacora, activas, ahora),
+      ),
     );
   }
 
@@ -115,8 +119,14 @@ Bandeja armarBandeja({
   }
   items.sort((a, b) => b.cuando.compareTo(a.cuando));
   return Bandeja(
-    [for (final i in items) if (!i.cuando.isBefore(hoy0)) i],
-    [for (final i in items) if (i.cuando.isBefore(hoy0)) i],
+    [
+      for (final i in items)
+        if (!i.cuando.isBefore(hoy0)) i,
+    ],
+    [
+      for (final i in items)
+        if (i.cuando.isBefore(hoy0)) i,
+    ],
   );
 }
 
@@ -134,7 +144,9 @@ EstadoBandeja _estado(
   }
   if (ultima != null) {
     final a = ultima.accion;
-    if (a == AccionNotif.hecho || a == AccionNotif.pague || a == AccionNotif.moverHoy) {
+    if (a == AccionNotif.hecho ||
+        a == AccionNotif.pague ||
+        a == AccionNotif.moverHoy) {
       return EstadoBandeja.hecho;
     }
     if (posposicionDe(a) != null || a == AccionNotif.elegir) {

@@ -4,7 +4,7 @@ import 'package:matix/features/cursos/domain/curso.dart';
 import 'package:matix/features/cursos/domain/sesion_clase.dart';
 import 'package:matix/features/evaluaciones/domain/evaluacion.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
-import 'package:matix/screens/inicio_screen.dart';
+import 'package:matix/legado/inicio_screen.dart';
 
 /// Tests de la lógica pura del tablero de Inicio: qué tareas entran al
 /// bloque "Hoy", qué apuntes son los recientes, y cuál es el próximo

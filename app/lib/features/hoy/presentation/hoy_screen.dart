@@ -1,3 +1,4 @@
+import '../../../widgets/estados.dart' show Esqueleto;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -522,8 +523,8 @@ class _TareasDeHoy extends ConsumerWidget {
     var titulo = 'LUEGO HOY';
     if (async.isLoading && !async.hasValue) {
       cuerpo = const Padding(
-        padding: EdgeInsets.all(16),
-        child: LinearProgressIndicator(minHeight: 3),
+        padding: EdgeInsets.fromLTRB(12, 12, 12, 2),
+        child: Esqueleto(filas: 3, alto: 44, dentro: true),
       );
     } else if (async.hasError && !async.hasValue) {
       cuerpo = _FilaMensaje(

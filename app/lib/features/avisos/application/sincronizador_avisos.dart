@@ -215,9 +215,7 @@ class SincronizadorAvisos {
     });
     _ref.listen<MetasDeTodas>(todasLasMetasProvider, (_, t) {
       if (t.cargando) return;
-      unawaited(
-        actualizarMetas([for (final m in t.metas) metaAvisoDe(m)]),
-      );
+      unawaited(actualizarMetas([for (final m in t.metas) metaAvisoDe(m)]));
     }, fireImmediately: true);
   }
 
@@ -268,7 +266,10 @@ class SincronizadorAvisos {
       );
       plan.addAll([for (final a in _avisosMetas) solicitudMeta(a, ahora)]);
       if (prefs.pagos) {
-        plan.addAll([for (final a in _avisosDeudas ?? const <AvisoPago>[]) solicitudDeuda(a)]);
+        plan.addAll([
+          for (final a in _avisosDeudas ?? const <AvisoPago>[])
+            solicitudDeuda(a),
+        ]);
       }
       await svc.sincronizar(
         plan,
@@ -311,9 +312,7 @@ class SincronizadorAvisos {
           )
           .eq('activo', true)
           .timeout(const Duration(seconds: 6));
-      final pagos = [
-        for (final f in filas) ?PagoAviso.deFila(f),
-      ];
+      final pagos = [for (final f in filas) ?PagoAviso.deFila(f)];
       await RegistroAvisos.guardarPagos(pagos);
       return pagos;
     } catch (_) {

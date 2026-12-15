@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../widgets/estados.dart' show Esqueleto;
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -267,7 +268,8 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
             ),
             _Interruptor(
               titulo: 'Resumen de la mañana',
-              sub: 'A las ${p.horaManana}, con lo que tienes ese día. '
+              sub:
+                  'A las ${p.horaManana}, con lo que tienes ese día. '
                   'Toca para cambiar la hora',
               valor: p.manana,
               onCambio: (v) => cambiar(p.copyWith(manana: v)),
@@ -319,7 +321,8 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
           _Grupo([
             _Interruptor(
               titulo: 'Pagos',
-              sub: 'Antes, el día que vence y si se pasó. Con Ya pagué, sin '
+              sub:
+                  'Antes, el día que vence y si se pasó. Con Ya pagué, sin '
                   'abrir la app',
               valor: p.pagos,
               onCambio: (v) => cambiar(p.copyWith(pagos: v)),
@@ -335,7 +338,8 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
           _Grupo([
             _Interruptor(
               titulo: 'Agua y comidas',
-              sub: 'Los que encendiste en Nutrición. Sin sonido, y no te '
+              sub:
+                  'Los que encendiste en Nutrición. Sin sonido, y no te '
                   'avisa de lo que ya anotaste',
               valor: p.nutricion,
               onCambio: (v) => cambiar(p.copyWith(nutricion: v)),
@@ -365,7 +369,8 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
             ),
             _Interruptor(
               titulo: 'Sueño',
-              sub: 'Hora de dormir. Mientras duermes, nada más suena (la '
+              sub:
+                  'Hora de dormir. Mientras duermes, nada más suena (la '
                   'alarma sí)',
               valor: p.sueno,
               onCambio: (v) => cambiar(p.copyWith(sueno: v)),
@@ -487,8 +492,8 @@ class _Permisos extends StatelessWidget {
     final e = estado;
     if (e == null) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CircularProgressIndicator()),
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Esqueleto(filas: 3, alto: 52, dentro: true),
       );
     }
     final filas = <Widget>[
