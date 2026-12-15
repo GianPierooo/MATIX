@@ -107,105 +107,111 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
             );
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+            // Todo entra escalonado: datos, calendario, volumen, récords y
+            // la lista de entrenos (el escalón se corta a partir del noveno).
             children: [
-              Row(
-                children: [
-                  _Dato('$racha', 'entrenos de racha'),
-                  const SizedBox(width: 8),
-                  _Dato(
-                    '$semanas',
-                    semanas == 1 ? 'semana cumplida' : 'semanas cumplidas',
-                  ),
-                  const SizedBox(width: 8),
-                  _Dato('${ss.length}', 'entrenos en 6 meses'),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _Calendario(
-                mes: _mes,
-                dias: dias,
-                plan: plan,
-                cambiar: (m) => setState(() => _mes = m),
-              ),
-              const TituloSeccion('Volumen por semana'),
-              _Barras(vol),
-              if (recs.isNotEmpty) ...[
-                const TituloSeccion('Récords'),
-                TarjetaEntreno(
-                  child: Column(
-                    children: [
-                      for (final r in recs.take(15))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 5),
-                          child: Row(
-                            children: [
-                              Expanded(child: Text(r.ejercicio)),
-                              Text(
-                                r.texto,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
+              for (final (i, w) in <Widget>[
+                Row(
+                  children: [
+                    _Dato('$racha', 'entrenos de racha'),
+                    const SizedBox(width: 8),
+                    _Dato(
+                      '$semanas',
+                      semanas == 1 ? 'semana cumplida' : 'semanas cumplidas',
+                    ),
+                    const SizedBox(width: 8),
+                    _Dato('${ss.length}', 'entrenos en 6 meses'),
+                  ],
                 ),
-              ],
-              const TituloSeccion('Entrenos'),
-              for (final s in ss.take(40))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: TarjetaEntreno(
-                    onTap: () => _detalle(context, s),
-                    padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-                    child: Row(
+                const SizedBox(height: 12),
+                _Calendario(
+                  mes: _mes,
+                  dias: dias,
+                  plan: plan,
+                  cambiar: (m) => setState(() => _mes = m),
+                ),
+                const TituloSeccion('Volumen por semana'),
+                _Barras(vol),
+                if (recs.isNotEmpty) ...[
+                  const TituloSeccion('Récords'),
+                  TarjetaEntreno(
+                    child: Column(
                       children: [
-                        Icon(
-                          s.tipo == TipoSesion.box
-                              ? Icons.sports_mma_outlined
-                              : Icons.fitness_center,
-                          color: colorEntreno,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.titulo,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
+                        for (final r in recs.take(15))
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            child: Row(
+                              children: [
+                                Expanded(child: Text(r.ejercicio)),
+                                Text(
+                                  r.texto,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                [
-                                  _fechaCorta(s.dia),
-                                  if (s.duracionMin != null &&
-                                      s.duracionMin! > 0)
-                                    '${s.duracionMin} min',
-                                  if (s.box != null) '${s.box!.rounds} rounds',
-                                  if (s.series.isNotEmpty)
-                                    '${s.series.length} series',
-                                ].join(' · '),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: MatixColors.muted,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: 'Borrar',
-                          onPressed: () => _borrar(s),
-                          icon: const Icon(Icons.delete_outline, size: 20),
-                        ),
                       ],
                     ),
                   ),
-                ),
+                ],
+                const TituloSeccion('Entrenos'),
+                for (final s in ss.take(40))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: TarjetaEntreno(
+                      onTap: () => _detalle(context, s),
+                      padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+                      child: Row(
+                        children: [
+                          Icon(
+                            s.tipo == TipoSesion.box
+                                ? Icons.sports_mma_outlined
+                                : Icons.fitness_center,
+                            color: colorEntreno,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.titulo,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  [
+                                    _fechaCorta(s.dia),
+                                    if (s.duracionMin != null &&
+                                        s.duracionMin! > 0)
+                                      '${s.duracionMin} min',
+                                    if (s.box != null)
+                                      '${s.box!.rounds} rounds',
+                                    if (s.series.isNotEmpty)
+                                      '${s.series.length} series',
+                                  ].join(' · '),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: MatixColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Borrar',
+                            onPressed: () => _borrar(s),
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ].indexed)
+                Aparecer(orden: i, child: w),
             ],
           );
         },

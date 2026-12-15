@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/notificaciones/registro_avisos.dart';
 import '../../../core/notificaciones_service.dart';
+import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
+import '../../../widgets/estados.dart';
+import '../../../widgets/matix_personaje.dart';
+import '../../../widgets/refresco_matix.dart';
 import '../../hoy/domain/aviso_hoy.dart';
 import '../../hoy/providers/avisos_hoy_providers.dart';
 import '../domain/bandeja.dart';
@@ -46,21 +50,26 @@ class BandejaAvisosScreen extends ConsumerWidget {
         ],
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Esqueleto(filas: 6, alto: 72),
+        ),
         error: (_, _) => _Mensaje(
           texto: 'No pude leer tus avisos.',
           accion: 'Reintentar',
           onTap: () => ref.invalidate(bandejaProvider),
         ),
         data: (b) => b.vacia && pendientes.isEmpty
-            ? const _Mensaje(
+            ? const EstadoVacio(
+                gesto: GestoMatix.feliz,
                 texto: 'Hoy y ayer no te avisé nada. Todo tranquilo.',
               )
-            : RefreshIndicator(
+            : RefrescoMatix(
                 onRefresh: () async => ref.invalidate(bandejaProvider),
                 child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [
+                  children: _escalonar([
                     if (pendientes.isNotEmpty) ...[
                       const _Seccion('PENDIENTE HOY'),
                       for (final a in pendientes) _Pendiente(aviso: a),
@@ -73,13 +82,19 @@ class BandejaAvisosScreen extends ConsumerWidget {
                       const _Seccion('AYER'),
                       for (final i in b.ayer) _Item(item: i),
                     ],
-                  ],
+                  ]),
                 ),
               ),
       ),
     );
   }
 }
+
+/// Hace entrar las filas de la bandeja una tras otra (el escalón se corta
+/// solo a partir de la novena).
+List<Widget> _escalonar(List<Widget> filas) => [
+  for (var i = 0; i < filas.length; i++) Aparecer(orden: i, child: filas[i]),
+];
 
 class _Seccion extends StatelessWidget {
   const _Seccion(this.texto);

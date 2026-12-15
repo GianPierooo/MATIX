@@ -5,7 +5,10 @@ import 'package:intl/intl.dart';
 import '../../../api/matix_client.dart';
 import '../../../config.dart';
 import '../../../core/comandos/fechas_es.dart';
+import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
+import '../../../widgets/animados.dart';
+import '../../../widgets/estados.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../../finanzas/domain/movimiento.dart';
@@ -94,6 +97,9 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
     });
   }
 
+  /// Sube con cada guardado: hace saltar a la mascota.
+  int _guardados = 0;
+
   Future<void> _guardar() async {
     final items = _items
         .map((c) => c.text.trim())
@@ -121,7 +127,19 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
           );
       ref.invalidate(cierresListProvider);
       ref.invalidate(cierreDeFechaProvider(_hoy));
-      setState(() => _ok = 'Guardado. Buen cierre.');
+      setState(() {
+        _ok = 'Guardado. Buen cierre.';
+        _guardados++;
+      });
+      Tacto.exito();
+      if (mounted) {
+        // El contexto del navegador raíz sigue vivo aunque esta pantalla se
+        // cierre enseguida (la fiesta corre encima de todo).
+        celebrar(
+          Navigator.of(context, rootNavigator: true).context,
+          texto: 'Buen cierre',
+        );
+      }
     } on MatixApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
@@ -169,7 +187,10 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
 
   Future<void> _listo() async {
     await _guardar();
-    if (mounted && _error == null) Navigator.of(context).maybePop();
+    if (!mounted || _error != null) return;
+    // Un respiro para ver el saltito de la mascota antes de cerrar.
+    await Future<void>.delayed(duracionMov(context, MovMatix.larga));
+    if (mounted) Navigator.of(context).maybePop();
   }
 
   @override
@@ -188,17 +209,25 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
           elevation: 0,
         ),
         body: _cargandoInicial
-            ? const Center(child: CircularProgressIndicator(color: _suave))
+            ? const Padding(
+                padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Esqueleto(filas: 4),
+              )
             : SafeArea(
                 top: false,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                   children: [
-                    const Center(
-                      child: MatixPersonaje(
-                        gesto: GestoMatix.duerme,
-                        size: 110,
-                        semanticLabel: 'Matix con sueño',
+                    Center(
+                      child: Rebote(
+                        clave: _guardados,
+                        child: MatixPersonaje(
+                          gesto: _guardados > 0
+                              ? GestoMatix.celebra
+                              : GestoMatix.duerme,
+                          size: 110,
+                          semanticLabel: 'Matix con sueño',
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -223,26 +252,30 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                     const SizedBox(height: 16),
                     _etiqueta('3 COSAS QUE SÍ HICE'),
                     for (var i = 0; i < _items.length; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: TextField(
-                          controller: _items[i],
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                          ),
-                          decoration: _deco('Algo que hiciste hoy').copyWith(
-                            suffixIcon: _items.length > 3
-                                ? IconButton(
-                                    tooltip: 'Quitar',
-                                    onPressed: () => _quitarItem(i),
-                                    icon: const Icon(
-                                      Icons.close,
-                                      color: _suave,
-                                      size: 18,
-                                    ),
-                                  )
-                                : null,
+                      Aparecer(
+                        key: ObjectKey(_items[i]),
+                        orden: i + 1,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: TextField(
+                            controller: _items[i],
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                            ),
+                            decoration: _deco('Algo que hiciste hoy').copyWith(
+                              suffixIcon: _items.length > 3
+                                  ? IconButton(
+                                      tooltip: 'Quitar',
+                                      onPressed: () => _quitarItem(i),
+                                      icon: const Icon(
+                                        Icons.close,
+                                        color: _suave,
+                                        size: 18,
+                                      ),
+                                    )
+                                  : null,
+                            ),
                           ),
                         ),
                       ),
@@ -257,13 +290,19 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                     ),
                     const SizedBox(height: 8),
                     _etiqueta('SÁCALO DE TU CABEZA'),
-                    TextField(
-                      controller: _nota,
-                      minLines: 3,
-                      maxLines: 6,
-                      style: const TextStyle(color: Colors.white, fontSize: 15),
-                      decoration: _deco(
-                        'Lo que te preocupa o no quieres olvidar mañana',
+                    Aparecer(
+                      orden: _items.length + 1,
+                      child: TextField(
+                        controller: _nota,
+                        minLines: 3,
+                        maxLines: 6,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                        ),
+                        decoration: _deco(
+                          'Lo que te preocupa o no quieres olvidar mañana',
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),

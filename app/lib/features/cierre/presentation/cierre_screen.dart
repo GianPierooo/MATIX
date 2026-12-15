@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
+import '../../../widgets/estados.dart';
 import '../../matix/data/tts_service.dart';
 import '../data/cierre_repository.dart';
 import '../providers/cierre_providers.dart';
@@ -64,8 +65,9 @@ class _CierreScreenState extends ConsumerState<CierreScreen> {
         ],
       ),
       body: cierre.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
+        loading: () => const Padding(
+          padding: EdgeInsets.all(20),
+          child: Esqueleto(filas: 4),
         ),
         error: (e, _) => _ErrorBody(
           mensaje: explicarError(e),
@@ -150,9 +152,7 @@ class _CierreBody extends StatelessWidget {
             icono: Icons.check_circle_outline,
             titulo: 'Lo que hiciste hoy',
             child: Column(
-              children: [
-                for (final h in cierre.hechas) _HechaFila(h: h),
-              ],
+              children: [for (final h in cierre.hechas) _HechaFila(h: h)],
             ),
           ),
           const SizedBox(height: 10),
@@ -249,10 +249,7 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${cierre.diaSemana[0].toUpperCase()}${cierre.diaSemana.substring(1)} · ${cierre.resumenCorto}',
-            style: TextStyle(
-              fontSize: 13,
-              color: MatixColors.muted,
-            ),
+            style: TextStyle(fontSize: 13, color: MatixColors.muted),
           ),
         ],
       ),
@@ -334,10 +331,7 @@ class _HechaFila extends StatelessWidget {
                 if (h.contexto != null && h.contexto!.isNotEmpty)
                   Text(
                     h.contexto!,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: MatixColors.muted,
-                    ),
+                    style: TextStyle(fontSize: 11.5, color: MatixColors.muted),
                   ),
               ],
             ),
@@ -353,10 +347,10 @@ class _PendienteFila extends StatelessWidget {
   final TareaPendiente p;
 
   Color get _colorPrio => switch (p.prioridad) {
-        'alta' => MatixColors.red,
-        'baja' => MatixColors.muted,
-        _ => MatixColors.amber,
-      };
+    'alta' => MatixColors.red,
+    'baja' => MatixColors.muted,
+    _ => MatixColors.amber,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -389,10 +383,7 @@ class _PendienteFila extends StatelessWidget {
                 if (p.contexto != null && p.contexto!.isNotEmpty)
                   Text(
                     p.contexto!,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: MatixColors.muted,
-                    ),
+                    style: TextStyle(fontSize: 11.5, color: MatixColors.muted),
                   ),
               ],
             ),

@@ -13,6 +13,8 @@ import '../domain/filtro_apuntes.dart';
 import '../providers/apuntes_providers.dart';
 import 'editor_apunte_screen.dart';
 import '../../../widgets/refresco_matix.dart';
+import '../../../widgets/tarjeta_matix.dart';
+import '../../../core/movimiento.dart';
 
 class ApuntesListScreen extends ConsumerStatefulWidget {
   const ApuntesListScreen({super.key});
@@ -80,9 +82,12 @@ class _ApuntesListScreenState extends ConsumerState<ApuntesListScreen> {
               ),
               itemCount: 1 + vistos.length,
               itemBuilder: (_, i) => i > 0
-                  ? _Card(
+                  ? Aparecer(
                       key: ValueKey(vistos[i - 1].id),
-                      apunte: vistos[i - 1],
+                      // Escalón solo para las primeras; las que llegan al
+                      // desplazar aparecen sin espera.
+                      orden: i <= 8 ? i : 0,
+                      child: _Card(apunte: vistos[i - 1]),
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -156,86 +161,78 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Material(
-        color: MatixColors.card,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => EditorApunteScreen(apunteId: apunte.id),
-            ),
+      // Se hunde un poco al tocarla, como el resto de tarjetas de Matix.
+      child: TarjetaMatix(
+        area: AreaMatix.apuntes,
+        padding: const EdgeInsets.all(14),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => EditorApunteScreen(apunteId: apunte.id),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              apunte.titulo,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: MatixColors.text,
+              ),
+            ),
+            if (apunte.contenido.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                apunte.contenido,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: MatixColors.muted,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Row(
               children: [
                 Text(
-                  apunte.titulo,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: MatixColors.text,
-                  ),
+                  DateFormat(
+                    "d MMM yyyy",
+                    'es',
+                  ).format(ahoraLima(apunte.actualizadoEn)),
+                  style: TextStyle(fontSize: 11.5, color: MatixColors.muted),
                 ),
-                if (apunte.contenido.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    apunte.contenido,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: MatixColors.muted,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text(
-                      DateFormat(
-                        "d MMM yyyy",
-                        'es',
-                      ).format(ahoraLima(apunte.actualizadoEn)),
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: MatixColors.muted,
-                      ),
-                    ),
-                    const Spacer(),
-                    ...apunte.etiquetas
-                        .take(3)
-                        .map(
-                          (t) => Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AreaMatix.apuntes.bg,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                t,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AreaMatix.apuntes.fg,
-                                ),
-                              ),
+                const Spacer(),
+                ...apunte.etiquetas
+                    .take(3)
+                    .map(
+                      (t) => Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AreaMatix.apuntes.bg,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            t,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AreaMatix.apuntes.fg,
                             ),
                           ),
                         ),
-                  ],
-                ),
+                      ),
+                    ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );

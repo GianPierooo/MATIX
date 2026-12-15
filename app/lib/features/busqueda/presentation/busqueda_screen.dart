@@ -28,6 +28,8 @@ import '../../universidad/presentation/detalle_curso_screen.dart';
 import '../../universidad/providers/universidad_providers.dart';
 import '../../../core/universidad_activa.dart';
 import '../../../widgets/estados.dart';
+import '../../../widgets/matix_personaje.dart';
+import '../../../core/movimiento.dart';
 
 /// Búsqueda global por texto sobre todo lo cargado en cliente.
 /// Filtra sobre los providers cacheados — no hace queries extra a la
@@ -196,7 +198,7 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
           : grupos.isEmpty
           ? const _SinResultados()
           : _ListaPerezosa(
-              filas: [
+              filas: _escalonar([
                 for (final g in grupos) ...[
                   () => _Section('${g.titulo} · ${g.items.length}'),
                   for (final r in g.items)
@@ -207,7 +209,7 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
                       onTap: r.onTap,
                     ),
                 ],
-              ],
+              ]),
             ),
     );
   }
@@ -325,17 +327,20 @@ class _Hint extends StatelessWidget {
   );
 }
 
+/// Las primeras filas entran escalonadas; desde la novena (las que llegan
+/// al desplazar) aparecen sin espera, para no sentir retraso.
+List<Widget Function()> _escalonar(List<Widget Function()> filas) => [
+  for (var i = 0; i < filas.length; i++)
+    () => Aparecer(orden: i < 9 ? i : 0, child: filas[i]()),
+];
+
 class _SinResultados extends StatelessWidget {
   const _SinResultados();
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: EdgeInsets.all(32),
-      child: Text(
-        'No hay coincidencias.',
-        style: TextStyle(color: MatixColors.muted),
-      ),
-    ),
+  Widget build(BuildContext context) => const EstadoVacio(
+    gesto: GestoMatix.piensa,
+    texto: 'No hay coincidencias.',
+    ejemplo: 'Prueba con otra palabra o una parte del nombre.',
   );
 }
 

@@ -288,77 +288,85 @@ class _Configurar extends StatelessWidget {
         );
     return ListView(
       padding: const EdgeInsets.all(20),
+      // La entrada a Box: cada bloque aparece en escalón.
       children: [
-        TarjetaEntreno(
-          child: Column(
+        for (final (i, w) in <Widget>[
+          TarjetaEntreno(
+            child: Column(
+              children: [
+                fila(
+                  'Rounds',
+                  '${c.rounds}',
+                  () => cambiar(
+                    c.copyWith(
+                      rounds: (c.rounds - 1).clamp(1, kMaxRoundsAviso),
+                    ),
+                  ),
+                  () => cambiar(
+                    c.copyWith(
+                      rounds: (c.rounds + 1).clamp(1, kMaxRoundsAviso),
+                    ),
+                  ),
+                ),
+                fila(
+                  'Duración del round',
+                  mmss(Duration(seconds: c.roundSeg)),
+                  () => cambiar(
+                    c.copyWith(roundSeg: (c.roundSeg - 30).clamp(30, 600)),
+                  ),
+                  () => cambiar(
+                    c.copyWith(roundSeg: (c.roundSeg + 30).clamp(30, 600)),
+                  ),
+                ),
+                fila(
+                  'Descanso',
+                  mmss(Duration(seconds: c.descansoSeg)),
+                  () => cambiar(
+                    c.copyWith(descansoSeg: (c.descansoSeg - 15).clamp(0, 300)),
+                  ),
+                  () => cambiar(
+                    c.copyWith(descansoSeg: (c.descansoSeg + 15).clamp(0, 300)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
             children: [
-              fila(
-                'Rounds',
-                '${c.rounds}',
-                () => cambiar(
-                  c.copyWith(rounds: (c.rounds - 1).clamp(1, kMaxRoundsAviso)),
+              for (final m in ModalidadBox.values)
+                ChoiceChip(
+                  label: Text(m.etiqueta),
+                  selected: m == modalidad,
+                  onSelected: (_) => cambiarModalidad(m),
                 ),
-                () => cambiar(
-                  c.copyWith(rounds: (c.rounds + 1).clamp(1, kMaxRoundsAviso)),
-                ),
-              ),
-              fila(
-                'Duración del round',
-                mmss(Duration(seconds: c.roundSeg)),
-                () => cambiar(
-                  c.copyWith(roundSeg: (c.roundSeg - 30).clamp(30, 600)),
-                ),
-                () => cambiar(
-                  c.copyWith(roundSeg: (c.roundSeg + 30).clamp(30, 600)),
-                ),
-              ),
-              fila(
-                'Descanso',
-                mmss(Duration(seconds: c.descansoSeg)),
-                () => cambiar(
-                  c.copyWith(descansoSeg: (c.descansoSeg - 15).clamp(0, 300)),
-                ),
-                () => cambiar(
-                  c.copyWith(descansoSeg: (c.descansoSeg + 15).clamp(0, 300)),
-                ),
-              ),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final m in ModalidadBox.values)
-              ChoiceChip(
-                label: Text(m.etiqueta),
-                selected: m == modalidad,
-                onSelected: (_) => cambiarModalidad(m),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Total: ${c.total.inMinutes} min. Suena la campana al empezar y '
-          'terminar cada round, y te aviso en los últimos ${c.avisoFinalSeg} '
-          'segundos, aunque bloquees el teléfono.',
-          style: TextStyle(color: MatixColors.muted),
-        ),
-        const SizedBox(height: 20),
-        SizedBox(
-          height: 56,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: colorEntreno),
-            onPressed: empezar,
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Empezar'),
+          const SizedBox(height: 12),
+          Text(
+            'Total: ${c.total.inMinutes} min. Suena la campana al empezar y '
+            'terminar cada round, y te aviso en los últimos ${c.avisoFinalSeg} '
+            'segundos, aunque bloquees el teléfono.',
+            style: TextStyle(color: MatixColors.muted),
           ),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: registrarSinTemporizador,
-          child: const Text('Registrar una sesión que ya hice'),
-        ),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 56,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: colorEntreno),
+              onPressed: empezar,
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Empezar'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: registrarSinTemporizador,
+            child: const Text('Registrar una sesión que ya hice'),
+          ),
+        ].indexed)
+          Aparecer(orden: i, child: w),
       ],
     );
   }

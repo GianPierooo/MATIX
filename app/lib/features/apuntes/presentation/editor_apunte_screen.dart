@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errores_legibles.dart';
+import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/estados.dart';
 import '../providers/apuntes_providers.dart';
@@ -124,6 +125,7 @@ class _EditorApunteScreenState extends ConsumerState<EditorApunteScreen> {
       }
       ref.invalidate(apuntesListProvider);
       _original = _actual;
+      Tacto.exito();
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() => _error = textoDeError(e));
@@ -214,8 +216,9 @@ class _EditorApunteScreenState extends ConsumerState<EditorApunteScreen> {
           ],
         ),
         body: _cargando
-            ? Center(
-                child: CircularProgressIndicator(color: MatixColors.accent),
+            ? const Padding(
+                padding: EdgeInsets.all(16),
+                child: Esqueleto(filas: 3, alto: 80),
               )
             : _cargaFallida
             ? EstadoError(

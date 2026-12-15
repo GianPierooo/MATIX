@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/estados.dart';
 import '../domain/plan_semanal.dart';
@@ -90,11 +91,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               ),
               const SizedBox(height: 12),
               for (var i = 0; i < 7; i++) ...[
-                _FilaDia(
-                  d: _dias![i],
-                  rutinas: rutinas,
-                  cambiar: (d) => _poner(i, d),
-                  elegirHora: () => _hora(i),
+                Aparecer(
+                  orden: i + 1,
+                  child: _FilaDia(
+                    d: _dias![i],
+                    rutinas: rutinas,
+                    cambiar: (d) => _poner(i, d),
+                    elegirHora: () => _hora(i),
+                  ),
                 ),
                 const SizedBox(height: 8),
               ],
