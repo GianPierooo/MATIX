@@ -14,6 +14,13 @@ import '../core/movimiento.dart';
 import '../theme/matix_colors.dart';
 import 'matix_personaje.dart';
 
+/// Desde dónde arranca la primera vez: 0, para que al pasar de cargando a
+/// datos se llene y cuente (TweenAnimationBuilder solo usa `begin` en el
+/// primer build; después anima desde el valor actual). Con "reducir
+/// movimiento" se pinta directo en su valor.
+double _desde(BuildContext context, double meta) =>
+    menosMovimiento(context) ? meta : 0;
+
 // ─── Anillo ────────────────────────────────────────────────────────────────
 
 /// Anillo de progreso que se llena de su valor anterior al nuevo.
@@ -48,7 +55,7 @@ class AnilloAnimado extends StatelessWidget {
       width: size,
       height: size,
       child: TweenAnimationBuilder<double>(
-        tween: Tween(end: meta),
+        tween: Tween(begin: _desde(context, meta), end: meta),
         duration: duracionMov(context, MovMatix.larga),
         curve: MovMatix.curva,
         builder: (context, v, hijo) => CustomPaint(
@@ -157,7 +164,7 @@ class BarraAnimada extends StatelessWidget {
         color: fondo ?? c.withValues(alpha: 0.14),
         alignment: Alignment.centerLeft,
         child: TweenAnimationBuilder<double>(
-          tween: Tween(end: meta),
+          tween: Tween(begin: _desde(context, meta), end: meta),
           duration: duracionMov(context, MovMatix.larga),
           curve: MovMatix.curva,
           builder: (context, v, _) => FractionallySizedBox(
@@ -199,7 +206,10 @@ class ContadorAnimado extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = formato ?? (num v) => v.round().toString();
     return TweenAnimationBuilder<double>(
-      tween: Tween(end: valor.toDouble()),
+      tween: Tween(
+        begin: _desde(context, valor.toDouble()),
+        end: valor.toDouble(),
+      ),
       duration: duracionMov(context, MovMatix.larga),
       curve: MovMatix.curva,
       builder: (context, v, _) => Text(

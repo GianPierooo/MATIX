@@ -79,10 +79,7 @@ class PantallaScroll extends StatelessWidget {
       contenido = Form(key: formKey, child: contenido);
     }
     if (onRefresh != null) {
-      contenido = RefrescoMatix(
-                onRefresh: onRefresh!,
-        child: contenido,
-      );
+      contenido = RefrescoMatix(onRefresh: onRefresh!, child: contenido);
     }
 
     return Scaffold(
@@ -90,11 +87,7 @@ class PantallaScroll extends StatelessWidget {
       floatingActionButton: floatingActionButton,
       // El bottom lo maneja el padding (incluye safe area / barra). El top lo
       // cubre el AppBar si existe; si no, SafeArea protege la barra de estado.
-      body: SafeArea(
-        top: appBar == null,
-        bottom: false,
-        child: contenido,
-      ),
+      body: SafeArea(top: appBar == null, bottom: false, child: contenido),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../../../core/errores_legibles.dart';
 import '../../../../core/movimiento.dart';
 import '../../../../core/urgencia.dart';
 import '../../../../theme/matix_colors.dart';
+import '../../../../widgets/check_matix.dart';
 import '../../domain/tarea.dart';
 
 class TareaTile extends StatefulWidget {
@@ -54,11 +55,6 @@ class _TareaTileState extends State<TareaTile> {
 
   Future<void> _toggle(bool v) async {
     if (_guardando) return;
-    if (v) {
-      Tacto.exito();
-    } else {
-      Tacto.ligero();
-    }
     setState(() {
       _optimista = v;
       _guardando = true;
@@ -97,120 +93,71 @@ class _TareaTileState extends State<TareaTile> {
           borderRadius: BorderRadius.circular(14),
           onTap: widget.onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            // El check ocupa 44 px de toque (se ve de 22): el relleno de la
+            // izquierda y de arriba se reduce 11 px para que quede igual.
+            padding: const EdgeInsets.fromLTRB(3, 1, 14, 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Checkbox(completada: completada, onChanged: _toggle),
-                const SizedBox(width: 12),
+                CheckMatix(marcado: completada, onChanged: _toggle),
+                const SizedBox(width: 1),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: AnimatedDefaultTextStyle(
-                              duration: dur,
-                              curve: MovMatix.curva,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
-                                color: completada
-                                    ? MatixColors.muted
-                                    : MatixColors.text,
-                                decoration: completada
-                                    ? TextDecoration.lineThrough
-                                    : TextDecoration.none,
-                                decorationColor: MatixColors.muted,
-                                height: 1.25,
-                                letterSpacing: -0.1,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 11),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
                               ),
-                              child: Text(tarea.titulo),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      Row(
-                        children: [
-                          if (widget.metaSecundaria != null) ...[
-                            _Chip(
-                              text: widget.metaSecundaria!,
-                              color: MatixColors.muted,
                             ),
                             const SizedBox(width: 8),
+                            Expanded(
+                              child: AnimatedDefaultTextStyle(
+                                duration: dur,
+                                curve: MovMatix.curva,
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: completada
+                                      ? MatixColors.muted
+                                      : MatixColors.text,
+                                  decoration: completada
+                                      ? TextDecoration.lineThrough
+                                      : TextDecoration.none,
+                                  decorationColor: MatixColors.muted,
+                                  height: 1.25,
+                                  letterSpacing: -0.1,
+                                ),
+                                child: Text(tarea.titulo),
+                              ),
+                            ),
                           ],
-                          _VenceLabel(tarea: tarea),
-                        ],
-                      ),
-                    ],
+                        ),
+                        const SizedBox(height: 5),
+                        Row(
+                          children: [
+                            if (widget.metaSecundaria != null) ...[
+                              _Chip(
+                                text: widget.metaSecundaria!,
+                                color: MatixColors.muted,
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            _VenceLabel(tarea: tarea),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Checkbox extends StatelessWidget {
-  const _Checkbox({required this.completada, required this.onChanged});
-  final bool completada;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final dur = duracionMov(context, MovMatix.corta);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onChanged(!completada),
-      child: Semantics(
-        checked: completada,
-        label: completada ? 'Hecha' : 'Marcar como hecha',
-        child: AnimatedScale(
-          // Pequeño "pop" al marcar.
-          scale: completada ? 1.0 : 0.92,
-          duration: dur,
-          curve: Curves.easeOutBack,
-          child: AnimatedContainer(
-            duration: dur,
-            curve: MovMatix.curva,
-            width: 22,
-            height: 22,
-            margin: const EdgeInsets.only(top: 1),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: completada ? MatixColors.green : Colors.transparent,
-              border: completada
-                  ? null
-                  : Border.all(
-                      color: MatixColors.tinte.withValues(alpha: 0.18),
-                      width: 1.8,
-                    ),
-            ),
-            child: AnimatedSwitcher(
-              duration: dur,
-              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-              child: completada
-                  ? Icon(
-                      Icons.check,
-                      key: const ValueKey('si'),
-                      size: 14,
-                      color: MatixColors.bg,
-                    )
-                  : const SizedBox.shrink(key: ValueKey('no')),
             ),
           ),
         ),

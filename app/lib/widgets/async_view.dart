@@ -94,11 +94,7 @@ class _ErrorView extends StatelessWidget {
             const SizedBox(height: MatixSpacing.l),
             Text('Algo falló', style: MatixText.subtitle),
             const SizedBox(height: MatixSpacing.m),
-            Text(
-              message,
-              style: MatixText.small,
-              textAlign: TextAlign.center,
-            ),
+            Text(message, style: MatixText.small, textAlign: TextAlign.center),
             if (onRetry != null) ...[
               const SizedBox(height: MatixSpacing.xl2),
               FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
@@ -125,11 +121,7 @@ class _EmptyView extends StatelessWidget {
           children: [
             Text(title, style: MatixText.subtitle),
             const SizedBox(height: MatixSpacing.m),
-            Text(
-              message,
-              style: MatixText.small,
-              textAlign: TextAlign.center,
-            ),
+            Text(message, style: MatixText.small, textAlign: TextAlign.center),
           ],
         ),
       ),
