@@ -7,6 +7,7 @@ import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/refresco_matix.dart';
 import '../../../widgets/animados.dart';
+import '../../../widgets/check_matix.dart';
 import '../../../widgets/estados.dart';
 import '../../../theme/area_colors.dart';
 import '../domain/meta.dart';
@@ -562,11 +563,13 @@ class _PasosState extends ConsumerState<_Pasos> {
               },
               child: Row(
                 children: [
-                  Checkbox(
-                    value: p.hecho,
-                    onChanged: (v) =>
-                        marcarPasoMeta(context, ref, mc, p, v ?? false),
+                  CheckMatix(
+                    marcado: p.hecho,
+                    tacto: false,
+                    color: MatixColors.green,
+                    onChanged: (v) => marcarPasoMeta(context, ref, mc, p, v),
                   ),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       p.titulo,

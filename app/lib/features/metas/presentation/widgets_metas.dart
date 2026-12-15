@@ -49,19 +49,13 @@ class BarraProgresoMeta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: progreso.clamp(0.0, 1.0)),
-      duration: duracionMov(context, const Duration(milliseconds: 500)),
-      curve: MovMatix.curva,
-      builder: (_, v, _) => ClipRRect(
-        borderRadius: BorderRadius.circular(alto),
-        child: LinearProgressIndicator(
-          value: v,
-          minHeight: alto,
-          color: color,
-          backgroundColor: MatixColors.hairline,
-        ),
-      ),
+    // BarraAnimada (REDISEÑO) se llena desde 0 la primera vez y respeta
+    // "reducir movimiento".
+    return BarraAnimada(
+      valor: progreso.clamp(0.0, 1.0),
+      color: color,
+      fondo: MatixColors.hairline,
+      alto: alto,
     );
   }
 }
