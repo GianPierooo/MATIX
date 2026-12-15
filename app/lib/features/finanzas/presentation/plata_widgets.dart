@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/movimiento.dart' show MovMatix, Tacto;
+import '../../../core/movimiento.dart' show MovMatix, Tacto, duracionMov;
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../application/plata_prefs.dart';
@@ -114,7 +114,7 @@ class _SaldoTotalCardState extends ConsumerState<SaldoTotalCard> {
             ),
           ),
           child: AnimatedSize(
-            duration: MovMatix.media,
+            duration: duracionMov(context, MovMatix.media),
             curve: MovMatix.curva,
             alignment: Alignment.topCenter,
             child: Column(
@@ -130,7 +130,7 @@ class _SaldoTotalCardState extends ConsumerState<SaldoTotalCard> {
                     const Spacer(),
                     AnimatedRotation(
                       turns: _abierto ? 0.5 : 0,
-                      duration: MovMatix.corta,
+                      duration: duracionMov(context, MovMatix.corta),
                       child: const Icon(Icons.expand_more, color: Colors.white70),
                     ),
                   ],

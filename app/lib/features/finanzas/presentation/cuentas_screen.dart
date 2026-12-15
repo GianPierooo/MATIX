@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/movimiento.dart' show Aparecer, Tacto;
+
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../domain/catalogo_finanzas.dart';
@@ -36,17 +38,18 @@ class CuentasScreen extends ConsumerWidget {
         child: const Icon(Icons.add),
       ),
       body: cuentasAsync.when(
-        loading: () => Center(
-            child: CircularProgressIndicator(color: MatixColors.accent)),
+        loading: () => const Esqueleto(filas: 3),
         error: (_, _) => EstadoError(
           texto: 'No pude cargar tus cuentas. Revisa tu internet.',
           onReintentar: () => ref.invalidate(cuentasFinProvider),
         ),
         data: (cuentas) {
           if (cuentas.isEmpty) {
-            return Center(
-              child: Text('Aún no tienes cuentas. Crea la primera con +.',
-                  style: TextStyle(color: MatixColors.muted)),
+            return EstadoVacio(
+              texto: 'Aún no tienes cuentas. Agrega dónde tienes tu plata: '
+                  'Yape, tu banco, efectivo.',
+              accion: 'Agregar una cuenta',
+              onAccion: () => _editar(context, ref, null, movimientos),
             );
           }
           final saldos = sumarAjuste(saldosPorCuenta(cuentas, movimientos),
@@ -58,13 +61,16 @@ class CuentasScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(
                 MatixSpacing.xl, MatixSpacing.l, MatixSpacing.xl, 96),
             children: [
-              for (final c in activas)
-                _CuentaTile(
-                  cuenta: c,
-                  saldo: saldos[c.id] ?? 0,
-                  apartado: apartados[c.id] ?? 0,
-                  onTap: () => _editar(context, ref, c, movimientos),
-                  onArchivar: () => _archivar(context, ref, c, true),
+              for (final (i, c) in activas.indexed)
+                Aparecer(
+                  orden: i < 8 ? i : 8,
+                  child: _CuentaTile(
+                    cuenta: c,
+                    saldo: saldos[c.id] ?? 0,
+                    apartado: apartados[c.id] ?? 0,
+                    onTap: () => _editar(context, ref, c, movimientos),
+                    onArchivar: () => _archivar(context, ref, c, true),
+                  ),
                 ),
               if (archivadas.isNotEmpty) ...[
                 const SizedBox(height: MatixSpacing.xl),
@@ -179,7 +185,10 @@ class _CuentaTile extends StatelessWidget {
                     'libre ${montoSoles(saldo - apartado)}'
                 : cuenta.tipo.label,
             style: TextStyle(fontSize: 12, color: MatixColors.muted)),
-        onTap: onTap,
+        onTap: () {
+          Tacto.ligero();
+          onTap();
+        },
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/movimiento.dart' show Aparecer, Tacto;
 import '../../../theme/matix_colors.dart';
+import '../../../widgets/animados.dart';
+import '../../../widgets/estados.dart';
 import '../../../theme/matix_spacing.dart';
 import '../domain/movimiento.dart';
 import '../domain/planificacion.dart';
@@ -31,26 +34,19 @@ class PresupuestosScreen extends ConsumerWidget {
         label: const Text('Nuevo'),
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(presupuestosProvider),
-            child: const Text('No pude cargarlos. Toca para reintentar.'),
-          ),
+        loading: () => const Esqueleto(filas: 4, alto: 72),
+        error: (_, _) => EstadoError(
+          texto: 'No pude cargar tus presupuestos. Revisa tu internet.',
+          onReintentar: () => ref.invalidate(presupuestosProvider),
         ),
         data: (lista) {
           if (lista.isEmpty) {
-            return Padding(
-              padding: const EdgeInsets.all(MatixSpacing.xl),
-              child: Center(
-                child: Text(
-                  'Ponle un tope al mes a lo que más se te va (comida, '
+            return EstadoVacio(
+              texto: 'Ponle un tope al mes a lo que más se te va (comida, '
                   'taxis, salidas). Te digo cuánto te queda por día y te '
                   'aviso al 80 %.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: MatixColors.muted, height: 1.4),
-                ),
-              ),
+              accion: 'Poner mi primer tope',
+              onAccion: () => editarPresupuesto(context, ref),
             );
           }
           final avances = [
@@ -60,12 +56,15 @@ class PresupuestosScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(
                 MatixSpacing.xl, MatixSpacing.l, MatixSpacing.xl, 96),
             children: [
-              for (final a in avances)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: BarraPresupuesto(
-                    avance: a,
-                    onTap: () => editarPresupuesto(context, ref, actual: a.presupuesto),
+              for (final (i, a) in avances.indexed)
+                Aparecer(
+                  orden: i,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: BarraPresupuesto(
+                      avance: a,
+                      onTap: () => editarPresupuesto(context, ref, actual: a.presupuesto),
+                    ),
                   ),
                 ),
             ],
@@ -103,7 +102,12 @@ class BarraPresupuesto extends ConsumerWidget {
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
+        onTap: onTap == null
+            ? null
+            : () {
+                Tacto.ligero();
+                onTap!();
+              },
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -130,12 +134,12 @@ class BarraPresupuesto extends ConsumerWidget {
               const SizedBox(height: 8),
               Stack(
                 children: [
-                  LinearProgressIndicator(
-                    value: a.fraccion.clamp(0, 1).toDouble(),
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(4),
+                  BarraAnimada(
+                    valor: a.fraccion,
                     color: color,
-                    backgroundColor: MatixColors.hairline,
+                    fondo: MatixColors.hairline,
+                    alto: 8,
+                    alerta: a.fraccion >= 1,
                   ),
                   // Marca de «dónde deberías ir hoy» si gastas parejo.
                   Positioned.fill(

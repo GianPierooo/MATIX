@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/movimiento.dart' show Tacto;
+import '../../../core/movimiento.dart' show MovMatix, Tacto, duracionMov;
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
+import '../../../widgets/estados.dart';
 import '../application/plata_prefs.dart';
 import '../domain/asistente_plata.dart';
 import '../domain/captura_rapida.dart' show montoDeCampo;
@@ -92,7 +93,7 @@ class _AsistentePlataState extends ConsumerState<AsistentePlataScreen> {
       _error = null;
     });
     _pagina.animateToPage(paso,
-        duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+        duration: duracionMov(context, MovMatix.media), curve: MovMatix.curva);
   }
 
   Future<void> _terminar() async {
@@ -271,7 +272,7 @@ class _AsistentePlataState extends ConsumerState<AsistentePlataScreen> {
       );
 
   Widget _pasoCuentas(bool cargando) {
-    if (cargando) return const Center(child: CircularProgressIndicator());
+    if (cargando) return const Esqueleto(filas: 4);
     final elegidas = {for (final c in _cuentas) c.nombre.toLowerCase()};
     return ListView(
       padding: const EdgeInsets.all(20),

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/movimiento.dart' show duracionMov;
+
 import '../../../theme/matix_colors.dart';
 import '../domain/captura_rapida.dart';
 import '../domain/catalogo_finanzas.dart';
@@ -98,7 +100,7 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + abajo),
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: duracionMov(context, const Duration(milliseconds: 250)),
         child: _listo
             ? const _Hecho(key: ValueKey('hecho'))
             : Column(
@@ -250,7 +252,7 @@ class _Hecho extends StatelessWidget {
       child: Center(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 500),
+          duration: duracionMov(context, const Duration(milliseconds: 500)),
           curve: Curves.elasticOut,
           builder: (_, v, child) => Transform.scale(scale: v, child: child),
           child: Column(

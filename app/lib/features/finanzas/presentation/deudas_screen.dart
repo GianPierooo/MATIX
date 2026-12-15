@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../widgets/estados.dart';
+
+import '../../../core/movimiento.dart' show Aparecer, Tacto;
 import 'package:intl/intl.dart';
 
 import '../../../theme/matix_colors.dart';
@@ -27,26 +31,18 @@ class DeudasScreen extends ConsumerWidget {
         label: const Text('Nueva'),
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(deudasProvider),
-            child: const Text('No pude cargarlas. Toca para reintentar.'),
-          ),
+        loading: () => const Esqueleto(filas: 4),
+        error: (_, _) => EstadoError(
+          texto: 'No pude cargar tus deudas. Revisa tu internet.',
+          onReintentar: () => ref.invalidate(deudasProvider),
         ),
         data: (lista) {
           if (lista.isEmpty) {
-            return Padding(
-              padding: const EdgeInsets.all(MatixSpacing.xl),
-              child: Center(
-                child: Text(
-                  'Anota lo que prestas o te prestan para no olvidarlo. '
-                  'También puedes decirle a Matix «le presté 50 a Juan» o '
-                  '«Juan me devolvió 20».',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: MatixColors.muted, height: 1.4),
-                ),
-              ),
+            return EstadoVacio(
+              texto: 'Anota lo que prestas o te prestan para no olvidarlo.',
+              ejemplo: 'Por ejemplo: le presté S/ 50 a Juan.',
+              accion: 'Anotar una deuda',
+              onAccion: () => _nueva(context, ref),
             );
           }
           final t = totalesDeudas(lista);
@@ -64,7 +60,8 @@ class DeudasScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: MatixSpacing.l),
-              for (final d in abiertas) _DeudaTile(deuda: d),
+              for (final (i, d) in abiertas.indexed)
+                Aparecer(orden: i < 8 ? i : 8, child: _DeudaTile(deuda: d)),
               if (cerradas.isNotEmpty) ...[
                 const SizedBox(height: MatixSpacing.l),
                 Text('Saldadas',
@@ -134,7 +131,10 @@ class _DeudaTile extends ConsumerWidget {
           d.cerrada ? 'Saldada' : montoSoles(d.pendiente),
           style: TextStyle(fontWeight: FontWeight.w700, color: color),
         ),
-        onTap: () => _detalle(context, ref, d),
+        onTap: () {
+          Tacto.ligero();
+          _detalle(context, ref, d);
+        },
       ),
     );
   }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/movimiento.dart' show MovMatix, Tacto;
+import '../../../core/movimiento.dart' show MovMatix, Tacto, duracionMov;
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../domain/pagos.dart';
@@ -367,7 +367,7 @@ class FilaPagoGrande extends StatelessWidget {
                     : 'En $dias días';
     final mes = DateFormat('MMM', 'es').format(p.fecha).replaceAll('.', '').toUpperCase();
     return AnimatedOpacity(
-      duration: MovMatix.media,
+      duration: duracionMov(context, MovMatix.media),
       opacity: pagado ? 0.6 : 1,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -591,7 +591,7 @@ class _Dia extends StatelessWidget {
       customBorder: const CircleBorder(),
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: duracionMov(context, MovMatix.corta),
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           shape: BoxShape.circle,

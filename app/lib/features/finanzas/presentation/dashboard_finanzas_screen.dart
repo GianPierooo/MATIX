@@ -2,6 +2,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/movimiento.dart' show Aparecer, Tacto;
+
 import '../../../widgets/refresco_matix.dart';
 import 'package:intl/intl.dart';
 
@@ -45,8 +47,7 @@ class _DashboardFinanzasScreenState
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard')),
       body: movimientosAsync.when(
-        loading: () =>
-            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
+        loading: () => const Esqueleto(filas: 4, alto: 96),
         error: (_, _) => EstadoError(
           texto: 'No pude cargar tus movimientos. Revisa tu internet.',
           onReintentar: () => ref.invalidate(movimientosListProvider),
@@ -76,34 +77,40 @@ class _DashboardFinanzasScreenState
                   const MedidoresMesCard(),
                   const SizedBox(height: MatixSpacing.l),
                 ],
-                _BalancePeriodoCard(resumen: resumen),
+                Aparecer(child: _BalancePeriodoCard(resumen: resumen)),
                 const SizedBox(height: MatixSpacing.xl2),
                 const _TituloSeccion('Gastos por categoría'),
                 const SizedBox(height: MatixSpacing.l),
-                _GastosPorCategoria(
-                  datos: porCategoria,
-                  paleta: _paleta,
-                  onTap: (cat) => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => MovimientosFiltradosScreen(
-                        titulo: cat,
-                        inicial: FiltroMovimientos(
-                          tipo: TipoMovimiento.gasto,
-                          categoriaTexto: cat,
+                Aparecer(
+                  orden: 1,
+                  child: _GastosPorCategoria(
+                    datos: porCategoria,
+                    paleta: _paleta,
+                    onTap: (cat) {
+                      Tacto.ligero();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => MovimientosFiltradosScreen(
+                            titulo: cat,
+                            inicial: FiltroMovimientos(
+                              tipo: TipoMovimiento.gasto,
+                              categoriaTexto: cat,
+                            ),
+                            rango: switch (_periodo) {
+                              PeriodoFinanzas.mesActual => RangoFiltro.mes,
+                              PeriodoFinanzas.ultimos3 => RangoFiltro.tresMeses,
+                              PeriodoFinanzas.ultimos6 => RangoFiltro.anio,
+                            },
+                          ),
                         ),
-                        rango: switch (_periodo) {
-                          PeriodoFinanzas.mesActual => RangoFiltro.mes,
-                          PeriodoFinanzas.ultimos3 => RangoFiltro.tresMeses,
-                          PeriodoFinanzas.ultimos6 => RangoFiltro.anio,
-                        },
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: MatixSpacing.xl2),
                 const _TituloSeccion('Ingresos vs gastos por mes'),
                 const SizedBox(height: MatixSpacing.l),
-                _IngresosVsGastos(datos: porMes),
+                Aparecer(orden: 2, child: _IngresosVsGastos(datos: porMes)),
               ],
             ),
           );

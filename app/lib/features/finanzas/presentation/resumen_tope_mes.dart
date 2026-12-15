@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/movimiento.dart' show duracionMov;
+
 import '../../../theme/matix_colors.dart';
 import '../domain/movimiento.dart';
 import '../domain/planificacion.dart';
@@ -83,7 +85,7 @@ class ResumenTopeMesCard extends ConsumerWidget {
                     // El número sube contando cuando cambia.
                     TweenAnimationBuilder<double>(
                       tween: Tween(end: gastado),
-                      duration: const Duration(milliseconds: 600),
+                      duration: duracionMov(context, const Duration(milliseconds: 600)),
                       curve: Curves.easeOutCubic,
                       builder: (_, v, _) => Text(
                         montoSoles(v),
@@ -152,7 +154,7 @@ class _BarraAnimada extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(end: fraccion),
-      duration: const Duration(milliseconds: 700),
+      duration: duracionMov(context, const Duration(milliseconds: 700)),
       curve: Curves.easeOutCubic,
       builder: (_, f, _) => ClipRRect(
         borderRadius: BorderRadius.circular(6),

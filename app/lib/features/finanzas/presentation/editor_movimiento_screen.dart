@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../widgets/estados.dart';
+
+import '../../../core/movimiento.dart' show Tacto;
 import 'package:intl/intl.dart';
 
 import '../../../theme/matix_colors.dart';
@@ -206,6 +210,7 @@ class _EditorMovimientoScreenState
         );
       }
       ref.invalidate(movimientosListProvider);
+      Tacto.exito();
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       setState(() => _error = errorLegible(e));
@@ -278,9 +283,7 @@ class _EditorMovimientoScreenState
         ],
       ),
       body: _cargando
-          ? Center(
-              child: CircularProgressIndicator(color: MatixColors.accent),
-            )
+          ? const Esqueleto(filas: 6)
           : SafeArea(
               child: ListView(
                 padding: const EdgeInsets.all(MatixSpacing.xl2),

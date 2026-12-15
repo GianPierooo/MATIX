@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/movimiento.dart' show Aparecer;
+
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../../widgets/estados.dart';
@@ -236,24 +238,21 @@ class _MovimientosFiltradosScreenState
           ),
           const SizedBox(height: MatixSpacing.m),
           if (!movsAsync.hasValue && movsAsync.isLoading)
-            Padding(
-              padding: const EdgeInsets.all(MatixSpacing.xl),
-              child: Center(
-                  child: CircularProgressIndicator(color: MatixColors.accent)),
-            )
+            const Esqueleto(filas: 5)
           else if (!movsAsync.hasValue && movsAsync.hasError)
             EstadoError(
               texto: 'No pude cargar tus movimientos. Revisa tu internet.',
               onReintentar: () => ref.invalidate(movimientosListProvider),
             )
           else if (lista.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(MatixSpacing.xl),
-              child: Text('Nada con estos filtros.',
-                  textAlign: TextAlign.center, style: TextStyle(color: MatixColors.muted)),
+            const EstadoVacio(
+              texto: 'Nada con estos filtros.',
+              ejemplo: 'Prueba con otro rango de fechas o quita un filtro.',
             ),
-          for (final m in lista)
-            MovimientoTile(
+          for (final (i, m) in lista.indexed)
+            Aparecer(
+              orden: i < 8 ? i : 8,
+              child: MovimientoTile(
               movimiento: m,
               titulo: etiquetaCategoria(m, arbol),
               icono: arbol.porId(m.categoriaId)?.icono,
@@ -263,6 +262,7 @@ class _MovimientosFiltradosScreenState
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => EditorMovimientoScreen(movimientoId: m.id)),
               ),
+            ),
             ),
         ],
       ),

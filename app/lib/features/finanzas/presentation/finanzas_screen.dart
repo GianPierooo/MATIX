@@ -39,6 +39,7 @@ import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import 'metas_screen.dart';
 import 'pagos_widgets.dart';
 import 'plata_widgets.dart';
+import '../../../core/movimiento.dart' show Aparecer, Tacto;
 
 /// Sección de Finanzas (Finanzas-1): la lista de movimientos del mes y un
 /// resumen claro (ingresos, gastos, balance), con corte por mes. Vive
@@ -137,8 +138,11 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('No pude abrir la cámara ni la galería. '
-                  'Revisa los permisos de Matix en Ajustes del teléfono.')),
+            content: Text(
+              'No pude abrir la cámara ni la galería. '
+              'Revisa los permisos de Matix en Ajustes del teléfono.',
+            ),
+          ),
         );
       }
       return;
@@ -304,9 +308,9 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 // Orden de Plata (Revision_Apartados §2): saldo, este mes,
                 // pagos de la semana, metas, en qué se va y movimientos.
                 const AsistentePlataBanner(),
-                const SaldoTotalCard(),
+                const Aparecer(orden: 0, child: SaldoTotalCard()),
                 const SizedBox(height: MatixSpacing.m),
-                const EsteMesCard(),
+                const Aparecer(orden: 1, child: EsteMesCard()),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
@@ -316,7 +320,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                     child: const Text('Cómo cierras el mes'),
                   ),
                 ),
-                const CapturaRapidaFinanzas(),
+                const Aparecer(orden: 2, child: CapturaRapidaFinanzas()),
                 if (!kIsWeb) ...[
                   const SizedBox(height: MatixSpacing.m),
                   OutlinedButton.icon(
@@ -335,19 +339,22 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                   ),
                 ],
                 const SizedBox(height: MatixSpacing.l),
-                const PagosSemanaCard(),
+                const Aparecer(orden: 3, child: PagosSemanaCard()),
                 const SizedBox(height: MatixSpacing.s),
-                const MetasResumenCard(),
+                const Aparecer(orden: 4, child: MetasResumenCard()),
                 const SizedBox(height: MatixSpacing.s),
-                EnQueSeVaCard(
-                  alTocar: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const DashboardFinanzasScreen(),
+                Aparecer(
+                  orden: 5,
+                  child: EnQueSeVaCard(
+                    alTocar: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const DashboardFinanzasScreen(),
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: MatixSpacing.s),
-                const PresupuestosCard(),
+                const Aparecer(orden: 6, child: PresupuestosCard()),
                 const SizedBox(height: MatixSpacing.l),
                 Text(
                   'ÚLTIMOS MOVIMIENTOS',
@@ -374,16 +381,19 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 if (delMes.isEmpty)
                   const _VacioMes()
                 else
-                  for (final m in delMes)
-                    MovimientoTile(
-                      movimiento: m,
-                      titulo: etiquetaCategoria(m, arbol),
-                      icono: arbol.porId(m.categoriaId)?.icono,
-                      cuenta: m.tipo.esTransferencia
-                          ? '${nombreCuenta[m.cuentaId] ?? '?'} → '
-                                '${nombreCuenta[m.cuentaDestinoId] ?? '?'}'
-                          : nombreCuenta[m.cuentaId],
-                      onTap: () => _abrirEditor(id: m.id),
+                  for (final (i, m) in delMes.indexed)
+                    Aparecer(
+                      orden: 7 + (i < 8 ? i : 8),
+                      child: MovimientoTile(
+                        movimiento: m,
+                        titulo: etiquetaCategoria(m, arbol),
+                        icono: arbol.porId(m.categoriaId)?.icono,
+                        cuenta: m.tipo.esTransferencia
+                            ? '${nombreCuenta[m.cuentaId] ?? '?'} → '
+                                  '${nombreCuenta[m.cuentaDestinoId] ?? '?'}'
+                            : nombreCuenta[m.cuentaId],
+                        onTap: () => _abrirEditor(id: m.id),
+                      ),
                     ),
               ],
             ),
@@ -582,7 +592,10 @@ class MovimientoTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
+          onTap: () {
+            Tacto.ligero();
+            onTap();
+          },
           child: Padding(
             padding: const EdgeInsets.all(MatixSpacing.lg),
             child: Row(
