@@ -466,7 +466,12 @@ class _Barras extends StatelessWidget {
                               ),
                             ),
                           TweenAnimationBuilder<double>(
-                            tween: Tween(end: max == 0 ? 0 : v.reps / max),
+                            // begin: 0 → la primera vez crecen desde el piso; luego animan
+                            // del alto anterior al nuevo.
+                            tween: Tween(
+                              begin: 0,
+                              end: max == 0 ? 0 : v.reps / max,
+                            ),
                             duration: duracionMov(
                               context,
                               MovMatix.larga + MovMatix.escalon * i,
