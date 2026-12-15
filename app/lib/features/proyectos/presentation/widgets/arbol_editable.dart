@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../api/matix_client.dart';
 import '../../../../theme/matix_colors.dart';
+import '../../../../widgets/estados.dart';
 import '../../domain/plantillas_arbol.dart';
 import '../../domain/proyecto.dart';
 import '../../providers/proyectos_providers.dart';
@@ -21,10 +22,8 @@ class ArbolEditable extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(arbolProyectoProvider(proyectoId));
     return async.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-      ),
+      loading: () =>
+          const SizedBox(height: 140, child: Esqueleto(filas: 3, alto: 40)),
       error: (e, _) => Padding(
         padding: const EdgeInsets.all(16),
         child: Text(

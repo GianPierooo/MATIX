@@ -2,10 +2,13 @@ import 'widgets/captura_tarea_rapida.dart';
 import 'widgets/deslizar_tarea.dart';
 import 'widgets/mover_hueco.dart';
 import 'archivadas_screen.dart';
+import 'dart:math' show min;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errores_legibles.dart';
+import '../../../core/movimiento.dart';
 import '../../../core/hub_refresh.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
@@ -22,6 +25,7 @@ import 'nueva_tarea_screen.dart';
 import 'widgets/filtros_sheet.dart';
 import 'widgets/tarea_tile.dart';
 import '../../../widgets/estados.dart';
+import '../../../widgets/matix_personaje.dart';
 import '../../../widgets/refresco_matix.dart';
 
 class TareasListScreen extends ConsumerWidget {
@@ -124,8 +128,16 @@ class TareasListScreen extends ConsumerWidget {
                 final activo = v == vista;
                 return InkWell(
                   borderRadius: BorderRadius.circular(99),
-                  onTap: () => ref.read(vistaTareasProvider.notifier).set(v),
-                  child: Container(
+                  onTap: () {
+                    if (v == vista) return;
+                    Tacto.ligero();
+                    ref.read(vistaTareasProvider.notifier).set(v);
+                  },
+                  child: AnimatedContainer(
+                    duration: menosMovimiento(context)
+                        ? Duration.zero
+                        : MovMatix.corta,
+                    curve: MovMatix.curva,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 8,
@@ -174,7 +186,7 @@ class TareasListScreen extends ConsumerWidget {
               data: (lista) => lista.isEmpty
                   ? _Vacio(vista: vista)
                   : RefrescoMatix(
-                                            onRefresh: () async => ref.invalidate(tareasProvider),
+                      onRefresh: () async => ref.invalidate(tareasProvider),
                       child: vista == VistaTareas.porCurso
                           ? _ListaPorCurso(tareas: lista)
                           : vista == VistaTareas.completadas
@@ -232,7 +244,11 @@ class _ListaPlana extends StatelessWidget {
         MatixLayout.bottomNavGuard(context),
       ),
       itemCount: tareas.length,
-      itemBuilder: (_, i) => _FilaTarea(tarea: tareas[i]),
+      itemBuilder: (_, i) => Aparecer(
+        key: ValueKey(tareas[i].id),
+        orden: min(i, 8),
+        child: _FilaTarea(tarea: tareas[i]),
+      ),
     );
   }
 }
@@ -279,7 +295,7 @@ class _ListaAgrupada extends StatelessWidget {
         MatixLayout.bottomNavGuard(context),
       ),
       itemCount: filas.length,
-      itemBuilder: (_, i) => filas[i](),
+      itemBuilder: (_, i) => Aparecer(orden: min(i, 8), child: filas[i]()),
     );
   }
 }
@@ -389,12 +405,47 @@ class _FilaLimpiar extends StatelessWidget {
   }
 }
 
-class _FilaTarea extends ConsumerWidget {
+class _FilaTarea extends ConsumerStatefulWidget {
   const _FilaTarea({super.key, required this.tarea});
   final Tarea tarea;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_FilaTarea> createState() => _FilaTareaState();
+}
+
+/// Al marcarla (o desmarcarla en Completadas) la fila se va de esa vista:
+/// se desvanece y se cierra en vez de desaparecer de golpe. Si falla el
+/// guardado, vuelve.
+class _FilaTareaState extends ConsumerState<_FilaTarea> {
+  bool _saliendo = false;
+
+  @override
+  void didUpdateWidget(_FilaTarea old) {
+    super.didUpdateWidget(old);
+    if (old.tarea.completada != widget.tarea.completada) _saliendo = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fila = _fila(context);
+    if (menosMovimiento(context)) return fila;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: _saliendo ? 0 : 1),
+      duration: MovMatix.media,
+      curve: MovMatix.salida,
+      child: fila,
+      builder: (_, v, child) => ClipRect(
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: v,
+          child: Opacity(opacity: v, child: child),
+        ),
+      ),
+    );
+  }
+
+  Widget _fila(BuildContext context) {
+    final tarea = widget.tarea;
     final cursos = ref.watch(cursosProvider).valueOrNull ?? const <CursoRef>[];
     final cats =
         ref.watch(categoriasProvider).valueOrNull ?? const <CategoriaRef>[];
@@ -410,7 +461,13 @@ class _FilaTarea extends ConsumerWidget {
           MaterialPageRoute(builder: (_) => NuevaTareaScreen(tareaId: t.id)),
         ),
         onToggleCompletada: (v) async {
-          await repo.marcarCompletada(t.id, completada: v);
+          if (v != t.completada) setState(() => _saliendo = true);
+          try {
+            await repo.marcarCompletada(t.id, completada: v);
+          } catch (_) {
+            if (mounted) setState(() => _saliendo = false);
+            rethrow;
+          }
           // Una tarea es UNA entidad: completarla acá tiene que reflejarse
           // también en "Tu día" y en el rollover.
           invalidarHub(ref);
@@ -467,37 +524,40 @@ class _ListaPorCurso extends ConsumerWidget {
         final k = keysOrdenadas[i];
         final curso = mapaCursos[k];
         final lista = grupos[k]!;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-              child: Text(
-                (curso?.nombre ?? 'Sin curso').toUpperCase(),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.0,
-                  color: curso?.colorOrAccent ?? MatixColors.muted,
-                ),
-              ),
-            ),
-            ...lista.map(
-              (t) => TareaTile(
-                tarea: t,
-                metaSecundaria: _metaSecundaria(t, cursos, cats),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => NuevaTareaScreen(tareaId: t.id),
+        return Aparecer(
+          orden: min(i, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                child: Text(
+                  (curso?.nombre ?? 'Sin curso').toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.0,
+                    color: curso?.colorOrAccent ?? MatixColors.muted,
                   ),
                 ),
-                onToggleCompletada: (v) async {
-                  await repo.marcarCompletada(t.id, completada: v);
-                  invalidarHub(ref);
-                },
               ),
-            ),
-          ],
+              ...lista.map(
+                (t) => TareaTile(
+                  tarea: t,
+                  metaSecundaria: _metaSecundaria(t, cursos, cats),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => NuevaTareaScreen(tareaId: t.id),
+                    ),
+                  ),
+                  onToggleCompletada: (v) async {
+                    await repo.marcarCompletada(t.id, completada: v);
+                    invalidarHub(ref);
+                  },
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -531,39 +591,30 @@ class _Vacio extends StatelessWidget {
   final VistaTareas vista;
   @override
   Widget build(BuildContext context) {
-    final msg = switch (vista) {
-      VistaTareas.hoy => 'Nada para hoy. Vas al día.',
-      VistaTareas.proximo => 'Nada con fecha más adelante.',
-      VistaTareas.algunDia => 'Nada guardado para algún día.',
-      VistaTareas.todas => 'Aún no has creado ninguna tarea.',
-      VistaTareas.completadas => 'No hay tareas completadas todavía.',
-      VistaTareas.porCurso => 'Ninguna tarea asociada a un curso.',
-    };
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.check_circle_outline,
-              color: MatixColors.muted,
-              size: 56,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              msg,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: MatixColors.muted,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
+    final (msg, gesto) = switch (vista) {
+      VistaTareas.hoy => ('Nada para hoy. Vas al día.', GestoMatix.feliz),
+      VistaTareas.proximo => (
+        'Nada con fecha más adelante.',
+        GestoMatix.normal,
       ),
-    );
+      VistaTareas.algunDia => (
+        'Nada guardado para algún día.',
+        GestoMatix.normal,
+      ),
+      VistaTareas.todas => (
+        'Aún no has creado ninguna tarea.',
+        GestoMatix.duerme,
+      ),
+      VistaTareas.completadas => (
+        'No hay tareas completadas todavía.',
+        GestoMatix.duerme,
+      ),
+      VistaTareas.porCurso => (
+        'Ninguna tarea asociada a un curso.',
+        GestoMatix.normal,
+      ),
+    };
+    return EstadoVacio(texto: msg, gesto: gesto);
   }
 }
 

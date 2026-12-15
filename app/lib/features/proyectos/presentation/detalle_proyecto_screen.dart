@@ -30,6 +30,15 @@ class DetalleProyectoScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(proyectoProvider(proyectoId));
+    // Fiesta corta cuando el plan llega al 100 % (no al abrir uno que ya
+    // estaba completo: solo en el paso de menos de 100 a 100).
+    ref.listen(proyectoProvider(proyectoId), (antes, ahora) {
+      final a = antes?.valueOrNull?.avance;
+      final d = ahora.valueOrNull?.avance;
+      if (a != null && a < 100 && d != null && d >= 100) {
+        celebrar(context, texto: 'Plan completo. Bien hecho.');
+      }
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -43,8 +52,7 @@ class DetalleProyectoScreen extends ConsumerWidget {
         ],
       ),
       body: p.when(
-        loading: () =>
-            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
+        loading: () => const Esqueleto(filas: 6),
         error: (e, _) => EstadoError(
           texto: textoDeError(e),
           onReintentar: () => ref.invalidate(proyectoProvider(proyectoId)),

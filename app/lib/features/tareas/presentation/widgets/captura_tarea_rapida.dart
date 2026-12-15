@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/comandos/fechas_es.dart';
 import '../../../../core/hub_refresh.dart';
+import '../../../../core/movimiento.dart';
 import '../../../../core/undo_snackbar.dart';
 import '../../../../theme/matix_colors.dart';
+import '../../../../widgets/animados.dart';
 import '../../domain/captura_tarea.dart';
 import '../../domain/ordenes_tareas.dart';
 import '../../providers/tareas_providers.dart';
@@ -74,6 +76,7 @@ class _CapturaTareaRapidaState extends ConsumerState<CapturaTareaRapida> {
         proyectoId: widget.proyectoId,
       );
       invalidarHub(ref);
+      Tacto.exito();
       _ctrl.clear();
       setState(() {
         _lectura = const CapturaTarea(titulo: '');
@@ -142,12 +145,13 @@ class _CapturaTareaRapidaState extends ConsumerState<CapturaTareaRapida> {
                   ),
                 ),
                 if (_guardando)
+                  // Mientras guarda: la flecha se apaga en su sitio.
                   const Padding(
-                    padding: EdgeInsets.all(14),
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2.2),
+                    padding: EdgeInsets.all(12),
+                    child: Pulso(
+                      amplitud: 0.14,
+                      periodo: Duration(milliseconds: 800),
+                      child: Icon(Icons.arrow_upward_rounded, size: 22),
                     ),
                   )
                 else

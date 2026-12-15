@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/errores_legibles.dart';
+import '../../../core/movimiento.dart';
 import '../../../core/hub_refresh.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../widgets/estados.dart';
@@ -188,6 +189,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         );
       }
       ref.invalidate(tareasProvider);
+      Tacto.exito();
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() => _error = textoDeError(e));
@@ -292,7 +294,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         ],
       ),
       body: _cargandoInicial
-          ? Center(child: CircularProgressIndicator(color: MatixColors.accent))
+          ? const Esqueleto(filas: 6)
           : _cargaFallida
           // Sin el formulario: guardar campos vacíos pisaría la tarea real.
           ? EstadoError(
@@ -523,16 +525,15 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                   FilledButton(
                     onPressed: _guardando ? null : _guardar,
                     style: MatixButtonStyles.primarioAlto,
-                    child: _guardando
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.2,
-                            ),
-                          )
-                        : Text(_esEdicion ? 'Guardar cambios' : 'Crear tarea'),
+                    child: AnimatedSwitcher(
+                      duration: MovMatix.corta,
+                      child: Text(
+                        _guardando
+                            ? 'Guardando...'
+                            : (_esEdicion ? 'Guardar cambios' : 'Crear tarea'),
+                        key: ValueKey(_guardando),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -930,19 +931,8 @@ class _SubtareasInlineState extends ConsumerState<_SubtareasInline> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         subs.when(
-          loading: () => Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Center(
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: MatixColors.accent,
-                ),
-              ),
-            ),
-          ),
+          loading: () =>
+              const SizedBox(height: 96, child: Esqueleto(filas: 2, alto: 40)),
           error: (e, _) => Text(
             'No pude cargar las subtareas. ${textoDeError(e)}',
             style: TextStyle(color: MatixColors.red, fontSize: 12),
