@@ -50,11 +50,11 @@ func encolarAccion(_ tipo: String, _ arg: String) {
   guard let d = UserDefaults(suiteName: kGrupoMatix) else { return }
   var a: [[String: Any]] = DatosMatix().cola
   let ahora = Int64(Date().timeIntervalSince1970 * 1000)
-  if a.contains(where: {
-    ($0["t"] as? String) == tipo && ($0["a"] as? String) == arg
-      && ahora - (($0["en"] as? NSNumber)?.int64Value ?? 0) < 1500
-  }) {
-    return
+  // Doble toque en menos de 1,5 s: cuenta una vez.
+  for x in a {
+    let mismo: Bool = (x["t"] as? String) == tipo && (x["a"] as? String) == arg
+    let en: Int64 = (x["en"] as? NSNumber)?.int64Value ?? 0
+    if mismo && ahora - en < 1500 { return }
   }
   a.append([
     "id": "\(ahora)-\(Int.random(in: 100000...999999))",
@@ -281,11 +281,18 @@ struct SuenoVista: View {
       }
     }
     if despertado > 0 && despertado < acostado { despertado = 0 }
-    if despertado > 0 && ahora - despertado > hora * 10 { acostado = 0; despertado = 0 }
-    if acostado > 0 && despertado == 0 && ahora - acostado > hora * 16 { acostado = 0 }
+    let diezHoras: Int64 = hora * 10
+    let dieciseisHoras: Int64 = hora * 16
+    if despertado > 0 && ahora - despertado > diezHoras { acostado = 0; despertado = 0 }
+    if acostado > 0 && despertado == 0 && ahora - acostado > dieciseisHoras { acostado = 0 }
     let dormir = d.n("sueno_dormir_ms")
-    let ventana = [d.n("sueno_despertar_ms"), d.n("sueno_desp_hoy_ms")].contains { x in
-      x > 0 && ahora >= x - 30 * 60_000 && ahora <= x + hora * 3
+    let antes: Int64 = 30 * 60_000
+    let despues: Int64 = hora * 3
+    var ventana = false
+    for x: Int64 in [d.n("sueno_despertar_ms"), d.n("sueno_desp_hoy_ms")] where x > 0 {
+      let desde: Int64 = x - antes
+      let hasta: Int64 = x + despues
+      if ahora >= desde && ahora <= hasta { ventana = true }
     }
     let horaDormir = d.s("sueno_hora_dormir")
     let alarma = d.s("sueno_alarma")
@@ -306,7 +313,7 @@ struct SuenoVista: View {
         Boton(texto: "Ya estoy despierto", accion: "despierto", color: Paleta.ambar))
     }
     var boton: Boton? = nil
-    if dormir > 0 && ahora >= dormir - hora * 3 {
+    if dormir > 0 && ahora >= dormir - despues {
       boton = Boton(texto: "Me voy a dormir", accion: "dormir", color: Paleta.morado)
     }
     return ("Sueño", "Tu hora: \(horaDormir)", d.s("sueno_anoche"), boton)
@@ -346,7 +353,11 @@ struct AguaVista: View {
   var body: some View {
     let vaso = max(d.i("agua_vaso_ml"), 1)
     let meta = max(d.i("agua_meta_ml"), 1)
-    let enCola = d.pendientes("agua").reduce(0) { $0 + (Int(($1["a"] as? String) ?? "") ?? 0) }
+    var enCola = 0
+    for x in d.pendientes("agua") {
+      let texto: String = (x["a"] as? String) ?? ""
+      enCola += Int(texto) ?? 0
+    }
     let ml = d.i("agua_ml") + enCola
     VStack(spacing: 6) {
       ZStack {
