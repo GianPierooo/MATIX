@@ -41,6 +41,7 @@ import 'apartar_cobro_widgets.dart';
 import 'avisos_cargos_widgets.dart';
 import 'coincidencias_widgets.dart';
 import 'disponible_widgets.dart';
+import 'gastos_anuales_widgets.dart';
 import 'metas_screen.dart';
 import '../providers/captura_auto_providers.dart';
 import 'pagos_widgets.dart';
@@ -364,6 +365,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 const Aparecer(orden: 3, child: TarjetasCreditoCard()),
                 const SizedBox(height: MatixSpacing.s),
                 const Aparecer(orden: 4, child: MetasResumenCard()),
+                const Aparecer(orden: 4, child: GastosAnualesCard()),
                 const SizedBox(height: MatixSpacing.s),
                 Aparecer(
                   orden: 5,

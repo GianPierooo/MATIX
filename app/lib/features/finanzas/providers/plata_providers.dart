@@ -7,6 +7,7 @@ import '../domain/avisos_cargos.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/coincidencias_pago.dart';
 import '../domain/disponible_hoy.dart';
+import '../domain/gastos_anuales.dart';
 import '../domain/revision_dia.dart';
 import '../domain/tarjetas.dart';
 import 'captura_auto_providers.dart';
@@ -105,3 +106,12 @@ final avisosCargosProvider = Provider<List<AvisoCargo>>((ref) {
     descartadas: ref.watch(descartesPlataProvider),
   );
 });
+
+/// SOAT, regalos de diciembre…: los pagos que llegan de golpe, en cuotas.
+final gastosAnualesProvider = Provider<List<GastoAnual>>(
+  (ref) => gastosAnuales(
+    programados: ref.watch(programadosProvider).valueOrNull ?? const [],
+    metas: ref.watch(metasCompraProvider).valueOrNull ?? const [],
+    hoy: ahoraLima(),
+  ),
+);
