@@ -2,6 +2,7 @@ import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../asistente/registro/comando_matix.dart';
 import '../../matix/data/extension_chat_local.dart';
 import '../../matix/data/matix_chat_repository.dart';
+import '../../matix/domain/respuesta_asistente.dart';
 import '../data/catalogo_finanzas_repository.dart';
 import '../data/movimientos_repository.dart';
 import '../data/deudas_repository.dart';
@@ -57,6 +58,10 @@ class FinanzasChat implements ExtensionConComandos {
 
   /// Pregunta abierta: falta el monto, o confirmar un borrado.
   _Pendiente? _pendiente;
+
+  /// Lo último que se anotó en este chat, para los chips de corrección
+  /// («fue con Yape», «era Comida») y el Deshacer.
+  Movimiento? _ultimo;
 
   static DateTime _hoyLima() {
     final l = ahoraLima();
@@ -124,6 +129,14 @@ class FinanzasChat implements ExtensionConComandos {
       grupo: 'plata',
     );
     return [
+      cmd(
+        'plata_corregir',
+        'Corrige la cuenta o la categoría de lo que acabas de anotar.',
+        Riesgo.segura,
+        (m, _) => _ultimo != null && _reCorregir.hasMatch(_limpiar(m))
+            ? const Reconocimiento('plata_corregir')
+            : null,
+      ),
       cmd(
         'plata_responder',
         'Responde la pregunta abierta de plata (monto o confirmar borrado).',
@@ -200,10 +213,15 @@ class FinanzasChat implements ExtensionConComandos {
       if (r != null) return r;
     }
 
-    final limpio = normalizarTexto(mensaje)
-        .replaceAll(RegExp(r'[¿?¡!.,]'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+    final limpio = _limpiar(mensaje);
+    final ult = _ultimo;
+    if (ult != null) {
+      final m = _reCorregir.firstMatch(limpio);
+      if (m != null) {
+        final r = await _corregir(ult, m.group(1)!, m.group(2)!);
+        if (r != null) return r;
+      }
+    }
     if (_rePorPagar.hasMatch(limpio)) return _porPagar();
     if (_reCierreMes.hasMatch(limpio)) return _cierreMes();
 
@@ -238,6 +256,10 @@ class FinanzasChat implements ExtensionConComandos {
     }
     return _guardar(b, ctx);
   }
+
+  static String _limpiar(String mensaje) => normalizarTexto(
+    mensaje,
+  ).replaceAll(RegExp(r'[¿?¡!.,]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 
   // ── Registrar ────────────────────────────────────────────────────────────
 
@@ -280,11 +302,113 @@ class FinanzasChat implements ExtensionConComandos {
         soles: montoSoles,
       );
     } catch (_) {}
+    _ultimo = nuevo;
     return _turno(
+      // La frase de «borra el último» se queda: por voz no hay botones.
       'Listo, anoté $texto.${aviso == null ? '' : ' $aviso'} '
       'Si algo no va, dime «borra el último».',
       tablas: tablas,
       tools: const ['crear_movimiento'],
+      tarjetas: [_tarjeta(nuevo, ctx)],
+      correcciones: chipsCorreccion(
+        b,
+        nuevo,
+        arbol: ctx.arbol,
+        cuentas: ctx.cuentas,
+        historial: ctx.movimientos,
+      ),
+      deshacer: _deshacer(nuevo),
+    );
+  }
+
+  TarjetaGasto _tarjeta(Movimiento m, _Ctx ctx) {
+    String? cuenta(String? id) =>
+        ctx.cuentas.where((c) => c.id == id).firstOrNull?.nombre;
+    final cat = ctx.arbol.nombreCompleto(m.categoriaId);
+    return TarjetaGasto(
+      id: m.id,
+      monto: m.monto,
+      descripcion: m.tipo.esTransferencia
+          ? 'Transferencia'
+          : (m.nota.trim().isNotEmpty
+                ? m.nota.trim()
+                : (cat.isNotEmpty ? cat : m.categoria)),
+      categoria: m.tipo.esTransferencia
+          ? null
+          : (cat.isNotEmpty ? cat : m.categoria),
+      cuenta: m.tipo.esTransferencia
+          ? '${cuenta(m.cuentaId) ?? '?'} a ${cuenta(m.cuentaDestinoId) ?? '?'}'
+          : cuenta(m.cuentaId),
+      ingreso: m.tipo.esIngreso,
+    );
+  }
+
+  DeshacerAccion _deshacer(Movimiento m) => DeshacerAccion(
+    ejecutar: () async {
+      try {
+        await _movs.borrar(m.id);
+      } catch (_) {
+        return 'No pude deshacerlo ahorita. Bórralo desde Plata.';
+      }
+      if (_ultimo?.id == m.id) _ultimo = null;
+      return 'Listo, lo deshice. Ya no cuenta en tus saldos.';
+    },
+  );
+
+  // ── Corregir lo último ───────────────────────────────────────────────────
+
+  /// «fue con yape», «era comida», «ponlo en transporte», «cámbialo a bcp».
+  static final RegExp _reCorregir = RegExp(
+    r'^(?:no\s+)?(fue con|fue en|era de|era|ponlo en|pasalo a|cambialo a|en realidad fue con)\s+(.+)$',
+  );
+
+  Future<ChatTurno?> _corregir(Movimiento m, String verbo, String que) async {
+    final ctx = await _contexto();
+    final nombre = que.trim();
+    final cuenta = m.tipo.esTransferencia
+        ? null
+        : cuentaDeFiltro(
+            nombre,
+            ctx.cuentas.where((c) => !c.archivada).toList(),
+          );
+    final porCuenta = verbo.startsWith('fue') || verbo.contains('con');
+    CategoriaFin? cat;
+    if (cuenta == null && !m.tipo.esTransferencia && !porCuenta) {
+      cat = ctx.arbol.buscar(nombre, m.tipo);
+    }
+    if (cuenta == null && cat == null) return null;
+    final Movimiento nuevo;
+    try {
+      nuevo = await _movs.actualizar(
+        id: m.id,
+        tipo: m.tipo,
+        monto: m.monto,
+        categoria: cat == null
+            ? m.categoria
+            : textoCategoriaPrincipal(
+                cat.id,
+                ctx.arbol,
+                porDefecto: m.categoria,
+              ),
+        fecha: m.fecha,
+        nota: m.nota,
+        categoriaId: cat?.id ?? m.categoriaId,
+        cuentaId: cuenta?.id ?? m.cuentaId,
+        cuentaDestinoId: m.cuentaDestinoId,
+        etiquetas: m.etiquetas,
+      );
+    } catch (_) {
+      return _turno('No pude cambiarlo ahorita. Hazlo desde Plata.');
+    }
+    _ultimo = nuevo;
+    return _turno(
+      cuenta != null
+          ? 'Listo, lo pasé a ${cuenta.nombre}.'
+          : 'Listo, ahora está en ${ctx.arbol.nombreCompleto(cat!.id)}.',
+      tablas: tablas,
+      tools: const ['editar_movimiento'],
+      tarjetas: [_tarjeta(nuevo, ctx)],
+      deshacer: _deshacer(nuevo),
     );
   }
 
@@ -658,12 +782,75 @@ class FinanzasChat implements ExtensionConComandos {
     List<String> tablas = const [],
     List<String> tools = const [],
     BloqueOpciones? opciones,
+    List<TarjetaAsistente> tarjetas = const [],
+    List<ChipCorreccion> correcciones = const [],
+    DeshacerAccion? deshacer,
   }) => ChatTurno(
     respuesta: respuesta,
     toolsUsadas: tools,
     tablasCambiadas: tablas,
     opciones: opciones,
+    tarjetas: tarjetas,
+    correcciones: correcciones,
+    deshacer: deshacer,
   );
+}
+
+/// Chips para lo que Matix supuso al anotar (puro, para testear):
+/// - la cuenta no se dijo y había otras: «Con Yape», «Con BCP»…
+///   (hasta 3, las más usadas primero);
+/// - la categoría cayó en «Otros»: las 3 principales que más usas.
+/// Cada chip manda la frase que [FinanzasChat] entiende («fue con yape»,
+/// «era comida»). Transferencias: sin chips (las dos cuentas se dijeron).
+List<ChipCorreccion> chipsCorreccion(
+  BorradorMovimiento b,
+  Movimiento guardado, {
+  required ArbolCategorias arbol,
+  required List<Cuenta> cuentas,
+  required List<Movimiento> historial,
+  int maximo = 3,
+}) {
+  if (guardado.tipo.esTransferencia) return const [];
+  final chips = <ChipCorreccion>[];
+  if (b.cuentaId == null) {
+    final usos = <String, int>{};
+    for (final m in historial) {
+      final id = m.cuentaId;
+      if (id != null) usos[id] = (usos[id] ?? 0) + 1;
+    }
+    final otras =
+        cuentas.where((c) => !c.archivada && c.id != guardado.cuentaId).toList()
+          ..sort((x, y) => (usos[y.id] ?? 0).compareTo(usos[x.id] ?? 0));
+    for (final c in otras.take(maximo)) {
+      chips.add(
+        ChipCorreccion(
+          etiqueta: 'Con ${c.nombre}',
+          mensaje: 'fue con ${c.nombre.toLowerCase()}',
+        ),
+      );
+    }
+  }
+  if (b.categoriaId == null) {
+    final usos = <String, int>{};
+    for (final m in historial) {
+      if (m.tipo != guardado.tipo) continue;
+      final p = arbol.principalDe(m.categoriaId);
+      if (p != null) usos[p.id] = (usos[p.id] ?? 0) + 1;
+    }
+    final actual = arbol.principalDe(guardado.categoriaId)?.id;
+    final cats =
+        arbol.principales(guardado.tipo).where((c) => c.id != actual).toList()
+          ..sort((x, y) => (usos[y.id] ?? 0).compareTo(usos[x.id] ?? 0));
+    for (final c in cats.take(maximo)) {
+      chips.add(
+        ChipCorreccion(
+          etiqueta: c.nombre,
+          mensaje: 'era ${c.nombre.toLowerCase()}',
+        ),
+      );
+    }
+  }
+  return chips;
 }
 
 class _Ctx {

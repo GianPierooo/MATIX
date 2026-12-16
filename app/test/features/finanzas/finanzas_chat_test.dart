@@ -6,6 +6,7 @@ import 'package:matix/features/finanzas/data/planificacion_repository.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/finanzas/domain/planificacion.dart';
+import 'package:matix/features/matix/domain/respuesta_asistente.dart';
 
 /// Finanzas en el chat local (bloque B): registra, pregunta y borra el último
 /// sin IA, con repos falsos en memoria.
@@ -52,6 +53,38 @@ class _Movs extends Fake implements MovimientosRepository {
 
   @override
   Future<void> borrar(String id) async => lista.removeWhere((m) => m.id == id);
+
+  @override
+  Future<Movimiento> actualizar({
+    required String id,
+    required TipoMovimiento tipo,
+    required double monto,
+    required String categoria,
+    required DateTime fecha,
+    String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
+  }) async {
+    final i = lista.indexWhere((m) => m.id == id);
+    final m = Movimiento(
+      id: id,
+      tipo: tipo,
+      monto: monto,
+      categoria: categoria,
+      fecha: fecha,
+      nota: nota,
+      creadoEn: lista[i].creadoEn,
+      actualizadoEn: DateTime(2026, 12, 10),
+      categoriaId: categoriaId,
+      cuentaId: cuentaId,
+      cuentaDestinoId: cuentaDestinoId,
+      etiquetas: etiquetas,
+    );
+    lista[i] = m;
+    return m;
+  }
 }
 
 class _Cat extends Fake implements CatalogoFinanzasRepository {
@@ -109,6 +142,54 @@ void main() {
     expect(t.tablasCambiadas, ['movimientos']);
     expect(movs.lista.single.categoria, 'Comida');
     expect(movs.lista.single.cuentaId, 'yape');
+  });
+
+  test('el gasto sale como tarjeta con Deshacer y sin chips si dijiste todo',
+      () async {
+    final t = await chat.intentar('gasté 15 en almuerzo con yape');
+    final tarjeta = t!.tarjetas.single as TarjetaGasto;
+    expect(tarjeta.id, movs.lista.single.id);
+    expect(tarjeta.monto, 15);
+    expect(tarjeta.categoria, 'Comida · Almuerzo');
+    expect(tarjeta.cuenta, 'Yape');
+    expect(tarjeta.ingreso, isFalse);
+    expect(t.correcciones, isEmpty);
+    final r = await t.deshacer!.ejecutar();
+    expect(r, contains('deshice'));
+    expect(movs.lista, isEmpty);
+  });
+
+  test('ingreso y transferencia también salen como tarjeta', () async {
+    final i = await chat.intentar('me pagaron 500 de sueldo en banco');
+    expect((i!.tarjetas.single as TarjetaGasto).ingreso, isTrue);
+    final tr = await chat.intentar('pasé 100 del banco a yape');
+    final tt = tr!.tarjetas.single as TarjetaGasto;
+    expect(tt.descripcion, 'Transferencia');
+    expect(tt.cuenta, 'Banco a Yape');
+    expect(tr.correcciones, isEmpty);
+  });
+
+  test('lo que supuse trae chips y el chip corrige lo último', () async {
+    final t = await chat.intentar('gasté 20 con yape');
+    // Sin categoría: cayó en Otros y ofrece las otras principales.
+    expect(t!.correcciones.map((c) => c.etiqueta), ['Comida']);
+    expect(movs.lista.single.categoriaId, 'otros');
+    final c = await chat.intentar(t.correcciones.single.mensaje);
+    expect(c!.respuesta, 'Listo, ahora está en Comida.');
+    expect(movs.lista.single.categoriaId, 'comida');
+    expect(movs.lista.single.categoria, 'Comida');
+
+    final t2 = await chat.intentar('gasté 8 en almuerzo');
+    // Sin cuenta: tomó la última usada (Yape) y ofrece el Banco.
+    expect(t2!.correcciones.map((c) => c.mensaje), ['fue con banco']);
+    final c2 = await chat.intentar('fue con banco');
+    expect(c2!.respuesta, 'Listo, lo pasé a Banco.');
+    expect(movs.lista.first.cuentaId, 'banco');
+    expect(movs.lista.length, 2);
+  });
+
+  test('sin nada anotado, «fue con yape» no es una corrección', () async {
+    expect(await chat.intentar('fue con yape'), isNull);
   });
 
   test('sin monto lo pregunta y luego guarda', () async {
