@@ -237,3 +237,22 @@ reconoce.
   «ya entrené hoy») y metas («cómo voy con mis metas», «cómo va mi meta de
   la bici»). La plata la sigue contestando `FinanzasChat`.
 - Respuestas de plantilla en tú, sin markdown ni emojis, rotando variantes.
+
+## 12. Utilidades (fase 5 hecha)
+
+Código: `app/lib/features/asistente/utilidades/` (`calculo.dart` puro y
+`utilidades_asistente.dart`, prioridad 650; Wikipedia en 5, al fondo).
+
+- Sin red: hora y fecha de Lima; «qué día cae navidad / el 28 de julio /
+  el 25»; «cuántos días faltan para año nuevo» (feriados y fechas comunes
+  de Perú, Día de la Madre y del Padre calculados); cuentas («cuánto es el
+  15% de 230», «25 x 4», «120 entre 3», «2 elevado a 10», «raíz de 144»,
+  «230 más el 18%»); conversiones de largo, peso, volumen y temperatura.
+- Con red (sin claves, `UtilidadesAsistente.tiempoLimite` = 6 s): clima de
+  Open-Meteo (Lima por defecto, otra ciudad con su geocoding; hoy, mañana,
+  «va a llover»), tipo de cambio referencial de open.er-api.com («a cuánto
+  está el dólar», «100 dólares a soles») y resumen de Wikipedia en español
+  («qué es / quién fue X», con búsqueda si el título no calza y aviso si
+  tiene varios significados).
+- Sin internet o con tiempo agotado responde «No pude conectarme para ...»;
+  nunca se queda mudo. A esas APIs solo viaja lo preguntado (ciudad, tema).

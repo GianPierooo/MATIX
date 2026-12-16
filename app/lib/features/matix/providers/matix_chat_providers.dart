@@ -19,6 +19,7 @@ import '../../modos/providers/modos_providers.dart';
 import '../../nutricion/application/nutricion_chat.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../asistente/consultas/consultas_datos.dart';
+import '../../asistente/utilidades/utilidades_asistente.dart';
 import '../../ejercicio/providers/ejercicio_providers.dart';
 import '../../metas/providers/metas_providers.dart';
 import '../../sueno/providers/sueno_providers.dart';
@@ -72,6 +73,9 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
               ref.read(ejercicioRepoProvider).sesionesEntre(desde, hasta),
           metas: () => ref.read(resumenMetasGeneralesProvider.future),
         ).comandos(),
+        // Utilidades (fase 5): hora, fecha, cuentas, conversiones, clima,
+        // tipo de cambio y Wikipedia, con tiempo límite y aviso sin red.
+        ...UtilidadesAsistente().comandos(),
       ],
       // Lo que no entiende lo pregunta y lo aprende como atajo (sin IA).
       atajos: ref.watch(atajosRepoProvider),
