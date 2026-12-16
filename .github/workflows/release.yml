@@ -314,7 +314,12 @@ jobs:
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/dd-widgets" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            build 2>&1 | tail -60
+            build > "$RUNNER_TEMP/widgets.log" 2>&1 || {
+              grep -E "error:|MatixWidgets.swift:[0-9]+:[0-9]+: (error|warning)" "$RUNNER_TEMP/widgets.log" | sort -u | head -60
+              tail -30 "$RUNNER_TEMP/widgets.log"
+              exit 1
+            }
+          tail -5 "$RUNNER_TEMP/widgets.log"
           APPEX=$(find "$RUNNER_TEMP/dd-widgets" -path '*Runner.app/PlugIns/MatixWidgets.appex' -maxdepth 8 | head -1)
           if [ -z "$APPEX" ]; then
             echo "::error::Runner.app no trae PlugIns/MatixWidgets.appex"

@@ -305,8 +305,10 @@ struct SuenoVista: View {
       return ("Buenos días", "Hora de levantarte", "",
         Boton(texto: "Ya estoy despierto", accion: "despierto", color: Paleta.ambar))
     }
-    let boton = dormir > 0 && ahora >= dormir - hora * 3
-      ? Boton(texto: "Me voy a dormir", accion: "dormir", color: Paleta.morado) : nil
+    var boton: Boton? = nil
+    if dormir > 0 && ahora >= dormir - hora * 3 {
+      boton = Boton(texto: "Me voy a dormir", accion: "dormir", color: Paleta.morado)
+    }
     return ("Sueño", "Tu hora: \(horaDormir)", d.s("sueno_anoche"), boton)
   }
 
