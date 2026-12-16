@@ -69,6 +69,7 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
   // Recurrencia (Cal-3).
   _PresetFreq _presetFreq = _PresetFreq.ninguna;
   Set<int> _diasSemana = {};
+  int _intervalo = 1;
   FinRecurrencia _fin = FinRecurrencia.nunca;
   DateTime? _hasta;
   late final TextEditingController _conteo;
@@ -124,6 +125,7 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
         }
         break;
     }
+    _intervalo = regla.intervalo;
     _fin = regla.fin;
     _hasta = regla.hasta;
   }
@@ -182,6 +184,7 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
     return ReglaRecurrencia(
       frecuencia: frecuencia,
       diasSemana: dias,
+      intervalo: _intervalo,
       fin: _fin,
       hasta: _fin == FinRecurrencia.hasta ? _hasta : null,
       conteo: conteo,
@@ -337,6 +340,16 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
     FinRecurrencia.conteo: 'Tras N repeticiones',
   };
 
+  /// "Cada semana", "Cada 2 semanas", "Cada 3 meses"… según la repetición.
+  String _etiquetaIntervalo(int n) {
+    final (uno, varios) = switch (_presetFreq) {
+      _PresetFreq.diaria => ('día', 'días'),
+      _PresetFreq.mensual => ('mes', 'meses'),
+      _ => ('semana', 'semanas'),
+    };
+    return n == 1 ? 'Cada $uno' : 'Cada $n $varios';
+  }
+
   // ISO 1=lunes … 7=domingo.
   static const _diasCorto = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
@@ -393,6 +406,21 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
           ),
         ],
         if (_presetFreq != _PresetFreq.ninguna) ...[
+          const SizedBox(height: 10),
+          DropdownButtonFormField<int>(
+            key: ValueKey('intervalo-$_presetFreq'),
+            initialValue: _intervalo,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Cada cuánto'),
+            items: [
+              for (final n in {
+                for (var i = 1; i <= 12; i++) i,
+                _intervalo,
+              })
+                DropdownMenuItem(value: n, child: Text(_etiquetaIntervalo(n))),
+            ],
+            onChanged: (v) => setState(() => _intervalo = v ?? 1),
+          ),
           const SizedBox(height: 10),
           DropdownButtonFormField<FinRecurrencia>(
             initialValue: _fin,

@@ -76,13 +76,20 @@ void main() {
       expect(m.inicio, p(17, 9));
     });
 
-    test('cada 2 semanas: solo la primera vez, dicho claro', () {
+    test('cada 2 semanas: serie semanal con intervalo 2', () {
       final o = detectarAgendar(
         'agenda limpieza cada 2 semanas a las 10am',
         ahora,
       )!;
-      expect(o.regla, isNull);
-      expect(o.soloPrimeraVez, isNotNull);
+      expect(o.regla!.frecuencia, FrecuenciaRecurrencia.semanal);
+      expect(o.regla!.intervalo, 2);
+      expect(o.repeticion, startsWith('cada 2 semanas'));
+    });
+
+    test('cada 3 meses: serie mensual con intervalo 3', () {
+      final o = detectarAgendar('agenda revisión del carro cada 3 meses', ahora)!;
+      expect(o.regla!.frecuencia, FrecuenciaRecurrencia.mensual);
+      expect(o.regla!.intervalo, 3);
     });
 
     test('de lunes a viernes', () {

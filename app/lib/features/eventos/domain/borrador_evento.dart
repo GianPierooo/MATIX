@@ -79,21 +79,23 @@ LecturaTitulo leerTitulo(String texto, DateTime ahora) {
 }
 
 /// La repetición leída como regla de evento (la que se guarda y viaja a
-/// Google). null si la regla no cabe: Matix aún no guarda intervalos ("cada
-/// 2 semanas") y entonces se agenda solo la primera vez.
-ReglaRecurrencia? reglaDesdeLeida(RecurrenciaLeida r) {
-  if (r.intervalo != 1) return null;
+/// Google, con INTERVAL si es "cada 2 semanas" o "cada 3 meses").
+ReglaRecurrencia reglaDesdeLeida(RecurrenciaLeida r) {
+  final cada = r.intervalo < 1 ? 1 : r.intervalo;
   return switch (r.frecuencia) {
-    FrecuenciaLeida.diaria => const ReglaRecurrencia(
+    FrecuenciaLeida.diaria => ReglaRecurrencia(
       frecuencia: FrecuenciaRecurrencia.diaria,
+      intervalo: cada,
     ),
     FrecuenciaLeida.semanal => ReglaRecurrencia(
       frecuencia: FrecuenciaRecurrencia.semanal,
       diasSemana: r.diasSemana,
+      intervalo: cada,
     ),
     // El día del mes lo da el inicio (interpretarFecha ya lo pone ahí).
-    FrecuenciaLeida.mensual => const ReglaRecurrencia(
+    FrecuenciaLeida.mensual => ReglaRecurrencia(
       frecuencia: FrecuenciaRecurrencia.mensual,
+      intervalo: cada,
     ),
   };
 }

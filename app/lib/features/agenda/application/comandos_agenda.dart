@@ -290,12 +290,6 @@ class ComandosAgenda {
     if (o.alternativa != null) {
       partes.write(' ¿Era otra hora? Toca la corrección de abajo.');
     }
-    if (o.soloPrimeraVez != null) {
-      partes.write(
-        ' Todavía no guardo eventos que se repiten ${o.soloPrimeraVez}: '
-        'lo agendé solo esa primera vez.',
-      );
-    }
     if (o.regla != null) _serieNueva = e.id;
     return ChatTurno(
       respuesta: partes.toString(),

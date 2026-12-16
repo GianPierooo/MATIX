@@ -68,6 +68,7 @@ class ReglaRecurrencia {
   const ReglaRecurrencia({
     required this.frecuencia,
     this.diasSemana = const <int>{},
+    this.intervalo = 1,
     this.fin = FinRecurrencia.nunca,
     this.hasta,
     this.conteo,
@@ -80,6 +81,11 @@ class ReglaRecurrencia {
   /// Vacío = se usa el día de inicio de la serie. Ignorado en otras
   /// frecuencias.
   final Set<int> diasSemana;
+
+  /// Cada cuántos días, semanas o meses se repite (1 = cada uno). "Cada 2
+  /// semanas" es semanal con intervalo 2: las semanas se cuentan desde la del
+  /// inicio de la serie (columna `recurrencia_intervalo`, migración 0115).
+  final int intervalo;
 
   final FinRecurrencia fin;
 
@@ -98,6 +104,7 @@ class ReglaRecurrencia {
   ReglaRecurrencia copyWith({
     FrecuenciaRecurrencia? frecuencia,
     Set<int>? diasSemana,
+    int? intervalo,
     FinRecurrencia? fin,
     DateTime? hasta,
     int? conteo,
@@ -105,6 +112,7 @@ class ReglaRecurrencia {
       ReglaRecurrencia(
         frecuencia: frecuencia ?? this.frecuencia,
         diasSemana: diasSemana ?? this.diasSemana,
+        intervalo: intervalo ?? this.intervalo,
         fin: fin ?? this.fin,
         hasta: hasta ?? this.hasta,
         conteo: conteo ?? this.conteo,
@@ -119,6 +127,7 @@ class ReglaRecurrencia {
             frecuencia == FrecuenciaRecurrencia.semanal && diasSemana.isNotEmpty
                 ? (diasSemana.toList()..sort())
                 : null,
+        'recurrencia_intervalo': intervalo < 1 ? 1 : intervalo,
         'recurrencia_fin_tipo': _finAJson(fin),
         'recurrencia_hasta': fin == FinRecurrencia.hasta && hasta != null
             ? _soloFecha(hasta!)
@@ -127,11 +136,13 @@ class ReglaRecurrencia {
             fin == FinRecurrencia.conteo ? conteo : null,
       };
 
-  /// Las 5 columnas en `null`: vuelve el evento a único. Se usa al guardar un
-  /// evento sin recurrencia para limpiar cualquier regla anterior.
+  /// Las columnas de la regla vacías: vuelve el evento a único. Se usa al
+  /// guardar un evento sin recurrencia para limpiar cualquier regla anterior.
+  /// El intervalo no admite null en la base: vuelve a 1.
   static Map<String, dynamic> jsonNulo() => const <String, dynamic>{
         'recurrencia_freq': null,
         'recurrencia_dias_semana': null,
+        'recurrencia_intervalo': 1,
         'recurrencia_fin_tipo': null,
         'recurrencia_hasta': null,
         'recurrencia_conteo': null,
@@ -157,6 +168,7 @@ class ReglaRecurrencia {
     return ReglaRecurrencia(
       frecuencia: freq,
       diasSemana: dias,
+      intervalo: _intervaloDe(json['recurrencia_intervalo']),
       fin: _finDesdeJson(json['recurrencia_fin_tipo'] as String?),
       hasta: hastaRaw == null ? null : DateTime.parse(hastaRaw),
       conteo: (json['recurrencia_conteo'] as num?)?.toInt(),
@@ -169,14 +181,20 @@ class ReglaRecurrencia {
       other is ReglaRecurrencia &&
       other.frecuencia == frecuencia &&
       setEquals(other.diasSemana, diasSemana) &&
+      other.intervalo == intervalo &&
       other.fin == fin &&
       other.hasta == hasta &&
       other.conteo == conteo &&
       setEquals(other.excepciones, excepciones);
 
   @override
-  int get hashCode => Object.hash(frecuencia, fin, hasta, conteo,
+  int get hashCode => Object.hash(frecuencia, intervalo, fin, hasta, conteo,
       Object.hashAllUnordered(diasSemana), Object.hashAllUnordered(excepciones));
+}
+
+int _intervaloDe(Object? v) {
+  final n = v is num ? v.toInt() : 1;
+  return n < 1 ? 1 : n;
 }
 
 String _soloFecha(DateTime d) =>
@@ -219,6 +237,7 @@ List<DateTime> ocurrenciasEntre({
   if (maxConteo != null && maxConteo <= 0) return fuera;
 
   var emitidas = 0;
+  final paso = regla.intervalo < 1 ? 1 : regla.intervalo;
 
   bool dentroDeFin(DateTime occ) {
     if (limiteFecha != null && _fechaDe(occ).isAfter(_fechaDe(limiteFecha))) {
@@ -241,7 +260,7 @@ List<DateTime> ocurrenciasEntre({
   switch (regla.frecuencia) {
     case FrecuenciaRecurrencia.diaria:
       for (var i = 0; i < tope; i++) {
-        final occ = inicioSerie.add(Duration(days: i));
+        final occ = inicioSerie.add(Duration(days: i * paso));
         if (!dentroDeFin(occ)) break;
         if (occ.isAfter(hasta)) break;
         if (!registrar(occ)) break;
@@ -257,7 +276,8 @@ List<DateTime> ocurrenciasEntre({
       final ancla = _fechaDe(inicioSerie);
       var lunes = ancla.subtract(Duration(days: ancla.weekday - 1));
       var corta = false;
-      for (var semana = 0; semana < tope && !corta; semana++) {
+      // Con intervalo, solo las semanas 0, N, 2N… desde la del ancla.
+      for (var semana = 0; semana < tope * paso && !corta; semana += paso) {
         for (final iso in dias) {
           final dia = lunes.add(Duration(days: semana * 7 + (iso - 1)));
           final occ = DateTime(dia.year, dia.month, dia.day,
@@ -281,7 +301,7 @@ List<DateTime> ocurrenciasEntre({
 
     case FrecuenciaRecurrencia.mensual:
       for (var i = 0; i < tope; i++) {
-        final occ = _sumaMesesEstricto(inicioSerie, i);
+        final occ = _sumaMesesEstricto(inicioSerie, i * paso);
         if (occ == null) continue; // el día no existe ese mes → se salta
         if (!dentroDeFin(occ)) break;
         if (occ.isAfter(hasta)) break;

@@ -185,6 +185,15 @@ void main() {
     expect(eventos.lista.single.regla!.diasSemana, {1});
   });
 
+  test('cada 2 semanas: serie con intervalo, sin avisos de primera vez', () async {
+    final t = await di('agenda limpieza cada 2 semanas a las 10am');
+    expect(t.respuesta, contains('cada 2 semanas'));
+    expect(t.respuesta, isNot(contains('primera vez')));
+    final regla = eventos.lista.single.regla!;
+    expect(regla.frecuencia, FrecuenciaRecurrencia.semanal);
+    expect(regla.intervalo, 2);
+  });
+
   test('mover por persona y Deshacer', () async {
     final e = await sembrar(eventos, 'Reunión con Juan', p(18, 15));
     final t = await di('mueve la reunión con Juan al lunes a las 4pm');

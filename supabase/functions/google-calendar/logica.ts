@@ -134,6 +134,8 @@ export function recurrenciaGoogle(f: Fila): string[] {
   if (!freq) return [];
   const partes: string[] = [];
   partes.push(`FREQ=${freq === "diaria" ? "DAILY" : freq === "semanal" ? "WEEKLY" : "MONTHLY"}`);
+  const intervalo = Number(f.recurrencia_intervalo ?? 1);
+  if (Number.isInteger(intervalo) && intervalo > 1) partes.push(`INTERVAL=${intervalo}`);
   const dias = (f.recurrencia_dias_semana as number[] | null) ?? [];
   if (freq === "semanal" && dias.length) {
     partes.push(`BYDAY=${[...dias].sort().map((d) => DIA_RRULE[d]).join(",")}`);
@@ -155,6 +157,101 @@ export function recurrenciaGoogle(f: Fila): string[] {
     );
   }
   return lineas;
+}
+
+// ─── Google → hub: la regla de una serie ────────────────────────────────
+
+/** Columnas de la regla en el hub (las que compara y escribe el sync). */
+export const COLUMNAS_REGLA = [
+  "recurrencia_freq", "recurrencia_intervalo", "recurrencia_dias_semana",
+  "recurrencia_fin_tipo", "recurrencia_hasta", "recurrencia_conteo",
+] as const;
+
+/** Lee la RRULE de una serie de Google como columnas del hub, o null si usa
+ *  algo que el hub no guarda (anual, "el primer lunes", varias reglas…):
+ *  entonces la serie se deja como está. Las EXDATE no se leen (las fechas
+ *  sacadas de una serie del hub las maneja el hub). */
+export function reglaDesdeGoogle(recurrence: unknown): Fila | null {
+  if (!Array.isArray(recurrence)) return null;
+  const rrules = recurrence.map(String).filter((l) => /^RRULE:/i.test(l));
+  if (rrules.length !== 1) return null;
+  const partes = new Map<string, string>();
+  for (const p of rrules[0].slice(6).split(";")) {
+    const [k, v] = p.split("=");
+    if (k && v !== undefined) partes.set(k.trim().toUpperCase(), v.trim().toUpperCase());
+  }
+  const freq = ({ DAILY: "diaria", WEEKLY: "semanal", MONTHLY: "mensual" } as Record<string, string>)[
+    partes.get("FREQ") ?? ""
+  ];
+  if (!freq) return null;
+  const conocidas = new Set(["FREQ", "INTERVAL", "BYDAY", "UNTIL", "COUNT", "WKST", "BYMONTHDAY"]);
+  for (const k of partes.keys()) if (!conocidas.has(k)) return null;
+  const intervalo = partes.has("INTERVAL") ? Number(partes.get("INTERVAL")) : 1;
+  if (!Number.isInteger(intervalo) || intervalo < 1 || intervalo > 99) return null;
+  let dias: number[] | null = null;
+  if (partes.has("BYDAY")) {
+    if (freq !== "semanal") return null; // "el primer lunes de cada mes"
+    dias = [];
+    for (const d of partes.get("BYDAY")!.split(",")) {
+      const iso = DIA_RRULE.indexOf(d);
+      if (iso < 1) return null;
+      dias.push(iso);
+    }
+    dias = [...new Set(dias)].sort((a, b) => a - b);
+  }
+  if (partes.has("BYMONTHDAY") && (freq !== "mensual" || partes.get("BYMONTHDAY")!.includes(","))) {
+    return null; // mensual por día del mes = el día del inicio, como en el hub
+  }
+  let fin = "nunca";
+  let hasta: string | null = null;
+  let conteo: number | null = null;
+  const until = partes.get("UNTIL");
+  if (until) {
+    const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z?))?$/.exec(until);
+    if (!m) return null;
+    if (m[4] === undefined || m[7] !== "Z") {
+      // Solo fecha, u hora de pared de la serie (sin Z): ese mismo día.
+      hasta = `${m[1]}-${m[2]}-${m[3]}`;
+    } else {
+      const ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+      hasta = new Date(ms + LIMA_OFFSET_MS).toISOString().slice(0, 10);
+    }
+    fin = "hasta";
+  } else if (partes.has("COUNT")) {
+    conteo = Number(partes.get("COUNT"));
+    if (!Number.isInteger(conteo) || conteo < 1) return null;
+    fin = "conteo";
+  }
+  return {
+    recurrencia_freq: freq,
+    recurrencia_intervalo: intervalo,
+    recurrencia_dias_semana: dias && dias.length ? dias : null,
+    recurrencia_fin_tipo: fin,
+    recurrencia_hasta: hasta,
+    recurrencia_conteo: conteo,
+  };
+}
+
+/** Lo que cambió de la regla de Google respecto de la fila del hub (solo
+ *  esas columnas), o null si es la misma. */
+export function cambiosDeRegla(hub: Fila, google: Fila): Fila | null {
+  const norm = (k: string, v: unknown): string => {
+    if (k === "recurrencia_intervalo") return String(v ?? 1);
+    if (k === "recurrencia_fin_tipo") return String(v ?? "nunca");
+    if (k === "recurrencia_dias_semana") {
+      const a = Array.isArray(v) ? v.map(Number).sort((x, y) => x - y) : [];
+      return a.join(",");
+    }
+    if (k === "recurrencia_hasta") return v ? String(v).slice(0, 10) : "";
+    return v == null ? "" : String(v);
+  };
+  const cambios: Fila = {};
+  for (const k of COLUMNAS_REGLA) {
+    if (norm(k, hub[k]) !== norm(k, google[k])) cambios[k] = google[k];
+  }
+  if (!Object.keys(cambios).length) return null;
+  // Se escribe la regla entera para no dejar restos (p. ej. hasta → conteo).
+  return Object.fromEntries(COLUMNAS_REGLA.map((k) => [k, google[k]]));
 }
 
 function diaLima(iso: string): string {

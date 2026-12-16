@@ -173,7 +173,6 @@ class OrdenAgendar {
     this.sinAviso = false,
     this.alternativa,
     this.repeticion,
-    this.soloPrimeraVez,
   });
 
   final String titulo;
@@ -194,12 +193,8 @@ class OrdenAgendar {
   /// p. m. y la otra es 5 a. m.), para el chip de corrección.
   final DateTime? alternativa;
 
-  /// Cómo se dijo la repetición ("cada lunes"), si quedó guardada.
+  /// Cómo se dijo la repetición ("cada lunes", "cada 2 semanas, el lunes").
   final String? repeticion;
-
-  /// Repetición que Matix aún no guarda ("cada 2 semanas"): se agenda solo
-  /// la primera vez y se dice claro.
-  final String? soloPrimeraVez;
 
   bool get sinFecha => inicio == null;
 }
@@ -268,8 +263,7 @@ OrdenAgendar? detectarAgendar(String mensaje, DateTime ahora) {
     avisoMin: aviso != null && aviso >= 0 ? aviso : null,
     sinAviso: aviso == -1,
     alternativa: todoElDia ? null : l.alternativa,
-    repeticion: regla == null ? null : rec!.describir(),
-    soloPrimeraVez: rec != null && regla == null ? rec.describir() : null,
+    repeticion: rec?.describir(),
   );
 }
 

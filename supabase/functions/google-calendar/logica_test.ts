@@ -13,6 +13,8 @@ import {
   hubGana,
   paginaResultado,
   recurrenciaGoogle,
+  reglaDesdeGoogle,
+  cambiosDeRegla,
   refreshPideReconectar,
   tieneEscritura,
   ultimoDiaTodoElDia,
@@ -165,4 +167,51 @@ test("decisionSubida: sin cuenta, solo lectura, en cola o subir", () => {
   assert.equal(decisionSubida({ conectado: true, escritura: false, candadoLibre: true }), "solo_lectura");
   assert.equal(decisionSubida({ conectado: true, escritura: true, candadoLibre: false }), "en_cola");
   assert.equal(decisionSubida({ conectado: true, escritura: true, candadoLibre: true }), "subir");
+});
+
+test("serie con intervalo → INTERVAL en la RRULE (y sin INTERVAL si es 1)", () => {
+  assert.deepEqual(
+    recurrenciaGoogle({ recurrencia_freq: "semanal", recurrencia_intervalo: 2, recurrencia_dias_semana: [1] }),
+    ["RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO"],
+  );
+  assert.deepEqual(recurrenciaGoogle({ recurrencia_freq: "mensual", recurrencia_intervalo: 3 }),
+    ["RRULE:FREQ=MONTHLY;INTERVAL=3"]);
+  assert.deepEqual(recurrenciaGoogle({ recurrencia_freq: "diaria", recurrencia_intervalo: 1 }),
+    ["RRULE:FREQ=DAILY"]);
+});
+
+test("RRULE de Google → regla del hub, ida y vuelta", () => {
+  const fila = {
+    recurrencia_freq: "semanal", recurrencia_intervalo: 2, recurrencia_dias_semana: [1, 3],
+    recurrencia_fin_tipo: "hasta", recurrencia_hasta: "2027-03-31", recurrencia_conteo: null,
+    inicia_en: "2026-12-14T15:00:00Z",
+  };
+  const vuelta = reglaDesdeGoogle(recurrenciaGoogle(fila));
+  assert.deepEqual(vuelta, {
+    recurrencia_freq: "semanal", recurrencia_intervalo: 2, recurrencia_dias_semana: [1, 3],
+    recurrencia_fin_tipo: "hasta", recurrencia_hasta: "2027-03-31", recurrencia_conteo: null,
+  });
+  assert.equal(cambiosDeRegla(fila, vuelta!), null);
+  assert.deepEqual(reglaDesdeGoogle(["RRULE:FREQ=MONTHLY;INTERVAL=3;COUNT=4"]), {
+    recurrencia_freq: "mensual", recurrencia_intervalo: 3, recurrencia_dias_semana: null,
+    recurrencia_fin_tipo: "conteo", recurrencia_hasta: null, recurrencia_conteo: 4,
+  });
+  assert.equal(reglaDesdeGoogle(["RRULE:FREQ=DAILY;UNTIL=20270110"])!.recurrencia_hasta, "2027-01-10");
+});
+
+test("lo que el hub no guarda deja la serie como está", () => {
+  assert.equal(reglaDesdeGoogle(["RRULE:FREQ=YEARLY"]), null);
+  assert.equal(reglaDesdeGoogle(["RRULE:FREQ=MONTHLY;BYDAY=1MO"]), null);
+  assert.equal(reglaDesdeGoogle(["RRULE:FREQ=WEEKLY;BYSETPOS=1;BYDAY=MO"]), null);
+  assert.equal(reglaDesdeGoogle(["RRULE:FREQ=WEEKLY", "RRULE:FREQ=DAILY"]), null);
+  assert.equal(reglaDesdeGoogle(undefined), null);
+});
+
+test("cambiosDeRegla: cambiar a cada 2 semanas en Google reescribe la regla entera", () => {
+  const hub = {
+    recurrencia_freq: "semanal", recurrencia_intervalo: 1, recurrencia_dias_semana: [1],
+    recurrencia_fin_tipo: "nunca", recurrencia_hasta: null, recurrencia_conteo: null,
+  };
+  const google = reglaDesdeGoogle(["RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", "EXDATE;TZID=America/Lima:20261221T100000"])!;
+  assert.deepEqual(cambiosDeRegla(hub, google), { ...hub, recurrencia_intervalo: 2 });
 });

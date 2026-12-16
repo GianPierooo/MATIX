@@ -39,7 +39,7 @@ void main() {
       expect(json['recurrencia_hasta'], isNull);
     });
 
-    test('jsonNulo limpia las 5 columnas', () {
+    test('jsonNulo limpia las columnas de la regla', () {
       final json = ReglaRecurrencia.jsonNulo();
       expect(json['recurrencia_freq'], isNull);
       expect(json['recurrencia_dias_semana'], isNull);
@@ -68,6 +68,90 @@ void main() {
       expect(regla.diasSemana, {1, 3});
       expect(regla.fin, FinRecurrencia.hasta);
       expect(regla.hasta, DateTime(2026, 7, 15));
+    });
+  });
+
+  group('intervalo (cada N)', () {
+    test('viaja en toJson y vuelve de la fila; sin columna es 1', () {
+      const regla = ReglaRecurrencia(
+        frecuencia: FrecuenciaRecurrencia.semanal,
+        diasSemana: {1},
+        intervalo: 2,
+      );
+      final json = regla.toJson();
+      expect(json['recurrencia_intervalo'], 2);
+      expect(ReglaRecurrencia.maybeFromEventoJson(json), regla);
+      expect(
+        ReglaRecurrencia.maybeFromEventoJson({'recurrencia_freq': 'diaria'})!
+            .intervalo,
+        1,
+      );
+      expect(ReglaRecurrencia.jsonNulo()['recurrencia_intervalo'], 1);
+    });
+
+    test('cada 2 semanas, lunes y miércoles: salta la semana del medio', () {
+      final occ = ocurrenciasEntre(
+        regla: const ReglaRecurrencia(
+          frecuencia: FrecuenciaRecurrencia.semanal,
+          diasSemana: {1, 3},
+          intervalo: 2,
+        ),
+        inicioSerie: DateTime(2026, 6, 15, 10), // lunes
+        desde: DateTime(2026, 6, 1),
+        hasta: DateTime(2026, 7, 15, 23),
+      );
+      expect(occ, [
+        DateTime(2026, 6, 15, 10),
+        DateTime(2026, 6, 17, 10),
+        DateTime(2026, 6, 29, 10),
+        DateTime(2026, 7, 1, 10),
+        DateTime(2026, 7, 13, 10),
+        DateTime(2026, 7, 15, 10),
+      ]);
+    });
+
+    test('cada 3 días y cada 3 meses', () {
+      final dias = ocurrenciasEntre(
+        regla: const ReglaRecurrencia(
+          frecuencia: FrecuenciaRecurrencia.diaria,
+          intervalo: 3,
+        ),
+        inicioSerie: DateTime(2026, 6, 15, 8),
+        desde: DateTime(2026, 6, 15),
+        hasta: DateTime(2026, 6, 25),
+      );
+      expect(dias.map((d) => d.day), [15, 18, 21, 24]);
+      final meses = ocurrenciasEntre(
+        regla: const ReglaRecurrencia(
+          frecuencia: FrecuenciaRecurrencia.mensual,
+          intervalo: 3,
+        ),
+        inicioSerie: DateTime(2026, 1, 31, 9),
+        desde: DateTime(2026, 1, 1),
+        hasta: DateTime(2027, 1, 31, 23),
+      );
+      // Abril no tiene 31 → se salta; el ritmo sigue desde enero.
+      expect(meses, [
+        DateTime(2026, 1, 31, 9),
+        DateTime(2026, 7, 31, 9),
+        DateTime(2026, 10, 31, 9),
+        DateTime(2027, 1, 31, 9),
+      ]);
+    });
+
+    test('el conteo cuenta solo las semanas que tocan', () {
+      final occ = ocurrenciasEntre(
+        regla: const ReglaRecurrencia(
+          frecuencia: FrecuenciaRecurrencia.semanal,
+          intervalo: 2,
+          fin: FinRecurrencia.conteo,
+          conteo: 3,
+        ),
+        inicioSerie: DateTime(2026, 6, 17, 18), // miércoles
+        desde: DateTime(2026, 6, 1),
+        hasta: DateTime(2026, 12, 31),
+      );
+      expect(occ.map((d) => '${d.month}-${d.day}'), ['6-17', '7-1', '7-15']);
     });
   });
 

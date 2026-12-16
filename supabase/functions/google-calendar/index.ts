@@ -15,6 +15,8 @@
 
 import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
+  cambiosDeRegla,
+  COLUMNAS_REGLA,
   cuerpoGoogle,
   decisionSubida,
   estadoValido,
@@ -24,6 +26,7 @@ import {
   googleGana,
   hubGana,
   refreshPideReconectar,
+  reglaDesdeGoogle,
   SCOPES,
   tieneEscritura,
   VENTANA_ADELANTE_MS,
@@ -261,6 +264,44 @@ async function subir(base: Db, c: Fila): Promise<Fila> {
   return { estado: "subido", empujados_a_google: res.empujados_a_google };
 }
 
+async function reglasDesdeGoogle(
+  base: Db, token: string, c: Fila, delHub: Fila[], desde: string, res: Resumen,
+): Promise<void> {
+  const series = new Map(delHub
+    .filter((f) => f.recurrencia_freq && !f.eliminado_en)
+    .map((f) => [String(f.external_id), f]));
+  if (!series.size) return;
+  // Desde el último sync (con un margen) o, la primera vez, la ventana.
+  const ultimo = Date.parse(String(c.ultimo_sync_en ?? ""));
+  const updatedMin = isNaN(ultimo) ? desde : new Date(ultimo - 10 * 60_000).toISOString();
+  const maestros: Fila[] = [];
+  let pagina: string | undefined;
+  do {
+    const q = new URLSearchParams({
+      singleEvents: "false", updatedMin, maxResults: "2500",
+      fields: "items(id,status,updated,recurrence),nextPageToken",
+      ...(pagina ? { pageToken: pagina } : {}),
+    });
+    const r = await google(token, `${API}?${q}`);
+    if (!r.ok) return; // la regla se reintenta en el próximo sync
+    const p = await r.json();
+    maestros.push(...((p.items ?? []) as Fila[]));
+    pagina = p.nextPageToken;
+  } while (pagina);
+  for (const m of maestros) {
+    const hub = series.get(String(m.id));
+    if (!hub || m.status === "cancelled" || !m.recurrence) continue;
+    if (m.updated === hub.google_updated_at) continue; // ya es lo que subimos
+    if (!googleGana(m.updated, hub.actualizado_en)) continue;
+    const regla = reglaDesdeGoogle(m.recurrence);
+    const cambios = regla && cambiosDeRegla(hub, regla);
+    if (!cambios) continue;
+    const { error } = await base.from("eventos")
+      .update({ ...cambios, google_updated_at: m.updated, ...SYNC() }).eq("id", hub.id);
+    if (!error) res.actualizados++;
+  }
+}
+
 async function sincronizarConCandado(base: Db, c: Fila, res: Resumen): Promise<void> {
   const email = String(c.email);
   const token = await tokenVigente(base, c);
@@ -291,7 +332,7 @@ async function sincronizarConCandado(base: Db, c: Fila, res: Resumen): Promise<v
   res.total_remoto = remotos.length;
 
   const delHub = await filas(base.from("eventos")
-    .select("id,external_id,recurrencia_freq,actualizado_en,eliminado_en")
+    .select(`id,external_id,actualizado_en,eliminado_en,google_updated_at,${COLUMNAS_REGLA.join(",")}`)
     .eq("external_account", email).not("external_id", "is", null).limit(10000));
   const porExternal = new Map(delHub.map((f) => [String(f.external_id), f]));
   // Series del hub subidas a Google: sus instancias no se importan aparte.
@@ -338,6 +379,11 @@ async function sincronizarConCandado(base: Db, c: Fila, res: Resumen): Promise<v
     const { error } = await base.from("eventos").update(cambios).eq("id", id);
     if (!error) res.actualizados++;
   });
+
+  // 2b) Series del hub cuya regla se cambió en Google ("cada 2 semanas",
+  //     hasta otra fecha…): se trae la regla. Lo demás de la serie lo manda
+  //     el hub. Solo se miran las series editadas desde el último sync.
+  await reglasDesdeGoogle(base, token, c, delHub, desde, res);
 
   // 3) Ligados a Google que ya no están allá (dentro de la ventana) →
   //    papelera, vengan de Google o de Matix (lo borraste en Google).

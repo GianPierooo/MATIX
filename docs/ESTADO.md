@@ -163,6 +163,9 @@
 > mensual, lugar y aviso se entienden aquí; "a las 5" sin a. m./p. m. toma la
 > hora probable y ofrece el chip para corregirla. Los cambios llegan a Google
 > por el empuje al instante.
+> Las series repiten también cada N días, semanas o meses (columna
+> `recurrencia_intervalo`, migración 0115): la app, los recordatorios de la
+> base y Google (INTERVAL en la RRULE, en los dos sentidos) lo respetan.
 
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase
