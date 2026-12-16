@@ -982,16 +982,6 @@
       "turnos": [
         {
           "mensaje": "recuérdame llamar a mamá mañana a las 5",
-          "respuesta": "¿A las 5 de la mañana o de la tarde?",
-          "tools": [],
-          "tablas": [],
-          "opciones": [
-            "5 a. m.",
-            "5 p. m."
-          ]
-        },
-        {
-          "mensaje": "5 p. m.",
           "respuesta": "Listo, anoté «llamar a mamá» para mañana a las 5 p. m.",
           "tools": [
             "crear_tarea"
@@ -1000,6 +990,13 @@
             "tareas"
           ],
           "opciones": null
+        },
+        {
+          "mensaje": "5 p. m.",
+          "respuesta": "Sí, ya está a las 5 p. m.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
         }
       ]
     },
@@ -1007,19 +1004,20 @@
       "turnos": [
         {
           "mensaje": "recuérdame llamar a mamá mañana a las 5",
-          "respuesta": "¿A las 5 de la mañana o de la tarde?",
-          "tools": [],
-          "tablas": [],
-          "opciones": [
-            "5 a. m.",
-            "5 p. m."
-          ]
+          "respuesta": "Listo, anoté «llamar a mamá» para mañana a las 5 p. m.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
         },
         {
           "mensaje": "de la mañana",
-          "respuesta": "Listo, anoté «llamar a mamá» para mañana a las 5 a. m.",
+          "respuesta": "Moví «llamar a mamá» para mañana a las 5 a. m.",
           "tools": [
-            "crear_tarea"
+            "editar_tarea"
           ],
           "tablas": [
             "tareas"

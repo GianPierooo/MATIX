@@ -182,3 +182,33 @@ Código: `app/lib/features/asistente/nlu/` y
 - `ContextoComando.memoria` llega a todos los handlers: CALENDARIO puede
   recordar el evento creado (`memoria.recordar(Referente(tipo: 'evento',
   ...))`) para que "muévelo" funcione también con eventos.
+
+## 10. Fechas ampliadas (fase 3 hecha)
+
+Código: `app/lib/core/comandos/fechas_ampliadas.dart`; fixtures
+`docs/fixtures/fechas_ampliadas.json` (59 casos, se regraban con
+`--dart-define=GRABAR_FECHAS=true` y se revisan a mano). `fechas_es.parsear`
+NO cambia: sigue estricto y en paridad con Python. Las fixtures nuevas son
+solo de la app porque el cerebro ya no corre.
+
+- `interpretarFecha(texto, ahoraLima) → LecturaFecha?` con `inicio`, `fin`,
+  `alternativa`, `recurrencia` (`RecurrenciaLeida`: diaria/semanal/mensual,
+  intervalo, díasSemana 1-7, díaMes), `horaSupuesta` y `textoLimpio`.
+- «a las 5» sin a. m./p. m.: de 1 a 6 se entiende de la tarde; de 7 a 11, la
+  próxima que toque (o de la mañana si el día está fijado); 12 es mediodía.
+  La otra lectura va en `alternativa`.
+- «en 2 horas», «en media hora», «en hora y media», «dentro de 3 horas».
+- «el finde» (sábado; alternativa domingo), «esta semana» (viernes 6 p. m.;
+  en el finde, domingo 8 p. m.), «la próxima semana» (lunes), «a fin de mes».
+- Rangos «de 3 a 5», «entre las 9 y las 11», «desde las 4 hasta las 6» (si
+  cruza el mediodía, «de 9 a 12», empieza en la mañana) y duraciones «por 2
+  horas», «durante media hora». Con alternativa, el rango se mueve entero.
+- Repetición «cada lunes», «los martes y jueves», «todos los días a las 7»,
+  «de lunes a viernes», «cada 15», «cada 2 semanas», «cada mes».
+- En el chat: crear tarea con fecha ampliada (prioridad 101) y mover con
+  hora sin meridiano dejan un chip con la otra lectura; «de la mañana» o
+  «p. m.» justo después también corrige. Las tareas aún no se repiten solas:
+  se anota la primera y se dice claro.
+- Para CALENDARIO: `borrador_evento.dart` puede pasar a `interpretarFecha`
+  para tener rangos (fin) y recurrencia (`RecurrenciaLeida` mapea directo a
+  `RecurrenciaEvento`).

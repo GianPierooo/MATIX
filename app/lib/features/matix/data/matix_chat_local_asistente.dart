@@ -255,6 +255,16 @@ extension _Asistente on MatixChatLocal {
         ahora,
       );
     }
+    // "muévelo a las 5", "pásalo al finde": fecha ampliada + chip.
+    final l = interpretarFecha(resto, ahora);
+    if (l != null) {
+      final hecho = await _aplicar(
+        OrdenTarea(accion, tarea.titulo, nuevaFecha: l.inicio),
+        tarea,
+        ahora,
+      );
+      return _conLectura(hecho, l, ahora);
+    }
     final mer = MatixChatLocal._meridianoAmbiguo(frase, ahora);
     if (mer != null) return _preguntarMeridiano(mer);
     return _turno(
@@ -356,6 +366,125 @@ extension _Asistente on MatixChatLocal {
     }
     return null;
   }
+
+  // ── Fechas ampliadas (fase 3) ────────────────────────────────────────────
+
+  /// «recuérdame X a las 5», «X el finde», «X cada lunes», «X en 2 horas»:
+  /// lo que el parser estricto no toma. Va antes de `crear_tarea` (101) pero
+  /// solo reclama lo que trae algo ampliado.
+  List<ComandoMatix> _comandosFechas() => [
+    ComandoMatix(
+      nombre: 'crear_tarea_fecha_ampliada',
+      dominio: 'tareas',
+      descripcion:
+          'Crea una tarea con hora sin a. m./p. m., «en 2 horas», «el '
+          'finde», rangos o repetición.',
+      riesgo: Riesgo.segura,
+      reconocer: (m, a) {
+        final contenido = ruta.contenidoCrearTarea(m);
+        if (contenido == null) return null;
+        final l = interpretarFecha(contenido, a);
+        // Sin título ("crea una tarea para mañana a las 7") no se adivina.
+        if (l == null || l.textoLimpio.isEmpty) return null;
+        if (!l.esAmpliada && fechas.parsear(contenido, a) != null) return null;
+        final titulo = ruta.tituloDeTarea(l.textoLimpio);
+        if (titulo.isEmpty) return null;
+        return Reconocimiento(
+          'crear_tarea_fecha_ampliada',
+          entidades: {'titulo': titulo, 'fecha': fechas.isoPared(l.inicio)},
+          dato: (titulo, l),
+        );
+      },
+      handler: (r, c) async {
+        final (titulo, l) = r.dato! as (String, LecturaFecha);
+        final hecho = await _crearTarea(
+          titulo,
+          fechas.isoLima(l.inicio),
+          c.ahora,
+        );
+        return _conLectura(hecho, l, c.ahora);
+      },
+      verbos: const ['recuerdame', 'crea', 'agrega', 'pon'],
+      sustantivos: const ['tarea', 'recordatorio'],
+      entidades: const ['titulo', 'fecha'],
+      tablas: const ['tareas'],
+      ejemplos: const [
+        'recuérdame sacar la basura en 2 horas',
+        'crea tarea lavar el carro el finde',
+      ],
+      prioridad: MatixChatLocal.prioridadFechasAmpliadas,
+    ),
+  ];
+
+  /// Agrega al turno el chip con la otra lectura y, si había repetición, el
+  /// aviso honesto de que las tareas aún no se repiten solas.
+  ChatTurno _conLectura(ChatTurno hecho, LecturaFecha l, DateTime ahora) {
+    final movio =
+        hecho.toolsUsadas.contains('crear_tarea') ||
+        hecho.toolsUsadas.contains('editar_tarea');
+    if (!movio) return hecho;
+    var respuesta = hecho.respuesta;
+    if (l.recurrencia != null) {
+      respuesta =
+          '$respuesta Ojo: las tareas todavía no se repiten solas, así que '
+          'la anoté para la primera (${l.recurrencia!.describir()}).';
+    }
+    final alt = l.alternativa;
+    final mensajeAlt = alt == null
+        ? null
+        : 'muévelo para el ${alt.day} de ${_mes[alt.month - 1]} '
+              'a las ${_horaDicha(alt)}';
+    // "de la mañana" / "p. m." justo después corrige sin tocar el chip.
+    if (alt != null && mensajeAlt != null && l.horaSupuesta) {
+      _espera = _EsperaHora(mensajeAlt, alt, l.inicio);
+    }
+    final chips = <ChipCorreccion>[
+      ...hecho.correcciones,
+      if (alt != null && mensajeAlt != null)
+        ChipCorreccion(
+          etiqueta: _mismoDia(alt, l.inicio)
+              ? horaCorta(alt)
+              : fraseFecha(alt, ahora),
+          mensaje: mensajeAlt,
+        ),
+    ];
+    return ChatTurno(
+      respuesta: respuesta,
+      toolsUsadas: hecho.toolsUsadas,
+      tablasCambiadas: hecho.tablasCambiadas,
+      opciones: hecho.opciones,
+      guardado: hecho.guardado,
+      tarjetas: hecho.tarjetas,
+      correcciones: chips,
+      deshacer: hecho.deshacer,
+      noEntendido: hecho.noEntendido,
+    );
+  }
+
+  static bool _mismoDia(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// "5am", "8:30pm", "12pm": lo que el parser estricto entiende sin dudar.
+  static String _horaDicha(DateTime d) {
+    final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    final mm = d.minute == 0 ? '' : ':${d.minute.toString().padLeft(2, '0')}';
+    return '$h12$mm${d.hour < 12 ? 'am' : 'pm'}';
+  }
+
+  static const List<String> _mes = [
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
+  ];
 }
 
 class _EsperaEmpate extends _Espera {
@@ -368,4 +497,13 @@ class _EsperaConfirmar extends _Espera {
   const _EsperaConfirmar(this.orden, this.tarea);
   final OrdenTarea orden;
   final Tarea tarea;
+}
+
+/// Recién creada o movida con hora supuesta: "de la mañana", "p. m." o "no,
+/// en la tarde" eligen la otra lectura.
+class _EsperaHora extends _Espera {
+  const _EsperaHora(this.mensajeAlt, this.alternativa, this.elegida);
+  final String mensajeAlt;
+  final DateTime alternativa;
+  final DateTime elegida;
 }

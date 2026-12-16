@@ -1,3 +1,4 @@
+import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../../core/comandos/ruta_rapida.dart' as ruta;
 import '../../asistente/nlu/compuestos.dart';
@@ -65,6 +66,9 @@ class MatixChatLocal implements MatixChatRepository {
   static const prioridadRutaRapida = 100;
   static const prioridadOrdenesTareas = 90;
   static const prioridadReferencias = 95;
+
+  /// Crear tarea con fecha ampliada: justo antes de `crear_tarea` (100).
+  static const prioridadFechasAmpliadas = 101;
   static const prioridadMeridiano = 10;
 
   void _armarRegistro(List<ComandoMatix> extra) {
@@ -93,6 +97,7 @@ class MatixChatLocal implements MatixChatRepository {
     registro.registrarTodos(extra);
     registro.registrarTodos(comandosTareas());
     registro.registrarTodos(_comandosReferencia());
+    registro.registrarTodos(_comandosFechas());
   }
 
   /// Los comandos de tareas, apuntes y saludos, con su handler.
@@ -643,6 +648,15 @@ class MatixChatLocal implements MatixChatRepository {
 
   Future<ChatTurno> _ordenar(OrdenTarea o, DateTime ahora) async {
     if (o.fechaAmbigua) {
+      // "mueve X a las 5", "pasa X al finde": fecha ampliada + chip.
+      final l = interpretarFecha(o.consulta, ahora);
+      if (l != null && l.textoLimpio.isNotEmpty) {
+        final hecho = await _ordenar(
+          OrdenTarea(AccionTarea.mover, l.textoLimpio, nuevaFecha: l.inicio),
+          ahora,
+        );
+        return _conLectura(hecho, l, ahora);
+      }
       return _turno(
         '¿Para cuándo muevo «${o.consulta}»? Dímelo con día y '
         'hora clara, por ejemplo «para el viernes a las 4pm».',
@@ -856,6 +870,14 @@ class MatixChatLocal implements MatixChatRepository {
         return _resolverEmpate(e, respuesta, ahora);
       case _EsperaConfirmar():
         return _resolverConfirmar(e, respuesta, ahora);
+      case _EsperaHora():
+        final pm = RegExp(r'\bp\.?\s?m\b|\btarde\b|\bnoche\b').hasMatch(r);
+        final am = RegExp(r'\ba\.?\s?m\b|\bmanana\b|\bmadrugada\b').hasMatch(r);
+        if (pm == am || r.split(' ').length > 5) return null;
+        if (pm != (e.alternativa.hour >= 12)) {
+          return _turno('Sí, ya está a las ${horaCorta(e.elegida)}');
+        }
+        return enviar(historial: const [], mensaje: e.mensajeAlt);
     }
   }
 

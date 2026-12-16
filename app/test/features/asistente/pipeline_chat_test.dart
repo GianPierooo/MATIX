@@ -101,12 +101,15 @@ void main() {
       expect(t.respuesta, contains('revisar el informe'));
     });
 
-    test('«muévelo a las 6» sin a. m./p. m. pregunta', () async {
+    test('«muévelo a las 6» sin a. m./p. m. mueve y deja el chip', () async {
       await di('crea tarea revisar el informe');
       final t = await di('muévelo a las 6');
-      expect(t.opciones!.opciones, ['6 a. m.', '6 p. m.']);
-      final r = await di('6 p. m.');
+      expect(t.toolsUsadas, ['editar_tarea']);
+      expect(t.respuesta, contains('6 p. m.'));
+      expect(t.correcciones.single.etiqueta, contains('6 a. m.'));
+      final r = await di(t.correcciones.single.mensaje);
       expect(r.toolsUsadas, ['editar_tarea']);
+      expect(r.respuesta, contains('6 a. m.'));
     });
 
     test('«complétalo» y «bórralo» con confirmación', () async {
@@ -185,6 +188,43 @@ void main() {
       final t = await di('zeta');
       expect(t.opciones!.opciones, ['Hacer uno', 'Hacer dos']);
       expect((await di('2')).respuesta, 'hice dos');
+    });
+  });
+
+  group('fechas ampliadas (fase 3)', () {
+    test('«en 2 horas» crea con hora exacta', () async {
+      final t = await di('recuérdame sacar la ropa en 2 horas');
+      expect(t.toolsUsadas, ['crear_tarea']);
+      expect(titulos(), contains('sacar la ropa'));
+      expect(t.correcciones, isEmpty);
+    });
+
+    test('«el finde» va al sábado y ofrece el domingo', () async {
+      final t = await di('crea tarea lavar el carro el finde');
+      expect(t.toolsUsadas, ['crear_tarea']);
+      expect(t.respuesta, contains('sábado'));
+      expect(t.correcciones.single.etiqueta, contains('domingo'));
+    });
+
+    test('repetición: anota la primera y lo dice claro', () async {
+      final t = await di('recuérdame regar las plantas cada lunes');
+      expect(t.toolsUsadas, ['crear_tarea']);
+      expect(t.respuesta, contains('cada lunes'));
+      expect(t.respuesta, contains('no se repiten solas'));
+    });
+
+    test('«de la mañana» justo después corrige la hora supuesta', () async {
+      final t = await di('recuérdame llamar a mamá mañana a las 5');
+      expect(t.respuesta, contains('5 p. m.'));
+      final r = await di('no, de la mañana');
+      expect(r.toolsUsadas, ['editar_tarea']);
+      expect(r.respuesta, contains('5 a. m.'));
+    });
+
+    test('sin título no inventa una tarea', () async {
+      final t = await di('crea una tarea para mañana a las 7');
+      expect(titulos(), isNot(contains('para mañana a las 7')));
+      expect(t.toolsUsadas, isEmpty);
     });
   });
 }

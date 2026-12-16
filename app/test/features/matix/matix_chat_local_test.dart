@@ -133,17 +133,25 @@ void main() {
     expect(g.resumen, 'llamar al banco · mañana a las 3 p. m.');
   });
 
-  test('hora sin a. m./p. m.: pregunta y crea con la respuesta', () async {
-    final turno = await chat.enviar(
-      historial: const [],
-      mensaje: 'crea tarea estudiar cálculo mañana a las 5',
-    );
-    expect(turno.respuesta, '¿A las 5 de la mañana o de la tarde?');
-    expect(turno.opciones!.opciones, ['5 a. m.', '5 p. m.']);
-    expect(mem.filas, isEmpty);
-    final r = await decir('5 p. m.');
-    expect(r, 'Listo, anoté «estudiar cálculo» para mañana a las 5 p. m.');
-  });
+  test(
+    'hora sin a. m./p. m.: elige la razonable y deja la otra en un chip',
+    () async {
+      final turno = await chat.enviar(
+        historial: const [],
+        mensaje: 'crea tarea estudiar cálculo mañana a las 5',
+      );
+      expect(
+        turno.respuesta,
+        'Listo, anoté «estudiar cálculo» para mañana a las 5 p. m.',
+      );
+      expect(mem.filas['t1']!.venceEn!.toUtc(), DateTime.utc(2026, 7, 3, 22));
+      final chip = turno.correcciones.single;
+      expect(chip.etiqueta, '5 a. m.');
+      // Tocar el chip manda su frase: la tarea pasa a las 5 a. m.
+      expect(await decir(chip.mensaje), startsWith('Moví «estudiar cálculo»'));
+      expect(mem.filas['t1']!.venceEn!.toUtc(), DateTime.utc(2026, 7, 3, 10));
+    },
+  );
 
   test('consulta las pendientes de hoy', () async {
     mem._nueva(
@@ -191,10 +199,7 @@ void main() {
       '¿Mando «Dentista» a la papelera?',
     );
     expect(mem.papelera, isEmpty);
-    expect(
-      await decir('sí'),
-      startsWith('Mandé «Dentista» a la papelera.'),
-    );
+    expect(await decir('sí'), startsWith('Mandé «Dentista» a la papelera.'));
     expect(mem.papelera, {'t1'});
     expect(
       await decir('restaura la tarea dentista'),

@@ -41,12 +41,30 @@ class IntencionRapida {
 // ── Normalización ────────────────────────────────────────────────────────────
 
 const Map<String, String> _sinTilde = {
-  'á': 'a', 'à': 'a', 'â': 'a', 'ä': 'a', 'ã': 'a',
-  'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
-  'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
-  'ó': 'o', 'ò': 'o', 'ô': 'o', 'ö': 'o', 'õ': 'o',
-  'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
-  'ñ': 'n', 'ç': 'c',
+  'á': 'a',
+  'à': 'a',
+  'â': 'a',
+  'ä': 'a',
+  'ã': 'a',
+  'é': 'e',
+  'è': 'e',
+  'ê': 'e',
+  'ë': 'e',
+  'í': 'i',
+  'ì': 'i',
+  'î': 'i',
+  'ï': 'i',
+  'ó': 'o',
+  'ò': 'o',
+  'ô': 'o',
+  'ö': 'o',
+  'õ': 'o',
+  'ú': 'u',
+  'ù': 'u',
+  'û': 'u',
+  'ü': 'u',
+  'ñ': 'n',
+  'ç': 'c',
 };
 
 /// Minúsculas + sin tildes (como el NFD del Python). CONSERVA la puntuación.
@@ -75,11 +93,26 @@ const Map<String, String> _saludos = {
   'ola': '¡Hola! ¿Qué necesitas?',
 };
 const Set<String> _agradecimientos = {
-  'gracias', 'muchas gracias', 'mil gracias', 'buenisimo', 'buenazo',
-  'perfecto', 'ok gracias', 'ok, gracias',
+  'gracias',
+  'muchas gracias',
+  'mil gracias',
+  'buenisimo',
+  'buenazo',
+  'perfecto',
+  'ok gracias',
+  'ok, gracias',
 };
 const Set<String> _afirmacionesVacias = {
-  'ok', 'okey', 'ya', 'dale', 'listo', 'bacan', 'chevere', 'genial', 'si', 'no',
+  'ok',
+  'okey',
+  'ya',
+  'dale',
+  'listo',
+  'bacan',
+  'chevere',
+  'genial',
+  'si',
+  'no',
 };
 
 IntencionRapida? _detectarSaludo(String textoNorm) {
@@ -87,7 +120,11 @@ IntencionRapida? _detectarSaludo(String textoNorm) {
   if (nucleo.isEmpty || _largo(nucleo) > 32) return null;
   final s = _saludos[nucleo];
   if (s != null) {
-    return IntencionRapida(tipo: 'saludo', mensaje: s, etiquetaMotivo: 'saludo');
+    return IntencionRapida(
+      tipo: 'saludo',
+      mensaje: s,
+      etiquetaMotivo: 'saludo',
+    );
   }
   if (_agradecimientos.contains(nucleo)) {
     return const IntencionRapida(
@@ -98,7 +135,10 @@ IntencionRapida? _detectarSaludo(String textoNorm) {
   }
   if (_afirmacionesVacias.contains(nucleo)) {
     return const IntencionRapida(
-        tipo: 'saludo', mensaje: 'Va.', etiquetaMotivo: 'afirmacion');
+      tipo: 'saludo',
+      mensaje: 'Va.',
+      etiquetaMotivo: 'afirmacion',
+    );
   }
   return null;
 }
@@ -174,8 +214,27 @@ final RegExp _reRecuerdame = RegExp(
   dotAll: true,
 );
 
-final RegExp _articuloInicial =
-    RegExp(r'^(?:que\s+|de\s+|a\s+)', caseSensitive: false);
+final RegExp _articuloInicial = RegExp(
+  r'^(?:que\s+|de\s+|a\s+)',
+  caseSensitive: false,
+);
+
+/// Contenido de una orden de crear tarea («recuérdame X», «crea tarea X»)
+/// SIN interpretar la fecha, o null. Lo usan las fechas ampliadas del chat
+/// (`core/comandos/fechas_ampliadas.dart`); no cambia [detectar].
+String? contenidoCrearTarea(String texto) {
+  final t = texto.trim();
+  final m = _reCreaTarea.firstMatch(t) ?? _reRecuerdame.firstMatch(t);
+  final c = m?.group(1)?.trim();
+  if (c == null || c.isEmpty || _largo(c) > 160) return null;
+  return c;
+}
+
+/// El título de tarea tal como lo arma `crear_tarea`.
+String tituloDeTarea(String fuente) => primerRenglon(
+  fuente,
+  maxChars: 80,
+).replaceFirst(_articuloInicial, '').trim();
 
 IntencionRapida? _detectarCrearTarea(String textoOriginal, DateTime? ahora) {
   final texto = textoOriginal.trim();
@@ -198,9 +257,10 @@ IntencionRapida? _detectarCrearTarea(String textoOriginal, DateTime? ahora) {
     return null;
   }
 
-  final titulo = primerRenglon(tituloFuente, maxChars: 80)
-      .replaceFirst(_articuloInicial, '')
-      .trim();
+  final titulo = primerRenglon(
+    tituloFuente,
+    maxChars: 80,
+  ).replaceFirst(_articuloInicial, '').trim();
   if (titulo.isEmpty) return null;
   return IntencionRapida(
     tipo: 'tool',
@@ -245,17 +305,15 @@ IntencionRapida? _detectarConsultaTareas(String textoNorm, DateTime? ahora) {
     etiqueta = 'para mañana';
   } else if (periodo != null && periodo.startsWith('esta')) {
     desde = _isoDia(hoy);
-    hasta = _isoDia(DateTime.utc(hoy.year, hoy.month, hoy.day + 7 - hoy.weekday));
+    hasta = _isoDia(
+      DateTime.utc(hoy.year, hoy.month, hoy.day + 7 - hoy.weekday),
+    );
     etiqueta = 'para esta semana';
   }
   return IntencionRapida(
     tipo: 'tool',
     nombre: 'consultar_tareas',
-    args: {
-      'estado': 'pendiente',
-      'vence_desde': ?desde,
-      'vence_hasta': ?hasta,
-    },
+    args: {'estado': 'pendiente', 'vence_desde': ?desde, 'vence_hasta': ?hasta},
     mensaje: etiqueta,
     etiquetaMotivo: 'consulta_tareas',
   );

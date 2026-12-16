@@ -1,0 +1,757 @@
+{
+  "_doc": "Fechas ampliadas (fase 3 del asistente sin IA). Hora de pared de Lima. null: vago, se pregunta. Se graban con GRABAR_FECHAS=true y se revisan a mano.",
+  "casos": [
+    {
+      "texto": "llamar a mamá a las 5",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T17:00:00",
+        "fin": null,
+        "alternativa": "2026-07-03T05:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": "llamar a mamá"
+      }
+    },
+    {
+      "texto": "reunión mañana a las 8",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T08:00:00",
+        "fin": null,
+        "alternativa": "2026-07-03T20:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": "reunión"
+      }
+    },
+    {
+      "texto": "gym a las 8",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T20:00:00",
+        "fin": null,
+        "alternativa": "2026-07-03T08:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": "gym"
+      }
+    },
+    {
+      "texto": "cena hoy a las 8",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T20:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": "cena"
+      }
+    },
+    {
+      "texto": "a las 9:30",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T21:30:00",
+        "fin": null,
+        "alternativa": "2026-07-03T09:30:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "a las 12",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T12:00:00",
+        "fin": null,
+        "alternativa": "2026-07-03T00:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "a la 1",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T13:00:00",
+        "fin": null,
+        "alternativa": "2026-07-03T01:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "el viernes a las 3",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T15:00:00",
+        "fin": null,
+        "alternativa": "2026-07-03T03:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "el sábado a las 10",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-04T10:00:00",
+        "fin": null,
+        "alternativa": "2026-07-04T22:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "a las 5 en la tarde",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T17:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "mañana en la mañana a las 7",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T07:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "a las 7",
+      "ahora": "2026-07-02T21:30:00",
+      "esperado": {
+        "inicio": "2026-07-03T07:00:00",
+        "fin": null,
+        "alternativa": "2026-07-03T19:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "hoy a las 6",
+      "ahora": "2026-07-02T21:30:00",
+      "esperado": null
+    },
+    {
+      "texto": "pagar luz en 2 horas",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T12:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "pagar luz"
+      }
+    },
+    {
+      "texto": "en media hora sacar la ropa",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T10:30:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "sacar la ropa"
+      }
+    },
+    {
+      "texto": "en hora y media",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T11:30:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "en 45 minutos",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T10:45:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "dentro de 3 horas",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T13:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "en un cuarto de hora",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T10:15:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "en 2 horas y media",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T12:30:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "lavar el carro el finde",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-04T09:00:00",
+        "fin": null,
+        "alternativa": "2026-07-05T09:00:00",
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "lavar el carro"
+      }
+    },
+    {
+      "texto": "el finde a las 4pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-04T16:00:00",
+        "fin": null,
+        "alternativa": "2026-07-05T16:00:00",
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "lavar el carro el finde",
+      "ahora": "2026-07-04T15:00:00",
+      "esperado": {
+        "inicio": "2026-07-05T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "lavar el carro"
+      }
+    },
+    {
+      "texto": "el próximo finde",
+      "ahora": "2026-07-04T15:00:00",
+      "esperado": {
+        "inicio": "2026-07-11T09:00:00",
+        "fin": null,
+        "alternativa": "2026-07-12T09:00:00",
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "terminar informe esta semana",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T18:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "terminar informe"
+      }
+    },
+    {
+      "texto": "terminar informe esta semana",
+      "ahora": "2026-07-04T15:00:00",
+      "esperado": {
+        "inicio": "2026-07-05T20:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "terminar informe"
+      }
+    },
+    {
+      "texto": "la próxima semana ver al doctor",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-06T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "ver al doctor"
+      }
+    },
+    {
+      "texto": "la semana que viene",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-06T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "pagar tarjeta a fin de mes",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-31T18:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "pagar tarjeta"
+      }
+    },
+    {
+      "texto": "reunión de 3 a 5",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T15:00:00",
+        "fin": "2026-07-02T17:00:00",
+        "alternativa": "2026-07-03T03:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": "reunión"
+      }
+    },
+    {
+      "texto": "clase de 8 a 10",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T20:00:00",
+        "fin": "2026-07-02T22:00:00",
+        "alternativa": "2026-07-03T08:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": "clase"
+      }
+    },
+    {
+      "texto": "de 11 a 1pm almuerzo",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T11:00:00",
+        "fin": "2026-07-02T13:00:00",
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "almuerzo"
+      }
+    },
+    {
+      "texto": "entre las 9 y las 11",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-02T21:00:00",
+        "fin": "2026-07-02T23:00:00",
+        "alternativa": "2026-07-03T09:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "mañana de 3 a 5 de la tarde",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T15:00:00",
+        "fin": "2026-07-03T17:00:00",
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "reunión mañana a las 4pm por 2 horas",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T16:00:00",
+        "fin": "2026-07-03T18:00:00",
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "reunión"
+      }
+    },
+    {
+      "texto": "el lunes desde las 4 hasta las 6",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-06T16:00:00",
+        "fin": "2026-07-06T18:00:00",
+        "alternativa": "2026-07-06T04:00:00",
+        "recurrencia": null,
+        "hora_supuesta": true,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "de 9am a 1pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T09:00:00",
+        "fin": "2026-07-03T13:00:00",
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "de 9 a 12",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T09:00:00",
+        "fin": "2026-07-03T12:00:00",
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "de 10 a 2 en la oficina",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T10:00:00",
+        "fin": "2026-07-03T14:00:00",
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "en la oficina"
+      }
+    },
+    {
+      "texto": "cita el viernes a las 10am durante media hora",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T10:00:00",
+        "fin": "2026-07-03T10:30:00",
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "cita"
+      }
+    },
+    {
+      "texto": "yoga cada lunes",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-06T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": {
+          "frecuencia": "semanal",
+          "intervalo": 1,
+          "dias_semana": [
+            1
+          ],
+          "dia_mes": null
+        },
+        "hora_supuesta": false,
+        "texto_limpio": "yoga"
+      }
+    },
+    {
+      "texto": "ir al gym los martes y jueves a las 7",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-07T07:00:00",
+        "fin": null,
+        "alternativa": "2026-07-07T19:00:00",
+        "recurrencia": {
+          "frecuencia": "semanal",
+          "intervalo": 1,
+          "dias_semana": [
+            2,
+            4
+          ],
+          "dia_mes": null
+        },
+        "hora_supuesta": true,
+        "texto_limpio": "ir al gym"
+      }
+    },
+    {
+      "texto": "tomar pastilla todos los días a las 7",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T07:00:00",
+        "fin": null,
+        "alternativa": "2026-07-03T19:00:00",
+        "recurrencia": {
+          "frecuencia": "diaria",
+          "intervalo": 1,
+          "dias_semana": [],
+          "dia_mes": null
+        },
+        "hora_supuesta": true,
+        "texto_limpio": "tomar pastilla"
+      }
+    },
+    {
+      "texto": "standup de lunes a viernes a las 9",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T09:00:00",
+        "fin": null,
+        "alternativa": "2026-07-03T21:00:00",
+        "recurrencia": {
+          "frecuencia": "semanal",
+          "intervalo": 1,
+          "dias_semana": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "dia_mes": null
+        },
+        "hora_supuesta": true,
+        "texto_limpio": "standup"
+      }
+    },
+    {
+      "texto": "pagar alquiler cada 15",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-15T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": {
+          "frecuencia": "mensual",
+          "intervalo": 1,
+          "dias_semana": [],
+          "dia_mes": 15
+        },
+        "hora_supuesta": false,
+        "texto_limpio": "pagar alquiler"
+      }
+    },
+    {
+      "texto": "regar plantas cada 2 días",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": {
+          "frecuencia": "diaria",
+          "intervalo": 2,
+          "dias_semana": [],
+          "dia_mes": null
+        },
+        "hora_supuesta": false,
+        "texto_limpio": "regar plantas"
+      }
+    },
+    {
+      "texto": "reunión cada 2 semanas",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-09T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": {
+          "frecuencia": "semanal",
+          "intervalo": 2,
+          "dias_semana": [
+            4
+          ],
+          "dia_mes": null
+        },
+        "hora_supuesta": false,
+        "texto_limpio": "reunión"
+      }
+    },
+    {
+      "texto": "pagar netflix cada mes",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-08-02T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": {
+          "frecuencia": "mensual",
+          "intervalo": 1,
+          "dias_semana": [],
+          "dia_mes": 2
+        },
+        "hora_supuesta": false,
+        "texto_limpio": "pagar netflix"
+      }
+    },
+    {
+      "texto": "cada domingo a las 6",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-05T18:00:00",
+        "fin": null,
+        "alternativa": "2026-07-05T06:00:00",
+        "recurrencia": {
+          "frecuencia": "semanal",
+          "intervalo": 1,
+          "dias_semana": [
+            7
+          ],
+          "dia_mes": null
+        },
+        "hora_supuesta": true,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "sacar la basura todos los martes a las 8pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-07T20:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": {
+          "frecuencia": "semanal",
+          "intervalo": 1,
+          "dias_semana": [
+            2
+          ],
+          "dia_mes": null
+        },
+        "hora_supuesta": false,
+        "texto_limpio": "sacar la basura"
+      }
+    },
+    {
+      "texto": "pagar el agua todos los 20 de cada mes",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-20T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": {
+          "frecuencia": "mensual",
+          "intervalo": 1,
+          "dias_semana": [],
+          "dia_mes": 20
+        },
+        "hora_supuesta": false,
+        "texto_limpio": "pagar el agua"
+      }
+    },
+    {
+      "texto": "clases los sábados de 9 a 12",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-04T09:00:00",
+        "fin": "2026-07-04T12:00:00",
+        "alternativa": null,
+        "recurrencia": {
+          "frecuencia": "semanal",
+          "intervalo": 1,
+          "dias_semana": [
+            6
+          ],
+          "dia_mes": null
+        },
+        "hora_supuesta": false,
+        "texto_limpio": "clases"
+      }
+    },
+    {
+      "texto": "comprar pan mañana",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": "comprar pan"
+      }
+    },
+    {
+      "texto": "mañana a las 3pm",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-07-03T15:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "el 15 de agosto",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": {
+        "inicio": "2026-08-15T09:00:00",
+        "fin": null,
+        "alternativa": null,
+        "recurrencia": null,
+        "hora_supuesta": false,
+        "texto_limpio": ""
+      }
+    },
+    {
+      "texto": "más tarde",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "al rato",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "llamar a juan",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    },
+    {
+      "texto": "hoy a las 8am",
+      "ahora": "2026-07-02T10:00:00",
+      "esperado": null
+    }
+  ]
+}
