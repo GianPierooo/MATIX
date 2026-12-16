@@ -353,12 +353,7 @@ struct AguaVista: View {
   var body: some View {
     let vaso = max(d.i("agua_vaso_ml"), 1)
     let meta = max(d.i("agua_meta_ml"), 1)
-    var enCola = 0
-    for x in d.pendientes("agua") {
-      let texto: String = (x["a"] as? String) ?? ""
-      enCola += Int(texto) ?? 0
-    }
-    let ml = d.i("agua_ml") + enCola
+    let ml: Int = d.i("agua_ml") + mlEnCola()
     VStack(spacing: 6) {
       ZStack {
         Circle().stroke(Paleta.fondoHi, lineWidth: 8)
@@ -374,6 +369,16 @@ struct AguaVista: View {
     }
     .widgetURL(enlace("nutricion"))
     .containerBackground(for: .widget) { Paleta.fondo }
+  }
+
+  /// Vasos tocados que aún no sube la app.
+  func mlEnCola() -> Int {
+    var total = 0
+    for x in d.pendientes("agua") {
+      let texto: String = (x["a"] as? String) ?? ""
+      total += Int(texto) ?? 0
+    }
+    return total
   }
 
   func litros(_ ml: Int) -> String {
