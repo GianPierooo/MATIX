@@ -12,6 +12,7 @@ import '../../../widgets/matix_personaje.dart';
 import '../application/acciones_sueno.dart';
 import '../data/alarma_nativa.dart';
 import '../data/salud_nativa.dart';
+import '../data/sueno_rapido_nativo.dart';
 import '../domain/avisos_sueno.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
@@ -106,6 +107,9 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
             _Semana(horario: h, noches: n, ahora: ahora),
             const _AlarmaCard(),
             if (SaludNativa.soportado) const _SaludCard(),
+            if (SuenoRapidoNativo.esAndroid ||
+                defaultTargetPlatform == TargetPlatform.iOS)
+              const _RapidoCard(),
             _HorarioCard(horario: h),
             _UltimasNoches(horario: h, noches: n),
           ].indexed) ...[
@@ -823,6 +827,85 @@ class _SaludCard extends ConsumerWidget {
                 ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cómo marcar sin abrir Matix: panel rápido, atajos del ícono y widget en
+/// Android; Siri, Atajos y el botón de Acción en el iPhone.
+class _RapidoCard extends StatefulWidget {
+  const _RapidoCard();
+
+  @override
+  State<_RapidoCard> createState() => _RapidoCardState();
+}
+
+class _RapidoCardState extends State<_RapidoCard> {
+  static const _nativo = SuenoRapidoNativo();
+  bool _puedePedir = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nativo.puedePedirFicha().then((v) {
+      if (mounted) setState(() => _puedePedir = v);
+    });
+  }
+
+  Future<void> _pedir() async {
+    final r = await _nativo.pedirFicha();
+    if (!mounted) return;
+    final texto = switch (r) {
+      FichaPanel.agregada => 'Listo. Baja la cortina y toca Dormir.',
+      FichaPanel.yaEstaba => 'Ya lo tienes en el panel rápido.',
+      FichaPanel.no => 'No se agregó. Puedes hacerlo cuando quieras.',
+      _ =>
+        'No pude ofrecerlo. Edita el panel rápido y arrastra Dormir de Matix.',
+    };
+    if (r == FichaPanel.agregada) Tacto.exito();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    final estilo = Theme.of(context).textTheme.bodyMedium;
+    final lineas = ios
+        ? const [
+            'Dile a Siri: "Me voy a dormir en Matix" o "Ya estoy despierto '
+                'en Matix".',
+            'Ponlo en el botón de Acción o en Tocar atrás: en Ajustes busca '
+                'el atajo Me voy a dormir de Matix.',
+            'Para que se marque solo: en la app Atajos, Automatización, '
+                'Nueva, "Modo Dormir: al activarse", ejecutar Me voy a '
+                'dormir de Matix y desactivar "Preguntar antes". Repite con '
+                '"al desactivarse" y Ya estoy despierto.',
+          ]
+        : const [
+            'Baja la cortina y toca Dormir en el panel rápido. Funciona con '
+                'el teléfono bloqueado.',
+            'Mantén presionado el ícono de Matix: Dormir y Desperté.',
+            'O pon el widget Sueño en tu pantalla de inicio.',
+          ];
+    return _Tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _Titulo('MARCA EN UN TOQUE'),
+          const SizedBox(height: 4),
+          for (final l in lineas)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(l, style: estilo),
+            ),
+          if (_puedePedir)
+            FilledButton.tonalIcon(
+              onPressed: _pedir,
+              icon: const Icon(Icons.bedtime_outlined),
+              label: const Text('Agregar Dormir al panel rápido'),
+            ),
         ],
       ),
     );

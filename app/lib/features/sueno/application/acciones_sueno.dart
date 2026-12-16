@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/notif_id.dart';
 import '../../../core/notificaciones/plan_avisos.dart'
@@ -14,6 +15,7 @@ import '../../avisos/application/sincronizador_avisos.dart';
 import '../data/salud_nativa.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
+import '../domain/rutina_sueno.dart';
 import '../domain/salud_sueno.dart';
 import '../providers/sueno_providers.dart';
 
@@ -62,10 +64,24 @@ Future<void> _programarRutina(
   for (var i = 0; i < 4; i++) {
     await n.cancelar(idRutina(i ~/ 2, i % 2));
   }
-  if (!activa) return;
+  final prefs = await SharedPreferences.getInstance();
+  if (!activa) {
+    await prefs.remove(kRutinaNoches);
+    await ref.read(alarmaNativaProvider).rutina(const {});
+    return;
+  }
+  // Ya marcó "Me voy a dormir" esa noche (widget, panel, atajo, Siri): sus
+  // avisos sobran aunque al volver a la app se reprograme todo.
+  final yaDurmio = prefs.getString(kMarcoDormir);
   var noche = h.proximaHoraDeDormir(ahora);
+  final dias = <DateTime>[];
+  final ids = <String, List<int>>{};
   for (var k = 0; k < 2; k++) {
-    final avisos = rutinaNoche(noche, ahora);
+    dias.add(noche.diaLima);
+    ids[diaIso(noche.diaLima)] = [idRutina(k, 0), idRutina(k, 1)];
+    final avisos = diaIso(noche.diaLima) == yaDurmio
+        ? const <AvisoRutina>[]
+        : rutinaNoche(noche, ahora);
     for (final a in avisos) {
       await n.programar(
         id: idRutina(k, a.conBoton ? 1 : 0),
@@ -79,6 +95,45 @@ Future<void> _programarRutina(
       );
     }
     noche = h.nocheDe(noche.diaLima.add(const Duration(days: 1)));
+  }
+  await prefs.setString(kRutinaNoches, escribirNochesRutina(dias));
+  await ref.read(alarmaNativaProvider).rutina(ids);
+}
+
+/// Noches de la rutina programada (`escribirNochesRutina`).
+const kRutinaNoches = 'sueno_rutina_noches';
+
+/// La última noche en que marcó "Me voy a dormir" ("yyyy-MM-dd").
+const kMarcoDormir = 'sueno_marco_dormir';
+
+/// Silencia los avisos de rutina de [dia] SIN red: se anota la noche y se
+/// cancelan sus ids. Corre antes de guardar en Supabase para que un toque sin
+/// internet (o desde el segundo plano del widget) igual apague los avisos; y
+/// `sincronizarSueno` no los vuelve a programar al abrir la app. No lanza.
+Future<void> silenciarRutinaDe(Ref ref, DateTime dia) async {
+  List<int>? ks;
+  try {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(kMarcoDormir, diaIso(dia));
+    ks = nochesRutinaDe(p.getString(kRutinaNoches), dia);
+  } catch (e) {
+    debugPrint('Sueño: no pude anotar la noche local ($e).');
+  }
+  try {
+    if (ks == null) {
+      // Rutina de una versión anterior (sin noches guardadas): la de esta
+      // noche es la 0 si su hora de dormir cae en [dia].
+      final h = await ref.read(horarioSuenoProvider.future);
+      ks = h.proximaHoraDeDormir(DateTime.now()).diaLima == dia ? [0] : [];
+    }
+    final n = ref.read(notificacionesServiceProvider);
+    for (final k in ks) {
+      for (var i = 0; i < 2; i++) {
+        await n.cancelar(idRutina(k, i));
+      }
+    }
+  } catch (e) {
+    debugPrint('Sueño: no pude cancelar la rutina ($e).');
   }
 }
 
@@ -99,6 +154,9 @@ Future<void> registrarMeVoyADormir(Ref ref, [DateTime? en]) async {
   final t = (en ?? DateTime.now()).toUtc();
   final repo = ref.read(suenoRepositoryProvider);
   final dia = nocheDeAcostarse(t);
+  // Primero lo local: los avisos de rutina de esta noche sobran aunque no
+  // haya red o el guardado falle y se reintente después.
+  await silenciarRutinaDe(ref, dia);
   final previa = await repo.noche(dia);
   await repo.guardar(
     (previa ?? NocheSueno(noche: dia)).copyWith(
@@ -106,17 +164,6 @@ Future<void> registrarMeVoyADormir(Ref ref, [DateTime? en]) async {
       fuente: FuenteSueno.boton,
     ),
   );
-  // Se acostó antes de su hora: los avisos que faltaban de esta noche (el
-  // primer par de la rutina) sobran.
-  try {
-    final h = await ref.read(horarioSuenoProvider.future);
-    if (h.proximaHoraDeDormir(t).diaLima == dia) {
-      final n = ref.read(notificacionesServiceProvider);
-      for (var i = 0; i < 2; i++) {
-        await n.cancelar(idRutina(0, i));
-      }
-    }
-  } catch (_) {}
   ref.invalidate(nochesSuenoProvider);
 }
 
@@ -152,6 +199,8 @@ Future<void> procesarEventosAlarma(Ref ref) async {
     if (eventos.isEmpty) return;
     var pospuso = 0;
     for (final e in eventos) {
+      // "Me voy a dormir" desde Siri, Atajos o el botón de Acción (iPhone).
+      if (e.tipo == 'dormir') await registrarMeVoyADormir(ref, e.en);
       if (e.tipo == 'pospuso') pospuso++;
       if (e.tipo == 'despierto') {
         await registrarDespierto(ref, en: e.en, pospuso: pospuso);

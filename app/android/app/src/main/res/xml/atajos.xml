@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atajos al mantener presionado el ícono de Matix (sesión SUEÑO). Marcan sin
+     abrir la app: AtajoSuenoActivity encola y se cierra. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="sueno_dormir"
+        android:enabled="true"
+        android:icon="@drawable/ic_atajo_dormir"
+        android:shortcutShortLabel="@string/atajo_dormir_corto"
+        android:shortcutLongLabel="@string/atajo_dormir_largo">
+        <intent
+            android:action="dev.matix.matix.ATAJO_DORMIR"
+            android:targetPackage="dev.matix.matix"
+            android:targetClass="dev.matix.matix.AtajoSuenoActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="sueno_despierto"
+        android:enabled="true"
+        android:icon="@drawable/ic_atajo_despierto"
+        android:shortcutShortLabel="@string/atajo_despierto_corto"
+        android:shortcutLongLabel="@string/atajo_despierto_largo">
+        <intent
+            android:action="dev.matix.matix.ATAJO_DESPIERTO"
+            android:targetPackage="dev.matix.matix"
+            android:targetClass="dev.matix.matix.AtajoSuenoActivity" />
+    </shortcut>
+</shortcuts>

@@ -513,7 +513,16 @@
 > Connect (`SaludSueno.kt`, permiso desde la tarjeta de Sueño, minSdk 26) y
 > solo llena noches sin toques (los toques mandan); iPhone (HealthKit) queda
 > APAGADO detrás de `kSaludIos` y `MATIX_HEALTHKIT` hasta activar HealthKit
-> en el App ID y la firma. Falta: probar en el Honor y en el iPhone.
+> en el App ID y la firma. Marcar en un toque (16-dic): en Android, botón
+> Dormir del panel de ajustes rápidos (`SuenoTileService`, se ofrece con el
+> diálogo del sistema en Android 13+) y atajos del ícono (`AtajoSuenoActivity`),
+> los dos en la misma cola local del widget Sueño de WIDGETS; en el iPhone,
+> App Intents Me voy a dormir / Ya estoy despierto en Runner (Siri, Spotlight,
+> botón de Acción, Tocar atrás y automatización del modo Dormir, pasos en
+> `docs/Sueno_Atajos_iPhone.md`), sin cambiar la firma. Me voy a dormir apaga
+> los avisos de rutina de esa noche ANTES de guardar (sin red o en segundo
+> plano) y `sincronizarSueno` ya no los reprograma. Falta: probar en el
+> Honor y en el iPhone.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

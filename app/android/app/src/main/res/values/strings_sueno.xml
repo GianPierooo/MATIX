@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sueño (sesión SUEÑO): textos del botón del panel y de los atajos. -->
+<resources>
+    <string name="sueno_ficha">Dormir</string>
+    <string name="atajo_dormir_corto">Dormir</string>
+    <string name="atajo_dormir_largo">Me voy a dormir</string>
+    <string name="atajo_despierto_corto">Desperté</string>
+    <string name="atajo_despierto_largo">Ya estoy despierto</string>
+</resources>

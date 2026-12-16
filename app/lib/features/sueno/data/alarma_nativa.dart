@@ -173,6 +173,14 @@ class AlarmaNativa {
     ];
   }
 
+  /// Solo iPhone: los ids de los avisos de rutina por noche ("yyyy-MM-dd"),
+  /// para que "Me voy a dormir" desde Siri o Atajos los quite sin abrir Matix.
+  Future<void> rutina(Map<String, List<int>> noches) => _llamar<bool>('rutina', {
+        'noches': [
+          for (final e in noches.entries) {'noche': e.key, 'ids': e.value},
+        ],
+      });
+
   /// Solo Android: abre el Reloj del sistema con la alarma lista.
   Future<bool> crearEnReloj({
     required int hora,

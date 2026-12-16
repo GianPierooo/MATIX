@@ -1,0 +1,7 @@
+/* Frases de Siri para los atajos de Sueño (SuenoAtajos.swift), en español. */
+"Me voy a dormir en ${applicationName}" = "Me voy a dormir en ${applicationName}";
+"Me voy a dormir con ${applicationName}" = "Me voy a dormir con ${applicationName}";
+"Hora de dormir en ${applicationName}" = "Hora de dormir en ${applicationName}";
+"Ya estoy despierto en ${applicationName}" = "Ya estoy despierto en ${applicationName}";
+"Ya me desperté en ${applicationName}" = "Ya me desperté en ${applicationName}";
+"Ya estoy despierto con ${applicationName}" = "Ya estoy despierto con ${applicationName}";

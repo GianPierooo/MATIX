@@ -105,6 +105,10 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Atajos del ícono: Me voy a dormir / Ya estoy despierto (SUEÑO). -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/atajos" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -335,6 +339,30 @@
         <receiver
             android:name=".AccionWidgetReceiver"
             android:exported="false" />
+        <!-- SUEÑO: botón "Dormir" del panel de ajustes rápidos. Solo lo enlaza el
+             sistema (BIND_QUICK_SETTINGS_TILE). Escribe en la misma cola. -->
+        <service
+            android:name=".SuenoTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_sueno"
+            android:label="@string/sueno_ficha"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+        <!-- SUEÑO: atajos del ícono. Transparente y sin historial: encola y se
+             cierra. No exportada: solo la abre el launcher con el atajo. -->
+        <activity
+            android:name=".AtajoSuenoActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Segundo plano de home_widget: corre Dart (subir la cola y publicar)
              sin abrir la app. -->
         <receiver

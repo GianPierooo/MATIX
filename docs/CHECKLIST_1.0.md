@@ -199,6 +199,12 @@ hay y qué falta.
   Sueño; el gráfico y la racha tras unas noches; en el Honor, activar Health
   Connect en Sueño y ver que trae las noches sin toques. Post-1.0: HealthKit
   en el iPhone (apagado; hay que activarlo en el App ID y la firma).
+  Marcar en un toque (16-dic): en el Honor, agregar Dormir al panel rápido
+  desde la tarjeta Marca en un toque y tocarlo con el teléfono bloqueado y
+  sin internet (no deben llegar los avisos de rutina de esa noche), probar
+  los atajos del ícono (Dormir, Desperté); en el iPhone, Siri "Me voy a
+  dormir en Matix" y la automatización del modo Dormir de
+  docs/Sueno_Atajos_iPhone.md.
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos

@@ -225,6 +225,11 @@ final class AlarmaSuenoPlugin: NSObject, FlutterPlugin {
       pedirPermiso(result)
     case "eventos":
       result(AlarmaStore.consumirEventos())
+    case "rutina":
+      // Ids de los avisos de rutina por noche, para que "Me voy a dormir"
+      // desde Siri o Atajos los quite sin abrir la app (SuenoAtajos.swift).
+      SuenoAtajosStore.guardarRutina(args["noches"] as? [[String: Any]] ?? [])
+      result(true)
     case "detener":
       AlarmaAvisos.cancelar()
       result(true)

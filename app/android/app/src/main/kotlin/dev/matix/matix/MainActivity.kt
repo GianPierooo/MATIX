@@ -264,6 +264,7 @@ class MainActivity : FlutterActivity() {
         AlarmaCanal.registrar(this, flutterEngine)
         // Sueño: lectura opcional de Health Connect.
         SaludSueno.registrar(this, flutterEngine)
+        SuenoRapido.registrar(this, flutterEngine)
     }
 
     /** ¿Está nuestro servicio de accesibilidad habilitado por el usuario? Lo
