@@ -78,6 +78,35 @@ con Matix saludando una vez (`respuesta_asistente_widgets.dart`).
 - No es invasivo: las animaciones no se repiten solas salvo piensa, y la
   presencia flotante sigue con su dosificación (`dosificacion.dart`).
 
+## Ícono de la app, splash y notificaciones (16-dic-2026)
+
+Revisado todo lo de Matix en el repo de Logimatix (`public/matix/`,
+`docs/marca/matix/index.html` y `rig.html`) y el brand kit de Logimatix. El
+brand kit es solo de la marca Logimatix (hexágono, logotipo, fuentes): no se
+usa nada de ahí. De la guía de Matix se toma el personaje, sus colores y su
+ícono plano para tamaños chicos.
+
+Lo que había: en Android, el ícono por defecto de Flutter; en iPhone, una
+estrella azul vieja; el splash nativo en blanco; y las notificaciones usaban
+el ícono de la app como ícono chico (Android lo muestra como un cuadro
+blanco). Todo eso era peor que Matix, así que se cambió:
+
+| Pieza | Ahora |
+|---|---|
+| Ícono Android | Adaptativo: fondo violeta profundo a `#0B0F1A`, Matix normal en 56 dp con sombra suave, y capa monocromo (silueta plana) para los íconos temáticos de Android 13+. `ic_launcher.png` de respaldo con esquinas redondeadas. |
+| Ícono iPhone | El mismo dibujo, sin transparencia, en todos los tamaños de `AppIcon`. |
+| Splash Android | Matix sobre `#6B4FD8` (el morado del arranque de Flutter, `moradoFuerte`), en Android 12+ con `windowSplashScreen*` y antes con `launch_background`. Sin salto de color al entrar a la app. |
+| Splash iPhone | `LaunchImage` con Matix de 120 pt sobre el mismo morado. |
+| Ícono de notificación | `@drawable/ic_stat_matix`: la silueta plana de la guía (dos tapas, visor hueco, dos ojos), en vector. `res/raw/keep.xml` evita que el recorte de recursos lo quite. |
+| Bienvenida | Matix animado (ver arriba). |
+
+Colores de acento: la guía de Matix usa violeta (`#7C3AED`, `#6D28D9`,
+`#4C1D95`) y cian (`#22D3EE`). La app ya usa ese mismo par (`purple` y
+`teal` de `matix_colors.dart`), con contraste AA medido en claro y en
+oscuro, así que la paleta de la app no se toca.
+
+Regenerar: `python tools/mascota/generar_iconos.py <carpeta con public/matix>`.
+
 ## Widgets de inicio
 
 Las 7 poses fijas están disponibles para los widgets de inicio. Se coordina
