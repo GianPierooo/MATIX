@@ -205,7 +205,35 @@ void main() {
       expect(
           filaCuenta(
               nombre: ' Yape ', tipo: TipoCuenta.billetera, saldoInicial: 20),
-          {'nombre': 'Yape', 'tipo': 'billetera', 'saldo_inicial': 20.0});
+          {
+            'nombre': 'Yape',
+            'tipo': 'billetera',
+            'saldo_inicial': 20.0,
+            // Lo de tarjeta se limpia en una cuenta que no es tarjeta.
+            'dia_cierre': null,
+            'dia_pago': null,
+            'linea_credito': null,
+          });
+      // Tarjeta: se escribe solo si se pasan los datos.
+      expect(
+          filaCuenta(
+              nombre: 'Visa',
+              tipo: TipoCuenta.tarjeta,
+              saldoInicial: -10,
+              tarjeta: (diaCierre: 20, diaPago: 5, linea: 3000)),
+          {
+            'nombre': 'Visa',
+            'tipo': 'tarjeta',
+            'saldo_inicial': -10.0,
+            'dia_cierre': 20,
+            'dia_pago': 5,
+            'linea_credito': 3000.0,
+          });
+      expect(
+          filaCuenta(
+                  nombre: 'Visa', tipo: TipoCuenta.tarjeta, saldoInicial: 0)
+              .containsKey('dia_cierre'),
+          isFalse);
       expect(
           filaCategoria(
               nombre: 'Menú', tipo: TipoMovimiento.gasto, padreId: 'comida'),

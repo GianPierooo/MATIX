@@ -9,16 +9,18 @@ import 'movimiento.dart';
 
 enum TipoCuenta { efectivo, billetera, banco, tarjeta }
 
-TipoCuenta tipoCuentaDe(String? s) => TipoCuenta.values
-    .firstWhere((t) => t.name == s, orElse: () => TipoCuenta.efectivo);
+TipoCuenta tipoCuentaDe(String? s) => TipoCuenta.values.firstWhere(
+  (t) => t.name == s,
+  orElse: () => TipoCuenta.efectivo,
+);
 
 extension TipoCuentaX on TipoCuenta {
   String get label => switch (this) {
-        TipoCuenta.efectivo => 'Efectivo',
-        TipoCuenta.billetera => 'Billetera (Yape, Plin)',
-        TipoCuenta.banco => 'Banco',
-        TipoCuenta.tarjeta => 'Tarjeta de crédito',
-      };
+    TipoCuenta.efectivo => 'Efectivo',
+    TipoCuenta.billetera => 'Billetera (Yape, Plin)',
+    TipoCuenta.banco => 'Banco',
+    TipoCuenta.tarjeta => 'Tarjeta de crédito',
+  };
 }
 
 @immutable
@@ -30,11 +32,22 @@ class Cuenta {
     this.saldoInicial = 0,
     this.archivada = false,
     this.orden = 0,
+    this.diaCierre,
+    this.diaPago,
+    this.lineaCredito,
   });
 
   final String id;
   final String nombre;
   final TipoCuenta tipo;
+
+  /// Solo tarjetas de crédito (0083): día de cierre del estado de cuenta,
+  /// día de pago y línea total. Opcionales.
+  final int? diaCierre;
+  final int? diaPago;
+  final double? lineaCredito;
+
+  bool get esTarjeta => tipo == TipoCuenta.tarjeta;
 
   /// Lo que había antes del primer movimiento registrado.
   final double saldoInicial;
@@ -42,14 +55,20 @@ class Cuenta {
   final int orden;
 
   factory Cuenta.fromJson(Map<String, dynamic> j) => Cuenta(
-        id: j['id'] as String,
-        nombre: j['nombre'] as String? ?? '',
-        tipo: tipoCuentaDe(j['tipo'] as String?),
-        saldoInicial: (j['saldo_inicial'] as num?)?.toDouble() ?? 0,
-        archivada: j['archivada'] as bool? ?? false,
-        orden: (j['orden'] as num?)?.toInt() ?? 0,
-      );
+    id: j['id'] as String,
+    nombre: j['nombre'] as String? ?? '',
+    tipo: tipoCuentaDe(j['tipo'] as String?),
+    saldoInicial: (j['saldo_inicial'] as num?)?.toDouble() ?? 0,
+    archivada: j['archivada'] as bool? ?? false,
+    orden: (j['orden'] as num?)?.toInt() ?? 0,
+    diaCierre: (j['dia_cierre'] as num?)?.toInt(),
+    diaPago: (j['dia_pago'] as num?)?.toInt(),
+    lineaCredito: (j['linea_credito'] as num?)?.toDouble(),
+  );
 }
+
+/// Datos del estado de cuenta de una tarjeta (0083).
+typedef DatosTarjeta = ({int? diaCierre, int? diaPago, double? linea});
 
 /// Saldo actual de cada cuenta (id → saldo): saldo inicial + ingresos −
 /// gastos − transferencias que salen + transferencias que entran.
@@ -106,20 +125,20 @@ class CategoriaFin {
   bool get esPrincipal => padreId == null;
 
   factory CategoriaFin.fromJson(Map<String, dynamic> j) => CategoriaFin(
-        id: j['id'] as String,
-        nombre: j['nombre'] as String? ?? '',
-        tipo: tipoMovimientoDe(j['tipo'] as String?),
-        padreId: j['padre_id'] as String?,
-        icono: j['icono'] as String? ?? 'otros',
-        archivada: j['archivada'] as bool? ?? false,
-        orden: (j['orden'] as num?)?.toInt() ?? 0,
-      );
+    id: j['id'] as String,
+    nombre: j['nombre'] as String? ?? '',
+    tipo: tipoMovimientoDe(j['tipo'] as String?),
+    padreId: j['padre_id'] as String?,
+    icono: j['icono'] as String? ?? 'otros',
+    archivada: j['archivada'] as bool? ?? false,
+    orden: (j['orden'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// Índice de las categorías para navegar el árbol de dos niveles.
 class ArbolCategorias {
   ArbolCategorias(Iterable<CategoriaFin> todas)
-      : _porId = {for (final c in todas) c.id: c};
+    : _porId = {for (final c in todas) c.id: c};
 
   final Map<String, CategoriaFin> _porId;
 
@@ -131,20 +150,25 @@ class ArbolCategorias {
   CategoriaFin? porId(String? id) => id == null ? null : _porId[id];
 
   /// Principales de un tipo, en su orden. Sin archivadas salvo que se pida.
-  List<CategoriaFin> principales(TipoMovimiento tipo,
-          {bool incluirArchivadas = false}) =>
+  List<CategoriaFin> principales(
+    TipoMovimiento tipo, {
+    bool incluirArchivadas = false,
+  }) =>
       _porId.values
-          .where((c) =>
-              c.esPrincipal &&
-              c.tipo == tipo &&
-              (incluirArchivadas || !c.archivada))
+          .where(
+            (c) =>
+                c.esPrincipal &&
+                c.tipo == tipo &&
+                (incluirArchivadas || !c.archivada),
+          )
           .toList()
         ..sort(_orden);
 
   List<CategoriaFin> hijas(String padreId, {bool incluirArchivadas = false}) =>
       _porId.values
-          .where((c) =>
-              c.padreId == padreId && (incluirArchivadas || !c.archivada))
+          .where(
+            (c) => c.padreId == padreId && (incluirArchivadas || !c.archivada),
+          )
           .toList()
         ..sort(_orden);
 
@@ -189,8 +213,11 @@ String etiquetaCategoria(Movimiento m, ArbolCategorias arbol) {
 
 /// Nombre de la categoría PRINCIPAL que se guarda en `movimientos.categoria`
 /// (texto) para que los resúmenes por categoría agrupen por principal.
-String textoCategoriaPrincipal(String? categoriaId, ArbolCategorias arbol,
-    {String porDefecto = 'Otros'}) {
+String textoCategoriaPrincipal(
+  String? categoriaId,
+  ArbolCategorias arbol, {
+  String porDefecto = 'Otros',
+}) {
   final p = arbol.principalDe(categoriaId);
   return p?.nombre ?? porDefecto;
 }

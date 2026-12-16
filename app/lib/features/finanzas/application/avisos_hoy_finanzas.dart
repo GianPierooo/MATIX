@@ -8,6 +8,7 @@ import '../domain/pagos.dart';
 import '../domain/planificacion.dart';
 import '../presentation/formato_finanzas.dart';
 import '../providers/movimientos_providers.dart';
+import '../providers/plata_providers.dart';
 
 /// «Lo importante hoy» de Plata para Hoy y para el resumen de la mañana:
 /// pagos de hoy, de mañana y atrasados (con «Ya pagué» en un toque) y el
@@ -17,6 +18,7 @@ final avisosHoyFinanzasProvider = FutureProvider<List<AvisoHoy>>((ref) async {
   final deudas = await ref.watch(deudasProvider.future);
   final movs = await ref.watch(movimientosListProvider.future);
   final tope = await ref.watch(topeMesProvider.future);
+  await ref.watch(cuentasFinProvider.future);
   final arbol = ref.watch(arbolCategoriasProvider);
   final ahora = ahoraLima();
   final hoy = DateTime(ahora.year, ahora.month, ahora.day);
@@ -31,6 +33,8 @@ final avisosHoyFinanzasProvider = FutureProvider<List<AvisoHoy>>((ref) async {
     pagos: pagos,
     hoy: ahora,
     tope: tope == null ? null : avancePresupuesto(tope, movs, arbol, ahora),
+    tarjetas: ref.watch(estadosTarjetasProvider),
+    disponible: ref.watch(disponibleHoyProvider),
     soles: montoSoles,
   );
   final porId = {for (final p in pagos) idAvisoPago(p): p};
@@ -45,21 +49,36 @@ final avisosHoyFinanzasProvider = FutureProvider<List<AvisoHoy>>((ref) async {
 
 /// «Ya pagué» sin pantalla: registra el programado como gasto (o abona lo
 /// que falta de la deuda) y refresca. Lo usan los avisos de Hoy.
-Future<void> pagarDirecto(Ref ref, PagoPrevisto p, ArbolCategorias arbol) async {
+Future<void> pagarDirecto(
+  Ref ref,
+  PagoPrevisto p,
+  ArbolCategorias arbol,
+) async {
   final prog = p.programado;
   if (prog != null) {
-    await ref.read(planificacionRepoProvider).registrarProgramado(
+    await ref
+        .read(planificacionRepoProvider)
+        .registrarProgramado(
           prog,
-          categoriaTexto: textoCategoriaPrincipal(prog.categoriaId, arbol,
-              porDefecto: 'Otros'),
+          categoriaTexto: textoCategoriaPrincipal(
+            prog.categoriaId,
+            arbol,
+            porDefecto: 'Otros',
+          ),
         );
     ref.invalidate(programadosProvider);
     ref.invalidate(movimientosListProvider);
     return;
   }
   final d = p.deuda!;
-  await ref.read(deudasRepoProvider).abonar(d.id,
-      monto: d.pendiente, fecha: ahoraLima(), cuentaId: d.cuentaId);
+  await ref
+      .read(deudasRepoProvider)
+      .abonar(
+        d.id,
+        monto: d.pendiente,
+        fecha: ahoraLima(),
+        cuentaId: d.cuentaId,
+      );
   ref.invalidate(deudasProvider);
   ref.invalidate(movimientosListProvider);
 }

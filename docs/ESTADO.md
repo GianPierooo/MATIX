@@ -235,6 +235,19 @@
 > revisar / Sin categoría / No entendido. La función ya está desplegada y
 > probada (16-dic). Falta: pegar el script y release completa para el lector.
 >
+> Plata bloque 1 (16-dic-2026, hoja de ruta en docs/Captura_Automatica_Plata.md):
+> tarjetas de crédito con día de cierre, día de pago y línea (0083); Plata
+> calcula cuánto pagar del estado de cuenta (lo facturado al cierre menos lo
+> que pagaste después), hasta cuándo, si está atrasada, la línea que queda y
+> el mejor día para comprar. Las compras son gastos y el pago una
+> transferencia, así que nada se cuenta dos veces. "Hoy puedes gastar S/ X"
+> arriba en Plata y en la tarjeta Plata de Vida: tu plata en cuentas (sin
+> tarjetas ni lo apartado para metas) menos pagos, deudas y tarjetas que
+> vencen antes de tu cobro, repartido por los días que faltan. Toca y ves
+> tus próximos 30 días (pagos, tarjetas, ingresos) con cómo queda tu plata
+> después de cada uno. En Hoy: aviso de tarjeta que vence (3 días antes,
+> mañana, hoy, atrasada) y "te faltan S/ X antes de tu sueldo".
+>
 > Revisión transversal de UI (13-dic-2026): errores en español claro
 > (`core/error_amable.dart`, `explicarError`) en vez de la excepción cruda;
 > Más sin inglés ni "cerebro", intensidad de avisos oculta sin servidor y filas

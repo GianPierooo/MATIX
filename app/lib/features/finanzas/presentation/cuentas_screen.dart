@@ -46,20 +46,29 @@ class CuentasScreen extends ConsumerWidget {
         data: (cuentas) {
           if (cuentas.isEmpty) {
             return EstadoVacio(
-              texto: 'Aún no tienes cuentas. Agrega dónde tienes tu plata: '
+              texto:
+                  'Aún no tienes cuentas. Agrega dónde tienes tu plata: '
                   'Yape, tu banco, efectivo.',
               accion: 'Agregar una cuenta',
               onAccion: () => _editar(context, ref, null, movimientos),
             );
           }
-          final saldos = sumarAjuste(saldosPorCuenta(cuentas, movimientos),
-              ajusteSaldosPorDeudas(ref.watch(deudasProvider).valueOrNull ?? const []));
+          final saldos = sumarAjuste(
+            saldosPorCuenta(cuentas, movimientos),
+            ajusteSaldosPorDeudas(
+              ref.watch(deudasProvider).valueOrNull ?? const [],
+            ),
+          );
           final apartados = ref.watch(apartadoCuentasProvider);
           final activas = cuentas.where((c) => !c.archivada).toList();
           final archivadas = cuentas.where((c) => c.archivada).toList();
           return ListView(
             padding: const EdgeInsets.fromLTRB(
-                MatixSpacing.xl, MatixSpacing.l, MatixSpacing.xl, 96),
+              MatixSpacing.xl,
+              MatixSpacing.l,
+              MatixSpacing.xl,
+              96,
+            ),
             children: [
               for (final (i, c) in activas.indexed)
                 Aparecer(
@@ -74,8 +83,10 @@ class CuentasScreen extends ConsumerWidget {
                 ),
               if (archivadas.isNotEmpty) ...[
                 const SizedBox(height: MatixSpacing.xl),
-                Text('Archivadas',
-                    style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+                Text(
+                  'Archivadas',
+                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                ),
                 for (final c in archivadas)
                   _CuentaTile(
                     cuenta: c,
@@ -92,7 +103,11 @@ class CuentasScreen extends ConsumerWidget {
   }
 
   Future<void> _archivar(
-      BuildContext context, WidgetRef ref, Cuenta c, bool archivar) async {
+    BuildContext context,
+    WidgetRef ref,
+    Cuenta c,
+    bool archivar,
+  ) async {
     try {
       await ref
           .read(catalogoFinanzasRepoProvider)
@@ -100,22 +115,32 @@ class CuentasScreen extends ConsumerWidget {
       ref.invalidate(cuentasFinProvider);
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(errorLegible(e))));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(errorLegible(e))));
       }
     }
   }
 
-  Future<void> _editar(BuildContext context, WidgetRef ref, Cuenta? c,
-      List<Movimiento> movimientos) async {
+  Future<void> _editar(
+    BuildContext context,
+    WidgetRef ref,
+    Cuenta? c,
+    List<Movimiento> movimientos,
+  ) async {
     // Sin movimientos ni deudas cargados el saldo de hoy saldría mal y el
     // saldo inicial calculado descuadraría la cuenta.
     if (c != null &&
         (!ref.read(movimientosListProvider).hasValue ||
             !ref.read(deudasProvider).hasValue)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Aún no cargan tus movimientos. Revisa tu internet '
-              'e inténtalo en un momento.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Aún no cargan tus movimientos. Revisa tu internet '
+            'e inténtalo en un momento.',
+          ),
+        ),
+      );
       ref.invalidate(movimientosListProvider);
       ref.invalidate(deudasProvider);
       return;
@@ -135,17 +160,21 @@ class CuentasScreen extends ConsumerWidget {
         ? 0.0
         : (ref.read(saldosCuentasProvider)[c.id] ?? 0) - c.saldoInicial;
     try {
-      await ref.read(catalogoFinanzasRepoProvider).guardarCuenta(
+      await ref
+          .read(catalogoFinanzasRepoProvider)
+          .guardarCuenta(
             id: c?.id,
             nombre: resultado.nombre,
             tipo: resultado.tipo,
             saldoInicial: saldoInicialPara(resultado.saldoHoy, movido),
+            tarjeta: resultado.tarjeta,
           );
       ref.invalidate(cuentasFinProvider);
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(errorLegible(e, accion: 'guardarla'))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorLegible(e, accion: 'guardarla'))),
+        );
       }
     }
   }
@@ -180,11 +209,12 @@ class _CuentaTile extends StatelessWidget {
         leading: Icon(iconoCuenta(cuenta.tipo), color: MatixColors.accent),
         title: Text(cuenta.nombre),
         subtitle: Text(
-            apartado > 0
-                ? '${cuenta.tipo.label} · ${montoSoles(apartado)} apartado, '
+          apartado > 0
+              ? '${cuenta.tipo.label} · ${montoSoles(apartado)} apartado, '
                     'libre ${montoSoles(saldo - apartado)}'
-                : cuenta.tipo.label,
-            style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+              : cuenta.tipo.label,
+          style: TextStyle(fontSize: 12, color: MatixColors.muted),
+        ),
         onTap: () {
           Tacto.ligero();
           onTap();
@@ -210,9 +240,11 @@ class _CuentaTile extends StatelessWidget {
               ),
             IconButton(
               tooltip: cuenta.archivada ? 'Desarchivar' : 'Archivar',
-              icon: Icon(cuenta.archivada
-                  ? Icons.unarchive_outlined
-                  : Icons.archive_outlined),
+              icon: Icon(
+                cuenta.archivada
+                    ? Icons.unarchive_outlined
+                    : Icons.archive_outlined,
+              ),
               onPressed: onArchivar,
             ),
           ],
@@ -223,10 +255,17 @@ class _CuentaTile extends StatelessWidget {
 }
 
 class _DatosCuenta {
-  const _DatosCuenta(this.nombre, this.tipo, this.saldoHoy);
+  const _DatosCuenta(this.nombre, this.tipo, this.saldoHoy, [this.tarjeta]);
   final String nombre;
   final TipoCuenta tipo;
   final double saldoHoy;
+  final DatosTarjeta? tarjeta;
+}
+
+/// "15" → 15 si es un día válido (1 a 31); vacío → null.
+int? diaDeCampo(String t) {
+  final n = int.tryParse(t.trim());
+  return n != null && n >= 1 && n <= 31 ? n : null;
 }
 
 class _DialogoCuenta extends StatefulWidget {
@@ -240,15 +279,33 @@ class _DialogoCuenta extends StatefulWidget {
 
 class _DialogoCuentaState extends State<_DialogoCuenta> {
   late final _nombre = TextEditingController(text: widget.cuenta?.nombre);
+  // En una tarjeta se escribe lo que DEBES (positivo); el saldo es negativo.
   late final _saldo = TextEditingController(
-      text: widget.cuenta == null ? '' : widget.saldoActual.toStringAsFixed(2));
+    text: widget.cuenta == null
+        ? ''
+        : (widget.cuenta!.esTarjeta ? -widget.saldoActual : widget.saldoActual)
+              .toStringAsFixed(2),
+  );
   late TipoCuenta _tipo = widget.cuenta?.tipo ?? TipoCuenta.efectivo;
+  late final _cierre = TextEditingController(
+    text: widget.cuenta?.diaCierre?.toString() ?? '',
+  );
+  late final _pago = TextEditingController(
+    text: widget.cuenta?.diaPago?.toString() ?? '',
+  );
+  late final _linea = TextEditingController(
+    text: widget.cuenta?.lineaCredito?.toStringAsFixed(2) ?? '',
+  );
+  bool get _esTarjeta => _tipo == TipoCuenta.tarjeta;
   String? _error;
 
   @override
   void dispose() {
     _nombre.dispose();
     _saldo.dispose();
+    _cierre.dispose();
+    _pago.dispose();
+    _linea.dispose();
     super.dispose();
   }
 
@@ -259,7 +316,31 @@ class _DialogoCuentaState extends State<_DialogoCuenta> {
       setState(() => _error = 'Pon un nombre y un saldo válido.');
       return;
     }
-    Navigator.pop(context, _DatosCuenta(nombre, _tipo, saldo));
+    if (!_esTarjeta) {
+      Navigator.pop(context, _DatosCuenta(nombre, _tipo, saldo));
+      return;
+    }
+    final cierre = diaDeCampo(_cierre.text);
+    final pago = diaDeCampo(_pago.text);
+    final linea = _linea.text.trim().isEmpty ? null : saldoDeCampo(_linea.text);
+    if ((_cierre.text.trim().isNotEmpty && cierre == null) ||
+        (_pago.text.trim().isNotEmpty && pago == null) ||
+        (linea != null && linea <= 0)) {
+      setState(
+        () => _error =
+            'Los días van del 1 al 31 y la línea debe '
+            'ser mayor que 0.',
+      );
+      return;
+    }
+    Navigator.pop(
+      context,
+      _DatosCuenta(nombre, _tipo, -saldo.abs(), (
+        diaCierre: cierre,
+        diaPago: pago,
+        linea: linea,
+      )),
+    );
   }
 
   @override
@@ -290,15 +371,65 @@ class _DialogoCuentaState extends State<_DialogoCuenta> {
           TextField(
             controller: _saldo,
             keyboardType: const TextInputType.numberWithOptions(
-                decimal: true, signed: true),
+              decimal: true,
+              signed: true,
+            ),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[-0-9.,]')),
             ],
-            decoration: const InputDecoration(
-              labelText: '¿Cuánto tiene hoy?',
+            decoration: InputDecoration(
+              labelText: _esTarjeta
+                  ? '¿Cuánto debes hoy?'
+                  : '¿Cuánto tiene hoy?',
               prefixText: 'S/ ',
             ),
           ),
+          if (_esTarjeta) ...[
+            const SizedBox(height: MatixSpacing.l),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _cierre,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Día de cierre',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: MatixSpacing.l),
+                Expanded(
+                  child: TextField(
+                    controller: _pago,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(labelText: 'Día de pago'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: MatixSpacing.l),
+            TextField(
+              controller: _linea,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Línea de crédito (opcional)',
+                prefixText: 'S/ ',
+              ),
+            ),
+            const SizedBox(height: MatixSpacing.s),
+            Text(
+              'Están en tu estado de cuenta. Con ellos te digo cuánto pagar, '
+              'hasta cuándo y el mejor día para comprar.',
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: MatixSpacing.m),
             Text(_error!, style: TextStyle(color: MatixColors.red)),
@@ -307,8 +438,9 @@ class _DialogoCuentaState extends State<_DialogoCuenta> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar')),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
         TextButton(onPressed: _aceptar, child: const Text('Guardar')),
       ],
     );

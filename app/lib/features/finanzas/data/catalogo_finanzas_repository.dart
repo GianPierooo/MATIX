@@ -14,6 +14,7 @@ abstract class CatalogoFinanzasRepository {
     required String nombre,
     required TipoCuenta tipo,
     required double saldoInicial,
+    DatosTarjeta? tarjeta,
   });
   Future<void> archivarCuenta(String id, {bool archivada = true});
 
@@ -29,12 +30,27 @@ abstract class CatalogoFinanzasRepository {
 }
 
 /// Fila de `fin_cuentas`. Pura para testear.
+/// [tarjeta] (cierre, pago, línea) solo se escribe si se pasa; una cuenta
+/// que deja de ser tarjeta los borra.
 Map<String, dynamic> filaCuenta({
   required String nombre,
   required TipoCuenta tipo,
   required double saldoInicial,
-}) =>
-    {'nombre': nombre.trim(), 'tipo': tipo.name, 'saldo_inicial': saldoInicial};
+  DatosTarjeta? tarjeta,
+}) => {
+  'nombre': nombre.trim(),
+  'tipo': tipo.name,
+  'saldo_inicial': saldoInicial,
+  if (tipo != TipoCuenta.tarjeta) ...{
+    'dia_cierre': null,
+    'dia_pago': null,
+    'linea_credito': null,
+  } else if (tarjeta != null) ...{
+    'dia_cierre': tarjeta.diaCierre,
+    'dia_pago': tarjeta.diaPago,
+    'linea_credito': tarjeta.linea,
+  },
+};
 
 /// Fila de `fin_categorias`. Pura para testear.
 Map<String, dynamic> filaCategoria({
@@ -73,17 +89,22 @@ class CatalogoFinanzasRepositorySupabase implements CatalogoFinanzasRepository {
     required String nombre,
     required TipoCuenta tipo,
     required double saldoInicial,
+    DatosTarjeta? tarjeta,
   }) async {
-    final fila =
-        filaCuenta(nombre: nombre, tipo: tipo, saldoInicial: saldoInicial);
+    final fila = filaCuenta(
+      nombre: nombre,
+      tipo: tipo,
+      saldoInicial: saldoInicial,
+      tarjeta: tarjeta,
+    );
     final res = id == null
         ? await _db.from('fin_cuentas').insert(fila).select().single()
         : await _db
-            .from('fin_cuentas')
-            .update(fila)
-            .eq('id', id)
-            .select()
-            .single();
+              .from('fin_cuentas')
+              .update(fila)
+              .eq('id', id)
+              .select()
+              .single();
     return Cuenta.fromJson(res);
   }
 
@@ -111,15 +132,19 @@ class CatalogoFinanzasRepositorySupabase implements CatalogoFinanzasRepository {
     String icono = 'otros',
   }) async {
     final fila = filaCategoria(
-        nombre: nombre, tipo: tipo, padreId: padreId, icono: icono);
+      nombre: nombre,
+      tipo: tipo,
+      padreId: padreId,
+      icono: icono,
+    );
     final res = id == null
         ? await _db.from('fin_categorias').insert(fila).select().single()
         : await _db
-            .from('fin_categorias')
-            .update(fila)
-            .eq('id', id)
-            .select()
-            .single();
+              .from('fin_categorias')
+              .update(fila)
+              .eq('id', id)
+              .select()
+              .single();
     return CategoriaFin.fromJson(res);
   }
 
@@ -127,7 +152,8 @@ class CatalogoFinanzasRepositorySupabase implements CatalogoFinanzasRepository {
   Future<void> archivarCategoria(String id, {bool archivada = true}) async {
     await _db
         .from('fin_categorias')
-        .update({'archivada': archivada}).eq('id', id);
+        .update({'archivada': archivada})
+        .eq('id', id);
   }
 }
 
@@ -137,30 +163,32 @@ class CatalogoFinanzasRepositoryVacio implements CatalogoFinanzasRepository {
   const CatalogoFinanzasRepositoryVacio();
 
   static Never _sinSoporte() => throw UnsupportedError(
-      'Cuentas y categorías solo existen con Finanzas en Supabase.');
+    'Cuentas y categorías solo existen con Finanzas en Supabase.',
+  );
 
   @override
   Future<List<Cuenta>> listarCuentas() async => const [];
   @override
   Future<List<CategoriaFin>> listarCategorias() async => const [];
   @override
-  Future<Cuenta> guardarCuenta(
-          {String? id,
-          required String nombre,
-          required TipoCuenta tipo,
-          required double saldoInicial}) async =>
-      _sinSoporte();
+  Future<Cuenta> guardarCuenta({
+    String? id,
+    required String nombre,
+    required TipoCuenta tipo,
+    required double saldoInicial,
+    DatosTarjeta? tarjeta,
+  }) async => _sinSoporte();
   @override
   Future<void> archivarCuenta(String id, {bool archivada = true}) async =>
       _sinSoporte();
   @override
-  Future<CategoriaFin> guardarCategoria(
-          {String? id,
-          required String nombre,
-          required TipoMovimiento tipo,
-          String? padreId,
-          String icono = 'otros'}) async =>
-      _sinSoporte();
+  Future<CategoriaFin> guardarCategoria({
+    String? id,
+    required String nombre,
+    required TipoMovimiento tipo,
+    String? padreId,
+    String icono = 'otros',
+  }) async => _sinSoporte();
   @override
   Future<void> archivarCategoria(String id, {bool archivada = true}) async =>
       _sinSoporte();

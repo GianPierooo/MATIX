@@ -1,0 +1,55 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../application/plata_prefs.dart';
+import '../domain/catalogo_finanzas.dart';
+import '../domain/disponible_hoy.dart';
+import '../domain/tarjetas.dart';
+import 'movimientos_providers.dart';
+
+/// Estado de cada tarjeta de crédito activa (deuda, a pagar, vence).
+final estadosTarjetasProvider = Provider<List<EstadoTarjeta>>((ref) {
+  final cuentas = ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[];
+  final movs = ref.watch(movimientosListProvider).valueOrNull ?? const [];
+  final saldos = ref.watch(saldosCuentasProvider);
+  final hoy = ahoraLima();
+  return [
+    for (final c in cuentas)
+      if (c.esTarjeta && !c.archivada)
+        estadoTarjeta(c, movs, hoy, saldoHoy: saldos[c.id]),
+  ];
+});
+
+/// Cuánto puedes gastar hoy. Null mientras carga o si aún no tienes
+/// cuentas (sin cuentas el número saldría mentiroso).
+final disponibleHoyProvider = Provider<DisponibleHoy?>((ref) {
+  final cuentas = ref.watch(cuentasFinProvider).valueOrNull;
+  final movs = ref.watch(movimientosListProvider).valueOrNull;
+  final programados = ref.watch(programadosProvider).valueOrNull;
+  if (cuentas == null || movs == null || programados == null) return null;
+  if (!cuentas.any((c) => !c.archivada && !c.esTarjeta)) return null;
+  return disponibleHoy(
+    cuentas: cuentas,
+    saldos: ref.watch(saldosCuentasProvider),
+    apartado: ref.watch(apartadoCuentasProvider),
+    programados: programados,
+    pagos: ref.watch(pagosPrevistosProvider),
+    tarjetas: ref.watch(estadosTarjetasProvider),
+    movimientos: movs,
+    hoy: ahoraLima(),
+    diaCobro: ref.watch(prefsPlataProvider).diaPago,
+  );
+});
+
+/// Pagos, tarjetas e ingresos de los próximos 30 días con tu plata libre
+/// proyectada.
+final calendarioPlataProvider = Provider<List<EventoPlata>>((ref) {
+  final d = ref.watch(disponibleHoyProvider);
+  return calendarioPlata(
+    programados: ref.watch(programadosProvider).valueOrNull ?? const [],
+    pagos: ref.watch(pagosPrevistosProvider),
+    tarjetas: ref.watch(estadosTarjetasProvider),
+    liquido: d?.liquido ?? 0,
+    hoy: ahoraLima(),
+  );
+});

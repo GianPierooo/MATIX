@@ -10,6 +10,8 @@ import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../apuntes/presentation/apuntes_list_screen.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
+import '../../finanzas/providers/plata_providers.dart'
+    show disponibleHoyProvider;
 import '../../finanzas/domain/medidores_finanzas.dart';
 import '../../finanzas/domain/pagos.dart' show resumenPagosSemana;
 import '../../finanzas/presentation/finanzas_screen.dart';
@@ -248,6 +250,18 @@ class _TarjetaFinanzas extends ConsumerWidget {
                     : MatixColors.muted,
               ),
             ),
+            // Bloque 1 de Plata: lo que puedes gastar hoy hasta tu cobro.
+            if (ref.watch(disponibleHoyProvider) case final d?)
+              Text(
+                d.porDia < 0
+                    ? 'Hoy ya te pasaste por ${montoSoles(-d.porDia)}'
+                    : 'Hoy puedes gastar ${montoSoles(d.porDia)}',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: d.porDia < 0 ? MatixColors.red : MatixColors.green,
+                ),
+              ),
           ],
         );
       }

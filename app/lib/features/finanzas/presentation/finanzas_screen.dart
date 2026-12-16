@@ -37,6 +37,7 @@ import '../../../config.dart';
 import '../../../widgets/estados.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import 'captura_auto_screen.dart';
+import 'disponible_widgets.dart';
 import 'metas_screen.dart';
 import '../providers/captura_auto_providers.dart';
 import 'pagos_widgets.dart';
@@ -320,6 +321,8 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 // pagos de la semana, metas, en qué se va y movimientos.
                 const AsistentePlataBanner(),
                 const TarjetaCapturas(),
+                const Aparecer(orden: 0, child: DisponibleHoyCard()),
+                const SizedBox(height: MatixSpacing.m),
                 const Aparecer(orden: 0, child: SaldoTotalCard()),
                 const SizedBox(height: MatixSpacing.m),
                 const Aparecer(orden: 1, child: EsteMesCard()),
@@ -352,6 +355,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 ],
                 const SizedBox(height: MatixSpacing.l),
                 const Aparecer(orden: 3, child: PagosSemanaCard()),
+                const Aparecer(orden: 3, child: TarjetasCreditoCard()),
                 const SizedBox(height: MatixSpacing.s),
                 const Aparecer(orden: 4, child: MetasResumenCard()),
                 const SizedBox(height: MatixSpacing.s),

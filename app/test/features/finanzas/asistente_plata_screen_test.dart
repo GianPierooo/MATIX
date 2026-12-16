@@ -19,9 +19,15 @@ class _Catalogo extends Fake implements CatalogoFinanzasRepository {
     required String nombre,
     required TipoCuenta tipo,
     required double saldoInicial,
+    DatosTarjeta? tarjeta,
   }) async {
     guardadas.add('$nombre $saldoInicial');
-    return Cuenta(id: 'n', nombre: nombre, tipo: tipo, saldoInicial: saldoInicial);
+    return Cuenta(
+      id: 'n',
+      nombre: nombre,
+      tipo: tipo,
+      saldoInicial: saldoInicial,
+    );
   }
 }
 
@@ -29,26 +35,35 @@ class _Plan extends Fake implements PlanificacionRepository {
   final filas = <Map<String, dynamic>>[];
 
   @override
-  Future<Programado> guardarProgramado(Map<String, dynamic> fila, {String? id}) async {
+  Future<Programado> guardarProgramado(
+    Map<String, dynamic> fila, {
+    String? id,
+  }) async {
     filas.add(fila);
     throw UnimplementedError(); // no se usa el resultado
   }
 }
 
 void main() {
-  testWidgets('paso 1 crea la cuenta con su saldo; los demás se saltan', (t) async {
+  testWidgets('paso 1 crea la cuenta con su saldo; los demás se saltan', (
+    t,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final cat = _Catalogo();
     final plan = _Plan();
-    await t.pumpWidget(ProviderScope(
-      overrides: [
-        catalogoFinanzasRepoProvider.overrideWithValue(cat),
-        planificacionRepoProvider.overrideWithValue(plan),
-        cuentasFinProvider.overrideWith((_) async => const <Cuenta>[]),
-        movimientosListProvider.overrideWith((_) async => const <Movimiento>[]),
-      ],
-      child: const MaterialApp(home: AsistentePlataScreen()),
-    ));
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          catalogoFinanzasRepoProvider.overrideWithValue(cat),
+          planificacionRepoProvider.overrideWithValue(plan),
+          cuentasFinProvider.overrideWith((_) async => const <Cuenta>[]),
+          movimientosListProvider.overrideWith(
+            (_) async => const <Movimiento>[],
+          ),
+        ],
+        child: const MaterialApp(home: AsistentePlataScreen()),
+      ),
+    );
     await t.pumpAndSettle();
     expect(find.text('Paso 1 de 3 · Tus cuentas'), findsOneWidget);
     await t.tap(find.text('Yape'));
