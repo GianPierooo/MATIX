@@ -9,6 +9,7 @@ import 'package:matix/features/eventos/domain/evento.dart';
 import 'package:matix/features/eventos/domain/recurrencia.dart';
 import 'package:matix/features/matix/data/matix_chat_repository.dart';
 import 'package:matix/features/matix/domain/respuesta_asistente.dart';
+import 'package:matix/features/matix/providers/navegacion_matix_provider.dart';
 import 'package:matix/features/metas/domain/resumen_meta.dart';
 import 'package:matix/features/sueno/domain/registro_sueno.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
@@ -162,6 +163,9 @@ void main() {
     test('un evento', () async {
       final t = await di('¿cuándo es la reunión con Ana?');
       expect(t.respuesta, '«Reunión con Ana» es mañana a las 3 p. m.');
+      final card = t.tarjetas.single as TarjetaEvento;
+      expect(card.titulo, 'Reunión con Ana');
+      expect(card.inicio.hour, 15);
     });
 
     test('una tarea que vence y otra atrasada', () async {
@@ -169,7 +173,11 @@ void main() {
         (await di('cuándo vence pagar la luz')).respuesta,
         '«pagar la luz» vence mañana a las 9 a. m.',
       );
-      expect((await di('cuando vence el dni')).respuesta, contains('atrasada'));
+      final dni = await di('cuando vence el dni');
+      expect(dni.respuesta, contains('atrasada'));
+      final lista = dni.tarjetas.single as TarjetaLista;
+      expect(lista.items.single.atrasado, isTrue);
+      expect(lista.destino, SeccionMatix.tareas);
     });
 
     test('la serie da la próxima', () async {
@@ -196,6 +204,7 @@ void main() {
       final o = await di('¿estoy libre mañana a las 3?');
       expect(o.respuesta, startsWith('No, mañana a las 3 p. m. tienes'));
       expect(o.respuesta, contains('«Reunión con Ana» de 3 p. m. a 4 p. m.'));
+      expect((o.tarjetas.single as TarjetaEvento).titulo, 'Reunión con Ana');
       final l = await di('estoy libre mañana a las 5pm');
       expect(l.respuesta, 'Sí, mañana a las 5 p. m. estás libre.');
     });

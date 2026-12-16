@@ -438,8 +438,43 @@ class ConsultasDatos {
             : '«${t.titulo}» vence ${_conPunto(fraseFecha(v, ahora))}',
       );
     }
-    return _turno(frases.join(' '));
+    final tareasDichas = ts.take(proximos.isEmpty ? 3 : 1).toList();
+    return _turno(
+      frases.join(' '),
+      tarjetas: [
+        for (final e in proximos.take(2)) _tarjetaEvento(e),
+        if (tareasDichas.isNotEmpty)
+          TarjetaLista(
+            titulo: 'Tareas',
+            items: [
+              for (final t in tareasDichas)
+                ItemTarjeta(
+                  texto: t.titulo,
+                  detalle: t.venceEn == null
+                      ? 'sin fecha'
+                      : fraseFecha(fechas.ahoraLima(t.venceEn!), ahora),
+                  atrasado:
+                      t.venceEn != null &&
+                      fechas.ahoraLima(t.venceEn!).isBefore(ahora),
+                ),
+            ],
+            destino: SeccionMatix.tareas,
+          ),
+      ],
+    );
   }
+
+  /// La tarjeta tocable del evento (hora de pared de Lima), igual que la
+  /// que deja Agenda al crearlo.
+  TarjetaEvento _tarjetaEvento(Evento e) => TarjetaEvento(
+    id: e.serie?.id ?? e.id,
+    titulo: e.titulo,
+    inicio: fechas.ahoraLima(e.iniciaEn),
+    fin: e.terminaEn == null ? null : fechas.ahoraLima(e.terminaEn!),
+    todoElDia: e.todoElDia,
+    lugar: e.ubicacion,
+    enGoogle: e.estaSincronizado,
+  );
 
   // ── Estoy libre ────────────────────────────────────────────────────────
 
@@ -477,7 +512,10 @@ class ConsultasDatos {
     final texto = q.diaEntero
         ? '${_mayuscula(cuando)} tienes $lista.'
         : '$no $cuando tienes $lista.';
-    return _turno(_mayuscula(texto));
+    return _turno(
+      _mayuscula(texto),
+      tarjetas: [for (final e in choques.take(3)) _tarjetaEvento(e)],
+    );
   }
 
   String _conRango(Evento e) {
