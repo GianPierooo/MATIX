@@ -14,6 +14,7 @@ import '../../../../core/hub_refresh.dart';
 import '../../../../core/movimiento.dart';
 import '../../../../theme/area_colors.dart';
 import '../../../../theme/matix_colors.dart';
+import '../../../../widgets/matix_animado.dart';
 import '../../../../widgets/matix_personaje.dart';
 import '../../../../widgets/tarjeta_matix.dart';
 import '../../../tareas/domain/ordenes_tareas.dart' show fraseFecha;
@@ -554,9 +555,10 @@ class BienvenidaAsistente extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
       children: [
+        // Al abrir Pregúntale a Matix, Matix saluda una vez y queda quieto.
         const Aparecer(
           child: Center(
-            child: MatixPersonaje(gesto: GestoMatix.feliz, size: 84),
+            child: MatixAnimado(estado: EstadoMatix.saluda, size: 84),
           ),
         ),
         const SizedBox(height: 14),
