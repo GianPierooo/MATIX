@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../application/plata_prefs.dart';
+import '../domain/apartar_cobro.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/coincidencias_pago.dart';
 import '../domain/disponible_hoy.dart';
@@ -70,6 +71,24 @@ final coincidenciasPagoProvider = Provider<List<CoincidenciaPago>>((ref) {
   return coincidenciasPago(
     movimientos: movs,
     pagos: ref.watch(pagosPrevistosProvider),
+    hoy: ahoraLima(),
+    descartadas: ref.watch(descartesPlataProvider),
+  );
+});
+
+/// «Te entró tu sueldo: ¿apartas para tus metas?».
+final sugerenciaApartarProvider = Provider<SugerenciaApartar?>((ref) {
+  final movs = ref.watch(movimientosListProvider).valueOrNull;
+  final metas = ref.watch(metasCompraProvider).valueOrNull;
+  if (movs == null || metas == null) return null;
+  final saldos = ref.watch(saldosCuentasProvider);
+  final apartado = ref.watch(apartadoCuentasProvider);
+  return sugerirApartar(
+    movimientos: movs,
+    metas: metas,
+    librePorCuenta: {
+      for (final e in saldos.entries) e.key: e.value - (apartado[e.key] ?? 0),
+    },
     hoy: ahoraLima(),
     descartadas: ref.watch(descartesPlataProvider),
   );

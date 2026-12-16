@@ -37,6 +37,7 @@ import '../../../config.dart';
 import '../../../widgets/estados.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import 'captura_auto_screen.dart';
+import 'apartar_cobro_widgets.dart';
 import 'coincidencias_widgets.dart';
 import 'disponible_widgets.dart';
 import 'metas_screen.dart';
@@ -323,6 +324,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
                 const AsistentePlataBanner(),
                 const TarjetaCapturas(),
                 const Aparecer(orden: 0, child: DisponibleHoyCard()),
+                const Aparecer(orden: 0, child: ApartarCobroCard()),
                 const SizedBox(height: MatixSpacing.m),
                 const Aparecer(orden: 0, child: SaldoTotalCard()),
                 const SizedBox(height: MatixSpacing.m),

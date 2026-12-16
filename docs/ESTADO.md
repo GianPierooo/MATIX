@@ -260,6 +260,21 @@
 > después de cada uno. En Hoy: aviso de tarjeta que vence (3 días antes,
 > mañana, hoy, atrasada) y "te faltan S/ X antes de tu sueldo".
 >
+> Plata bloque 2 (16-dic-2026): el Cierre del día trae "Tu plata de hoy":
+> lo que entró solo y espera revisión (se guarda o se bota ahí mismo), lo
+> que hoy se anotó solo con su monto y un atajo a la bandeja. "¿Esto es tu
+> luz?": si un gasto anotado se parece a un pago programado (nombre o
+> categoría y monto cercano, o monto exacto en fecha cercana), Plata y el
+> Cierre preguntan; con "Sí" el gasto se enlaza al pago y su fecha avanza
+> sin anotarlo dos veces (RPC fin_enlazar_programado, 0120). Cuadrar el
+> saldo con un toque desde Cuentas: dices cuánto hay de verdad y Matix
+> anota la diferencia como gasto o ingreso sin detalle o solo corrige el
+> saldo. Cuando entra tu sueldo (o un ingreso de 300 o más), Plata y el
+> Cierre sugieren cuánto apartar para cada meta (lo del mes si tiene
+> fecha, un 10 % si no; nunca más de la mitad del ingreso ni de lo libre
+> de su cuenta) y lo apartas en un toque. Los "No" y "Ahora no" se
+> recuerdan en el teléfono.
+>
 > Revisión transversal de UI (13-dic-2026): errores en español claro
 > (`core/error_amable.dart`, `explicarError`) en vez de la excepción cruda;
 > Más sin inglés ni "cerebro", intensidad de avisos oculta sin servidor y filas

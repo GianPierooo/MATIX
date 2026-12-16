@@ -5,6 +5,7 @@ import '../domain/captura_auto.dart';
 import '../domain/movimiento.dart';
 import '../domain/revision_dia.dart';
 import '../providers/plata_providers.dart';
+import 'apartar_cobro_widgets.dart';
 import 'bandeja_capturas_screen.dart';
 import 'coincidencias_widgets.dart';
 import 'formato_finanzas.dart';
@@ -25,6 +26,7 @@ class PlataDelCierre extends ConsumerWidget {
       children: [
         if (!r.vacia) _revision(context, r),
         const CoincidenciasPagoCard(oscuro: true),
+        const ApartarCobroCard(oscuro: true),
       ],
     );
   }
