@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../core/movimiento.dart';
 import '../theme/matix_colors.dart';
-import 'matix_personaje.dart';
+import 'matix_animado.dart';
 
 /// Desde dónde arranca la primera vez: 0, para que al pasar de cargando a
 /// datos se llene y cuente (TweenAnimationBuilder solo usa `begin` en el
@@ -460,8 +460,8 @@ class _CelebracionState extends State<_Celebracion>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const MatixPersonaje(
-                          gesto: GestoMatix.celebra,
+                        const MatixAnimado(
+                          estado: EstadoMatix.celebra,
                           size: 120,
                         ),
                         if (widget.texto != null) ...[

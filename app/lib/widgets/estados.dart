@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/movimiento.dart';
 import '../theme/matix_colors.dart';
+import 'matix_animado.dart';
 import 'matix_personaje.dart';
 
 /// Estado vacío del rediseño: la mascota, una frase cálida, un ejemplo
@@ -17,6 +18,7 @@ class EstadoVacio extends StatelessWidget {
   });
 
   /// Cara de la mascota: normal, feliz (todo hecho) o duerme (nada aún).
+  /// Con normal, Matix explica (se mueve una vez y descansa en su pose).
   final GestoMatix gesto;
   final String texto;
   final String? ejemplo;
@@ -31,7 +33,11 @@ class EstadoVacio extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Aparecer(child: MatixPersonaje(gesto: gesto, size: 72)),
+            Aparecer(
+              child: gesto == GestoMatix.normal
+                  ? const MatixAnimado(estado: EstadoMatix.explica, size: 72)
+                  : MatixPersonaje(gesto: gesto, size: 72),
+            ),
             const SizedBox(height: 12),
             Text(
               texto,

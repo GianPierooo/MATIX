@@ -200,6 +200,7 @@ flutter:
   # ya no tiene IA y el motor pesaba ~10 MB del APK.
   assets:
     - assets/mascota/
+    - assets/mascota/anim/
     - shorebird.yaml
 
   # An image asset can refer to one or more resolution-specific "variants", see

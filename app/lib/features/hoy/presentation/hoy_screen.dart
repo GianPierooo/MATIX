@@ -137,14 +137,18 @@ class _Cabecera extends ConsumerWidget {
         celebrar(context, texto: 'Todo lo de hoy, listo');
       }
     });
+    final hayAvisos =
+        (ref.watch(avisosHoyProvider).valueOrNull ?? const []).isNotEmpty;
+    // Fiesta si cerraste todo, duerme de noche, sorpresa si hay algo que
+    // pide atención, feliz el resto.
     final gesto = todoHecho
         ? GestoMatix.celebra
-        : (esHoraDeDormir(ahora) ? GestoMatix.duerme : GestoMatix.feliz);
+        : esHoraDeDormir(ahora)
+        ? GestoMatix.duerme
+        : (hayAvisos ? GestoMatix.sorpresa : GestoMatix.feliz);
     // "Sábado 13 · 7:40" (hora de Lima).
     final fecha =
         '${DateFormat("EEEE d", 'es').format(pared(ahora))} · ${horaCorta(ahora)}';
-    final hayAvisos =
-        (ref.watch(avisosHoyProvider).valueOrNull ?? const []).isNotEmpty;
     return Row(
       children: [
         Rebote(

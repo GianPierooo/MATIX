@@ -14,6 +14,7 @@ import '../../../core/notificaciones_service.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
+import '../../../widgets/matix_animado.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../../perfil/presentation/perfil_screen.dart' show nombrePerfilProvider;
 import '../bienvenida.dart';
@@ -40,6 +41,12 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
   @override
   void initState() {
     super.initState();
+    // Los bytes de las primeras animaciones, listos antes de que se vean.
+    MatixAnimado.precargar(const [
+      EstadoMatix.entrada,
+      EstadoMatix.saluda,
+      EstadoMatix.explica,
+    ]);
     // Gian es el único usuario: no se le pregunta el nombre. Se saluda
     // con el del perfil si existe y, si no, con "Gian".
     ref.read(nombrePerfilProvider.future).then((n) {
@@ -177,6 +184,7 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
                       children: [
                         const _Paso(
                           gesto: GestoMatix.feliz,
+                          animacion: EstadoMatix.entrada,
                           titulo: 'Hola, soy Matix',
                           texto:
                               'Tu centro de mando: lo que tienes que hacer, tu '
@@ -184,6 +192,7 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
                         ),
                         const _Paso(
                           gesto: GestoMatix.normal,
+                          animacion: EstadoMatix.explica,
                           titulo: 'Anota en segundos',
                           texto:
                               'Toca el botón del centro y escribe como hablas: '
@@ -193,6 +202,7 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
                         ),
                         _Paso(
                           gesto: GestoMatix.piensa,
+                          animacion: EstadoMatix.piensa,
                           titulo: 'Hola, $_nombre',
                           texto:
                               'Elige qué quieres lograr. Te ayudo a llegar '
@@ -207,6 +217,7 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
                         ),
                         const _Paso(
                           gesto: GestoMatix.celebra,
+                          animacion: EstadoMatix.celebra,
                           titulo: 'Te aviso a tiempo',
                           texto:
                               'Para recordarte pagos, tareas y metas necesito '
@@ -278,10 +289,12 @@ class _BienvenidaScreenState extends ConsumerState<BienvenidaScreen> {
 // ─── Piezas ────────────────────────────────────────────────────────────────
 
 /// Mascota que flota suave (8 px arriba y abajo, 3 s); quieta con
-/// "reducir movimiento". Al cambiar de gesto da un pop.
+/// "reducir movimiento". Al cambiar de gesto da un pop. Con [animacion],
+/// Matix se mueve (entrada, explica, piensa, celebra) y descansa en su pose.
 class _Flota extends StatefulWidget {
-  const _Flota({required this.gesto});
+  const _Flota({required this.gesto, this.animacion});
   final GestoMatix gesto;
+  final EstadoMatix? animacion;
 
   @override
   State<_Flota> createState() => _FlotaState();
@@ -332,7 +345,9 @@ class _FlotaState extends State<_Flota> with SingleTickerProviderStateMixin {
             ),
           ),
           alignment: Alignment.center,
-          child: MatixPersonaje(gesto: widget.gesto, size: 132),
+          child: widget.animacion == null
+              ? MatixPersonaje(gesto: widget.gesto, size: 132)
+              : MatixAnimado(estado: widget.animacion!, size: 132),
         ),
       ),
     );
@@ -342,12 +357,14 @@ class _FlotaState extends State<_Flota> with SingleTickerProviderStateMixin {
 class _Paso extends StatelessWidget {
   const _Paso({
     required this.gesto,
+    this.animacion,
     required this.titulo,
     required this.texto,
     this.abajo,
   });
 
   final GestoMatix gesto;
+  final EstadoMatix? animacion;
   final String titulo;
   final String texto;
   final Widget? abajo;
@@ -362,7 +379,7 @@ class _Paso extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _Flota(gesto: gesto),
+              _Flota(gesto: gesto, animacion: animacion),
               const SizedBox(height: 14),
               Aparecer(
                 orden: 1,
