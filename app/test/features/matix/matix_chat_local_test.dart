@@ -6,6 +6,8 @@ import 'package:matix/features/atajos/data/atajos_repository.dart';
 import 'package:matix/features/atajos/domain/atajo.dart';
 import 'package:matix/features/matix/data/matix_chat_local.dart';
 import 'package:matix/features/matix/data/matix_chat_repository.dart';
+import 'package:matix/features/matix/domain/respuesta_asistente.dart';
+import 'package:matix/features/matix/providers/navegacion_matix_provider.dart';
 import 'package:matix/features/tareas/data/tareas_repository.dart';
 import 'package:matix/features/tareas/domain/ordenes_tareas.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
@@ -206,6 +208,56 @@ void main() {
       await decir('completa la tarea inexistente'),
       startsWith('No encontré «inexistente»'),
     );
+  });
+
+  test(
+    'la consulta trae una tarjeta con la lista (Pregúntale a Matix)',
+    () async {
+      mem._nueva(
+        'pagar la luz',
+        vence: fechas.limaAInstante(DateTime.utc(2026, 7, 2, 18)),
+      );
+      mem._nueva(
+        'llamar a Juan',
+        vence: fechas.limaAInstante(DateTime.utc(2026, 7, 1, 9)),
+      );
+      final turno = await chat.enviar(
+        historial: const [],
+        mensaje: 'mis pendientes',
+      );
+      final lista = turno.tarjetas.single as TarjetaLista;
+      expect(lista.destino, SeccionMatix.tareas);
+      expect(lista.items.map((i) => i.texto), [
+        'llamar a Juan',
+        'pagar la luz',
+      ]);
+      expect(lista.items.first.atrasado, isTrue);
+      expect(lista.items.last.atrasado, isFalse);
+      expect(lista.items.last.detalle, 'hoy a las 6 p. m.');
+      expect(lista.resto, 0);
+      expect(turno.noEntendido, isFalse);
+    },
+  );
+
+  test('la lista muestra 6 y cuenta el resto', () async {
+    for (var i = 0; i < 9; i++) {
+      mem._nueva('tarea $i');
+    }
+    final turno = await chat.enviar(
+      historial: const [],
+      mensaje: 'mis pendientes',
+    );
+    final lista = turno.tarjetas.single as TarjetaLista;
+    expect(lista.items, hasLength(MatixChatLocal.maxItemsLista));
+    expect(lista.resto, 3);
+  });
+
+  test('lo que no entiende lo marca como no entendido', () async {
+    final t = await chat.enviar(
+      historial: const [],
+      mensaje: 'explícame las matrices',
+    );
+    expect(t.noEntendido, isTrue);
   });
 
   group('ordenes_tareas', () {

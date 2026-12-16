@@ -5,6 +5,7 @@
 
 import '../../../api/matix_client.dart';
 import '../domain/mensaje.dart';
+import '../domain/respuesta_asistente.dart';
 import 'accion_dispositivo.dart';
 
 /// Resultado de un turno de chat con Matix.
@@ -60,10 +61,27 @@ class ChatTurno {
     this.auto = false,
     this.failover = false,
     this.guardado,
+    this.tarjetas = const [],
+    this.correcciones = const [],
+    this.deshacer,
+    this.noEntendido = false,
   });
 
   /// Lo que se guardó este turno (chat sin cerebro), para "Lo guardé así".
   final GuardadoChat? guardado;
+
+  /// Tarjetas tocables bajo la respuesta (Pregúntale a Matix).
+  final List<TarjetaAsistente> tarjetas;
+
+  /// Chips para corregir lo dudoso ("¿5 p. m. o 5 a. m.?").
+  final List<ChipCorreccion> correcciones;
+
+  /// Cómo deshacer lo que hizo este turno, o null.
+  final DeshacerAccion? deshacer;
+
+  /// `true` si Matix no entendió la frase (la UI lo muestra pensando y con
+  /// opciones, nunca mudo).
+  final bool noEntendido;
 
   final String respuesta;
   final List<String> toolsUsadas;

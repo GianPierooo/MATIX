@@ -6,6 +6,8 @@ import '../../tareas/data/tareas_repository.dart';
 import '../../tareas/domain/ordenes_tareas.dart';
 import '../../tareas/domain/tarea.dart';
 import '../domain/mensaje.dart';
+import '../domain/respuesta_asistente.dart';
+import '../providers/navegacion_matix_provider.dart';
 import 'extension_chat_local.dart';
 import 'matix_chat_repository.dart';
 
@@ -174,7 +176,7 @@ class MatixChatLocal implements MatixChatRepository {
   ChatTurno _preguntarQueQuiso(String mensaje) {
     final frase = normalizarFrase(mensaje);
     if (_atajos == null || frase.isEmpty || mensaje.length > largoMaxAtajo) {
-      return _turno(_ayudaCompleta);
+      return _turno(_ayudaCompleta, noEntendido: true);
     }
     _espera = _EsperaAtajo(mensaje);
     const pregunta = '¿Qué quisiste decir?';
@@ -186,6 +188,7 @@ class MatixChatLocal implements MatixChatRepository {
         opciones: opcionesAprender,
         tipo: 'seleccion_unica',
       ),
+      noEntendido: true,
     );
   }
 
@@ -288,6 +291,10 @@ class MatixChatLocal implements MatixChatRepository {
     toolsUsadas: t.toolsUsadas,
     tablasCambiadas: t.tablasCambiadas,
     opciones: t.opciones,
+    guardado: t.guardado,
+    tarjetas: t.tarjetas,
+    correcciones: t.correcciones,
+    deshacer: t.deshacer,
   );
 
   Future<ChatTurno> _guardarApunte(String titulo) async {
@@ -373,11 +380,35 @@ class MatixChatLocal implements MatixChatRepository {
           if (vb == null) return -1;
           return va.compareTo(vb);
         });
+    final ahora = _reloj();
     return _turno(
       fraseConsulta(pendientes.map((t) => t.titulo).toList(), periodo),
       tools: const ['consultar_tareas'],
+      tarjetas: [
+        TarjetaLista(
+          titulo: periodo.isEmpty ? 'Pendientes' : 'Pendientes $periodo',
+          vacio: 'Nada pendiente. Bien ahí.',
+          total: pendientes.length,
+          destino: SeccionMatix.tareas,
+          items: [
+            for (final t in pendientes.take(maxItemsLista))
+              ItemTarjeta(
+                texto: t.titulo,
+                detalle: t.venceEn == null
+                    ? null
+                    : fraseFecha(fechas.ahoraLima(t.venceEn!), ahora),
+                atrasado:
+                    t.venceEn != null &&
+                    fechas.ahoraLima(t.venceEn!).isBefore(ahora),
+              ),
+          ],
+        ),
+      ],
     );
   }
+
+  /// Filas que muestra la tarjeta de una consulta (el resto se cuenta).
+  static const maxItemsLista = 6;
 
   /// Resumen sin IA (igual que `_frase_consulta_tareas` del cerebro).
   static String fraseConsulta(List<String> titulos, String periodo) {
@@ -561,12 +592,16 @@ class MatixChatLocal implements MatixChatRepository {
     List<String> tools = const [],
     BloqueOpciones? opciones,
     GuardadoChat? guardado,
+    List<TarjetaAsistente> tarjetas = const [],
+    bool noEntendido = false,
   }) => ChatTurno(
     respuesta: respuesta,
     toolsUsadas: tools,
     tablasCambiadas: tablas,
     opciones: opciones,
     guardado: guardado,
+    tarjetas: tarjetas,
+    noEntendido: noEntendido,
   );
 }
 

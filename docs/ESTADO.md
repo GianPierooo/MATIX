@@ -1477,6 +1477,20 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- Pregúntale a Matix, interfaz (16-dic-2026, docs/Asistente_Sin_IA.md): el
+  chat local se presenta como asistente detrás del flag `asistenteLocal`
+  (`--dart-define MATIX_ASISTENTE=true`, apagado por defecto, separado de
+  `chatIaActivo`). Encendido: bienvenida con ejemplos por tema, un mismo cuadro
+  para escribir o dictar (lo dictado se manda solo y se quita «Oye Matix» del
+  inicio), lectura en voz alta opcional, tarjetas tocables (evento, lista,
+  gasto) que llevan a su sección, chips para corregir lo dudoso, Deshacer,
+  carita "no te entendí" con opciones, aviso calmado sin internet y las
+  animaciones compartidas. "Conversar · Pronto" (Hoy y hoja de captura) y el
+  long-press del botón central abren el asistente. Contrato para los comandos:
+  `features/matix/domain/respuesta_asistente.dart` (`ChatTurno.tarjetas`,
+  `correcciones`, `deshacer`, `noEntendido`). Hoy solo "mis pendientes" trae
+  tarjeta; el resto llega cuando SIN-IA publique `ComandoMatix`. El «Oye
+  Matix» siempre escuchando NO vuelve (se retiró con el APK más liviano).
 - APK más liviano (13-dic-2026): se retiró el wake word «oye Matix» con su
   motor (flutter_onnxruntime, libonnxruntime.so, el foreground service nativo
   y los modelos .onnx). Ya estaba oculto y sin IA; el APK arm64 había llegado

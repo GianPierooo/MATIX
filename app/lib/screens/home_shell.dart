@@ -17,6 +17,7 @@ import '../features/matix/data/accion_dispositivo.dart';
 import '../features/matix/presentation/dispositivo_confirmacion.dart';
 import '../features/matix/presentation/matix_chat_screen.dart';
 import '../features/matix/providers/dispositivo_providers.dart';
+import '../features/matix/providers/asistente_providers.dart';
 import '../features/matix/providers/navegacion_matix_provider.dart';
 import '../features/mascota/presentation/mascota_burbuja.dart';
 import '../features/mascota/providers/mascota_providers.dart';
@@ -224,6 +225,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         ),
         bottomNavigationBar: _MatixBottomNav(
           currentIndex: ref.watch(pestanaProvider),
+          chatDisponible: ref.watch(chatDisponibleProvider),
           onTap: _ir,
           onCapturar: () => abrirCaptura(context),
         ),
@@ -267,8 +269,12 @@ class _MatixBottomNav extends StatelessWidget {
     required this.currentIndex,
     required this.onTap,
     required this.onCapturar,
+    required this.chatDisponible,
   });
   final int currentIndex;
+
+  /// Mantener presionado el centro abre el chat (con IA o el asistente).
+  final bool chatDisponible;
   final ValueChanged<int> onTap;
 
   /// Toque en Matix: la hoja de anotar. Mantener presionado abre el chat.
@@ -324,8 +330,11 @@ class _MatixBottomNav extends StatelessWidget {
                           active: i == currentIndex,
                           onTap: onCapturar,
                           // Con el chat apagado, el botón solo anota.
-                          onLongPress: MatixConfig.chatIaActivo
-                              ? () => onTap(i)
+                          onLongPress: chatDisponible
+                              ? () {
+                                  Tacto.fuerte();
+                                  onTap(i);
+                                }
                               : null,
                         )
                       : _SideTab(

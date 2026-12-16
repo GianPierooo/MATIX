@@ -22,6 +22,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 ## ✅ Hecho (capacidades cerradas)
 
 - [x] Sin IA: nada pide claves ni llama al cerebro (`MatixConfig.cerebroActivo` apagado) y el chat local aprende atajos de Gian (0060, Ajustes > Lo que Matix aprendió).
+- [x] Pregúntale a Matix, interfaz lista detrás del flag `asistenteLocal` (apagado): tarjetas, chips de corrección, Deshacer, voz y estados. Se enciende cuando el banco de frases de SIN-IA pase el 95 %.
 
 ### Hub diario y CRUD
 - ✅ Esquema de datos completo (`supabase/migrations/0001 → 0048`).

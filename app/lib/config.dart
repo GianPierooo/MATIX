@@ -127,6 +127,14 @@ class MatixConfig {
   /// del chat se queda; para revivirlo: `--dart-define MATIX_CHAT_IA=true`.
   static const bool chatIaActivo = bool.fromEnvironment('MATIX_CHAT_IA');
 
+  /// ¿"Pregúntale a Matix" (el asistente SIN IA, docs/Asistente_Sin_IA.md)
+  /// está encendido? Separado de [chatIaActivo]: este es el chat local y
+  /// determinista. Apagado, nada cambia: el botón sigue "Conversar · Pronto".
+  /// Se enciende recién cuando el banco de frases pase el 95 %:
+  /// `--dart-define MATIX_ASISTENTE=true`. En la app se lee por
+  /// `asistenteLocalProvider` (para poder probarlo en tests).
+  static const bool asistenteLocal = bool.fromEnvironment('MATIX_ASISTENTE');
+
   /// ¿Hay algún servidor (cerebro) al que valga la pena llamar? Solo si se
   /// revivió el cerebro o alguna sección se mandó de vuelta a él. Si no, el
   /// cliente HTTP y las subidas directas fallan al instante con un mensaje

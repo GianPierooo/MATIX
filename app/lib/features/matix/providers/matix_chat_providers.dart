@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -22,6 +23,8 @@ import '../../atajos/providers/atajos_providers.dart';
 import '../data/matix_chat_local.dart';
 import '../data/matix_chat_repository.dart';
 import '../domain/mensaje.dart';
+import '../domain/respuesta_asistente.dart';
+import 'asistente_providers.dart';
 import 'dispositivo_providers.dart';
 import 'navegacion_matix_provider.dart';
 import 'uso_providers.dart';
@@ -78,7 +81,12 @@ class EstadoChatMatix {
     this.autoUltimoTurno = false,
     this.failoverUltimoTurno = false,
     this.reconectando = false,
+    this.sinRed = false,
   });
+
+  /// El último envío falló porque no hay internet (no por un error de
+  /// Matix). La UI lo dice con calma y deja la frase lista para reenviar.
+  final bool sinRed;
 
   final List<Mensaje> mensajes;
   final bool enviando;
@@ -115,6 +123,7 @@ class EstadoChatMatix {
     bool? autoUltimoTurno,
     bool? failoverUltimoTurno,
     bool? reconectando,
+    bool? sinRed,
   }) {
     return EstadoChatMatix(
       mensajes: mensajes ?? this.mensajes,
@@ -132,6 +141,7 @@ class EstadoChatMatix {
       autoUltimoTurno: autoUltimoTurno ?? this.autoUltimoTurno,
       failoverUltimoTurno: failoverUltimoTurno ?? this.failoverUltimoTurno,
       reconectando: reconectando ?? this.reconectando,
+      sinRed: sinRed ?? this.sinRed,
     );
   }
 
@@ -154,6 +164,12 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
   /// Borra todo el historial y cualquier error.
   void limpiar() {
     state = const EstadoChatMatix();
+  }
+
+  /// Quita el aviso de error (o de sin internet) sin reintentar.
+  void descartarError() {
+    _pendiente = null;
+    state = state.copyWith(errorUltimoEnvio: null, sinRed: false);
   }
 
   /// Inserta una nota de Matix (rol assistant) en el chat SIN llamar al
@@ -201,8 +217,10 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
     // texto por defecto: el schema del cerebro exige `mensaje` no vacío y le
     // da una instrucción al modelo.
     final String mensaje;
+    // "Oye Matix, qué tengo mañana" → "qué tengo mañana" (voz o texto).
+    final sinLlamado = ref.read(asistenteLocalProvider) ? quitarLlamado(t) : t;
     if (t.isNotEmpty) {
-      mensaje = t;
+      mensaje = sinLlamado.isEmpty ? t : sinLlamado;
     } else if (hayDocumento) {
       mensaje = 'Lee este documento y dime de qué trata.';
     } else if (imagenesDataUrl.length > 1) {
@@ -227,6 +245,7 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
       enviando: true,
       errorUltimoEnvio: null,
       reconectando: false,
+      sinRed: false,
       accionesUltimoTurno: const <String>[],
       // Al mandar un mensaje nuevo, el bloque de opciones anterior ya no aplica.
       opcionesUltimoTurno: null,
@@ -283,7 +302,12 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
         contenido: turno.respuesta,
         enviadoEn: DateTime.now(),
         guardado: turno.guardado,
+        tarjetas: turno.tarjetas,
+        correcciones: turno.correcciones,
+        deshacer: turno.deshacer,
+        noEntendido: turno.noEntendido,
       );
+      _leerEnVozAlta(turno.respuesta);
       state = state.copyWith(
         mensajes: [...state.mensajes, ans],
         enviando: false,
@@ -329,13 +353,32 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
       } else {
         // Error duro (503/502/400…): rojo, y descartamos el pendiente.
         _pendiente = null;
+        final sinRed = esErrorDeRed(e);
         state = state.copyWith(
           enviando: false,
           reconectando: false,
-          errorUltimoEnvio: _mensajeDeError(e),
+          sinRed: sinRed,
+          errorUltimoEnvio: sinRed
+              ? 'Estás sin internet y no pude guardarlo. Tu frase quedó en el '
+                    'cuadro: reintenta cuando vuelva la señal.'
+              : _mensajeDeError(e),
         );
       }
     }
+  }
+
+  /// Si Gian pidió que lea las respuestas (Pregúntale a Matix), las dice con
+  /// la voz del teléfono. Nunca bloquea ni rompe el chat.
+  void _leerEnVozAlta(String texto) {
+    if (!ref.read(asistenteLocalProvider) ||
+        !ref.read(leerRespuestasProvider)) {
+      return;
+    }
+    try {
+      unawaited(
+        ref.read(ttsAsistenteProvider).hablar(texto).catchError((_) {}),
+      );
+    } catch (_) {}
   }
 
   /// Reintenta YA el turno pendiente (lo llama el ciclo de vida al volver a la
@@ -432,6 +475,18 @@ class _PendienteEnvio {
   final String idemKey;
   final String? documentoNombre;
   final String? documentoTexto;
+}
+
+/// ¿El error es por falta de internet (y no un fallo de Matix)?
+bool esErrorDeRed(Object e) {
+  if (e is SocketException || e is HandshakeException) return true;
+  if (e is TimeoutException) return true;
+  final t = e.toString().toLowerCase();
+  return t.contains('socketexception') ||
+      t.contains('failed host lookup') ||
+      t.contains('network is unreachable') ||
+      t.contains('connection refused') ||
+      t.contains('clientexception');
 }
 
 String _mensajeDeError(Object e) {

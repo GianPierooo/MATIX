@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'respuesta_asistente.dart';
+
 /// Quién emitió un mensaje del chat con Matix.
 enum RolMensaje {
   usuario,
@@ -44,7 +46,20 @@ class Mensaje {
     required this.enviadoEn,
     this.imagenPaths = const [],
     this.guardado,
+    this.tarjetas = const [],
+    this.correcciones = const [],
+    this.deshacer,
+    this.noEntendido = false,
   });
+
+  /// Tarjetas, chips de corrección y Deshacer del turno (Pregúntale a
+  /// Matix). Vacíos en los mensajes del usuario.
+  final List<TarjetaAsistente> tarjetas;
+  final List<ChipCorreccion> correcciones;
+  final DeshacerAccion? deshacer;
+
+  /// Matix no entendió esta frase.
+  final bool noEntendido;
 
   /// Lo que Matix guardó este turno (para "Lo guardé así" con Deshacer y
   /// Editar). null si no guardó nada.

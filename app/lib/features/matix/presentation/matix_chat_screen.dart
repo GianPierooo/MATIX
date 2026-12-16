@@ -32,6 +32,9 @@ import '../domain/mensaje.dart';
 import '../providers/matix_chat_providers.dart';
 import '../providers/uso_providers.dart';
 import '../providers/voz_providers.dart';
+import '../providers/asistente_providers.dart';
+import 'widgets/respuesta_asistente_widgets.dart';
+import '../../../core/movimiento.dart';
 import '../../live_camara/presentation/live_camara_screen.dart';
 import 'manos_libres_screen.dart';
 import 'widgets/menu_adjuntar.dart';
@@ -237,7 +240,8 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       );
       if (mounted) _agregarImagenes(xs);
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude abrir la galería. ${explicarError(e)}');
+      if (mounted)
+        _mostrarAviso('No pude abrir la galería. ${explicarError(e)}');
     }
   }
 
@@ -254,7 +258,8 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       );
       if (x != null && mounted) _agregarImagenes([x]);
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude abrir la cámara. ${explicarError(e)}');
+      if (mounted)
+        _mostrarAviso('No pude abrir la cámara. ${explicarError(e)}');
     }
   }
 
@@ -269,7 +274,10 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
         allowedExtensions: const ['pdf', 'docx', 'txt', 'md'],
       );
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude abrir el selector de archivos. ${explicarError(e)}');
+      if (mounted)
+        _mostrarAviso(
+          'No pude abrir el selector de archivos. ${explicarError(e)}',
+        );
       return;
     }
     final ruta = res?.files.single.path;
@@ -344,7 +352,10 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     try {
       res = await FilePicker.platform.pickFiles(type: FileType.audio);
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude abrir el selector de audio. ${explicarError(e)}');
+      if (mounted)
+        _mostrarAviso(
+          'No pude abrir el selector de audio. ${explicarError(e)}',
+        );
       return;
     }
     final ruta = res?.files.single.path;
@@ -375,7 +386,8 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     try {
       c = await FlutterContacts.openExternalPick();
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude abrir tus contactos. ${explicarError(e)}');
+      if (mounted)
+        _mostrarAviso('No pude abrir tus contactos. ${explicarError(e)}');
       return;
     }
     if (c == null || !mounted) return;
@@ -421,13 +433,24 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       ref.invalidate(apuntesListProvider);
       if (mounted) _mostrarAviso('Guardado en apuntes: ${doc.nombre}');
     } catch (e) {
-      if (mounted) _mostrarAviso('No pude guardar el apunte. ${explicarError(e)}');
+      if (mounted)
+        _mostrarAviso('No pude guardar el apunte. ${explicarError(e)}');
     }
   }
 
   String _mensajeError(Object e) {
     if (e is MatixApiException) return e.message;
     return '$e';
+  }
+
+  /// "Pregúntale a Matix" (asistente sin IA) en vez del chat con IA.
+  bool get _esAsistente =>
+      ref.read(asistenteLocalProvider) && !MatixConfig.cerebroActivo;
+
+  /// Manda una frase de ejemplo o de un chip como si Gian la escribiera.
+  void _mandarFrase(String frase) {
+    _controller.text = frase;
+    _enviar();
   }
 
   Future<void> _reintentar() async {
@@ -459,6 +482,13 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     final notifier = ref.read(vozNotifierProvider.notifier);
     final texto = await notifier.detenerYTranscribir();
     if (!mounted || texto == null) return;
+    // Pregúntale a Matix: lo dictado se manda solo (todo se puede deshacer o
+    // corregir con los chips). En el chat con IA, el usuario revisa y envía.
+    if (_esAsistente) {
+      _controller.text = texto;
+      await _enviar();
+      return;
+    }
     // Insertamos en la posición del cursor (o al final). Importante:
     // NO mandamos solo. El usuario revisa y aprieta enviar.
     _insertarEnComposer(texto);
@@ -602,12 +632,25 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
   Widget build(BuildContext context) {
     final estado = ref.watch(chatMatixProvider);
     final voz = ref.watch(vozNotifierProvider);
+    final asistente =
+        ref.watch(asistenteLocalProvider) && !MatixConfig.cerebroActivo;
+    final leer = asistente && ref.watch(leerRespuestasProvider);
 
     // Scroll al final cuando llega una respuesta nueva o aparece el
     // indicador "pensando".
     ref.listen<EstadoChatMatix>(chatMatixProvider, (prev, next) {
       if (prev?.mensajes.length != next.mensajes.length || next.enviando) {
         _scrollAlFinal();
+      }
+      // Hizo algo (guardó, agendó, anotó): un toque suave de confirmación.
+      final ultimo = next.mensajes.lastOrNull;
+      if (asistente &&
+          prev != null &&
+          next.mensajes.length > prev.mensajes.length &&
+          ultimo != null &&
+          ultimo.rol == RolMensaje.matix &&
+          (ultimo.guardado != null || ultimo.deshacer != null)) {
+        Tacto.exito();
       }
     });
 
@@ -631,9 +674,11 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Matix'),
+                Text(asistente ? 'Pregúntale a Matix' : 'Matix'),
                 Text(
-                  'Entiende frases cortas, sin IA',
+                  asistente
+                      ? 'Escribe o habla. Sin IA, en tu teléfono'
+                      : 'Entiende frases cortas, sin IA',
                   style: TextStyle(fontSize: 12, color: MatixColors.muted),
                 ),
               ],
@@ -662,6 +707,20 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
               ),
             ),
           ],
+          if (asistente)
+            IconButton(
+              tooltip: leer
+                  ? 'Dejar de leer las respuestas'
+                  : 'Leer las respuestas en voz alta',
+              icon: Icon(
+                leer ? Icons.volume_up_rounded : Icons.volume_off_outlined,
+                color: leer ? MatixColors.accent : null,
+              ),
+              onPressed: () {
+                Tacto.ligero();
+                ref.read(leerRespuestasProvider.notifier).alternar();
+              },
+            ),
           IconButton(
             tooltip: 'Limpiar conversación',
             icon: const Icon(Icons.delete_sweep_outlined),
@@ -677,7 +736,17 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
               _ModoIndicador(onTocar: () => _mostrarModos(context)),
             Expanded(
               child: vacio
-                  ? const _EstadoInicial()
+                  ? (asistente
+                        ? BienvenidaAsistente(
+                            onTocar: _mandarFrase,
+                            temasOcultos: {
+                              if (ref
+                                  .watch(areasOcultasProvider)
+                                  .contains(AreaMatix.finanzas))
+                                'Plata',
+                            },
+                          )
+                        : const _EstadoInicial())
                   : ListView.builder(
                       controller: _scroll,
                       padding: const EdgeInsets.fromLTRB(
@@ -724,12 +793,32 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                           final mostrarOpciones =
                               esUltimoAsistente &&
                               estado.opcionesUltimoTurno != null;
-                          return Column(
+                          final columna = Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _Burbuja(mensaje: m),
+                              if (m.noEntendido)
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const MarcaNoEntendi(),
+                                    Expanded(child: _Burbuja(mensaje: m)),
+                                  ],
+                                )
+                              else
+                                _Burbuja(mensaje: m),
                               if (m.guardado != null)
                                 TarjetaGuardado(guardado: m.guardado!),
+                              if (m.tarjetas.isNotEmpty)
+                                TarjetasRespuesta(tarjetas: m.tarjetas),
+                              if (esUltimoAsistente &&
+                                  m.correcciones.isNotEmpty)
+                                ChipsCorreccion(
+                                  chips: m.correcciones,
+                                  enabled: !estado.enviando,
+                                  onTocar: _responderOpcion,
+                                ),
+                              if (m.deshacer != null)
+                                BotonDeshacer(accion: m.deshacer!),
                               if (mostrarChip)
                                 _ChipAcciones(
                                   acciones: estado.accionesUltimoTurno,
@@ -750,15 +839,33 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                                 ),
                             ],
                           );
+                          // Lo recién llegado entra con la animación de la
+                          // app; lo viejo (al volver a hacer scroll) no.
+                          final reciente =
+                              DateTime.now().difference(m.enviadoEn) <
+                              const Duration(seconds: 2);
+                          return asistente && reciente
+                              ? Aparecer(key: ObjectKey(m), child: columna)
+                              : columna;
                         }
                         if (estado.enviando && i == estado.mensajes.length) {
-                          return const _PensandoBurbuja();
+                          return asistente
+                              ? const Demorado(child: _PensandoBurbuja())
+                              : const _PensandoBurbuja();
                         }
                         if (estado.reconectando) {
                           // Caída transitoria (saliste un momento): aviso
                           // suave, no error rojo. Reintenta solo; el botón
                           // fuerza el reintento ya.
                           return _ReconectandoInline(onReintentar: _reintentar);
+                        }
+                        if (asistente && estado.sinRed) {
+                          return SinRedInline(
+                            onReintentar: _reintentar,
+                            onDescartar: () => ref
+                                .read(chatMatixProvider.notifier)
+                                .descartarError(),
+                          );
                         }
                         return _ErrorInline(
                           mensaje: estado.errorUltimoEnvio!,
@@ -781,7 +888,8 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                 onGuardar: _guardarDocEnApuntes,
                 onQuitar: () => setState(() => _documentoAdjunto = null),
               ),
-            if (!(estado.enviando || estado.reconectando))
+            if (!(estado.enviando || estado.reconectando) &&
+                !(asistente && vacio))
               _Sugerencias(
                 onTocar: (t) {
                   _controller.text = t;
@@ -797,6 +905,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                   ? null
                   : _abrirMenuAdjuntar,
               voz: voz,
+              pista: asistente ? 'Pregúntame o pídeme algo' : null,
               onEmpezarVoz: _empezarAGrabar,
               onDetenerVoz: _detenerYTranscribir,
               onCancelarVoz: _cancelarGrabacion,
@@ -1547,7 +1656,11 @@ class _Composer extends StatelessWidget {
     required this.onEmpezarVoz,
     required this.onDetenerVoz,
     required this.onCancelarVoz,
+    this.pista,
   });
+
+  /// Texto guía del cuadro (null = el del chat de siempre).
+  final String? pista;
 
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -1615,7 +1728,7 @@ class _Composer extends StatelessWidget {
               keyboardType: TextInputType.multiline,
               decoration: InputDecoration(
                 hintText: puedeEscribir
-                    ? 'Escribe a Matix o toca el mic'
+                    ? (pista ?? 'Escribe a Matix o toca el mic')
                     : 'Matix está respondiendo…',
                 hintStyle: MatixText.small,
                 border: InputBorder.none,
