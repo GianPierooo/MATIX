@@ -256,4 +256,39 @@ void main() {
     expect(f['imp_1_accion'], '');
     expect(f['imp_1_ruta'], 'ejercicio');
   });
+
+  group('fotoNocheMatix', () {
+    int ms(DateTime d) => d.millisecondsSinceEpoch;
+
+    test('de día: la noche de hoy y la de mañana del horario', () {
+      // 23:00 a 07:00 todos los días; 16-dic 15:00 Lima.
+      final h = HorarioSueno.igual(
+        const DiaSueno(dormir: 23 * 60, despertar: 7 * 60),
+      );
+      final f = fotoNocheMatix(horario: h, ahora: ahora);
+      expect(f['noche_0_ini_ms'], '${ms(DateTime.utc(2026, 12, 17, 4))}');
+      expect(f['noche_0_fin_ms'], '${ms(DateTime.utc(2026, 12, 17, 12))}');
+      expect(f['noche_1_ini_ms'], '${ms(DateTime.utc(2026, 12, 18, 4))}');
+      expect(f['noche_1_fin_ms'], '${ms(DateTime.utc(2026, 12, 18, 12))}');
+    });
+
+    test('de madrugada: la noche en curso va primero', () {
+      final h = HorarioSueno.igual(
+        const DiaSueno(dormir: 23 * 60, despertar: 7 * 60),
+      );
+      // 16-dic 03:00 Lima, dentro de la noche que empezó el 15.
+      final f = fotoNocheMatix(horario: h, ahora: DateTime.utc(2026, 12, 16, 8));
+      expect(f['noche_0_ini_ms'], '${ms(DateTime.utc(2026, 12, 16, 4))}');
+      expect(f['noche_0_fin_ms'], '${ms(DateTime.utc(2026, 12, 16, 12))}');
+    });
+
+    test('sin horario usa el de por defecto', () {
+      final f = fotoNocheMatix(horario: null, ahora: ahora);
+      expect(f.keys, hasLength(4));
+      expect(
+        int.parse(f['noche_0_fin_ms']!) > int.parse(f['noche_0_ini_ms']!),
+        isTrue,
+      );
+    });
+  });
 }

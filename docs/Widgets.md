@@ -336,7 +336,18 @@ Los hace Gian, o un agente con su OK. Publicar es a propósito.
 5. **Próximo paso cuando haga falta:** subir `home_widget` de 0.7 a 0.11. Trae
    callbacks con clave y arregla el lanzamiento con la app cerrada, pero
    rompe la API; conviene hacerlo junto con el encendido de iOS.
-6. **Pantalla de bloqueo (iOS) y Controles (iOS 18):** "Me voy a dormir" y
+6. **Matix en los widgets** (aprobado por el DIRECTOR, 16-dic-2026): solo en
+   Hoy, Sueño y Pregúntale. Hoy usa feliz por defecto, sorpresa si hay algo
+   atrasado, celebra si ya no queda nada de hoy, duerme dentro de la noche
+   del horario de sueño y visor-vacio sin datos. Sueño usa duerme y
+   Pregúntale usa feliz. Dart manda `hoy_pose` y las dos noches del horario
+   (`noche_0_*`, `noche_1_*`); el nativo solo decide la noche y el "todo
+   hecho" que sale de la cola. Las imágenes son PNG de 144 px (unos 7 KB
+   cada una) sacadas de `app/assets/mascota/`: en Android en
+   `res/drawable-nodpi/w_matix_*.png` y en el iPhone en
+   `MatixWidgets/Assets.xcassets`. Si las poses cambian, se vuelven a
+   exportar.
+7. **Pantalla de bloqueo (iOS) y Controles (iOS 18):** "Me voy a dormir" y
    "Anotar" son los candidatos naturales. Quedan para después de encender
    iOS. En Honor, MagicOS 10 aún no abre los widgets de bloqueo a terceros.
 

@@ -11,11 +11,9 @@
     android:paddingStart="14dp"
     android:paddingEnd="8dp">
     <ImageView
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:padding="5dp"
-        android:background="@drawable/w_chip_morado"
-        android:src="@drawable/w_ic_matix"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:src="@drawable/w_matix_feliz"
         android:contentDescription="Matix" />
     <TextView
         android:id="@+id/preg_texto"

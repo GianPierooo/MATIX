@@ -103,6 +103,7 @@ class DatosWidget {
     required this.hoy,
     required this.overflow,
     required this.actualizado,
+    this.atrasadas = 0,
   });
 
   /// Sin plan / app nunca abierta → el widget muestra "Abre Matix para ver tu
@@ -127,6 +128,9 @@ class DatosWidget {
   /// "HH:MM" de cuándo se calculó (diagnóstico).
   final String actualizado;
 
+  /// Cuántas tareas atrasadas hay esta semana (0 si no se sabe).
+  final int atrasadas;
+
   const DatosWidget.vacioInicial()
       : vacio = true,
         fecha = '',
@@ -134,11 +138,23 @@ class DatosWidget {
         proximoRel = '',
         hoy = const [],
         overflow = 0,
-        actualizado = '';
+        actualizado = '',
+        atrasadas = 0;
 
   /// `true` cuando hay plan pero no queda nada pendiente hoy (día cerrado) →
   /// estado celebratorio "todo hecho", no un widget vacío triste.
   bool get sinPendientes => !vacio && proximo == null && hoy.isEmpty;
+
+  /// La pose de Matix en el widget Hoy, de día (el nativo la cambia a
+  /// `duerme` dentro de la noche del horario de sueño): visor-vacio sin datos,
+  /// sorpresa si hay algo atrasado, celebra si ya no queda nada de hoy y feliz
+  /// en el resto. Son los nombres de `assets/mascota/`.
+  String get pose {
+    if (vacio) return 'visor-vacio';
+    if (atrasadas > 0) return 'sorpresa';
+    if (sinPendientes) return 'celebra';
+    return 'feliz';
+  }
 }
 
 WidgetItem _item(BloquePlan b, int ahoraMin) {

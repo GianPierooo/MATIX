@@ -42,6 +42,52 @@ struct DatosMatix {
   func pendiente(_ tipo: String, _ arg: String) -> Bool {
     !arg.isEmpty && pendientes(tipo).contains { ($0["a"] as? String) == arg }
   }
+
+  /// Si ahora cae en una de las dos noches del horario de sueño que publica
+  /// Dart (`noche_0_*`, `noche_1_*`). Igual que `WidgetsMatix.esNoche`.
+  func esNoche() -> Bool {
+    let ahora: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+    for k in 0..<2 {
+      let ini: Int64 = n("noche_\(k)_ini_ms")
+      let fin: Int64 = n("noche_\(k)_fin_ms")
+      if ini > 0 && ahora >= ini && ahora < fin { return true }
+    }
+    return false
+  }
+
+  /// La pose de Matix en Hoy: la que manda Dart, duerme de noche y celebra si
+  /// lo último de hoy se marcó Hecho desde el widget. Igual que en Android.
+  func poseHoy(todoHecho: Bool) -> String {
+    let vacio: Bool = s("vacio") != "0"
+    var base: String = s("hoy_pose")
+    if base.isEmpty { base = vacio ? "visor-vacio" : "feliz" }
+    if base == "visor-vacio" { return base }
+    if esNoche() { return "duerme" }
+    if todoHecho { return "celebra" }
+    return base
+  }
+}
+
+/// El nombre en el catálogo de assets de cada pose (`assets/mascota/`).
+func imagenPose(_ pose: String) -> String {
+  switch pose {
+  case "sorpresa": return "MatixSorpresa"
+  case "celebra": return "MatixCelebra"
+  case "duerme": return "MatixDuerme"
+  case "visor-vacio": return "MatixVisorVacio"
+  default: return "MatixFeliz"
+  }
+}
+
+/// Matix en un widget, al tamaño de un ícono.
+struct MatixPose: View {
+  let pose: String
+  var tam: CGFloat = 28
+
+  var body: some View {
+    Image(imagenPose(pose)).resizable().scaledToFit().frame(width: tam, height: tam)
+      .accessibilityLabel("Matix")
+  }
 }
 
 /// Guarda el toque en la cola (mismo formato que `AccionWidgetReceiver` de
@@ -245,7 +291,11 @@ struct SuenoVista: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       let m = modo()
-      Eti(t: m.eti)
+      HStack(spacing: 6) {
+        Eti(t: m.eti)
+        Spacer(minLength: 0)
+        MatixPose(pose: "duerme")
+      }
       Text(m.med).font(.system(size: 16, weight: .bold)).foregroundStyle(Paleta.texto).lineLimit(2)
       if !m.sub.isEmpty { Sub(t: m.sub) }
       Spacer(minLength: 0)
@@ -410,8 +460,14 @@ struct HoyVista: View {
       let pl = d.s("hoy_\(i)_payload")
       return !(pl.hasPrefix("tarea:") && d.pendiente("completar", String(pl.dropFirst(6))))
     }.prefix(maxFilas)
+    let todoHecho: Bool = filas.isEmpty && d.s("vacio") == "0" && n > 0
+    let pose: String = d.poseHoy(todoHecho: todoHecho)
     VStack(alignment: .leading, spacing: 6) {
-      Eti(t: d.s("fecha").isEmpty ? "Hoy" : "Hoy · \(d.s("fecha"))")
+      HStack(spacing: 6) {
+        Eti(t: d.s("fecha").isEmpty ? "Hoy" : "Hoy · \(d.s("fecha"))")
+        Spacer(minLength: 0)
+        MatixPose(pose: pose)
+      }
       if filas.isEmpty {
         Spacer()
         Sub(t: d.s("vacio") == "0" ? "Todo hecho por hoy." : "Abre Matix para ver tu día")

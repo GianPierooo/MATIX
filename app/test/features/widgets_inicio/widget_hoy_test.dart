@@ -133,4 +133,44 @@ void main() {
       const Duration(hours: 9, minutes: 1),
     );
   });
+
+  group('pose de Matix', () {
+    test('sin datos: visor-vacio', () {
+      final d = construirDatosWidgetHoy(
+        tareas: const [],
+        eventosHoy: const [],
+        ahora: ahora,
+        datosListos: false,
+      );
+      expect(d.pose, 'visor-vacio');
+    });
+
+    test('todo hecho: celebra', () {
+      final d = construirDatosWidgetHoy(
+        tareas: [t('lista', lima(11, 10), hecha: true)],
+        eventosHoy: const [],
+        ahora: ahora,
+      );
+      expect(d.pose, 'celebra');
+    });
+
+    test('con algo atrasado: sorpresa', () {
+      final d = construirDatosWidgetHoy(
+        tareas: [t('vieja', lima(10, 9)), t('hoy', lima(11, 18))],
+        eventosHoy: const [],
+        ahora: ahora,
+      );
+      expect(d.atrasadas, 1);
+      expect(d.pose, 'sorpresa');
+    });
+
+    test('con pendientes al día: feliz', () {
+      final d = construirDatosWidgetHoy(
+        tareas: [t('hoy', lima(11, 18))],
+        eventosHoy: const [],
+        ahora: ahora,
+      );
+      expect(d.pose, 'feliz');
+    });
+  });
 }

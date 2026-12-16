@@ -35,6 +35,8 @@ else
   ext.add_file_references([grupo.new_reference('MatixWidgets.swift')])
   grupo.new_reference('Info.plist')
   grupo.new_reference('MatixWidgets.entitlements')
+  # Las poses de Matix (PNG chicos sacados de assets/mascota/).
+  ext.resources_build_phase.add_file_reference(grupo.new_reference('Assets.xcassets'))
 
   # Debug, Release y Profile, como Runner.
   app.build_configurations.each do |c|

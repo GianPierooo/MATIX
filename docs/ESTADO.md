@@ -691,7 +691,9 @@ Superficie que quedó viva y se usa a diario:
   despierto) escriben primero en una cola local, repintan al instante y Dart
   los sube en segundo plano con la lógica de cada área (reintento con
   WorkManager y al abrir). Investigación, bocetos y decisiones en
-  `docs/Widgets.md` y `docs/bocetos/widgets.html`. Falta probarlos en el Honor
+  `docs/Widgets.md` y `docs/bocetos/widgets.html`. Matix sale en Hoy (su
+  pose cambia con el día: feliz, sorpresa, celebra, duerme, visor-vacio),
+  Sueño (duerme) y Pregúntale (feliz). Falta probarlos en el Honor
   (necesitan release completo, no patch).
 - **Widgets del iPhone (WidgetKit) APAGADOS**: Hoy, Plata, Sueño, Agua y
   Anotar en `app/ios/MatixWidgets/` (iOS 17, App Intents, misma cola), fuera

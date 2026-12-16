@@ -85,6 +85,7 @@ class WidgetService {
     await s('sin_pendientes', d.sinPendientes ? '1' : '0');
     await s('fecha', d.fecha);
     await s('actualizado', d.actualizado);
+    await s('hoy_pose', d.pose);
 
     // Próximo (una sola cosa, glanceable).
     final p = d.proximo;

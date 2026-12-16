@@ -130,6 +130,18 @@ class HoyWidgetProvider : WidgetMatix() {
             )
             v.setOnClickPendingIntent(R.id.hoy_vacio, WidgetsMatix.abrir(ctx, "hoy", id * 16 + 13))
         }
+
+        // Matix: la pose que manda Dart; duerme de noche y celebra si lo
+        // último de hoy se marcó Hecho desde el widget (sigue en cola).
+        val base = s("hoy_pose").ifEmpty { if (vacio) "visor-vacio" else "feliz" }
+        val todoHecho = nada && !vacio && count > 0 && items.isEmpty()
+        val pose = when {
+            base == "visor-vacio" -> base
+            WidgetsMatix.esNoche(p) -> "duerme"
+            todoHecho -> "celebra"
+            else -> base
+        }
+        v.setImageViewResource(R.id.hoy_matix, WidgetsMatix.pose(pose))
         return v
     }
 

@@ -95,6 +95,7 @@ DatosWidget construirDatosWidgetHoy({
     hoy: hoy,
     overflow: todos.length - hoy.length,
     actualizado: actualizado,
+    atrasadas: atras.length,
   );
 }
 

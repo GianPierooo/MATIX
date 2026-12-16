@@ -318,7 +318,10 @@ Future<Foto> _fotoPlata(LeerProvider leer, DateTime ahora) async {
 Future<Foto> _fotoSueno(LeerProvider leer, DateTime ahora) async {
   final h = await leer(horarioSuenoProvider.future);
   final noches = await _o(leer(nochesSuenoProvider.future)) ?? const [];
-  return fotoSueno(horario: h, noches: noches, ahora: ahora);
+  return {
+    ...fotoSueno(horario: h, noches: noches, ahora: ahora),
+    ...fotoNocheMatix(horario: h, ahora: ahora),
+  };
 }
 
 Future<Foto> _fotoAgua(LeerProvider leer) async {

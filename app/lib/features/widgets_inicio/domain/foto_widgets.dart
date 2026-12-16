@@ -128,6 +128,21 @@ Foto fotoSueno({
   };
 }
 
+/// Las dos noches del horario que le sirven al nativo para poner a Matix a
+/// dormir en el widget Hoy: la que está en curso o viene, y la siguiente (por
+/// si la foto se queda un día sin refrescar). Sin horario, el de por defecto.
+Foto fotoNocheMatix({required HorarioSueno? horario, required DateTime ahora}) {
+  final h = horario ?? HorarioSueno.igual(HorarioSueno.porDefecto);
+  final a = h.proximaNoche(ahora);
+  final b = h.nocheDe(a.diaLima.add(const Duration(days: 1)));
+  return {
+    'noche_0_ini_ms': '${a.inicio.millisecondsSinceEpoch}',
+    'noche_0_fin_ms': '${a.fin.millisecondsSinceEpoch}',
+    'noche_1_ini_ms': '${b.inicio.millisecondsSinceEpoch}',
+    'noche_1_fin_ms': '${b.fin.millisecondsSinceEpoch}',
+  };
+}
+
 NocheSueno? _nocheDe(List<NocheSueno> noches, DateTime dia) {
   for (final n in noches) {
     if (n.noche.year == dia.year &&

@@ -32,6 +32,13 @@
             android:layout_height="wrap_content"
             android:textSize="11sp"
             android:text="" />
+        <ImageView
+            android:id="@+id/hoy_matix"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
+            android:src="@drawable/w_matix_feliz"
+            android:contentDescription="Matix" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/hoy_imp_0"

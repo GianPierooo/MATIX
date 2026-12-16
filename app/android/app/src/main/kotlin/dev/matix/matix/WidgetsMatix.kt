@@ -137,6 +137,29 @@ object WidgetsMatix {
     }
 
     /** Barrita de color de una fila según el color que manda Dart. */
+    /**
+     * Si ahora cae dentro de una de las dos noches del horario de sueño que
+     * publica Dart (`noche_0_*`, `noche_1_*`): ahí Matix duerme en el widget.
+     */
+    fun esNoche(p: SharedPreferences): Boolean {
+        val ahora = System.currentTimeMillis()
+        for (i in 0..1) {
+            val ini = n(p, "noche_${i}_ini_ms")
+            val fin = n(p, "noche_${i}_fin_ms")
+            if (ini > 0L && ahora >= ini && ahora < fin) return true
+        }
+        return false
+    }
+
+    /** El drawable de cada pose de Matix (nombres de `assets/mascota/`). */
+    fun pose(nombre: String): Int = when (nombre) {
+        "sorpresa" -> R.drawable.w_matix_sorpresa
+        "celebra" -> R.drawable.w_matix_celebra
+        "duerme" -> R.drawable.w_matix_duerme
+        "visor-vacio" -> R.drawable.w_matix_visor_vacio
+        else -> R.drawable.w_matix_feliz
+    }
+
     fun barra(hex: String): Int = when (hex.uppercase()) {
         "#FF4D5E", "#D42A3C" -> R.drawable.w_barra_rojo
         "#21D07A", "#0B7A43" -> R.drawable.w_barra_verde

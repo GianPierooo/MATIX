@@ -326,6 +326,10 @@ jobs:
             exit 1
           fi
           echo "Extensión incrustada: $APPEX"
+          if [ ! -f "$APPEX/Assets.car" ]; then
+            echo "::error::La extensión no trae Assets.car (las poses de Matix)"
+            exit 1
+          fi
 
   build-and-publish:
     needs: [changes, gate-flutter, gate-cerebro, gate-agente-pc]
