@@ -300,6 +300,27 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) MATIX_HEALTHKIT' \
             build 2>&1 | tail -60
+      # Widgets del iPhone (app/ios/MatixWidgets): la extensión está fuera
+      # del proyecto (bandera kWidgetsIos apagada). Aquí se agrega en el
+      # checkout del runner y se compila la app con ella, sin firmar, para que
+      # el código no se pudra. No toca el proyecto del repo ni la firma.
+      - name: Compilar también los widgets del iPhone (sin firmar)
+        working-directory: app/ios
+        run: |
+          set -eo pipefail
+          ruby -e "require 'xcodeproj'" 2>/dev/null || sudo gem install xcodeproj --no-document
+          ruby MatixWidgets/agregar_extension.rb
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd-widgets" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tail -60
+          APPEX=$(find "$RUNNER_TEMP/dd-widgets" -path '*Runner.app/PlugIns/MatixWidgets.appex' -maxdepth 8 | head -1)
+          if [ -z "$APPEX" ]; then
+            echo "::error::Runner.app no trae PlugIns/MatixWidgets.appex"
+            exit 1
+          fi
+          echo "Extensión incrustada: $APPEX"
 
   build-and-publish:
     needs: [changes, gate-flutter, gate-cerebro, gate-agente-pc]

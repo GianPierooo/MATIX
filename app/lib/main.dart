@@ -18,7 +18,6 @@ import 'features/sueno/presentation/sueno_screen.dart';
 import 'features/avisos/application/mover_vencidas_hoy.dart';
 import 'core/notificaciones_service.dart';
 import 'widgets/hoja_posponer.dart' show elegirPosponer;
-import 'core/plataforma.dart';
 import 'core/providers.dart';
 import 'core/supabase/supabase_base.dart';
 import 'features/finanzas/presentation/finanzas_screen.dart';
@@ -259,9 +258,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
     }
     //  - Tap en un ítem del widget → deep link (abre Matix en la pantalla
     //    correspondiente). Reusa el mismo enrutado que las notificaciones.
-    //    Solo Android: en iPhone no hay extensión de widget y en web el canal
-    //    no existe (el error llega por el stream, fuera de este try).
-    if (esAndroid) {
+    //    Android, y el iPhone solo con la extensión prendida (kWidgetsIos);
+    //    en web el canal no existe (el error llega por el stream).
+    if (hayWidgetsNativos) {
       try {
         HomeWidget.widgetClicked.listen(_enrutarPayloadWidget);
         unawaited(
@@ -278,8 +277,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
     //  - Widgets nuevos (Anotar, Plata, Sueño, Agua, Metas, Pregúntale):
     //    sus botones corren en segundo plano sin abrir la app, y la app
     //    vuelve a publicar su foto cuando cambian los datos de cada área.
-    if (esAndroid) {
-      unawaited(registrarWidgetsInteractivos());
+    if (hayWidgetsNativos) {
       for (final p in <ProviderListenable<Object?>>[
         tareasProvider,
         eventosProvider,
@@ -292,7 +290,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
       ]) {
         ref.listenManual<Object?>(p, (_, _) => _publicarWidgetsLuego());
       }
-      unawaited(_alVolverWidgets());
+      // Primero el App Group (iPhone) o el callback (Android); luego la cola.
+      unawaited(registrarWidgetsInteractivos().then((_) => _alVolverWidgets()));
     }
 
     // Los recordatorios de eventos (y de tareas) los mantiene el
@@ -367,7 +366,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // datos rancios) y, si el plan cacheado es de otro día, lo refetch (el
       // listener de `planDiaProvider` empuja al widget cuando llegue el nuevo).
       _refrescarWidgetEnResume();
-      if (esAndroid) unawaited(_alVolverWidgets());
+      if (hayWidgetsNativos) unawaited(_alVolverWidgets());
       // Notis proactivas: el plan pudo cambiar mientras estábamos fuera (otros
       // dispositivos, tools de Matix, paso del tiempo). Re-armamos las del
       // resto del día — best-effort, no bloquea el resume.

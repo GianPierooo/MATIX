@@ -10,7 +10,7 @@ import '../../horario/data/horario_repository.dart';
 import '../../horario/domain/plan_dia.dart';
 import '../../tareas/domain/tarea.dart';
 import '../domain/widget_datos.dart';
-import '../application/widgets_matix.dart' show trabajoSegundoPlano;
+import '../application/widgets_matix.dart' show trabajoSegundoPlano, hayWidgetsNativos;
 import '../domain/widget_hoy.dart';
 
 /// Puente app → widgets de pantalla de inicio ("Próximo" y "Hoy").
@@ -67,7 +67,7 @@ class WidgetService {
     required List<Evento> eventosHoy,
     required DateTime ahora,
   }) async {
-    if (!esAndroid) return;
+    if (!hayWidgetsNativos) return;
     await _guardar(
       construirDatosWidgetHoy(
         tareas: tareas,

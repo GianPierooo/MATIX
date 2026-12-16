@@ -46,6 +46,22 @@ import '../domain/foto_widgets.dart';
 /// Apple (pasos en docs/Widgets.md §3). Prenderlo exige un release completo.
 const bool kWidgetsIos = false;
 
+/// App Group que comparten la app y la extensión de widgets del iPhone.
+const kGrupoWidgetsIos = 'group.dev.matix.matix';
+
+/// `true` donde hay widgets nativos: Android siempre; iPhone solo con
+/// [kWidgetsIos] prendida.
+bool get hayWidgetsNativos => esAndroid || (kWidgetsIos && esIos);
+
+/// Widgets de la extensión del iPhone (`kind` en MatixWidgets.swift).
+const kWidgetsIosKinds = [
+  'HoyWidget',
+  'PlataWidget',
+  'SuenoWidget',
+  'AguaWidget',
+  'AnotarWidget',
+];
+
 /// `ref.read` o `container.read`.
 typedef LeerProvider = T Function<T>(ProviderListenable<T> provider);
 
@@ -79,6 +95,15 @@ Future<void> _guardar(String k, String v) async {
 
 /// Repinta todos los widgets de Matix (los que no estén puestos se ignoran).
 Future<void> refrescarWidgetsNativos() async {
+  if (esIos) {
+    if (!kWidgetsIos) return;
+    for (final k in kWidgetsIosKinds) {
+      try {
+        await HomeWidget.updateWidget(iOSName: k);
+      } catch (_) {}
+    }
+    return;
+  }
   for (final p in kProveedoresWidgets) {
     try {
       await HomeWidget.updateWidget(androidName: p);
@@ -93,7 +118,7 @@ Future<void> refrescarWidgetsNativos() async {
 /// Sube lo que se tocó en los widgets. Devuelve cuántas acciones quedan
 /// pendientes (sin red, o porque otro proceso ya está subiendo).
 Future<int> subirColaWidgets(LeerProvider leer) async {
-  if (!esAndroid) return 0;
+  if (!hayWidgetsNativos) return 0;
   try {
     final cola = leerCola(await _leer(kClaveCola));
     if (cola.isEmpty) return 0;
@@ -189,6 +214,8 @@ String _escribirIntentos(Map<String, int> m) =>
 /// Sin red: WorkManager lo reintenta cuando vuelva (aunque la app esté
 /// cerrada). Si WorkManager no está, se sube al abrir la app.
 Future<void> _reintentarConRed() async {
+  // En el iPhone no hay WorkManager: se sube al abrir o volver a Matix.
+  if (!esAndroid) return;
   try {
     await Workmanager().registerOneOffTask(
       kTareaColaWidgets,
@@ -205,7 +232,7 @@ Future<void> _reintentarConRed() async {
 /// Arma y guarda la foto de cada widget, y los repinta. Cada widget por su
 /// lado: si un área falla, los demás se publican igual.
 Future<void> publicarWidgets(LeerProvider leer) async {
-  if (!esAndroid) return;
+  if (!hayWidgetsNativos) return;
   final ahora = DateTime.now();
   final foto = <String, String>{};
 
@@ -358,8 +385,19 @@ Future<void> trabajoSegundoPlano() async {
   }
 }
 
-/// Registra el callback de los botones de los widgets. Solo Android.
+/// Prepara los widgets nativos al abrir la app. En el iPhone apunta
+/// home_widget al App Group (la extensión lee de ahí); en Android registra
+/// el callback de los botones (en el iPhone los botones son App Intents y
+/// la cola se sube al abrir Matix).
 Future<void> registrarWidgetsInteractivos() async {
+  if (esIos && kWidgetsIos) {
+    try {
+      await HomeWidget.setAppGroupId(kGrupoWidgetsIos);
+    } catch (e) {
+      debugPrint('Widget: no pude usar el App Group ($e).');
+    }
+    return;
+  }
   if (!esAndroid) return;
   try {
     await HomeWidget.registerInteractivityCallback(widgetsEnSegundoPlano);

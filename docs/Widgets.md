@@ -250,12 +250,23 @@ Investigación (16-dic-2026), decisiones y cómo están hechos. Bocetos en
 - **El código está, la extensión apagada.** El código Swift vive en
   `app/ios/MatixWidgets/`, fuera del proyecto de Xcode, así que el Runner que
   firma TestFlight no cambia.
-- **Verificación sin firma.** El job `ios-build-check` lo agrega a una copia
-  del proyecto con `app/ios/MatixWidgets/agregar_extension.rb` (la gema
-  xcodeproj de CocoaPods) y compila sin firmar, para que no se pudra.
+- **Qué trae.** Cinco widgets en `MatixWidgets.swift`: Hoy (mediano y
+  grande, con Hecho), Plata (chico y mediano, con "Ya pagué" y "+ gasto"),
+  Sueño (chico, el botón cambia con la hora igual que en Android), Agua
+  (chico, "+1 vaso") y Anotar (mediano). Metas y Pregúntale quedan para
+  después. Los botones son App Intents que escriben en la misma cola que
+  Android (mismo JSON en la clave `cola` del App Group) y la app la sube al
+  abrir o volver (en el iPhone no hay WorkManager). La extensión no usa el pod
+  de home_widget: lee el App Group con `UserDefaults` directamente.
+- **Verificación sin firma.** El job `ios-build-check`, en el checkout del
+  runner, corre `app/ios/MatixWidgets/agregar_extension.rb` (la gema
+  xcodeproj de CocoaPods), compila la app con la extensión sin firmar y
+  comprueba que `Runner.app/PlugIns/MatixWidgets.appex` exista. El proyecto
+  del repo no cambia.
 - **Bandera.** Del lado Dart, `kWidgetsIos = false` en
-  `features/widgets_inicio/application/widgets_matix.dart`. Con ella apagada
-  la app no llama `setAppGroupId` en el iPhone.
+  `features/widgets_inicio/application/widgets_matix.dart` (`hayWidgetsNativos`
+  la combina con la plataforma). Con ella apagada, en el iPhone la app no llama
+  `setAppGroupId`, no publica fotos ni sube la cola.
 
 ### Pasos exactos para encender los widgets en el iPhone
 
@@ -279,20 +290,25 @@ Los hace Gian, o un agente con su OK. Publicar es a propósito.
    cambió su App ID y el perfil viejo queda inválido. El paso "Certificado y
    perfil App Store" (`fetch-signing-files --create`) creará los dos perfiles
    nuevos, el de la app y el de la extensión.
-5. **Repo, entitlements.** En `app/ios/Runner/Runner.entitlements`, añadir:
+5. **Repo, proyecto, entitlements y esquema.** Desde `app/ios`, después de
+   `flutter pub get`, en una Mac (o en un paso del CI antes del build):
+   `ruby MatixWidgets/agregar_extension.rb --activar`, y commitear lo que
+   cambie. El script crea el target `MatixWidgets` (iOS 17, bundle id
+   `dev.matix.matix.MatixWidgets`, la versión sale de
+   `Flutter/Generated.xcconfig`), lo incrusta en el Runner ("Embed Foundation
+   Extensions", antes de "Thin Binary" para evitar el ciclo de Xcode), y con
+   `--activar` además agrega a `Runner/Runner.entitlements`:
 
    ```xml
    <key>com.apple.security.application-groups</key>
    <array><string>group.dev.matix.matix</string></array>
    ```
 
-   La extensión ya trae el suyo en `app/ios/MatixWidgets/MatixWidgets.entitlements`.
-6. **Repo, proyecto de Xcode.** Correr una vez en una Mac, o en un paso del
-   CI antes del build, `ruby app/ios/MatixWidgets/agregar_extension.rb` y
-   commitear el `project.pbxproj` resultante. Ese script crea el target
-   `MatixWidgets` (iOS 17, bundle id `dev.matix.matix.MatixWidgets`), lo
-   incrusta en el Runner ("Embed Foundation Extensions") y suma el pod
-   `home_widget` al target en el `Podfile`.
+   y el esquema `matixwidget` a `CFBundleURLTypes` en `Runner/Info.plist`. La
+   extensión ya trae su entitlement en `MatixWidgets/MatixWidgets.entitlements`.
+6. **CI.** Quitar del job `ios-build-check` el paso "Compilar también los
+   widgets del iPhone": con el target ya commiteado, el script no hace nada y
+   el build normal la incluye.
 7. **Repo, Dart.** `kWidgetsIos = true` en `widgets_matix.dart`. Como cambia
    lo nativo, hace falta un release completo, no un patch de Shorebird.
 8. **Publicar.** Correr el workflow a mano (modo release) y verificar que

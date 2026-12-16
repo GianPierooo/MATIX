@@ -50,10 +50,10 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   previa de cada aviso en Más > Notificaciones. Después: canales Ejercicio y
   Sueño, silencio mientras duermes, bandeja de avisos en la campana de Hoy
   (con Pendiente hoy) y resumen de la mañana con "Lo importante hoy".
-- ✅ Widgets de pantalla de inicio Android ("Próximo" + "Hoy", RemoteViews):
-  la app empuja el plan determinista vía home_widget; solo lectura + deep link
-  (marcar hecho es Fase 2). Refresco on-change + WorkManager. Render nativo se
-  valida en dispositivo.
+- ✅ Widgets de pantalla de inicio Android (16-dic-2026): Anotar, Hoy,
+  Próximo, Plata, Sueño, Agua y comida, Metas y Pregúntale a Matix, con
+  botones que actúan sin abrir la app (cola local + subida en segundo plano).
+  Ver `docs/Widgets.md`.
 - ✅ Rendición de cuentas con botones de acción (app cerrada): tareas
   "¿Hiciste X?" (Sí / No, mañana / No, más tarde) + asistencia a eventos fuera
   de casa "¿Fuiste a X?" (Sí fui / No fui / Reprogramar). Alimentan el motor de
@@ -203,6 +203,11 @@ hay y qué falta.
   ya no: el teléfono salta su copia mientras `config_rituales` los tenga
   activos). Segunda ronda: probar "Posponer…" (abre la hoja), "Mover a hoy"
   en el aviso de atrasadas, el aviso de tope de Finanzas y la guía de Honor.
+- ⚠️ Widgets de inicio (16-dic-2026): tras un release completo, poner en el
+  Honor los ocho widgets y probar claro/oscuro, tamaños, Hecho, Ya pagué,
+  Hoy sí, +1 vaso, Me voy a dormir y Ya estoy despierto sin red y con la app
+  cerrada (deben subirse al volver la red o al abrir), y que los atajos de
+  Anotar abran la hoja preseleccionada.
 - ⚠️ Vista «Hoy» (timeline): falta validación en device (lo apuntó el
   inventario · listada como "falta validación en device" en ESTADO §INVENTARIO).
 - ⚠️ Overlay flotante del wake (multi-window): la lógica Dart y el manifiesto
@@ -245,6 +250,10 @@ hay y qué falta.
 - ↩️ UI para navegar la biblioteca de material (hoy se trae por chat).
 - ↩️ Pantalla propia para skills (hoy se ven como proyectos).
 - ↩️ Pantalla propia para automatizaciones (hoy se operan por chat).
+- ↩️ Widgets del iPhone: el código está (`app/ios/MatixWidgets/`, bandera
+  `kWidgetsIos` apagada); encenderlos pide App Group y App ID de la extensión
+  en el portal de Apple (pasos en `docs/Widgets.md` §3). También: widgets de
+  pantalla de bloqueo, Controles de iOS 18 y subir home_widget a 0.11.
 
 ### Capas posteriores
 - ↩️ Capa 5 — casa inteligente (Home Assistant).

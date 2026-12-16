@@ -682,8 +682,20 @@ Superficie que quedó viva y se usa a diario:
   ~15 min), resumen matutino, nudges del próximo bloque, programadas con el
   AlarmManager nativo (sobreviven a MagicOS sin depender del receiver del
   plugin), respetando quiet hours y dedup.
-- **Widgets de pantalla de inicio (Android)**: lista del día y "lo siguiente",
-  semántica de colores, push on-change y al cambiar día.
+- **Widgets de pantalla de inicio (Android, 16-dic-2026)**: ocho widgets
+  (Anotar, Hoy, Próximo, Plata, Sueño, Agua y comida, Metas, Pregúntale a
+  Matix), claro/oscuro con la paleta de Matix y responsivos (RemoteViews).
+  Los botones (Hecho, Ya pagué, Hoy sí, +1 vaso, Me voy a dormir, Ya estoy
+  despierto) escriben primero en una cola local, repintan al instante y Dart
+  los sube en segundo plano con la lógica de cada área (reintento con
+  WorkManager y al abrir). Investigación, bocetos y decisiones en
+  `docs/Widgets.md` y `docs/bocetos/widgets.html`. Falta probarlos en el Honor
+  (necesitan release completo, no patch).
+- **Widgets del iPhone (WidgetKit) APAGADOS**: Hoy, Plata, Sueño, Agua y
+  Anotar en `app/ios/MatixWidgets/` (iOS 17, App Intents, misma cola), fuera
+  del proyecto de Xcode y con `kWidgetsIos = false`; el CI los compila sin
+  firmar. Encenderlos pide los pasos del portal de Apple de
+  `docs/Widgets.md` §3 y un release completo.
 - **Robot companion**: presencia de Matix en Inicio + burbuja flotante;
   acción siguiente tocable; despedida nocturna.
 - **Base del agente PC (Capa 6 — Fase 1)**: agente local en la PC,
