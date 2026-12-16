@@ -109,9 +109,25 @@ Regenerar: `python tools/mascota/generar_iconos.py <carpeta con public/matix>`.
 
 ## Widgets de inicio
 
-Las 7 poses fijas están disponibles para los widgets de inicio. Se coordina
-con WIDGETS: el nativo necesita PNG en `res/drawable` (Android) o en el
-catálogo de assets (iOS); se exportan desde estas mismas poses.
+Hecho por WIDGETS (277d84f). Pose en cada widget:
+
+| Widget | Pose |
+|---|---|
+| Hoy | feliz por defecto; sorpresa si hay algo atrasado; celebra si ya no queda nada de hoy; duerme en la noche del horario de sueño; visor-vacio sin datos |
+| Sueño | duerme |
+| Pregúntale (solo Android) | feliz |
+
+Dart publica `hoy_pose` y las dos noches del horario de sueño. El lado nativo
+solo decide la noche y el "todo listo" que viene de la cola.
+
+Las imágenes son PNG de 144 px (unos 7 KB cada uno), exportadas desde
+`app/assets/mascota/`:
+- Android: `res/drawable-nodpi/w_matix_{feliz,sorpresa,celebra,duerme,visor_vacio}.png`.
+- iPhone: `app/ios/MatixWidgets/Assets.xcassets` (`MatixFeliz`, `MatixSorpresa`,
+  `MatixCelebra`, `MatixDuerme`, `MatixVisorVacio`).
+
+Si cambian las poses, hay que volver a exportar estos PNG (a 144 px y
+cuantizados): ver `docs/Widgets.md`, sección 4, punto 6.
 
 ## Regenerar
 
