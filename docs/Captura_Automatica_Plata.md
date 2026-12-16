@@ -235,3 +235,21 @@ detrás de pago o cupos, la gamificación de rachas y arrancar el saldo en cero.
 │ No entendido (1)                     >│
 └───────────────────────────────────────┘
 ```
+
+## Hoja de ruta de Plata después de la captura (aprobada por Gian, 16-dic-2026)
+
+Sale del análisis de Monedita y de apps parecidas (Mobills, Goodbudget,
+Copilot, Rocket Money, Emma, PocketGuard). Todo sin IA, gratis y sin repetir
+lo que Matix ya hace.
+
+| Bloque | Qué incluye |
+|---|---|
+| 1. Lo que más te salva | Tarjetas de crédito con cierre, pago, línea y deuda (soles y dólares), aviso antes del vencimiento, sin contar dos veces la compra y su pago; mejor día para comprar con la tarjeta (idea de Mobills). Número "disponible hoy" en Hoy y en Plata (lo que queda tras pagos fijos, idea de Emma/PocketGuard). Día de cobro con "te faltan S/ X antes del sueldo" y calendario de pagos e ingresos de los próximos 30 días. |
+| 2. Mejoras a lo que entra solo | Revisar lo que entró solo dentro del Cierre del día. Si entra un gasto parecido a un pago por hacer: "¿esto es tu luz?" y marcarlo pagado. Cuadrar el saldo de una cuenta con un toque. Apartar plata para metas. |
+| 3. Avisos inteligentes sin IA | Suscripción nueva, subida de precio o cobro duplicado. Gastos anuales repartidos en cuotas (SOAT, regalos de diciembre, idea de Goodbudget). Resumen del domingo: gastos hormiga, fines de semana, lo que se disparó contra el mes pasado. |
+| 4. Después | Dólares como moneda completa con el tipo de cambio del día. Widget con el disponible de hoy y el próximo pago. |
+
+No se copia: chat con IA y predicciones (regla de cero IA), cancelar
+suscripciones o conectarse directo al banco (no hay cómo en Perú),
+presupuesto base cero (demasiado trabajo), dividir cuentas con amigos
+(Matix es solo para ti) ni más lectura de recibos con cámara.

@@ -232,8 +232,8 @@
 > uso del comercio), y lo que va entre tus cuentas entra como transferencia.
 > En Plata: "Gastos que entran solos" (revisar antes o guardar al instante,
 > salud del lector y del correo, qué capta cada vía) y la bandeja Por
-> revisar / Sin categoría / No entendido. Falta: desplegar la función con su
-> secreto (OK de Gian), pegar el script y release completa para el lector.
+> revisar / Sin categoría / No entendido. La función ya está desplegada y
+> probada (16-dic). Falta: pegar el script y release completa para el lector.
 >
 > Revisión transversal de UI (13-dic-2026): errores en español claro
 > (`core/error_amable.dart`, `explicarError`) en vez de la excepción cruda;
