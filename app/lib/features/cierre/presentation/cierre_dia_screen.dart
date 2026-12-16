@@ -14,6 +14,7 @@ import '../../eventos/providers/eventos_providers.dart';
 import '../../finanzas/domain/movimiento.dart';
 import '../../finanzas/presentation/captura_rapida_finanzas.dart' as fin;
 import '../../finanzas/presentation/formato_finanzas.dart';
+import '../../finanzas/presentation/plata_cierre.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../hoy/domain/hoy.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
@@ -249,6 +250,7 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                     if (MatixConfig.cerebroActivo)
                       const ConfirmarPendientesCard(),
                     _Logros(dia: _hoy),
+                    const PlataDelCierre(),
                     const SizedBox(height: 16),
                     _etiqueta('3 COSAS QUE SÍ HICE'),
                     for (var i = 0; i < _items.length; i++)

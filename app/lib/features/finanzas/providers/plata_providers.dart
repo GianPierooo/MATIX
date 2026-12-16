@@ -4,7 +4,9 @@ import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../application/plata_prefs.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/disponible_hoy.dart';
+import '../domain/revision_dia.dart';
 import '../domain/tarjetas.dart';
+import 'captura_auto_providers.dart';
 import 'movimientos_providers.dart';
 
 /// Estado de cada tarjeta de crédito activa (deuda, a pagar, vence).
@@ -52,4 +54,11 @@ final calendarioPlataProvider = Provider<List<EventoPlata>>((ref) {
     liquido: d?.liquido ?? 0,
     hoy: ahoraLima(),
   );
+});
+
+/// Lo que entró solo y conviene revisar en el Cierre del día.
+final revisionDelDiaProvider = Provider<RevisionDelDia>((ref) {
+  final capturas = ref.watch(capturasProvider).valueOrNull ?? const [];
+  final movs = ref.watch(movimientosListProvider).valueOrNull ?? const [];
+  return revisionDelDia(capturas, movs, ahoraLima());
 });

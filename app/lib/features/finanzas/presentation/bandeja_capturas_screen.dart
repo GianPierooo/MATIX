@@ -98,7 +98,7 @@ class _PorRevisar extends ConsumerWidget {
         for (final (i, c) in lista.indexed)
           Aparecer(
             orden: i < 8 ? i : 8,
-            child: _FilaCaptura(captura: c),
+            child: FilaCaptura(captura: c),
           ),
       ],
     );
@@ -126,8 +126,8 @@ class _PorRevisar extends ConsumerWidget {
   }
 }
 
-class _FilaCaptura extends ConsumerWidget {
-  const _FilaCaptura({required this.captura});
+class FilaCaptura extends ConsumerWidget {
+  const FilaCaptura({super.key, required this.captura});
   final Captura captura;
 
   @override
