@@ -217,6 +217,22 @@ export function refreshPideReconectar(status: number): boolean {
   return status === 400 || status === 401;
 }
 
+/** Qué hace el empuje inmediato (`subir`):
+ *  - "sin_cuenta": Google no está conectado (nada que hacer, sin aviso);
+ *  - "solo_lectura": la conexión no deja escribir (la app pide reconectar);
+ *  - "en_cola": hay un sync corriendo; el cambio sale con él o en el
+ *    reintento de la app (nunca dos subidas a la vez: sin duplicados);
+ *  - "subir": se manda ya. */
+export type DecisionSubida = "sin_cuenta" | "solo_lectura" | "en_cola" | "subir";
+
+export function decisionSubida(
+  o: { conectado: boolean; escritura: boolean; candadoLibre: boolean },
+): DecisionSubida {
+  if (!o.conectado) return "sin_cuenta";
+  if (!o.escritura) return "solo_lectura";
+  return o.candadoLibre ? "subir" : "en_cola";
+}
+
 /** Página que ve Gian en el navegador tras autorizar. Sin datos personales. */
 export function paginaResultado(ok: boolean, mensaje: string): string {
   const titulo = ok ? "Google conectado" : "No se pudo conectar";

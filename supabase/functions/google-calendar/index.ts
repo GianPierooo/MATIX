@@ -5,6 +5,7 @@
 //   POST {accion: "url"}          → {url} para autorizar en el navegador
 //   GET  /google-calendar/callback → Google vuelve aquí; guarda tokens y sincroniza
 //   POST {accion: "sincronizar"}  → sync en los dos sentidos (botón de la app)
+//   POST {accion: "subir"}        → empuje inmediato hub → Google tras un cambio
 //   POST {accion: "desconectar"}  → revoca y borra los tokens
 //
 // Los tokens viven en `oauth_google` (cerrada a la app: solo esta función, con
@@ -15,6 +16,7 @@
 import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   cuerpoGoogle,
+  decisionSubida,
   estadoValido,
   Fila,
   filaDesdeGoogle,
@@ -175,70 +177,101 @@ async function sincronizar(base: Db, c: Fila): Promise<Resumen> {
   return res;
 }
 
+/** Paso 1 del sync: lo nuevo, lo editado, lo de la papelera y lo borrado
+ *  para siempre en Matix se manda a Google. Lo usa el sync completo y el
+ *  empuje inmediato (`subir`), siempre con el candado tomado. */
+async function subirHubAGoogle(
+  base: Db, token: string, email: string, res: Resumen, desde: string, borradosEnHub: Set<string>,
+): Promise<void> {
+  const urlEvento = (id: unknown) => `${API}/${encodeURIComponent(String(id))}`;
+  const desligar = { external_id: null, external_account: null, google_updated_at: null };
+  // a) Nuevos: sin external_id (series enteras o eventos desde la ventana).
+  const nuevos = await filas(base.from("eventos").select("*")
+    .is("external_id", null).is("eliminado_en", null)
+    .or(`recurrencia_freq.not.is.null,inicia_en.gte.${desde}`).limit(500));
+  await enParalelo(nuevos, 6, async (f) => {
+    const r = await google(token, API, { method: "POST", body: JSON.stringify(cuerpoGoogle(f)) });
+    if (!r.ok) return;
+    const g = await r.json();
+    await base.from("eventos").update({
+      external_id: g.id, external_account: email, google_updated_at: g.updated, ...SYNC(),
+    }).eq("id", f.id);
+    res.empujados_a_google++;
+  });
+  // b) Editados en el hub después de la última escritura del sync.
+  const ligados = await filas(base.from("eventos")
+    .select("*").eq("external_account", email).not("external_id", "is", null)
+    .is("eliminado_en", null).limit(5000));
+  const editados = ligados.filter((f) => hubGana(f.actualizado_en, f.sincronizado_en ?? f.google_updated_at));
+  await enParalelo(editados, 6, async (f) => {
+    const r = await google(token, urlEvento(f.external_id), {
+      method: "PATCH", body: JSON.stringify(cuerpoGoogle(f)),
+    });
+    const g = r.ok ? await r.json() : null;
+    if (g && g.status !== "cancelled") {
+      await base.from("eventos").update({ google_updated_at: g.updated, ...SYNC() }).eq("id", f.id);
+      res.empujados_a_google++;
+    } else if (g || r.status === 404 || r.status === 410) {
+      // Ya no existe allá: se desliga y el próximo sync lo vuelve a subir.
+      await base.from("eventos").update({ ...desligar, ...SYNC() }).eq("id", f.id);
+    }
+  });
+  // c) En la papelera del hub: se borran en Google.
+  const enPapelera = await filas(base.from("eventos").select("id,external_id")
+    .eq("external_account", email).not("external_id", "is", null).not("eliminado_en", "is", null).limit(500));
+  await enParalelo(enPapelera, 6, async (f) => {
+    const r = await google(token, urlEvento(f.external_id), { method: "DELETE" });
+    if (r.ok || r.status === 404 || r.status === 410) {
+      await base.from("eventos").update({ ...desligar, ...SYNC() }).eq("id", f.id);
+    }
+  });
+  // d) Borrados para siempre en el hub: se borran en Google y la lápida se va.
+  await enParalelo([...borradosEnHub], 6, async (id) => {
+    const r = await google(token, urlEvento(id), { method: "DELETE" });
+    if (r.ok || r.status === 404 || r.status === 410) {
+      await base.from("eventos_google_borrados").delete().eq("external_account", email).eq("external_id", id);
+    }
+  });
+}
+
+async function lapidasDe(base: Db, email: string): Promise<Set<string>> {
+  const lapidas = await filas(base.from("eventos_google_borrados").select("external_id")
+    .eq("external_account", email).limit(2000));
+  return new Set(lapidas.map((l) => String(l.external_id)));
+}
+
+/** Empuje inmediato: solo hub → Google, sin bajar nada. La app lo llama
+ *  apenas se crea, edita o borra un evento. */
+async function subir(base: Db, c: Fila): Promise<Fila> {
+  const email = String(c.email);
+  const escritura = tieneEscritura(c.scopes);
+  const libre = escritura ? await tomarCandado(base, email) : false;
+  const decision = decisionSubida({ conectado: true, escritura, candadoLibre: libre });
+  if (decision !== "subir") return { estado: decision };
+  const res: Resumen = {
+    email, creados: 0, actualizados: 0, mandados_a_papelera: 0, total_remoto: 0, empujados_a_google: 0,
+  };
+  try {
+    const token = await tokenVigente(base, c);
+    const desde = new Date(Date.now() - VENTANA_ATRAS_MS).toISOString();
+    await subirHubAGoogle(base, token, email, res, desde, await lapidasDe(base, email));
+  } finally {
+    await base.from("oauth_google").update({ sincronizando_desde: null }).eq("email", email);
+  }
+  return { estado: "subido", empujados_a_google: res.empujados_a_google };
+}
+
 async function sincronizarConCandado(base: Db, c: Fila, res: Resumen): Promise<void> {
   const email = String(c.email);
   const token = await tokenVigente(base, c);
   const ahora = Date.now();
   const desde = new Date(ahora - VENTANA_ATRAS_MS).toISOString();
   const hasta = new Date(ahora + VENTANA_ADELANTE_MS).toISOString();
-  const urlEvento = (id: unknown) => `${API}/${encodeURIComponent(String(id))}`;
-  const desligar = { external_id: null, external_account: null, google_updated_at: null };
-
   // Lápidas: eventos ligados a Google que se borraron para siempre en el hub.
-  const lapidas = await filas(base.from("eventos_google_borrados").select("external_id")
-    .eq("external_account", email).limit(2000));
-  const borradosEnHub = new Set(lapidas.map((l) => String(l.external_id)));
+  const borradosEnHub = await lapidasDe(base, email);
 
   // 1) hub → Google (solo con permiso de escritura).
-  if (tieneEscritura(c.scopes)) {
-    // a) Nuevos: sin external_id (series enteras o eventos desde la ventana).
-    const nuevos = await filas(base.from("eventos").select("*")
-      .is("external_id", null).is("eliminado_en", null)
-      .or(`recurrencia_freq.not.is.null,inicia_en.gte.${desde}`).limit(500));
-    await enParalelo(nuevos, 6, async (f) => {
-      const r = await google(token, API, { method: "POST", body: JSON.stringify(cuerpoGoogle(f)) });
-      if (!r.ok) return;
-      const g = await r.json();
-      await base.from("eventos").update({
-        external_id: g.id, external_account: email, google_updated_at: g.updated, ...SYNC(),
-      }).eq("id", f.id);
-      res.empujados_a_google++;
-    });
-    // b) Editados en el hub después de la última escritura del sync.
-    const ligados = await filas(base.from("eventos")
-      .select("*").eq("external_account", email).not("external_id", "is", null)
-      .is("eliminado_en", null).limit(5000));
-    const editados = ligados.filter((f) => hubGana(f.actualizado_en, f.sincronizado_en ?? f.google_updated_at));
-    await enParalelo(editados, 6, async (f) => {
-      const r = await google(token, urlEvento(f.external_id), {
-        method: "PATCH", body: JSON.stringify(cuerpoGoogle(f)),
-      });
-      const g = r.ok ? await r.json() : null;
-      if (g && g.status !== "cancelled") {
-        await base.from("eventos").update({ google_updated_at: g.updated, ...SYNC() }).eq("id", f.id);
-        res.empujados_a_google++;
-      } else if (g || r.status === 404 || r.status === 410) {
-        // Ya no existe allá: se desliga y el próximo sync lo vuelve a subir.
-        await base.from("eventos").update({ ...desligar, ...SYNC() }).eq("id", f.id);
-      }
-    });
-    // c) En la papelera del hub: se borran en Google.
-    const enPapelera = await filas(base.from("eventos").select("id,external_id")
-      .eq("external_account", email).not("external_id", "is", null).not("eliminado_en", "is", null).limit(500));
-    await enParalelo(enPapelera, 6, async (f) => {
-      const r = await google(token, urlEvento(f.external_id), { method: "DELETE" });
-      if (r.ok || r.status === 404 || r.status === 410) {
-        await base.from("eventos").update({ ...desligar, ...SYNC() }).eq("id", f.id);
-      }
-    });
-    // d) Borrados para siempre en el hub: se borran en Google y la lápida se va.
-    await enParalelo([...borradosEnHub], 6, async (id) => {
-      const r = await google(token, urlEvento(id), { method: "DELETE" });
-      if (r.ok || r.status === 404 || r.status === 410) {
-        await base.from("eventos_google_borrados").delete().eq("external_account", email).eq("external_id", id);
-      }
-    });
-  }
+  if (tieneEscritura(c.scopes)) await subirHubAGoogle(base, token, email, res, desde, borradosEnHub);
 
   // 2) Google → hub: instancias de la ventana.
   const remotos: Fila[] = [];
@@ -436,6 +469,11 @@ Deno.serve(async (req) => {
       const c = await cuenta(base);
       if (!c) return json({ error: "No hay ninguna cuenta de Google conectada." }, 400);
       return json(await sincronizar(base, c));
+    }
+    if (accion === "subir") {
+      const c = await cuenta(base);
+      if (!c) return json({ estado: decisionSubida({ conectado: false, escritura: false, candadoLibre: false }) });
+      return json(await subir(base, c));
     }
     if (accion === "desconectar") {
       const c = await cuenta(base);

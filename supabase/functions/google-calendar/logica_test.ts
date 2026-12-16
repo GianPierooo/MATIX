@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {
   avisoGoogleMin,
   cuerpoGoogle,
+  decisionSubida,
   estadoValido,
   filaDesdeGoogle,
   firmarEstado,
@@ -157,4 +158,11 @@ test("solo 400/401 del refresh piden reconectar", () => {
   assert.deepEqual(refreshPideReconectar(401), true);
   assert.deepEqual(refreshPideReconectar(500), false);
   assert.deepEqual(refreshPideReconectar(429), false);
+});
+
+test("decisionSubida: sin cuenta, solo lectura, en cola o subir", () => {
+  assert.equal(decisionSubida({ conectado: false, escritura: true, candadoLibre: true }), "sin_cuenta");
+  assert.equal(decisionSubida({ conectado: true, escritura: false, candadoLibre: true }), "solo_lectura");
+  assert.equal(decisionSubida({ conectado: true, escritura: true, candadoLibre: false }), "en_cola");
+  assert.equal(decisionSubida({ conectado: true, escritura: true, candadoLibre: true }), "subir");
 });
