@@ -551,8 +551,14 @@
 > botón de Acción, Tocar atrás y automatización del modo Dormir, pasos en
 > `docs/Sueno_Atajos_iPhone.md`), sin cambiar la firma. Me voy a dormir apaga
 > los avisos de rutina de esa noche ANTES de guardar (sin red o en segundo
-> plano) y `sincronizarSueno` ya no los reprograma. Falta: probar en el
-> Honor y en el iPhone.
+> plano) y `sincronizarSueno` ya no los reprograma. Hora real en que te
+> dormiste (16-dic, migración `0106_sueno_dormido`: `dormido_en` y
+> `dormido_confirmado`): en Android, con la opción prendida y el permiso de
+> Acceso al uso, en la mañana Matix estima cuándo te dormiste con el último uso
+> del teléfono después de acostarte (`estimar_dormido.dart`; un hueco de 60 min
+> ya es sueño) y pregunta en Sueño; solo una hora confirmada cuenta para las
+> horas dormidas (si no, horas en cama). Falta: probar en el Honor y en el
+> iPhone.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

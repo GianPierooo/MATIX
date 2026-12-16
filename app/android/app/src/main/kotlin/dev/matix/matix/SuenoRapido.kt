@@ -1,13 +1,19 @@
 package dev.matix.matix
 
 import android.app.Activity
+import android.app.AppOpsManager
 import android.app.StatusBarManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
+import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
@@ -83,9 +89,82 @@ object SuenoRapido {
                 when (call.method) {
                     "puedePedirFicha" -> result.success(Build.VERSION.SDK_INT >= 33)
                     "pedirFicha" -> pedirFicha(activity, result)
+                    "usoPermiso" -> result.success(tienePermisoUso(activity))
+                    "abrirPermisoUso" -> {
+                        abrirPermisoUso(activity)
+                        result.success(true)
+                    }
+                    "usos" -> {
+                        val desde = (call.argument<Number>("desde"))?.toLong() ?: 0L
+                        val hasta = (call.argument<Number>("hasta"))?.toLong() ?: 0L
+                        result.success(usos(activity, desde, hasta))
+                    }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // ── Uso del teléfono (estimar a qué hora te dormiste) ─────────────────
+
+    fun tienePermisoUso(ctx: Context): Boolean = try {
+        val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val modo = if (Build.VERSION.SDK_INT >= 29) {
+            ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+        }
+        modo == AppOpsManager.MODE_ALLOWED
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun abrirPermisoUso(activity: Activity) {
+        val directo = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+            .setData(Uri.parse("package:${activity.packageName}"))
+        try {
+            activity.startActivity(directo)
+        } catch (_: Exception) {
+            // Algunas capas (MagicOS) no aceptan el paquete: la lista general.
+            try {
+                activity.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            } catch (e: Exception) {
+                Log.w(TAG, "No pude abrir Acceso al uso: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Ratos usando el teléfono entre [desde] y [hasta] (ms), como pares
+     * [inicio, fin]. Un rato empieza cuando una app pasa al frente y termina
+     * cuando la pantalla se apaga o se bloquea. Solo horas: nunca qué apps.
+     */
+    fun usos(ctx: Context, desde: Long, hasta: Long): List<List<Long>> {
+        // Antes de Android 9 no hay eventos de pantalla apagada: no se adivina.
+        if (Build.VERSION.SDK_INT < 28 || hasta <= desde || !tienePermisoUso(ctx)) return emptyList()
+        val lista = mutableListOf<List<Long>>()
+        try {
+            val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+            val eventos = usm.queryEvents(desde, hasta)
+            val e = UsageEvents.Event()
+            var inicio = -1L
+            while (eventos.hasNextEvent()) {
+                eventos.getNextEvent(e)
+                when (e.eventType) {
+                    // ACTIVITY_RESUMED (antes MOVE_TO_FOREGROUND).
+                    1 -> if (inicio < 0) inicio = e.timeStamp
+                    // SCREEN_NON_INTERACTIVE (16) y KEYGUARD_SHOWN (17), API 28+.
+                    16, 17 -> if (inicio >= 0) {
+                        lista.add(listOf(inicio, e.timeStamp))
+                        inicio = -1L
+                    }
+                }
+            }
+            if (inicio >= 0) lista.add(listOf(inicio, hasta))
+        } catch (e: Exception) {
+            Log.w(TAG, "No pude leer el uso: ${e.message}")
+        }
+        return lista
     }
 
     /** Android 13+: el diálogo del sistema "Agregar a ajustes rápidos". */

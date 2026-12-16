@@ -31,12 +31,16 @@ class NocheSueno {
     this.despertado,
     this.fuente = FuenteSueno.boton,
     this.pospuso = 0,
+    this.dormidoEn,
+    this.dormidoConfirmado = false,
   });
 
   final String? id;
 
   /// Día de Lima en que EMPIEZA la noche (00:00 UTC, solo fecha).
   final DateTime noche;
+
+  /// Cuándo se metió a la cama ("Me voy a dormir").
   final DateTime? acostado;
   final DateTime? despertado;
   final FuenteSueno fuente;
@@ -44,19 +48,47 @@ class NocheSueno {
   /// Cuántas veces tocó "5 min más" esa mañana.
   final int pospuso;
 
+  /// Cuándo se quedó dormido: estimado con el último uso del teléfono
+  /// (Android) o puesto a mano. Solo cuenta si [dormidoConfirmado].
+  final DateTime? dormidoEn;
+  final bool dormidoConfirmado;
+
   bool get completa => acostado != null && despertado != null;
 
-  Duration? get dormido {
+  /// Hay una hora estimada esperando que la confirme.
+  bool get dormidoPorConfirmar => dormidoEn != null && !dormidoConfirmado;
+
+  /// Tiempo en la cama: de "Me voy a dormir" a "Ya estoy despierto".
+  Duration? get enCama {
     if (!completa) return null;
     final d = despertado!.difference(acostado!);
     return d.isNegative ? null : d;
   }
 
+  /// Horas dormidas: desde que se quedó dormido si lo confirmó (y cae dentro
+  /// de la noche); si no, las horas en cama.
+  Duration? get dormido {
+    final cama = enCama;
+    if (cama == null) return null;
+    final ini = dormidoEn;
+    if (dormidoConfirmado &&
+        ini != null &&
+        !ini.isBefore(acostado!) &&
+        ini.isBefore(despertado!)) {
+      return despertado!.difference(ini);
+    }
+    return cama;
+  }
+
+  /// [borrarDormido]: se volvió a acostar, la hora estimada ya no vale.
   NocheSueno copyWith({
     DateTime? acostado,
     DateTime? despertado,
     FuenteSueno? fuente,
     int? pospuso,
+    DateTime? dormidoEn,
+    bool? dormidoConfirmado,
+    bool borrarDormido = false,
   }) => NocheSueno(
     id: id,
     noche: noche,
@@ -64,6 +96,10 @@ class NocheSueno {
     despertado: despertado ?? this.despertado,
     fuente: fuente ?? this.fuente,
     pospuso: pospuso ?? this.pospuso,
+    dormidoEn: borrarDormido ? null : dormidoEn ?? this.dormidoEn,
+    dormidoConfirmado: borrarDormido
+        ? false
+        : dormidoConfirmado ?? this.dormidoConfirmado,
   );
 
   static NocheSueno desdeFila(Map<String, dynamic> f) {
@@ -80,6 +116,8 @@ class NocheSueno {
       despertado: t('despertado'),
       fuente: FuenteSueno.desde(f['fuente'] as String?),
       pospuso: (f['pospuso'] as num?)?.toInt() ?? 0,
+      dormidoEn: t('dormido_en'),
+      dormidoConfirmado: f['dormido_confirmado'] == true,
     );
   }
 
@@ -89,6 +127,8 @@ class NocheSueno {
     'despertado': despertado?.toUtc().toIso8601String(),
     'fuente': fuente.name,
     'pospuso': pospuso,
+    'dormido_en': dormidoEn?.toUtc().toIso8601String(),
+    'dormido_confirmado': dormidoConfirmado,
   };
 }
 

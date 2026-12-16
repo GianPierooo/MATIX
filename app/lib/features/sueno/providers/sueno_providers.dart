@@ -16,6 +16,7 @@ import '../../../core/supabase/supabase_base.dart';
 import '../../metas/domain/resumen_meta.dart';
 import '../data/alarma_nativa.dart';
 import '../data/salud_nativa.dart';
+import '../data/sueno_rapido_nativo.dart';
 import '../data/sueno_repository.dart';
 import '../domain/avisos_sueno.dart';
 import '../domain/horario_sueno.dart';
@@ -38,8 +39,11 @@ final horarioSuenoProvider = FutureProvider<HorarioSueno>(
 /// Noches registradas de los últimos 60 días, la más nueva primero.
 final nochesSuenoProvider = FutureProvider<List<NocheSueno>>((ref) {
   final p = ahoraLima();
-  final desde = DateTime.utc(p.year, p.month, p.day)
-      .subtract(const Duration(days: 60));
+  final desde = DateTime.utc(
+    p.year,
+    p.month,
+    p.day,
+  ).subtract(const Duration(days: 60));
   return ref.watch(suenoRepositoryProvider).noches(desde: desde);
 });
 
@@ -51,7 +55,12 @@ final estadoAlarmaProvider = FutureProvider<EstadoAlarma>(
 /// Preferencias del teléfono (no van a Supabase: cada teléfono decide si
 /// suena su alarma).
 class PrefsSueno {
-  const PrefsSueno({this.alarma = true, this.rutina = true, this.salud = false});
+  const PrefsSueno({
+    this.alarma = true,
+    this.rutina = true,
+    this.salud = false,
+    this.estimar = false,
+  });
 
   /// La alarma de despertar está prendida en este teléfono.
   final bool alarma;
@@ -62,10 +71,20 @@ class PrefsSueno {
   /// Leer el sueño de Health Connect (Android). Apagado hasta que lo active.
   final bool salud;
 
-  PrefsSueno copyWith({bool? alarma, bool? rutina, bool? salud}) => PrefsSueno(
+  /// Estimar a qué hora se durmió con el último uso del teléfono (Android,
+  /// permiso de Acceso al uso). Apagado hasta que lo active.
+  final bool estimar;
+
+  PrefsSueno copyWith({
+    bool? alarma,
+    bool? rutina,
+    bool? salud,
+    bool? estimar,
+  }) => PrefsSueno(
     alarma: alarma ?? this.alarma,
     rutina: rutina ?? this.rutina,
     salud: salud ?? this.salud,
+    estimar: estimar ?? this.estimar,
   );
 }
 
@@ -73,6 +92,7 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
   static const _kAlarma = 'sueno_alarma';
   static const _kRutina = 'sueno_rutina';
   static const _kSalud = 'sueno_salud';
+  static const _kEstimar = 'sueno_estimar';
 
   @override
   Future<PrefsSueno> build() async {
@@ -82,6 +102,7 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
         alarma: p.getBool(_kAlarma) ?? true,
         rutina: p.getBool(_kRutina) ?? true,
         salud: p.getBool(_kSalud) ?? false,
+        estimar: p.getBool(_kEstimar) ?? false,
       );
     } catch (_) {
       return const PrefsSueno();
@@ -95,15 +116,26 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
       await p.setBool(_kAlarma, n.alarma);
       await p.setBool(_kRutina, n.rutina);
       await p.setBool(_kSalud, n.salud);
+      await p.setBool(_kEstimar, n.estimar);
     } catch (_) {}
   }
 }
 
-final prefsSuenoProvider = AsyncNotifierProvider<PrefsSuenoNotifier, PrefsSueno>(
-  PrefsSuenoNotifier.new,
-);
+final prefsSuenoProvider =
+    AsyncNotifierProvider<PrefsSuenoNotifier, PrefsSueno>(
+      PrefsSuenoNotifier.new,
+    );
 
 final saludNativaProvider = Provider<SaludNativa>((_) => const SaludNativa());
+
+final suenoRapidoProvider = Provider<SuenoRapidoNativo>(
+  (_) => const SuenoRapidoNativo(),
+);
+
+/// Si dio el permiso de Acceso al uso (Android).
+final usoPermisoSuenoProvider = FutureProvider<bool>(
+  (ref) => ref.watch(suenoRapidoProvider).usoPermiso(),
+);
 
 /// Si hay Health Connect y si ya dio permiso.
 final estadoSaludProvider = FutureProvider<EstadoSalud>(
@@ -122,8 +154,11 @@ final avisosHoySuenoProvider = FutureProvider<List<AvisoSueno>>((ref) async {
 final resumenSuenoCuerpoProvider = FutureProvider<String?>((ref) async {
   final noches = await ref.watch(nochesSuenoProvider.future);
   final p = ahoraLima();
-  final anoche = DateTime.utc(p.year, p.month, p.day)
-      .subtract(const Duration(days: 1));
+  final anoche = DateTime.utc(
+    p.year,
+    p.month,
+    p.day,
+  ).subtract(const Duration(days: 1));
   final d = noches.where((n) => n.noche == anoche).firstOrNull?.dormido;
   return d == null ? null : '${duracionTexto(d)} anoche';
 });
@@ -151,7 +186,8 @@ final metasSuenoProvider = FutureProvider<List<ResumenMeta>>((ref) async {
       area: AreaMeta.sueno,
       progreso: p.progreso.clamp(0, 1).toDouble(),
       estado: estado,
-      detalle: 'Llevas ${p.cumplidas} de 7 noches esta semana'
+      detalle:
+          'Llevas ${p.cumplidas} de 7 noches esta semana'
           '${p.racha > 1 ? '; racha de ${p.racha}' : ''}.',
       siguientePaso: consejo,
       abrir: (_) => const SuenoScreen(),

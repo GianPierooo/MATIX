@@ -14,6 +14,7 @@ import '../data/alarma_nativa.dart';
 import '../data/salud_nativa.dart';
 import '../data/sueno_rapido_nativo.dart';
 import '../domain/avisos_sueno.dart';
+import '../domain/estimar_dormido.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
 import '../providers/sueno_providers.dart';
@@ -96,6 +97,10 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
       );
     }
     final ahora = DateTime.now();
+    final anoche = nocheDeDespertar(ahora);
+    final porConfirmar = n
+        .where((x) => x.noche == anoche && x.completa && x.dormidoPorConfirmar)
+        .firstOrNull;
     return RefreshIndicator(
       onRefresh: _refrescar,
       child: ListView(
@@ -103,6 +108,7 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
         children: [
           for (final (i, t) in [
             _Anoche(horario: h, noches: n, ahora: ahora),
+            if (porConfirmar != null) _DormidoCard(noche: porConfirmar),
             _Ahora(horario: h, noches: n, ahora: ahora),
             _Semana(horario: h, noches: n, ahora: ahora),
             const _AlarmaCard(),
@@ -110,6 +116,7 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
             if (SuenoRapidoNativo.esAndroid ||
                 defaultTargetPlatform == TargetPlatform.iOS)
               const _RapidoCard(),
+            if (SuenoRapidoNativo.esAndroid) const _EstimarCard(),
             _HorarioCard(horario: h),
             _UltimasNoches(horario: h, noches: n),
           ].indexed) ...[
@@ -827,6 +834,151 @@ class _SaludCard extends ConsumerWidget {
                 ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// En la mañana: "¿Te dormiste como a las 11:20 pm?" con la hora que Matix
+/// estimó del último uso del teléfono. Solo aparece si hay una por confirmar.
+class _DormidoCard extends ConsumerWidget {
+  const _DormidoCard({required this.noche});
+  final NocheSueno noche;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final acc = ref.read(accionesSuenoProvider);
+    final est = noche.dormidoEn!;
+    final estilo = Theme.of(context).textTheme.bodyMedium;
+
+    Future<void> confirmar(DateTime? en, String texto) async {
+      await acc.confirmarDormido(noche, en);
+      Tacto.exito();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(texto)));
+    }
+
+    Future<void> otraHora() async {
+      final m = minutoLima(est);
+      final t = await showTimePicker(
+        context: context,
+        helpText: '¿A qué hora te dormiste?',
+        initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
+      );
+      if (t == null) return;
+      final en = instanteDeNoche(noche.noche, t.hour * 60 + t.minute);
+      if (!en.isAfter(noche.acostado!) || !en.isBefore(noche.despertado!)) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Esa hora queda fuera de la noche (entre que te acostaste y '
+              'despertaste).',
+            ),
+          ),
+        );
+        return;
+      }
+      await confirmar(
+        en,
+        'Listo, anoté que te dormiste a las '
+        '${horaAmPm(minutoLima(en))}.',
+      );
+    }
+
+    return _Tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _Titulo('¿A QUÉ HORA TE DORMISTE?'),
+          Text(
+            'Te acostaste a las ${horaAmPm(minutoLima(noche.acostado!))} y '
+            'usaste el teléfono hasta las '
+            '${horaAmPm(minutoLima(soltoElTelefono(est)))}. '
+            '¿Te dormiste como a las ${horaAmPm(minutoLima(est))}?',
+            style: estilo,
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              FilledButton(
+                onPressed: () =>
+                    confirmar(est, 'Listo. Así tus horas salen reales.'),
+                child: const Text('Sí'),
+              ),
+              OutlinedButton(
+                onPressed: otraHora,
+                child: const Text('Otra hora'),
+              ),
+              TextButton(
+                onPressed: () =>
+                    confirmar(null, 'Listo, te dormiste apenas te acostaste.'),
+                child: const Text('Apenas me acosté'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Android: estimar la hora en que te dormiste con el último uso del
+/// teléfono (permiso de Acceso al uso, se da a mano en Ajustes).
+class _EstimarCard extends ConsumerWidget {
+  const _EstimarCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs =
+        ref.watch(prefsSuenoProvider).valueOrNull ?? const PrefsSueno();
+    final permiso = ref.watch(usoPermisoSuenoProvider).valueOrNull ?? false;
+    final nativo = ref.read(suenoRapidoProvider);
+
+    Future<void> activar(bool v) async {
+      await ref
+          .read(prefsSuenoProvider.notifier)
+          .guardar(prefs.copyWith(estimar: v));
+      if (v && !permiso) await nativo.abrirPermisoUso();
+    }
+
+    final String detalle;
+    if (prefs.estimar && !permiso) {
+      detalle =
+          'Falta el permiso: en Ajustes, Acceso al uso, activa Matix. '
+          'Solo miro a qué hora usaste el teléfono, nunca qué apps.';
+    } else {
+      detalle =
+          'Tocar Me voy a dormir marca cuándo te acuestas. Si sigues '
+          'con el teléfono, en la mañana te pregunto a qué hora te dormiste '
+          'para que tus horas sean reales.';
+    }
+
+    return _Tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _Titulo('HORA REAL EN QUE TE DORMISTE'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Estimarla con el uso del teléfono'),
+            subtitle: Text(detalle),
+            value: prefs.estimar,
+            onChanged: activar,
+          ),
+          if (prefs.estimar && !permiso)
+            FilledButton.tonal(
+              onPressed: () async {
+                await nativo.abrirPermisoUso();
+                ref.invalidate(usoPermisoSuenoProvider);
+              },
+              child: const Text('Dar permiso'),
+            ),
         ],
       ),
     );

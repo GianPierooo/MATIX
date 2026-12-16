@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- INTERNET es OBLIGATORIO en release: Flutter solo lo añade
          automáticamente en builds debug/profile vía el manifest
@@ -37,6 +38,11 @@
     <!-- Sueño: leer (solo leer) sesiones de sueño de Health Connect, si Gian
          da permiso desde la pestaña Sueño. -->
     <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+    <!-- SUEÑO: estimar a qué hora te dormiste con el último uso del teléfono.
+         Permiso especial: el usuario lo da a mano en Ajustes > Acceso al uso.
+         Solo se lee la hora de uso de la noche, nunca qué apps. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions"/>
     <!-- Despertar la pantalla y abrir el modo de voz desde el service estando
          bloqueado (patrón de "llamada entrante" con full-screen intent). -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>

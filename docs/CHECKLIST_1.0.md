@@ -204,7 +204,10 @@ hay y qué falta.
   sin internet (no deben llegar los avisos de rutina de esa noche), probar
   los atajos del ícono (Dormir, Desperté); en el iPhone, Siri "Me voy a
   dormir en Matix" y la automatización del modo Dormir de
-  docs/Sueno_Atajos_iPhone.md.
+  docs/Sueno_Atajos_iPhone.md. Hora real en que te dormiste: en el Honor,
+  prender la opción en Sueño, dar Acceso al uso, acostarse y seguir con el
+  teléfono un rato; en la mañana Sueño debe preguntar la hora y, al
+  confirmarla, bajar las horas de anoche.
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos

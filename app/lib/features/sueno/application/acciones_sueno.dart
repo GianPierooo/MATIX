@@ -13,8 +13,10 @@ import '../../../core/notificaciones/plan_avisos.dart'
 import '../../../core/notificaciones_service.dart';
 import '../../avisos/application/sincronizador_avisos.dart';
 import '../data/salud_nativa.dart';
+import '../data/sueno_rapido_nativo.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
+import '../domain/estimar_dormido.dart';
 import '../domain/rutina_sueno.dart';
 import '../domain/salud_sueno.dart';
 import '../providers/sueno_providers.dart';
@@ -46,9 +48,9 @@ Future<void> sincronizarSueno(Ref ref) async {
     }
     await _programarRutina(ref, h, prefs.rutina, ahora);
     // Silencio mientras duermes (NOTIFICACIONES): las próximas noches.
-    await ref.read(sincronizadorAvisosProvider).actualizarSueno(
-      franjasSilencio(h, ahora),
-    );
+    await ref
+        .read(sincronizadorAvisosProvider)
+        .actualizarSueno(franjasSilencio(h, ahora));
   } catch (e) {
     debugPrint('Sueño: no pude sincronizar ($e).');
   }
@@ -162,6 +164,8 @@ Future<void> registrarMeVoyADormir(Ref ref, [DateTime? en]) async {
     (previa ?? NocheSueno(noche: dia)).copyWith(
       acostado: t,
       fuente: FuenteSueno.boton,
+      // Se volvió a acostar: una hora de dormido anterior ya no vale.
+      borrarDormido: true,
     ),
   );
   ref.invalidate(nochesSuenoProvider);
@@ -224,7 +228,58 @@ Future<void> procesarEventosAlarma(Ref ref) async {
 Future<void> alVolverSueno(Ref ref) async {
   await procesarEventosAlarma(ref);
   await importarSuenoDeSalud(ref);
+  await proponerHoraDormido(ref);
   await sincronizarSueno(ref);
+}
+
+/// En la mañana: si anoche siguió con el teléfono después de acostarse,
+/// guarda la hora estimada en que se durmió (sin confirmar) para que Sueño
+/// pregunte "¿Te dormiste como a las 11:20 pm?". Solo Android, con la opción
+/// prendida y el permiso de Acceso al uso. Devuelve si propuso. No lanza.
+Future<bool> proponerHoraDormido(Ref ref) async {
+  try {
+    final prefs = await ref.read(prefsSuenoProvider.future);
+    final nativo = ref.read(suenoRapidoProvider);
+    if (!prefs.estimar || !SuenoRapidoNativo.esAndroid) return false;
+    final ahora = DateTime.now().toUtc();
+    final repo = ref.read(suenoRepositoryProvider);
+    final n = await repo.noche(nocheDeDespertar(ahora));
+    if (n == null || !n.completa || n.dormidoEn != null) return false;
+    // Health Connect ya trae cuándo se durmió de verdad.
+    if (n.fuente == FuenteSueno.salud) return false;
+    // Solo la mañana de esa noche (no se pregunta días después).
+    if (ahora.difference(n.despertado!) > const Duration(hours: 14)) {
+      return false;
+    }
+    if (!await nativo.usoPermiso()) return false;
+    final usos = await nativo.usos(
+      n.acostado!.subtract(const Duration(minutes: 30)),
+      n.despertado!,
+    );
+    final est = estimarDormido(
+      acostado: n.acostado!,
+      despertado: n.despertado!,
+      usos: usos,
+    );
+    if (est == null) return false;
+    await repo.guardar(n.copyWith(dormidoEn: est, dormidoConfirmado: false));
+    ref.invalidate(nochesSuenoProvider);
+    return true;
+  } catch (e) {
+    debugPrint('Sueño: no pude estimar a qué hora te dormiste ($e).');
+    return false;
+  }
+}
+
+/// Confirma (o corrige) a qué hora se durmió [n]. Con [en] null: se durmió
+/// apenas se acostó.
+Future<void> confirmarHoraDormido(Ref ref, NocheSueno n, DateTime? en) async {
+  final hora = en ?? n.acostado;
+  if (hora == null) return;
+  await ref
+      .read(suenoRepositoryProvider)
+      .guardar(n.copyWith(dormidoEn: hora.toUtc(), dormidoConfirmado: true));
+  ref.invalidate(nochesSuenoProvider);
 }
 
 /// Cuántos días atrás se leen de Health Connect cada vez.
@@ -246,8 +301,9 @@ Future<int> importarSuenoDeSalud(Ref ref) async {
     );
     if (sesiones.isEmpty) return 0;
     final repo = ref.read(suenoRepositoryProvider);
-    final desde = nocheDeAcostarse(ahora)
-        .subtract(const Duration(days: kDiasSalud + 1));
+    final desde = nocheDeAcostarse(
+      ahora,
+    ).subtract(const Duration(days: kDiasSalud + 1));
     final cambios = importarDeSalud(sesiones, await repo.noches(desde: desde));
     for (final n in cambios) {
       await repo.guardar(n);
@@ -271,10 +327,12 @@ class AccionesSueno {
   Future<void> sincronizar() => sincronizarSueno(_ref);
   Future<void> alVolver() => alVolverSueno(_ref);
   Future<int> importarDeSalud() => importarSuenoDeSalud(_ref);
-  Future<void> meVoyADormir([DateTime? en]) =>
-      registrarMeVoyADormir(_ref, en);
+  Future<void> meVoyADormir([DateTime? en]) => registrarMeVoyADormir(_ref, en);
   Future<void> yaEstoyDespierto([DateTime? en]) =>
       registrarDespierto(_ref, en: en);
+  Future<bool> proponerDormido() => proponerHoraDormido(_ref);
+  Future<void> confirmarDormido(NocheSueno n, DateTime? en) =>
+      confirmarHoraDormido(_ref, n, en);
 
   Future<void> guardarHorario(HorarioSueno h) async {
     await _ref.read(suenoRepositoryProvider).guardarHorario(h);
