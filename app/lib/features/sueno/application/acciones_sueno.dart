@@ -127,7 +127,11 @@ Future<void> registrarDespierto(
   int pospuso = 0,
 }) async {
   final t = (en ?? DateTime.now()).toUtc();
-  await ref.read(alarmaNativaProvider).detener();
+  // Desde el widget corre en un isolate de fondo sin el canal de la alarma:
+  // no poder apagarla no debe impedir guardar la hora.
+  try {
+    await ref.read(alarmaNativaProvider).detener();
+  } catch (_) {}
   final repo = ref.read(suenoRepositoryProvider);
   final dia = nocheDeDespertar(t);
   final previa = await repo.noche(dia);
