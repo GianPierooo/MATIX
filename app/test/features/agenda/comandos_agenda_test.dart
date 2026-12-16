@@ -157,7 +157,7 @@ void main() {
 
   test('hora dudosa: la toma y ofrece el chip que la corrige', () async {
     final t = await di('agenda cita mañana a las 5');
-    expect(t.respuesta, contains('Tomé las 5 como 5 p. m.'));
+    expect(t.respuesta, contains('¿Era otra hora?'));
     final chip = (t.correcciones as List<ChipCorreccion>).single;
     expect(chip.etiqueta, '5 a. m.');
     final c = await di(chip.mensaje);
@@ -180,10 +180,7 @@ void main() {
     final t = await di('agenda yoga todos los lunes a las 7am');
     expect(
       t.respuesta,
-      'Listo, agendé «Yoga» todos los lunes a las 7 a. m..'.replaceAll(
-        '..',
-        '.',
-      ),
+      'Listo, agendé «Yoga» cada lunes a las 7 a. m..'.replaceAll('..', '.'),
     );
     expect(eventos.lista.single.regla!.diasSemana, {1});
   });
@@ -308,5 +305,24 @@ void main() {
   test('lo de mañana sin eventos queda para Tareas', () async {
     final t = await di('cancela lo de mañana');
     expect(t.respuesta, isNot(startsWith('No encontré ese evento')));
+  });
+
+  test(
+    'serie recién creada: el chip cambia la hora de toda la serie',
+    () async {
+      final t = await di('agenda yoga cada lunes a las 7');
+      final chip = (t.correcciones as List<ChipCorreccion>).single;
+      final c = await di(chip.mensaje);
+      expect(c.respuesta, contains('todas las veces'));
+      final serie = eventos.lista.single;
+      expect(serie.regla, isNotNull);
+      expect(eventos.ediciones.single.$3, AlcanceSerie.todaSerie);
+    },
+  );
+
+  test('mover al día del mes con hora', () async {
+    await sembrar(eventos, 'Dentista', p(17, 16));
+    await di('mueve el dentista para el 22 a las 10am');
+    expect(eventos.lista.single.iniciaEn, inst(p(22, 10)));
   });
 }

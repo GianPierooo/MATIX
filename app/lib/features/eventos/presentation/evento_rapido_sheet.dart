@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
 import '../domain/borrador_evento.dart';
+import '../domain/recurrencia.dart';
 import '../domain/recordatorio_evento.dart';
 import '../providers/eventos_providers.dart';
 import 'nuevo_evento_screen.dart';
@@ -70,6 +71,10 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
   /// `true` si el usuario tocó la fecha u hora a mano: el texto ya no manda.
   bool _fechaManual = false;
 
+  /// Repetición leída del texto ("cada lunes a las 7"), o null.
+  ReglaRecurrencia? _regla;
+  String? _repeticion;
+
   DateTime get _ahora => widget.ahora ?? DateTime.now();
 
   @override
@@ -95,9 +100,18 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
       if (l.inicio != null) {
         _inicio = l.inicio!;
         _fechaDelTexto = true;
+        // "de 3 a 5" o "por 2 horas": la duración sale del texto.
+        final fin = l.fin;
+        if (fin != null && fin.isAfter(l.inicio!)) {
+          _duracion = fin.difference(l.inicio!).inMinutes;
+        }
+        _regla = l.regla;
+        _repeticion = l.repeticion;
       } else if (_fechaDelTexto) {
         _inicio = _inicioBase();
         _fechaDelTexto = false;
+        _regla = null;
+        _repeticion = null;
       }
     });
   }
@@ -159,6 +173,7 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
             iniciaEn: _inicio,
             terminaEn: _inicio.add(Duration(minutes: _duracion)),
             recordatorioOffsetMin: _avisar ? recordatorioPorDefectoMin : null,
+            regla: _fechaManual ? null : _regla,
           );
       ref.invalidate(eventosProvider);
       if (!mounted) return;
@@ -236,7 +251,8 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Entendí: $fecha a las $hora',
+                'Entendí: $fecha a las $hora'
+                '${_regla != null && !_fechaManual ? ', $_repeticion' : ''}',
                 style: TextStyle(fontSize: 12, color: MatixColors.accent),
               ),
             ),

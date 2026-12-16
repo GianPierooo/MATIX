@@ -61,12 +61,18 @@ void main() {
   group('lógica pura', () {
     test('hora sugerida: hoy la siguiente en punto, otro día las 9', () {
       final ahora = DateTime(2026, 12, 10, 14, 20);
-      expect(inicioSugerido(DateTime(2026, 12, 10), ahora),
-          DateTime(2026, 12, 10, 15));
-      expect(inicioSugerido(DateTime(2026, 12, 12), ahora),
-          DateTime(2026, 12, 12, 9));
-      expect(inicioSugerido(DateTime(2026, 12, 10), DateTime(2026, 12, 10, 23, 40)),
-          DateTime(2026, 12, 10, 23));
+      expect(
+        inicioSugerido(DateTime(2026, 12, 10), ahora),
+        DateTime(2026, 12, 10, 15),
+      );
+      expect(
+        inicioSugerido(DateTime(2026, 12, 12), ahora),
+        DateTime(2026, 12, 12, 9),
+      );
+      expect(
+        inicioSugerido(DateTime(2026, 12, 10), DateTime(2026, 12, 10, 23, 40)),
+        DateTime(2026, 12, 10, 23),
+      );
     });
 
     test('lee la fecha del título y deja el nombre limpio', () {
@@ -77,9 +83,27 @@ void main() {
       expect(l.inicio!.toUtc(), DateTime.utc(2026, 12, 11, 22));
     });
 
-    test('si la hora es ambigua no adivina', () {
+    test('a las 3 sin a. m./p. m.: la tarde, con la otra lectura', () {
       final l = leerTitulo('reunión a las 3', DateTime.utc(2026, 12, 10, 15));
-      expect(l.titulo, 'reunión a las 3');
+      expect(l.titulo, 'Reunión');
+      expect(l.inicio!.toUtc(), DateTime.utc(2026, 12, 10, 20));
+      expect(l.alternativa, isNotNull);
+    });
+
+    test('rango y repetición', () {
+      final ahora = DateTime.utc(2026, 12, 10, 15);
+      final r = leerTitulo('taller mañana de 3 a 5pm', ahora);
+      expect(r.titulo, 'Taller');
+      expect(r.fin!.difference(r.inicio!), const Duration(hours: 2));
+      final c = leerTitulo('yoga cada lunes a las 7am', ahora);
+      expect(c.titulo, 'Yoga');
+      expect(c.regla!.diasSemana, {1});
+      expect(c.repeticion, 'cada lunes');
+    });
+
+    test('lo que no se lee queda tal cual', () {
+      final l = leerTitulo('reunión más tarde', DateTime.utc(2026, 12, 10, 15));
+      expect(l.titulo, 'reunión más tarde');
       expect(l.inicio, isNull);
     });
 
@@ -92,20 +116,23 @@ void main() {
 
   Future<_FakeRepo> abrir(WidgetTester tester, DateTime ahora) async {
     final repo = _FakeRepo();
-    await tester.pumpWidget(ProviderScope(
-      overrides: [eventosRepositoryProvider.overrideWithValue(repo)],
-      child: MaterialApp(
-        home: Scaffold(
-          body: EventoRapidoSheet(dia: ahora, ahora: ahora),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [eventosRepositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          home: Scaffold(
+            body: EventoRapidoSheet(dia: ahora, ahora: ahora),
+          ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     return repo;
   }
 
-  testWidgets('escribir y Guardar: 1 h, a la siguiente hora, aviso 10 min',
-      (tester) async {
+  testWidgets('escribir y Guardar: 1 h, a la siguiente hora, aviso 10 min', (
+    tester,
+  ) async {
     final ahora = DateTime(2026, 12, 10, 14, 20);
     final repo = await abrir(tester, ahora);
     await tester.enterText(find.byType(TextField), 'Llamar al banco');
@@ -119,8 +146,9 @@ void main() {
     expect(c['aviso'], 10);
   });
 
-  testWidgets('la fecha del texto manda y se avisa lo que se entendió',
-      (tester) async {
+  testWidgets('la fecha del texto manda y se avisa lo que se entendió', (
+    tester,
+  ) async {
     final ahora = DateTime(2026, 12, 10, 14, 20);
     final repo = await abrir(tester, ahora);
     await tester.enterText(find.byType(TextField), 'dentista mañana a las 5pm');
@@ -137,8 +165,10 @@ void main() {
     expect(c['titulo'], 'Dentista');
     final ini = (c['inicia'] as DateTime).toUtc();
     expect(ini, DateTime.utc(2026, 12, 11, 22));
-    expect((c['termina'] as DateTime).difference(c['inicia'] as DateTime),
-        const Duration(minutes: 30));
+    expect(
+      (c['termina'] as DateTime).difference(c['inicia'] as DateTime),
+      const Duration(minutes: 30),
+    );
     expect(c['aviso'], isNull);
   });
 
@@ -150,23 +180,26 @@ void main() {
     expect(repo.creados, isEmpty);
   });
 
-  testWidgets('desde un hueco libre: la hora y la duración vienen puestas',
-      (tester) async {
+  testWidgets('desde un hueco libre: la hora y la duración vienen puestas', (
+    tester,
+  ) async {
     final ahora = DateTime(2026, 12, 10, 9);
     final repo = _FakeRepo();
-    await tester.pumpWidget(ProviderScope(
-      overrides: [eventosRepositoryProvider.overrideWithValue(repo)],
-      child: MaterialApp(
-        home: Scaffold(
-          body: EventoRapidoSheet(
-            dia: ahora,
-            ahora: ahora,
-            inicio: DateTime(2026, 12, 10, 16, 30),
-            duracionMin: 30,
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [eventosRepositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          home: Scaffold(
+            body: EventoRapidoSheet(
+              dia: ahora,
+              ahora: ahora,
+              inicio: DateTime(2026, 12, 10, 16, 30),
+              duracionMin: 30,
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Gimnasio');
     await tester.tap(find.text('Guardar'));

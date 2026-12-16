@@ -27,7 +27,7 @@ void main() {
       expect(o.inicio, p(17, 16));
       expect(o.fin, p(17, 17));
       expect(o.todoElDia, isFalse);
-      expect(o.horaDudosa, isNull);
+      expect(o.alternativa, isNull);
     });
 
     test('rango, persona y lugar', () {
@@ -71,9 +71,28 @@ void main() {
     test('hora sin a. m./p. m.: la probable y marcada como dudosa', () {
       final o = detectarAgendar('agenda cita mañana a las 5', ahora)!;
       expect(o.inicio, p(17, 17));
-      expect(o.horaDudosa, '5');
+      expect(o.alternativa, p(17, 5));
       final m = detectarAgendar('agenda cita mañana a las 9', ahora)!;
       expect(m.inicio, p(17, 9));
+    });
+
+    test('cada 2 semanas: solo la primera vez, dicho claro', () {
+      final o = detectarAgendar(
+        'agenda limpieza cada 2 semanas a las 10am',
+        ahora,
+      )!;
+      expect(o.regla, isNull);
+      expect(o.soloPrimeraVez, isNotNull);
+    });
+
+    test('de lunes a viernes', () {
+      final o = detectarAgendar(
+        'agenda gym de lunes a viernes a las 7am',
+        ahora,
+      )!;
+      expect(o.regla!.diasSemana, {1, 2, 3, 4, 5});
+      expect(o.repeticion, 'de lunes a viernes');
+      expect(o.titulo, 'Gym');
     });
 
     test('solo día: todo el día', () {

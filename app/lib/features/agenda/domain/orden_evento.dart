@@ -10,7 +10,9 @@
 /// aviso ("avísame 30 min antes").
 library;
 
+import '../../../core/comandos/fechas_ampliadas.dart' show interpretarFecha;
 import '../../../core/comandos/fechas_es.dart' as fechas;
+import '../../eventos/domain/borrador_evento.dart' show reglaDesdeLeida;
 import '../../eventos/domain/evento.dart';
 import '../../eventos/domain/recurrencia.dart';
 
@@ -123,79 +125,6 @@ String? _suponerMeridiano(_Texto t) {
 
 // ── Lo que se extrae ────────────────────────────────────────────────────────
 
-class _Rango {
-  const _Rango(this.ini, this.fin, this.dudosa);
-  final List<int> ini; // [h, m]
-  final List<int> fin;
-  final String? dudosa;
-}
-
-final _rangoRe = RegExp(
-  r'\b(?:de|desde)\s+(?:las?\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s?m?\.?\s+'
-  r'(?:a|hasta)\s+(?:las?\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s?m?\.?\b',
-);
-
-List<int> _a24(int h, String mer) => [h % 12 + (mer == 'p' ? 12 : 0)];
-
-_Rango? _extraerRango(_Texto t) {
-  final m = _rangoRe.firstMatch(t.norm);
-  if (m == null) return null;
-  final h1 = int.parse(m.group(1)!), h2 = int.parse(m.group(4)!);
-  if (h1 > 23 || h2 > 23) return null;
-  final m1 = int.parse(m.group(2) ?? '0'), m2 = int.parse(m.group(5) ?? '0');
-  var mer1 = m.group(3), mer2 = m.group(6);
-  String? dudosa;
-  List<int> ini, fin;
-  if (h1 > 12 || h2 > 12) {
-    ini = [h1, m1];
-    fin = [h2, m2];
-  } else {
-    if (mer2 == null && mer1 == null) {
-      mer2 = _meridianoProbable(h2)[0];
-      dudosa = '$h1';
-    }
-    mer2 ??= mer1;
-    // "de 11 a 1pm": empieza en la mañana. "de 3 a 5pm": los dos p. m.
-    mer1 ??= (h1 % 12) > (h2 % 12) && mer2 == 'p' ? 'a' : mer2;
-    ini = [..._a24(h1, mer1!), m1];
-    fin = [..._a24(h2, mer2!), m2];
-  }
-  t.quitar(m);
-  return _Rango(ini, fin, dudosa);
-}
-
-int? _extraerDuracion(_Texto t) {
-  final yMedia = RegExp(
-    r'\b(?:por|durante|de)\s+(?:(una|un|\d{1,2})\s+)?hora\s+y\s+media\b',
-  ).firstMatch(t.norm);
-  if (yMedia != null) {
-    final n = yMedia.group(1) == null ? 1 : _numero(yMedia.group(1)!);
-    if (n == null) return null;
-    t.quitar(yMedia);
-    return n * 60 + 30;
-  }
-  final m = RegExp(
-    '\\b(?:por|durante|que dure|dura|de)\\s+$_numRe\\s*$_unidadRe\\b',
-  ).firstMatch(t.norm);
-  if (m == null) return null;
-  final min = _minutos(m.group(1)!, m.group(2)!);
-  if (min == null || min <= 0 || min > 24 * 60) return null;
-  t.quitar(m);
-  return min;
-}
-
-/// "en 2 horas", "en 30 minutos", "en media hora": desde ahora.
-int? _extraerEnRelativo(_Texto t) {
-  final m = RegExp(
-    '\\ben\\s+$_numRe\\s*(horas?|minutos?|mins?)\\b',
-  ).firstMatch(t.norm);
-  if (m == null) return null;
-  final min = _minutos(m.group(1)!, m.group(2)!);
-  if (min == null || min <= 0) return null;
-  t.quitar(m);
-  return min;
-}
-
 /// Minutos de aviso: "avísame 30 min antes", "con aviso de 1 hora". -1 =
 /// "sin aviso". null = no dijo nada.
 int? _extraerAviso(_Texto t) {
@@ -215,44 +144,6 @@ int? _extraerAviso(_Texto t) {
   if (min == null) return null;
   t.quitar(m);
   return min;
-}
-
-ReglaRecurrencia? _extraerRecurrencia(_Texto t) {
-  final diaria = RegExp(
-    r'\b(?:todos\s+los\s+dias|cada\s+dia|a\s+diario|diariamente|diario)\b',
-  ).firstMatch(t.norm);
-  if (diaria != null) {
-    t.quitar(diaria);
-    return const ReglaRecurrencia(frecuencia: FrecuenciaRecurrencia.diaria);
-  }
-  final dias = RegExp(
-    '\\b(?:todos\\s+los|todas\\s+las|cada)\\s+$_diasRe'
-    '((?:\\s*(?:,|y)\\s*$_diasRe)*)',
-  ).firstMatch(t.norm);
-  if (dias != null) {
-    final nombres = RegExp(_diasRe).allMatches(dias.group(0)!);
-    final set = {for (final n in nombres) _diasNombre[n.group(1)!]!};
-    t.quitar(dias);
-    return ReglaRecurrencia(
-      frecuencia: FrecuenciaRecurrencia.semanal,
-      diasSemana: set,
-    );
-  }
-  final semanal = RegExp(
-    r'\b(?:todas\s+las\s+semanas|cada\s+semana|semanal(?:mente)?)\b',
-  ).firstMatch(t.norm);
-  if (semanal != null) {
-    t.quitar(semanal);
-    return const ReglaRecurrencia(frecuencia: FrecuenciaRecurrencia.semanal);
-  }
-  final mensual = RegExp(
-    r'\b(?:todos\s+los\s+meses|cada\s+mes|mensual(?:mente)?)\b',
-  ).firstMatch(t.norm);
-  if (mensual != null) {
-    t.quitar(mensual);
-    return const ReglaRecurrencia(frecuencia: FrecuenciaRecurrencia.mensual);
-  }
-  return null;
 }
 
 /// Persona del título ("con Juan", "con la doctora Pérez"): queda en el
@@ -280,7 +171,9 @@ class OrdenAgendar {
     this.regla,
     this.avisoMin,
     this.sinAviso = false,
-    this.horaDudosa,
+    this.alternativa,
+    this.repeticion,
+    this.soloPrimeraVez,
   });
 
   final String titulo;
@@ -297,9 +190,16 @@ class OrdenAgendar {
   final int? avisoMin;
   final bool sinAviso;
 
-  /// Hora que dijo sin a. m./p. m. ("5"): se tomó la más probable y se
-  /// ofrece corregir.
-  final String? horaDudosa;
+  /// La otra lectura de una hora sin a. m./p. m. ("a las 5" → se tomó 5
+  /// p. m. y la otra es 5 a. m.), para el chip de corrección.
+  final DateTime? alternativa;
+
+  /// Cómo se dijo la repetición ("cada lunes"), si quedó guardada.
+  final String? repeticion;
+
+  /// Repetición que Matix aún no guarda ("cada 2 semanas"): se agenda solo
+  /// la primera vez y se dice claro.
+  final String? soloPrimeraVez;
 
   bool get sinFecha => inicio == null;
 }
@@ -330,76 +230,33 @@ OrdenAgendar? detectarAgendar(String mensaje, DateTime ahora) {
   if (art != null) t.quitar(art);
 
   final aviso = _extraerAviso(t);
-  final regla = _extraerRecurrencia(t);
-  final rango = _extraerRango(t);
-  final duracion = rango == null ? _extraerDuracion(t) : null;
-  final enRel = _extraerEnRelativo(t);
-  final todoDia = RegExp(r'\b(?:todo\s+el\s+dia)\b').firstMatch(t.norm);
+  final todoDia = RegExp(r'\btodo\s+el\s+dia\b').firstMatch(t.norm);
   if (todoDia != null) t.quitar(todoDia);
-  final dudosa = rango == null && enRel == null ? _suponerMeridiano(t) : null;
-  final conHora = rango != null || enRel != null || _tieneHora(t.norm);
+  // ¿Dijo una hora? Si no ("el viernes", "cada lunes"), es de todo el día.
+  final conHora =
+      _tieneHora(t.norm) ||
+      RegExp(
+        r'\b(?:en|dentro\s+de)\s+(?:\d+|una?|media|dos|tres)\s+'
+        r'(?:horas?|minutos?|mins?)\b|\bde\s+\d{1,2}(?::\d{2})?\s*(?:[ap]\.?\s?m\.?\s*)?'
+        r'a\s+\d|\bentre\s+las?\s+\d|\bdesde\s+las?\s+\d|\ba\s+la\s+una\b',
+      ).hasMatch(t.norm);
 
-  DateTime? inicio;
-  var resto = t.orig;
-  if (enRel != null) {
-    final x = ahora.add(Duration(minutes: enRel));
-    // Al múltiplo de 5 minutos siguiente: "en 2 horas" no es a las 4:07.
-    final r = (5 - x.minute % 5) % 5;
-    inicio = DateTime.utc(x.year, x.month, x.day, x.hour, x.minute + r);
-  } else {
-    final f = fechas.parsear(t.orig, ahora);
-    if (f != null) {
-      inicio = f.fecha;
-      resto = f.textoLimpio;
-    } else if (rango != null || regla != null) {
-      // Sin día: hoy (o el primer día de la serie).
-      inicio = DateTime.utc(ahora.year, ahora.month, ahora.day);
-    } else if (fechas.haySenalDeFecha(t.orig)) {
-      return OrdenAgendar(titulo: _titulo(t.orig).titulo);
-    }
-  }
-  if (inicio != null && rango != null) {
-    inicio = DateTime.utc(
-      inicio.year,
-      inicio.month,
-      inicio.day,
-      rango.ini[0],
-      rango.ini[1],
-    );
-  }
-  // Serie semanal con días: arranca el primero de esos días desde hoy.
-  if (inicio != null && regla != null && regla.diasSemana.isNotEmpty) {
-    var d = inicio;
-    for (var i = 0; i < 7 && !regla.diasSemana.contains(d.weekday); i++) {
-      d = d.add(const Duration(days: 1));
-    }
-    inicio = d;
-  }
-  final soloDia = inicio != null && !conHora && todoDia == null;
-  final todoElDia = todoDia != null || soloDia;
-  if (inicio != null && todoElDia) {
+  // Fecha, rango, duración, "en 2 horas", repetición y la otra lectura de
+  // "a las 5": todo lo lee `interpretarFecha` (SIN-IA, §10).
+  final l = interpretarFecha(t.orig, ahora);
+  if (l == null) return OrdenAgendar(titulo: _titulo(t.orig).titulo);
+  final rec = l.recurrencia;
+  final regla = rec == null ? null : reglaDesdeLeida(rec);
+  final todoElDia = todoDia != null || (!conHora && l.fin == null);
+  var inicio = l.inicio;
+  DateTime? fin = l.fin;
+  if (todoElDia) {
     inicio = DateTime.utc(inicio.year, inicio.month, inicio.day);
+    fin = null;
+  } else {
+    fin ??= inicio.add(const Duration(minutes: 60));
   }
-  if (inicio != null && !todoElDia && !inicio.isAfter(ahora) && regla == null) {
-    // "de 3 a 5" cuando ya pasaron las 3: mañana.
-    inicio = inicio.add(const Duration(days: 1));
-  }
-  DateTime? fin;
-  if (inicio != null && !todoElDia) {
-    if (rango != null) {
-      fin = DateTime.utc(
-        inicio.year,
-        inicio.month,
-        inicio.day,
-        rango.fin[0],
-        rango.fin[1],
-      );
-      if (!fin.isAfter(inicio)) fin = fin.add(const Duration(days: 1));
-    } else {
-      fin = inicio.add(Duration(minutes: duracion ?? 60));
-    }
-  }
-  final tl = _titulo(resto);
+  final tl = _titulo(l.textoLimpio);
   return OrdenAgendar(
     titulo: tl.titulo,
     inicio: inicio,
@@ -410,7 +267,9 @@ OrdenAgendar? detectarAgendar(String mensaje, DateTime ahora) {
     regla: regla,
     avisoMin: aviso != null && aviso >= 0 ? aviso : null,
     sinAviso: aviso == -1,
-    horaDudosa: dudosa ?? rango?.dudosa,
+    alternativa: todoElDia ? null : l.alternativa,
+    repeticion: regla == null ? null : rec!.describir(),
+    soloPrimeraVez: rec != null && regla == null ? rec.describir() : null,
   );
 }
 
@@ -753,8 +612,25 @@ OrdenEvento? detectarOrdenEvento(String mensaje, DateTime ahora) {
   final diaNuevo =
       _diaDe(dest.norm, ahora) ??
       () {
-        final f = fechas.parsear(dest.orig, ahora);
-        if (f == null || conHora) return null;
+        // "el 18", "el 20 de enero": el parser estricto da el día (si hay
+        // hora, se le quita para que no la confunda con el día).
+        final f = fechas.parsear(
+          conHora
+              ? dest.orig.replaceAll(
+                  RegExp(
+                    r'\ba\s+la?s?\s+\d{1,2}(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?|'
+                    r'\b\d{1,2}(?::\d{2})?\s*[ap]\.?\s?m\.?',
+                    caseSensitive: false,
+                  ),
+                  '',
+                )
+              : dest.orig,
+          ahora,
+        );
+        if (f == null) return null;
+        if (conHora && !RegExp(r'\bel\s+\d|\bde\s+[a-z]').hasMatch(dest.norm)) {
+          return null;
+        }
         return DateTime.utc(f.fecha.year, f.fecha.month, f.fecha.day);
       }();
   List<int>? hora;

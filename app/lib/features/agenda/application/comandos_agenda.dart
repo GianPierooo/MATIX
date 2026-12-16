@@ -48,6 +48,9 @@ class ComandosAgenda {
   /// Memoria corta compartida con los demás comandos (SIN-IA, §9): llega en
   /// cada `ContextoComando`. Sin ella (tests viejos) se usa [_ultimoId].
   MemoriaConversacion? _memoria;
+
+  /// La serie que se acaba de crear: el chip de la hora la cambia entera.
+  String? _serieNueva;
   _Espera? _espera;
 
   /// El último evento creado o tocado por el chat (para "muévelo").
@@ -275,8 +278,8 @@ class ComandosAgenda {
     _recordar(e, inicio, ahora);
     final partes = StringBuffer('Listo, agendé «${o.titulo}» ')
       ..write(
-        o.regla != null
-            ? _fraseSerie(o.regla!, inicio, o)
+        o.repeticion != null
+            ? _fraseSerie(o.repeticion!, inicio, o)
             : _cuando(inicio, o.fin, o.todoElDia, ahora),
       );
     if (o.lugar != null) partes.write(' en ${o.lugar}');
@@ -284,15 +287,26 @@ class ComandosAgenda {
     if (aviso != null && o.avisoMin != null) {
       partes.write(' Te aviso ${_duracion(aviso)} antes.');
     }
-    if (o.horaDudosa != null) {
-      partes.write(' Tomé las ${o.horaDudosa} como ${_hora(inicio)}.');
+    if (o.alternativa != null) {
+      partes.write(' ¿Era otra hora? Toca la corrección de abajo.');
     }
+    if (o.soloPrimeraVez != null) {
+      partes.write(
+        ' Todavía no guardo eventos que se repiten ${o.soloPrimeraVez}: '
+        'lo agendé solo esa primera vez.',
+      );
+    }
+    if (o.regla != null) _serieNueva = e.id;
     return ChatTurno(
       respuesta: partes.toString(),
       toolsUsadas: const ['crear_evento'],
       tablasCambiadas: const ['eventos'],
       tarjetas: [_tarjeta(e, inicio: inicio, fin: o.fin)],
-      correcciones: _chipsMeridiano(o.horaDudosa, inicio),
+      correcciones: _chipAlternativa(
+        o.alternativa,
+        inicio,
+        serie: o.regla != null,
+      ),
       deshacer: DeshacerAccion(
         ejecutar: () async {
           await _eventos.borrar(e.id);
@@ -303,14 +317,30 @@ class ComandosAgenda {
     );
   }
 
-  /// "¿Era 5 de la mañana?": el chip manda la frase que mueve el evento.
-  List<ChipCorreccion> _chipsMeridiano(String? dudosa, DateTime inicio) {
-    if (dudosa == null) return const [];
-    final esPm = inicio.hour >= 12;
+  /// La otra lectura de "a las 5": el chip manda la frase que mueve el
+  /// evento (o la serie recién creada) a esa hora.
+  List<ChipCorreccion> _chipAlternativa(
+    DateTime? alt,
+    DateTime inicio, {
+    bool serie = false,
+  }) {
+    if (alt == null) return const [];
+    final mismoDia =
+        serie ||
+        (alt.year == inicio.year &&
+            alt.month == inicio.month &&
+            alt.day == inicio.day);
+    final mm = alt.minute == 0
+        ? ''
+        : ':${alt.minute.toString().padLeft(2, '0')}';
+    final h12 = alt.hour % 12 == 0 ? 12 : alt.hour % 12;
+    final hora = '$h12$mm${alt.hour < 12 ? 'am' : 'pm'}';
     return [
       ChipCorreccion(
-        etiqueta: '$dudosa ${esPm ? 'a. m.' : 'p. m.'}',
-        mensaje: 'muévelo a las $dudosa${esPm ? 'am' : 'pm'}',
+        etiqueta: mismoDia ? _hora(alt) : '${_diaCorto(alt)}, ${_hora(alt)}',
+        mensaje: mismoDia
+            ? 'muévelo a las $hora'
+            : 'muévelo para el ${alt.day} a las $hora',
       ),
     ];
   }
@@ -392,6 +422,13 @@ class ComandosAgenda {
   }
 
   Future<ChatTurno> _mover(OrdenEvento o, Evento e, DateTime ahora) async {
+    final ancla = e.serie;
+    if (ancla != null &&
+        ancla.id == _serieNueva &&
+        o.nuevaHora != null &&
+        o.nuevoDia == null) {
+      return _moverHoraSerie(o, ancla, ahora);
+    }
     final inicio = fechas.ahoraLima(e.iniciaEn);
     var nuevo = nuevoInicio(inicio, o);
     var todoElDia = e.todoElDia;
@@ -437,8 +474,54 @@ class ComandosAgenda {
       toolsUsadas: const ['editar_evento'],
       tablasCambiadas: const ['eventos'],
       tarjetas: [_tarjeta(e, inicio: nuevo, fin: fin, todoElDia: todoElDia)],
-      correcciones: _chipsMeridiano(o.horaDudosa, nuevo),
+      correcciones: o.horaDudosa == null
+          ? const []
+          : _chipAlternativa(
+              nuevo.add(Duration(hours: nuevo.hour < 12 ? 12 : -12)),
+              nuevo,
+            ),
       deshacer: serie ? null : _deshacerEdicion(e, antes),
+    );
+  }
+
+  /// "muévelo a las 5am" justo después de crear una serie (el chip): la
+  /// hora cambia en toda la serie, no solo en una vez.
+  Future<ChatTurno> _moverHoraSerie(
+    OrdenEvento o,
+    Evento ancla,
+    DateTime ahora,
+  ) async {
+    final ini = fechas.ahoraLima(ancla.iniciaEn);
+    final nuevo = DateTime.utc(
+      ini.year,
+      ini.month,
+      ini.day,
+      o.nuevaHora![0],
+      o.nuevaHora![1],
+    );
+    final minutos = ancla.terminaEn?.difference(ancla.iniciaEn).inMinutes;
+    final fin = minutos == null ? null : nuevo.add(Duration(minutes: minutos));
+    final iniI = fechas.limaAInstante(nuevo);
+    final antes = _foto(ancla);
+    await _eventos.actualizar(ancla.id, {
+      'inicia_en': iniI.toIso8601String(),
+      'termina_en': fin == null
+          ? null
+          : fechas.limaAInstante(fin).toIso8601String(),
+      'todo_el_dia': false,
+      'recordar_en': momentoRecordatorio(
+        iniI,
+        ancla.recordatorioOffsetMin,
+      )?.toUtc().toIso8601String(),
+    });
+    return ChatTurno(
+      respuesta:
+          'Listo, «${ancla.titulo}» ahora es a las ${_hora(nuevo)}, '
+          'todas las veces.',
+      toolsUsadas: const ['editar_evento'],
+      tablasCambiadas: const ['eventos'],
+      tarjetas: [_tarjeta(ancla, inicio: nuevo, fin: fin)],
+      deshacer: _deshacerEdicion(ancla, antes),
     );
   }
 
@@ -695,39 +778,21 @@ String _cuando(DateTime ini, DateTime? fin, bool todoElDia, DateTime ahora) {
   return fraseFecha(ini, ahora);
 }
 
-const _nombresDia = [
-  'lunes',
-  'martes',
-  'miércoles',
-  'jueves',
-  'viernes',
-  'sábados',
-  'domingos',
-];
-
-String _fraseSerie(ReglaRecurrencia r, DateTime inicio, OrdenAgendar o) {
+/// "cada lunes a las 7 a. m.", "de lunes a viernes de 9 a. m. a 11 a. m.".
+String _fraseSerie(String repeticion, DateTime inicio, OrdenAgendar o) {
   final hora = o.todoElDia
       ? 'todo el día'
       : o.fin != null && o.fin!.difference(inicio).inMinutes != 60
       ? 'de ${_hora(inicio)} a ${_hora(o.fin!)}'
+      : inicio.hour % 12 == 1
+      ? 'a la ${_hora(inicio)}'
       : 'a las ${_hora(inicio)}';
-  final cada = switch (r.frecuencia) {
-    FrecuenciaRecurrencia.diaria => 'todos los días',
-    FrecuenciaRecurrencia.semanal => () {
-      final dias =
-          (r.diasSemana.isEmpty ? {inicio.weekday} : r.diasSemana).toList()
-            ..sort();
-      final nombres = [for (final d in dias) _nombresDia[d - 1]];
-      return 'todos los ${unirDias(nombres)}';
-    }(),
-    FrecuenciaRecurrencia.mensual => 'todos los meses el ${inicio.day}',
-  };
-  return '$cada $hora'.replaceFirst('a las 1 ', 'a la 1 ');
+  return '$repeticion $hora';
 }
 
-String unirDias(List<String> d) => d.length == 1
-    ? d.single
-    : '${d.sublist(0, d.length - 1).join(', ')} y ${d.last}';
+/// "vie 18": para el chip de otro día.
+String _diaCorto(DateTime p) =>
+    '${const ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'][p.weekday - 1]} ${p.day}';
 
 String _duracion(int min) {
   if (min % 60 == 0) {
