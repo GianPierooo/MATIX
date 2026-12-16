@@ -515,7 +515,7 @@ final _cancelarRe = RegExp(
 final _duracionRe = RegExp(
   '(?:^|\\s)(?:que\\s+)?(?:dure|dura|durara|alargalo|alargala|alarga|'
   'acortalo|acortala|acorta|hazlo\\s+de|hazla\\s+de|ponle)\\s+'
-  '(?:una\\s+hora\\s+y\\s+media|$_numRe\\s*$_unidadRe(\\s+y\\s+media)?)',
+  '(?:(?:una\\s+)?hora\\s+y\\s+media|$_numRe\\s*$_unidadRe(\\s+y\\s+media)?)',
 );
 
 /// "mueve la reunión con Juan al viernes a las 4pm", "muévelo a las 6",
@@ -527,7 +527,7 @@ OrdenEvento? detectarOrdenEvento(String mensaje, DateTime ahora) {
 
   final dur = _duracionRe.firstMatch(t.norm);
   if (dur != null) {
-    final min = dur.group(0)!.contains('una hora y media')
+    final min = dur.group(0)!.contains('hora y media')
         ? 90
         : _minutos(dur.group(1)!, dur.group(2)!, yMedia: dur.group(3) != null);
     if (min == null || min <= 0) return null;
@@ -583,6 +583,8 @@ OrdenEvento? detectarOrdenEvento(String mensaje, DateTime ahora) {
     final despues =
         dir != null ||
         verbo.startsWith('atrasa') ||
+        // "corre la reunión una hora": en Perú, para más tarde.
+        verbo.startsWith('corre') ||
         verbo.startsWith('posterga');
     if (min != null && (antes || despues)) {
       return OrdenEvento(
@@ -607,6 +609,9 @@ OrdenEvento? detectarOrdenEvento(String mensaje, DateTime ahora) {
   // "al viernes" = "el viernes" para el parser.
   final al = RegExp(r'^al\s+').firstMatch(dest.norm);
   if (al != null) dest.reemplazar(0, al.end, 'el ');
+  // "para las 4" = "a las 4" (así se lee la hora y su meridiano).
+  final para = RegExp(r'^para\s+(?=la?s?\s+\d)').firstMatch(dest.norm);
+  if (para != null) dest.reemplazar(0, para.end, 'a ');
   final dudosa = _suponerMeridiano(dest);
   final conHora = _tieneHora(dest.norm);
   final diaNuevo =

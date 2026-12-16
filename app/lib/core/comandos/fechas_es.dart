@@ -201,8 +201,14 @@ List<int> _span(RegExpMatch m) => [m.start, m.end];
 /// Día de la semana estilo Python: lunes = 0 … domingo = 6.
 int _weekday(DateTime d) => d.weekday - 1;
 
-_Fecha _parseFecha(String norm, DateTime ahora) {
+_Fecha _parseFecha(String normOriginal, DateTime ahora) {
   final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+  // "el sábado en la mañana": esa "mañana" es la franja, no el día. Se tapa
+  // con espacios (misma longitud, los tramos siguen valiendo).
+  final norm = normOriginal.replaceAllMapped(
+    _franjaConPrefijo,
+    (m) => ' ' * (m.end - m.start),
+  );
 
   var m = RegExp(r'\bpasado\s+manana\b').firstMatch(norm);
   if (m != null) return _Fecha(_masDias(hoy, 2), _span(m));
@@ -346,7 +352,18 @@ final RegExp _soloConector = RegExp(
 String _quitarSpans(String texto, List<List<int>> spans) {
   if (spans.isEmpty) return texto.trim();
   var out = texto;
-  final orden = [...spans]..sort((a, b) => b[0].compareTo(a[0]));
+  // Tramos que se pisan ("mañana" dentro de "en la mañana") se unen antes de
+  // cortar; si no, el segundo corte cae fuera del texto ya recortado.
+  final ordenados = [...spans]..sort((a, b) => a[0].compareTo(b[0]));
+  final unidos = <List<int>>[];
+  for (final s in ordenados) {
+    if (unidos.isNotEmpty && s[0] <= unidos.last[1]) {
+      unidos.last[1] = s[1] > unidos.last[1] ? s[1] : unidos.last[1];
+    } else {
+      unidos.add([s[0], s[1]]);
+    }
+  }
+  final orden = unidos.reversed;
   for (final s in orden) {
     out = '${out.substring(0, s[0])} ${out.substring(s[1])}';
   }

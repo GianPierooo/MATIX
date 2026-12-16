@@ -2,9 +2,11 @@
 // comida) sin red. Copiados de los tests de cada área; datos inventados.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/finanzas/data/catalogo_finanzas_repository.dart';
+import 'package:matix/features/finanzas/data/deudas_repository.dart';
 import 'package:matix/features/finanzas/data/movimientos_repository.dart';
 import 'package:matix/features/finanzas/data/planificacion_repository.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
+import 'package:matix/features/finanzas/domain/deudas.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/finanzas/domain/planificacion.dart';
 import 'package:matix/features/nutricion/data/nutricion_repository.dart';
@@ -280,4 +282,34 @@ class MemNutricion implements NutricionRepository {
 
   @override
   dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
+}
+
+/// Deudas en memoria (sin abonos): basta para que el chat las registre.
+class MemDeudas extends Fake implements DeudasRepository {
+  final lista = <Deuda>[];
+
+  @override
+  Future<List<Deuda>> listar() async => List.of(lista);
+
+  @override
+  Future<Deuda> crear({
+    required String persona,
+    required DireccionDeuda direccion,
+    required double monto,
+    required DateTime fecha,
+    DateTime? vence,
+    String nota = '',
+    String? cuentaId,
+  }) async {
+    final d = Deuda(
+      id: 'd${lista.length}',
+      persona: persona,
+      direccion: direccion,
+      monto: monto,
+      fecha: fecha,
+      cuentaId: cuentaId,
+    );
+    lista.add(d);
+    return d;
+  }
 }

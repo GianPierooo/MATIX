@@ -256,3 +256,37 @@ Código: `app/lib/features/asistente/utilidades/` (`calculo.dart` puro y
   tiene varios significados).
 - Sin internet o con tiempo agotado responde «No pude conectarme para ...»;
   nunca se queda mudo. A esas APIs solo viaja lo preguntado (ciudad, tema).
+
+## 13. Aprender de las correcciones y banco de frases (fase 6 hecha)
+
+Banco: `docs/fixtures/asistente_es.json`, 470 pedidos inventados y variados
+(jerga peruana, sin tildes, errores de tipeo, como se dicta), con el comando
+que debe atenderlos («|» admite dos válidos, lista = compuesto en orden,
+vacío = debe decir que no entendió). `test/features/asistente/banco_es_test.dart`
+arma el chat completo (tareas, apuntes, agenda, consultas, utilidades, plata y
+comida, con repos en memoria y red falsa), mira qué comando respondió
+(`RegistroComandos.despachados`) e imprime el %. Meta >= 95 %; hoy 100 %.
+Las 129 frases de la segunda tanda (`"tanda": 2`) se midieron ANTES de tocar
+los reconocedores: 91,5 %. Ese es el número honesto para frases nuevas.
+
+Lo que el banco destapó y quedó arreglado: «apunta:/anota esto:», «crear
+tarea», «agrega a mis pendientes», «muéstrame/cuáles son mis tareas»,
+«termina/quita/posterga la tarea», «saca de la papelera», «ya compré el pan»
+(completa la tarea si existe; si no, sigue como gasto), «qué tengo agendado»,
+«y el sábado qué tengo», «el jueves» dicho un jueves, «mañana temprano»,
+«el sábado en la mañana» (antes rompía el parser), «hoy» sin hora pasada las
+9, «corre / alarga / dura hora y media» en eventos, «para las 4» al mover,
+«18 por ciento», «mis gastos del mes», «cuánto tengo en mis cuentas», «cómo
+cerré el mes», «qué tengo por pagar», «hola Matix», «oki/graciass».
+
+Aprender (`features/asistente/aprendizaje/`, offline-first como los atajos):
+
+- `asistente_alias` (0110): «sí» a «¿Te refieres a X?» guarda cómo la nombró;
+  elegir la otra hora (chip, «de la mañana», «p. m.») guarda la preferencia de
+  esa hora y la próxima vez se usa con el chip al revés; elegir una de dos
+  lecturas guarda la elegida y ya no se pregunta. Ajustes > Lo que Matix
+  aprendió las muestra («También aprendí») y deja olvidarlas.
+- `asistente_no_entendido` (0111): cada frase que no entendió, con sus veces,
+  vía `anotar_no_entendido()` (suma atómica). Solo en la base, nunca en logs;
+  sin red se junta en la copia local y sube después. Sirve para alimentar el
+  banco con pedidos reales.

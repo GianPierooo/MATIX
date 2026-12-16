@@ -1,0 +1,2026 @@
+{
+ "_doc": "Banco de pedidos reales y variados para medir el asistente sin IA (fase 6). esperado: comando que debe atenderlo; varios separados por | valen; lista = pedido compuesto en orden; vacío = debe decir que no entendió (sin IA no se adivina). Datos inventados, sin nada personal.",
+ "frases": [
+  {
+   "frase": "recuérdame llamar al banco mañana a las 3pm",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame pagar el internet el viernes",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuerdame comprar pilas",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "Recuérdame sacar la basura en la noche",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame que tengo que llamar a mi tío",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame recoger la ropa de la lavandería mañana",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame tomar la pastilla a las 8",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame en 2 horas sacar el pollo del congelador",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame en media hora apagar la terma",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame regar las plantas cada lunes",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame pagar el alquiler cada 15",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame tomar agua todos los días a las 10am",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame renovar el SOAT a fin de mes",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame lavar el carro el finde",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame terminar el informe esta semana",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame el lunes llevar los documentos",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame mañana temprano ir al banco",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "crea tarea estudiar cálculo",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "crea una tarea: preparar la presentación",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "crea tarea comprar regalo para mamá el 20 de diciembre",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "crea tarea revisar correos mañana en la mañana",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "créame una tarea llamar al gasfitero",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "crea tarea pagar la tarjeta el 5 de enero",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "crea tarea entregar el trabajo de física el martes a las 11pm",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "agrega tarea comprar leche",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "agrega una tarea: lavar la ropa",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "agregame tarea imprimir el CV mañana",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "añade tarea renovar el pasaporte",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "pon tarea ordenar el cuarto",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "ponme una tarea llamar a la universidad el lunes a las 9am",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "nueva tarea: arreglar la bici",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "agenda tarea ir al notario el jueves",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "oye matix recuérdame comprar café",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "Matix, recuérdame pagar la luz mañana a las 9",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "porfa recuérdame mandar el informe a las 5",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame comprar el pan pe",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame dentro de 3 horas llamar a Ana",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame pasado mañana pagar el agua",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame el 31 comprar los fuegos",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuerdame hoy en la tarde ir por las llaves",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "crea tarea limpiar la refri el sábado",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame llamar a la abuela el domingo a las 11",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "crea tarea reservar los pasajes la próxima semana",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "agrega tarea pagar la luz en 45 minutos",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame sacar cita con el dermatólogo",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "crea tarea comprar regalo de navidad para Leo",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame cambiar el filtro del agua cada mes",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "crea tarea hacer ejercicio de lunes a viernes a las 7",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuérdame cortarme el pelo el sábado en la mañana",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "recuerda que mañana tengo que llevar el táper",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada"
+  },
+  {
+   "frase": "anota: idea para el proyecto de robótica",
+   "esperado": "crear_apunte"
+  },
+  {
+   "frase": "anota que la clave del wifi está en el router",
+   "esperado": "crear_apunte"
+  },
+  {
+   "frase": "apunta: comprar un estante para los libros",
+   "esperado": "crear_apunte"
+  },
+  {
+   "frase": "anota la receta del arroz chaufa",
+   "esperado": "crear_apunte"
+  },
+  {
+   "frase": "apunta que el gasfitero cobra 80",
+   "esperado": "crear_apunte"
+  },
+  {
+   "frase": "anota: preguntar al profe por la nota del parcial",
+   "esperado": "crear_apunte"
+  },
+  {
+   "frase": "apúntame: el código del casillero es el de siempre",
+   "esperado": "crear_apunte"
+  },
+  {
+   "frase": "anota esto: llamar al seguro por el reembolso",
+   "esperado": "crear_apunte"
+  },
+  {
+   "frase": "qué tareas tengo hoy",
+   "esperado": "consultar_tareas"
+  },
+  {
+   "frase": "que tareas tengo para mañana",
+   "esperado": "consultar_tareas"
+  },
+  {
+   "frase": "mis pendientes",
+   "esperado": "consultar_tareas"
+  },
+  {
+   "frase": "qué pendientes tengo",
+   "esperado": "consultar_tareas"
+  },
+  {
+   "frase": "cuáles son mis tareas",
+   "esperado": "consultar_tareas"
+  },
+  {
+   "frase": "qué tareas tengo esta semana",
+   "esperado": "consultar_tareas"
+  },
+  {
+   "frase": "muéstrame mis tareas",
+   "esperado": "consultar_tareas"
+  },
+  {
+   "frase": "qué tengo pendiente",
+   "esperado": "consultar_tareas"
+  },
+  {
+   "frase": "tareas de hoy",
+   "esperado": "consultar_tareas"
+  },
+  {
+   "frase": "qué tareas me faltan",
+   "esperado": "consultar_tareas"
+  },
+  {
+   "frase": "completa la tarea pagar la luz",
+   "esperado": "completar_tarea"
+  },
+  {
+   "frase": "ya pagué la luz, márcala como hecha",
+   "esperado": "completar_tarea"
+  },
+  {
+   "frase": "marca como hecha la tarea comprar pan",
+   "esperado": "completar_tarea"
+  },
+  {
+   "frase": "termina la tarea llamar al dentista",
+   "esperado": "completar_tarea"
+  },
+  {
+   "frase": "ya hice la tarea comprar pan",
+   "esperado": "completar_tarea"
+  },
+  {
+   "frase": "completa comprar pan",
+   "esperado": "completar_tarea"
+  },
+  {
+   "frase": "listo lo de comprar pan",
+   "esperado": "completar_tarea|tareas_de"
+  },
+  {
+   "frase": "marca llamar al dentista como completada",
+   "esperado": "completar_tarea"
+  },
+  {
+   "frase": "reabre la tarea leer el libro de historia",
+   "esperado": "reabrir_tarea"
+  },
+  {
+   "frase": "desmarca leer el libro de historia",
+   "esperado": "reabrir_tarea"
+  },
+  {
+   "frase": "la tarea leer el libro de historia no está hecha, reábrela",
+   "esperado": "reabrir_tarea"
+  },
+  {
+   "frase": "mueve la tarea pagar la luz para el lunes",
+   "esperado": "mover_tarea"
+  },
+  {
+   "frase": "pasa la tarea comprar pan para mañana a las 6pm",
+   "esperado": "mover_tarea"
+  },
+  {
+   "frase": "cambia la tarea regalo para Juan al 22 de diciembre",
+   "esperado": "mover_tarea"
+  },
+  {
+   "frase": "mueve comprar pan para el viernes a las 10am",
+   "esperado": "mover_tarea"
+  },
+  {
+   "frase": "posterga la tarea llamar al dentista para la próxima semana",
+   "esperado": "mover_tarea"
+  },
+  {
+   "frase": "mueve la tarea pagar la luz a las 5",
+   "esperado": "mover_tarea"
+  },
+  {
+   "frase": "pasa llamar al dentista para pasado mañana",
+   "esperado": "mover_tarea"
+  },
+  {
+   "frase": "borra la tarea comprar pan",
+   "esperado": "borrar_tarea"
+  },
+  {
+   "frase": "elimina la tarea llamar al dentista",
+   "esperado": "borrar_tarea"
+  },
+  {
+   "frase": "quita la tarea regalo para Juan",
+   "esperado": "borrar_tarea"
+  },
+  {
+   "frase": "borra comprar pan",
+   "esperado": "borrar_tarea"
+  },
+  {
+   "frase": "restaura la tarea lavar el carro",
+   "esperado": "restaurar_tarea"
+  },
+  {
+   "frase": "recupera la tarea lavar el carro",
+   "esperado": "restaurar_tarea"
+  },
+  {
+   "frase": "saca de la papelera lavar el carro",
+   "esperado": "restaurar_tarea"
+  },
+  {
+   "frase": "muévelo para el lunes",
+   "esperado": "tarea_por_referencia"
+  },
+  {
+   "frase": "bórralo",
+   "esperado": "tarea_por_referencia"
+  },
+  {
+   "frase": "complétalo",
+   "esperado": "tarea_por_referencia"
+  },
+  {
+   "frase": "cancela lo de mañana",
+   "esperado": "cancelar_evento|tareas_de"
+  },
+  {
+   "frase": "completa lo de Juan",
+   "esperado": "tareas_de"
+  },
+  {
+   "frase": "agéndame dentista el viernes a las 4pm",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agenda reunión con el equipo mañana a las 10am",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agéndame cita con el doctor el 22 a las 9am",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agenda almuerzo con Ana el sábado a la 1pm en Miraflores",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agenda clase de yoga todos los martes a las 7pm",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agéndame partido de fútbol el domingo de 4 a 6",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agenda reunión mañana de 3 a 5",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agéndame entrevista el lunes a las 11am por una hora",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agenda cumpleaños de Leo el 20 de diciembre",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "programa reunión con el asesor el jueves a las 5pm",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agenda llamada con el banco en 2 horas",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agéndame el cine con Ana el finde a las 8pm",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "pon en mi agenda la junta de vecinos el 28 a las 7pm",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agenda el examen de cálculo el 15 de enero a las 8am",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "agéndame gimnasio de lunes a viernes a las 6am",
+   "esperado": "agendar_evento"
+  },
+  {
+   "frase": "mueve la reunión con Ana para el lunes",
+   "esperado": "mover_evento"
+  },
+  {
+   "frase": "pasa el dentista al sábado a las 11am",
+   "esperado": "mover_evento"
+  },
+  {
+   "frase": "cambia la reunión con Ana a las 5pm",
+   "esperado": "mover_evento"
+  },
+  {
+   "frase": "corre la reunión con Ana una hora",
+   "esperado": "mover_evento"
+  },
+  {
+   "frase": "mueve el evento dentista para las 10am",
+   "esperado": "mover_evento"
+  },
+  {
+   "frase": "reprograma la reunión con Ana para el viernes a las 4pm",
+   "esperado": "mover_evento"
+  },
+  {
+   "frase": "que la reunión con Ana dure 2 horas",
+   "esperado": "duracion_evento"
+  },
+  {
+   "frase": "la reunión con Ana dura hora y media",
+   "esperado": "duracion_evento"
+  },
+  {
+   "frase": "alarga la reunión con Ana a 2 horas",
+   "esperado": "duracion_evento"
+  },
+  {
+   "frase": "cancela la reunión con Ana",
+   "esperado": "cancelar_evento"
+  },
+  {
+   "frase": "cancela el dentista",
+   "esperado": "cancelar_evento"
+  },
+  {
+   "frase": "borra el evento reunión con Ana",
+   "esperado": "cancelar_evento"
+  },
+  {
+   "frase": "quita la clase de inglés del martes",
+   "esperado": "cancelar_evento"
+  },
+  {
+   "frase": "qué tengo mañana",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "¿qué tengo hoy?",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "que tengo el lunes",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "qué me toca mañana",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "qué hay para hoy",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "mi agenda de mañana",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "mi agenda del martes",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "cómo viene mi semana",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "cómo está mi día",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "qué tengo esta semana",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "qué tengo el finde",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "q tengo mañana",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "oye qué tengo para el viernes",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "y el sábado qué tengo",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "qué tengo agendado para mañana",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "qué hay mañana",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "que tengo la proxima semana",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "qué tengo el 24",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "agenda de hoy",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "qué tengo pasado mañana",
+   "esperado": "consultar_agenda"
+  },
+  {
+   "frase": "cuándo es la reunión con Ana",
+   "esperado": "cuando_es"
+  },
+  {
+   "frase": "¿cuándo es el dentista?",
+   "esperado": "cuando_es"
+  },
+  {
+   "frase": "cuándo vence pagar la luz",
+   "esperado": "cuando_es"
+  },
+  {
+   "frase": "cuando toca la clase de inglés",
+   "esperado": "cuando_es"
+  },
+  {
+   "frase": "a qué hora es la reunión con Ana",
+   "esperado": "cuando_es"
+  },
+  {
+   "frase": "qué día es el dentista",
+   "esperado": "cuando_es"
+  },
+  {
+   "frase": "cuándo vence el regalo para Juan",
+   "esperado": "cuando_es"
+  },
+  {
+   "frase": "para cuándo es estudiar para el examen",
+   "esperado": "cuando_es"
+  },
+  {
+   "frase": "cuándo es mi cita con el dentista",
+   "esperado": "cuando_es"
+  },
+  {
+   "frase": "cuando tengo gym",
+   "esperado": "cuando_es"
+  },
+  {
+   "frase": "¿estoy libre mañana a las 3?",
+   "esperado": "estoy_libre"
+  },
+  {
+   "frase": "estoy libre el sábado",
+   "esperado": "estoy_libre"
+  },
+  {
+   "frase": "estoy libre el lunes a las 10am",
+   "esperado": "estoy_libre"
+  },
+  {
+   "frase": "tengo algo mañana en la noche",
+   "esperado": "estoy_libre"
+  },
+  {
+   "frase": "tengo algo el viernes a las 4pm",
+   "esperado": "estoy_libre"
+  },
+  {
+   "frase": "estoy ocupado mañana a las 3pm",
+   "esperado": "estoy_libre"
+  },
+  {
+   "frase": "estaré libre el domingo en la tarde",
+   "esperado": "estoy_libre"
+  },
+  {
+   "frase": "tengo tiempo el martes a las 5",
+   "esperado": "estoy_libre"
+  },
+  {
+   "frase": "estoy libre ahora",
+   "esperado": "estoy_libre"
+  },
+  {
+   "frase": "tengo algo hoy en la tarde",
+   "esperado": "estoy_libre"
+  },
+  {
+   "frase": "cuánto dormí anoche",
+   "esperado": "consultar_sueno"
+  },
+  {
+   "frase": "cómo dormí",
+   "esperado": "consultar_sueno"
+  },
+  {
+   "frase": "cuántas horas dormí",
+   "esperado": "consultar_sueno"
+  },
+  {
+   "frase": "cómo va mi sueño",
+   "esperado": "consultar_sueno"
+  },
+  {
+   "frase": "cuánto vengo durmiendo",
+   "esperado": "consultar_sueno"
+  },
+  {
+   "frase": "cuánto entrené esta semana",
+   "esperado": "consultar_entreno"
+  },
+  {
+   "frase": "ya entrené hoy",
+   "esperado": "consultar_entreno"
+  },
+  {
+   "frase": "cuándo fue mi último entreno",
+   "esperado": "consultar_entreno"
+  },
+  {
+   "frase": "cuántas veces fui al gym",
+   "esperado": "consultar_entreno"
+  },
+  {
+   "frase": "cómo voy con el entreno",
+   "esperado": "consultar_entreno"
+  },
+  {
+   "frase": "cómo voy con mis metas",
+   "esperado": "consultar_metas"
+  },
+  {
+   "frase": "mis metas",
+   "esperado": "consultar_metas"
+  },
+  {
+   "frase": "qué metas tengo",
+   "esperado": "consultar_metas"
+  },
+  {
+   "frase": "cómo va mi meta de ahorrar",
+   "esperado": "consultar_metas"
+  },
+  {
+   "frase": "cómo voy con la meta de inglés",
+   "esperado": "consultar_metas"
+  },
+  {
+   "frase": "qué hora es",
+   "esperado": "decir_hora"
+  },
+  {
+   "frase": "¿qué hora es?",
+   "esperado": "decir_hora"
+  },
+  {
+   "frase": "me dices la hora",
+   "esperado": "decir_hora"
+  },
+  {
+   "frase": "q hora es",
+   "esperado": "decir_hora"
+  },
+  {
+   "frase": "hora",
+   "esperado": "decir_hora"
+  },
+  {
+   "frase": "qué día es hoy",
+   "esperado": "decir_fecha"
+  },
+  {
+   "frase": "a cuántos estamos",
+   "esperado": "decir_fecha"
+  },
+  {
+   "frase": "qué fecha es hoy",
+   "esperado": "decir_fecha"
+  },
+  {
+   "frase": "en qué fecha estamos",
+   "esperado": "decir_fecha"
+  },
+  {
+   "frase": "fecha de hoy",
+   "esperado": "decir_fecha"
+  },
+  {
+   "frase": "qué día cae navidad",
+   "esperado": "dia_cae"
+  },
+  {
+   "frase": "que dia cae el 28 de julio",
+   "esperado": "dia_cae"
+  },
+  {
+   "frase": "qué día cae el 25",
+   "esperado": "dia_cae"
+  },
+  {
+   "frase": "qué día es año nuevo",
+   "esperado": "dia_cae"
+  },
+  {
+   "frase": "en qué día cae el día de la madre",
+   "esperado": "dia_cae"
+  },
+  {
+   "frase": "qué día cae el 1 de enero",
+   "esperado": "dia_cae"
+  },
+  {
+   "frase": "cuántos días faltan para navidad",
+   "esperado": "dias_faltan"
+  },
+  {
+   "frase": "cuanto falta para año nuevo",
+   "esperado": "dias_faltan"
+  },
+  {
+   "frase": "cuántos días faltan para fiestas patrias",
+   "esperado": "dias_faltan"
+  },
+  {
+   "frase": "cuántos días faltan para el 15 de enero",
+   "esperado": "dias_faltan"
+  },
+  {
+   "frase": "cuánto falta pa navidad",
+   "esperado": "dias_faltan"
+  },
+  {
+   "frase": "cuánto es el 15% de 230",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuanto es 25 x 4",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "calcula 120 entre 3",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuánto es 2 elevado a 10",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuánto es la raíz de 144",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuanto es 230 mas el 18%",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "12*(3+1)",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuánto es 1500 entre 12",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuánto es 18 por ciento de 50",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "calcula 45 más 37",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuánto es dos más dos",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuánto es 100 menos 35",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuánto es el 10% de 85",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuánto es 3.5 por 4",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "cuanto da 999 entre 3",
+   "esperado": "calcular"
+  },
+  {
+   "frase": "10 km a millas",
+   "esperado": "convertir"
+  },
+  {
+   "frase": "cuántas libras son 70 kilos",
+   "esperado": "convertir"
+  },
+  {
+   "frase": "convierte 30 grados a fahrenheit",
+   "esperado": "convertir"
+  },
+  {
+   "frase": "2 galones a litros",
+   "esperado": "convertir"
+  },
+  {
+   "frase": "cuánto es 1 pie en cm",
+   "esperado": "convertir"
+  },
+  {
+   "frase": "100 fahrenheit a celsius",
+   "esperado": "convertir"
+  },
+  {
+   "frase": "5 millas a km",
+   "esperado": "convertir"
+  },
+  {
+   "frase": "cuántos centímetros son 6 pies",
+   "esperado": "convertir"
+  },
+  {
+   "frase": "500 gramos a libras",
+   "esperado": "convertir"
+  },
+  {
+   "frase": "pasa 3 litros a galones",
+   "esperado": "convertir"
+  },
+  {
+   "frase": "cómo está el clima",
+   "esperado": "clima"
+  },
+  {
+   "frase": "clima",
+   "esperado": "clima"
+  },
+  {
+   "frase": "qué tal el clima hoy",
+   "esperado": "clima"
+  },
+  {
+   "frase": "va a llover mañana",
+   "esperado": "clima"
+  },
+  {
+   "frase": "cómo estará el clima mañana",
+   "esperado": "clima"
+  },
+  {
+   "frase": "clima en Cusco",
+   "esperado": "clima"
+  },
+  {
+   "frase": "qué temperatura hace",
+   "esperado": "clima"
+  },
+  {
+   "frase": "hace frío",
+   "esperado": "clima"
+  },
+  {
+   "frase": "cómo está el tiempo",
+   "esperado": "clima"
+  },
+  {
+   "frase": "pronóstico de mañana",
+   "esperado": "clima"
+  },
+  {
+   "frase": "va a llover hoy",
+   "esperado": "clima"
+  },
+  {
+   "frase": "clima en Arequipa mañana",
+   "esperado": "clima"
+  },
+  {
+   "frase": "a cuánto está el dólar",
+   "esperado": "tipo_cambio"
+  },
+  {
+   "frase": "tipo de cambio",
+   "esperado": "tipo_cambio"
+  },
+  {
+   "frase": "cuánto está el dólar hoy",
+   "esperado": "tipo_cambio"
+  },
+  {
+   "frase": "100 dólares a soles",
+   "esperado": "tipo_cambio"
+  },
+  {
+   "frase": "cuánto es 375 soles en dólares",
+   "esperado": "tipo_cambio"
+  },
+  {
+   "frase": "a cuánto está el euro",
+   "esperado": "tipo_cambio"
+  },
+  {
+   "frase": "precio del dólar",
+   "esperado": "tipo_cambio"
+  },
+  {
+   "frase": "50 euros a soles",
+   "esperado": "tipo_cambio"
+  },
+  {
+   "frase": "qué es Machu Picchu",
+   "esperado": "wikipedia"
+  },
+  {
+   "frase": "quién fue César Vallejo",
+   "esperado": "wikipedia"
+  },
+  {
+   "frase": "quién es Mario Vargas Llosa",
+   "esperado": "wikipedia"
+  },
+  {
+   "frase": "qué es la fotosíntesis",
+   "esperado": "wikipedia"
+  },
+  {
+   "frase": "háblame de la cultura Nazca",
+   "esperado": "wikipedia"
+  },
+  {
+   "frase": "qué significa resiliencia",
+   "esperado": "wikipedia"
+  },
+  {
+   "frase": "quién fue Túpac Amaru II",
+   "esperado": "wikipedia"
+  },
+  {
+   "frase": "qué es un agujero negro",
+   "esperado": "wikipedia"
+  },
+  {
+   "frase": "gasté 15 en almuerzo con yape",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "gaste 20 soles en taxi",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "pagué 120 de luz",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "compré pan por 5 soles",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "gasté 35 en el súper",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "me pagaron 1500",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "me cayó el sueldo de 3000",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "gasté 8 en pasaje",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "pagué 50 de internet con la tarjeta",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "gasté 12.50 en café",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "gasté 20 lucas en menú",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "transferí 200 a ahorros",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "recibí 100 de Juan",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "pagué el netflix 45",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "gasté 60 en gasolina",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "compré zapatillas a 250 con la visa",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "gasté 18 en el chifa",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "me depositaron 400",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "pagué 30 de agua",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "gasté 9 en una gaseosa",
+   "esperado": "plata_registrar"
+  },
+  {
+   "frase": "cuánto gasté este mes",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "cuánto gasté hoy",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "en qué gasto más",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "cuánto llevo gastado esta semana",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "cuánto gasté en comida este mes",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "cuánto tengo en mis cuentas",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "cuánto gasté en taxi",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "cuánto gasté ayer",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "mis gastos del mes",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "cuánto me queda del presupuesto",
+   "esperado": "plata_cierre_mes"
+  },
+  {
+   "frase": "qué tengo por pagar",
+   "esperado": "plata_por_pagar"
+  },
+  {
+   "frase": "qué pagos tengo pendientes",
+   "esperado": "plata_por_pagar"
+  },
+  {
+   "frase": "qué me falta pagar este mes",
+   "esperado": "plata_por_pagar"
+  },
+  {
+   "frase": "cómo cerré el mes",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "resumen del mes",
+   "esperado": "plata_consultar"
+  },
+  {
+   "frase": "cierre del mes",
+   "esperado": "plata_cierre_mes"
+  },
+  {
+   "frase": "le debo 50 a Juan",
+   "esperado": "plata_deuda"
+  },
+  {
+   "frase": "Juan me debe 30",
+   "esperado": "plata_deuda"
+  },
+  {
+   "frase": "Ana me prestó 100",
+   "esperado": "plata_deuda"
+  },
+  {
+   "frase": "le presté 40 a Leo",
+   "esperado": "plata_deuda"
+  },
+  {
+   "frase": "borra el último gasto",
+   "esperado": "plata_borrar_ultimo"
+  },
+  {
+   "frase": "elimina el último movimiento",
+   "esperado": "plata_borrar_ultimo"
+  },
+  {
+   "frase": "quita el último gasto",
+   "esperado": "plata_borrar_ultimo"
+  },
+  {
+   "frase": "almorcé lomo saltado",
+   "esperado": "comida_registrar"
+  },
+  {
+   "frase": "desayuné pan con palta",
+   "esperado": "comida_registrar"
+  },
+  {
+   "frase": "cené un sánguche de pollo",
+   "esperado": "comida_registrar"
+  },
+  {
+   "frase": "almorcé arroz con pollo y una chicha",
+   "esperado": "comida_registrar"
+  },
+  {
+   "frase": "comí una manzana",
+   "esperado": "comida_registrar"
+  },
+  {
+   "frase": "desayuné avena con plátano",
+   "esperado": "comida_registrar"
+  },
+  {
+   "frase": "almorcé ceviche",
+   "esperado": "comida_registrar"
+  },
+  {
+   "frase": "me comí una hamburguesa",
+   "esperado": "comida_registrar"
+  },
+  {
+   "frase": "cené sopa de verduras",
+   "esperado": "comida_registrar"
+  },
+  {
+   "frase": "comí 2 empanadas",
+   "esperado": "comida_registrar"
+  },
+  {
+   "frase": "tomé 2 vasos de agua",
+   "esperado": "comida_agua"
+  },
+  {
+   "frase": "tomé un litro de agua",
+   "esperado": "comida_agua"
+  },
+  {
+   "frase": "tomé agua",
+   "esperado": "comida_agua"
+  },
+  {
+   "frase": "me tomé 500 ml de agua",
+   "esperado": "comida_agua"
+  },
+  {
+   "frase": "peso 72 kilos",
+   "esperado": "comida_peso"
+  },
+  {
+   "frase": "hoy pesé 71.5",
+   "esperado": "comida_peso"
+  },
+  {
+   "frase": "mi peso es 73 kg",
+   "esperado": "comida_peso"
+  },
+  {
+   "frase": "cuántas calorías llevo hoy",
+   "esperado": "comida_consultar"
+  },
+  {
+   "frase": "qué comí hoy",
+   "esperado": "comida_consultar"
+  },
+  {
+   "frase": "cuánta proteína llevo",
+   "esperado": "comida_consultar"
+  },
+  {
+   "frase": "cuántas calorías me faltan",
+   "esperado": "comida_consultar"
+  },
+  {
+   "frase": "hola",
+   "esperado": "saludo"
+  },
+  {
+   "frase": "buenos días",
+   "esperado": "saludo"
+  },
+  {
+   "frase": "gracias",
+   "esperado": "saludo"
+  },
+  {
+   "frase": "ok",
+   "esperado": "saludo"
+  },
+  {
+   "frase": "buenas noches",
+   "esperado": "saludo"
+  },
+  {
+   "frase": "hola matix",
+   "esperado": "saludo"
+  },
+  {
+   "frase": "muchas gracias",
+   "esperado": "saludo"
+  },
+  {
+   "frase": "ya",
+   "esperado": "saludo"
+  },
+  {
+   "frase": "recuérdame comprar pilas mañana y gasté 15 en almuerzo con yape",
+   "esperado": [
+    "crear_tarea|crear_tarea_fecha_ampliada",
+    "plata_registrar"
+   ]
+  },
+  {
+   "frase": "gasté 20 en taxi y almorcé lomo saltado",
+   "esperado": [
+    "plata_registrar",
+    "comida_registrar"
+   ]
+  },
+  {
+   "frase": "crea tarea llamar al banco y anota: preguntar por la tasa",
+   "esperado": [
+    "crear_tarea|crear_tarea_fecha_ampliada",
+    "crear_apunte"
+   ]
+  },
+  {
+   "frase": "tomé 2 vasos de agua y gasté 5 en una botella",
+   "esperado": [
+    "comida_agua",
+    "plata_registrar"
+   ]
+  },
+  {
+   "frase": "explícame las matrices",
+   "esperado": ""
+  },
+  {
+   "frase": "escríbeme un poema",
+   "esperado": ""
+  },
+  {
+   "frase": "qué opinas de la política",
+   "esperado": ""
+  },
+  {
+   "frase": "resume el capítulo 3",
+   "esperado": ""
+  },
+  {
+   "frase": "tradúceme esto al inglés",
+   "esperado": ""
+  },
+  {
+   "frase": "hazme un plan de estudios",
+   "esperado": ""
+  },
+  {
+   "frase": "cuéntame un chiste",
+   "esperado": ""
+  },
+  {
+   "frase": "dame ideas para mi tesis",
+   "esperado": ""
+  },
+  {
+   "frase": "corrige este texto",
+   "esperado": ""
+  },
+  {
+   "frase": "por qué el cielo es azul y qué tiene que ver con la luz",
+   "esperado": ""
+  },
+  {
+   "frase": "recuerdame llamar a mi mama manana a las 7pm",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "recuerdame q tengo q pagar el cable",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "oe recuerdame comprar gas",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "recuérdame lo del recibo de luz el lunes",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "recuerdame pagar la universidad el 30",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "recuerdame mandar el correo al profe en una hora",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "crea una tarea pa mañana: devolver el libro",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "crear tarea limpiar el escritorio",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "nueva tarea comprar focos",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "agrega a mis pendientes llamar al técnico",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "recuérdame cada domingo planificar la semana",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "recuérdame el viernes a las 6 recoger a Leo",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "porfa recuerdame mañana sacar fotocopias",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "recuérdame en 20 minutos revisar el horno",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "recuerdame el 2 de enero renovar el gimnasio",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "matix recuérdame que mañana hay que llevar el DNI",
+   "esperado": "crear_tarea|crear_tarea_fecha_ampliada",
+   "tanda": 2
+  },
+  {
+   "frase": "anota: el wifi del depa nuevo es el de la etiqueta",
+   "esperado": "crear_apunte",
+   "tanda": 2
+  },
+  {
+   "frase": "apunta que me gustó el libro de Arguedas",
+   "esperado": "crear_apunte",
+   "tanda": 2
+  },
+  {
+   "frase": "anota idea: app para dividir cuentas",
+   "esperado": "crear_apunte",
+   "tanda": 2
+  },
+  {
+   "frase": "toma nota: el taller abre a las 9",
+   "esperado": "crear_apunte",
+   "tanda": 2
+  },
+  {
+   "frase": "que tareas tengo",
+   "esperado": "consultar_tareas",
+   "tanda": 2
+  },
+  {
+   "frase": "tareas pendientes",
+   "esperado": "consultar_tareas",
+   "tanda": 2
+  },
+  {
+   "frase": "qué tengo que hacer hoy",
+   "esperado": "consultar_tareas|consultar_agenda",
+   "tanda": 2
+  },
+  {
+   "frase": "mis tareas de mañana",
+   "esperado": "consultar_tareas",
+   "tanda": 2
+  },
+  {
+   "frase": "que pendientes tengo hoy",
+   "esperado": "consultar_tareas",
+   "tanda": 2
+  },
+  {
+   "frase": "ya compré el pan",
+   "esperado": "tarea_dicha_hecha|completar_tarea",
+   "tanda": 2
+  },
+  {
+   "frase": "completa la tarea de pagar la luz",
+   "esperado": "completar_tarea|tareas_de",
+   "tanda": 2
+  },
+  {
+   "frase": "marca comprar pan como hecha",
+   "esperado": "completar_tarea|tareas_de",
+   "tanda": 2
+  },
+  {
+   "frase": "ya llamé al dentista",
+   "esperado": "tarea_dicha_hecha|completar_tarea",
+   "tanda": 2
+  },
+  {
+   "frase": "tacha comprar pan",
+   "esperado": "completar_tarea|tareas_de",
+   "tanda": 2
+  },
+  {
+   "frase": "mueve pagar la luz pal lunes",
+   "esperado": "mover_tarea",
+   "tanda": 2
+  },
+  {
+   "frase": "pasa la tarea del dentista para el jueves",
+   "esperado": "mover_tarea",
+   "tanda": 2
+  },
+  {
+   "frase": "cambia comprar pan a mañana",
+   "esperado": "mover_tarea",
+   "tanda": 2
+  },
+  {
+   "frase": "elimina comprar pan",
+   "esperado": "borrar_tarea",
+   "tanda": 2
+  },
+  {
+   "frase": "borra la tarea del regalo para Juan",
+   "esperado": "borrar_tarea",
+   "tanda": 2
+  },
+  {
+   "frase": "agendame una cita con el oculista el martes a las 5",
+   "esperado": "agendar_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "agenda reunion de trabajo el lunes 9am",
+   "esperado": "agendar_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "agéndame almuerzo familiar el domingo a la 1",
+   "esperado": "agendar_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "agenda la fiesta de Ana el sábado a las 9pm",
+   "esperado": "agendar_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "agendame cine mañana 8pm",
+   "esperado": "agendar_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "agenda clase de natación los sábados a las 10am",
+   "esperado": "agendar_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "mueve la cita del dentista para las 4",
+   "esperado": "mover_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "pasa la reunión con Ana al lunes a las 10am",
+   "esperado": "mover_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "atrasa la reunión con Ana media hora",
+   "esperado": "mover_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "adelanta el dentista una hora",
+   "esperado": "mover_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "cancela la reunion con Ana",
+   "esperado": "cancelar_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "cancela mi cita del dentista",
+   "esperado": "cancelar_evento",
+   "tanda": 2
+  },
+  {
+   "frase": "que tengo hoy dia",
+   "esperado": "consultar_agenda",
+   "tanda": 2
+  },
+  {
+   "frase": "que tengo manana",
+   "esperado": "consultar_agenda",
+   "tanda": 2
+  },
+  {
+   "frase": "qué hay para el viernes",
+   "esperado": "consultar_agenda",
+   "tanda": 2
+  },
+  {
+   "frase": "como viene mi dia",
+   "esperado": "consultar_agenda",
+   "tanda": 2
+  },
+  {
+   "frase": "que me toca el lunes",
+   "esperado": "consultar_agenda",
+   "tanda": 2
+  },
+  {
+   "frase": "qué tengo esta semana pe",
+   "esperado": "consultar_agenda",
+   "tanda": 2
+  },
+  {
+   "frase": "agenda de mañana",
+   "esperado": "consultar_agenda",
+   "tanda": 2
+  },
+  {
+   "frase": "que tengo el sabado",
+   "esperado": "consultar_agenda",
+   "tanda": 2
+  },
+  {
+   "frase": "cuando es la reunion con Ana",
+   "esperado": "cuando_es",
+   "tanda": 2
+  },
+  {
+   "frase": "a que hora es el dentista",
+   "esperado": "cuando_es",
+   "tanda": 2
+  },
+  {
+   "frase": "cuándo tengo inglés",
+   "esperado": "cuando_es",
+   "tanda": 2
+  },
+  {
+   "frase": "cuando vence el regalo para Juan",
+   "esperado": "cuando_es",
+   "tanda": 2
+  },
+  {
+   "frase": "estoy libre manana a las 4",
+   "esperado": "estoy_libre",
+   "tanda": 2
+  },
+  {
+   "frase": "tengo algo el sabado en la noche",
+   "esperado": "estoy_libre",
+   "tanda": 2
+  },
+  {
+   "frase": "estoy libre el viernes en la tarde",
+   "esperado": "estoy_libre",
+   "tanda": 2
+  },
+  {
+   "frase": "tengo algo manana a las 3",
+   "esperado": "estoy_libre",
+   "tanda": 2
+  },
+  {
+   "frase": "cuanto dormi",
+   "esperado": "consultar_sueno",
+   "tanda": 2
+  },
+  {
+   "frase": "como dormi anoche",
+   "esperado": "consultar_sueno",
+   "tanda": 2
+  },
+  {
+   "frase": "cuantas horas dormi ayer",
+   "esperado": "consultar_sueno",
+   "tanda": 2
+  },
+  {
+   "frase": "cuanto entrene esta semana",
+   "esperado": "consultar_entreno",
+   "tanda": 2
+  },
+  {
+   "frase": "entrene hoy?",
+   "esperado": "consultar_entreno",
+   "tanda": 2
+  },
+  {
+   "frase": "como voy con mis metas",
+   "esperado": "consultar_metas",
+   "tanda": 2
+  },
+  {
+   "frase": "como van mis metas",
+   "esperado": "consultar_metas",
+   "tanda": 2
+  },
+  {
+   "frase": "que hora es",
+   "esperado": "decir_hora",
+   "tanda": 2
+  },
+  {
+   "frase": "dime la hora",
+   "esperado": "decir_hora",
+   "tanda": 2
+  },
+  {
+   "frase": "qué hora es ahorita",
+   "esperado": "decir_hora",
+   "tanda": 2
+  },
+  {
+   "frase": "que dia es hoy",
+   "esperado": "decir_fecha",
+   "tanda": 2
+  },
+  {
+   "frase": "qué fecha es",
+   "esperado": "decir_fecha",
+   "tanda": 2
+  },
+  {
+   "frase": "que dia cae navidad",
+   "esperado": "dia_cae",
+   "tanda": 2
+  },
+  {
+   "frase": "qué día cae el 15 de enero",
+   "esperado": "dia_cae",
+   "tanda": 2
+  },
+  {
+   "frase": "cuantos dias faltan para navidad",
+   "esperado": "dias_faltan",
+   "tanda": 2
+  },
+  {
+   "frase": "cuánto falta para mi cumpleaños el 3 de marzo",
+   "esperado": "dias_faltan",
+   "tanda": 2
+  },
+  {
+   "frase": "cuanto es 15 por 3",
+   "esperado": "calcular",
+   "tanda": 2
+  },
+  {
+   "frase": "cuánto es el 20 por ciento de 150",
+   "esperado": "calcular",
+   "tanda": 2
+  },
+  {
+   "frase": "calcula 300 entre 4",
+   "esperado": "calcular",
+   "tanda": 2
+  },
+  {
+   "frase": "cuanto es 7 x 8",
+   "esperado": "calcular",
+   "tanda": 2
+  },
+  {
+   "frase": "cuánto es 1000 menos 250",
+   "esperado": "calcular",
+   "tanda": 2
+  },
+  {
+   "frase": "3 km a millas",
+   "esperado": "convertir",
+   "tanda": 2
+  },
+  {
+   "frase": "cuantos kilos son 150 libras",
+   "esperado": "convertir",
+   "tanda": 2
+  },
+  {
+   "frase": "20 grados a fahrenheit",
+   "esperado": "convertir",
+   "tanda": 2
+  },
+  {
+   "frase": "como esta el clima",
+   "esperado": "clima",
+   "tanda": 2
+  },
+  {
+   "frase": "va a llover manana",
+   "esperado": "clima",
+   "tanda": 2
+  },
+  {
+   "frase": "clima en cusco",
+   "esperado": "clima",
+   "tanda": 2
+  },
+  {
+   "frase": "qué tal el clima en Lima",
+   "esperado": "clima",
+   "tanda": 2
+  },
+  {
+   "frase": "a cuanto esta el dolar",
+   "esperado": "tipo_cambio",
+   "tanda": 2
+  },
+  {
+   "frase": "cuanto esta el dolar",
+   "esperado": "tipo_cambio",
+   "tanda": 2
+  },
+  {
+   "frase": "20 dolares a soles",
+   "esperado": "tipo_cambio",
+   "tanda": 2
+  },
+  {
+   "frase": "que es la inflacion",
+   "esperado": "wikipedia",
+   "tanda": 2
+  },
+  {
+   "frase": "quien fue Grau",
+   "esperado": "wikipedia",
+   "tanda": 2
+  },
+  {
+   "frase": "qué es el ceviche",
+   "esperado": "wikipedia",
+   "tanda": 2
+  },
+  {
+   "frase": "gaste 10 en menu",
+   "esperado": "plata_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "pague 25 de taxi con yape",
+   "esperado": "plata_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "gasté 40 lucas en el mercado",
+   "esperado": "plata_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "me pagaron 800 por el cachuelo",
+   "esperado": "plata_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "compre una polera a 45",
+   "esperado": "plata_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "gasté 6 en el bus",
+   "esperado": "plata_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "pagué 150 de la luz con la tarjeta",
+   "esperado": "plata_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "gaste 3 soles en caramelos",
+   "esperado": "plata_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "cuanto gaste este mes",
+   "esperado": "plata_consultar",
+   "tanda": 2
+  },
+  {
+   "frase": "cuanto gaste en taxi este mes",
+   "esperado": "plata_consultar",
+   "tanda": 2
+  },
+  {
+   "frase": "en que gasto mas",
+   "esperado": "plata_consultar",
+   "tanda": 2
+  },
+  {
+   "frase": "cuanto tengo en yape",
+   "esperado": "plata_consultar",
+   "tanda": 2
+  },
+  {
+   "frase": "que me toca pagar",
+   "esperado": "plata_por_pagar",
+   "tanda": 2
+  },
+  {
+   "frase": "qué pagos tengo",
+   "esperado": "plata_por_pagar",
+   "tanda": 2
+  },
+  {
+   "frase": "le preste 20 a Leo",
+   "esperado": "plata_deuda",
+   "tanda": 2
+  },
+  {
+   "frase": "Leo me debe 50",
+   "esperado": "plata_deuda",
+   "tanda": 2
+  },
+  {
+   "frase": "almorce pollo a la brasa",
+   "esperado": "comida_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "desayune pan con palta",
+   "esperado": "comida_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "cene lomo saltado",
+   "esperado": "comida_registrar",
+   "tanda": 2
+  },
+  {
+   "frase": "tome 3 vasos de agua",
+   "esperado": "comida_agua",
+   "tanda": 2
+  },
+  {
+   "frase": "tomé medio litro de agua",
+   "esperado": "comida_agua",
+   "tanda": 2
+  },
+  {
+   "frase": "peso 70",
+   "esperado": "comida_peso",
+   "tanda": 2
+  },
+  {
+   "frase": "hoy peso 69.8 kilos",
+   "esperado": "comida_peso",
+   "tanda": 2
+  },
+  {
+   "frase": "cuantas calorias llevo",
+   "esperado": "comida_consultar",
+   "tanda": 2
+  },
+  {
+   "frase": "que he comido hoy",
+   "esperado": "comida_consultar",
+   "tanda": 2
+  },
+  {
+   "frase": "buenas tardes",
+   "esperado": "saludo",
+   "tanda": 2
+  },
+  {
+   "frase": "hola!",
+   "esperado": "saludo",
+   "tanda": 2
+  },
+  {
+   "frase": "graciass",
+   "esperado": "saludo",
+   "tanda": 2
+  },
+  {
+   "frase": "oki",
+   "esperado": "saludo",
+   "tanda": 2
+  },
+  {
+   "frase": "qué me recomiendas estudiar",
+   "esperado": "",
+   "tanda": 2
+  },
+  {
+   "frase": "escríbeme un correo para mi jefe",
+   "esperado": "",
+   "tanda": 2
+  },
+  {
+   "frase": "dame un resumen de la segunda guerra mundial y sus causas",
+   "esperado": "",
+   "tanda": 2
+  }
+ ]
+}

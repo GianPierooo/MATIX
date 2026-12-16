@@ -20,7 +20,18 @@ extension _Asistente on MatixChatLocal {
 
   Future<ChatTurno?> _uno(String m, DateTime ahora) async {
     final e = registro.empate(m, ahora);
-    if (e != null) return _preguntarEmpate(m, e);
+    if (e != null) {
+      // Si ya eligió antes para esta frase, no se le vuelve a preguntar.
+      final elegido = await _aliasSeguro(TipoAlias.empate, m);
+      final (a, b) = e;
+      for (final c in [a, b]) {
+        if (c.comando.nombre == elegido) {
+          final t = await registro.ejecutar(c, m, ahora, memoria: memoria);
+          if (t != null) return t;
+        }
+      }
+      return _preguntarEmpate(m, e);
+    }
     return registro.despachar(m, ahora, memoria: memoria);
   }
 
@@ -54,6 +65,7 @@ extension _Asistente on MatixChatLocal {
       }
     }
     if (elegido == null) return null;
+    _aprender(TipoAlias.empate, e.mensaje, elegido.comando.nombre);
     return registro.ejecutar(elegido, e.mensaje, ahora, memoria: memoria);
   }
 
@@ -330,7 +342,7 @@ extension _Asistente on MatixChatLocal {
   /// Pide un toque antes de algo consecuente (borrar) o cuando la tarea se
   /// encontró por parecido ([porParecido]).
   ChatTurno _confirmar(OrdenTarea o, Tarea t, {String? porParecido}) {
-    _espera = _EsperaConfirmar(o, t);
+    _espera = _EsperaConfirmar(o, t, porParecido: porParecido);
     final pregunta = o.accion == AccionTarea.borrar
         ? '¿Mando «${t.titulo}» a la papelera?'
         : '¿Te refieres a «${t.titulo}»?';
@@ -357,6 +369,9 @@ extension _Asistente on MatixChatLocal {
       r'^(?:si|sip|sii+|dale|ok|okey|ya|claro|correcto|eso|esa|ese|confirmo|'
       r'hazlo|si,?\s.*|1)$',
     ).hasMatch(r)) {
+      // "Sí" a «¿Te refieres a X?»: la próxima vez ya no pregunta.
+      final dicho = e.porParecido;
+      if (dicho != null) _aprender(TipoAlias.termino, dicho, e.tarea.titulo);
       return _aplicar(e.orden, e.tarea, ahora);
     }
     if (RegExp(
@@ -365,6 +380,42 @@ extension _Asistente on MatixChatLocal {
       return _turno('Listo, no toco nada.');
     }
     return null;
+  }
+
+  // ── Aprender de las correcciones (fase 6) ────────────────────────────────
+
+  /// Lo aprendido para ([tipo], [clave]); null sin repo o si la copia local
+  /// falla (aprender nunca deja mudo al chat).
+  Future<String?> _aliasSeguro(TipoAlias tipo, String clave) async {
+    final repo = _aprendizaje;
+    if (repo == null) return null;
+    try {
+      return await repo.alias(tipo, clave);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Guarda sin esperar (offline-first: si no hay red, queda en cola).
+  void _aprender(TipoAlias tipo, String clave, String valor) {
+    _aprendizaje?.aprender(tipo, clave, valor).catchError((_) {});
+  }
+
+  /// Eligió [hora] para una hora dicha sin a. m./p. m.
+  void _aprenderHora(DateTime hora) => _aprender(
+    TipoAlias.hora,
+    claveHora(hora.hour),
+    hora.hour < 12 ? 'am' : 'pm',
+  );
+
+  /// Si para esa hora ya eligió la otra lectura antes ("a las 5" es de la
+  /// mañana para él), se usa esa y el chip ofrece la de siempre.
+  Future<LecturaFecha> _segunLoAprendido(LecturaFecha l) async {
+    final alt = l.alternativa;
+    if (!l.horaSupuesta || alt == null) return l;
+    final pref = await _aliasSeguro(TipoAlias.hora, claveHora(l.inicio.hour));
+    final altEs = alt.hour < 12 ? 'am' : 'pm';
+    return pref == altEs ? l.conLaOtra() : l;
   }
 
   // ── Fechas ampliadas (fase 3) ────────────────────────────────────────────
@@ -396,7 +447,8 @@ extension _Asistente on MatixChatLocal {
         );
       },
       handler: (r, c) async {
-        final (titulo, l) = r.dato! as (String, LecturaFecha);
+        final (titulo, dicha) = r.dato! as (String, LecturaFecha);
+        final l = await _segunLoAprendido(dicha);
         final hecho = await _crearTarea(
           titulo,
           fechas.isoLima(l.inicio),
@@ -511,9 +563,12 @@ class _EsperaEmpate extends _Espera {
 }
 
 class _EsperaConfirmar extends _Espera {
-  const _EsperaConfirmar(this.orden, this.tarea);
+  const _EsperaConfirmar(this.orden, this.tarea, {this.porParecido});
   final OrdenTarea orden;
   final Tarea tarea;
+
+  /// Cómo la nombró, si se encontró por parecido (se aprende con el "sí").
+  final String? porParecido;
 }
 
 /// Recién creada o movida con hora supuesta: "de la mañana", "p. m." o "no,
@@ -523,4 +578,71 @@ class _EsperaHora extends _Espera {
   final String mensajeAlt;
   final DateTime alternativa;
   final DateTime elegida;
+}
+
+// ── "Ya compré el pan" ─────────────────────────────────────────────────────
+
+/// Verbo en pasado ("compré", "llamé") → raíz con la que empieza el título de
+/// la tarea ("compr" de "comprar"). Solo los de tareas de todos los días.
+const Map<String, String> _raicesPasado = {
+  'compre': 'compr',
+  'llame': 'llam',
+  'pague': 'pag',
+  'termine': 'termin',
+  'mande': 'mand',
+  'envie': 'envi',
+  'hice': 'hac',
+  'lave': 'lav',
+  'limpie': 'limpi',
+  'saque': 'sac',
+  'recogi': 'recog',
+  'entregue': 'entreg',
+  'estudie': 'estudi',
+  'lei': 'le',
+  'revise': 'revis',
+  'arregle': 'arregl',
+  'reserve': 'reserv',
+  'renove': 'renov',
+};
+
+final RegExp _reYaHice = RegExp(r'^ya\s+([a-zñ]+)\s+(.+)$');
+
+extension _YaHice on MatixChatLocal {
+  ComandoMatix _comandoYaHice() => ComandoMatix(
+    nombre: 'tarea_dicha_hecha',
+    dominio: 'tareas',
+    descripcion:
+        'Completa la tarea cuando se cuenta hecha («ya compré el pan»); '
+        'si no hay una que calce, lo deja para Plata.',
+    riesgo: Riesgo.segura,
+    reconocer: (m, a) {
+      final n = ruta.normRuta(m).replaceAll(RegExp(r'[¿?¡!.,]'), ' ').trim();
+      // Con monto es un gasto ("ya pagué 120 de luz").
+      if (RegExp(r'\d').hasMatch(n)) return null;
+      final x = _reYaHice.firstMatch(n.replaceAll(RegExp(r'\s+'), ' '));
+      final raiz = x == null ? null : _raicesPasado[x.group(1)];
+      if (raiz == null) return null;
+      return Reconocimiento(
+        'tarea_dicha_hecha',
+        entidades: {'tarea': x!.group(2)},
+        dato: (raiz, x.group(2)!),
+      );
+    },
+    handler: (r, c) async {
+      final (raiz, resto) = r.dato! as (String, String);
+      final pendientes = (await _tareas.listar()).where((t) => !t.completada);
+      final cands = buscarTareas(
+        pendientes,
+        resto,
+      ).where((t) => ruta.normRuta(t.titulo).startsWith(raiz)).toList();
+      if (cands.length != 1) return null;
+      final o = OrdenTarea(AccionTarea.completar, cands.single.titulo);
+      return _aplicar(o, cands.single, c.ahora);
+    },
+    verbos: const ['ya'],
+    entidades: const ['tarea'],
+    tablas: const ['tareas'],
+    ejemplos: const ['ya compré el pan', 'ya llamé al dentista'],
+    prioridad: MatixChatLocal.prioridadYaHice,
+  );
 }

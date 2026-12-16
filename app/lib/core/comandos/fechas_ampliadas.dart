@@ -83,6 +83,22 @@ class LecturaFecha {
     this.horaSupuesta = false,
   });
 
+  /// La misma lectura con [alternativa] como hora elegida (y la elegida
+  /// como alternativa). Corre también el fin, si lo hay.
+  LecturaFecha conLaOtra() {
+    final alt = alternativa;
+    if (alt == null) return this;
+    final corrimiento = alt.difference(inicio);
+    return LecturaFecha(
+      inicio: alt,
+      fin: fin?.add(corrimiento),
+      alternativa: inicio,
+      recurrencia: recurrencia,
+      horaSupuesta: horaSupuesta,
+      textoLimpio: textoLimpio,
+    );
+  }
+
   final DateTime inicio;
   final DateTime? fin;
 
@@ -245,6 +261,18 @@ final RegExp _reProximaSemana = RegExp(
 final RegExp _reFinMes = RegExp(
   r'\b(?:a\s+|para\s+|al\s+)?(?:fin|final|finales)\s+de(?:l)?\s+mes\b',
 );
+
+final RegExp _reTemprano = RegExp(r'\b(?:bien\s+|muy\s+)?temprano\b');
+
+const List<String> _nombreDiaSinTilde = [
+  'lunes',
+  'martes',
+  'miercoles',
+  'jueves',
+  'viernes',
+  'sabado',
+  'domingo',
+];
 
 // Horas.
 const String _horaRe = r'(\d{1,2})(?::(\d{2}))?(?:\s*([ap])\.?\s?m\.?)?';
@@ -541,8 +569,27 @@ LecturaFecha? interpretarFecha(String texto, DateTime ahora) {
       ? f.cortar(_reFranja)
       : null;
 
+  // "mañana temprano": a primera hora (7 a. m.) si no dice otra.
+  final temprano = f.cortar(_reTemprano) != null;
+
+  // "el jueves" dicho un jueves, sin hora: es el de la otra semana.
+  final hoyNombrado = RegExp(
+    '\\bel\\s+(${_nombreDiaSinTilde[ahora.weekday - 1]})\\b',
+  ).firstMatch(f.norm);
+  if (hoyNombrado != null && !_reCueHora.hasMatch(f.norm) && horaIni == null) {
+    f.texto = f.texto.replaceRange(
+      hoyNombrado.start,
+      hoyNombrado.end,
+      'el próximo ${hoyNombrado.group(1)}',
+    );
+  }
+
   final nadaNuevo =
-      rec == null && especial == null && horaIni == null && durMin == null;
+      rec == null &&
+      especial == null &&
+      horaIni == null &&
+      durMin == null &&
+      !temprano;
 
   // 4) Lo que queda va al parser estricto. Para sacar el DÍA se le pasa la
   // medianoche: «hoy» con hora por defecto ya pasada sigue siendo hoy (la
@@ -562,8 +609,19 @@ LecturaFecha? interpretarFecha(String texto, DateTime ahora) {
     if (quedaCue) return null;
   }
   if (nadaNuevo) {
-    if (rReal == null) return null;
-    return LecturaFecha(inicio: rReal.fecha, textoLimpio: rReal.textoLimpio);
+    if (rReal != null) {
+      return LecturaFecha(inicio: rReal.fecha, textoLimpio: rReal.textoLimpio);
+    }
+    // "hoy" sin hora cuando las 9 ya pasaron: para hoy en la noche.
+    if (r != null &&
+        _dia(r.fecha) == _dia(ahora) &&
+        !_reCueHora.hasMatch(restoNorm)) {
+      final noche = _en(_dia(ahora), 20, 0);
+      if (noche.isAfter(ahora)) {
+        return LecturaFecha(inicio: noche, textoLimpio: r.textoLimpio);
+      }
+    }
+    return null;
   }
   final limpio = r?.textoLimpio ?? _limpio(f.texto);
 
@@ -571,7 +629,7 @@ LecturaFecha? interpretarFecha(String texto, DateTime ahora) {
   // la recurrencia (primera ocurrencia).
   DateTime? dia;
   DateTime? diaAlt;
-  var horaDefecto = 9;
+  var horaDefecto = temprano ? 7 : 9;
   if (especial != null) {
     dia = especial.$1;
     horaDefecto = especial.$2;
@@ -652,6 +710,10 @@ LecturaFecha? interpretarFecha(String texto, DateTime ahora) {
         diaAlt = null;
       } else if (dia == null && h24 != null) {
         inicio = inicio.add(const Duration(days: 1));
+      } else if (h24 == null &&
+          _dia(inicio) == _dia(ahora) &&
+          _en(_dia(ahora), 20, 0).isAfter(ahora)) {
+        inicio = _en(_dia(ahora), 20, 0);
       } else {
         return null;
       }

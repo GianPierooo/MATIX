@@ -226,15 +226,44 @@ class UtilidadesAsistente {
   String? _faltan(String m, DateTime ahora) {
     final x = _reFaltan.firstMatch(_norm(m));
     if (x == null) return null;
-    final f = _fechaDe(x.group(1)!, ahora);
+    var f = _fechaDe(x.group(1)!, ahora);
     if (f == null) return null;
     final dias = f.fecha.difference(_dia(ahora)).inDays;
+    f = (fecha: f.fecha, nombre: _comoLoDijo(f.nombre, m));
     final cuando =
         '${_nombreDia[f.fecha.weekday - 1]} ${f.fecha.day} de '
         '${_nombreMes[f.fecha.month - 1]}';
     if (dias == 0) return '¡Es hoy! ${_mayus(f.nombre)} es hoy, $cuando.';
     if (dias == 1) return 'Falta 1 día: ${f.nombre} es mañana, $cuando.';
     return 'Faltan $dias días para ${f.nombre} ($cuando).';
+  }
+
+  /// [nombre] (sin tildes, de la frase normalizada) tal como vino en
+  /// [original]: "tu cumpleanos" → "tu cumpleaños". Si no lo ubica, lo deja.
+  static String _comoLoDijo(String nombre, String original) {
+    // Los nombres propios ("Navidad") ya vienen bien escritos.
+    if (nombre != nombre.toLowerCase()) return nombre;
+    const variantes = {
+      'a': '[aáÁA]',
+      'e': '[eéÉE]',
+      'i': '[iíÍI]',
+      'o': '[oóÓO]',
+      'u': '[uúüÚÜU]',
+      'n': '[nñNÑ]',
+    };
+    final palabras = nombre.split(' ');
+    // "tu" lo puso Matix en lugar de "mi": se busca lo demás.
+    final inicio = palabras.first == 'tu' ? 1 : 0;
+    final patron = palabras
+        .skip(inicio)
+        .map(
+          (w) =>
+              w.split('').map((c) => variantes[c] ?? RegExp.escape(c)).join(),
+        )
+        .join(r'\s+');
+    final x = RegExp(patron, caseSensitive: false).firstMatch(original);
+    if (x == null) return nombre;
+    return [...palabras.take(inicio), x.group(0)!].join(' ');
   }
 
   /// Fechas con nombre propio (feriados y fechas comunes en Perú) o una
@@ -287,8 +316,16 @@ class UtilidadesAsistente {
     // desde la medianoche para que "hoy" cuente.
     final dicha = RegExp(r'^\d').hasMatch(s) ? 'el $s' : s;
     final r = fechas.parsear(dicha, hoy);
-    if (r == null || r.textoLimpio.isNotEmpty) return null;
+    if (r == null) return null;
     final d = _dia(r.fecha);
+    if (r.textoLimpio.isNotEmpty) {
+      // "mi cumpleaños el 3 de marzo": la ocasión con su fecha dicha.
+      final ocasion = r.textoLimpio.trim();
+      if (!RegExp(r'\d').hasMatch(s) || ocasion.split(' ').length > 4) {
+        return null;
+      }
+      return (fecha: d, nombre: ocasion.replaceFirst(RegExp(r'^mi\s+'), 'tu '));
+    }
     return (fecha: d, nombre: s == 'manana' ? 'mañana' : dicha);
   }
 

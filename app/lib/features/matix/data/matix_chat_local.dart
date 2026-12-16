@@ -1,6 +1,7 @@
 import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../../core/comandos/ruta_rapida.dart' as ruta;
+import '../../asistente/aprendizaje/aprendizaje_repository.dart';
 import '../../asistente/nlu/compuestos.dart';
 import '../../asistente/nlu/difuso.dart';
 import '../../asistente/nlu/memoria.dart';
@@ -43,8 +44,10 @@ class MatixChatLocal implements MatixChatRepository {
     List<ExtensionChatLocal> extensiones = const [],
     List<ComandoMatix> comandos = const [],
     AtajosRepository? atajos,
+    AprendizajeRepository? aprendizaje,
   }) : _tareas = tareas,
        _atajos = atajos,
+       _aprendizaje = aprendizaje,
        _crearApunte = crearApunte,
        _reloj = reloj ?? fechas.ahoraLima,
        _extensiones = extensiones {
@@ -64,6 +67,10 @@ class MatixChatLocal implements MatixChatRepository {
   /// luego los [comandos] de otras áreas, luego tareas y apuntes.
   static const prioridadExtensiones = 1000;
   static const prioridadRutaRapida = 100;
+
+  /// "ya compré el pan": va antes que Plata (1000) y Comida (990); si no hay
+  /// una tarea pendiente que calce, declina y la frase sigue como gasto.
+  static const prioridadYaHice = 1010;
   static const prioridadOrdenesTareas = 90;
   static const prioridadReferencias = 95;
 
@@ -98,6 +105,7 @@ class MatixChatLocal implements MatixChatRepository {
     registro.registrarTodos(comandosTareas());
     registro.registrarTodos(_comandosReferencia());
     registro.registrarTodos(_comandosFechas());
+    registro.registrar(_comandoYaHice());
   }
 
   /// Los comandos de tareas, apuntes y saludos, con su handler.
@@ -164,7 +172,8 @@ class MatixChatLocal implements MatixChatRepository {
         dominio: 'apuntes',
         descripcion: 'Guarda un apunte («anota: X»).',
         riesgo: Riesgo.segura,
-        reconocer: deRuta('tool', 'crear_apunte'),
+        reconocer: (m, a) =>
+            deRuta('tool', 'crear_apunte')(m, a) ?? _anotaExplicito(m),
         handler: ejecutarRuta,
         verbos: const ['anota', 'apunta'],
         sustantivos: const ['apunte', 'nota', 'idea'],
@@ -265,6 +274,9 @@ class MatixChatLocal implements MatixChatRepository {
   /// Atajos que Matix aprendió de Gian (sin IA). Si es null, lo que no
   /// entiende solo muestra la ayuda.
   final AtajosRepository? _atajos;
+
+  /// Lo que aprende de las correcciones (fase 6); null en tests viejos.
+  final AprendizajeRepository? _aprendizaje;
 
   /// Pregunta abierta del turno anterior (meridiano o elegir tarea).
   _Espera? _espera;
@@ -380,6 +392,9 @@ class MatixChatLocal implements MatixChatRepository {
   }
 
   ChatTurno _preguntarQueQuiso(String mensaje) {
+    // Lo no entendido va a la base para mejorar los reconocedores (nunca a
+    // logs). Sin esperar: no frena la respuesta.
+    _aprendizaje?.anotarNoEntendido(mensaje).catchError((_) {});
     final frase = normalizarFrase(mensaje);
     if (_atajos == null || frase.isEmpty || mensaje.length > largoMaxAtajo) {
       return _turno(_ayudaCompleta, noEntendido: true);
@@ -654,7 +669,8 @@ class MatixChatLocal implements MatixChatRepository {
   Future<ChatTurno> _ordenar(OrdenTarea o, DateTime ahora) async {
     if (o.fechaAmbigua) {
       // "mueve X a las 5", "pasa X al finde": fecha ampliada + chip.
-      final l = interpretarFecha(o.consulta, ahora);
+      final dicha = interpretarFecha(o.consulta, ahora);
+      final l = dicha == null ? null : await _segunLoAprendido(dicha);
       if (l != null && l.textoLimpio.isNotEmpty) {
         final hecho = await _ordenar(
           OrdenTarea(AccionTarea.mover, l.textoLimpio, nuevaFecha: l.inicio),
@@ -676,7 +692,14 @@ class MatixChatLocal implements MatixChatRepository {
               _ => true,
             },
           );
-    final candidatas = buscarTareas(universo, o.consulta);
+    var candidatas = buscarTareas(universo, o.consulta);
+    if (candidatas.isEmpty) {
+      // Lo que ya confirmó antes ("dentsta" era "llamar al dentista").
+      final aprendido = await _aliasSeguro(TipoAlias.termino, o.consulta);
+      if (aprendido != null) {
+        candidatas = buscarTareas(universo, aprendido);
+      }
+    }
     if (candidatas.isEmpty) {
       // Por parecido ("dentsta" → "llamar al dentista"): se confirma antes.
       final parecidas = buscarDifuso(universo, o.consulta, (t) => t.titulo);
@@ -876,12 +899,20 @@ class MatixChatLocal implements MatixChatRepository {
       case _EsperaConfirmar():
         return _resolverConfirmar(e, respuesta, ahora);
       case _EsperaHora():
+        // Tocó el chip con la otra hora: se aprende para la próxima.
+        if (_Asistente._limpia(respuesta) ==
+            _Asistente._limpia(prepararFrase(e.mensajeAlt))) {
+          _aprenderHora(e.alternativa);
+          return null;
+        }
         final pm = RegExp(r'\bp\.?\s?m\b|\btarde\b|\bnoche\b').hasMatch(r);
         final am = RegExp(r'\ba\.?\s?m\b|\bmanana\b|\bmadrugada\b').hasMatch(r);
         if (pm == am || r.split(' ').length > 5) return null;
         if (pm != (e.alternativa.hour >= 12)) {
+          _aprenderHora(e.elegida);
           return _turno('Sí, ya está a las ${horaCorta(e.elegida)}');
         }
+        _aprenderHora(e.alternativa);
         return enviar(historial: const [], mensaje: e.mensajeAlt);
     }
   }
@@ -948,4 +979,28 @@ class _Meridiano {
   final String hora;
   final String conAm;
   final String conPm;
+}
+
+/// "anota: llamar al seguro": con dos puntos el pedido es explícito y se
+/// guarda como apunte aunque tenga un verbo de acción o una fecha (la ruta
+/// rápida, sin los dos puntos, lo deja para Tareas).
+Reconocimiento? _anotaExplicito(String m) {
+  final x = RegExp(
+    r'^(?:an[oó]ta(?:me)?|ap[uú]nta(?:me)?)\s*:\s*(.+)$',
+    caseSensitive: false,
+    dotAll: true,
+  ).firstMatch(m.trim());
+  final contenido = x?.group(1)?.trim() ?? '';
+  if (contenido.isEmpty || contenido.runes.length > 200) return null;
+  final titulo = ruta.primerRenglon(contenido, maxChars: 80);
+  return Reconocimiento(
+    'crear_apunte',
+    entidades: {'titulo': titulo},
+    dato: ruta.IntencionRapida(
+      tipo: 'tool',
+      nombre: 'crear_apunte',
+      args: {'titulo': titulo},
+      etiquetaMotivo: 'anota',
+    ),
+  );
 }

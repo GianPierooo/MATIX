@@ -138,11 +138,14 @@ class ConsultasDatos {
       .trim();
 
   static final RegExp _reAgenda = RegExp(
-    r'^(?:y\s+)?(?:que|q)\s+(?:tengo(?:\s+que\s+hacer|\s+pendiente)?|hay|'
-    r'me\s+toca|tengo\s+agendado)(?:\s+(?:para|en))?\s*(.*)$'
+    r'^(?:y\s+)?(?:que|q)\s+(?:tengo\s+agendado|'
+    r'tengo(?:\s+que\s+hacer|\s+pendiente)?|hay|me\s+toca)(?:\s+(?:para|en))?\s*(.*)$'
     r'|^(?:mi|la)\s+agenda(?:\s+(?:del|de|para))?\s*(.*)$'
+    r'|^agenda\s+(?:del|de|para)\s+(.*)$'
     r'|^(?:como|que\s+tal)\s+(?:esta|viene|se\s+ve|pinta)\s+(?:mi|el)\s+'
-    r'(dia|semana|finde|fin\s+de\s+semana)(?:\s+de\s+)?\s*(.*)$',
+    r'(dia|semana|finde|fin\s+de\s+semana)(?:\s+de\s+)?\s*(.*)$'
+    // "y el sábado qué tengo": el día primero.
+    r'|^(?:y\s+)?(.+?)\s+(?:que|q)\s+(?:tengo|hay|me\s+toca)$',
   );
 
   Reconocimiento? _reconocerAgenda(String m, DateTime ahora) {
@@ -150,12 +153,13 @@ class ConsultasDatos {
     final x = _reAgenda.firstMatch(n);
     if (x == null) return null;
     String resto;
-    if (x.group(3) != null) {
-      final que = x.group(3)!;
-      resto = que == 'dia' ? (x.group(4) ?? '') : 'esta semana';
+    if (x.group(4) != null) {
+      final que = x.group(4)!;
+      resto = que == 'dia' ? (x.group(5) ?? '') : 'esta semana';
       if (que.startsWith('fin')) resto = 'el finde';
     } else {
-      resto = (x.group(1) ?? x.group(2) ?? '').trim();
+      resto = (x.group(1) ?? x.group(2) ?? x.group(3) ?? x.group(6) ?? '')
+          .trim();
     }
     final p = _periodo(resto, ahora);
     if (p == null) return null;
@@ -185,6 +189,13 @@ class ConsultasDatos {
           '',
         )
         .trim();
+    // "cuándo fue mi último entreno" lo contesta Entreno.
+    if (RegExp(
+          r'^(?:ultim[oa]\s+)?(?:entreno|entrenamiento|gym|vez)',
+        ).hasMatch(que) &&
+        RegExp(r'\bfue\b').hasMatch(_norm(m))) {
+      return null;
+    }
     // "qué día cae el 25" es una cuenta de calendario, no una búsqueda.
     if (que.isEmpty || fechas.parsear(que, ahora) != null) return null;
     if (palabrasClave(que).isEmpty) return null;
@@ -655,7 +666,11 @@ class _Periodo {
 }
 
 _Periodo? _periodo(String resto, DateTime ahora) {
-  final r = resto.replaceFirst(RegExp(r'^(?:para|en|el|de|del)\s+'), '').trim();
+  // "el 24" se queda con su "el": el parser lo necesita para leer el día.
+  final r = resto
+      .replaceFirst(RegExp(r'^(?:para|en|de|del)\s+'), '')
+      .replaceFirst(RegExp(r'^el\s+(?!\d)'), '')
+      .trim();
   final hoy = _diaDe(ahora);
   _Periodo dia(DateTime d, String nombre) =>
       _Periodo(d, d.add(const Duration(days: 1)), nombre);

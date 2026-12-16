@@ -16,11 +16,136 @@ import '../../matix/domain/respuesta_asistente.dart' show quitarLlamado;
 String prepararFrase(String texto) {
   final original = texto.trim();
   var s = quitarLlamado(original);
+  // "Hola Matix" es solo el saludo: queda "Hola".
+  if (s.isEmpty) {
+    final saludo = RegExp(
+      r'^(hola|buen[oa]s?\s+(?:dias|días|tardes|noches))\b',
+      caseSensitive: false,
+    ).firstMatch(original);
+    return saludo?.group(1) ?? original;
+  }
   s = _quitarMuletillas(s);
   s = _jerga(s);
+  // "18 por ciento" antes de pasar números: si no, "ciento" se vuelve 100.
+  s = s.replaceAll(RegExp(r'\s*por\s+ciento\b', caseSensitive: false), '%');
   s = numerosEnPalabras(s);
+  s = _sinonimosPedido(s);
   s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
   return s.isEmpty ? original : s;
+}
+
+// ── Sinónimos de pedido ────────────────────────────────────────────────────
+
+/// Formas distintas de pedir lo mismo, llevadas a la que los parsers de cada
+/// área ya conocen (sin tocar lo que sigue). Aprendidas del banco
+/// `docs/fixtures/asistente_es.json`.
+final List<(RegExp, String)> _sinonimos = [
+  // Apuntes.
+  (
+    RegExp(
+      r'^(?:ap[uú]nta(?:me)?|an[oó]ta(?:me)?\s+esto|an[oó]tame)\b\s*:?\s*',
+      caseSensitive: false,
+    ),
+    'anota: ',
+  ),
+  // Ver tareas.
+  (
+    RegExp(
+      r'^(?:cu[aá]les\s+son\s+mis\s+tareas|mu[eé]strame\s+mis\s+tareas|'
+      r'(?:qu[eé]|que)\s+tareas\s+me\s+faltan|(?:qu[eé]|que)\s+tengo\s+pendiente|'
+      r'mis\s+tareas|ver\s+mis\s+tareas)\s*[?.!]*$',
+      caseSensitive: false,
+    ),
+    'mis pendientes',
+  ),
+  // Crear tareas.
+  (
+    RegExp(
+      r'^(?:crear\s+(?:una\s+)?tarea|agrega(?:me)?\s+a\s+mis\s+pendientes|'
+      r'a[nñ]ade\s+a\s+mis\s+pendientes)\b(?!\s+con\s+eso\b)\s*:?',
+      caseSensitive: false,
+    ),
+    'crea tarea ',
+  ),
+  // Hora.
+  (
+    RegExp(
+      r'^(?:dime|me\s+das|dame)\s+la\s+hora\b|'
+      r'^(?:qu[eé]|que)\s+hora\s+es\s+ahorita\b',
+      caseSensitive: false,
+    ),
+    'qué hora es',
+  ),
+  // Saludos escritos rápido.
+  (RegExp(r'^(?:gracia+s+|graxias)[!.]*$', caseSensitive: false), 'gracias'),
+  (RegExp(r'^(?:oki+|okey|okas|oka)[!.]*$', caseSensitive: false), 'ok'),
+  // Órdenes sobre tareas.
+  (
+    RegExp(r'^termina\s+la\s+tarea\b', caseSensitive: false),
+    'completa la tarea',
+  ),
+  (RegExp(r'^quita\s+la\s+tarea\b', caseSensitive: false), 'borra la tarea'),
+  (
+    RegExp(r'^saca\s+de\s+la\s+papelera\b', caseSensitive: false),
+    'restaura la tarea',
+  ),
+  (
+    RegExp(
+      r'^(?:posterga|aplaza|pospon(?:e|gamos)|reprograma)\b',
+      caseSensitive: false,
+    ),
+    'mueve',
+  ),
+  (
+    RegExp(
+      r'^(?:listo|ya\s+est[aá]|ya\s+termin[eé]|ya\s+hice)\s+lo\s+de\b',
+      caseSensitive: false,
+    ),
+    'completa lo de',
+  ),
+];
+
+/// Los que reordenan la frase (lo dicho al final pasa adelante).
+final List<(RegExp, String Function(Match))> _reordenar = [
+  // "ya pagué la luz, márcala como hecha" → "completa pagué la luz" (la
+  // búsqueda difusa encuentra "pagar la luz").
+  (
+    RegExp(
+      r'^(?:ya\s+)?(.+?),?\s+m[aá]rca(?:la|lo)\s+como\s+'
+      r'(?:hecha|hecho|lista|listo|completada|completado)$',
+      caseSensitive: false,
+    ),
+    (m) => 'completa ${m[1]}',
+  ),
+  // "la tarea X no está hecha, reábrela".
+  (
+    RegExp(
+      r'^(?:la\s+tarea\s+)?(.+?)\s+no\s+est[aá]\s+(?:hecha|lista),?\s+'
+      r're[aá]bre(?:la|lo)$',
+      caseSensitive: false,
+    ),
+    (m) => 'reabre la tarea ${m[1]}',
+  ),
+  // "alarga la reunión a 2 horas" → "que la reunión dure 2 horas".
+  (
+    RegExp(
+      r'^(?:alarga|extiende|estira|acorta)\s+(.+?)\s+(?:a|hasta)\s+'
+      r'((?:una|media|\d).*)$',
+      caseSensitive: false,
+    ),
+    (m) => 'que ${m[1]} dure ${m[2]}',
+  ),
+];
+
+String _sinonimosPedido(String s) {
+  var r = s;
+  for (final (re, rep) in _sinonimos) {
+    r = r.replaceFirst(re, rep);
+  }
+  for (final (re, f) in _reordenar) {
+    r = r.replaceFirstMapped(re, f);
+  }
+  return r;
 }
 
 // ── Muletillas ─────────────────────────────────────────────────────────────

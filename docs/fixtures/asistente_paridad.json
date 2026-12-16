@@ -282,16 +282,14 @@
       "turnos": [
         {
           "mensaje": "apunta: comprar focos led",
-          "respuesta": "No entendí «apunta: comprar focos led». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
-          "tools": [],
-          "tablas": [],
-          "opciones": [
-            "Crear una tarea con eso",
-            "Guardarlo como apunte",
-            "Ver mis pendientes",
-            "Te lo digo con otra frase",
-            "Nada, déjalo"
-          ]
+          "respuesta": "Guardé el apunte «comprar focos led».",
+          "tools": [
+            "crear_apunte"
+          ],
+          "tablas": [
+            "apuntes"
+          ],
+          "opciones": null
         }
       ]
     },
@@ -372,16 +370,12 @@
       "turnos": [
         {
           "mensaje": "cuáles son mis tareas",
-          "respuesta": "No entendí «cuáles son mis tareas». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
-          "tools": [],
+          "respuesta": "Tienes 4 tareas: pagar la luz, llamar al dentista, comprar pan y comprar leche.",
+          "tools": [
+            "consultar_tareas"
+          ],
           "tablas": [],
-          "opciones": [
-            "Crear una tarea con eso",
-            "Guardarlo como apunte",
-            "Ver mis pendientes",
-            "Te lo digo con otra frase",
-            "Nada, déjalo"
-          ]
+          "opciones": null
         }
       ]
     },

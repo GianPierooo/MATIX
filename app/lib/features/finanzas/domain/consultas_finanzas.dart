@@ -29,7 +29,8 @@ class ConsultaFinanzas {
 
 final RegExp _reGasto = RegExp(
   r'^(?:cuanto|que\s+tanto|cuanta\s+plata)\s+(?:(?:he|e)\s+)?'
-  r'(?:me\s+)?(?:gaste|gastado|gasto|gastamos|llevo\s+gastado)\b(.*)$',
+  r'(?:me\s+)?(?:gaste|gastado|gasto|gastamos|llevo\s+gastado)\b(.*)$'
+  r'|^(?:mis|los)\s+gastos\b(.*)$',
 );
 final RegExp _reMayores = RegExp(
   r'^(?:en\s+que|donde)\s+(?:(?:he|e)\s+)?(?:gaste|gastado|gasto)\s*(?:mas)?\b(.*)$',
@@ -48,7 +49,10 @@ final RegExp _reSaldo = RegExp(
 final RegExp _reBalance = RegExp(
   r'^(?:(?:mi|el|como\s+va\s+(?:mi|el))\s+)?balance\b(.*)$|'
   r'^como\s+(?:voy|van|estoy)\s+(?:con\s+)?(?:la\s+plata|mis\s+finanzas|'
-  r'las\s+finanzas|de\s+plata)\b(.*)$',
+  r'las\s+finanzas|de\s+plata)\b(.*)$|'
+  // "cómo cerré el mes", "resumen del mes": el balance (del mes pasado si
+  // habla en pasado).
+  r'^(?:como\s+cerre|resumen(?:\s+de\s+plata)?)\s+(?:del?|el)\s+(mes.*)$',
 );
 
 const List<(String, PeriodoConsulta)> _periodos = [
@@ -62,10 +66,9 @@ const List<(String, PeriodoConsulta)> _periodos = [
 
 /// null si la frase no es una pregunta de plata.
 ConsultaFinanzas? detectarConsultaFinanzas(String texto) {
-  var n = normalizarTexto(texto)
-      .replaceAll(RegExp(r'[¿?¡!.,]'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  var n = normalizarTexto(
+    texto,
+  ).replaceAll(RegExp(r'[¿?¡!.,]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   if (n.isEmpty || n.length > 90) return null;
 
   TipoConsulta? tipo;
@@ -80,7 +83,17 @@ ConsultaFinanzas? detectarConsultaFinanzas(String texto) {
     final m = re.firstMatch(n);
     if (m == null) continue;
     tipo = t;
-    resto = (m.group(1) ?? (m.groupCount > 1 ? m.group(2) : null) ?? '');
+    resto = '';
+    for (var g = 1; g <= m.groupCount; g++) {
+      if (m.group(g) != null) {
+        resto = m.group(g)!;
+        break;
+      }
+    }
+    // "cómo cerré el mes": ya cerró, es el mes pasado.
+    if (n.startsWith('como cerre') && !resto.contains('pasado')) {
+      resto = 'mes pasado';
+    }
     break;
   }
   if (tipo == null) return null;
@@ -102,6 +115,8 @@ ConsultaFinanzas? detectarConsultaFinanzas(String texto) {
   );
   n = n.replaceFirst(RegExp(r'^(?:la|el|los|las|mi|mis)\s+'), '').trim();
   if (n == 'total' || n == 'en total' || n == 'mas') n = '';
+  // "cuánto tengo en mis cuentas": todas, no una que se llame "cuentas".
+  if (RegExp(r'^(?:todas\s+(?:mis\s+)?)?cuentas?$').hasMatch(n)) n = '';
   // Una frase larga después del tipo ya no es una consulta simple.
   if (n.split(' ').length > 4) return null;
   return ConsultaFinanzas(tipo, periodo, n);
@@ -162,7 +177,9 @@ CategoriaFin? categoriaDeFiltro(
   final exacta = arbol.buscar(filtro, tipo);
   if (exacta != null) return exacta;
   // Plural o singular suelto («comidas», «taxis»).
-  final sinS = filtro.endsWith('s') ? filtro.substring(0, filtro.length - 1) : '${filtro}s';
+  final sinS = filtro.endsWith('s')
+      ? filtro.substring(0, filtro.length - 1)
+      : '${filtro}s';
   return arbol.buscar(sinS, tipo);
 }
 
@@ -198,7 +215,8 @@ String responderConsulta(
     case TipoConsulta.saldo:
       final base = saldosPorCuenta(cuentas, movimientos);
       final saldos = {
-        for (final e in base.entries) e.key: e.value + (ajusteSaldos[e.key] ?? 0),
+        for (final e in base.entries)
+          e.key: e.value + (ajusteSaldos[e.key] ?? 0),
       };
       final activas = cuentas.where((x) => !x.archivada).toList();
       if (activas.isEmpty) {
@@ -259,9 +277,11 @@ String responderConsulta(
         } else {
           // Texto libre: busca en la nota y la categoría.
           lista = lista
-              .where((m) =>
-                  normalizarTexto(m.nota).contains(c.filtro) ||
-                  normalizarTexto(m.categoria).contains(c.filtro))
+              .where(
+                (m) =>
+                    normalizarTexto(m.nota).contains(c.filtro) ||
+                    normalizarTexto(m.categoria).contains(c.filtro),
+              )
               .toList();
           donde = ' en «${c.filtro}»';
         }

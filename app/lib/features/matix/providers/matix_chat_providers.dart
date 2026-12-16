@@ -25,6 +25,7 @@ import '../../metas/providers/metas_providers.dart';
 import '../../sueno/providers/sueno_providers.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
+import '../../asistente/aprendizaje/aprendizaje_providers.dart';
 import '../../atajos/providers/atajos_providers.dart';
 import '../data/matix_chat_local.dart';
 import '../data/matix_chat_repository.dart';
@@ -79,6 +80,7 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
       ],
       // Lo que no entiende lo pregunta y lo aprende como atajo (sin IA).
       atajos: ref.watch(atajosRepoProvider),
+      aprendizaje: ref.watch(aprendizajeRepoProvider),
     );
   }
   return MatixChatRepository(ref.watch(matixClientProvider));

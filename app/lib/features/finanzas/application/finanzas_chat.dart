@@ -94,9 +94,17 @@ class FinanzasChat implements ExtensionConComandos {
     if (detectarDeuda(mensaje) != null) return 'plata_deuda';
     if (detectarConsultaFinanzas(mensaje) != null) return 'plata_consultar';
     if (_reBorrarUltimo.hasMatch(limpio)) return 'plata_borrar_ultimo';
-    if (tieneVerboDePlata(mensaje)) return 'plata_registrar';
+    if (tieneVerboDePlata(mensaje) && !_reOrdenDeTarea.hasMatch(limpio)) {
+      return 'plata_registrar';
+    }
     return null;
   }
+
+  /// "completa pagué la luz" (de "ya pagué la luz, márcala como hecha") es
+  /// una tarea, no un gasto sin monto.
+  static final RegExp _reOrdenDeTarea = RegExp(
+    r'^(?:completa|marca|reabre|desmarca)\b',
+  );
 
   @override
   List<ComandoMatix> comandos({required int prioridad}) {
@@ -233,7 +241,9 @@ class FinanzasChat implements ExtensionConComandos {
 
     if (_reBorrarUltimo.hasMatch(limpio)) return _pedirBorrarUltimo(limpio);
 
-    if (!tieneVerboDePlata(mensaje)) return null;
+    if (!tieneVerboDePlata(mensaje) || _reOrdenDeTarea.hasMatch(limpio)) {
+      return null;
+    }
     final ctx = await _contexto();
     final b = parsearMovimiento(
       mensaje,
@@ -445,7 +455,8 @@ class FinanzasChat implements ExtensionConComandos {
   static final RegExp _rePorPagar = RegExp(
     r'^(?:que|cuales|cuanto)\s+(?:pagos?\s+)?(?:me\s+)?(?:toca|tocan|tengo\s+que|'
     r'falta|faltan)\s+pagar\b|^(?:mis\s+)?(?:pagos|cuentas)\s+(?:programados|'
-    r'pendientes|por\s+pagar)\b|^que\s+pagos\s+tengo\b',
+    r'pendientes|por\s+pagar)\b|^que\s+pagos\s+tengo\b|'
+    r'^que\s+(?:tengo|me\s+queda)\s+por\s+pagar\b',
   );
 
   Future<ChatTurno> _porPagar() async {
@@ -659,7 +670,9 @@ class FinanzasChat implements ExtensionConComandos {
   static final RegExp _reCierreMes = RegExp(
     r'^(?:como|con\s+cuanto)\s+(?:cierro|termino|acabo|voy\s+a\s+cerrar|'
     r'voy\s+a\s+terminar)\s+(?:el\s+)?mes\b|^(?:mi\s+)?proyeccion\b|'
-    r'^me\s+alcanza\s+(?:la\s+plata|el\s+dinero|para\s+el\s+mes)\b',
+    r'^me\s+alcanza\s+(?:la\s+plata|el\s+dinero|para\s+el\s+mes)\b|'
+    r'^(?:el\s+)?cierre\s+(?:del|de\s+este)\s+mes\b|'
+    r'^cuanto\s+me\s+queda\s+(?:del|de\s+mi)\s+presupuesto\b',
   );
 
   Future<ChatTurno> _cierreMes() async {

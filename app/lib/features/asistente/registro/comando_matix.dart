@@ -233,6 +233,16 @@ class RegistroComandos {
   }
 
   /// Ejecuta un candidato ya elegido (p. ej. tras resolver un empate).
+  /// Los comandos que respondieron, en orden (los últimos 50). Sirve para
+  /// medir el banco de frases (`asistente_es.json`): qué comando atendió
+  /// cada pedido. No guarda el texto, solo el nombre del comando.
+  final List<String> despachados = [];
+
+  void _anotar(String nombre) {
+    despachados.add(nombre);
+    if (despachados.length > 50) despachados.removeAt(0);
+  }
+
   Future<ChatTurno?> ejecutar(
     Candidato c,
     String mensaje,
@@ -248,10 +258,12 @@ class RegistroComandos {
     }
     final h = c.comando.handler;
     if (h == null) return null;
-    return h(
+    final t = await h(
       c.reconocimiento,
       ContextoComando(mensaje: mensaje, ahora: ahora, memoria: memoria),
     );
+    if (t != null) _anotar(c.comando.nombre);
+    return t;
   }
 
   /// Ejecuta el primer candidato que acepte la frase. null si nadie la tomó.
@@ -280,7 +292,10 @@ class RegistroComandos {
       final h = c.handler;
       if (h == null) continue;
       final t = await h(cand.reconocimiento, ctx);
-      if (t != null) return t;
+      if (t != null) {
+        _anotar(c.nombre);
+        return t;
+      }
       if (g != null) declinados.add(g);
     }
     return null;

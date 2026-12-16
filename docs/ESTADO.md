@@ -1514,6 +1514,17 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   aparece sola. Hoy solo "mis pendientes" trae tarjeta; evento, gasto y
   Deshacer se ven cuando sus handlers llenen esos campos. El «Oye
   Matix» siempre escuchando NO vuelve (se retiró con el APK más liviano).
+- Asistente sin IA completo (SIN-IA, 16-dic-2026, docs/Asistente_Sin_IA.md
+  §8-§13): registro único `ComandoMatix`; tubería con muletillas, jerga y
+  números en palabras, pedidos compuestos, empates, «muévelo / lo de mañana»,
+  búsqueda por parecido con confirmación, Deshacer; fechas ampliadas (a las 5
+  con chip, en 2 horas, finde, rangos, repetición); preguntas sobre sus datos
+  (qué tengo, cuándo es, estoy libre, sueño, entreno, metas); utilidades
+  (hora, cuentas, conversiones, clima, dólar, Wikipedia con aviso sin red).
+  Fase 6: aprende de correcciones (`asistente_alias`, 0110) y guarda lo no
+  entendido solo en la base (`asistente_no_entendido`, 0111). Banco de 470
+  frases al 100 % (frases nuevas sin ajustar: 91,5 %). Listo para encender
+  `asistenteLocal`.
 - APK más liviano (13-dic-2026): se retiró el wake word «oye Matix» con su
   motor (flutter_onnxruntime, libonnxruntime.so, el foreground service nativo
   y los modelos .onnx). Ya estaba oculto y sin IA; el APK arm64 había llegado
