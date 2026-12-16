@@ -486,7 +486,9 @@
 > anoche (versión ligera si dormiste < 6 h), semana suave sugerida (6
 > semanas seguidas o 2 estancados), estancamientos y series por músculo
 > contra 10-20; "Día malo: 10 min"; box con combos cantados por voz por tipo
-> de round y nivel. Falta: probarlo en el teléfono.
+> de round y nivel. Alternativas por ejercicio solo con barra, paralelas,
+> silla y piso ("Cambiar" en vivo y en el editor). Falta: probarlo en el
+> teléfono.
 >
 > Metas (13-dic-2026, sesión METAS): metas generales de tres tipos: con
 > número ("leer 12 libros", avances que suman), hábito ("gimnasio 3 veces por

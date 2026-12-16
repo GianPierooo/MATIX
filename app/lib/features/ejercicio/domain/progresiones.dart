@@ -74,7 +74,7 @@ const progresiones = <Progresion>[
     porLado: {4, 5},
   ),
   Progresion('fondo', 'Fondos', [
-    NivelProgresion('Fondo en banco', meta: 15),
+    NivelProgresion('Fondo en silla', meta: 15),
     NivelProgresion('Fondo negativo en paralelas', meta: 8),
     NivelProgresion('Fondo en paralelas', meta: 12),
     NivelProgresion('Fondo lastrado', meta: 6, series: 4),
@@ -89,7 +89,7 @@ const progresiones = <Progresion>[
   Progresion('muscleup', 'Muscle-up', [
     NivelProgresion('Dominada explosiva', meta: 6),
     NivelProgresion('Chest-to-bar pull-up', meta: 5),
-    NivelProgresion('Transición con banda', meta: 5),
+    NivelProgresion('Muscle-up con salto desde la silla', meta: 5),
     NivelProgresion('Muscle-up negativo', meta: 4),
     NivelProgresion('Muscle-up', meta: 3),
   ]),

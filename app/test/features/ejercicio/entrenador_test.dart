@@ -12,11 +12,29 @@ DateTime d(int y, int m, int day, [int h = 0]) => DateTime.utc(y, m, day, h);
 // 14-dic-2026 es lunes.
 final lunes = d(2026, 12, 14);
 
-SerieRegistrada s(int reps, {int serie = 1, int? rir, String ej = 'Dominada', String? prog, double? kg}) =>
-    SerieRegistrada(ejercicio: ej, serie: serie, reps: reps, rir: rir, progresion: prog, lastreKg: kg);
+SerieRegistrada s(
+  int reps, {
+  int serie = 1,
+  int? rir,
+  String ej = 'Dominada',
+  String? prog,
+  double? kg,
+}) => SerieRegistrada(
+  ejercicio: ej,
+  serie: serie,
+  reps: reps,
+  rir: rir,
+  progresion: prog,
+  lastreKg: kg,
+);
 
 void main() {
-  const dom = EjercicioRutina(nombre: 'Dominada', series: 3, repsMin: 6, repsMax: 10);
+  const dom = EjercicioRutina(
+    nombre: 'Dominada',
+    series: 3,
+    repsMin: 6,
+    repsMax: 10,
+  );
 
   group('meta de hoy (doble progresión)', () {
     test('primera vez: el mínimo del rango', () {
@@ -41,8 +59,14 @@ void main() {
     });
 
     test('isométricos: +5 s', () {
-      const pl = EjercicioRutina(nombre: 'L-sit', tipo: TipoEjercicio.tiempo, segundos: 20);
-      final m = metaDeHoy(pl, const [SerieRegistrada(ejercicio: 'L-sit', segundos: 15)], 1);
+      const pl = EjercicioRutina(
+        nombre: 'L-sit',
+        tipo: TipoEjercicio.tiempo,
+        segundos: 20,
+      );
+      final m = metaDeHoy(pl, const [
+        SerieRegistrada(ejercicio: 'L-sit', segundos: 15),
+      ], 1);
       expect(m.valor, 20);
       expect(m.texto, 'Hoy: 20 s (la vez pasada 15 s)');
     });
@@ -50,18 +74,39 @@ void main() {
 
   group('consejo para la próxima', () {
     test('todas al techo con progresión: subir de nivel', () {
-      const e = EjercicioRutina(nombre: 'Flexión', series: 2, repsMin: 8, repsMax: 12, progresion: 'flexion');
-      expect(consejoProximaVez(e, [s(12), s(12, serie: 2)]), contains('siguiente nivel'));
+      const e = EjercicioRutina(
+        nombre: 'Flexión',
+        series: 2,
+        repsMin: 8,
+        repsMax: 12,
+        progresion: 'flexion',
+      );
+      expect(
+        consejoProximaVez(e, [s(12), s(12, serie: 2)]),
+        contains('siguiente nivel'),
+      );
     });
     test('con lastre: +2,5 kg', () {
-      const e = EjercicioRutina(nombre: 'Dominada', series: 2, repsMin: 3, repsMax: 5, lastre: true);
+      const e = EjercicioRutina(
+        nombre: 'Dominada',
+        series: 2,
+        repsMin: 3,
+        repsMax: 5,
+        lastre: true,
+      );
       expect(consejoProximaVez(e, [s(5), s(5, serie: 2)]), contains('2,5 kg'));
     });
     test('te sobraban en todas', () {
-      expect(consejoProximaVez(dom, [s(8, rir: 3), s(8, serie: 2, rir: 4)]), contains('2 más'));
+      expect(
+        consejoProximaVez(dom, [s(8, rir: 3), s(8, serie: 2, rir: 4)]),
+        contains('2 más'),
+      );
     });
     test('al fallo y corto', () {
-      expect(consejoProximaVez(dom, [s(5, rir: 0), s(4, serie: 2, rir: 0)]), contains('baja un nivel'));
+      expect(
+        consejoProximaVez(dom, [s(5, rir: 0), s(4, serie: 2, rir: 0)]),
+        contains('baja un nivel'),
+      );
     });
     test('normal: nada que decir', () {
       expect(consejoProximaVez(dom, [s(8, rir: 1)]), isNull);
@@ -69,9 +114,11 @@ void main() {
   });
 
   test('marcar esfuerzo cambia solo la última serie', () {
-    final v = EntrenoVivo(titulo: 'T', ejercicios: const [dom], inicio: lunes)
-        .registrar(lunes, reps: 8)
-        .marcarEsfuerzo(0);
+    final v = EntrenoVivo(
+      titulo: 'T',
+      ejercicios: const [dom],
+      inicio: lunes,
+    ).registrar(lunes, reps: 8).marcarEsfuerzo(0);
     expect(v.registros.single.rir, 0);
     expect(v.registros.single.reps, 8);
     expect(v.registros.single.toFila('x')['rir'], 0);
@@ -106,18 +153,43 @@ void main() {
       final dias = <DateTime>{};
       for (var w = 1; w <= 6; w++) {
         final l = lunes.subtract(Duration(days: 7 * w));
-        dias..add(l)..add(l.add(const Duration(days: 2)));
+        dias
+          ..add(l)
+          ..add(l.add(const Duration(days: 2)));
       }
       final hoy = lunes.add(const Duration(days: 1, hours: 9));
       expect(semanasSeguidasEntrenando(dias, hoy), 6);
-      expect(sugerirDescarga(dias: dias, sesiones: const [], hoyLima: hoy), isNotNull);
-      expect(sugerirDescarga(dias: dias, sesiones: const [], hoyLima: hoy, semanaSuave: lunes), isNull);
+      expect(
+        sugerirDescarga(dias: dias, sesiones: const [], hoyLima: hoy),
+        isNotNull,
+      );
+      expect(
+        sugerirDescarga(
+          dias: dias,
+          sesiones: const [],
+          hoyLima: hoy,
+          semanaSuave: lunes,
+        ),
+        isNull,
+      );
       expect(enSemanaSuave(lunes, hoy), isTrue);
-      expect(sugerirDescarga(dias: dias.skip(4).toSet(), sesiones: const [], hoyLima: hoy), isNull);
+      expect(
+        sugerirDescarga(
+          dias: dias.skip(4).toSet(),
+          sesiones: const [],
+          hoyLima: hoy,
+        ),
+        isNull,
+      );
     });
 
     test('versión suave y versión corta', () {
-      final xs = [dom, dom.copyWith(nombre: 'B', series: 1), dom.copyWith(nombre: 'C'), dom.copyWith(nombre: 'D')];
+      final xs = [
+        dom,
+        dom.copyWith(nombre: 'B', series: 1),
+        dom.copyWith(nombre: 'C'),
+        dom.copyWith(nombre: 'D'),
+      ];
       expect(versionSuave(xs).map((e) => e.series), [2, 1, 2, 2]);
       final c = versionCorta(xs);
       expect(c.length, 3);
@@ -128,17 +200,32 @@ void main() {
 
   group('listo para entrenar', () {
     test('según las horas dormidas', () {
-      expect(listoParaEntrenar(const Duration(hours: 5, minutes: 30))!.disposicion, Disposicion.ligera);
-      expect(listoParaEntrenar(const Duration(hours: 6, minutes: 30))!.disposicion, Disposicion.normal);
-      expect(listoParaEntrenar(const Duration(hours: 7, minutes: 30))!.texto, contains('7,5 h'));
+      expect(
+        listoParaEntrenar(const Duration(hours: 5, minutes: 30))!.disposicion,
+        Disposicion.ligera,
+      );
+      expect(
+        listoParaEntrenar(const Duration(hours: 6, minutes: 30))!.disposicion,
+        Disposicion.normal,
+      );
+      expect(
+        listoParaEntrenar(const Duration(hours: 7, minutes: 30))!.texto,
+        contains('7,5 h'),
+      );
       expect(listoParaEntrenar(null), isNull);
     });
 
     test('toma la noche de anoche, no una vieja', () {
       final hoy = lunes.add(const Duration(hours: 8));
       final noches = [
-        (noche: lunes.subtract(const Duration(days: 1)), dormido: const Duration(hours: 7) as Duration?),
-        (noche: lunes.subtract(const Duration(days: 5)), dormido: const Duration(hours: 4) as Duration?),
+        (
+          noche: lunes.subtract(const Duration(days: 1)),
+          dormido: const Duration(hours: 7) as Duration?,
+        ),
+        (
+          noche: lunes.subtract(const Duration(days: 5)),
+          dormido: const Duration(hours: 4) as Duration?,
+        ),
       ];
       expect(suenoDeAnoche(noches, hoy), const Duration(hours: 7));
       expect(suenoDeAnoche(noches.sublist(1), hoy), isNull);
@@ -147,12 +234,18 @@ void main() {
 
   test('series por músculo: principal 1, secundario 0,5, solo esta semana', () {
     final xs = [
-      Sesion(dia: lunes, series: [
-        s(8, prog: 'dominada'),
-        s(8, serie: 2, prog: 'dominada'),
-        s(10, ej: 'Sentadilla búlgara'),
-      ]),
-      Sesion(dia: lunes.subtract(const Duration(days: 1)), series: [s(8, prog: 'dominada')]),
+      Sesion(
+        dia: lunes,
+        series: [
+          s(8, prog: 'dominada'),
+          s(8, serie: 2, prog: 'dominada'),
+          s(10, ej: 'Sentadilla búlgara'),
+        ],
+      ),
+      Sesion(
+        dia: lunes.subtract(const Duration(days: 1)),
+        series: [s(8, prog: 'dominada')],
+      ),
     ];
     final m = seriesPorMusculo(xs, lunes.add(const Duration(days: 3)));
     expect(m[Musculo.espalda], 2);
@@ -162,7 +255,10 @@ void main() {
   });
 
   test('calentamiento y técnica', () {
-    expect(calentamientoPara(Enfoque.tiron), contains('Dominadas escapulares: 8'));
+    expect(
+      calentamientoPara(Enfoque.tiron),
+      contains('Dominadas escapulares: 8'),
+    );
     expect(calentamientoPara(Enfoque.piernas).first, contains('tobillos'));
     expect(tecnicaDe('dominada'), contains('Escápulas'));
     expect(tecnicaDe(null), isNull);
@@ -180,15 +276,36 @@ void main() {
     test('velocidad da combos cortos y potencia de 1 o 2 golpes', () {
       final rnd = Random(7);
       for (var i = 0; i < 40; i++) {
-        expect(generarCombo(TipoRound.velocidad, NivelCombos.avanzado, rnd).golpesTotales, lessThanOrEqualTo(3));
-        expect(generarCombo(TipoRound.potencia, NivelCombos.intermedio, rnd).partes.length, lessThanOrEqualTo(2));
+        expect(
+          generarCombo(
+            TipoRound.velocidad,
+            NivelCombos.avanzado,
+            rnd,
+          ).golpesTotales,
+          lessThanOrEqualTo(3),
+        );
+        expect(
+          generarCombo(
+            TipoRound.potencia,
+            NivelCombos.intermedio,
+            rnd,
+          ).partes.length,
+          lessThanOrEqualTo(2),
+        );
       }
     });
 
     test('básico no trae defensas', () {
       final rnd = Random(1);
       for (var i = 0; i < 30; i++) {
-        expect(generarCombo(TipoRound.tecnica, NivelCombos.basico, rnd).partes.whereType<String>(), isEmpty);
+        expect(
+          generarCombo(
+            TipoRound.tecnica,
+            NivelCombos.basico,
+            rnd,
+          ).partes.whereType<String>(),
+          isEmpty,
+        );
       }
     });
 

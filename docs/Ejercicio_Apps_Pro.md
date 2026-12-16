@@ -20,6 +20,20 @@ También: calentamiento de 5 minutos según lo que toca (muñecas y hombros
 primero), voz que cuenta 3-2-1 al final del descanso y te dice qué sigue, con
 un botón para silenciarla.
 
+## Tu equipo y las alternativas
+
+Entrenas pura calistenia en casa con barra, paralelas, silla y piso (la
+pared cuenta como piso). Nada pide bandas, bancos ni pesas: la progresión de
+fondos empieza en la silla y la transición del muscle-up es con salto desde
+la silla.
+
+Cada ejercicio tiene alternativas con ese equipo, de más fácil a más duro
+(`domain/alternativas.dart`), con su técnica clave. Se cambian con "Cambiar"
+en pleno entreno (las series que faltan pasan al nuevo; lo ya hecho queda
+con su nombre) o en el editor ("Cambiar por una alternativa"). Al cambiar se
+conservan series, reps y descanso; la progresión y el lastre se quitan
+porque es otro ejercicio.
+
 ## Lo que queda para después
 
 - Descanso en la pantalla de bloqueo con el contador vivo (notificación en

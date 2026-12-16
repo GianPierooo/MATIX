@@ -111,7 +111,9 @@ void main() {
     final hoy = ahoraLima().weekday;
     final repo = _RepoFalso(
       rutinasIni: const [empuje],
-      planIni: PlanSemanal([DiaPlan(dia: hoy, rutinaId: 'r1', hora: 23, minuto: 59)]),
+      planIni: PlanSemanal([
+        DiaPlan(dia: hoy, rutinaId: 'r1', hora: 23, minuto: 59),
+      ]),
     );
     final avisos = _AvisosFalso();
     await t.pumpWidget(_app(repo, avisos, const Scaffold(body: EntrenoTab())));
@@ -133,7 +135,9 @@ void main() {
 
   testWidgets('sin rutinas ofrece seguir con el Bloque 2', (t) async {
     final repo = _RepoFalso();
-    await t.pumpWidget(_app(repo, _AvisosFalso(), const Scaffold(body: EntrenoTab())));
+    await t.pumpWidget(
+      _app(repo, _AvisosFalso(), const Scaffold(body: EntrenoTab())),
+    );
     await t.pumpAndSettle();
     expect(find.text('Hoy descansas'), findsOneWidget);
     expect(find.textContaining('Bloque 2'), findsOneWidget);
@@ -152,7 +156,12 @@ void main() {
           enfoque: Enfoque.tiron,
           titulo: 'Tirón',
           ejercicios: [
-            EjercicioRutina(nombre: 'Dominada', series: 2, repsMax: 10, descansoSeg: 60),
+            EjercicioRutina(
+              nombre: 'Dominada',
+              series: 2,
+              repsMax: 10,
+              descansoSeg: 60,
+            ),
           ],
         ),
       ),
@@ -166,6 +175,13 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     expect(voz.dicho.last, contains('Vamos: Dominada, serie 1 de 2'));
+    // Cambiar por una alternativa con el equipo de casa, y volver.
+    await t.tap(find.text('Cambiar'));
+    await t.pumpAndSettle();
+    expect(find.text('Cambiar Dominada'), findsOneWidget);
+    expect(find.text('Más fácil'), findsOneWidget);
+    await t.tapAt(const Offset(10, 10));
+    await t.pumpAndSettle();
     expect(find.text('Dominada'), findsOneWidget);
     expect(find.text('Serie 1 de 2 · meta 8'), findsOneWidget);
     await t.tap(find.bySemanticsLabel('Menos'));
@@ -190,7 +206,9 @@ void main() {
     await t.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('box: rounds con campanas y registro que suma a la meta', (t) async {
+  testWidgets('box: rounds con campanas y registro que suma a la meta', (
+    t,
+  ) async {
     final repo = _RepoFalso();
     final avisos = _AvisosFalso();
     await t.pumpWidget(_app(repo, avisos, const BoxScreen()));

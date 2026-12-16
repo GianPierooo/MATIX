@@ -40,11 +40,13 @@ void main() {
       final p = progresionDe('flexion')!;
       final nombres = p.niveles.map((n) => n.nombre).toList();
       expect(
-        nombres.indexOf('Flexión inclinada') < nombres.indexOf('Flexión normal'),
+        nombres.indexOf('Flexión inclinada') <
+            nombres.indexOf('Flexión normal'),
         isTrue,
       );
       expect(
-        nombres.indexOf('Flexión diamante') < nombres.indexOf('Flexión arquero'),
+        nombres.indexOf('Flexión diamante') <
+            nombres.indexOf('Flexión arquero'),
         isTrue,
       );
       expect(p.esPorLado(nombres.indexOf('Flexión arquero')), isTrue);
@@ -52,8 +54,16 @@ void main() {
 
     test('sugiere subir solo si todas las series llegan a la meta', () {
       // Flexión normal: 3 × 15.
-      const bien = [SerieHecha(reps: 15), SerieHecha(reps: 16), SerieHecha(reps: 15)];
-      const casi = [SerieHecha(reps: 15), SerieHecha(reps: 14), SerieHecha(reps: 15)];
+      const bien = [
+        SerieHecha(reps: 15),
+        SerieHecha(reps: 16),
+        SerieHecha(reps: 15),
+      ];
+      const casi = [
+        SerieHecha(reps: 15),
+        SerieHecha(reps: 14),
+        SerieHecha(reps: 15),
+      ];
       const pocas = [SerieHecha(reps: 20), SerieHecha(reps: 20)];
       final s = sugerirSubida('flexion', 2, bien);
       expect(s, isNotNull);
@@ -88,13 +98,25 @@ void main() {
 
     test('las de tiempo miden segundos', () {
       // Tuck front lever: 3 × 15 s.
-      const s = [SerieHecha(segundos: 15), SerieHecha(segundos: 18), SerieHecha(segundos: 15)];
+      const s = [
+        SerieHecha(segundos: 15),
+        SerieHecha(segundos: 18),
+        SerieHecha(segundos: 15),
+      ];
       expect(sugerirSubida('frontlever', 0, s), isNotNull);
-      expect(sugerirSubida('frontlever', 0, const [SerieHecha(reps: 50)]), isNull);
+      expect(
+        sugerirSubida('frontlever', 0, const [SerieHecha(reps: 50)]),
+        isNull,
+      );
     });
 
     test('resolverEjercicio toma el nombre del nivel del usuario', () {
-      const e = EjercicioRutina(nombre: 'Flexiones', repsMin: 8, repsMax: 15, progresion: 'flexion');
+      const e = EjercicioRutina(
+        nombre: 'Flexiones',
+        repsMin: 8,
+        repsMax: 15,
+        progresion: 'flexion',
+      );
       final r = resolverEjercicio(e, {'flexion': 3});
       expect(r.nombre, 'Flexión diamante');
       expect(r.nivel, 3);
@@ -108,7 +130,10 @@ void main() {
   group('plantillas y rutinas', () {
     test('hay empuje, tirón, piernas, core y cuerpo completo', () {
       final enfoques = plantillasBasicas.map((p) => p.rutina.enfoque).toSet();
-      expect(enfoques, containsAll(Enfoque.values.where((e) => e != Enfoque.otro)));
+      expect(
+        enfoques,
+        containsAll(Enfoque.values.where((e) => e != Enfoque.otro)),
+      );
       expect(plantillasBloque2.length, 6);
     });
 
@@ -137,7 +162,11 @@ void main() {
     });
 
     test('json raro no revienta', () {
-      final e = EjercicioRutina.fromJson({'series': '4', 'reps_min': 99.4, 'tipo': '??'});
+      final e = EjercicioRutina.fromJson({
+        'series': '4',
+        'reps_min': 99.4,
+        'tipo': '??',
+      });
       expect(e.series, 4);
       expect(e.repsMin, 99);
       expect(e.tipo, TipoEjercicio.reps);
@@ -167,7 +196,13 @@ void main() {
     });
 
     test('fila de la base ida y vuelta', () {
-      const dp = DiaPlan(dia: 5, tipo: TipoDia.box, rutinaId: 'r', hora: 18, minuto: 30);
+      const dp = DiaPlan(
+        dia: 5,
+        tipo: TipoDia.box,
+        rutinaId: 'r',
+        hora: 18,
+        minuto: 30,
+      );
       final f = dp.toFila();
       expect(f['hora'], '18:30:00');
       expect(f['rutina_id'], isNull); // box no lleva rutina
@@ -188,7 +223,12 @@ void main() {
     test('descansar en día libre no corta la racha', () {
       final p = planLMV();
       // Lun 7, mié 9, vie 11 y lun 14 entrenó. Hoy lun 14.
-      final dias = {d(2026, 12, 7), d(2026, 12, 9), d(2026, 12, 11), d(2026, 12, 14)};
+      final dias = {
+        d(2026, 12, 7),
+        d(2026, 12, 9),
+        d(2026, 12, 11),
+        d(2026, 12, 14),
+      };
       expect(rachaEntrenos(dias, p, d(2026, 12, 14, 20)), 4);
     });
 
@@ -214,7 +254,10 @@ void main() {
     test('sin plan cuenta días seguidos', () {
       final dias = {d(2026, 12, 12), d(2026, 12, 13), d(2026, 12, 14)};
       expect(rachaEntrenos(dias, PlanSemanal.vacio, d(2026, 12, 14, 20)), 3);
-      expect(rachaEntrenos({d(2026, 12, 12)}, PlanSemanal.vacio, d(2026, 12, 14)), 0);
+      expect(
+        rachaEntrenos({d(2026, 12, 12)}, PlanSemanal.vacio, d(2026, 12, 14)),
+        0,
+      );
     });
 
     test('semanas cumplidas', () {
@@ -228,7 +271,8 @@ void main() {
       expect(entrenosDeLaSemana(dias, d(2026, 12, 16)), 1);
     });
 
-    Sesion ses(DateTime dia, List<SerieRegistrada> s) => Sesion(dia: dia, series: s);
+    Sesion ses(DateTime dia, List<SerieRegistrada> s) =>
+        Sesion(dia: dia, series: s);
 
     test('volumen semanal y récords', () {
       final antes = [
@@ -254,7 +298,11 @@ void main() {
       expect(rec['Dominada']!.maxReps, 12);
       expect(rec['Dominada']!.mejorSesionReps, 18);
       expect(rec['Fondo lastrado']!.texto, '+12,5 kg · 6 reps');
-      final vol = volumenSemanal([...antes, nueva], d(2026, 12, 15), semanas: 2);
+      final vol = volumenSemanal(
+        [...antes, nueva],
+        d(2026, 12, 15),
+        semanas: 2,
+      );
       expect(vol.map((v) => v.reps).toList(), [24, 22]);
       expect(vol.last.lunes, lunes);
       expect(ultimaVez([...antes, nueva], 'Dominada').single.reps, 12);
@@ -282,11 +330,17 @@ void main() {
       var e = estadoRounds(c, const Duration(seconds: 5));
       expect(e.fase, FaseRound.preparacion);
       e = estadoRounds(c, const Duration(seconds: 10));
-      expect((e.fase, e.round, e.restante.inSeconds), (FaseRound.round, 1, 180));
+      expect(
+        (e.fase, e.round, e.restante.inSeconds),
+        (FaseRound.round, 1, 180),
+      );
       e = estadoRounds(c, const Duration(seconds: 10 + 175));
       expect(e.ultimos(10), isTrue);
       e = estadoRounds(c, const Duration(seconds: 10 + 180 + 30));
-      expect((e.fase, e.round, e.restante.inSeconds), (FaseRound.descanso, 2, 30));
+      expect(
+        (e.fase, e.round, e.restante.inSeconds),
+        (FaseRound.descanso, 2, 30),
+      );
       e = estadoRounds(c, const Duration(seconds: 10 + 240 + 1));
       expect((e.fase, e.round), (FaseRound.round, 2));
       e = estadoRounds(c, c.total);
@@ -317,8 +371,19 @@ void main() {
 
   group('entreno en vivo', () {
     const ejs = [
-      EjercicioRutina(nombre: 'Dominada', series: 2, repsMax: 10, descansoSeg: 120),
-      EjercicioRutina(nombre: 'Plancha', tipo: TipoEjercicio.tiempo, series: 1, segundos: 45, descansoSeg: 60),
+      EjercicioRutina(
+        nombre: 'Dominada',
+        series: 2,
+        repsMax: 10,
+        descansoSeg: 120,
+      ),
+      EjercicioRutina(
+        nombre: 'Plancha',
+        tipo: TipoEjercicio.tiempo,
+        series: 1,
+        segundos: 45,
+        descansoSeg: 60,
+      ),
     ];
 
     test('registrar avanza series y ejercicios con descanso', () {
@@ -344,9 +409,11 @@ void main() {
 
     test('deshacer vuelve a la serie', () {
       final t0 = DateTime.utc(2026, 12, 14, 12);
-      var v = EntrenoVivo.empezar('Tirón', ejs, t0)
-          .registrar(t0, reps: 9)
-          .registrar(t0, reps: 8);
+      var v = EntrenoVivo.empezar(
+        'Tirón',
+        ejs,
+        t0,
+      ).registrar(t0, reps: 9).registrar(t0, reps: 8);
       v = v.deshacer();
       expect(v.actual!.nombre, 'Dominada');
       expect(v.serie, 2);
@@ -370,7 +437,11 @@ void main() {
 
   group('entreno de hoy, avisos y meta', () {
     final rutinas = [
-      const Rutina(id: 'r1', nombre: 'Empuje', ejercicios: [EjercicioRutina(nombre: 'x')]),
+      const Rutina(
+        id: 'r1',
+        nombre: 'Empuje',
+        ejercicios: [EjercicioRutina(nombre: 'x')],
+      ),
     ];
 
     test('hoy toca, pendiente y aviso que sube al pasar la hora', () {
@@ -422,20 +493,40 @@ void main() {
     test('meta semanal: al día, atrasada, en riesgo y cumplida', () {
       final p = planLMV();
       // Miércoles 16, entrenó el lunes: al día (hoy toca y está a tiempo).
-      var m = metaEjercicio(plan: p, diasEntrenados: {d(2026, 12, 14)}, ahoraLima: d(2026, 12, 16, 8), racha: 1)!;
+      var m = metaEjercicio(
+        plan: p,
+        diasEntrenados: {d(2026, 12, 14)},
+        ahoraLima: d(2026, 12, 16, 8),
+        racha: 1,
+      )!;
       expect(m.estado, EstadoAvanceMeta.enCamino);
       expect(m.titulo, 'Entrenar 3 veces por semana');
       expect(m.detalle, 'Llevas 1 de 3 esta semana; te faltan 2.');
       expect(m.siguientePaso, 'Hoy toca entreno.');
       // Entrenar en un día libre en vez del lunes también vale.
-      m = metaEjercicio(plan: p, diasEntrenados: {d(2026, 12, 15)}, ahoraLima: d(2026, 12, 16, 8), racha: 1)!;
+      m = metaEjercicio(
+        plan: p,
+        diasEntrenados: {d(2026, 12, 15)},
+        ahoraLima: d(2026, 12, 16, 8),
+        racha: 1,
+      )!;
       expect(m.estado, EstadoAvanceMeta.enCamino);
       // Jueves sin nada: solo queda el viernes del plan; necesita días libres.
-      m = metaEjercicio(plan: p, diasEntrenados: const {}, ahoraLima: d(2026, 12, 17, 8), racha: 0)!;
+      m = metaEjercicio(
+        plan: p,
+        diasEntrenados: const {},
+        ahoraLima: d(2026, 12, 17, 8),
+        racha: 0,
+      )!;
       expect(m.estado, EstadoAvanceMeta.atrasada);
       expect(m.siguientePaso, 'El viernes toca entreno.');
       // Sábado sin nada: quedan 2 días y faltan 3.
-      m = metaEjercicio(plan: p, diasEntrenados: const {}, ahoraLima: d(2026, 12, 19, 8), racha: 0)!;
+      m = metaEjercicio(
+        plan: p,
+        diasEntrenados: const {},
+        ahoraLima: d(2026, 12, 19, 8),
+        racha: 0,
+      )!;
       expect(m.estado, EstadoAvanceMeta.enRiesgo);
       m = metaEjercicio(
         plan: p,
@@ -447,7 +538,15 @@ void main() {
       expect(m.progreso, 1);
       expect(m.detalle, 'Semana cumplida: 3 de 3. Racha: 5 entrenos.');
       expect(m.siguientePaso, isNull);
-      expect(metaEjercicio(plan: PlanSemanal.vacio, diasEntrenados: const {}, ahoraLima: lunes, racha: 0), isNull);
+      expect(
+        metaEjercicio(
+          plan: PlanSemanal.vacio,
+          diasEntrenados: const {},
+          ahoraLima: lunes,
+          racha: 0,
+        ),
+        isNull,
+      );
     });
 
     test('el domingo ya entrenado no cuenta días que no quedan', () {

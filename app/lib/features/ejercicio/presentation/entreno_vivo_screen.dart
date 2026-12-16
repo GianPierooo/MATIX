@@ -9,6 +9,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../application/acciones_entreno.dart';
 import '../application/coach_entreno.dart';
+import '../domain/alternativas.dart';
 import '../domain/entrenador.dart';
 import '../domain/entreno_vivo.dart';
 import '../domain/historial.dart';
@@ -17,6 +18,7 @@ import '../domain/rutina.dart';
 import '../domain/sesion.dart';
 import '../domain/temporizador.dart';
 import '../providers/ejercicio_providers.dart';
+import 'alternativas_sheet.dart';
 import 'widgets_entreno.dart';
 
 /// Pantalla oscura del boceto "Entreno en vivo": se lee de lejos, con el
@@ -455,6 +457,17 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
                         _v = _v.saltarEjercicio();
                         if (_v.terminado) _guardar();
                       }),
+                      cambiar: () async {
+                        final e = _v.actual;
+                        if (e == null) return;
+                        final a = await elegirAlternativa(context, e);
+                        if (a == null || !mounted) return;
+                        setState(() {
+                          _v = _v.cambiarActual(cambiarPor(e, a));
+                          _claveValor = '';
+                        });
+                        _anunciarSerie();
+                      },
                       deshacer: _v.registros.isEmpty
                           ? null
                           : () {
@@ -489,6 +502,7 @@ class _VistaSerie extends StatelessWidget {
     required this.pararCuenta,
     required this.registrar,
     required this.saltar,
+    required this.cambiar,
     required this.deshacer,
   });
 
@@ -505,6 +519,7 @@ class _VistaSerie extends StatelessWidget {
   final VoidCallback pararCuenta;
   final VoidCallback registrar;
   final VoidCallback saltar;
+  final VoidCallback cambiar;
   final VoidCallback? deshacer;
 
   @override
@@ -686,13 +701,18 @@ class _VistaSerie extends StatelessWidget {
           contando ? null : registrar,
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
           children: [
             TextButton.icon(
               onPressed: deshacer,
               icon: const Icon(Icons.undo),
               label: const Text('Deshacer'),
+            ),
+            TextButton.icon(
+              onPressed: cambiar,
+              icon: const Icon(Icons.swap_horiz),
+              label: const Text('Cambiar'),
             ),
             TextButton.icon(
               onPressed: saltar,

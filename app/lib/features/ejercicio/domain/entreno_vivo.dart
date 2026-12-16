@@ -60,6 +60,7 @@ class EntrenoVivo {
       actual == null ? 'Listo' : 'Serie $serie de ${actual!.series}';
 
   EntrenoVivo _copy({
+    List<EjercicioRutina>? ejercicios,
     int? indice,
     int? serie,
     List<SerieRegistrada>? registros,
@@ -68,7 +69,7 @@ class EntrenoVivo {
   }) => EntrenoVivo(
     titulo: titulo,
     rutinaId: rutinaId,
-    ejercicios: ejercicios,
+    ejercicios: ejercicios ?? this.ejercicios,
     inicio: inicio,
     indice: indice ?? this.indice,
     serie: serie ?? this.serie,
@@ -117,6 +118,14 @@ class EntrenoVivo {
   /// Salta lo que queda del ejercicio actual (sin registrar).
   EntrenoVivo saltarEjercicio() =>
       terminado ? this : _copy(indice: indice + 1, serie: 1, sinDescanso: true);
+
+  /// Cambia el ejercicio en curso por otro (una alternativa): las series
+  /// que faltan son del nuevo; lo ya registrado queda con su nombre.
+  EntrenoVivo cambiarActual(EjercicioRutina nuevo) {
+    if (terminado) return this;
+    final lista = [...ejercicios]..[indice] = nuevo;
+    return _copy(ejercicios: lista);
+  }
 
   /// Corta el descanso.
   EntrenoVivo sinDescanso() => _copy(sinDescanso: true);

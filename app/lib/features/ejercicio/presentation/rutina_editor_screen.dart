@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../application/acciones_entreno.dart';
+import '../domain/alternativas.dart';
 import '../domain/entrenador.dart';
 import '../domain/plantillas.dart';
 import '../domain/progresiones.dart';
 import '../domain/rutina.dart';
 import '../providers/ejercicio_providers.dart';
 import 'entreno_screen.dart' show empezarRutina;
+import 'alternativas_sheet.dart';
 import 'widgets_entreno.dart';
 
 /// Crear o editar una rutina.
@@ -449,6 +451,24 @@ class _HojaEjercicioState extends State<HojaEjercicio> {
               value: _e.lastre,
               onChanged: (v) => setState(() => _e = _e.copyWith(lastre: v)),
             ),
+            if (alternativasDe(_e.copyWith(nombre: _nombre.text)).isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () async {
+                    final actual = _e.copyWith(nombre: _nombre.text.trim());
+                    final a = await elegirAlternativa(context, actual);
+                    if (a == null || !mounted) return;
+                    setState(() {
+                      _e = cambiarPor(actual, a);
+                      _nombre.text = a.nombre;
+                      _nota.text = a.tecnica;
+                    });
+                  },
+                  icon: const Icon(Icons.swap_horiz),
+                  label: const Text('Cambiar por una alternativa'),
+                ),
+              ),
             TextField(
               controller: _nota,
               textCapitalization: TextCapitalization.sentences,
