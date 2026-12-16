@@ -130,7 +130,7 @@ Sin servidor · Finanzas (Fase 3):
 - ⏳ Captura automática: Edge Function `plata-captura` desplegada y probada (16-dic). Falta pegar el Apps Script en el Gmail y probar el lector de avisos en el Honor (necesita release completa). Los formatos de los avisos de Android se afinan con lo que caiga en "No entendido".
 - ✅ Plata bloque 1 (0083): tarjetas de crédito con cierre, pago y línea (cuánto pagar, hasta cuándo, mejor día para comprar, aviso en Hoy antes del vencimiento), "Hoy puedes gastar" en Plata y en Vida, y calendario de los próximos 30 días con saldo proyectado.
 - ✅ Plata bloque 2 (0120): "Tu plata de hoy" en el Cierre del día (revisar lo que entró solo), "¿esto es tu luz?" que enlaza un gasto con su pago sin contarlo dos veces, cuadrar saldo con un toque en Cuentas y "¿apartas para tus metas?" cuando entra el sueldo.
-- ⏳ Plata bloque 3: avisos de suscripción nueva, subida de precio y cobro duplicado; gastos anuales en cuotas; resumen del domingo.
+- ✅ Plata bloque 3: "Ojo con estos cobros" (suscripción nueva, subida de precio, cobro duplicado) en Plata y en Hoy; gastos grandes del año con cuánto apartar al mes y su meta en un toque; resumen del domingo (semana contra tu normal, hormiga, fin de semana, categoría disparada).
 - ⏳ Plata bloque 4: dólares como moneda completa con tipo de cambio del día; widget con disponible hoy y el próximo pago.
 - ⏳ Probar Finanzas en el teléfono con el cerebro apagado (incluye fotos reales de boletas y Yape).
 - ✅ 3.C pagos programados (0068: registrar/saltar por RPC sin duplicar entre teléfonos, aviso local el día antes y el día, «Por pagar» en Finanzas e Inicio, «qué me toca pagar» en el chat) y presupuestos por categoría (mensual o semanal, ritmo por día, aviso al 80 % y 100 % al guardar).

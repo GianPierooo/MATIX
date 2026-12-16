@@ -8,6 +8,7 @@ import '../domain/catalogo_finanzas.dart';
 import '../domain/coincidencias_pago.dart';
 import '../domain/disponible_hoy.dart';
 import '../domain/gastos_anuales.dart';
+import '../domain/resumen_semana.dart';
 import '../domain/revision_dia.dart';
 import '../domain/tarjetas.dart';
 import 'captura_auto_providers.dart';
@@ -115,3 +116,13 @@ final gastosAnualesProvider = Provider<List<GastoAnual>>(
     hoy: ahoraLima(),
   ),
 );
+
+/// El resumen de la semana (domingo y lunes), si no lo descartaste.
+final resumenSemanaProvider = Provider<ResumenSemana?>((ref) {
+  final movs = ref.watch(movimientosListProvider).valueOrNull;
+  if (movs == null) return null;
+  final r = resumenSemana(movs, ahoraLima());
+  if (r == null || r.vacio) return null;
+  if (ref.watch(descartesPlataProvider).contains(r.clave)) return null;
+  return r;
+});

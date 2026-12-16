@@ -46,6 +46,15 @@ final avisosHoyFinanzasProvider = FutureProvider<List<AvisoHoy>>((ref) async {
         a.copyWith(alAccionar: () => pagarDirecto(ref, porId[a.id]!, arbol))
       else
         a,
+    if (ref.watch(resumenSemanaProvider) case final r?)
+      AvisoHoy(
+        id: r.clave,
+        area: AreaAviso.plata,
+        prioridad: PrioridadAviso.baja,
+        titulo: 'Tu resumen de la semana',
+        detalle: 'Gastaste ${montoSoles(r.gastado)}',
+        ruta: 'finanzas',
+      ),
     for (final c in ref.watch(avisosCargosProvider).take(2))
       avisoHoyDeCargo(
         c,

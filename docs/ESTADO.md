@@ -275,6 +275,18 @@
 > de su cuenta) y lo apartas en un toque. Los "No" y "Ahora no" se
 > recuerdan en el teléfono.
 >
+> Plata bloque 3 (16-dic-2026), avisos sin IA: "Ojo con estos cobros" en
+> Plata y en Hoy avisa de una suscripción nueva (el mismo comercio cobra
+> cada mes y no está en tus pagos; se agrega en un toque), de una subida
+> de precio (un cobro mensual que siempre fue igual vino más caro) y de un
+> cobro duplicado (mismo monto en el mismo comercio en dos días, si es algo
+> mensual o de S/ 100 o más). "Gastos grandes del año": los pagos anuales,
+> cada 3 meses o únicos lejanos (SOAT, regalos de diciembre) con cuánto
+> apartar al mes; un toque crea la meta para juntarlo. Resumen del domingo
+> (domingo y lunes, en Plata y en Hoy): lo gastado contra tu semana normal,
+> gastos hormiga, cuánto se fue el fin de semana y qué categoría se disparó
+> contra el mismo tramo del mes pasado.
+>
 > Revisión transversal de UI (13-dic-2026): errores en español claro
 > (`core/error_amable.dart`, `explicarError`) en vez de la excepción cruda;
 > Más sin inglés ni "cerebro", intensidad de avisos oculta sin servidor y filas
