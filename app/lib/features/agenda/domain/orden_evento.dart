@@ -636,7 +636,7 @@ class OrdenEvento {
 
 final _palabraEvento = RegExp(
   r'\b(?:evento|reunion|cita|junta|clase|examen|almuerzo|cena|calendario|'
-  r'agenda|lo\s+de|el\s+de|la\s+de|lo\s+del|el\s+del|la\s+del)\b',
+  r'agenda)\b',
 );
 
 final _moverRe = RegExp(

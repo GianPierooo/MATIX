@@ -215,9 +215,9 @@ void main() {
     await sembrar(eventos, 'Dentista', p(17, 16));
     final t = await di('cancela lo de mañana');
     expect(t.respuesta, '¿Cancelo «Dentista» de mañana a las 4 p. m.?');
-    expect(t.opciones!.opciones, ['Sí, cancélalo', 'No, déjalo']);
+    expect(t.opciones!.opciones, ['Sí', 'No']);
     expect(eventos.papelera, isEmpty);
-    final n = await di('No, déjalo');
+    final n = await di('No');
     expect(n.respuesta, 'Listo, lo dejo como estaba.');
     expect(eventos.papelera, isEmpty);
   });
@@ -225,7 +225,7 @@ void main() {
   test('cancelar con «sí» y Deshacer', () async {
     final e = await sembrar(eventos, 'Dentista', p(17, 16));
     await di('cancela el dentista');
-    final s = await di('Sí, cancélalo');
+    final s = await di('Sí');
     expect(s.respuesta, 'Listo, cancelé «Dentista».');
     expect(eventos.papelera, {e.id});
     await s.deshacer!.ejecutar();
@@ -276,5 +276,37 @@ void main() {
   test('evento explícito que no existe: lo dice', () async {
     final t = await di('cancela la reunión con Pedro');
     expect(t.respuesta, startsWith('No encontré ese evento'));
+  });
+
+  test('la memoria compartida recuerda el evento', () async {
+    await di('agenda dentista mañana a las 4pm');
+    final u = chat.memoria.ultimo(ahora: ahora)!;
+    expect(u.tipo, 'evento');
+    expect(u.titulo, 'Dentista');
+    expect(u.fecha, DateTime.utc(2026, 12, 17));
+  });
+
+  test('muévelo tras hablar de una tarea es de Tareas', () async {
+    await di('agenda dentista mañana a las 4pm');
+    await di('crea tarea pagar la luz mañana a las 3pm');
+    final t = await di('muévelo para el viernes a las 4pm');
+    expect(t.respuesta, isNot(contains('Dentista')));
+    expect(eventos.lista.single.iniciaEn, inst(p(17, 16)));
+  });
+
+  test('parecido: pregunta «¿Te refieres a...?» y aplica con Sí', () async {
+    await sembrar(eventos, 'Reunión con Juan', p(18, 15));
+    final t = await di('cancela la reunión con Juam');
+    expect(t.respuesta, contains('¿Te refieres a «Reunión con Juan»'));
+    expect(t.opciones!.opciones, ['Sí', 'No']);
+    final c = await di('Sí');
+    expect(c.respuesta, startsWith('¿Cancelo «Reunión con Juan»'));
+    await di('Sí');
+    expect(eventos.papelera, hasLength(1));
+  });
+
+  test('lo de mañana sin eventos queda para Tareas', () async {
+    final t = await di('cancela lo de mañana');
+    expect(t.respuesta, isNot(startsWith('No encontré ese evento')));
   });
 }

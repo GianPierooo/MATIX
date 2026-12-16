@@ -182,7 +182,8 @@ void main() {
       final o = detectarOrdenEvento('cancela lo de mañana', ahora)!;
       expect(o.accion, AccionEvento.cancelar);
       expect(o.ref.dia, DateTime.utc(2026, 12, 17));
-      expect(o.explicito, isTrue);
+      // "lo de" no dice que sea un evento: si no hay, sigue Tareas.
+      expect(o.explicito, isFalse);
     });
 
     test('no toca frases de tareas', () {

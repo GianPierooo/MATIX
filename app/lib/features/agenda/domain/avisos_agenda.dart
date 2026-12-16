@@ -37,17 +37,22 @@ List<AvisoHoy> avisosAgenda(
     if (!vistos.add(id)) continue;
     final falta = ini.difference(ahora);
     final lugar = (e.ubicacion ?? '').trim();
-    out.add(AvisoHoy(
-      id: id,
-      area: AreaAviso.agenda,
-      // Lo más cercano, más arriba.
-      prioridad: PrioridadAviso.urgente +
-          (falta <= const Duration(minutes: 30) ? 5 : 0),
-      titulo: '${e.titulo} a las ${_hm(pared(ini))}',
-      detalle: lugar.isEmpty ? faltaTexto(falta) : '${faltaTexto(falta)} · $lugar',
-      accion: 'Ver',
-      ruta: 'evento:${e.id}',
-    ));
+    out.add(
+      AvisoHoy(
+        id: id,
+        area: AreaAviso.agenda,
+        // Lo más cercano, más arriba.
+        prioridad:
+            PrioridadAviso.urgente +
+            (falta <= const Duration(minutes: 30) ? 5 : 0),
+        titulo: '${e.titulo} a las ${_hm(pared(ini))}',
+        detalle: lugar.isEmpty
+            ? faltaTexto(falta)
+            : '${faltaTexto(falta)} · $lugar',
+        accion: 'Ver',
+        ruta: 'evento:${e.id}',
+      ),
+    );
   }
   out.sort((a, b) => b.prioridad.compareTo(a.prioridad));
   return out;

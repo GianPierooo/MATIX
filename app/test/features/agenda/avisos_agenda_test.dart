@@ -22,7 +22,11 @@ void main() {
   test('solo eventos con hora que empiezan en menos de 2 horas', () {
     final a = avisosAgenda([
       _ev('pasado', ahora.subtract(const Duration(minutes: 5))),
-      _ev('pronto', ahora.add(const Duration(minutes: 45)), lugar: 'Miraflores'),
+      _ev(
+        'pronto',
+        ahora.add(const Duration(minutes: 45)),
+        lugar: 'Miraflores',
+      ),
       _ev('justo', ahora.add(const Duration(hours: 2))),
       _ev('tarde', ahora.add(const Duration(hours: 2, minutes: 1))),
       _ev('dia', ahora.add(const Duration(hours: 1)), todo: true),
@@ -43,8 +47,9 @@ void main() {
       _ev('a', ahora.add(const Duration(minutes: 20))),
     ], ahora);
     expect(a.first.ruta, 'evento:a');
-    final otra = avisosAgenda([_ev('a', ahora.add(const Duration(minutes: 20)))],
-        ahora.add(const Duration(minutes: 5)));
+    final otra = avisosAgenda([
+      _ev('a', ahora.add(const Duration(minutes: 20))),
+    ], ahora.add(const Duration(minutes: 5)));
     expect(otra.first.id, a.first.id);
   });
 
@@ -55,10 +60,14 @@ void main() {
 
   test('sinChoque quita los huecos que pisan el entreno', () {
     final d = DateTime.utc(2026, 12, 14);
-    final h1 = HuecoLibre(d.add(const Duration(hours: 9)),
-        d.add(const Duration(hours: 11)));
-    final h2 = HuecoLibre(d.add(const Duration(hours: 17)),
-        d.add(const Duration(hours: 19)));
+    final h1 = HuecoLibre(
+      d.add(const Duration(hours: 9)),
+      d.add(const Duration(hours: 11)),
+    );
+    final h2 = HuecoLibre(
+      d.add(const Duration(hours: 17)),
+      d.add(const Duration(hours: 19)),
+    );
     final r = sinChoque([h1, h2], d.add(const Duration(hours: 18)), 45);
     expect(r, [h1]);
     expect(sinChoque([h1, h2], null, 45), [h1, h2]);

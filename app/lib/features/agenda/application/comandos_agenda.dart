@@ -13,6 +13,8 @@
 library;
 
 import '../../../core/comandos/fechas_es.dart' as fechas;
+import '../../asistente/nlu/difuso.dart';
+import '../../asistente/nlu/memoria.dart';
 import '../../asistente/registro/comando_matix.dart';
 import '../../eventos/data/eventos_repository.dart';
 import '../../eventos/domain/borrador_evento.dart';
@@ -42,6 +44,10 @@ class ComandosAgenda {
   static const ventanaBusqueda = Duration(days: 60);
 
   String? _ultimoId;
+
+  /// Memoria corta compartida con los demás comandos (SIN-IA, §9): llega en
+  /// cada `ContextoComando`. Sin ella (tests viejos) se usa [_ultimoId].
+  MemoriaConversacion? _memoria;
   _Espera? _espera;
 
   /// El último evento creado o tocado por el chat (para "muévelo").
@@ -54,7 +60,10 @@ class ComandosAgenda {
       descripcion: 'Respuesta a lo que la Agenda acaba de preguntar.',
       riesgo: Riesgo.consecuente,
       reconocer: _reconocerRespuesta,
-      handler: (r, c) => _responder(r.dato! as _Respuesta, c.ahora),
+      handler: (r, c) {
+        _memoria = c.memoria ?? _memoria;
+        return _responder(r.dato! as _Respuesta, c.ahora);
+      },
       verbos: const ['si', 'no', 'dale'],
       tablas: const ['eventos'],
       prioridad: prioridadRespuesta,
@@ -75,7 +84,10 @@ class ComandosAgenda {
           dato: o,
         );
       },
-      handler: (r, c) => _agendar(r.dato! as OrdenAgendar, c.ahora),
+      handler: (r, c) {
+        _memoria = c.memoria ?? _memoria;
+        return _agendar(r.dato! as OrdenAgendar, c.ahora);
+      },
       verbos: const ['agenda', 'agendame', 'programa', 'tengo'],
       sustantivos: const ['evento', 'reunion', 'cita', 'calendario'],
       entidades: const ['titulo', 'inicio', 'fin', 'lugar', 'persona'],
@@ -137,7 +149,10 @@ class ComandosAgenda {
         dato: o,
       );
     },
-    handler: (r, c) => _ordenar(r.dato! as OrdenEvento, c.ahora),
+    handler: (r, c) {
+      _memoria = c.memoria ?? _memoria;
+      return _ordenar(r.dato! as OrdenEvento, c.ahora);
+    },
     verbos: verbos,
     sustantivos: const ['evento', 'reunion', 'cita'],
     entidades: const ['evento', 'dia', 'hora'],
@@ -200,6 +215,14 @@ class ComandosAgenda {
         }
         final m = buscarEventos(e.opciones, refDe(n, ahora), ahora);
         return m.length == 1 ? _Respuesta.elige(m.single) : null;
+      case _EsperaParecido():
+        if (no) return const _Respuesta.no();
+        if (RegExp(
+          r'^(?:si|sip|dale|ya|ok|okey|claro|eso|ese|esa|exacto)\b',
+        ).hasMatch(n)) {
+          return _Respuesta.elige(e.evento);
+        }
+        return null;
       case _EsperaCuando():
         if (no) return const _Respuesta.no();
         final o = detectarAgendar('agenda ${e.titulo} $mensaje', ahora);
@@ -217,6 +240,8 @@ class ComandosAgenda {
       case _EsperaConfirmar():
         return _cancelar(e.evento, ahora, serie: r.serie);
       case _EsperaEleccion():
+        return _aplicar(e.orden, r.elegido!, ahora);
+      case _EsperaParecido():
         return _aplicar(e.orden, r.elegido!, ahora);
       case _EsperaCuando():
         return _agendar(r.agenda!, ahora);
@@ -247,7 +272,7 @@ class ComandosAgenda {
       recordatorioOffsetMin: aviso,
       regla: o.regla,
     );
-    _ultimoId = e.id;
+    _recordar(e, inicio, ahora);
     final partes = StringBuffer('Listo, agendé «${o.titulo}» ')
       ..write(
         o.regla != null
@@ -271,7 +296,7 @@ class ComandosAgenda {
       deshacer: DeshacerAccion(
         ejecutar: () async {
           await _eventos.borrar(e.id);
-          if (_ultimoId == e.id) _ultimoId = null;
+          _olvidar(e.id);
           return 'Listo, quité «${o.titulo}» de tu agenda.';
         },
       ),
@@ -295,7 +320,34 @@ class ComandosAgenda {
   Future<ChatTurno?> _ordenar(OrdenEvento o, DateTime ahora) async {
     final todos = await _eventos.listar();
     final ocurrencias = ocurrenciasPara(todos, ahora);
-    final lista = buscarEventos(ocurrencias, o.ref, ahora, ultimoId: _ultimoId);
+    final lista = buscarEventos(
+      ocurrencias,
+      o.ref,
+      ahora,
+      ultimoId: _ultimoEvento(ahora),
+    );
+    if (o.ref.dia != null) _memoria?.recordarDia(o.ref.dia!);
+    if (lista.isEmpty && o.ref.palabras.isNotEmpty) {
+      // No calza tal cual: el más parecido, si se parece bastante. Sin
+      // "evento", "reunión"... se exige más (puede ser una tarea).
+      final parecido = _parecido(ocurrencias, o, ahora);
+      if (parecido != null) {
+        _espera = _EsperaParecido(o, parecido, ahora);
+        final p =
+            '¿Te refieres a «${parecido.titulo}» de '
+            '${_cuando(fechas.ahoraLima(parecido.iniciaEn), null, parecido.todoElDia, ahora)}?';
+        return ChatTurno(
+          respuesta: 'No encontré «${o.ref.palabras.join(' ')}» tal cual. $p',
+          toolsUsadas: const [],
+          tablasCambiadas: const [],
+          opciones: BloqueOpciones(
+            pregunta: p,
+            opciones: const ['Sí', 'No'],
+            tipo: 'seleccion_unica',
+          ),
+        );
+      }
+    }
     if (lista.isEmpty) {
       // Sin "evento", "reunión"...: puede ser una tarea. Que siga Tareas.
       if (!o.explicito) return null;
@@ -328,7 +380,7 @@ class ComandosAgenda {
   }
 
   Future<ChatTurno> _aplicar(OrdenEvento o, Evento e, DateTime ahora) async {
-    _ultimoId = e.serie?.id ?? e.id;
+    _recordar(e, fechas.ahoraLima(e.iniciaEn), ahora);
     switch (o.accion) {
       case AccionEvento.mover:
         return _mover(o, e, ahora);
@@ -438,7 +490,7 @@ class ComandosAgenda {
         tablasCambiadas: const [],
         opciones: BloqueOpciones(
           pregunta: p,
-          opciones: const ['Solo esta vez', 'Toda la serie', 'No, déjalo'],
+          opciones: const ['Solo esta vez', 'Toda la serie', 'No'],
           tipo: 'seleccion_unica',
         ),
       );
@@ -451,7 +503,7 @@ class ComandosAgenda {
       tarjetas: [_tarjeta(e, inicio: inicio)],
       opciones: BloqueOpciones(
         pregunta: p,
-        opciones: const ['Sí, cancélalo', 'No, déjalo'],
+        opciones: const ['Sí', 'No'],
         tipo: 'seleccion_unica',
       ),
     );
@@ -469,7 +521,7 @@ class ComandosAgenda {
       alcance: soloEsta ? AlcanceSerie.soloEsta : AlcanceSerie.todaSerie,
       fecha: soloEsta ? e.iniciaEn : null,
     );
-    if (_ultimoId == id) _ultimoId = null;
+    _olvidar(id);
     final que = soloEsta
         ? '«${e.titulo}» de ${_cuando(fechas.ahoraLima(e.iniciaEn), null, e.todoElDia, ahora)}'
         : serie
@@ -492,6 +544,57 @@ class ComandosAgenda {
   }
 
   // ── Ayudas ──────────────────────────────────────────────────────────────
+
+  /// El evento más parecido a lo que se nombró (búsqueda difusa de SIN-IA),
+  /// del día pedido si lo hay; uno por serie y primero los que vienen.
+  Evento? _parecido(List<Evento> ocurrencias, OrdenEvento o, DateTime ahora) {
+    final dia = o.ref.dia;
+    final base = buscarEventos(
+      ocurrencias,
+      RefEvento(dia: dia, palabras: const ['']),
+      ahora,
+    );
+    final hallados = buscarDifuso(
+      base,
+      o.ref.palabras.join(' '),
+      (e) => e.titulo,
+      umbral: o.explicito ? 0.6 : 0.85,
+    );
+    return hallados.isEmpty ? null : hallados.first;
+  }
+
+  /// Deja el evento en la memoria corta: "muévelo", "lo de mañana".
+  void _recordar(Evento e, DateTime inicioPared, DateTime ahora) {
+    final id = e.serie?.id ?? e.id;
+    _ultimoId = id;
+    _memoria?.recordar(
+      Referente(
+        tipo: 'evento',
+        id: id,
+        titulo: e.titulo,
+        cuando: ahora,
+        fecha: DateTime.utc(
+          inicioPared.year,
+          inicioPared.month,
+          inicioPared.day,
+        ),
+      ),
+    );
+  }
+
+  void _olvidar(String id) {
+    if (_ultimoId == id) _ultimoId = null;
+    _memoria?.olvidar('evento', id);
+  }
+
+  /// El evento de "muévelo": solo si lo último de lo que se habló es un
+  /// evento (si fue una tarea, "muévelo" es de Tareas).
+  String? _ultimoEvento(DateTime ahora) {
+    final m = _memoria;
+    if (m == null) return _ultimoId;
+    final u = m.ultimo(ahora: ahora);
+    return u?.tipo == 'evento' ? u!.id : null;
+  }
 
   Map<String, dynamic> _foto(Evento e) => {
     'inicia_en': e.iniciaEn.toUtc().toIso8601String(),
@@ -658,6 +761,13 @@ class _EsperaEleccion extends _Espera {
   final OrdenEvento orden;
   final List<Evento> opciones;
   final List<String> etiquetas;
+}
+
+class _EsperaParecido extends _Espera {
+  const _EsperaParecido(this.orden, this.evento, DateTime creada)
+    : super(creada);
+  final OrdenEvento orden;
+  final Evento evento;
 }
 
 class _EsperaCuando extends _Espera {
