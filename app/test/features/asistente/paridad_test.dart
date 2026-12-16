@@ -46,7 +46,10 @@ class _Almacen implements AtajosAlmacen {
 
 Future<MatixChatLocal> _mundo() async {
   final tareas = MemTareas();
-  await tareas.crear(titulo: 'pagar la luz', venceEn: DateTime.utc(2026, 12, 17, 22));
+  await tareas.crear(
+    titulo: 'pagar la luz',
+    venceEn: DateTime.utc(2026, 12, 17, 22),
+  );
   await tareas.crear(titulo: 'llamar al dentista');
   await tareas.crear(titulo: 'comprar pan');
   await tareas.crear(titulo: 'comprar leche');
@@ -159,20 +162,23 @@ const _conversaciones = [
 void main() {
   test('el chat local responde igual que antes del registro', () async {
     final casos = <Map<String, Object?>>[
-      for (final f in _frases) {'turnos': await _correr([f])},
+      for (final f in _frases)
+        {
+          'turnos': await _correr([f]),
+        },
       for (final c in _conversaciones) {'turnos': await _correr(c)},
     ];
     final f = File(_ruta);
     if (_grabar) {
       const enc = JsonEncoder.withIndent('  ');
-      await f.writeAsString('${enc.convert({
-        '_doc': 'Grabado con el chat local de antes del registro ComandoMatix. '
-            'Lo usa test/features/asistente/paridad_test.dart.',
-        'casos': casos,
-      })}\n');
+      await f.writeAsString(
+        '${enc.convert({'_doc': 'Grabado con el chat local de antes del registro ComandoMatix. '
+            'Lo usa test/features/asistente/paridad_test.dart.', 'casos': casos})}\n',
+      );
       return;
     }
-    final esperado = (jsonDecode(await f.readAsString()) as Map)['casos'] as List;
+    final esperado =
+        (jsonDecode(await f.readAsString()) as Map)['casos'] as List;
     expect(casos.length, esperado.length);
     for (var i = 0; i < casos.length; i++) {
       expect(

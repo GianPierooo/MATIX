@@ -1,3 +1,4 @@
+import '../../asistente/registro/comando_matix.dart';
 import 'matix_chat_repository.dart';
 
 /// Una sección que enseña frases nuevas al chat local de Matix (sin IA).
@@ -13,4 +14,15 @@ abstract class ExtensionChatLocal {
 
   /// Ejemplos de frases para el mensaje de ayuda ("«almorcé lomo saltado»").
   String get ayuda;
+}
+
+/// Una extensión que declara sus comandos en el registro único
+/// (`ComandoMatix`, docs/Asistente_Sin_IA.md). Sus reconocedores son puros y
+/// un SUPERCONJUNTO de lo que `intentar` contesta: el handler puede declinar
+/// (devolver null) y el chat sigue con el siguiente candidato. Las extensiones
+/// que no la implementan siguen funcionando: se prueban siempre, en su turno.
+abstract class ExtensionConComandos implements ExtensionChatLocal {
+  /// Sus comandos, en el orden en que se prueban, todos con [prioridad] y con
+  /// handler.
+  List<ComandoMatix> comandos({required int prioridad});
 }

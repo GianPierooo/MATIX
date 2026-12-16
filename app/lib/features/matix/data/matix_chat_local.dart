@@ -1,5 +1,6 @@
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../../core/comandos/ruta_rapida.dart' as ruta;
+import '../../asistente/registro/comando_matix.dart';
 import '../../atajos/data/atajos_repository.dart';
 import '../../atajos/domain/atajo.dart';
 import '../../tareas/data/tareas_repository.dart';
@@ -33,12 +34,208 @@ class MatixChatLocal implements MatixChatRepository {
     CrearApunte? crearApunte,
     DateTime Function()? reloj,
     List<ExtensionChatLocal> extensiones = const [],
+    List<ComandoMatix> comandos = const [],
     AtajosRepository? atajos,
   }) : _tareas = tareas,
        _atajos = atajos,
        _crearApunte = crearApunte,
        _reloj = reloj ?? fechas.ahoraLima,
-       _extensiones = extensiones;
+       _extensiones = extensiones {
+    _armarRegistro(comandos);
+  }
+
+  /// Registro único de comandos (docs/Asistente_Sin_IA.md, fase 1): lo que
+  /// el chat entiende sale de aquí. Las otras áreas (agenda...) se suman con
+  /// `comandos:` o registrando en [registro].
+  final registro = RegistroComandos();
+
+  /// Prioridades: las extensiones van primero (como siempre: plata, comida),
+  /// luego los [comandos] de otras áreas, luego tareas y apuntes.
+  static const prioridadExtensiones = 1000;
+  static const prioridadRutaRapida = 100;
+  static const prioridadOrdenesTareas = 90;
+  static const prioridadMeridiano = 10;
+
+  void _armarRegistro(List<ComandoMatix> extra) {
+    var p = prioridadExtensiones;
+    for (final e in _extensiones) {
+      if (e is ExtensionConComandos) {
+        registro.registrarTodos(e.comandos(prioridad: p));
+      } else {
+        // Extensión sin comandos declarados: se prueba siempre, en su turno.
+        final nombre = 'extension_${registro.comandos.length}';
+        registro.registrar(
+          ComandoMatix(
+            nombre: nombre,
+            dominio: 'extension',
+            descripcion: 'Extensión sin comandos declarados.',
+            riesgo: Riesgo.segura,
+            reconocer: (m, _) => Reconocimiento(nombre, puntaje: 0),
+            handler: (r, c) => e.intentar(c.mensaje),
+            prioridad: p,
+            grupo: nombre,
+          ),
+        );
+      }
+      p -= 10;
+    }
+    registro.registrarTodos(extra);
+    registro.registrarTodos(comandosTareas());
+  }
+
+  /// Los comandos de tareas, apuntes y saludos, con su handler.
+  List<ComandoMatix> comandosTareas() {
+    ruta.IntencionRapida? rapida(String m, DateTime a) =>
+        ruta.detectar(m, ahora: a);
+    Reconocedor deRuta(String tipo, [String? nombre]) => (m, a) {
+      final i = rapida(m, a);
+      if (i == null || i.tipo != tipo || i.nombre != nombre) return null;
+      return Reconocimiento(
+        nombre ?? tipo,
+        entidades: i.args ?? const {},
+        dato: i,
+      );
+    };
+    Future<ChatTurno?> ejecutarRuta(Reconocimiento r, ContextoComando c) =>
+        _ejecutar(r.dato! as ruta.IntencionRapida, c.ahora);
+    Reconocedor deOrden(AccionTarea accion, String nombre) => (m, a) {
+      final o = detectarOrdenTarea(m, a);
+      if (o == null || o.accion != accion) return null;
+      return Reconocimiento(
+        nombre,
+        entidades: {'tarea': o.consulta, 'fecha': o.nuevaFecha},
+        dato: o,
+      );
+    };
+    Future<ChatTurno?> ejecutarOrden(Reconocimiento r, ContextoComando c) =>
+        _ordenar(r.dato! as OrdenTarea, c.ahora);
+    ComandoMatix orden(
+      AccionTarea accion,
+      String nombre,
+      String descripcion,
+      List<String> verbos, {
+      Riesgo riesgo = Riesgo.segura,
+      List<String> ejemplos = const [],
+    }) => ComandoMatix(
+      nombre: nombre,
+      dominio: 'tareas',
+      descripcion: descripcion,
+      riesgo: riesgo,
+      reconocer: deOrden(accion, nombre),
+      handler: ejecutarOrden,
+      verbos: verbos,
+      sustantivos: const ['tarea'],
+      entidades: const ['tarea'],
+      tablas: const ['tareas'],
+      ejemplos: ejemplos,
+      prioridad: prioridadOrdenesTareas,
+    );
+    return [
+      ComandoMatix(
+        nombre: 'saludo',
+        dominio: 'charla',
+        descripcion: 'Saludos, gracias y afirmaciones cortas.',
+        riesgo: Riesgo.segura,
+        reconocer: deRuta('saludo'),
+        handler: ejecutarRuta,
+        verbos: const ['hola', 'gracias', 'ok'],
+        ejemplos: const ['hola', 'buenos días', 'gracias'],
+        prioridad: prioridadRutaRapida,
+      ),
+      ComandoMatix(
+        nombre: 'crear_apunte',
+        dominio: 'apuntes',
+        descripcion: 'Guarda un apunte («anota: X»).',
+        riesgo: Riesgo.segura,
+        reconocer: deRuta('tool', 'crear_apunte'),
+        handler: ejecutarRuta,
+        verbos: const ['anota', 'apunta'],
+        sustantivos: const ['apunte', 'nota', 'idea'],
+        entidades: const ['titulo'],
+        tablas: const ['apuntes'],
+        ejemplos: const ['anota: idea para el proyecto'],
+        prioridad: prioridadRutaRapida,
+      ),
+      ComandoMatix(
+        nombre: 'crear_tarea',
+        dominio: 'tareas',
+        descripcion: 'Crea una tarea, con fecha y hora si las dice.',
+        riesgo: Riesgo.segura,
+        reconocer: deRuta('tool', 'crear_tarea'),
+        handler: ejecutarRuta,
+        verbos: const ['crea', 'agrega', 'pon', 'recuerdame', 'agenda'],
+        sustantivos: const ['tarea', 'pendiente', 'recordatorio'],
+        entidades: const ['titulo', 'fecha'],
+        tablas: const ['tareas'],
+        ejemplos: const ['recuérdame llamar al banco mañana a las 3pm'],
+        prioridad: prioridadRutaRapida,
+      ),
+      ComandoMatix(
+        nombre: 'consultar_tareas',
+        dominio: 'tareas',
+        descripcion: 'Lista las tareas pendientes de un periodo.',
+        riesgo: Riesgo.segura,
+        reconocer: deRuta('tool', 'consultar_tareas'),
+        handler: ejecutarRuta,
+        verbos: const ['tengo', 'que'],
+        sustantivos: const ['tareas', 'pendientes'],
+        entidades: const ['periodo'],
+        ejemplos: const ['qué tareas tengo hoy', 'mis pendientes'],
+        prioridad: prioridadRutaRapida,
+      ),
+      orden(
+        AccionTarea.completar,
+        'completar_tarea',
+        'Marca una tarea como hecha.',
+        const ['completa', 'termine', 'ya hice'],
+        ejemplos: const ['completa la tarea pagar la luz'],
+      ),
+      orden(
+        AccionTarea.reabrir,
+        'reabrir_tarea',
+        'Reabre una tarea completada.',
+        const ['reabre', 'desmarca'],
+        ejemplos: const ['reabre la tarea leer'],
+      ),
+      orden(
+        AccionTarea.mover,
+        'mover_tarea',
+        'Cambia la fecha de una tarea.',
+        const ['mueve', 'pasa', 'cambia'],
+        ejemplos: const ['mueve la tarea dentista para el viernes'],
+      ),
+      orden(
+        AccionTarea.borrar,
+        'borrar_tarea',
+        'Manda una tarea a la papelera (se puede restaurar).',
+        const ['borra', 'elimina', 'quita'],
+        riesgo: Riesgo.consecuente,
+        ejemplos: const ['borra la tarea comprar pan'],
+      ),
+      orden(
+        AccionTarea.restaurar,
+        'restaurar_tarea',
+        'Saca una tarea de la papelera.',
+        const ['restaura', 'recupera'],
+        ejemplos: const ['restaura la tarea X'],
+      ),
+      ComandoMatix(
+        nombre: 'aclarar_meridiano',
+        dominio: 'tareas',
+        descripcion: 'Pregunta a. m. o p. m. cuando la hora no lo dice.',
+        riesgo: Riesgo.segura,
+        reconocer: (m, a) {
+          final d = _meridianoAmbiguo(m, a);
+          return d == null
+              ? null
+              : Reconocimiento('aclarar_meridiano', dato: d);
+        },
+        handler: (r, c) async => _preguntarMeridiano(r.dato! as _Meridiano),
+        entidades: const ['hora'],
+        prioridad: prioridadMeridiano,
+      ),
+    ];
+  }
 
   final TareasRepository _tareas;
   final CrearApunte? _crearApunte;
@@ -106,20 +303,8 @@ class MatixChatLocal implements MatixChatRepository {
 
   /// Las reglas fijas (extensiones, ruta rápida, órdenes, meridiano). null si
   /// ninguna entiende la frase. No mira atajos.
-  Future<ChatTurno?> _entender(String mensaje, DateTime ahora) async {
-    for (final e in _extensiones) {
-      final turno = await e.intentar(mensaje);
-      if (turno != null) return turno;
-    }
-
-    final intencion = ruta.detectar(mensaje, ahora: ahora);
-    if (intencion != null) return _ejecutar(intencion, ahora);
-
-    final orden = detectarOrdenTarea(mensaje, ahora);
-    if (orden != null) return _ordenar(orden, ahora);
-
-    return _preguntarMeridiano(mensaje, ahora);
-  }
+  Future<ChatTurno?> _entender(String mensaje, DateTime ahora) =>
+      registro.despachar(mensaje, ahora);
 
   // ── Atajos aprendidos (sin IA) ───────────────────────────────────────────
 
@@ -523,7 +708,8 @@ class MatixChatLocal implements MatixChatRepository {
 
   /// "crea tarea X mañana a las 5": la hora no dice a. m./p. m. Si con
   /// cualquiera de las dos la frase se entiende, lo preguntamos.
-  ChatTurno? _preguntarMeridiano(String mensaje, DateTime ahora) {
+  /// Puro: la hora ambigua y las dos lecturas, o null.
+  static _Meridiano? _meridianoAmbiguo(String mensaje, DateTime ahora) {
     final m = _aLasN.firstMatch(mensaje);
     if (m == null) return null;
     final h = int.parse(m.group(1)!);
@@ -538,7 +724,12 @@ class MatixChatLocal implements MatixChatRepository {
     final hayPm = pm?.nombre == 'crear_tarea' || (ordenPm?.nuevaFecha != null);
     if (!hayAm || !hayPm) return null;
     final hora = m.group(2) == null ? '$h' : '$h:${m.group(2)}';
-    _espera = _EsperaMeridiano(con('am'), con('pm'));
+    return _Meridiano(hora, con('am'), con('pm'));
+  }
+
+  ChatTurno _preguntarMeridiano(_Meridiano d) {
+    final hora = d.hora;
+    _espera = _EsperaMeridiano(d.conAm, d.conPm);
     return _turno(
       '¿A las $hora de la mañana o de la tarde?',
       opciones: BloqueOpciones(
@@ -631,4 +822,12 @@ class _EsperaAtajo extends _Espera {
 class _EsperaFrase extends _Espera {
   const _EsperaFrase(this.frase);
   final String frase;
+}
+
+/// Hora sin a. m./p. m. que se entiende con las dos lecturas.
+class _Meridiano {
+  const _Meridiano(this.hora, this.conAm, this.conPm);
+  final String hora;
+  final String conAm;
+  final String conPm;
 }

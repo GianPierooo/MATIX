@@ -129,3 +129,29 @@ Preguntas: un catálogo de plantillas ("qué tengo + [día]", "cuánto gasté +
 Reparto sugerido: SIN-IA (registro, parser, preguntas, utilidades, banco de
 frases), CALENDARIO (eventos por comando y empuje a Google), APP (encender el
 chat y la voz). Cada área conecta sus comandos al registro.
+
+## 8. Registro ComandoMatix (fase 1 hecha)
+
+Código: `app/lib/features/asistente/registro/comando_matix.dart`.
+
+- `ComandoMatix(nombre, dominio, descripcion, riesgo, reconocer, handler,
+  verbos, sustantivos, entidades, tablas, ejemplos, prioridad, grupo)`.
+- `reconocer: (String mensaje, DateTime ahoraLima) => Reconocimiento?` es
+  PURO (sin red ni base). `Reconocimiento(comando, entidades, puntaje, dato)`;
+  `dato` lleva el objeto ya parseado para que el handler no reparsee.
+- `handler: (Reconocimiento r, ContextoComando ctx) async => ChatTurno?`;
+  `ctx.mensaje` es la frase original y `ctx.ahora` la hora de pared en Lima.
+  Devolver null = "no era para mí": el registro prueba el siguiente.
+- Orden: prioridad, luego puntaje, luego orden de registro. Prioridades del
+  chat: extensiones (plata 1000, comida 990), comandos de otras áreas (los
+  que pasen; para ganarle a tareas usar 100 a 999), tareas y apuntes 100,
+  órdenes sobre tareas 90, aclarar a. m./p. m. 10.
+- Riesgo: `segura` se hace y se muestra con Deshacer; `consecuente` el
+  handler pide confirmar con `BloqueOpciones`; `prohibida` el registro nunca
+  la ejecuta.
+- Cómo se conecta un área: `MatixChatLocal(comandos: [...])` en
+  `matix_chat_providers.dart`, o una extensión que implemente
+  `ExtensionConComandos` (como `FinanzasChat` y `NutricionChat`).
+- Paridad: `test/features/asistente/paridad_test.dart` contra
+  `docs/fixtures/asistente_paridad.json` (87 turnos grabados antes del
+  registro): el chat responde idéntico.

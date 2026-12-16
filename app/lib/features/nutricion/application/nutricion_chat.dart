@@ -1,4 +1,5 @@
 import '../../../core/comandos/fechas_es.dart';
+import '../../asistente/registro/comando_matix.dart';
 import '../../matix/data/extension_chat_local.dart';
 import '../../matix/data/matix_chat_repository.dart';
 import '../data/nutricion_repository.dart';
@@ -15,7 +16,7 @@ import '../domain/resumen_dia.dart';
 ///
 /// Nunca adivina: si un alimento calza con varios del catálogo pregunta con
 /// opciones; si no está, lo dice y sugiere el registro rápido.
-class NutricionChat implements ExtensionChatLocal {
+class NutricionChat implements ExtensionConComandos {
   NutricionChat({
     required NutricionRepository repo,
     DateTime Function()? relojUtc,
@@ -44,6 +45,97 @@ class NutricionChat implements ExtensionChatLocal {
   static const sinConexion =
       'No pude guardarlo ahorita (¿sin internet?). Inténtalo de nuevo en un '
       'rato o regístralo desde Nutrición.';
+
+  /// ¿Dejó una pregunta abierta (elegir alimento, porción...)?
+  bool get esperaRespuesta => _pendiente != null;
+
+  /// Qué comando de comida reconoce la frase (puro). Superconjunto de
+  /// [intentar]: aún puede declinar si ningún alimento existe.
+  static String? reconocer(String mensaje) =>
+      switch (detectarNutricion(mensaje)) {
+        OrdenComer() => 'comida_registrar',
+        OrdenAgua() => 'comida_agua',
+        OrdenPeso() => 'comida_peso',
+        OrdenConsulta() => 'comida_consultar',
+        null => null,
+      };
+
+  @override
+  List<ComandoMatix> comandos({required int prioridad}) {
+    Future<ChatTurno?> h(Reconocimiento r, ContextoComando c) =>
+        intentar(c.mensaje);
+    Reconocedor si(String nombre) =>
+        (m, _) => reconocer(m) == nombre ? Reconocimiento(nombre) : null;
+    ComandoMatix cmd(
+      String nombre,
+      String descripcion,
+      Reconocedor rec, {
+      List<String> verbos = const [],
+      List<String> sustantivos = const [],
+      List<String> entidades = const [],
+      List<String> tablas = const [],
+      List<String> ejemplos = const [],
+    }) => ComandoMatix(
+      nombre: nombre,
+      dominio: 'comida',
+      descripcion: descripcion,
+      riesgo: Riesgo.segura,
+      reconocer: rec,
+      handler: h,
+      verbos: verbos,
+      sustantivos: sustantivos,
+      entidades: entidades,
+      tablas: tablas,
+      ejemplos: ejemplos,
+      prioridad: prioridad,
+      grupo: 'comida',
+    );
+    return [
+      cmd(
+        'comida_responder',
+        'Responde la pregunta abierta de comida.',
+        (m, _) =>
+            esperaRespuesta ? const Reconocimiento('comida_responder') : null,
+      ),
+      cmd(
+        'comida_registrar',
+        'Registra lo que comió (o lo mismo que ayer).',
+        si('comida_registrar'),
+        verbos: ['comi', 'almorce', 'desayune', 'cene', 'tome'],
+        sustantivos: ['desayuno', 'almuerzo', 'cena', 'snack'],
+        entidades: ['alimento', 'cantidad', 'comida'],
+        tablas: ['nutri_registros'],
+        ejemplos: ['almorcé lomo saltado', 'desayuné pan con palta'],
+      ),
+      cmd(
+        'comida_agua',
+        'Suma agua tomada.',
+        si('comida_agua'),
+        verbos: ['tome'],
+        sustantivos: ['agua', 'vaso'],
+        entidades: ['cantidad'],
+        tablas: ['nutri_agua'],
+        ejemplos: ['tomé 2 vasos de agua'],
+      ),
+      cmd(
+        'comida_peso',
+        'Anota el peso de hoy.',
+        si('comida_peso'),
+        verbos: ['peso', 'pese'],
+        sustantivos: ['kilos', 'kg'],
+        entidades: ['cantidad'],
+        tablas: ['nutri_pesos'],
+        ejemplos: ['peso 72.5 kilos'],
+      ),
+      cmd(
+        'comida_consultar',
+        'Cómo va el día de comida y agua.',
+        si('comida_consultar'),
+        sustantivos: ['comida', 'kcal', 'calorias'],
+        ejemplos: ['qué comí hoy'],
+      ),
+    ];
+  }
 
   @override
   Future<ChatTurno?> intentar(String mensaje) async {

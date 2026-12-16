@@ -65,7 +65,10 @@ class MemTareas implements TareasRepository {
   @override
   Future<Tarea> actualizar(String id, Map<String, dynamic> cambios) async {
     final v = cambios['vence_en'] as String?;
-    filas[id] = _conT(filas[id]!, venceEn: v == null ? null : DateTime.parse(v));
+    filas[id] = _conT(
+      filas[id]!,
+      venceEn: v == null ? null : DateTime.parse(v),
+    );
     return filas[id]!;
   }
 
@@ -140,7 +143,12 @@ class MemCat extends Fake implements CatalogoFinanzasRepository {
   @override
   Future<List<CategoriaFin>> listarCategorias() async => const [
     CategoriaFin(id: 'comida', nombre: 'Comida', tipo: _g),
-    CategoriaFin(id: 'almuerzo', nombre: 'Almuerzo', tipo: _g, padreId: 'comida'),
+    CategoriaFin(
+      id: 'almuerzo',
+      nombre: 'Almuerzo',
+      tipo: _g,
+      padreId: 'comida',
+    ),
     CategoriaFin(id: 'otros', nombre: 'Otros', tipo: _g),
     CategoriaFin(id: 'sueldo', nombre: 'Sueldo', tipo: TipoMovimiento.ingreso),
   ];
@@ -155,17 +163,36 @@ class MemCat extends Fake implements CatalogoFinanzasRepository {
 class MemPlan extends Fake implements PlanificacionRepository {
   @override
   Future<List<Programado>> listarProgramados() async => [
-    Programado(id: 'a', nombre: 'Netflix', tipo: _g, monto: 44.9,
-        proximaFecha: DateTime(2026, 12, 12), diaAncla: 12),
-    Programado(id: 'b', nombre: 'Luz', tipo: _g, monto: 80,
-        proximaFecha: DateTime(2026, 12, 8), diaAncla: 8),
-    Programado(id: 'c', nombre: 'Alquiler', tipo: _g, monto: 800,
-        proximaFecha: DateTime(2026, 12, 30), diaAncla: 30),
+    Programado(
+      id: 'a',
+      nombre: 'Netflix',
+      tipo: _g,
+      monto: 44.9,
+      proximaFecha: DateTime(2026, 12, 12),
+      diaAncla: 12,
+    ),
+    Programado(
+      id: 'b',
+      nombre: 'Luz',
+      tipo: _g,
+      monto: 80,
+      proximaFecha: DateTime(2026, 12, 8),
+      diaAncla: 8,
+    ),
+    Programado(
+      id: 'c',
+      nombre: 'Alquiler',
+      tipo: _g,
+      monto: 800,
+      proximaFecha: DateTime(2026, 12, 30),
+      diaAncla: 30,
+    ),
   ];
 
   @override
-  Future<List<Presupuesto>> listarPresupuestos() async =>
-      const [Presupuesto(id: 'z', categoriaId: 'comida', monto: 100)];
+  Future<List<Presupuesto>> listarPresupuestos() async => const [
+    Presupuesto(id: 'z', categoriaId: 'comida', monto: 100),
+  ];
 }
 
 /// Repo en memoria: guarda lo que se inserta.
@@ -254,4 +281,3 @@ class MemNutricion implements NutricionRepository {
   @override
   dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
 }
-

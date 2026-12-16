@@ -1,4 +1,5 @@
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../asistente/registro/comando_matix.dart';
 import '../../matix/data/extension_chat_local.dart';
 import '../../matix/data/matix_chat_repository.dart';
 import '../data/catalogo_finanzas_repository.dart';
@@ -25,7 +26,7 @@ import 'registro_rapido.dart';
 ///
 /// Solo toma frases con un verbo de plata en pasado: «pagar la luz el 15»
 /// sigue siendo una tarea.
-class FinanzasChat implements ExtensionChatLocal {
+class FinanzasChat implements ExtensionConComandos {
   FinanzasChat({
     required MovimientosRepository movimientos,
     required CatalogoFinanzasRepository catalogo,
@@ -71,6 +72,124 @@ class FinanzasChat implements ExtensionChatLocal {
       'mes», «cuánto tengo en yape», «qué me toca pagar», «cómo cierro el '
       'mes», «le presté 50 a Juan», «Juan me devolvió 20», «quién me debe» o '
       '«borra el último gasto».';
+
+  /// ¿Dejó una pregunta abierta (falta el monto, confirmar un borrado)?
+  bool get esperaRespuesta => _pendiente != null;
+
+  /// Qué comando de plata reconoce la frase, sin ir a la base (puro), en el
+  /// mismo orden que [intentar]. Es un superconjunto: [intentar] aún puede
+  /// declinar (p. ej. «gasté» sin nada que registrar).
+  static String? reconocer(String mensaje) {
+    final limpio = normalizarTexto(mensaje)
+        .replaceAll(RegExp(r'[¿?¡!.,]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (_rePorPagar.hasMatch(limpio)) return 'plata_por_pagar';
+    if (_reCierreMes.hasMatch(limpio)) return 'plata_cierre_mes';
+    if (detectarDeuda(mensaje) != null) return 'plata_deuda';
+    if (detectarConsultaFinanzas(mensaje) != null) return 'plata_consultar';
+    if (_reBorrarUltimo.hasMatch(limpio)) return 'plata_borrar_ultimo';
+    if (tieneVerboDePlata(mensaje)) return 'plata_registrar';
+    return null;
+  }
+
+  @override
+  List<ComandoMatix> comandos({required int prioridad}) {
+    Future<ChatTurno?> h(Reconocimiento r, ContextoComando c) =>
+        intentar(c.mensaje);
+    Reconocedor si(String nombre) =>
+        (m, _) => reconocer(m) == nombre ? Reconocimiento(nombre) : null;
+    ComandoMatix cmd(
+      String nombre,
+      String descripcion,
+      Riesgo riesgo,
+      Reconocedor rec, {
+      List<String> verbos = const [],
+      List<String> sustantivos = const [],
+      List<String> entidades = const [],
+      List<String> ejemplos = const [],
+    }) => ComandoMatix(
+      nombre: nombre,
+      dominio: 'plata',
+      descripcion: descripcion,
+      riesgo: riesgo,
+      reconocer: rec,
+      handler: h,
+      verbos: verbos,
+      sustantivos: sustantivos,
+      entidades: entidades,
+      tablas: tablas,
+      ejemplos: ejemplos,
+      prioridad: prioridad,
+      grupo: 'plata',
+    );
+    return [
+      cmd(
+        'plata_responder',
+        'Responde la pregunta abierta de plata (monto o confirmar borrado).',
+        Riesgo.consecuente,
+        (m, _) =>
+            esperaRespuesta ? const Reconocimiento('plata_responder') : null,
+      ),
+      cmd(
+        'plata_por_pagar',
+        'Pagos programados de los próximos 7 días.',
+        Riesgo.segura,
+        si('plata_por_pagar'),
+        verbos: ['pagar', 'toca'],
+        sustantivos: ['pagos', 'cuentas'],
+        ejemplos: ['qué me toca pagar'],
+      ),
+      cmd(
+        'plata_cierre_mes',
+        'Proyección de cómo cierra el mes.',
+        Riesgo.segura,
+        si('plata_cierre_mes'),
+        verbos: ['cierro', 'termino', 'alcanza'],
+        sustantivos: ['mes', 'proyeccion'],
+        ejemplos: ['cómo cierro el mes'],
+      ),
+      cmd(
+        'plata_deuda',
+        'Préstamos y deudas: prestar, cobrar, devolver, quién me debe.',
+        Riesgo.segura,
+        si('plata_deuda'),
+        verbos: ['preste', 'devolvio', 'debe', 'debo'],
+        sustantivos: ['deuda', 'prestamo'],
+        entidades: ['persona', 'monto', 'cuenta'],
+        ejemplos: ['le presté 50 a Juan', 'quién me debe'],
+      ),
+      cmd(
+        'plata_consultar',
+        'Cuánto gasté o tengo, por periodo, categoría o cuenta.',
+        Riesgo.segura,
+        si('plata_consultar'),
+        verbos: ['gaste', 'tengo', 'gastado'],
+        sustantivos: ['gasto', 'saldo', 'cuenta'],
+        entidades: ['periodo', 'categoria', 'cuenta'],
+        ejemplos: ['cuánto gasté en comida este mes', 'cuánto tengo en yape'],
+      ),
+      cmd(
+        'plata_borrar_ultimo',
+        'Borra el último movimiento (pide confirmar).',
+        Riesgo.consecuente,
+        si('plata_borrar_ultimo'),
+        verbos: ['borra', 'elimina', 'deshaz'],
+        sustantivos: ['ultimo', 'gasto', 'movimiento'],
+        ejemplos: ['borra el último gasto'],
+      ),
+      cmd(
+        'plata_registrar',
+        'Registra un gasto, ingreso o transferencia.',
+        Riesgo.segura,
+        si('plata_registrar'),
+        verbos: ['gaste', 'pague', 'compre', 'cobre', 'pase', 'yapee'],
+        sustantivos: ['gasto', 'ingreso', 'sueldo'],
+        entidades: ['monto', 'categoria', 'cuenta', 'fecha'],
+        ejemplos: ['gasté 15 en almuerzo con yape', 'me pagaron 500 de sueldo'],
+      ),
+    ];
+  }
 
   @override
   Future<ChatTurno?> intentar(String mensaje) async {
@@ -216,25 +335,35 @@ class FinanzasChat implements ExtensionChatLocal {
     }
     final hoy = _hoy();
     final limite = DateTime(hoy.year, hoy.month, hoy.day + 7);
-    final proximos = todos
-        .where((p) => p.activo && p.tipo.esGasto && !p.proximaFecha.isAfter(limite))
-        .toList()
-      ..sort((a, b) => a.proximaFecha.compareTo(b.proximaFecha));
+    final proximos =
+        todos
+            .where(
+              (p) =>
+                  p.activo && p.tipo.esGasto && !p.proximaFecha.isAfter(limite),
+            )
+            .toList()
+          ..sort((a, b) => a.proximaFecha.compareTo(b.proximaFecha));
     if (proximos.isEmpty) {
-      return _turno(todos.isEmpty
-          ? 'No tienes pagos programados. Agrégalos en Finanzas, en «Pagos programados».'
-          : 'Nada por pagar en los próximos 7 días.');
+      return _turno(
+        todos.isEmpty
+            ? 'No tienes pagos programados. Agrégalos en Finanzas, en «Pagos programados».'
+            : 'Nada por pagar en los próximos 7 días.',
+      );
     }
     final total = proximos.fold<double>(0, (s, p) => s + p.monto);
-    final lista = proximos.map((p) {
-      final cuando = p.proximaFecha.isBefore(hoy)
-          ? 'vencido'
-          : diaRelativo(p.proximaFecha, hoy) == 'hoy'
-          ? 'hoy'
-          : 'el ${p.proximaFecha.day}';
-      return '${p.nombre} ${montoSoles(p.monto)} ($cuando)';
-    }).join(', ');
-    return _turno('En los próximos 7 días: $lista. Total ${montoSoles(total)}.');
+    final lista = proximos
+        .map((p) {
+          final cuando = p.proximaFecha.isBefore(hoy)
+              ? 'vencido'
+              : diaRelativo(p.proximaFecha, hoy) == 'hoy'
+              ? 'hoy'
+              : 'el ${p.proximaFecha.day}';
+          return '${p.nombre} ${montoSoles(p.monto)} ($cuando)';
+        })
+        .join(', ');
+    return _turno(
+      'En los próximos 7 días: $lista. Total ${montoSoles(total)}.',
+    );
   }
 
   // ── Deudas ──────────────────────────────────────────────────────────────
@@ -249,7 +378,10 @@ class FinanzasChat implements ExtensionChatLocal {
     final ctx = await _contexto();
     final o = detectarDeuda(
       mensaje,
-      cuentasNombres: [for (final c in ctx.cuentas) if (!c.archivada) c.nombre],
+      cuentasNombres: [
+        for (final c in ctx.cuentas)
+          if (!c.archivada) c.nombre,
+      ],
     );
     if (o == null) return null;
     final List<Deuda> deudas;
@@ -278,9 +410,14 @@ class FinanzasChat implements ExtensionChatLocal {
         } catch (_) {
           return _turno('No pude anotarlo ahorita. Revisa tu internet.');
         }
-        final total = deudas
-                .where((d) => !d.cerrada && d.direccion == o.direccion &&
-                    normalizarTexto(d.persona) == normalizarTexto(o.persona))
+        final total =
+            deudas
+                .where(
+                  (d) =>
+                      !d.cerrada &&
+                      d.direccion == o.direccion &&
+                      normalizarTexto(d.persona) == normalizarTexto(o.persona),
+                )
                 .fold<double>(0, (s, d) => s + d.pendiente) +
             o.monto!;
         final meDeben = o.direccion == DireccionDeuda.meDeben;
@@ -299,30 +436,41 @@ class FinanzasChat implements ExtensionChatLocal {
         if (d == null) {
           // «le pagué 30 a Ana» sin deuda con Ana: es un gasto normal.
           if (o.direccion == DireccionDeuda.debo) return null;
-          return _turno('No tengo anotado que ${o.persona} te deba. Si quieres '
-              'anótalo: «le presté 50 a ${o.persona}».');
+          return _turno(
+            'No tengo anotado que ${o.persona} te deba. Si quieres '
+            'anótalo: «le presté 50 a ${o.persona}».',
+          );
         }
         // Se reparte entre sus deudas abiertas (la más vieja primero) y lo
         // que sobra no se anota, para no mover el saldo de más.
         final r = repartirAbono(deudas, o.persona, o.direccion!, o.monto!);
         try {
           for (final p in r.partes) {
-            await repo.abonar(p.deuda.id,
-                monto: p.monto, fecha: hoy, cuentaId: cuentaId ?? p.deuda.cuentaId);
+            await repo.abonar(
+              p.deuda.id,
+              monto: p.monto,
+              fecha: hoy,
+              cuentaId: cuentaId ?? p.deuda.cuentaId,
+            );
           }
         } catch (_) {
           return _turno('No pude anotarlo ahorita. Revisa tu internet.');
         }
-        final queda = deudas
-                .where((x) => !x.cerrada && x.direccion == o.direccion &&
-                    normalizarTexto(x.persona) == normalizarTexto(o.persona))
+        final queda =
+            deudas
+                .where(
+                  (x) =>
+                      !x.cerrada &&
+                      x.direccion == o.direccion &&
+                      normalizarTexto(x.persona) == normalizarTexto(o.persona),
+                )
                 .fold<double>(0, (s, x) => s + x.pendiente) -
             (o.monto! - r.sobra);
         final meDeben = o.direccion == DireccionDeuda.meDeben;
         if (queda <= 0.001) {
           final sobra = r.sobra > 0.001
               ? ' Eran ${montoSoles(o.monto! - r.sobra)}; los ${montoSoles(r.sobra)} '
-                  'de más no los anoté; si eran por otra cosa, anótalos aparte.'
+                    'de más no los anoté; si eran por otra cosa, anótalos aparte.'
               : '';
           return _turno(
             (meDeben
@@ -346,7 +494,10 @@ class FinanzasChat implements ExtensionChatLocal {
     if (o.persona.isNotEmpty) {
       final n = normalizarTexto(o.persona);
       final total = abiertas
-          .where((d) => d.direccion == o.direccion && normalizarTexto(d.persona) == n)
+          .where(
+            (d) =>
+                d.direccion == o.direccion && normalizarTexto(d.persona) == n,
+          )
           .fold<double>(0, (s, d) => s + d.pendiente);
       if (total <= 0) {
         return o.direccion == DireccionDeuda.meDeben
@@ -362,14 +513,19 @@ class FinanzasChat implements ExtensionChatLocal {
       for (final d in abiertas.where((d) => d.direccion == dir)) {
         porPersona[d.persona] = (porPersona[d.persona] ?? 0) + d.pendiente;
       }
-      return porPersona.entries.map((e) => '${e.key} ${montoSoles(e.value)}').join(', ');
+      return porPersona.entries
+          .map((e) => '${e.key} ${montoSoles(e.value)}')
+          .join(', ');
     }
 
     final t = totalesDeudas(deudas);
-    if (t.meDeben <= 0 && t.debo <= 0) return 'No tienes deudas abiertas. Bien ahí.';
+    if (t.meDeben <= 0 && t.debo <= 0)
+      return 'No tienes deudas abiertas. Bien ahí.';
     final partes = <String>[
-      if (t.meDeben > 0) 'Te deben ${montoSoles(t.meDeben)}: ${grupo(DireccionDeuda.meDeben)}.',
-      if (t.debo > 0) 'Debes ${montoSoles(t.debo)}: ${grupo(DireccionDeuda.debo)}.',
+      if (t.meDeben > 0)
+        'Te deben ${montoSoles(t.meDeben)}: ${grupo(DireccionDeuda.meDeben)}.',
+      if (t.debo > 0)
+        'Debes ${montoSoles(t.debo)}: ${grupo(DireccionDeuda.debo)}.',
     ];
     return partes.join(' ');
   }
@@ -395,8 +551,10 @@ class FinanzasChat implements ExtensionChatLocal {
       '(entran ${montoSoles(p.ingresoFinal)}, salen ${montoSoles(p.gastoFinal)}).',
     );
     if (p.programadosGasto > 0) {
-      b.write(' Eso ya incluye ${montoSoles(p.programadosGasto)} de pagos '
-          'programados que faltan.');
+      b.write(
+        ' Eso ya incluye ${montoSoles(p.programadosGasto)} de pagos '
+        'programados que faltan.',
+      );
     }
     return _turno(b.toString());
   }
@@ -444,7 +602,9 @@ class FinanzasChat implements ExtensionChatLocal {
   // ── Preguntas abiertas ───────────────────────────────────────────────────
 
   Future<ChatTurno?> _resolver(_Pendiente p, String respuesta) async {
-    final n = normalizarTexto(respuesta).replaceAll(RegExp(r'[.!¡]+$|^[¡!]+'), '').trim();
+    final n = normalizarTexto(
+      respuesta,
+    ).replaceAll(RegExp(r'[.!¡]+$|^[¡!]+'), '').trim();
     switch (p) {
       case _FaltaMonto():
         final limpio = n
@@ -455,10 +615,12 @@ class FinanzasChat implements ExtensionChatLocal {
         if (monto == null) return null; // otra cosa: turno normal
         return _guardar(p.borrador.copyWith(monto: monto), await _contexto());
       case _ConfirmaBorrar():
-        final si = n == normalizarTexto(_si) ||
+        final si =
+            n == normalizarTexto(_si) ||
             n == '1' ||
             RegExp(r'^(si|sí|dale|ya|borralo|ok|claro)\b').hasMatch(n);
-        final no = n == normalizarTexto(_no) ||
+        final no =
+            n == normalizarTexto(_no) ||
             n == '2' ||
             RegExp(r'^(no|dejalo|nada|cancela)\b').hasMatch(n);
         if (no) return _turno('Va, no borré nada.');
