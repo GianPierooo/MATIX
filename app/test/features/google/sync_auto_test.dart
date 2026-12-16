@@ -34,6 +34,9 @@ class _Repo implements GoogleRepository {
 
   @override
   Future<void> desconectar() async {}
+
+  @override
+  Future<String> subir() async => 'subido';
 }
 
 void main() {

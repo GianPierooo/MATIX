@@ -48,6 +48,13 @@ La app la llama con `GoogleRepositorySupabase` (flag `calendario`).
   varios días guarda su último día. Un 5xx del refresh no pide reconectar;
   solo el 400/401. El primer sync tras conectar corre en segundo plano.
   Medido: primer sync tras el arreglo 22 s, el siguiente 4 s sin cambios.
+- 16-dic-2026: empuje inmediato. Cada cambio de evento guardado en Matix (UI o
+  comando; el gancho es `EventosRepository.alCambiar`) llama a la acción
+  `subir` de la función, que manda a Google solo lo pendiente del hub con el
+  mismo candado del sync (sin duplicados). Sin red queda una marca persistente
+  (`google_empuje_pendiente`) y se reintenta con espera creciente (15 s a
+  10 min) y al volver a la app. Conexión de solo lectura o permiso vencido:
+  línea clara en Agenda y Calendario que lleva a Ajustes.
 
 ## Para activarlo
 

@@ -20,6 +20,9 @@ class _FakeExtraccion implements ExtraccionEventosRepository {
 }
 
 class _FakeEventos implements EventosRepository {
+  @override
+  void Function()? alCambiar;
+
   final List<Map<String, dynamic>> creados = [];
 
   @override

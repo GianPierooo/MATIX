@@ -4,6 +4,7 @@ import '../../../config.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
+import '../../google/application/empuje_google.dart';
 import '../data/eventos_repository.dart';
 import '../domain/evento.dart';
 import '../domain/recurrencia.dart';
@@ -16,7 +17,7 @@ final eventosRepositoryProvider = Provider<EventosRepository>((ref) {
     return EventosRepositorySupabase(
       () => ref.read(supabaseClientProvider),
       notif,
-    );
+    )..alCambiar = () => ref.read(empujeGoogleProvider.notifier).programar();
   }
   return EventosRepositoryCerebro(ref.watch(matixClientProvider), notif);
 });

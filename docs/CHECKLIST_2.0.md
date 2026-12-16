@@ -32,6 +32,7 @@ la comprensión natural.
 > - ⏳ Google: Gian añade la URI de redirección en Google Cloud y reconecta (`docs/Google_Calendar.md`).
 > - ✅ Agenda: huecos libres tocables, "+" y Ahora en la Semana; sync de Google automático al abrir; avisos previos en eventos de Google (13-dic).
 > - ✅ Auditoría Calendario/Google (13-dic, `0075`): sync sin eco, por lotes y con candado; sin borrados que reaparecen ni duplicados al restaurar; días enteros de varios días; aviso de reconectar; errores legibles.
+> - ✅ Eventos a Google al instante al crear, mover, editar o borrar (16-dic): cola sin red, sin duplicados, aviso de solo lectura o reconectar.
 > - ⏳ Gian decide: qué hacer con los eventos de Google al desconectar; si se publica la pantalla de consentimiento (vence cada 7 días en Prueba).
 > - ⏳ Prueba en el teléfono con el cerebro apagado.
 >

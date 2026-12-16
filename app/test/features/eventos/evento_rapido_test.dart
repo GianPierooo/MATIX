@@ -14,6 +14,9 @@ import 'package:matix/features/eventos/presentation/evento_rapido_sheet.dart';
 import 'package:matix/features/eventos/providers/eventos_providers.dart';
 
 class _FakeRepo implements EventosRepository {
+  @override
+  void Function()? alCambiar;
+
   final creados = <Map<String, dynamic>>[];
 
   @override

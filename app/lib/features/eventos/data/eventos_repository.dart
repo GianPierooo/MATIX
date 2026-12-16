@@ -47,6 +47,18 @@ abstract class EventosRepository {
   EventosRepository(this._notif);
   final NotificacionesService _notif;
 
+  /// Se llama tras cada cambio guardado (crear, editar, borrar, restaurar),
+  /// venga de la UI o de un comando: es el gancho del empuje a Google.
+  void Function()? alCambiar;
+
+  void _avisarCambio() {
+    try {
+      alCambiar?.call();
+    } catch (e) {
+      debugPrint('Empuje a Google: efecto ignorado por error: $e');
+    }
+  }
+
   Future<List<Evento>> listar();
   Future<List<Evento>> listarPapelera();
   Future<Evento> obtener(String id);
@@ -352,6 +364,7 @@ class EventosRepositorySupabase extends EventosRepository {
           await _db.from('eventos').insert(fila).select().single(),
         ));
     await limpiarAlarmasLocales(e.id);
+    _avisarCambio();
     return e;
   }
 
@@ -370,6 +383,7 @@ class EventosRepositorySupabase extends EventosRepository {
       ((res as Map)['evento'] as Map).cast<String, dynamic>(),
     );
     await limpiarAlarmasLocales(id);
+    _avisarCambio();
     return e;
   }
 
@@ -384,6 +398,7 @@ class EventosRepositorySupabase extends EventosRepository {
           params: paramsEliminar(id, alcance, fecha),
         ));
     await limpiarAlarmasLocales(id);
+    _avisarCambio();
   }
 
   @override
@@ -393,6 +408,7 @@ class EventosRepositorySupabase extends EventosRepository {
     );
     final e = Evento.fromJson((res as Map).cast<String, dynamic>());
     await limpiarAlarmasLocales(e.id);
+    _avisarCambio();
     return e;
   }
 
@@ -408,6 +424,7 @@ class EventosRepositorySupabase extends EventosRepository {
           .not('eliminado_en', 'is', null),
     );
     await limpiarAlarmasLocales(id);
+    _avisarCambio();
   }
 }
 

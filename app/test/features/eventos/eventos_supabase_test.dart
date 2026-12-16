@@ -32,6 +32,9 @@ Map<String, dynamic> _serieJson({List<String>? excepciones, int? conteo}) => {
     };
 
 class _FakeRepo implements EventosRepository {
+  @override
+  void Function()? alCambiar;
+
   final llamadas = <Map<String, dynamic>>[];
 
   @override

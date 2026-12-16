@@ -86,6 +86,11 @@ abstract class GoogleRepository {
   Future<GoogleSyncResumen> sincronizar();
 
   Future<void> desconectar();
+
+  /// Empuje inmediato hub → Google tras crear, editar o borrar un evento.
+  /// Devuelve 'subido', 'en_cola' (hay un sync corriendo), 'solo_lectura'
+  /// (la conexión no deja escribir) o 'sin_cuenta'.
+  Future<String> subir();
 }
 
 /// Implementación vieja: `/api/v1/google/*` del cerebro.
@@ -115,6 +120,10 @@ class GoogleRepositoryCerebro implements GoogleRepository {
   Future<void> desconectar() async {
     await _client.delete('/api/v1/google/disconnect');
   }
+
+  /// El cerebro empujaba al escribir: aquí no hay nada que hacer.
+  @override
+  Future<String> subir() async => 'sin_cuenta';
 }
 
 /// Implementación nueva: Edge Function `google-calendar` de Supabase
@@ -160,4 +169,8 @@ class GoogleRepositorySupabase implements GoogleRepository {
   Future<void> desconectar() async {
     await _llamar('desconectar');
   }
+
+  @override
+  Future<String> subir() async =>
+      (await _llamar('subir'))['estado'] as String? ?? 'subido';
 }
