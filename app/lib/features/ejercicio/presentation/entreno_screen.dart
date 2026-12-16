@@ -7,6 +7,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../../../widgets/estados.dart';
 import '../application/acciones_entreno.dart';
+import '../domain/entrenador.dart';
 import '../domain/entreno_hoy.dart';
 import '../domain/historial.dart';
 import '../domain/plan_semanal.dart';
@@ -20,6 +21,7 @@ import 'historial_screen.dart';
 import 'plan_screen.dart';
 import 'progresiones_screen.dart';
 import 'rutina_editor_screen.dart';
+import 'tarjeta_entrenador.dart';
 import 'widgets_entreno.dart';
 
 /// Entreno suelto, con su barra (desde Mis metas, un aviso o la hoja Matix).
@@ -66,6 +68,8 @@ class EntrenoTab extends ConsumerWidget {
               const SizedBox(height: 12),
               const Aparecer(orden: 1, child: _PrimerUso()),
             ],
+            const SizedBox(height: 12),
+            const Aparecer(orden: 1, child: TarjetaEntrenador()),
             const SizedBox(height: 12),
             const Aparecer(orden: 1, child: _Semana()),
             const TituloSeccion('Tus progresiones'),
@@ -119,12 +123,22 @@ Future<void> _nuevaRutina(BuildContext context, WidgetRef ref) async {
   if (r == true) refrescarEntreno(ref);
 }
 
-/// Empieza el entreno de [rutina] (resuelve los niveles primero).
+/// Cómo arrancar: normal, ligera (dormiste poco o semana suave: mitad de
+/// series) o corta (día malo: 10 min para no romper la racha).
+enum ModoEntreno { normal, ligera, corta }
+
+/// Empieza el entreno de [rutina] (resuelve los niveles primero). En semana
+/// suave, la versión normal sale con la mitad de series.
 Future<void> empezarRutina(
   BuildContext context,
   WidgetRef ref,
-  Rutina rutina,
-) async {
+  Rutina rutina, {
+  ModoEntreno modo = ModoEntreno.normal,
+}) async {
+  final suave = await ref
+      .read(semanaSuaveProvider.future)
+      .catchError((_) => false);
+  if (!context.mounted) return;
   final niveles = await ref
       .read(nivelesProvider.future)
       .catchError((_) => <String, int>{});
@@ -140,9 +154,26 @@ Future<void> empezarRutina(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) => EntrenoVivoScreen(
-        titulo: rutina.nombre,
+        titulo: switch (modo) {
+          ModoEntreno.corta => '${rutina.nombre} (10 min)',
+          ModoEntreno.ligera => '${rutina.nombre} (ligera)',
+          ModoEntreno.normal when suave => '${rutina.nombre} (suave)',
+          ModoEntreno.normal => rutina.nombre,
+        },
         rutinaId: rutina.id,
-        ejercicios: ejerciciosResueltos(rutina, niveles),
+        ejercicios: switch (modo) {
+          ModoEntreno.corta => versionCorta(
+            ejerciciosResueltos(rutina, niveles),
+          ),
+          ModoEntreno.ligera => versionSuave(
+            ejerciciosResueltos(rutina, niveles),
+          ),
+          ModoEntreno.normal when suave => versionSuave(
+            ejerciciosResueltos(rutina, niveles),
+          ),
+          ModoEntreno.normal => ejerciciosResueltos(rutina, niveles),
+        },
+        enfoque: rutina.enfoque,
       ),
     ),
   );
@@ -150,7 +181,11 @@ Future<void> empezarRutina(
 
 /// Abre lo que toca hoy: la rutina del plan o el box. Si no hay plan, deja
 /// elegir.
-Future<void> empezarLoDeHoy(BuildContext context, WidgetRef ref) async {
+Future<void> empezarLoDeHoy(
+  BuildContext context,
+  WidgetRef ref, {
+  ModoEntreno modo = ModoEntreno.normal,
+}) async {
   final hoy = await ref.read(entrenoDeHoyProvider.future);
   if (!context.mounted) return;
   if (hoy.tipo == TipoEntreno.box && !hoy.hecho) {
@@ -163,7 +198,7 @@ Future<void> empezarLoDeHoy(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return;
   final r = rutinas.where((x) => x.id == hoy.rutinaId).firstOrNull;
   if (r != null && !hoy.hecho) {
-    await empezarRutina(context, ref, r);
+    await empezarRutina(context, ref, r, modo: modo);
     return;
   }
   await elegirYEmpezar(context, ref);
@@ -370,10 +405,25 @@ class _TarjetaHoy extends ConsumerWidget {
             ),
           ),
           if (hoy.pendiente)
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: blanco),
-              onPressed: () => _yaLoHice(context, ref, hoy),
-              child: const Text('Ya lo hice, anotarlo'),
+            Row(
+              children: [
+                if (hoy.tipo != TipoEntreno.box)
+                  Expanded(
+                    child: TextButton(
+                      style: TextButton.styleFrom(foregroundColor: blanco),
+                      onPressed: () =>
+                          empezarLoDeHoy(context, ref, modo: ModoEntreno.corta),
+                      child: const Text('Día malo: 10 min'),
+                    ),
+                  ),
+                Expanded(
+                  child: TextButton(
+                    style: TextButton.styleFrom(foregroundColor: blanco),
+                    onPressed: () => _yaLoHice(context, ref, hoy),
+                    child: const Text('Ya lo hice'),
+                  ),
+                ),
+              ],
             ),
         ],
       ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,8 @@ import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../application/acciones_entreno.dart';
 import '../application/avisos_entreno.dart';
+import '../application/coach_entreno.dart';
+import '../domain/combos.dart';
 import '../domain/sesion.dart';
 import '../domain/temporizador.dart';
 import '../providers/ejercicio_providers.dart';
@@ -34,6 +37,16 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
   (FaseRound, int)? _faseAnterior;
   bool _avisoUltimos = false;
   late final AvisosEntreno _avisos = ref.read(avisosEntrenoProvider);
+  late final VozEntreno _voz = ref.read(vozEntrenoProvider);
+  final _rnd = Random();
+
+  /// Combo que se está cantando (se queda en pantalla hasta el siguiente).
+  Combo? _combo;
+  String? _llamadaDicha;
+
+  void _decir(String t) {
+    if (ref.read(vozActivaProvider)) unawaited(_voz.decir(t));
+  }
 
   bool get _corriendo => _inicio != null;
   bool get _enPausa => _pausaDesde != null;
@@ -55,6 +68,8 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
     WidgetsBinding.instance.removeObserver(this);
     _tic?.cancel();
     if (_corriendo) _avisos.quitarCampanas();
+    unawaited(_voz.pantallaEncendida(false));
+    unawaited(_voz.callar());
     super.dispose();
   }
 
@@ -74,6 +89,9 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
       _faseAnterior = null;
     });
     _tic = Timer.periodic(const Duration(milliseconds: 200), (_) => _alTic());
+    unawaited(_voz.pantallaEncendida(true));
+    _combo = null;
+    _llamadaDicha = null;
     unawaited(
       ref.read(ejercicioRepoProvider).guardarRounds(c).catchError((_) {}),
     );
@@ -89,11 +107,43 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
       HapticFeedback.heavyImpact();
       SystemSound.play(SystemSoundType.alert);
       _avisoUltimos = false;
+      _combo = null;
+      switch (e.fase) {
+        case FaseRound.round:
+          _decir('Round ${e.round}. A pelear.');
+        case FaseRound.descanso:
+          _decir('Tiempo. Respira y suelta los hombros.');
+        case FaseRound.terminado:
+          _decir('Terminaste. Buen trabajo.');
+        case FaseRound.preparacion:
+          break;
+      }
     }
     if (e.ultimos(_c!.avisoFinalSeg) && !_avisoUltimos) {
       _avisoUltimos = true;
       HapticFeedback.mediumImpact();
       SystemSound.play(SystemSoundType.click);
+      _decir('Últimos ${_c!.avisoFinalSeg}. A tope.');
+    }
+    // Combos cantados (como las apps de combo callouts).
+    if (e.fase == FaseRound.round) {
+      final tipo = TipoRound.deNombre(_c!.llamadas);
+      final pasado = _c!.roundSeg - e.restante.inSeconds - 1;
+      final clave = '${e.round}#$pasado';
+      if (clave != _llamadaDicha &&
+          segundosDeLlamada(
+            tipo,
+            _c!.roundSeg,
+            ultimos: _c!.avisoFinalSeg,
+          ).contains(pasado)) {
+        _llamadaDicha = clave;
+        _combo = generarCombo(
+          tipo,
+          NivelCombos.deNombre(_c!.nivelCombos),
+          _rnd,
+        );
+        _decir(_combo!.hablado);
+      }
     }
     _faseAnterior = fase;
     if (e.fase == FaseRound.terminado) {
@@ -125,6 +175,7 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
         : roundsHechos(_c!, _transcurrido(DateTime.now()));
     _tic?.cancel();
     await _avisos.quitarCampanas();
+    unawaited(_voz.pantallaEncendida(false));
     if (!mounted) return;
     await _registrar(hechos);
   }
@@ -195,6 +246,19 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
                   child: const Text('Terminar'),
                 ),
                 actions: [
+                  IconButton(
+                    tooltip: ref.watch(vozActivaProvider)
+                        ? 'Silenciar los combos'
+                        : 'Cantar los combos',
+                    onPressed: () =>
+                        ref.read(vozActivaProvider.notifier).cambiar(),
+                    icon: Icon(
+                      ref.watch(vozActivaProvider)
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                      color: _tenueBox,
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.only(right: 16),
                     child: Text(
@@ -218,6 +282,7 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
                     modalidad: _modalidad,
                     cambiarModalidad: (m) => setState(() => _modalidad = m),
                     pausar: _pausar,
+                    combo: _combo,
                   )
                 : _Configurar(
                     key: const ValueKey('config'),
@@ -343,6 +408,49 @@ class _Configurar extends StatelessWidget {
                 ),
             ],
           ),
+          const SizedBox(height: 16),
+          Text(
+            'Combos cantados',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: MatixColors.text,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final t in TipoRound.values)
+                ChoiceChip(
+                  label: Text(t.etiqueta),
+                  tooltip: t.detalle,
+                  selected: t.name == c.llamadas,
+                  onSelected: (_) => cambiar(c.copyWith(llamadas: t.name)),
+                ),
+            ],
+          ),
+          if (c.llamadas != TipoRound.libre.name) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final n in NivelCombos.values)
+                  ChoiceChip(
+                    label: Text(n.etiqueta),
+                    selected: n.name == c.nivelCombos,
+                    onSelected: (_) => cambiar(c.copyWith(nivelCombos: n.name)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${TipoRound.deNombre(c.llamadas).detalle}. Números: 1 jab, '
+              '2 cruzado, 3 gancho de izquierda, 4 gancho de derecha, '
+              '5 y 6 uppercuts.',
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+            ),
+          ],
           const SizedBox(height: 12),
           Text(
             'Total: ${c.total.inMinutes} min. Suena la campana al empezar y '
@@ -395,10 +503,12 @@ class _VistaRounds extends StatelessWidget {
     required this.modalidad,
     required this.cambiarModalidad,
     required this.pausar,
+    this.combo,
   });
   final ConfigRounds c;
   final EstadoRounds estado;
   final bool enPausa;
+  final Combo? combo;
   final ModalidadBox modalidad;
   final ValueChanged<ModalidadBox> cambiarModalidad;
   final VoidCallback pausar;
@@ -491,7 +601,37 @@ class _VistaRounds extends StatelessWidget {
                             : 'Round ${estado.round} de ${c.rounds}',
                         style: const TextStyle(fontSize: 14, color: _tenueBox),
                       ),
-                      const SizedBox(height: 24),
+                      SizedBox(
+                        height: 88,
+                        child: AnimatedSwitcher(
+                          duration: duracionMov(context, MovMatix.corta),
+                          child: combo == null || estado.fase != FaseRound.round
+                              ? const SizedBox.shrink()
+                              : Column(
+                                  key: ValueKey(combo),
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      combo!.numeros,
+                                      style: const TextStyle(
+                                        fontSize: 40,
+                                        fontWeight: FontWeight.w800,
+                                        color: _rojoClaro,
+                                      ),
+                                    ),
+                                    Text(
+                                      combo!.nombres,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: _tenueBox,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       Wrap(
                         alignment: WrapAlignment.center,
                         spacing: 8,

@@ -137,6 +137,17 @@ class EntrenoVivo {
     );
   }
 
+  /// Marca cuánto costó la última serie (RIR: las que te sobraban).
+  EntrenoVivo marcarEsfuerzo(int? rir) {
+    if (registros.isEmpty) return this;
+    return _copy(
+      registros: [
+        ...registros.sublist(0, registros.length - 1),
+        registros.last.conRir(rir),
+      ],
+    );
+  }
+
   /// Termina ya (se guarda lo registrado).
   EntrenoVivo terminar() =>
       _copy(indice: ejercicios.length, serie: 1, sinDescanso: true);

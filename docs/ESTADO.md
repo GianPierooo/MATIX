@@ -434,7 +434,18 @@
 > subes desde el 80 %, Sube a X), accesos a Box y Rutinas; entreno en vivo
 > en pantalla oscura con "la última vez" y el récord de cada serie; box en
 > rojo profundo con barras de rounds, fase PELEA / ÚLTIMOS 10 / DESCANSO y
-> la modalidad elegible en pleno round. Falta: probarlo en el teléfono.
+> la modalidad elegible en pleno round.
+> Entrenador (16-dic-2026, análisis de Hevy, Strong, Fitbod, Calimove y apps
+> de combos en `docs/Ejercicio_Apps_Pro.md`; migración `0101`): meta de hoy
+> por serie con doble progresión, esfuerzo por serie (RIR) y "Para la
+> próxima" al terminar; calentamiento de 5 min según el enfoque; técnica
+> clave de cada progresión y nota propia por ejercicio; voz que cuenta 3-2-1
+> y anuncia lo que sigue (silenciable); pantalla encendida mientras
+> entrenas (`wakelock_plus`); tarjeta "Tu entrenador" con el sueño de
+> anoche (versión ligera si dormiste < 6 h), semana suave sugerida (6
+> semanas seguidas o 2 estancados), estancamientos y series por músculo
+> contra 10-20; "Día malo: 10 min"; box con combos cantados por voz por tipo
+> de round y nivel. Falta: probarlo en el teléfono.
 >
 > Metas (13-dic-2026, sesión METAS): metas generales de tres tipos: con
 > número ("leer 12 libros", avances que suman), hábito ("gimnasio 3 veces por

@@ -78,6 +78,7 @@ class SerieRegistrada {
     this.reps,
     this.segundos,
     this.lastreKg,
+    this.rir,
   });
 
   final String? id;
@@ -91,6 +92,9 @@ class SerieRegistrada {
   final int? segundos;
   final double? lastreKg;
 
+  /// Esfuerzo: repeticiones que te sobraban (0 = al fallo). Opcional (0101).
+  final int? rir;
+
   factory SerieRegistrada.fromJson(Map<String, dynamic> j) => SerieRegistrada(
     id: j['id'] as String?,
     sesionId: j['sesion_id'] as String?,
@@ -102,6 +106,7 @@ class SerieRegistrada {
     reps: (j['reps'] as num?)?.toInt(),
     segundos: (j['segundos'] as num?)?.toInt(),
     lastreKg: (j['lastre_kg'] as num?)?.toDouble(),
+    rir: (j['rir'] as num?)?.toInt(),
   );
 
   Map<String, dynamic> toFila(String sesionId) => {
@@ -114,7 +119,22 @@ class SerieRegistrada {
     'reps': reps,
     'segundos': segundos,
     'lastre_kg': lastreKg,
+    if (rir != null) 'rir': rir,
   };
+
+  SerieRegistrada conRir(int? rir) => SerieRegistrada(
+    id: id,
+    sesionId: sesionId,
+    ejercicio: ejercicio,
+    progresion: progresion,
+    nivel: nivel,
+    orden: orden,
+    serie: serie,
+    reps: reps,
+    segundos: segundos,
+    lastreKg: lastreKg,
+    rir: rir,
+  );
 }
 
 class Sesion {

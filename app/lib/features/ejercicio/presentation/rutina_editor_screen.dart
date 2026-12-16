@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../application/acciones_entreno.dart';
+import '../domain/entrenador.dart';
 import '../domain/plantillas.dart';
 import '../domain/progresiones.dart';
 import '../domain/rutina.dart';
@@ -268,10 +269,12 @@ class HojaEjercicio extends StatefulWidget {
 class _HojaEjercicioState extends State<HojaEjercicio> {
   late EjercicioRutina _e = widget.inicial ?? const EjercicioRutina(nombre: '');
   late final _nombre = TextEditingController(text: _e.nombre);
+  late final _nota = TextEditingController(text: _e.nota ?? '');
 
   @override
   void dispose() {
     _nombre.dispose();
+    _nota.dispose();
     super.dispose();
   }
 
@@ -446,7 +449,16 @@ class _HojaEjercicioState extends State<HojaEjercicio> {
               value: _e.lastre,
               onChanged: (v) => setState(() => _e = _e.copyWith(lastre: v)),
             ),
-            const SizedBox(height: 8),
+            TextField(
+              controller: _nota,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Tu técnica clave (opcional)',
+                hintText:
+                    tecnicaDe(_e.progresion) ?? 'Codos pegados, baja lento',
+              ),
+            ),
+            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
@@ -457,7 +469,13 @@ class _HojaEjercicioState extends State<HojaEjercicio> {
                     avisar(context, 'Ponle nombre al ejercicio.');
                     return;
                   }
-                  Navigator.pop(context, _e.copyWith(nombre: n));
+                  final nota = _nota.text.trim();
+                  Navigator.pop(
+                    context,
+                    nota.isEmpty
+                        ? _e.copyWith(nombre: n, quitarNota: true)
+                        : _e.copyWith(nombre: n, nota: nota),
+                  );
                 },
                 child: Text(widget.inicial == null ? 'Agregar' : 'Listo'),
               ),

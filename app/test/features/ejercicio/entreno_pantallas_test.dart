@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
 import 'package:matix/features/ejercicio/application/avisos_entreno.dart';
+import 'package:matix/features/ejercicio/application/coach_entreno.dart';
 import 'package:matix/features/ejercicio/data/ejercicio_repository.dart';
 import 'package:matix/features/ejercicio/domain/plan_semanal.dart';
 import 'package:matix/features/ejercicio/domain/rutina.dart';
@@ -42,8 +43,23 @@ class _RepoFalso implements EjercicioRepository {
   Future<void> avanceMeta(String clave, DateTime d, {String? nota}) async =>
       metas.add(clave);
 
+  DateTime? suave;
+  @override
+  Future<void> ponerSemanaSuave(DateTime? lunes) async => suave = lunes;
+
   @override
   dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
+}
+
+class _VozFalsa implements VozEntreno {
+  final dicho = <String>[];
+  bool encendida = false;
+  @override
+  Future<void> decir(String texto) async => dicho.add(texto);
+  @override
+  Future<void> callar() async {}
+  @override
+  Future<void> pantallaEncendida(bool si) async => encendida = si;
 }
 
 class _AvisosFalso implements AvisosEntreno {
@@ -68,10 +84,17 @@ class _AvisosFalso implements AvisosEntreno {
   }) async => llamadas.add('hoyToca');
 }
 
-Widget _app(_RepoFalso repo, _AvisosFalso avisos, Widget hijo) => ProviderScope(
+Widget _app(
+  _RepoFalso repo,
+  _AvisosFalso avisos,
+  Widget hijo, {
+  _VozFalsa? voz,
+}) => ProviderScope(
   overrides: [
     ejercicioRepoProvider.overrideWithValue(repo),
     avisosEntrenoProvider.overrideWithValue(avisos),
+    vozEntrenoProvider.overrideWithValue(voz ?? _VozFalsa()),
+    suenoAnocheProvider.overrideWith((_) async => null),
   ],
   child: MaterialApp(home: hijo),
 );
@@ -119,11 +142,14 @@ void main() {
   testWidgets('entreno en vivo: registra, descansa, avisa y guarda', (t) async {
     final repo = _RepoFalso();
     final avisos = _AvisosFalso();
+    final voz = _VozFalsa();
     await t.pumpWidget(
       _app(
         repo,
         avisos,
+        voz: voz,
         const EntrenoVivoScreen(
+          enfoque: Enfoque.tiron,
           titulo: 'Tirón',
           ejercicios: [
             EjercicioRutina(nombre: 'Dominada', series: 2, repsMax: 10, descansoSeg: 60),
@@ -132,23 +158,34 @@ void main() {
       ),
     );
     await t.pump();
+    // Primero el calentamiento (se puede saltar) y la pantalla encendida.
+    expect(find.text('Calentamiento · 5 min'), findsOneWidget);
+    expect(find.text('Dominadas escapulares: 8'), findsOneWidget);
+    expect(voz.encendida, isTrue);
+    await t.tap(find.text('Empezar ya'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(voz.dicho.last, contains('Vamos: Dominada, serie 1 de 2'));
     expect(find.text('Dominada'), findsOneWidget);
-    expect(find.text('Serie 1 de 2 · meta 8-10'), findsOneWidget);
+    expect(find.text('Serie 1 de 2 · meta 8'), findsOneWidget);
     await t.tap(find.bySemanticsLabel('Menos'));
     await t.pump();
-    await t.tap(find.text('Serie hecha: 9 reps'));
+    await t.tap(find.text('Serie hecha: 7 reps'));
     await t.pump();
     expect(find.text('Descanso'), findsOneWidget);
     expect(avisos.llamadas, contains('descanso'));
+    await t.tap(find.text('Al fallo'));
+    await t.pump();
     await t.tap(find.text('Saltar descanso'));
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('Serie 2 de 2 · meta 8-10'), findsOneWidget);
+    expect(find.text('Serie 2 de 2 · meta 8'), findsOneWidget);
     // La segunda serie arranca con lo de la primera.
-    await t.tap(find.text('Serie hecha: 9 reps'));
+    await t.tap(find.text('Serie hecha: 7 reps'));
     await t.pump();
     await t.pump(const Duration(seconds: 2));
     expect(find.text('Entreno completo'), findsWidgets);
-    expect(repo.guardadas.single.series.map((s) => s.reps), [9, 9]);
+    expect(repo.guardadas.single.series.map((s) => s.reps), [7, 7]);
+    expect(repo.guardadas.single.series.first.rir, 0);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 2));
   });
@@ -158,6 +195,13 @@ void main() {
     final avisos = _AvisosFalso();
     await t.pumpWidget(_app(repo, avisos, const BoxScreen()));
     await t.pumpAndSettle();
+    expect(find.text('Combos cantados'), findsOneWidget);
+    expect(find.text('Velocidad'), findsOneWidget);
+    await t.scrollUntilVisible(
+      find.text('Empezar'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await t.tap(find.text('Empezar'));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('PREPÁRATE'), findsOneWidget);

@@ -8,6 +8,8 @@ import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../application/acciones_entreno.dart';
+import '../application/coach_entreno.dart';
+import '../domain/entrenador.dart';
 import '../domain/entreno_vivo.dart';
 import '../domain/historial.dart';
 import '../domain/progresiones.dart';
@@ -66,11 +68,15 @@ class EntrenoVivoScreen extends ConsumerStatefulWidget {
     required this.titulo,
     required this.ejercicios,
     this.rutinaId,
+    this.enfoque = Enfoque.otro,
   });
 
   final String titulo;
   final String? rutinaId;
   final List<EjercicioRutina> ejercicios;
+
+  /// Para el calentamiento que toca (empuje, tirón, piernas, core).
+  final Enfoque enfoque;
 
   @override
   ConsumerState<EntrenoVivoScreen> createState() => _EntrenoVivoState();
@@ -94,10 +100,34 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
   Object? _errorGuardar;
   bool _avisoDescansoDado = false;
   late final _avisos = ref.read(avisosEntrenoProvider);
+  late final _voz = ref.read(vozEntrenoProvider);
+
+  /// Calentamiento de 5 min antes de la primera serie (se puede saltar).
+  late bool _calentando = widget.ejercicios.isNotEmpty;
+  final _calentado = <int>{};
+
+  /// Último número de la cuenta 3-2-1 que se cantó en este descanso.
+  int? _conteoDicho;
+  MetaSerie? _meta;
+
+  bool get _vozActiva => ref.read(vozActivaProvider);
+
+  void _decir(String t) {
+    if (_vozActiva) unawaited(_voz.decir(t));
+  }
+
+  /// "Vamos: dominada, serie 2 de 3. Meta 10."
+  void _anunciarSerie() {
+    final e = _v.actual;
+    if (e == null) return;
+    final meta = _meta == null ? '' : ' Meta ${_meta!.valor}.';
+    _decir('Vamos: ${e.nombre}, ${_v.textoSerie.toLowerCase()}.$meta');
+  }
 
   @override
   void initState() {
     super.initState();
+    unawaited(_voz.pantallaEncendida(true));
     _avisos.quitarDescanso();
     WidgetsBinding.instance.addObserver(this);
     _tic = Timer.periodic(const Duration(milliseconds: 250), (_) => _alTic());
@@ -108,6 +138,8 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
     WidgetsBinding.instance.removeObserver(this);
     _tic?.cancel();
     _avisos.quitarDescanso();
+    unawaited(_voz.pantallaEncendida(false));
+    unawaited(_voz.callar());
     super.dispose();
   }
 
@@ -127,7 +159,19 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
         SystemSound.play(SystemSoundType.alert);
       }
       setState(() => _v = _v.sinDescanso());
+      _conteoDicho = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _anunciarSerie();
+      });
       return;
+    }
+    if (d != null) {
+      // Cuenta 3-2-1 en voz, como un coach al lado.
+      final quedan = (d.restante(ahora).inMilliseconds / 1000).ceil();
+      if (quedan >= 1 && quedan <= 3 && _conteoDicho != quedan) {
+        _conteoDicho = quedan;
+        _decir(const {3: 'tres', 2: 'dos', 1: 'uno'}[quedan]!);
+      }
     }
     final e = _v.actual;
     if (_cuentaInicio != null && e != null) {
@@ -153,14 +197,16 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
     if (clave == _claveValor) return;
     _claveValor = clave;
     final ult = ultimaVez(sesiones, e.nombre);
+    // Meta de hoy (doble progresión): la vez pasada + 1 en esta serie.
+    _meta = metaDeHoy(e, ult, _v.serie);
     // Lo de la serie anterior de HOY manda sobre la vez pasada.
     final hoyMismo = _v.registros.where((r) => r.orden == _v.indice).toList();
     _valor = hoyMismo.isNotEmpty
         ? ((e.tipo == TipoEjercicio.tiempo
                   ? hoyMismo.last.segundos
                   : hoyMismo.last.reps) ??
-              valorInicial(e, _v.serie, ult))
-        : valorInicial(e, _v.serie, ult);
+              _meta!.valor)
+        : _meta!.valor;
     if (e.lastre) {
       final conPeso = [...hoyMismo, ...ult].where((s) => s.lastreKg != null);
       _lastre = conPeso.isEmpty ? 0 : conPeso.first.lastreKg!;
@@ -294,6 +340,18 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
               child: const Text('Terminar'),
             ),
             actions: [
+              IconButton(
+                tooltip: ref.watch(vozActivaProvider)
+                    ? 'Silenciar la voz'
+                    : 'Activar la voz',
+                onPressed: () => ref.read(vozActivaProvider.notifier).cambiar(),
+                icon: Icon(
+                  ref.watch(vozActivaProvider)
+                      ? Icons.volume_up_rounded
+                      : Icons.volume_off_rounded,
+                  color: _tenue,
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.only(right: 16),
                 child: Text(
@@ -320,7 +378,24 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
           body: SafeArea(
             child: AnimatedSwitcher(
               duration: duracionMov(context, MovMatix.media),
-              child: terminado
+              child: _calentando && !terminado
+                  ? _VistaCalentamiento(
+                      key: const ValueKey('calentamiento'),
+                      pasos: calentamientoPara(widget.enfoque),
+                      hechos: _calentado,
+                      marcar: (i) => setState(
+                        () => _calentado.contains(i)
+                            ? _calentado.remove(i)
+                            : _calentado.add(i),
+                      ),
+                      listo: () {
+                        setState(() => _calentando = false);
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) _anunciarSerie();
+                        });
+                      },
+                    )
+                  : terminado
                   ? _Resumen(
                       key: const ValueKey('resumen'),
                       v: _v,
@@ -342,7 +417,13 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
                       saltar: () {
                         setState(() => _v = _v.sinDescanso());
                         _programarDescanso();
+                        _anunciarSerie();
                       },
+                      esfuerzo: _v.registros.isEmpty
+                          ? null
+                          : Esfuerzo.deRir(_v.registros.last.rir),
+                      marcarEsfuerzo: (x) =>
+                          setState(() => _v = _v.marcarEsfuerzo(x?.rir)),
                     )
                   : _VistaSerie(
                       key: ValueKey('serie${_v.indice}#${_v.serie}'),
@@ -355,6 +436,7 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
                       record: _v.actual == null
                           ? null
                           : records(sesiones)[_v.actual!.nombre],
+                      meta: _meta,
                       cuentaInicio: _cuentaInicio,
                       cambiarValor: (x) =>
                           setState(() => _valor = x.clamp(0, 999)),
@@ -399,6 +481,7 @@ class _VistaSerie extends StatelessWidget {
     required this.lastre,
     required this.ultima,
     this.record,
+    this.meta,
     required this.cuentaInicio,
     required this.cambiarValor,
     required this.cambiarLastre,
@@ -414,6 +497,7 @@ class _VistaSerie extends StatelessWidget {
   final double lastre;
   final List<SerieRegistrada> ultima;
   final Record? record;
+  final MetaSerie? meta;
   final DateTime? cuentaInicio;
   final ValueChanged<int> cambiarValor;
   final ValueChanged<double> cambiarLastre;
@@ -440,7 +524,7 @@ class _VistaSerie extends StatelessWidget {
         ? (e.segundos - transcurrido).clamp(0, 9999)
         : valor;
     final p = progresionDe(e.progresion);
-    final meta = switch (e.tipo) {
+    final rango = switch (e.tipo) {
       TipoEjercicio.reps =>
         e.repsMin == e.repsMax ? '${e.repsMax}' : '${e.repsMin}-${e.repsMax}',
       TipoEjercicio.tiempo => '${e.segundos} s',
@@ -460,10 +544,14 @@ class _VistaSerie extends StatelessWidget {
         : tiempo
         ? (record!.maxSegundos == null ? null : '${record!.maxSegundos} s')
         : (record!.maxReps == null ? null : '${record!.maxReps}');
+    // La vez pasada, el rango y el récord (la meta de hoy ya va arriba).
     final pie = [
       if (ultimaTexto != null) 'La última vez: $ultimaTexto',
+      if (e.tipo != TipoEjercicio.tiempo && e.repsMin != e.repsMax)
+        'rango $rango',
       if (rec != null) 'récord: $rec',
     ].join(' · ');
+    final tecnica = e.nota ?? tecnicaDe(e.progresion);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
@@ -474,7 +562,7 @@ class _VistaSerie extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '${v.textoSerie} · meta $meta${e.porLado ? ' por lado' : ''}',
+          '${v.textoSerie} · meta ${meta == null ? rango : '${meta!.valor}${tiempo ? ' s' : ''}'}${e.porLado ? ' por lado' : ''}',
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 17,
@@ -488,6 +576,18 @@ class _VistaSerie extends StatelessWidget {
             child: Pildora(
               'Nivel ${e.nivel! + 1} de ${p.niveles.length}',
               color: _ambarVivo,
+            ),
+          ),
+        ],
+        if (tecnica != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            tecnica,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13,
+              fontStyle: FontStyle.italic,
+              color: _tenue,
             ),
           ),
         ],
@@ -661,10 +761,14 @@ class _VistaDescanso extends StatelessWidget {
     required this.v,
     required this.ajustar,
     required this.saltar,
+    this.esfuerzo,
+    required this.marcarEsfuerzo,
   });
   final EntrenoVivo v;
   final ValueChanged<int> ajustar;
   final VoidCallback saltar;
+  final Esfuerzo? esfuerzo;
+  final ValueChanged<Esfuerzo?> marcarEsfuerzo;
 
   @override
   Widget build(BuildContext context) {
@@ -724,6 +828,24 @@ class _VistaDescanso extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 13, color: _tenue),
                     ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      '¿Cómo estuvo la serie?',
+                      style: TextStyle(fontSize: 13, color: _tenue),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      children: [
+                        for (final x in Esfuerzo.values)
+                          ChoiceChip(
+                            label: Text(x.etiqueta),
+                            selected: esfuerzo == x,
+                            onSelected: (si) => marcarEsfuerzo(si ? x : null),
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -772,6 +894,15 @@ class _Resumen extends ConsumerStatefulWidget {
 
 class _ResumenState extends ConsumerState<_Resumen> {
   final _subidas = <String>{};
+
+  /// Doble progresión: qué cambiar la próxima vez en cada ejercicio.
+  List<String> get _consejos {
+    final v = widget.v;
+    return [
+      for (final (i, e) in v.ejercicios.indexed)
+        ?consejoProximaVez(e, v.registros.where((s) => s.orden == i).toList()),
+    ];
+  }
 
   Future<void> _subir(SugerenciaNivel s) async {
     try {
@@ -863,6 +994,23 @@ class _ResumenState extends ConsumerState<_Resumen> {
               ),
             ),
         ],
+        if (_consejos.isNotEmpty) ...[
+          const _TituloVivo('Para la próxima'),
+          for (final t in _consejos)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.trending_up_rounded, color: _ambarVivo),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(t, style: const TextStyle(color: Colors.white)),
+                  ),
+                ],
+              ),
+            ),
+        ],
         if (r != null && r.sugerencias.isNotEmpty) ...[
           const _TituloVivo('Listo para subir de nivel'),
           for (final s in r.sugerencias)
@@ -922,4 +1070,79 @@ class _TituloVivo extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Calentamiento de 5 minutos (lo que se salta y luego duele): toca cada
+/// paso al hacerlo, o sáltalo si ya calentaste.
+class _VistaCalentamiento extends StatelessWidget {
+  const _VistaCalentamiento({
+    super.key,
+    required this.pasos,
+    required this.hechos,
+    required this.marcar,
+    required this.listo,
+  });
+  final List<String> pasos;
+  final Set<int> hechos;
+  final ValueChanged<int> marcar;
+  final VoidCallback listo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Calentamiento · 5 min',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Muñecas y hombros primero: es donde más se lesiona en calistenia.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: _tenue),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final (i, t) in pasos.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: _botonVivo,
+                      borderRadius: BorderRadius.circular(14),
+                      child: CheckboxListTile(
+                        value: hechos.contains(i),
+                        onChanged: (_) => marcar(i),
+                        activeColor: _ambarVivo,
+                        checkColor: _fondoVivo,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        title: Text(
+                          t,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          _botonGrande(
+            hechos.length == pasos.length ? 'Listo, a entrenar' : 'Empezar ya',
+            listo,
+          ),
+        ],
+      ),
+    );
+  }
 }

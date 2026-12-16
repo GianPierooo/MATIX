@@ -52,7 +52,15 @@ class ConfigRounds {
     this.rounds = 6,
     this.preparacionSeg = 10,
     this.avisoFinalSeg = 10,
+    this.llamadas = 'tecnica',
+    this.nivelCombos = 'basico',
   });
+
+  /// Tipo de round para los combos cantados (`TipoRound` en combos.dart).
+  final String llamadas;
+
+  /// Nivel de los combos (`NivelCombos`).
+  final String nivelCombos;
 
   final int roundSeg;
   final int descansoSeg;
@@ -77,22 +85,33 @@ class ConfigRounds {
           roundSeg: (j['round_seg'] as num?)?.toInt() ?? 180,
           descansoSeg: (j['descanso_seg'] as num?)?.toInt() ?? 60,
           rounds: (j['rounds'] as num?)?.toInt() ?? 6,
+          llamadas: j['llamadas'] as String? ?? 'tecnica',
+          nivelCombos: j['nivel_combos'] as String? ?? 'basico',
         );
 
   Map<String, dynamic> toJson() => {
     'round_seg': roundSeg,
     'descanso_seg': descansoSeg,
     'rounds': rounds,
+    'llamadas': llamadas,
+    'nivel_combos': nivelCombos,
   };
 
-  ConfigRounds copyWith({int? roundSeg, int? descansoSeg, int? rounds}) =>
-      ConfigRounds(
-        roundSeg: roundSeg ?? this.roundSeg,
-        descansoSeg: descansoSeg ?? this.descansoSeg,
-        rounds: rounds ?? this.rounds,
-        preparacionSeg: preparacionSeg,
-        avisoFinalSeg: avisoFinalSeg,
-      );
+  ConfigRounds copyWith({
+    int? roundSeg,
+    int? descansoSeg,
+    int? rounds,
+    String? llamadas,
+    String? nivelCombos,
+  }) => ConfigRounds(
+    roundSeg: roundSeg ?? this.roundSeg,
+    descansoSeg: descansoSeg ?? this.descansoSeg,
+    rounds: rounds ?? this.rounds,
+    preparacionSeg: preparacionSeg,
+    avisoFinalSeg: avisoFinalSeg,
+    llamadas: llamadas ?? this.llamadas,
+    nivelCombos: nivelCombos ?? this.nivelCombos,
+  );
 }
 
 enum FaseRound { preparacion, round, descanso, terminado }

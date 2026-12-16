@@ -18,8 +18,10 @@ import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/notificaciones_service.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../../metas/domain/resumen_meta.dart';
+import '../../sueno/providers/sueno_providers.dart';
 import '../application/avisos_entreno.dart';
 import '../data/ejercicio_repository.dart';
+import '../domain/entrenador.dart';
 import '../domain/entreno_hoy.dart';
 import '../domain/historial.dart';
 import '../domain/meta_ejercicio.dart';
@@ -197,3 +199,26 @@ void refrescarEntreno(WidgetRef ref) {
   ref.invalidate(nivelesProvider);
   ref.invalidate(configEjercicioProvider);
 }
+
+/// Horas que dormiste anoche (de SUEÑO), para "listo para entrenar". Nunca
+/// falla: sin datos de sueño, null.
+final suenoAnocheProvider = FutureProvider<Duration?>((ref) async {
+  try {
+    final noches = await ref.watch(nochesSuenoProvider.future);
+    return suenoDeAnoche([
+      for (final n in noches) (noche: n.noche, dormido: n.dormido),
+    ], ahoraLima());
+  } catch (_) {
+    return null;
+  }
+});
+
+/// Si esta semana es suave (descarga): mitad de series al empezar.
+final semanaSuaveProvider = FutureProvider<bool>((ref) async {
+  try {
+    final c = await ref.watch(configEjercicioProvider.future);
+    return enSemanaSuave(c.semanaSuave, ahoraLima());
+  } catch (_) {
+    return false;
+  }
+});

@@ -12,11 +12,15 @@ class ConfigEjercicio {
     this.nivelTexto,
     this.objetivo,
     this.rounds = const ConfigRounds(),
+    this.semanaSuave,
   });
   final int? bloque;
   final String? nivelTexto;
   final String? objetivo;
   final ConfigRounds rounds;
+
+  /// Lunes de la semana suave (descarga) elegida; null = normal (0101).
+  final DateTime? semanaSuave;
 
   factory ConfigEjercicio.fromJson(Map<String, dynamic> j) => ConfigEjercicio(
     bloque: (j['bloque'] as num?)?.toInt(),
@@ -25,6 +29,9 @@ class ConfigEjercicio {
     rounds: ConfigRounds.fromJson(
       j['box'] is Map ? Map<String, dynamic>.from(j['box'] as Map) : null,
     ),
+    semanaSuave: j['semana_suave'] == null
+        ? null
+        : diaDe(DateTime.parse('${j['semana_suave']}T00:00:00Z')),
   );
 }
 
@@ -48,6 +55,9 @@ abstract class EjercicioRepository {
 
   Future<ConfigEjercicio> config();
   Future<void> guardarRounds(ConfigRounds c);
+
+  /// Activa la semana suave desde ese lunes (null: la quita).
+  Future<void> ponerSemanaSuave(DateTime? lunes);
 
   /// Suma un avance a la meta de METAS con esa clave (p. ej. 'box'), si
   /// existe. No falla si no está.
@@ -197,6 +207,15 @@ class EjercicioRepositorySupabase implements EjercicioRepository {
     await _db.from('ejercicio_config').upsert({
       'id': 1,
       'box': c.toJson(),
+      'actualizado_en': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'id');
+  }
+
+  @override
+  Future<void> ponerSemanaSuave(DateTime? lunes) async {
+    await _db.from('ejercicio_config').upsert({
+      'id': 1,
+      'semana_suave': lunes == null ? null : isoDia(lunes),
       'actualizado_en': DateTime.now().toUtc().toIso8601String(),
     }, onConflict: 'id');
   }

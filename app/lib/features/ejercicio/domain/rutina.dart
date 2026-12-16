@@ -61,6 +61,7 @@ class EjercicioRutina {
     this.nivel,
     this.porLado = false,
     this.lastre = false,
+    this.nota,
   });
 
   final String nombre;
@@ -90,6 +91,9 @@ class EjercicioRutina {
   /// Se puede hacer con lastre (se registra el peso).
   final bool lastre;
 
+  /// Tu técnica clave o recordatorio ("codos pegados"), se ve en vivo.
+  final String? nota;
+
   /// "4 × 6-8", "3 × 30 s", "5 rondas".
   String get prescripcion {
     final lado = porLado ? ' por lado' : '';
@@ -118,6 +122,9 @@ class EjercicioRutina {
     nivel: j['nivel'] == null ? null : _int(j['nivel'], 0),
     porLado: j['por_lado'] as bool? ?? false,
     lastre: j['lastre'] as bool? ?? false,
+    nota: (j['nota'] as String?)?.trim().isEmpty ?? true
+        ? null
+        : (j['nota'] as String).trim(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -132,6 +139,7 @@ class EjercicioRutina {
     if (nivel != null) 'nivel': nivel,
     if (porLado) 'por_lado': true,
     if (lastre) 'lastre': true,
+    if (nota != null && nota!.trim().isNotEmpty) 'nota': nota!.trim(),
   };
 
   EjercicioRutina copyWith({
@@ -148,6 +156,8 @@ class EjercicioRutina {
     bool quitarNivel = false,
     bool? porLado,
     bool? lastre,
+    String? nota,
+    bool quitarNota = false,
   }) => EjercicioRutina(
     nombre: nombre ?? this.nombre,
     tipo: tipo ?? this.tipo,
@@ -160,6 +170,7 @@ class EjercicioRutina {
     nivel: quitarNivel ? null : (nivel ?? this.nivel),
     porLado: porLado ?? this.porLado,
     lastre: lastre ?? this.lastre,
+    nota: quitarNota ? null : (nota ?? this.nota),
   );
 }
 
