@@ -113,6 +113,7 @@ class ResumenMeta {
     required this.detalle,
     this.siguientePaso,
     this.abrir,
+    this.racha = 0,
   });
 
   /// Único dentro de su área.
@@ -133,6 +134,22 @@ class ResumenMeta {
 
   /// Abre la pantalla de la meta (o la del área). `null`: no se puede tocar.
   final WidgetBuilder? abrir;
+
+  /// Semanas seguidas cumpliendo, para los hábitos. 0 si no aplica.
+  final int racha;
+
+  /// La misma meta, abriendo otra pantalla.
+  ResumenMeta conAbrir(WidgetBuilder abrir) => ResumenMeta(
+    id: id,
+    titulo: titulo,
+    area: area,
+    progreso: progreso,
+    estado: estado,
+    detalle: detalle,
+    siguientePaso: siguientePaso,
+    abrir: abrir,
+    racha: racha,
+  );
 }
 
 /// Orden de "Mis metas": primero en riesgo, luego atrasadas… y dentro de cada

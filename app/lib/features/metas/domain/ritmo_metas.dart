@@ -457,6 +457,7 @@ ResumenMeta resumirMeta(
     estado: r.estado,
     detalle: r.linea,
     siguientePaso: sugerirSiguientePaso(mc, r),
+    racha: r.racha,
   );
   return conRuta == null ? res : conRuta(res);
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/core/comandos/fechas_es.dart';
 import 'package:matix/features/metas/data/metas_repository.dart';
@@ -216,6 +217,9 @@ void main() {
       expect(r.estado, EstadoAvanceMeta.adelantada);
       expect(r.racha, 3);
       expect(r.linea, 'Semana cumplida: 3 de 3. Racha de 3 semanas.');
+      final res = resumirMeta(MetaCompleta(gym(), avs, const []), d(12, 10));
+      expect(res.racha, 3);
+      expect(res.conAbrir((_) => const SizedBox()).racha, 3);
     });
 
     test('la semana en curso sin cumplir no rompe la racha', () {

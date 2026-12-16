@@ -49,16 +49,8 @@ final resumenMetasGeneralesProvider = FutureProvider<List<ResumenMeta>>((
       resumirMeta(
         mc,
         hoy,
-        conRuta: (r) => ResumenMeta(
-          id: r.id,
-          titulo: r.titulo,
-          area: r.area,
-          progreso: r.progreso,
-          estado: r.estado,
-          detalle: r.detalle,
-          siguientePaso: r.siguientePaso,
-          abrir: (_) => DetalleMetaScreen(metaId: mc.meta.id),
-        ),
+        conRuta: (r) =>
+            r.conAbrir((_) => DetalleMetaScreen(metaId: mc.meta.id)),
       ),
   ];
 });
@@ -86,16 +78,8 @@ final resumenMetasProyectosProvider = FutureProvider<List<ResumenMeta>>((
   ];
 });
 
-ResumenMeta _conRuta(ResumenMeta r, WidgetBuilderMeta abrir) => ResumenMeta(
-  id: r.id,
-  titulo: r.titulo,
-  area: r.area,
-  progreso: r.progreso,
-  estado: r.estado,
-  detalle: r.detalle,
-  siguientePaso: r.siguientePaso,
-  abrir: abrir,
-);
+ResumenMeta _conRuta(ResumenMeta r, WidgetBuilderMeta abrir) =>
+    r.conAbrir(abrir);
 
 /// Lo que junta "Mis metas": cada área por separado, para que el fallo de una
 /// no tumbe las otras.
