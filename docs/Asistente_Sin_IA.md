@@ -1,0 +1,131 @@
+# Asistente de Matix sin IA
+
+Pedido de Gian (16-dic-2026): un asistente SIN IA pero muy bien programado,
+que entienda pedidos como "agéndame esto a tal hora" y lo ponga en su Google
+Calendar, y que responda preguntas. Gratis, sin servidor propio, funcionando
+sin la PC.
+
+## 1. Qué es posible sin IA (honesto)
+
+| Tipo de pedido | Sin IA | Cómo |
+|---|---|---|
+| Acciones sobre lo suyo: agendar, recordar, mover, cancelar, completar, anotar gasto/comida/agua/sueño/entreno | Sí, muy bien | Gramática de verbos + entidades + memoria de contexto |
+| Preguntas sobre sus datos: "¿qué tengo mañana?", "¿cuánto gasté esta semana?", "¿cuándo vence la luz?", "¿cómo voy con mis metas?", "¿cuánto dormí?" | Sí, muy bien | Plantillas de pregunta → consulta a Supabase → respuesta armada |
+| Utilidades: hora, fecha, "¿qué día cae el 25?", cuentas ("15% de 80"), conversiones, tipo de cambio, clima | Sí | Cálculo local; clima con Open-Meteo y TC con una API gratis, sin clave |
+| Datos generales: "¿quién es X?", "¿qué es la fotosíntesis?" | Parcial | Resumen de Wikipedia en español (API pública gratis) |
+| Conversación libre, opinión, redactar, razonar | No | Eso es IA. Se responde honesto y se ofrece guardarlo como apunte |
+
+Regla: Matix nunca queda mudo. Si no entiende, dice qué entendió, propone
+2-3 opciones tocables y ofrece guardarlo como apunte o tarea.
+
+## 2. Qué ya existe (no duplicar)
+
+- Fechas en español, hora de Lima: `app/lib/core/comandos/fechas_es.dart`,
+  con fixtures compartidas en `docs/fixtures/*.json`.
+- Clasificador de la hoja: `features/captura/domain/clasificar_captura.dart`.
+- Plata: `features/finanzas/domain/captura_rapida.dart` (gasto, ingreso,
+  transferencia, cuenta, categoría) y `FinanzasChat` (preguntas de plata).
+- Comida: `features/nutricion/domain/comandos_nutricion.dart` y `NutricionChat`.
+- Tareas: `features/tareas/domain/ordenes_tareas.dart` (completar, reabrir,
+  mover, borrar, restaurar) y `core/comandos/ruta_rapida.dart`.
+- Chat local ya construido y escondido: `features/matix/data/matix_chat_local.dart`
+  + `matix_chat_screen.dart`, con `ExtensionChatLocal`, preguntas con opciones
+  (`_Espera`) y atajos aprendidos.
+- Voz: dictado nativo (`dictado_nativo_service.dart`), TTS y "Oye Matix".
+- Google Calendar: Edge Function `google-calendar` con sync en los dos
+  sentidos; hoy solo corre al abrir la Agenda o volver a la app (cada 10 min
+  como mucho).
+- Registro de comandos tipado con riesgo (segura / consecuente / prohibida):
+  existe en Python (`cerebro/app/comandos/`), que está apagado.
+
+## 3. Huecos que hay que cerrar
+
+1. Eventos por comando: no se puede agendar, mover ni cancelar eventos desde
+   el chat.
+2. "Agéndame" no llega a Google al toque: hay que empujar a Google apenas se
+   crea, mueve o borra (no esperar al sync).
+3. Fechas que hoy devuelven null: "a las 5" sin am/pm (elegir la próxima
+   ocurrencia razonable y mostrar la otra como chip), "en 2 horas",
+   "en media hora", "el finde", "esta semana", "de 3 a 5" (rango = duración),
+   "por 2 horas", recurrencia ("cada lunes", "todos los días a las 7",
+   "cada 15 de mes").
+4. Referencias: "muévelo a las 6", "cancela lo de mañana", "ponle aviso",
+   "el de Juan" → memoria de la última cosa creada o nombrada, y búsqueda
+   difusa por título/persona/día.
+5. Preguntas de agenda: "¿qué tengo mañana?" solo cuenta tareas, no eventos;
+   falta "¿cuándo es X?", "¿estoy libre el jueves a las 4?", "¿cuándo vence X?".
+6. No hay un registro único de comandos en Dart: cada área tiene su parser.
+
+## 4. Arquitectura propuesta
+
+Todo en el teléfono, en Dart, sin red salvo para guardar y para utilidades.
+
+1. **Normalizar**: minúsculas, sin tildes para comparar, quitar muletillas
+   ("oye matix", "por fa", "porfa", "este"), números en palabras a dígitos
+   ("cinco y media" → 5:30), sinónimos peruanos ("yapéale", "chamba",
+   "jato", "almuerzo").
+2. **Separar** pedidos compuestos: "agéndame dentista el lunes a las 10 y
+   recuérdame llevar las placas" → dos comandos.
+3. **Detectar intención** con un registro único `ComandoMatix` en Dart
+   (port del registro de Python): cada comando declara verbos, sustantivos
+   del dominio, entidades que necesita, riesgo y handler. Se puntúan los
+   candidatos (verbo + dominio + entidades presentes) y gana el mejor; si dos
+   empatan, se pregunta con opciones.
+4. **Extraer entidades**: fecha/hora/duración/recurrencia (`fechas_es`
+   extendido), monto/cuenta (`captura_rapida`), persona ("con Juan"), lugar
+   ("en la oficina"), título (lo que sobra, limpio).
+5. **Resolver referencias** con una memoria corta de conversación (último
+   objeto creado o mencionado, último día dicho) y búsqueda difusa.
+6. **Confirmar** según riesgo: segura (crear, consultar) se hace y se muestra
+   con Deshacer; consecuente (borrar, cancelar evento con invitados, mover
+   varios) pide un toque de confirmación.
+7. **Ejecutar** por el handler del registro, que es lo mismo que usa la UI
+   (una sola fuente de verdad). Eventos: guardar y empujar a Google al toque.
+8. **Responder** con plantillas en tú peruano, con variación para no sonar a
+   robot, y chips para corregir lo dudoso ("¿5 pm o 5 am?", "cambiar día").
+9. **Aprender sin IA**: cuando Gian corrige (cambia el tipo, la hora o la
+   categoría), se guarda la regla ("'chamba' = trabajo", "'la U' = curso X")
+   en una tabla de alias y la próxima vez sale bien.
+
+Preguntas: un catálogo de plantillas ("qué tengo + [día]", "cuánto gasté +
+[periodo] + [categoría]", "cuándo es/vence + [cosa]", "estoy libre + [día/hora]",
+"cómo voy con + [meta/sueño/comida/entreno]") que arma la consulta y la frase.
+
+## 5. Calidad: cómo sabremos que "entiende muy bien"
+
+- Un banco de frases reales en `docs/fixtures/asistente_es.json`: mínimo 400
+  pedidos con su resultado esperado (intención, entidades, respuesta), que
+  crece con cada pedido que Matix no entienda.
+- Meta: 95 % de aciertos en el banco antes de encenderlo; cada fallo real que
+  Gian reporte se vuelve un caso nuevo.
+- Lo no entendido se guarda (solo en su base, sin logs) para revisarlo y
+  agregar reglas.
+
+## 6. Interfaz
+
+- Se enciende el chat que ya existe como "Pregúntale a Matix" (flag nuevo
+  `asistenteLocal`, separado de `chatIaActivo`). El botón "Conversar · Pronto"
+  pasa a estar activo.
+- Mismo cuadro sirve para escribir o hablar (micrófono y "Oye Matix").
+- Respuestas cortas con tarjetas tocables (el evento creado, la lista de
+  mañana, el gasto) y Deshacer.
+- La hoja de captura sigue igual de rápida; el asistente es para pedir y
+  preguntar.
+
+## 7. Fases
+
+1. Registro `ComandoMatix` en Dart + port de lo existente (tareas, plata,
+   comida) sin cambiar comportamiento; fixtures de paridad.
+2. Eventos por comando (agendar, mover, cancelar, cambiar duración) + empuje
+   inmediato a Google Calendar.
+3. Fechas nuevas (am/pm por contexto, "en 2 horas", rangos, finde,
+   recurrencia) y referencias ("muévelo", "lo de mañana").
+4. Preguntas sobre sus datos (agenda completa, vencimientos, libre/ocupado,
+   metas, sueño, entreno).
+5. Utilidades (hora, cuentas, conversiones, clima, tipo de cambio, Wikipedia).
+6. Aprender de correcciones + banco de 400 frases al 95 % → encender
+   "Pregúntale a Matix".
+
+Reparto sugerido: SIN-IA (registro, parser, preguntas, utilidades, banco de
+frases), CALENDARIO (eventos por comando y empuje a Google), APP (encender el
+chat y la voz). Cada área conecta sus comandos al registro.
