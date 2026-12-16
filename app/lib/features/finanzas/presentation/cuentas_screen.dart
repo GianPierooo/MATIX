@@ -11,6 +11,7 @@ import '../domain/medidores_finanzas.dart';
 import '../domain/deudas.dart';
 import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
+import 'cuadre_dialogo.dart';
 import 'formato_finanzas.dart';
 import 'iconos_finanzas.dart';
 import '../domain/captura_rapida.dart' show saldoDeCampo;
@@ -79,6 +80,7 @@ class CuentasScreen extends ConsumerWidget {
                     apartado: apartados[c.id] ?? 0,
                     onTap: () => _editar(context, ref, c, movimientos),
                     onArchivar: () => _archivar(context, ref, c, true),
+                    onCuadrar: () => cuadrarCuenta(context, ref, c),
                   ),
                 ),
               if (archivadas.isNotEmpty) ...[
@@ -191,6 +193,7 @@ class _CuentaTile extends StatelessWidget {
     required this.saldo,
     required this.onTap,
     required this.onArchivar,
+    this.onCuadrar,
     this.apartado = 0,
   });
   final Cuenta cuenta;
@@ -200,6 +203,9 @@ class _CuentaTile extends StatelessWidget {
   final double apartado;
   final VoidCallback onTap;
   final VoidCallback onArchivar;
+
+  /// Cuadrar el saldo con lo real (solo cuentas activas).
+  final VoidCallback? onCuadrar;
 
   @override
   Widget build(BuildContext context) {
@@ -237,6 +243,15 @@ class _CuentaTile extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: saldo < 0 ? MatixColors.red : MatixColors.text,
                 ),
+              ),
+            if (onCuadrar != null && !faltaSaldo(cuenta, saldo))
+              IconButton(
+                tooltip: 'Cuadrar saldo',
+                icon: const Icon(Icons.balance_outlined),
+                onPressed: () {
+                  Tacto.ligero();
+                  onCuadrar!();
+                },
               ),
             IconButton(
               tooltip: cuenta.archivada ? 'Desarchivar' : 'Archivar',
