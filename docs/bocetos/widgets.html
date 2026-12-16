@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matix · Bocetos de widgets de inicio</title>
+<style>
+  /* Paleta de Matix (app/lib/theme/matix_colors.dart). */
+  .oscuro {
+    --bg: #0B0F1A; --card: #161B2E; --cardHi: #1B2138; --text: #E8ECF4; --muted: #8A93A8;
+    --hair: rgba(255,255,255,.06); --accent: #2D7FF9; --green: #21D07A; --red: #FF4D5E;
+    --amber: #E0A33A; --purple: #9B7BFF; --teal: #3CCFCF; --pink: #F06EA9;
+    --wall: linear-gradient(160deg, #1d2540 0%, #0a0d16 100%);
+    --sombra: 0 8px 24px rgba(0,0,0,.45);
+  }
+  .claro {
+    --bg: #F5F7FB; --card: #FFFFFF; --cardHi: #EAF0FA; --text: #0F172A; --muted: #5B6478;
+    --hair: rgba(15,23,42,.12); --accent: #1A66DB; --green: #0B7A43; --red: #D42A3C;
+    --amber: #9A5B00; --purple: #6B4FD8; --teal: #0B7474; --pink: #C2337A;
+    --wall: linear-gradient(160deg, #cfe0ff 0%, #f3e9ff 100%);
+    --sombra: 0 8px 24px rgba(15,23,42,.16);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", "Roboto", system-ui, sans-serif; background: #e9edf5; color: #0F172A; }
+  header { padding: 28px 32px 8px; }
+  h1 { margin: 0 0 6px; font-size: 26px; }
+  header p { margin: 0; max-width: 900px; color: #5B6478; line-height: 1.5; }
+  section.widget { padding: 20px 32px 8px; }
+  section.widget h2 { font-size: 19px; margin: 8px 0 4px; }
+  section.widget .nota { color: #5B6478; margin: 0 0 12px; max-width: 900px; line-height: 1.45; font-size: 14px; }
+  .temas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pantalla { background: var(--wall); border-radius: 22px; padding: 20px; display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .pantalla > .rotulo { width: 100%; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .caja { display: flex; flex-direction: column; gap: 6px; }
+  .caja > small { font-size: 11px; color: var(--muted); }
+
+  /* Tamaños de celda de un launcher típico (Honor, 4 columnas): 1 celda ≈ 74 dp. */
+  .w { background: var(--card); color: var(--text); border-radius: 22px; box-shadow: var(--sombra); border: 1px solid var(--hair); padding: 14px; overflow: hidden; position: relative; }
+  .s2x1 { width: 160px; height: 74px; }
+  .s2x2 { width: 160px; height: 160px; }
+  .s4x1 { width: 336px; height: 74px; }
+  .s4x2 { width: 336px; height: 160px; }
+  .s4x3 { width: 336px; height: 246px; }
+  .ios-s { width: 158px; height: 158px; }
+  .ios-m { width: 338px; height: 158px; }
+
+  .fila { display: flex; align-items: center; gap: 8px; }
+  .col { display: flex; flex-direction: column; gap: 4px; }
+  .esp { flex: 1; }
+  .eti { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .big { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+  .med { font-size: 16px; font-weight: 700; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .tit { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn { border-radius: 999px; padding: 7px 12px; font-size: 12.5px; font-weight: 700; border: none; color: #fff; white-space: nowrap; }
+  .btn.suave { background: var(--cardHi); color: var(--text); }
+  .punto { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .ic { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 15px; flex: none; }
+  .chk { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+  .barra { width: 3px; align-self: stretch; border-radius: 2px; flex: none; }
+  .anillo { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .anillo > div { width: 50px; height: 50px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+  .pista { height: 6px; border-radius: 3px; background: var(--cardHi); overflow: hidden; }
+  .pista > i { display: block; height: 100%; border-radius: 3px; }
+  .mic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; }
+  .pie { position: absolute; right: 14px; bottom: 10px; font-size: 10px; color: var(--muted); }
+  footer { padding: 24px 32px 40px; color: #5B6478; font-size: 13px; line-height: 1.5; max-width: 980px; }
+  @media (max-width: 900px) { .temas { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Matix · widgets de pantalla de inicio</h1>
+  <p>Bocetos para revisar antes de construir. Cada widget en tema claro y oscuro y en los tamaños que soporta (celdas de Android; en iPhone, pequeño y mediano). Paleta de la app, sin emojis ni markdown. Los botones con fondo de color hacen la acción sin abrir Matix; el resto del widget abre la pantalla exacta. El detalle de cada decisión está en docs/Widgets.md.</p>
+</header>
+
+<!-- Plantilla repetida por tema: el contenido se duplica con JS más abajo para no escribirlo dos veces. -->
+
+<section class="widget" data-widget="anotar">
+  <h2>1. Anotar</h2>
+  <p class="nota">Cuatro atajos que abren la hoja de anotar ya puesta en su tipo. Voz abre la hoja escuchando. En 2x1 se ven solo los iconos; en 4x1 con su nombre. Es el widget de captura sin fricción: dos toques y listo.</p>
+  <template>
+    <div class="caja"><div class="w s4x1 fila" style="padding:10px 12px;justify-content:space-between">
+      <div class="col" style="align-items:center;gap:3px"><div class="ic" style="background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)">T</div><span class="sub">Tarea</span></div>
+      <div class="col" style="align-items:center;gap:3px"><div class="ic" style="background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)">S/</div><span class="sub">Gasto</span></div>
+      <div class="col" style="align-items:center;gap:3px"><div class="ic" style="background:color-mix(in srgb,var(--teal) 18%,transparent);color:var(--teal)">A</div><span class="sub">Agua</span></div>
+      <div class="col" style="align-items:center;gap:3px"><div class="ic" style="background:var(--purple);color:#fff">V</div><span class="sub">Voz</span></div>
+    </div><small>4x1</small></div>
+    <div class="caja"><div class="w s2x1 fila" style="padding:10px;justify-content:space-between">
+      <div class="ic" style="background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);width:30px;height:30px">T</div>
+      <div class="ic" style="background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green);width:30px;height:30px">S/</div>
+      <div class="ic" style="background:color-mix(in srgb,var(--teal) 18%,transparent);color:var(--teal);width:30px;height:30px">A</div>
+      <div class="ic" style="background:var(--purple);color:#fff;width:30px;height:30px">V</div>
+    </div><small>2x1</small></div>
+  </template>
+</section>
+
+<section class="widget" data-widget="hoy">
+  <h2>2. Hoy</h2>
+  <p class="nota">Arriba, lo importante de hoy (un pago, una tarea atrasada) con su botón. Debajo, lo próximo por hora. El círculo de cada tarea es Hecho de un toque: la fila se tacha al instante y se sube sola. En 2x2 solo lo próximo con su Hecho.</p>
+  <template>
+    <div class="caja"><div class="w s4x3 col" style="gap:8px">
+      <div class="fila"><span class="eti">Hoy · mié 16 dic</span><span class="esp"></span><span class="sub">3 pendientes</span></div>
+      <div class="fila" style="background:color-mix(in srgb,var(--red) 12%,transparent);border-radius:14px;padding:8px 10px">
+        <div class="col" style="gap:1px;flex:1;min-width:0"><span class="tit">Pagar la luz vence hoy</span><span class="sub">S/ 89.90 · BCP</span></div>
+        <span class="btn" style="background:var(--red)">Ya pagué</span></div>
+      <div class="fila"><div class="barra" style="background:var(--green)"></div><div class="col" style="gap:0;flex:1;min-width:0"><span class="tit">Clase de Cálculo</span><span class="sub">10:00 · en 25 min</span></div></div>
+      <div class="fila"><div class="chk"></div><div class="col" style="gap:0;flex:1;min-width:0"><span class="tit">Enviar el informe</span><span class="sub">12:00 · Tarea</span></div></div>
+      <div class="fila"><div class="chk" style="border-color:var(--red)"></div><div class="col" style="gap:0;flex:1;min-width:0"><span class="tit">Llamar al banco</span><span class="sub" style="color:var(--red)">Atrasada · ayer</span></div></div>
+      <span class="sub">+2 más</span>
+    </div><small>4x3</small></div>
+    <div class="caja"><div class="w s2x2 col" style="gap:6px">
+      <span class="eti">Ahora</span>
+      <span class="med" style="line-height:1.2">Enviar el informe</span>
+      <span class="sub">12:00 · en 1 h</span>
+      <span class="esp"></span>
+      <div class="fila"><span class="btn" style="background:var(--accent)">Hecho</span><span class="esp"></span><span class="sub">+3</span></div>
+    </div><small>2x2</small></div>
+  </template>
+</section>
+
+<section class="widget" data-widget="plata">
+  <h2>3. Plata</h2>
+  <p class="nota">Un número grande: cuánto puedes gastar hoy (sale de disponible_hoy, el mismo cálculo de la tarjeta de Finanzas). Debajo, el próximo pago con Ya pagué cuando vence hoy, mañana o está atrasado, y + gasto que abre la hoja de anotar en Gasto. Si te pasaste, el número va en rojo y dice cuánto.</p>
+  <template>
+    <div class="caja"><div class="w s4x2 col" style="gap:6px">
+      <div class="fila"><span class="eti">Hoy puedes gastar</span><span class="esp"></span><span class="btn suave">+ gasto</span></div>
+      <div class="fila" style="align-items:baseline;gap:10px"><span class="big" style="color:var(--green)">S/ 45.20</span><span class="sub">14 días al cobro</span></div>
+      <span class="esp"></span>
+      <div class="fila" style="border-top:1px solid var(--hair);padding-top:8px">
+        <div class="col" style="gap:0;flex:1;min-width:0"><span class="tit">Netflix vence mañana</span><span class="sub">S/ 44.90 · BBVA</span></div>
+        <span class="btn" style="background:var(--green)">Ya pagué</span></div>
+    </div><small>4x2</small></div>
+    <div class="caja"><div class="w s2x2 col" style="gap:4px">
+      <span class="eti">Hoy puedes</span>
+      <span class="big" style="color:var(--green);font-size:26px">S/ 45</span>
+      <span class="sub">14 días al cobro</span>
+      <span class="esp"></span>
+      <span class="btn suave" style="align-self:flex-start">+ gasto</span>
+    </div><small>2x2</small></div>
+    <div class="caja"><div class="w s2x2 col" style="gap:4px">
+      <span class="eti">Te pasaste</span>
+      <span class="big" style="color:var(--red);font-size:26px">S/ 12</span>
+      <span class="sub">Mañana tienes S/ 38</span>
+      <span class="esp"></span>
+      <span class="btn suave" style="align-self:flex-start">+ gasto</span>
+    </div><small>2x2 · pasado</small></div>
+  </template>
+</section>
+
+<section class="widget" data-widget="sueno">
+  <h2>4. Sueño</h2>
+  <p class="nota">Un solo botón que cambia según la hora y lo que tocaste. De día y en la noche: Me voy a dormir (con tu hora). Después de tocarlo: Durmiendo desde las 23:10. Desde 30 minutos antes de tu alarma: Ya estoy despierto, grande. Al despertar resume cuánto dormiste. Cambia al instante, aunque no haya internet.</p>
+  <template>
+    <div class="caja"><div class="w s2x2 col" style="gap:4px">
+      <span class="eti">Sueño</span>
+      <span class="med">Tu hora: 23:00</span>
+      <span class="sub">Anoche 7 h 10</span>
+      <span class="esp"></span>
+      <span class="btn" style="background:var(--purple);text-align:center">Me voy a dormir</span>
+    </div><small>2x2 · noche</small></div>
+    <div class="caja"><div class="w s2x2 col" style="gap:4px;background:color-mix(in srgb,var(--purple) 14%,var(--card))">
+      <span class="eti">Durmiendo</span>
+      <span class="med">desde las 23:10</span>
+      <span class="sub">Alarma 6:30</span>
+      <span class="esp"></span>
+      <span class="btn suave" style="text-align:center">Ya estoy despierto</span>
+    </div><small>2x2 · durmiendo</small></div>
+    <div class="caja"><div class="w s2x2 col" style="gap:4px">
+      <span class="eti">Buenos días</span>
+      <span class="med">Dormiste 7 h 20</span>
+      <span class="sub">Hoy duermes a las 23:00</span>
+      <span class="esp"></span>
+      <span class="btn" style="background:var(--amber);text-align:center">Ya estoy despierto</span>
+    </div><small>2x2 · mañana</small></div>
+    <div class="caja"><div class="w s4x1 fila">
+      <div class="col" style="gap:0;flex:1"><span class="eti">Sueño</span><span class="tit">Tu hora: 23:00 · anoche 7 h 10</span></div>
+      <span class="btn" style="background:var(--purple)">Me voy a dormir</span>
+    </div><small>4x1</small></div>
+  </template>
+</section>
+
+<section class="widget" data-widget="agua">
+  <h2>5. Agua y comida</h2>
+  <p class="nota">El anillo de agua del día con +1 vaso (el tamaño de vaso de tu perfil). En 4x2 suma la barra de calorías y proteína. El vaso se suma al instante y se sube solo.</p>
+  <template>
+    <div class="caja"><div class="w s2x2 col" style="align-items:center;gap:8px">
+      <div class="anillo" style="background:conic-gradient(var(--teal) 0 62%, var(--cardHi) 62% 100%)"><div>1.2 L</div></div>
+      <span class="sub">de 2 L · 5 vasos</span>
+      <span class="btn" style="background:var(--teal)">+1 vaso</span>
+    </div><small>2x2</small></div>
+    <div class="caja"><div class="w s4x2 fila" style="gap:14px">
+      <div class="col" style="align-items:center;gap:6px">
+        <div class="anillo" style="background:conic-gradient(var(--teal) 0 62%, var(--cardHi) 62% 100%)"><div>1.2 L</div></div>
+        <span class="btn" style="background:var(--teal)">+1 vaso</span></div>
+      <div class="col" style="flex:1;gap:8px">
+        <span class="eti">Hoy comiste</span>
+        <div class="col" style="gap:3px"><div class="fila"><span class="sub">Calorías</span><span class="esp"></span><span class="sub">1 340 / 2 100</span></div><div class="pista"><i style="width:64%;background:var(--amber)"></i></div></div>
+        <div class="col" style="gap:3px"><div class="fila"><span class="sub">Proteína</span><span class="esp"></span><span class="sub">72 / 120 g</span></div><div class="pista"><i style="width:60%;background:var(--pink)"></i></div></div>
+      </div>
+    </div><small>4x2</small></div>
+  </template>
+</section>
+
+<section class="widget" data-widget="metas">
+  <h2>6. Metas</h2>
+  <p class="nota">La meta que más se atrasa (la misma de la tarjeta Tus metas de Hoy), su barra y su racha. Si es un hábito que toca hoy, el botón Hoy sí lo marca sin abrir la app; si no, abre la meta.</p>
+  <template>
+    <div class="caja"><div class="w s4x2 col" style="gap:6px">
+      <div class="fila"><span class="eti">Tu meta más atrasada</span><span class="esp"></span><span class="sub" style="color:var(--amber)">Racha 4 días</span></div>
+      <span class="med">Leer 20 minutos</span>
+      <div class="pista"><i style="width:40%;background:var(--amber)"></i></div>
+      <span class="sub">Vas 2 de 5 esta semana · atrasada</span>
+      <span class="esp"></span>
+      <div class="fila"><span class="esp"></span><span class="btn" style="background:var(--accent)">Hoy sí</span></div>
+    </div><small>4x2</small></div>
+    <div class="caja"><div class="w s2x2 col" style="gap:5px">
+      <span class="eti">Meta</span>
+      <span class="med" style="line-height:1.2">Leer 20 minutos</span>
+      <div class="pista"><i style="width:40%;background:var(--amber)"></i></div>
+      <span class="sub">Racha 4 días</span>
+      <span class="esp"></span>
+      <span class="btn" style="background:var(--accent);align-self:flex-start">Hoy sí</span>
+    </div><small>2x2</small></div>
+  </template>
+</section>
+
+<section class="widget" data-widget="pregunta">
+  <h2>7. Pregúntale a Matix</h2>
+  <p class="nota">Barra tipo buscador. Tocar el texto abre el asistente para escribir; el micrófono lo abre escuchando. Si el asistente sin IA está apagado (flag asistenteLocal), abre la hoja de anotar con la voz.</p>
+  <template>
+    <div class="caja"><div class="w s4x1 fila" style="border-radius:999px;padding:10px 10px 10px 18px">
+      <span class="ic" style="width:26px;height:26px;border-radius:50%;background:var(--purple);color:#fff;font-size:12px">M</span>
+      <span class="sub" style="flex:1;font-size:14px">Pregúntale a Matix</span>
+      <span class="mic" style="background:var(--purple)">o</span>
+    </div><small>4x1</small></div>
+  </template>
+</section>
+
+<section class="widget" data-widget="proximo">
+  <h2>8. Próximo (rehecho)</h2>
+  <p class="nota">Lo que viene, una sola cosa, con cuánto falta. El de siempre con el diseño nuevo y Hecho si es tarea.</p>
+  <template>
+    <div class="caja"><div class="w s2x2 col" style="gap:4px">
+      <div class="fila"><span class="punto" style="background:var(--green)"></span><span class="eti">En 25 min</span></div>
+      <span class="med" style="line-height:1.2">Clase de Cálculo</span>
+      <span class="sub">10:00 · Aula 204</span>
+      <span class="esp"></span>
+      <span class="sub">Luego: Enviar el informe</span>
+    </div><small>2x2</small></div>
+    <div class="caja"><div class="w s4x1 fila">
+      <div class="barra" style="background:var(--accent)"></div>
+      <div class="col" style="gap:0;flex:1;min-width:0"><span class="tit">Enviar el informe</span><span class="sub">12:00 · en 1 h</span></div>
+      <span class="btn" style="background:var(--accent)">Hecho</span>
+    </div><small>4x1</small></div>
+  </template>
+</section>
+
+<section class="widget" data-widget="ios">
+  <h2>iPhone (WidgetKit, detrás de bandera)</h2>
+  <p class="nota">Los mismos widgets en tamaño pequeño y mediano, con botones interactivos de iOS 17. Se enciende cuando se cree el App Group y el bundle id de la extensión (pasos en docs/Widgets.md).</p>
+  <template>
+    <div class="caja"><div class="w ios-s col" style="gap:4px;border-radius:24px">
+      <span class="eti">Hoy puedes</span>
+      <span class="big" style="color:var(--green)">S/ 45</span>
+      <span class="sub">14 días al cobro</span>
+      <span class="esp"></span>
+      <span class="btn suave" style="align-self:flex-start">+ gasto</span>
+    </div><small>pequeño · Plata</small></div>
+    <div class="caja"><div class="w ios-m col" style="gap:6px;border-radius:24px">
+      <div class="fila"><span class="eti">Hoy · mié 16 dic</span></div>
+      <div class="fila"><div class="chk"></div><div class="col" style="gap:0;flex:1"><span class="tit">Enviar el informe</span><span class="sub">12:00</span></div></div>
+      <div class="fila"><div class="chk"></div><div class="col" style="gap:0;flex:1"><span class="tit">Comprar pan</span><span class="sub">Hoy</span></div></div>
+      <div class="fila"><div class="barra" style="background:var(--green)"></div><div class="col" style="gap:0;flex:1"><span class="tit">Clase de Cálculo</span><span class="sub">16:00</span></div></div>
+    </div><small>mediano · Hoy</small></div>
+  </template>
+</section>
+
+<footer>
+  Reglas comunes: esquinas de 22 dp (en Android 12+ las del sistema), padding 14 dp, título en mayúsculas pequeñas, un número o una frase grande por widget, una acción principal por widget. Los colores siguen el tema del teléfono (claro u oscuro) con la paleta de Matix, no los colores dinámicos de Material You, para que se reconozcan como Matix al primer vistazo. Al tocar una acción el widget cambia al instante (escribe local primero) y la sube a Supabase después; si no hay red, queda en cola y se sube al volver.
+</footer>
+
+<script>
+  // Duplica cada plantilla en una pantalla clara y una oscura.
+  document.querySelectorAll('section.widget').forEach(function (s) {
+    var t = s.querySelector('template');
+    var temas = document.createElement('div');
+    temas.className = 'temas';
+    ['claro', 'oscuro'].forEach(function (tema) {
+      var p = document.createElement('div');
+      p.className = 'pantalla ' + tema;
+      var r = document.createElement('div');
+      r.className = 'rotulo';
+      r.textContent = tema === 'claro' ? 'Tema claro' : 'Tema oscuro';
+      p.appendChild(r);
+      p.appendChild(t.content.cloneNode(true));
+      temas.appendChild(p);
+    });
+    s.appendChild(temas);
+  });
+</script>
+</body>
+</html>
