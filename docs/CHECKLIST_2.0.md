@@ -33,7 +33,7 @@ la comprensión natural.
 > - ✅ Agenda: huecos libres tocables, "+" y Ahora en la Semana; sync de Google automático al abrir; avisos previos en eventos de Google (13-dic).
 > - ✅ Auditoría Calendario/Google (13-dic, `0075`): sync sin eco, por lotes y con candado; sin borrados que reaparecen ni duplicados al restaurar; días enteros de varios días; aviso de reconectar; errores legibles.
 > - ✅ Eventos a Google al instante al crear, mover, editar o borrar (16-dic): cola sin red, sin duplicados, aviso de solo lectura o reconectar.
-> - ✅ Eventos por comando en el chat sin IA (16-dic): agendar (título, persona, lugar, rango o duración, "en 2 horas", repetición, aviso), mover o correr la hora, cambiar duración y cancelar con confirmación; busca "lo de mañana", "el de Juan" o "muévelo"; tarjeta, Deshacer y chip si la hora era dudosa. Falta probarlo en el teléfono con el flag `asistenteLocal`.
+> - ✅ Eventos por comando en el chat sin IA (16-dic): agendar (título, persona, lugar, rango o duración, "en 2 horas", repetición, aviso), mover o correr la hora, cambiar duración y cancelar con confirmación; busca "lo de mañana", "el de Juan" o "muévelo"; tarjeta, Deshacer y chip si la hora era dudosa. Desde el 16-dic lee fechas con `interpretarFecha` (rangos, finde, de lunes a viernes, repeticiones guardadas como serie que llegan así a Google); la hoja rápida también. Pendiente: repetir cada N semanas o meses (hoy se agenda solo la primera vez; pide columna de intervalo y RRULE INTERVAL). Falta probarlo en el teléfono con el flag `asistenteLocal`.
 > - ⏳ Gian decide: qué hacer con los eventos de Google al desconectar; si se publica la pantalla de consentimiento (vence cada 7 días en Prueba).
 > - ⏳ Prueba en el teléfono con el cerebro apagado.
 >
