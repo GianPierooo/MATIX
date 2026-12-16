@@ -5,5 +5,11 @@
     <string name="accesibilidad_descripcion">Permite que Matix LEA la pantalla que tienes abierta cuando se lo pides (por ejemplo, «léeme el último mensaje»). Es solo lectura y bajo demanda: Matix no toca, no escribe ni desliza nada, y no lee la pantalla de fondo en silencio.</string>
     <!-- Descripciones de los widgets de pantalla de inicio. -->
     <string name="widget_proximo_desc">Lo siguiente que toca en tu día.</string>
+    <string name="widget_anotar_desc">Anota una tarea, un gasto, agua o por voz en dos toques.</string>
+    <string name="widget_plata_desc">Cuánto puedes gastar hoy y tu próximo pago.</string>
+    <string name="widget_sueno_desc">Me voy a dormir y Ya estoy despierto en un toque.</string>
+    <string name="widget_agua_desc">Tu agua y tu comida de hoy, con +1 vaso.</string>
+    <string name="widget_meta_desc">Tu meta más atrasada, con Hoy sí.</string>
+    <string name="widget_pregunta_desc">Pregúntale a Matix.</string>
     <string name="widget_hoy_desc">Tu día de un vistazo.</string>
 </resources>

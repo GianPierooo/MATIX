@@ -236,19 +236,20 @@
             </intent-filter>
         </receiver>
 
-        <!-- Widgets de pantalla de inicio (Próximo / Hoy). El SO entrega el
-             APPWIDGET_UPDATE; exported=true para que el launcher pueda fijarlos
-             en todos los OEM. Solo leen lo que empuja la app (home_widget). -->
+        <!-- Widgets de pantalla de inicio de Matix (docs/Widgets.md). El SO
+             entrega el APPWIDGET_UPDATE; exported=true para que el launcher
+             pueda fijarlos en todos los OEM. Solo pintan lo que publica la app
+             (home_widget). -->
         <receiver
-            android:name=".ProximoWidgetProvider"
+            android:name=".AnotarWidgetProvider"
             android:exported="true"
-            android:label="Matix · Próximo">
+            android:label="Matix · Anotar">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/proximo_widget_info"/>
+                android:resource="@xml/anotar_widget_info"/>
         </receiver>
         <receiver
             android:name=".HoyWidgetProvider"
@@ -261,6 +262,92 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/hoy_widget_info"/>
         </receiver>
+        <receiver
+            android:name=".ProximoWidgetProvider"
+            android:exported="true"
+            android:label="Matix · Próximo">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/proximo_widget_info"/>
+        </receiver>
+        <receiver
+            android:name=".PlataWidgetProvider"
+            android:exported="true"
+            android:label="Matix · Plata">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plata_widget_info"/>
+        </receiver>
+        <receiver
+            android:name=".SuenoWidgetProvider"
+            android:exported="true"
+            android:label="Matix · Sueño">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sueno_widget_info"/>
+        </receiver>
+        <receiver
+            android:name=".AguaWidgetProvider"
+            android:exported="true"
+            android:label="Matix · Agua y comida">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/agua_widget_info"/>
+        </receiver>
+        <receiver
+            android:name=".MetaWidgetProvider"
+            android:exported="true"
+            android:label="Matix · Metas">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/meta_widget_info"/>
+        </receiver>
+        <receiver
+            android:name=".PreguntaWidgetProvider"
+            android:exported="true"
+            android:label="Matix · Pregúntale">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pregunta_widget_info"/>
+        </receiver>
+
+        <!-- Botones de acción de los widgets (Hecho, Ya pagué, +1 vaso, Me voy
+             a dormir...): guardan en la cola local y repintan. Solo los dispara
+             nuestro propio PendingIntent: no exportado. -->
+        <receiver
+            android:name=".AccionWidgetReceiver"
+            android:exported="false" />
+        <!-- Segundo plano de home_widget: corre Dart (subir la cola y publicar)
+             sin abrir la app. -->
+        <receiver
+            android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="es.antonborri.home_widget.action.BACKGROUND" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name="es.antonborri.home_widget.HomeWidgetBackgroundService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
 
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

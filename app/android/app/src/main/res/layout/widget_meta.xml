@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Metas": la meta más atrasada, su barra, su racha y Hoy sí (si es
+     un hábito que toca hoy). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/meta_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_fondo"
+    android:orientation="vertical"
+    android:padding="14dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/meta_eti"
+            style="@style/WEti"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Tu meta más atrasada" />
+        <TextView
+            android:id="@+id/meta_racha"
+            style="@style/WSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/w_ambar"
+            android:text="" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/meta_titulo"
+        style="@style/WMed"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="" />
+    <ProgressBar
+        android:id="@+id/meta_barra"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginTop="6dp"
+        android:indeterminate="false"
+        android:max="100"
+        android:progressDrawable="@drawable/w_pista_ambar" />
+    <ProgressBar
+        android:id="@+id/meta_barra_ok"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginTop="6dp"
+        android:indeterminate="false"
+        android:max="100"
+        android:visibility="gone"
+        android:progressDrawable="@drawable/w_pista_azul" />
+    <TextView
+        android:id="@+id/meta_detalle"
+        style="@style/WSub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end|center_vertical">
+        <TextView
+            android:id="@+id/meta_hecho"
+            style="@style/WSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="Hecho hoy" />
+        <TextView
+            android:id="@+id/meta_btn"
+            style="@style/WBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="@drawable/w_btn_azul"
+            android:text="Hoy sí" />
+    </LinearLayout>
+</LinearLayout>

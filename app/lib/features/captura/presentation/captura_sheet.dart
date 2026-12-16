@@ -41,7 +41,14 @@ import '../domain/clasificar_captura.dart';
 
 /// Abre la hoja de anotar del botón Matix: UNA caja, vista previa del área
 /// antes de guardar, chips para cambiar de área y deshacer al guardar.
-Future<void> abrirCaptura(BuildContext context) {
+///
+/// [tipo] la abre ya puesta en un área (los atajos del widget Anotar) y
+/// [dictar] la abre escuchando (el botón Voz).
+Future<void> abrirCaptura(
+  BuildContext context, {
+  TipoCaptura? tipo,
+  bool dictar = false,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -50,7 +57,11 @@ Future<void> abrirCaptura(BuildContext context) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (_) => CapturaSheet(messenger: ScaffoldMessenger.of(context)),
+    builder: (_) => CapturaSheet(
+      messenger: ScaffoldMessenger.of(context),
+      tipoInicial: tipo,
+      dictarAlAbrir: dictar,
+    ),
   );
 }
 
@@ -84,10 +95,21 @@ class _Vista {
 }
 
 class CapturaSheet extends ConsumerStatefulWidget {
-  const CapturaSheet({super.key, required this.messenger});
+  const CapturaSheet({
+    super.key,
+    required this.messenger,
+    this.tipoInicial,
+    this.dictarAlAbrir = false,
+  });
 
   /// Para mostrar "Deshacer" cuando la hoja ya se cerró.
   final ScaffoldMessengerState messenger;
+
+  /// Área elegida de entrada (como tocar su chip).
+  final TipoCaptura? tipoInicial;
+
+  /// Empieza escuchando apenas se abre.
+  final bool dictarAlAbrir;
 
   @override
   ConsumerState<CapturaSheet> createState() => _CapturaSheetState();
@@ -113,7 +135,13 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
   @override
   void initState() {
     super.initState();
+    _forzado = widget.tipoInicial;
     _ctrl.addListener(_alCambiar);
+    if (widget.dictarAlAbrir) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _dictar();
+      });
+    }
     // Lo que necesitan los parsers, en segundo plano.
     ref.read(catalogoNutricionProvider.future).then((c) {
       if (mounted) setState(() => _catalogo = c);

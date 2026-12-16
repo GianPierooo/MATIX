@@ -24,7 +24,9 @@ import 'core/supabase/supabase_base.dart';
 import 'features/finanzas/presentation/finanzas_screen.dart';
 import 'features/finanzas/presentation/programados_screen.dart';
 import 'features/finanzas/providers/movimientos_providers.dart'
-    show programadosProvider;
+    show movimientosListProvider, programadosProvider;
+import 'features/matix/providers/asistente_providers.dart'
+    show asistenteLocalProvider;
 import 'features/apuntes/presentation/editor_apunte_screen.dart';
 import 'features/apuntes/providers/apuntes_providers.dart';
 import 'features/briefing/presentation/briefing_screen.dart';
@@ -57,6 +59,18 @@ import 'features/metas/presentation/detalle_meta_screen.dart';
 import 'features/nutricion/presentation/peso_screen.dart';
 import 'features/avisos/application/sincronizador_avisos.dart';
 import 'features/widgets_inicio/data/widget_service.dart';
+import 'features/widgets_inicio/application/widgets_matix.dart';
+import 'features/captura/domain/clasificar_captura.dart' show TipoCaptura;
+import 'features/captura/presentation/captura_sheet.dart' show abrirCaptura;
+import 'features/hoy/providers/avisos_hoy_providers.dart' show avisosHoyProvider;
+import 'features/sueno/providers/sueno_providers.dart'
+    show horarioSuenoProvider, nochesSuenoProvider;
+import 'features/nutricion/providers/nutricion_providers.dart'
+    show hoyLima, resumenDiaProvider;
+import 'features/metas/providers/metas_providers.dart'
+    show metaMasAtrasadaProvider;
+import 'features/finanzas/providers/plata_providers.dart'
+    show disponibleHoyProvider;
 import 'features/widgets_inicio/domain/widget_hoy.dart'
     show hastaMedianocheLima;
 import 'features/widgets_inicio/domain/widget_datos.dart'
@@ -261,6 +275,25 @@ class _MatixAppState extends ConsumerState<MatixApp>
     }
     //  - Refresco periódico en background (WorkManager, no agresivo).
     unawaited(WidgetService.registrarRefrescoPeriodico());
+    //  - Widgets nuevos (Anotar, Plata, Sueño, Agua, Metas, Pregúntale):
+    //    sus botones corren en segundo plano sin abrir la app, y la app
+    //    vuelve a publicar su foto cuando cambian los datos de cada área.
+    if (esAndroid) {
+      unawaited(registrarWidgetsInteractivos());
+      for (final p in <ProviderListenable<Object?>>[
+        tareasProvider,
+        eventosProvider,
+        avisosHoyProvider,
+        horarioSuenoProvider,
+        nochesSuenoProvider,
+        resumenDiaProvider(hoyLima()),
+        metaMasAtrasadaProvider,
+        disponibleHoyProvider,
+      ]) {
+        ref.listenManual<Object?>(p, (_, _) => _publicarWidgetsLuego());
+      }
+      unawaited(_alVolverWidgets());
+    }
 
     // Los recordatorios de eventos (y de tareas) los mantiene el
     // sincronizador de avisos (`features/avisos/`), que arranca desde
@@ -315,6 +348,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
   @override
   void dispose() {
     _widgetMedianoche?.cancel();
+    _publicarWidgets?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -333,6 +367,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // datos rancios) y, si el plan cacheado es de otro día, lo refetch (el
       // listener de `planDiaProvider` empuja al widget cuando llegue el nuevo).
       _refrescarWidgetEnResume();
+      if (esAndroid) unawaited(_alVolverWidgets());
       // Notis proactivas: el plan pudo cambiar mientras estábamos fuera (otros
       // dispositivos, tools de Matix, paso del tiempo). Re-armamos las del
       // resto del día — best-effort, no bloquea el resume.
@@ -552,6 +587,39 @@ class _MatixAppState extends ConsumerState<MatixApp>
   /// nuevo"); el listener de `planDiaProvider` empuja la versión fresca al llegar.
   Timer? _widgetMedianoche;
 
+  /// Publica la foto de los widgets nuevos un rato después del último cambio
+  /// (varias listas cambian juntas al guardar algo: una sola publicación).
+  Timer? _publicarWidgets;
+  int _ultimoToqueWidget = 0;
+
+  void _publicarWidgetsLuego() {
+    _publicarWidgets?.cancel();
+    _publicarWidgets = Timer(const Duration(seconds: 3), () {
+      if (mounted) unawaited(publicarWidgets(ref.read));
+    });
+  }
+
+  /// Al abrir y al volver: sube lo que se tocó en los widgets con la app
+  /// cerrada (si el segundo plano no alcanzó), refresca lo que esos toques
+  /// cambiaron y vuelve a publicar.
+  Future<void> _alVolverWidgets() async {
+    final toque = await ultimoToqueWidgets();
+    await subirColaWidgets(ref.read);
+    if (!mounted) return;
+    if (toque > _ultimoToqueWidget) {
+      if (_ultimoToqueWidget != 0) {
+        invalidarHub(ref);
+        ref.invalidate(avisosHoyProvider);
+        ref.invalidate(nochesSuenoProvider);
+        ref.invalidate(resumenDiaProvider(hoyLima()));
+        ref.invalidate(programadosProvider);
+        ref.invalidate(movimientosListProvider);
+      }
+      _ultimoToqueWidget = toque;
+    }
+    _publicarWidgetsLuego();
+  }
+
   /// Empuja el widget armado en local con lo que ya está cargado. Si aún no
   /// llegaron las tareas, espera (el listener vuelve a llamar al llegar).
   void _empujarWidgetHoy() {
@@ -726,12 +794,43 @@ class _MatixAppState extends ConsumerState<MatixApp>
     ref.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.inicio;
   }
 
+  void _abrirAnotar(String tipo) {
+    final ctx = _navigatorKey.currentState?.overlay?.context;
+    if (ctx == null) return;
+    final t = switch (tipo) {
+      'tarea' => TipoCaptura.tarea,
+      'gasto' => TipoCaptura.gasto,
+      'agua' => TipoCaptura.agua,
+      'comida' => TipoCaptura.comida,
+      'evento' => TipoCaptura.evento,
+      'apunte' => TipoCaptura.apunte,
+      _ => null,
+    };
+    unawaited(abrirCaptura(ctx, tipo: t, dictar: tipo == 'voz'));
+  }
+
   /// Enruta un payload de notificación/push a su pantalla. Lo comparten el
   /// tap de una notificación local y el de un push de FCM.
   void _enrutarPayload(String? payload) {
     // `briefing` y `cierre` son avisos viejos del cerebro: sin él abren las
     // versiones locales (resumen de la mañana y cierre de noche), que arman
     // su contenido con tus datos, sin servidor.
+    if (payload != null &&
+        (payload == 'anotar' || payload.startsWith('anotar:'))) {
+      // Widget Anotar: la hoja de anotar ya puesta en su área (o escuchando).
+      _abrirAnotar(payload.contains(':') ? payload.split(':')[1] : '');
+      return;
+    }
+    if (payload == 'asistente' || payload == 'asistente:voz') {
+      // Widget Pregúntale a Matix: el asistente (sin IA, detrás de su flag);
+      // apagado, la hoja de anotar (con el micrófono, escuchando).
+      if (ref.read(asistenteLocalProvider)) {
+        ref.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.matix;
+      } else {
+        _abrirAnotar(payload == 'asistente:voz' ? 'voz' : '');
+      }
+      return;
+    }
     if (payload == 'briefing') {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(

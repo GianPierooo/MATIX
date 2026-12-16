@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget "Hoy": encabezado (HOY + fecha + distintivo de Matix), el PRÓXIMO
-     ítem destacado, y el resto más sobrio. Capado a 4 con "+X más". Filas FIJAS
-     (RemoteViews-safe); el provider oculta las que sobran (también según el
-     tamaño del widget). Estado celebratorio "todo hecho". -->
+<!-- Widget "Hoy": arriba lo importante de hoy con su botón (Ya pagué, Hoy sí),
+     debajo lo próximo por hora con Hecho de un toque en las tareas. Filas FIJAS
+     (RemoteViews); el provider oculta las que sobran según el tamaño. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/hoy_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/widget_bg"
-    android:padding="16dp">
+    android:background="@drawable/w_fondo"
+    android:padding="12dp">
 
     <LinearLayout
         android:id="@+id/hoy_header"
@@ -17,170 +16,286 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="10dp">
-        <View
-            android:layout_width="9dp"
-            android:layout_height="9dp"
-            android:background="@drawable/widget_dot"
-            android:layout_marginEnd="8dp" />
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="HOY"
-            android:textColor="@color/matix_text"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.1" />
+        android:paddingStart="4dp"
+        android:layout_marginBottom="6dp">
         <TextView
             android:id="@+id/hoy_fecha"
+            style="@style/WEti"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text=""
-            android:textColor="@color/matix_muted"
-            android:textSize="12sp"
-            android:layout_marginStart="8dp" />
+            android:text="Hoy" />
         <TextView
             android:id="@+id/hoy_actualizado"
+            style="@style/WSub"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text=""
-            android:textColor="@color/matix_muted"
             android:textSize="11sp"
-            android:fontFamily="monospace" />
+            android:text="" />
     </LinearLayout>
-
-    <!-- Próximo DESTACADO (fila 0). -->
+    <LinearLayout
+        android:id="@+id/hoy_imp_0"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/w_fila_hi"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/hoy_imp_titulo_0"
+                style="@style/WTit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+            <TextView
+                android:id="@+id/hoy_imp_detalle_0"
+                style="@style/WSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/hoy_imp_btn_0"
+            style="@style/WBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:minHeight="34dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/w_btn_azul"
+            android:text="" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/hoy_imp_1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/w_fila_hi"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/hoy_imp_titulo_1"
+                style="@style/WTit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+            <TextView
+                android:id="@+id/hoy_imp_detalle_1"
+                style="@style/WSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/hoy_imp_btn_1"
+            style="@style/WBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:minHeight="34dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/w_btn_azul"
+            android:text="" />
+    </LinearLayout>
     <LinearLayout
         android:id="@+id/hoy_row_0"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="44dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="@drawable/widget_row_hi"
-        android:padding="10dp"
-        android:layout_marginBottom="6dp">
-        <View android:id="@+id/hoy_bar_0" android:layout_width="5dp"
-            android:layout_height="match_parent" android:minHeight="34dp"
-            android:background="@color/matix_accent" android:layout_marginEnd="10dp" />
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:orientation="vertical">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:gravity="center_vertical">
-                <TextView android:id="@+id/hoy_hora_0" android:layout_width="0dp"
-                    android:layout_height="wrap_content" android:layout_weight="1" android:text=""
-                    android:textColor="@color/matix_text" android:textSize="15sp"
-                    android:textStyle="bold" android:fontFamily="monospace" />
-                <TextView android:id="@+id/hoy_rel_0" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text=""
-                    android:textColor="@color/matix_accent" android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-            <TextView android:id="@+id/hoy_titulo_0" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text=""
-                android:textColor="@color/matix_text" android:textSize="14sp"
-                android:textStyle="bold" android:maxLines="1" android:ellipsize="end"
-                android:layout_marginTop="1dp" />
-            <TextView android:id="@+id/hoy_sub_0" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text=""
-                android:textColor="@color/matix_muted" android:textSize="11sp" />
+        android:visibility="gone">
+        <ImageView
+            android:id="@+id/hoy_check_0"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="9dp"
+            android:src="@drawable/w_check"
+            android:contentDescription="Hecho" />
+        <FrameLayout
+            android:id="@+id/hoy_bar_0"
+            android:layout_width="3dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="19dp"
+            android:background="@drawable/w_barra_verde" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/hoy_titulo_0"
+                style="@style/WTit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+            <TextView
+                android:id="@+id/hoy_sub_0"
+                style="@style/WSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
         </LinearLayout>
     </LinearLayout>
-
-    <!-- Resto, más sobrio (filas 1–3). -->
-    <LinearLayout android:id="@+id/hoy_row_1" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:orientation="horizontal"
-        android:gravity="center_vertical" android:paddingTop="4dp" android:paddingBottom="4dp"
-        android:paddingStart="10dp" android:paddingEnd="2dp">
-        <View android:id="@+id/hoy_bar_1" android:layout_width="4dp" android:layout_height="24dp"
-            android:background="@color/matix_accent" android:layout_marginEnd="10dp" />
-        <TextView android:id="@+id/hoy_hora_1" android:layout_width="44dp" android:layout_height="wrap_content"
-            android:text="" android:textColor="@color/matix_text" android:textSize="13sp"
-            android:fontFamily="monospace" />
-        <TextView android:id="@+id/hoy_titulo_1" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:text="" android:textColor="@color/matix_text" android:textSize="13sp"
-            android:maxLines="1" android:ellipsize="end" />
-        <TextView android:id="@+id/hoy_sub_1" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="" android:textColor="@color/matix_muted" android:textSize="11sp" android:layout_marginStart="6dp" />
-    </LinearLayout>
-
-    <LinearLayout android:id="@+id/hoy_row_2" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:orientation="horizontal"
-        android:gravity="center_vertical" android:paddingTop="4dp" android:paddingBottom="4dp"
-        android:paddingStart="10dp" android:paddingEnd="2dp">
-        <View android:id="@+id/hoy_bar_2" android:layout_width="4dp" android:layout_height="24dp"
-            android:background="@color/matix_accent" android:layout_marginEnd="10dp" />
-        <TextView android:id="@+id/hoy_hora_2" android:layout_width="44dp" android:layout_height="wrap_content"
-            android:text="" android:textColor="@color/matix_text" android:textSize="13sp"
-            android:fontFamily="monospace" />
-        <TextView android:id="@+id/hoy_titulo_2" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:text="" android:textColor="@color/matix_text" android:textSize="13sp"
-            android:maxLines="1" android:ellipsize="end" />
-        <TextView android:id="@+id/hoy_sub_2" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="" android:textColor="@color/matix_muted" android:textSize="11sp" android:layout_marginStart="6dp" />
-    </LinearLayout>
-
-    <LinearLayout android:id="@+id/hoy_row_3" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:orientation="horizontal"
-        android:gravity="center_vertical" android:paddingTop="4dp" android:paddingBottom="4dp"
-        android:paddingStart="10dp" android:paddingEnd="2dp">
-        <View android:id="@+id/hoy_bar_3" android:layout_width="4dp" android:layout_height="24dp"
-            android:background="@color/matix_accent" android:layout_marginEnd="10dp" />
-        <TextView android:id="@+id/hoy_hora_3" android:layout_width="44dp" android:layout_height="wrap_content"
-            android:text="" android:textColor="@color/matix_text" android:textSize="13sp"
-            android:fontFamily="monospace" />
-        <TextView android:id="@+id/hoy_titulo_3" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:text="" android:textColor="@color/matix_text" android:textSize="13sp"
-            android:maxLines="1" android:ellipsize="end" />
-        <TextView android:id="@+id/hoy_sub_3" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="" android:textColor="@color/matix_muted" android:textSize="11sp" android:layout_marginStart="6dp" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/hoy_overflow"
+    <LinearLayout
+        android:id="@+id/hoy_row_1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text=""
-        android:textColor="@color/matix_accent"
-        android:textSize="12sp"
-        android:paddingTop="4dp"
-        android:paddingStart="14dp"
-        android:visibility="gone" />
-
-    <!-- Estado vacío (sin plan). -->
-    <TextView
-        android:id="@+id/hoy_empty"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:text="Abre Matix para ver tu día"
-        android:textColor="@color/matix_muted"
-        android:textSize="13sp"
-        android:visibility="gone" />
-
-    <!-- Estado celebratorio "todo hecho". -->
-    <LinearLayout
-        android:id="@+id/hoy_hecho"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="vertical"
+        android:minHeight="44dp"
+        android:orientation="horizontal"
         android:gravity="center_vertical"
         android:visibility="gone">
-        <TextView
-            android:layout_width="wrap_content"
+        <ImageView
+            android:id="@+id/hoy_check_1"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="9dp"
+            android:src="@drawable/w_check"
+            android:contentDescription="Hecho" />
+        <FrameLayout
+            android:id="@+id/hoy_bar_1"
+            android:layout_width="3dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="19dp"
+            android:background="@drawable/w_barra_verde" />
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="¡Todo hecho!"
-            android:textColor="@color/matix_green"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Nada pendiente por hoy. Disfruta."
-            android:textColor="@color/matix_muted"
-            android:textSize="12sp"
-            android:layout_marginTop="2dp" />
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/hoy_titulo_1"
+                style="@style/WTit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+            <TextView
+                android:id="@+id/hoy_sub_1"
+                style="@style/WSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+        </LinearLayout>
     </LinearLayout>
+    <LinearLayout
+        android:id="@+id/hoy_row_2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="44dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+        <ImageView
+            android:id="@+id/hoy_check_2"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="9dp"
+            android:src="@drawable/w_check"
+            android:contentDescription="Hecho" />
+        <FrameLayout
+            android:id="@+id/hoy_bar_2"
+            android:layout_width="3dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="19dp"
+            android:background="@drawable/w_barra_verde" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/hoy_titulo_2"
+                style="@style/WTit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+            <TextView
+                android:id="@+id/hoy_sub_2"
+                style="@style/WSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/hoy_row_3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="44dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+        <ImageView
+            android:id="@+id/hoy_check_3"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="9dp"
+            android:src="@drawable/w_check"
+            android:contentDescription="Hecho" />
+        <FrameLayout
+            android:id="@+id/hoy_bar_3"
+            android:layout_width="3dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="19dp"
+            android:background="@drawable/w_barra_verde" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/hoy_titulo_3"
+                style="@style/WTit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+            <TextView
+                android:id="@+id/hoy_sub_3"
+                style="@style/WSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView
+        android:id="@+id/hoy_overflow"
+        style="@style/WSub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="2dp"
+        android:visibility="gone"
+        android:text="" />
+    <TextView
+        android:id="@+id/hoy_vacio"
+        style="@style/WSub"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:maxLines="2"
+        android:visibility="gone"
+        android:text="Abre Matix para ver tu día" />
 </LinearLayout>

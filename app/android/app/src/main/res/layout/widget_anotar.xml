@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Anotar": cuatro atajos que abren la hoja de anotar ya puesta en su
+     área (Voz la abre escuchando). En angosto se ocultan los nombres. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/anotar_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_fondo"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+        <LinearLayout
+            android:id="@+id/anotar_tarea"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:padding="9dp"
+                android:background="@drawable/w_chip_azul"
+                android:src="@drawable/w_ic_tarea"
+                android:contentDescription="Tarea" />
+            <TextView
+                android:id="@+id/anotar_eti_tarea"
+                style="@style/WSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Tarea" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/anotar_gasto"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:padding="9dp"
+                android:background="@drawable/w_chip_verde"
+                android:src="@drawable/w_ic_gasto"
+                android:contentDescription="Gasto" />
+            <TextView
+                android:id="@+id/anotar_eti_gasto"
+                style="@style/WSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Gasto" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/anotar_agua"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:padding="9dp"
+                android:background="@drawable/w_chip_teal"
+                android:src="@drawable/w_ic_agua"
+                android:contentDescription="Agua" />
+            <TextView
+                android:id="@+id/anotar_eti_agua"
+                style="@style/WSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Agua" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/anotar_voz"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:padding="9dp"
+                android:background="@drawable/w_chip_morado_lleno"
+                android:src="@drawable/w_ic_voz"
+                android:contentDescription="Voz" />
+            <TextView
+                android:id="@+id/anotar_eti_voz"
+                style="@style/WSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Voz" />
+        </LinearLayout>
+</LinearLayout>

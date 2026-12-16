@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget "Hoy": lista del día, redimensionable. -->
+<!-- Widget "hoy" de Matix (docs/Widgets.md). updatePeriodMillis es el repintado
+     nativo de respaldo; los datos frescos los publica la app al cambiar y
+     WorkManager cada 90 min. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="180dp"
     android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
     android:targetCellWidth="4"
     android:targetCellHeight="3"
     android:updatePeriodMillis="1800000"

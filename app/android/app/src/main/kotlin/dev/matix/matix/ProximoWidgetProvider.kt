@@ -1,87 +1,78 @@
 package dev.matix.matix
 
 import android.app.PendingIntent
-import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
-import es.antonborri.home_widget.HomeWidgetProvider
 
 /**
- * Widget "Próximo": compacto, una sola cosa (lo que toca ahora o lo siguiente),
- * con jerarquía fuerte (hora grande monospace + relativo).
+ * Widget "Próximo": una sola cosa (lo que toca ahora o lo siguiente) con cuánto
+ * falta, y Hecho de un toque si es una tarea (sin abrir la app: va a la cola).
  *
- * El nativo SOLO renderiza las claves que la app empuja vía `home_widget`
- * (`construirDatosWidget` en Dart hace toda la selección, reusando el plan
- * determinista). Aquí no hay lógica de negocio ni llamadas al cerebro.
+ * El nativo SOLO pinta las claves que empuja Dart (`WidgetService`, con la
+ * misma lógica de la pantalla Hoy). Sin lógica de negocio aquí.
  */
-class ProximoWidgetProvider : HomeWidgetProvider() {
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray,
-        widgetData: SharedPreferences,
-    ) {
-        appWidgetIds.forEach { id ->
-            val views = RemoteViews(context.packageName, R.layout.widget_proximo)
+class ProximoWidgetProvider : WidgetMatix() {
+    override fun pintar(ctx: Context, id: Int, p: SharedPreferences, ancho: Int, alto: Int): RemoteViews {
+        val v = RemoteViews(ctx.packageName, R.layout.widget_proximo)
+        val s = { k: String -> WidgetsMatix.s(p, k) }
+        val vacio = s("vacio").ifEmpty { "1" } != "0"
+        val hay = s("prox_hay") == "1"
+        val sinPend = s("sin_pendientes") == "1"
+        val payload = s("prox_payload").ifEmpty { "hoy" }
+        val tareaId = if (payload.startsWith("tarea:")) payload.removePrefix("tarea:") else ""
+        val hecha = WidgetsMatix.pendiente(p, "completar", tareaId)
 
-            val vacio = widgetData.getString("vacio", "1") != "0"
-            val hay = widgetData.getString("prox_hay", "0") == "1"
-            val sinPend = widgetData.getString("sin_pendientes", "0") == "1"
-
-            if (vacio || !hay) {
-                views.setViewVisibility(R.id.prox_content, View.GONE)
-                views.setViewVisibility(R.id.prox_empty, View.VISIBLE)
-                views.setTextViewText(R.id.prox_rel, "")
-                views.setTextViewText(
-                    R.id.prox_empty,
-                    if (sinPend) "¡Todo hecho! Nada pendiente." else "Abre Matix para ver tu día",
-                )
-            } else {
-                views.setViewVisibility(R.id.prox_content, View.VISIBLE)
-                views.setViewVisibility(R.id.prox_empty, View.GONE)
-                views.setTextViewText(R.id.prox_hora, widgetData.getString("prox_hora", ""))
-                views.setTextViewText(R.id.prox_titulo, widgetData.getString("prox_titulo", ""))
-                views.setTextViewText(R.id.prox_sub, widgetData.getString("prox_sub", ""))
-                views.setTextViewText(R.id.prox_rel, widgetData.getString("prox_rel", ""))
-                views.setInt(
-                    R.id.prox_bar, "setBackgroundColor",
-                    parseColor(widgetData.getString("prox_color", "#2D7FF9")),
-                )
-            }
-
-            // Tap en el widget → deep link (abre Matix en la pantalla/ítem).
-            val payload = widgetData.getString("prox_payload", "hoy") ?: "hoy"
-            views.setOnClickPendingIntent(R.id.prox_root, deepLink(context, payload, id))
-
-            appWidgetManager.updateAppWidget(id, views)
+        v.setOnClickPendingIntent(R.id.prox_root, WidgetsMatix.abrir(ctx, payload, id * 16))
+        if (vacio || !hay || hecha) {
+            v.setViewVisibility(R.id.prox_content, View.GONE)
+            v.setViewVisibility(R.id.prox_bar, View.GONE)
+            v.setViewVisibility(R.id.prox_hecho, View.GONE)
+            v.setViewVisibility(R.id.prox_empty, View.VISIBLE)
+            v.setTextViewText(
+                R.id.prox_empty,
+                when {
+                    hecha -> "Listo. Abre Matix para ver lo que sigue."
+                    sinPend -> "Todo hecho por hoy."
+                    else -> "Abre Matix para ver tu día"
+                },
+            )
+            return v
         }
-    }
-}
+        v.setViewVisibility(R.id.prox_content, View.VISIBLE)
+        v.setViewVisibility(R.id.prox_bar, View.VISIBLE)
+        v.setViewVisibility(R.id.prox_empty, View.GONE)
+        val rel = s("prox_rel")
+        v.setTextViewText(R.id.prox_rel, rel.ifEmpty { "Lo que sigue" })
+        v.setTextViewText(R.id.prox_titulo, s("prox_titulo"))
+        val hora = s("prox_hora")
+        val sub = s("prox_sub")
+        v.setTextViewText(R.id.prox_sub, listOf(hora, sub).filter { it.isNotEmpty() }.joinToString(" · "))
+        v.setInt(R.id.prox_bar, "setBackgroundResource", WidgetsMatix.barra(s("prox_color")))
 
-/** Color hex "#RRGGBB" → int ARGB; cae al acento si no parsea. */
-internal fun parseColor(hex: String?): Int = try {
-    Color.parseColor(hex ?: "#2D7FF9")
-} catch (_: Exception) {
-    Color.parseColor("#2D7FF9")
+        // Hecho: solo tareas y si hay espacio (en 2x1 se toca la fila).
+        val conBoton = tareaId.isNotEmpty() && (ancho == 0 || ancho >= 220)
+        v.setViewVisibility(R.id.prox_hecho, if (conBoton) View.VISIBLE else View.GONE)
+        if (conBoton) {
+            v.setOnClickPendingIntent(R.id.prox_hecho, WidgetsMatix.accion(ctx, "completar", tareaId))
+        }
+        return v
+    }
 }
 
 /**
  * PendingIntent que lanza Matix con el payload del ítem (deep link). El lado
  * Flutter lo recibe vía `HomeWidget.widgetClicked` / `initiallyLaunched`.
  *
- * IMPORTANTE: usamos un `requestCode` ÚNICO por ítem. El helper del plugin
- * (`HomeWidgetLaunchIntent.getActivity`) hardcodea requestCode=0, y como la
- * igualdad de PendingIntent IGNORA el `data` (solo mira requestCode + acción +
- * componente), todos los botones colapsaban en uno solo (todas las filas de
- * "Hoy" abrían el mismo payload). Con un código único por fila, cada tap aterriza
- * en su pantalla. Mantenemos la ACCIÓN del plugin para que reconozca el launch.
+ * Usamos un `requestCode` ÚNICO por ítem: el helper del plugin
+ * (`HomeWidgetLaunchIntent.getActivity`) hardcodea requestCode=0 y con
+ * FLAG_UPDATE_CURRENT todos los botones terminaban con el último payload.
+ * Mantenemos la ACCIÓN del plugin para que reconozca el launch.
  */
 internal fun deepLink(context: Context, payload: String, requestCode: Int): PendingIntent {
     val uri = Uri.parse("matixwidget://abrir")

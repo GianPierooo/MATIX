@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores de los widgets de inicio, tema OSCURO (paleta oscura de lib/theme/matix_colors.dart). -->
+<resources>
+    <color name="w_fondo">#161B2E</color>
+    <color name="w_fondo_hi">#1B2138</color>
+    <color name="w_texto">#E8ECF4</color>
+    <color name="w_suave">#8A93A8</color>
+    <color name="w_borde">#14FFFFFF</color>
+    <color name="w_azul">#2D7FF9</color>
+    <color name="w_verde">#21D07A</color>
+    <color name="w_rojo">#FF4D5E</color>
+    <color name="w_ambar">#E0A33A</color>
+    <color name="w_morado">#9B7BFF</color>
+    <color name="w_teal">#3CCFCF</color>
+    <color name="w_rosa">#F06EA9</color>
+    <color name="w_azul_bg">#2E2D7FF9</color>
+    <color name="w_verde_bg">#2E21D07A</color>
+    <color name="w_teal_bg">#2E3CCFCF</color>
+    <color name="w_rojo_bg">#2EFF4D5E</color>
+    <color name="w_morado_bg">#2E9B7BFF</color>
+    <color name="w_sobre_color">#0B0F1A</color>
+    <color name="w_pista">#1FFFFFFF</color>
+</resources>

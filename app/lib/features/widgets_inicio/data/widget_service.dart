@@ -1,19 +1,16 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:home_widget/home_widget.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthClientOptions, SupabaseClient;
 import 'package:workmanager/workmanager.dart';
 
 import '../../../api/matix_client.dart';
 import '../../../config.dart';
 import '../../../core/plataforma.dart';
 import '../../eventos/domain/evento.dart';
-import '../../eventos/providers/eventos_providers.dart' show eventosDelDia;
 import '../../horario/data/horario_repository.dart';
 import '../../horario/domain/plan_dia.dart';
-import '../../hoy/domain/hoy.dart' show pared;
 import '../../tareas/domain/tarea.dart';
 import '../domain/widget_datos.dart';
+import '../application/widgets_matix.dart' show trabajoSegundoPlano;
 import '../domain/widget_hoy.dart';
 
 /// Puente app → widgets de pantalla de inicio ("Próximo" y "Hoy").
@@ -55,22 +52,29 @@ class WidgetService {
   }) async {
     if (!esAndroid) return;
     try {
-      await _empujar(
-        construirDatosWidgetHoy(
-          tareas: tareas,
-          eventosHoy: eventosHoy,
-          ahora: ahora,
-        ),
-      );
+      await guardarHoy(tareas: tareas, eventosHoy: eventosHoy, ahora: ahora);
+      await HomeWidget.updateWidget(androidName: _proximoProvider);
+      await HomeWidget.updateWidget(androidName: _hoyProvider);
     } catch (e) {
       debugPrint('Widget: no pude actualizar ($e).');
     }
   }
 
-  static Future<void> _empujar(DatosWidget d) async {
-    await _guardar(d);
-    await HomeWidget.updateWidget(androidName: _proximoProvider);
-    await HomeWidget.updateWidget(androidName: _hoyProvider);
+  /// Como [actualizarHoy] pero sin repintar (lo repinta quien publica todos
+  /// los widgets juntos, `publicarWidgets`).
+  static Future<void> guardarHoy({
+    required List<Tarea> tareas,
+    required List<Evento> eventosHoy,
+    required DateTime ahora,
+  }) async {
+    if (!esAndroid) return;
+    await _guardar(
+      construirDatosWidgetHoy(
+        tareas: tareas,
+        eventosHoy: eventosHoy,
+        ahora: ahora,
+      ),
+    );
   }
 
   static Future<void> _guardar(DatosWidget d) async {
@@ -130,8 +134,9 @@ class WidgetService {
   }
 }
 
-/// Callback de WorkManager (isolate de background, sin Riverpod). Re-trae el
-/// plan del cerebro (determinista) y lo empuja al widget. TOP-LEVEL con
+/// Callback de WorkManager (isolate de background). Con cerebro re-trae el
+/// plan; sin él sube lo que se tocó en los widgets y publica todos con la
+/// lógica de cada área (`trabajoSegundoPlano`). TOP-LEVEL con
 /// `@pragma('vm:entry-point')` para que el isolate lo invoque. Nunca lanza.
 @pragma('vm:entry-point')
 void widgetWorkmanagerDispatcher() {
@@ -141,48 +146,11 @@ void widgetWorkmanagerDispatcher() {
         final plan = await HorarioRepository(MatixClient()).cargar();
         await WidgetService.actualizar(plan, DateTime.now());
       } else {
-        await _refrescarHoyDesdeSupabase();
+        await trabajoSegundoPlano();
       }
     } catch (e) {
       debugPrint('Widget BG: refresco falló ($e).');
     }
     return true;
   });
-}
-
-/// Refresco en segundo plano sin cerebro: lee tareas y eventos directo de
-/// Supabase (cliente propio y efímero: el isolate no tiene Riverpod) y arma
-/// el widget en local. Mismos filtros que los repositorios de la app.
-Future<void> _refrescarHoyDesdeSupabase() async {
-  if (!MatixConfig.tieneSupabase) return;
-  final db = SupabaseClient(
-    MatixConfig.supabaseUrl,
-    MatixConfig.supabaseAnonKey,
-    authOptions: const AuthClientOptions(autoRefreshToken: false),
-  );
-  try {
-    final filasTareas = await db
-        .from('tareas')
-        .select()
-        .isFilter('eliminado_en', null)
-        .isFilter('archivada_en', null)
-        .timeout(const Duration(seconds: 20));
-    final filasEventos = await db
-        .from('eventos')
-        .select()
-        .isFilter('eliminado_en', null)
-        .timeout(const Duration(seconds: 20));
-    final ahora = DateTime.now();
-    final l = pared(ahora);
-    await WidgetService.actualizarHoy(
-      tareas: filasTareas.map(Tarea.fromJson).toList(),
-      eventosHoy: eventosDelDia(
-        filasEventos.map(Evento.fromJson).toList(),
-        DateTime(l.year, l.month, l.day),
-      ),
-      ahora: ahora,
-    );
-  } finally {
-    await db.dispose();
-  }
 }
