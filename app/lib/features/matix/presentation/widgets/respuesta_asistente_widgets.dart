@@ -531,10 +531,14 @@ class BienvenidaAsistente extends StatelessWidget {
   const BienvenidaAsistente({
     super.key,
     required this.onTocar,
+    this.temas = ejemplosAsistente,
     this.temasOcultos = const {},
   });
 
   final ValueChanged<String> onTocar;
+
+  /// Ejemplos por tema (del registro de comandos; ver `ejemplosDeRegistro`).
+  final List<TemaEjemplos> temas;
 
   /// Temas que no se muestran (por ejemplo "Plata" si Finanzas está oculta).
   final Set<String> temasOcultos;
@@ -542,8 +546,8 @@ class BienvenidaAsistente extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final area = AreaMatix.matix;
-    final temas = [
-      for (final e in ejemplosAsistente)
+    final visibles = [
+      for (final e in temas)
         if (!temasOcultos.contains(e.tema)) e,
     ];
     var orden = 2;
@@ -580,7 +584,7 @@ class BienvenidaAsistente extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        for (final tema in temas) ...[
+        for (final tema in visibles) ...[
           Aparecer(
             orden: orden++,
             child: Text(

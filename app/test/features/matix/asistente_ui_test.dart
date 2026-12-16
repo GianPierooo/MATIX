@@ -3,6 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/features/finanzas/application/finanzas_chat.dart';
+import 'package:matix/features/matix/data/matix_chat_local.dart';
+import 'package:matix/features/nutricion/application/nutricion_chat.dart';
 import 'package:matix/features/matix/data/matix_chat_repository.dart';
 import 'package:matix/features/matix/domain/mensaje.dart';
 import 'package:matix/features/matix/domain/respuesta_asistente.dart';
@@ -13,6 +16,8 @@ import 'package:matix/features/matix/providers/matix_chat_providers.dart';
 import 'package:matix/features/matix/providers/navegacion_matix_provider.dart';
 import 'package:matix/widgets/chat_pronto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../asistente/fakes_asistente.dart';
 
 Widget _app(Widget child, {bool asistente = true, ProviderContainer? c}) {
   final scope = c == null
@@ -378,6 +383,10 @@ void main() {
   testWidgets(
     'pantalla: bienvenida, ejemplo a un toque y respuesta con tarjeta',
     (t) async {
+      // Teléfono angosto (360 dp): nada se desborda.
+      t.view.physicalSize = const Size(1080, 2400);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
       final repo = _Repo(
         (_) async => const ChatTurno(
           respuesta: 'Tienes 1 tarea pendiente: pagar la luz.',
@@ -416,6 +425,48 @@ void main() {
       expect(find.text('¿En qué te ayudo?'), findsNothing);
     },
   );
+
+  testWidgets('pantalla con el registro real: ejemplos de cada área y '
+      'la lista de pendientes como tarjeta', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.6;
+    addTearDown(t.view.reset);
+    final tareas = MemTareas();
+    await tareas.crear(titulo: 'pagar la luz');
+    final chat = MatixChatLocal(
+      tareas: tareas,
+      crearApunte: (_) async => 'a1',
+      extensiones: [
+        FinanzasChat(
+          movimientos: MemMovs(),
+          catalogo: MemCat(),
+          planificacion: MemPlan(),
+        ),
+        NutricionChat(repo: MemNutricion()),
+      ],
+    );
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          asistenteLocalProvider.overrideWithValue(true),
+          matixChatRepositoryProvider.overrideWithValue(chat),
+        ],
+        child: const MaterialApp(home: MatixChatScreen()),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('TAREAS'), findsOneWidget);
+    expect(find.text('PLATA'), findsOneWidget);
+    expect(find.text('COMIDA'), findsOneWidget);
+    expect(find.text('Qué tareas tengo hoy'), findsOneWidget);
+    expect(find.textContaining('borra'), findsNothing);
+
+    await t.tap(find.text('Qué tareas tengo hoy'));
+    await t.pumpAndSettle();
+    // "pagar la luz" no tiene fecha: hoy no hay nada y la tarjeta lo dice.
+    expect(find.text('PENDIENTES PARA HOY'), findsOneWidget);
+    expect(find.text('Nada pendiente. Bien ahí.'), findsOneWidget);
+  });
 
   test('leer respuestas: apagado por defecto y se recuerda', () async {
     final c = ProviderContainer();

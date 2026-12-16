@@ -10,6 +10,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 
+import '../../asistente/registro/comando_matix.dart';
 import '../providers/navegacion_matix_provider.dart';
 
 /// Una tarjeta tocable bajo la respuesta.
@@ -143,8 +144,11 @@ String quitarLlamado(String texto) {
   return limpio.trim();
 }
 
-/// Ejemplos por tema para la pantalla vacía del asistente.
-const ejemplosAsistente = <({String tema, List<String> frases})>[
+/// Un tema de ejemplos para la bienvenida.
+typedef TemaEjemplos = ({String tema, List<String> frases});
+
+/// Ejemplos de respaldo (cuando el chat no es el local con registro).
+const ejemplosAsistente = <TemaEjemplos>[
   (
     tema: 'Agenda',
     frases: [
@@ -161,3 +165,56 @@ const ejemplosAsistente = <({String tema, List<String> frases})>[
     frases: ['Mis pendientes', 'Completa la tarea pagar la luz'],
   ),
 ];
+
+/// Nombre visible de cada dominio del registro, en el orden en que se
+/// muestran. Los dominios internos ('charla', 'extension') no salen.
+const _temaDeDominio = <String, String>{
+  'agenda': 'Agenda',
+  'tareas': 'Tareas',
+  'plata': 'Plata',
+  'comida': 'Comida',
+  'apuntes': 'Apuntes',
+};
+const _dominiosOcultos = {'charla', 'extension'};
+
+/// Los ejemplos de la bienvenida salen del registro `ComandoMatix`: cada área
+/// que conecta sus comandos aparece sola, con sus frases. Solo comandos
+/// seguros (nunca se invita a borrar con un toque) y sin frases de plantilla
+/// ("restaura la tarea X"). Hasta [porTema] frases por tema.
+List<TemaEjemplos> ejemplosDeRegistro(
+  RegistroComandos registro, {
+  int porTema = 2,
+}) {
+  final porDominio = <String, List<String>>{};
+  final plantilla = RegExp(r'\bX\b');
+  for (final c in registro.comandos) {
+    if (c.riesgo != Riesgo.segura || _dominiosOcultos.contains(c.dominio)) {
+      continue;
+    }
+    final lista = porDominio.putIfAbsent(c.dominio, () => []);
+    for (final e in c.ejemplos) {
+      if (lista.length >= porTema) break;
+      if (plantilla.hasMatch(e) || lista.contains(e)) continue;
+      lista.add(e);
+    }
+  }
+  String tema(String d) =>
+      _temaDeDominio[d] ?? '${d[0].toUpperCase()}${d.substring(1)}';
+  final orden = [
+    for (final d in _temaDeDominio.keys)
+      if (porDominio.containsKey(d)) d,
+    for (final d in porDominio.keys)
+      if (!_temaDeDominio.containsKey(d)) d,
+  ];
+  return [
+    for (final d in orden)
+      if (porDominio[d]!.isNotEmpty)
+        (
+          tema: tema(d),
+          frases: [
+            for (final f in porDominio[d]!)
+              '${f[0].toUpperCase()}${f.substring(1)}',
+          ],
+        ),
+  ];
+}

@@ -29,6 +29,8 @@ import '../data/documento_repository.dart';
 import '../data/matix_transcribir_repository.dart';
 import '../data/uso_repository.dart';
 import '../domain/mensaje.dart';
+import '../domain/respuesta_asistente.dart';
+import '../data/matix_chat_local.dart';
 import '../providers/matix_chat_providers.dart';
 import '../providers/uso_providers.dart';
 import '../providers/voz_providers.dart';
@@ -447,6 +449,15 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
   bool get _esAsistente =>
       ref.read(asistenteLocalProvider) && !MatixConfig.cerebroActivo;
 
+  /// Ejemplos de la bienvenida: los de los comandos registrados (cada área
+  /// que conecta comandos aparece sola) o, si no hay registro, los de siempre.
+  List<TemaEjemplos> _ejemplos() {
+    final repo = ref.read(matixChatRepositoryProvider);
+    if (repo is! MatixChatLocal) return ejemplosAsistente;
+    final temas = ejemplosDeRegistro(repo.registro);
+    return temas.isEmpty ? ejemplosAsistente : temas;
+  }
+
   /// Manda una frase de ejemplo o de un chip como si Gian la escribiera.
   void _mandarFrase(String frase) {
     _controller.text = frase;
@@ -635,6 +646,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     final asistente =
         ref.watch(asistenteLocalProvider) && !MatixConfig.cerebroActivo;
     final leer = asistente && ref.watch(leerRespuestasProvider);
+    final ocultas = ref.watch(areasOcultasProvider);
 
     // Scroll al final cuando llega una respuesta nueva o aparece el
     // indicador "pensando".
@@ -671,17 +683,27 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
           children: [
             const MatixPersonaje(size: 40),
             const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(asistente ? 'Pregúntale a Matix' : 'Matix'),
-                Text(
-                  asistente
-                      ? 'Escribe o habla. Sin IA, en tu teléfono'
-                      : 'Entiende frases cortas, sin IA',
-                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                ),
-              ],
+            // Flexible + ellipsis: el título con el asistente es largo y en
+            // un teléfono angosto, con los botones a la derecha, no entra.
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    asistente ? 'Pregúntale a Matix' : 'Matix',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    asistente
+                        ? 'Escribe o habla, sin IA'
+                        : 'Entiende frases cortas, sin IA',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -739,11 +761,11 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                   ? (asistente
                         ? BienvenidaAsistente(
                             onTocar: _mandarFrase,
+                            temas: _ejemplos(),
                             temasOcultos: {
-                              if (ref
-                                  .watch(areasOcultasProvider)
-                                  .contains(AreaMatix.finanzas))
-                                'Plata',
+                              if (ocultas.contains(AreaMatix.finanzas)) 'Plata',
+                              if (ocultas.contains(AreaMatix.nutricion))
+                                'Comida',
                             },
                           )
                         : const _EstadoInicial())

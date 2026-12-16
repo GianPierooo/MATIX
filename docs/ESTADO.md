@@ -1499,8 +1499,11 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   animaciones compartidas. "Conversar · Pronto" (Hoy y hoja de captura) y el
   long-press del botón central abren el asistente. Contrato para los comandos:
   `features/matix/domain/respuesta_asistente.dart` (`ChatTurno.tarjetas`,
-  `correcciones`, `deshacer`, `noEntendido`). Hoy solo "mis pendientes" trae
-  tarjeta; el resto llega cuando SIN-IA publique `ComandoMatix`. El «Oye
+  `correcciones`, `deshacer`, `noEntendido`). Conectado al registro
+  `ComandoMatix`: los ejemplos de la bienvenida salen de los comandos seguros
+  registrados (`ejemplosDeRegistro`), así que cada área que se conecta
+  aparece sola. Hoy solo "mis pendientes" trae tarjeta; evento, gasto y
+  Deshacer se ven cuando sus handlers llenen esos campos. El «Oye
   Matix» siempre escuchando NO vuelve (se retiró con el APK más liviano).
 - APK más liviano (13-dic-2026): se retiró el wake word «oye Matix» con su
   motor (flutter_onnxruntime, libonnxruntime.so, el foreground service nativo
