@@ -155,6 +155,15 @@
 > mismos `AvisoHoy` de Hoy (`avisosHoyProvider`); la bandeja los muestra arriba
 > como Pendiente hoy, con su botón y Quitar por hoy.
 >
+> **Eventos por comando (CALENDARIO, 16-dic-2026):** el chat sin IA agenda,
+> mueve, cambia la duración y cancela eventos (`features/agenda/domain/
+> orden_evento.dart` puro + `application/comandos_agenda.dart`, prioridad 500
+> en el registro `ComandoMatix`). Cancelar siempre confirma; un "sí" tardío no
+> cancela nada. Rangos, duración, "en 2 horas", repetición semanal, diaria o
+> mensual, lugar y aviso se entienden aquí; "a las 5" sin a. m./p. m. toma la
+> hora probable y ofrece el chip para corregirla. Los cambios llegan a Google
+> por el empuje al instante.
+
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase
 > (flag `calendario`). Migración `0063_eventos_rpc`: `editar_evento` y

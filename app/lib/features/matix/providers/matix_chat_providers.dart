@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../api/matix_client.dart';
 import '../../../config.dart';
 import '../../../core/providers.dart';
+import '../../agenda/application/comandos_agenda.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../cierre/providers/cierres_providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
@@ -50,6 +51,11 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
         ),
         NutricionChat(repo: ref.watch(nutricionRepoProvider)),
       ],
+      // Agenda: agendar, mover, cambiar duración y cancelar eventos (cancelar
+      // pide confirmación). Los cambios llegan a Google solos (alCambiar).
+      comandos: ComandosAgenda(
+        eventos: ref.watch(eventosRepositoryProvider),
+      ).comandos(),
       // Lo que no entiende lo pregunta y lo aprende como atajo (sin IA).
       atajos: ref.watch(atajosRepoProvider),
     );
