@@ -70,8 +70,8 @@ struct MeVoyADormirIntent: AppIntent {
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let ahora = Date()
-    AlarmaStore.agregarEvento("dormir", ahora)
-    SuenoAtajosStore.silenciarRutina(en: ahora)
+    // Evento en la cola, avisos de rutina fuera y actividad en vivo.
+    await SuenoActividadApp.marcar("dormir", en: ahora)
     let texto = "Listo, que descanses. Anotado a las \(SuenoAtajosStore.hora(ahora))."
     return .result(dialog: "\(texto)")
   }
@@ -86,7 +86,7 @@ struct YaEstoyDespiertoIntent: AppIntent {
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let ahora = Date()
-    AlarmaStore.agregarEvento("despierto", ahora)
+    await SuenoActividadApp.marcar("despierto", en: ahora)
     let texto = "Buenos días. Te despertaste a las \(SuenoAtajosStore.hora(ahora))."
     return .result(dialog: "\(texto)")
   }

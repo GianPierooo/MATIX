@@ -56,8 +56,22 @@ manda.
 - Si Siri no entiende la frase, di primero "Oye Siri, atajos de Matix" para
   ver la lista.
 
-## Lo que queda para después (necesita firma nueva)
+## Pantalla de bloqueo, Centro de control y actividad en vivo (APAGADO)
 
-El widget en la pantalla de bloqueo, el botón en el Centro de control y la
-actividad en vivo mientras duermes necesitan una extensión con su propio
-perfil de firma. Van detrás de una bandera, igual que HealthKit.
+Ya están hechos, pero viven en la extensión de widgets (`ios/MatixWidgets`),
+que sigue apagada hasta activar su firma y el App Group (pasos en
+`docs/Widgets.md` §3, sesión WIDGETS). Al encenderla llegan solos:
+
+- **Pantalla de bloqueo**: el widget Sueño en círculo (un toque marca
+  dormir o despierto), rectángulo (estado y botón) o en línea.
+- **Centro de control** (iOS 18): botones Me voy a dormir y Ya estoy
+  despierto. También se pueden poner en el botón de Acción.
+- **Actividad en vivo**: al marcar Me voy a dormir, en la pantalla de
+  bloqueo y en la Isla dinámica sale "Durmiendo desde las 23:10 · Alarma
+  6:00" con el botón Ya estoy despierto; se cierra sola al despertar.
+  `agregar_extension.rb --activar` agrega `NSSupportsLiveActivities` a
+  Info.plist; sin eso la app no la abre (no falla).
+
+Archivos: `MatixWidgets/SuenoExtras.swift` (vistas), `MatixWidgets/
+SuenoActividad.swift` (compartido con Runner) y `Runner/
+SuenoActividadApp.swift` (la app la prende y la cierra).

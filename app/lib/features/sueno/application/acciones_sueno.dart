@@ -152,7 +152,16 @@ List<FranjaSueno> franjasSilencio(HorarioSueno h, DateTime ahora) {
 }
 
 /// "Me voy a dormir": guarda la hora real de acostarse.
-Future<void> registrarMeVoyADormir(Ref ref, [DateTime? en]) async {
+Future<void> registrarMeVoyADormir(Ref ref, [DateTime? en]) =>
+    _registrarDormir(ref, en, actividad: true);
+
+/// [actividad]: prender la actividad en vivo del iPhone. Al subir la cola de
+/// la alarma solo se prende si no hay un "despierto" después (ya se levantó).
+Future<void> _registrarDormir(
+  Ref ref,
+  DateTime? en, {
+  required bool actividad,
+}) async {
   final t = (en ?? DateTime.now()).toUtc();
   final repo = ref.read(suenoRepositoryProvider);
   final dia = nocheDeAcostarse(t);
@@ -169,6 +178,11 @@ Future<void> registrarMeVoyADormir(Ref ref, [DateTime? en]) async {
     ),
   );
   ref.invalidate(nochesSuenoProvider);
+  // iPhone: "Durmiendo desde las 23:10" en la pantalla de bloqueo.
+  if (!actividad) return;
+  try {
+    await ref.read(alarmaNativaProvider).actividadIniciar(t);
+  } catch (_) {}
 }
 
 /// "Ya estoy despierto": guarda la hora real y apaga lo que esté sonando.
@@ -182,6 +196,7 @@ Future<void> registrarDespierto(
   // no poder apagarla no debe impedir guardar la hora.
   try {
     await ref.read(alarmaNativaProvider).detener();
+    await ref.read(alarmaNativaProvider).actividadTerminar();
   } catch (_) {}
   final repo = ref.read(suenoRepositoryProvider);
   final dia = nocheDeDespertar(t);
@@ -204,7 +219,16 @@ Future<void> procesarEventosAlarma(Ref ref) async {
     var pospuso = 0;
     for (final e in eventos) {
       // "Me voy a dormir" desde Siri, Atajos o el botón de Acción (iPhone).
-      if (e.tipo == 'dormir') await registrarMeVoyADormir(ref, e.en);
+      if (e.tipo == 'dormir') {
+        // La actividad la prendió el mismo toque; solo se rehace si es lo
+        // último que pasó (si después se despertó, no se vuelve a abrir).
+        final despues = eventos.skipWhile((x) => !identical(x, e)).skip(1);
+        await _registrarDormir(
+          ref,
+          e.en,
+          actividad: !despues.any((x) => x.tipo == 'despierto'),
+        );
+      }
       if (e.tipo == 'pospuso') pospuso++;
       if (e.tipo == 'despierto') {
         await registrarDespierto(ref, en: e.en, pospuso: pospuso);

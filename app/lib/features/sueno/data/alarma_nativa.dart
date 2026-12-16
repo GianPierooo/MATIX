@@ -181,6 +181,15 @@ class AlarmaNativa {
         ],
       });
 
+  /// Solo iPhone: la actividad en vivo "Durmiendo" (pantalla de bloqueo e
+  /// Isla dinámica). No hace nada mientras la extensión esté apagada.
+  Future<void> actividadIniciar(DateTime acostado) => _llamar<bool>(
+    'actividadIniciar',
+    {'acostado': acostado.millisecondsSinceEpoch},
+  );
+
+  Future<void> actividadTerminar() => _llamar<bool>('actividadTerminar');
+
   /// Solo Android: abre el Reloj del sistema con la alarma lista.
   Future<bool> crearEnReloj({
     required int hora,

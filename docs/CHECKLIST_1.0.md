@@ -207,7 +207,9 @@ hay y qué falta.
   docs/Sueno_Atajos_iPhone.md. Hora real en que te dormiste: en el Honor,
   prender la opción en Sueño, dar Acceso al uso, acostarse y seguir con el
   teléfono un rato; en la mañana Sueño debe preguntar la hora y, al
-  confirmarla, bajar las horas de anoche.
+  confirmarla, bajar las horas de anoche. Al encender la extensión del
+  iPhone: Sueño en la pantalla de bloqueo, botones del Centro de control y la
+  actividad en vivo al marcar Me voy a dormir (docs/Sueno_Atajos_iPhone.md).
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos

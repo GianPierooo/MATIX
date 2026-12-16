@@ -555,5 +555,12 @@ struct MatixWidgetsBundle: WidgetBundle {
     SuenoWidget()
     AguaWidget()
     AnotarWidget()
+    // Sueño fuera de inicio (SuenoExtras.swift, sesión SUEÑO).
+    SuenoBloqueoWidget()
+    SuenoActividadWidget()
+    if #available(iOS 18.0, *) {
+      SuenoDormirControl()
+      SuenoDespiertoControl()
+    }
   }
 }

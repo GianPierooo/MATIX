@@ -215,9 +215,19 @@ final class AlarmaSuenoPlugin: NSObject, FlutterPlugin {
               let en = (m["en"] as? NSNumber)?.doubleValue else { return nil }
         return (id, Date(timeIntervalSince1970: en / 1000))
       }.filter { $0.1 > Date() }
+      // La actividad en vivo muestra la alarma de esa mañana.
+      SuenoActividadApp.guardarAlarmas(lista.map { $0.1 })
       programar(lista, result: result)
     case "cancelar":
+      SuenoActividadApp.guardarAlarmas([])
       cancelar()
+      result(true)
+    case "actividadIniciar":
+      let ms = (args["acostado"] as? NSNumber)?.doubleValue ?? Date().timeIntervalSince1970 * 1000
+      Task { await SuenoActividadApp.iniciar(acostado: Date(timeIntervalSince1970: ms / 1000)) }
+      result(true)
+    case "actividadTerminar":
+      Task { await SuenoActividadApp.terminar() }
       result(true)
     case "estado":
       estado(result)

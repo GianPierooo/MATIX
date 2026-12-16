@@ -32,7 +32,11 @@ else
   grupo = proyecto.main_group.find_subpath(NOMBRE, true)
   grupo.set_source_tree('<group>')
   grupo.set_path(NOMBRE)
-  ext.add_file_references([grupo.new_reference('MatixWidgets.swift')])
+  # SuenoExtras (bloqueo, Centro de control, actividad en vivo) y
+  # SuenoActividad (compartido con Runner, que ya lo tiene en su pbxproj).
+  ext.add_file_references([grupo.new_reference('MatixWidgets.swift'),
+                           grupo.new_reference('SuenoExtras.swift'),
+                           grupo.new_reference('SuenoActividad.swift')])
   grupo.new_reference('Info.plist')
   grupo.new_reference('MatixWidgets.entitlements')
   # Las poses de Matix (PNG chicos sacados de assets/mascota/).
@@ -63,6 +67,9 @@ else
     s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks',
                                     '@executable_path/../../Frameworks']
     s['ENABLE_BITCODE'] = 'NO'
+    # SuenoActividad.swift se compila en los dos targets: en la extensión el
+    # intent escribe en la cola del App Group (encolarAccion).
+    s['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = '$(inherited) MATIX_EXTENSION'
   end
 
   # La app la incrusta (PlugIns/). Va ANTES de "Thin Binary": después, Xcode
@@ -106,5 +113,15 @@ if activar
       or abort('No pude editar Info.plist')
     File.write(info, texto)
     puts "Esquema #{ESQUEMA}:// agregado a Info.plist."
+  end
+
+  # Actividad en vivo de Sueño ("Durmiendo"): la app la puede iniciar.
+  texto = File.read(info)
+  unless texto.include?('NSSupportsLiveActivities')
+    texto.sub!(%r{</dict>\s*</plist>\s*\z},
+               "\t<key>NSSupportsLiveActivities</key>\n\t<true/>\n</dict>\n</plist>\n") \
+      or abort('No pude editar Info.plist (NSSupportsLiveActivities)')
+    File.write(info, texto)
+    puts 'NSSupportsLiveActivities agregado a Info.plist.'
   end
 end

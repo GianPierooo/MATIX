@@ -559,8 +559,12 @@
 > Acceso al uso, en la mañana Matix estima cuándo te dormiste con el último uso
 > del teléfono después de acostarte (`estimar_dormido.dart`; un hueco de 60 min
 > ya es sueño) y pregunta en Sueño; solo una hora confirmada cuenta para las
-> horas dormidas (si no, horas en cama). Falta: probar en el Honor y en el
-> iPhone.
+> horas dormidas (si no, horas en cama). iPhone, ya hecho pero APAGADO con la
+> extensión de WIDGETS: Sueño en la pantalla de bloqueo, botones del Centro de
+> control (iOS 18) y actividad en vivo Durmiendo con Ya estoy despierto
+> (`SuenoExtras.swift`, `SuenoActividad.swift` compartido, `SuenoActividadApp.swift`;
+> `--activar` suma `NSSupportsLiveActivities`). Falta: probar en el Honor y
+> en el iPhone.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración
