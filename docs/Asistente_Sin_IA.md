@@ -155,3 +155,30 @@ Código: `app/lib/features/asistente/registro/comando_matix.dart`.
 - Paridad: `test/features/asistente/paridad_test.dart` contra
   `docs/fixtures/asistente_paridad.json` (87 turnos grabados antes del
   registro): el chat responde idéntico.
+
+## 9. Tubería de entendimiento (fase 2 hecha)
+
+Código: `app/lib/features/asistente/nlu/` y
+`app/lib/features/matix/data/matix_chat_local_asistente.dart`.
+
+- `prepararFrase` (normalizar.dart) quita el llamado, las muletillas, la
+  cortesía y el "pe/pues" final, traduce jerga peruana (lucas, chamba, pa,
+  q, mñn, finde, la U) y pasa números en palabras a cifras, incluidas horas
+  dichas ("cinco y media" → 5:30, "menos cuarto", "la una"). El atajo
+  aprendido se busca primero con la frase original y luego con la limpia.
+- `separarCompuesto` (compuestos.dart) parte en y/además/también/luego/
+  después/coma/punto y coma solo si sigue un verbo de acción. El chat lo
+  aplica solo si cada parte tiene candidato; responde todo junto y el
+  Deshacer combinado revierte en orden inverso.
+- Empate: si los dos mejores candidatos tienen la misma prioridad y puntaje
+  y son de grupos distintos, pregunta con opciones (`registro.empate`).
+- Memoria corta (memoria.dart): recuerda la última tarea tocada o creada y
+  el día mencionado, 30 minutos. Sirve para "muévelo / bórralo /
+  complétalo / reábrelo" y para "lo de mañana", "lo de Juan".
+- Búsqueda difusa (difuso.dart): si un nombre no calza exacto, ofrece el
+  más parecido (umbral 0,6) y pregunta "¿Te refieres a X?".
+- Consecuente: borrar (una o varias) siempre confirma Sí/No antes de
+  tocar nada. Completar, reabrir, mover, restaurar y crear dejan Deshacer.
+- `ContextoComando.memoria` llega a todos los handlers: CALENDARIO puede
+  recordar el evento creado (`memoria.recordar(Referente(tipo: 'evento',
+  ...))`) para que "muévelo" funcione también con eventos.

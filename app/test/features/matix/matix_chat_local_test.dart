@@ -185,8 +185,14 @@ void main() {
       'Moví «Dentista» para mañana a las 4 p. m.',
     );
     expect(mem.filas['t1']!.venceEn!.toUtc(), DateTime.utc(2026, 7, 3, 21));
+    // Borrar es consecuente: primero confirma y no toca nada.
     expect(
       await decir('borra la tarea dentista'),
+      '¿Mando «Dentista» a la papelera?',
+    );
+    expect(mem.papelera, isEmpty);
+    expect(
+      await decir('sí'),
       startsWith('Mandé «Dentista» a la papelera.'),
     );
     expect(mem.papelera, {'t1'});

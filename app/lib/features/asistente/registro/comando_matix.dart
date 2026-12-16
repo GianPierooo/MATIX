@@ -1,4 +1,5 @@
 import '../../matix/data/matix_chat_repository.dart';
+import '../nlu/memoria.dart';
 
 /// Registro único de comandos del asistente SIN IA (docs/Asistente_Sin_IA.md,
 /// fase 1). Port a Dart del registro de Python (`cerebro/app/comandos/
@@ -51,13 +52,22 @@ class Reconocimiento {
 
 /// Lo que el handler necesita además del reconocimiento.
 class ContextoComando {
-  const ContextoComando({required this.mensaje, required this.ahora});
+  const ContextoComando({
+    required this.mensaje,
+    required this.ahora,
+    this.memoria,
+  });
 
   /// La frase tal como llegó.
   final String mensaje;
 
   /// Hora de pared en Lima (`fechas_es.ahoraLima`).
   final DateTime ahora;
+
+  /// Memoria corta de la conversación: lo último creado o nombrado. El
+  /// handler [MemoriaConversacion.recordar]a lo que crea, mueve o encuentra,
+  /// para que después "muévelo" o "bórralo" sepan de qué se habla.
+  final MemoriaConversacion? memoria;
 }
 
 typedef Reconocedor = Reconocimiento? Function(String mensaje, DateTime ahora);
@@ -197,9 +207,64 @@ class RegistroComandos {
     return cs.isEmpty ? null : cs.first;
   }
 
+  /// Empate real entre dos áreas: los dos mejores candidatos son de distinto
+  /// dominio, con la misma prioridad y casi el mismo puntaje (≤ [margen]).
+  /// Entonces no se adivina: el chat pregunta con opciones.
+  (Candidato, Candidato)? empate(
+    String mensaje,
+    DateTime ahora, {
+    double margen = 0.05,
+  }) {
+    final cs = [
+      for (final c in candidatos(mensaje, ahora))
+        if (c.comando.handler != null && c.comando.riesgo != Riesgo.prohibida)
+          c,
+    ];
+    if (cs.length < 2) return null;
+    final a = cs[0];
+    final b = cs.firstWhere(
+      (c) => c.comando.dominio != a.comando.dominio,
+      orElse: () => a,
+    );
+    if (identical(a, b)) return null;
+    if (a.comando.prioridad != b.comando.prioridad) return null;
+    final d = a.reconocimiento.puntaje - b.reconocimiento.puntaje;
+    return d.abs() <= margen ? (a, b) : null;
+  }
+
+  /// Ejecuta un candidato ya elegido (p. ej. tras resolver un empate).
+  Future<ChatTurno?> ejecutar(
+    Candidato c,
+    String mensaje,
+    DateTime ahora, {
+    MemoriaConversacion? memoria,
+  }) async {
+    if (c.comando.riesgo == Riesgo.prohibida) {
+      return const ChatTurno(
+        respuesta: textoProhibido,
+        toolsUsadas: [],
+        tablasCambiadas: [],
+      );
+    }
+    final h = c.comando.handler;
+    if (h == null) return null;
+    return h(
+      c.reconocimiento,
+      ContextoComando(mensaje: mensaje, ahora: ahora, memoria: memoria),
+    );
+  }
+
   /// Ejecuta el primer candidato que acepte la frase. null si nadie la tomó.
-  Future<ChatTurno?> despachar(String mensaje, DateTime ahora) async {
-    final ctx = ContextoComando(mensaje: mensaje, ahora: ahora);
+  Future<ChatTurno?> despachar(
+    String mensaje,
+    DateTime ahora, {
+    MemoriaConversacion? memoria,
+  }) async {
+    final ctx = ContextoComando(
+      mensaje: mensaje,
+      ahora: ahora,
+      memoria: memoria,
+    );
     final declinados = <String>{};
     for (final cand in candidatos(mensaje, ahora)) {
       final c = cand.comando;

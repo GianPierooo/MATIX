@@ -1,5 +1,9 @@
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../../core/comandos/ruta_rapida.dart' as ruta;
+import '../../asistente/nlu/compuestos.dart';
+import '../../asistente/nlu/difuso.dart';
+import '../../asistente/nlu/memoria.dart';
+import '../../asistente/nlu/normalizar.dart';
 import '../../asistente/registro/comando_matix.dart';
 import '../../atajos/data/atajos_repository.dart';
 import '../../atajos/domain/atajo.dart';
@@ -11,6 +15,8 @@ import '../domain/respuesta_asistente.dart';
 import '../providers/navegacion_matix_provider.dart';
 import 'extension_chat_local.dart';
 import 'matix_chat_repository.dart';
+
+part 'matix_chat_local_asistente.dart';
 
 /// Crea un apunte (lo inyecta el provider; vive en la sección de apuntes).
 typedef CrearApunte = Future<String?> Function(String titulo);
@@ -49,11 +55,16 @@ class MatixChatLocal implements MatixChatRepository {
   /// `comandos:` o registrando en [registro].
   final registro = RegistroComandos();
 
+  /// Memoria corta de la conversación: lo último creado o nombrado, para
+  /// "muévelo", "bórralo" o "lo de mañana" (nada se guarda fuera del chat).
+  final memoria = MemoriaConversacion();
+
   /// Prioridades: las extensiones van primero (como siempre: plata, comida),
   /// luego los [comandos] de otras áreas, luego tareas y apuntes.
   static const prioridadExtensiones = 1000;
   static const prioridadRutaRapida = 100;
   static const prioridadOrdenesTareas = 90;
+  static const prioridadReferencias = 95;
   static const prioridadMeridiano = 10;
 
   void _armarRegistro(List<ComandoMatix> extra) {
@@ -81,6 +92,7 @@ class MatixChatLocal implements MatixChatRepository {
     }
     registro.registrarTodos(extra);
     registro.registrarTodos(comandosTareas());
+    registro.registrarTodos(_comandosReferencia());
   }
 
   /// Los comandos de tareas, apuntes y saludos, con su handler.
@@ -276,23 +288,27 @@ class MatixChatLocal implements MatixChatRepository {
       );
     }
     final ahora = _reloj();
+    // Paso 1 del pipeline: sin llamado, muletillas ni números en palabras.
+    final limpio = prepararFrase(mensaje);
     final espera = _espera;
     _espera = null;
     if (espera != null) {
-      final r = await _resolverEspera(espera, mensaje, ahora);
+      final r = await _resolverEspera(espera, limpio, ahora);
       if (r != null) return r;
     }
 
-    final atajo = await _buscarAtajo(mensaje);
+    final atajo =
+        await _buscarAtajo(mensaje) ??
+        (limpio == mensaje ? null : await _buscarAtajo(limpio));
     if (atajo != null) {
       final t = await _usarAtajo(atajo, ahora);
       if (t != null) return t;
     }
 
-    final entendido = await _entender(mensaje, ahora);
+    final entendido = await _entender(limpio, ahora);
     if (entendido != null) return entendido;
 
-    if (fechas.haySenalDeFecha(mensaje) && _pareceCrear(mensaje)) {
+    if (fechas.haySenalDeFecha(limpio) && _pareceCrear(limpio)) {
       return _turno(
         'No me quedó clara la fecha y prefiero no adivinar. '
         'Dímela así: «mañana a las 5pm», «el viernes» o «el 15 de agosto».',
@@ -301,10 +317,10 @@ class MatixChatLocal implements MatixChatRepository {
     return _preguntarQueQuiso(mensaje);
   }
 
-  /// Las reglas fijas (extensiones, ruta rápida, órdenes, meridiano). null si
-  /// ninguna entiende la frase. No mira atajos.
+  /// El registro de comandos (con pedidos compuestos y empates). null si
+  /// ningún comando entiende la frase. No mira atajos.
   Future<ChatTurno?> _entender(String mensaje, DateTime ahora) =>
-      registro.despachar(mensaje, ahora);
+      _entenderTodo(mensaje, ahora);
 
   // ── Atajos aprendidos (sin IA) ───────────────────────────────────────────
 
@@ -527,6 +543,15 @@ class MatixChatLocal implements MatixChatRepository {
   ) async {
     final vence = venceIso == null ? null : DateTime.parse(venceIso);
     final t = await _tareas.crear(titulo: titulo, venceEn: vence);
+    memoria.recordar(
+      Referente(
+        tipo: 'tarea',
+        id: t.id,
+        titulo: titulo,
+        cuando: ahora,
+        fecha: vence == null ? null : fechas.ahoraLima(vence),
+      ),
+    );
     // fraseFecha termina en "a. m."/"p. m.": ya trae el punto final.
     final frase = vence == null
         ? null
@@ -540,6 +565,13 @@ class MatixChatLocal implements MatixChatRepository {
         tipo: 'tarea',
         id: t.id,
         resumen: frase == null ? titulo : '$titulo · $frase',
+      ),
+      deshacer: DeshacerAccion(
+        ejecutar: () async {
+          await _tareas.borrar(t.id);
+          memoria.olvidar('tarea', t.id);
+          return 'Listo, quité «$titulo».';
+        },
       ),
     );
   }
@@ -627,6 +659,11 @@ class MatixChatLocal implements MatixChatRepository {
           );
     final candidatas = buscarTareas(universo, o.consulta);
     if (candidatas.isEmpty) {
+      // Por parecido ("dentsta" → "llamar al dentista"): se confirma antes.
+      final parecidas = buscarDifuso(universo, o.consulta, (t) => t.titulo);
+      if (parecidas.isNotEmpty) {
+        return _confirmar(o, parecidas.first, porParecido: o.consulta);
+      }
       final donde = o.accion == AccionTarea.restaurar
           ? 'en la papelera'
           : o.accion == AccionTarea.reabrir
@@ -649,10 +686,26 @@ class MatixChatLocal implements MatixChatRepository {
         ),
       );
     }
+    // Borrar es consecuente: un toque de confirmación.
+    if (o.accion == AccionTarea.borrar) return _confirmar(o, candidatas.single);
     return _aplicar(o, candidatas.single, ahora);
   }
 
   Future<ChatTurno> _aplicar(OrdenTarea o, Tarea t, DateTime ahora) async {
+    final vence = t.venceEn == null ? null : fechas.ahoraLima(t.venceEn!);
+    if (o.accion == AccionTarea.borrar) {
+      memoria.olvidar('tarea', t.id);
+    } else {
+      memoria.recordar(
+        Referente(
+          tipo: 'tarea',
+          id: t.id,
+          titulo: t.titulo,
+          cuando: ahora,
+          fecha: o.nuevaFecha ?? vence,
+        ),
+      );
+    }
     switch (o.accion) {
       case AccionTarea.completar:
         await _tareas.marcarCompletada(t.id, completada: true);
@@ -663,6 +716,12 @@ class MatixChatLocal implements MatixChatRepository {
           'Hecho: «${t.titulo}».$rep',
           tablas: const ['tareas'],
           tools: const ['completar_tarea'],
+          deshacer: DeshacerAccion(
+            ejecutar: () async {
+              await _tareas.marcarCompletada(t.id, completada: false);
+              return 'Listo, «${t.titulo}» sigue pendiente.';
+            },
+          ),
         );
       case AccionTarea.reabrir:
         await _tareas.marcarCompletada(t.id, completada: false);
@@ -670,6 +729,12 @@ class MatixChatLocal implements MatixChatRepository {
           'Reabrí «${t.titulo}».',
           tablas: const ['tareas'],
           tools: const ['reabrir_tarea'],
+          deshacer: DeshacerAccion(
+            ejecutar: () async {
+              await _tareas.marcarCompletada(t.id, completada: true);
+              return 'Listo, «${t.titulo}» vuelve a estar hecha.';
+            },
+          ),
         );
       case AccionTarea.mover:
         final f = o.nuevaFecha!;
@@ -680,6 +745,14 @@ class MatixChatLocal implements MatixChatRepository {
           'Moví «${t.titulo}» para ${fraseFecha(f, ahora)}',
           tablas: const ['tareas'],
           tools: const ['editar_tarea'],
+          deshacer: DeshacerAccion(
+            ejecutar: () async {
+              await _tareas.actualizar(t.id, {
+                'vence_en': t.venceEn?.toUtc().toIso8601String(),
+              });
+              return 'Listo, «${t.titulo}» volvió a su fecha.';
+            },
+          ),
         );
       case AccionTarea.borrar:
         await _tareas.borrar(t.id);
@@ -688,6 +761,12 @@ class MatixChatLocal implements MatixChatRepository {
           'dime «restaura la tarea ${t.titulo}».',
           tablas: const ['tareas'],
           tools: const ['eliminar_tarea'],
+          deshacer: DeshacerAccion(
+            ejecutar: () async {
+              await _tareas.restaurar(t.id);
+              return 'Listo, «${t.titulo}» volvió a tus tareas.';
+            },
+          ),
         );
       case AccionTarea.restaurar:
         await _tareas.restaurar(t.id);
@@ -695,6 +774,12 @@ class MatixChatLocal implements MatixChatRepository {
           'Listo, «${t.titulo}» volvió a tus tareas.',
           tablas: const ['tareas'],
           tools: const ['restaurar_tarea'],
+          deshacer: DeshacerAccion(
+            ejecutar: () async {
+              await _tareas.borrar(t.id);
+              return 'Listo, «${t.titulo}» volvió a la papelera.';
+            },
+          ),
         );
     }
   }
@@ -767,6 +852,10 @@ class MatixChatLocal implements MatixChatRepository {
         return _resolverAtajo(e, respuesta, ahora);
       case _EsperaFrase():
         return _resolverFrase(e, respuesta, ahora);
+      case _EsperaEmpate():
+        return _resolverEmpate(e, respuesta, ahora);
+      case _EsperaConfirmar():
+        return _resolverConfirmar(e, respuesta, ahora);
     }
   }
 
@@ -785,6 +874,7 @@ class MatixChatLocal implements MatixChatRepository {
     GuardadoChat? guardado,
     List<TarjetaAsistente> tarjetas = const [],
     bool noEntendido = false,
+    DeshacerAccion? deshacer,
   }) => ChatTurno(
     respuesta: respuesta,
     toolsUsadas: tools,
@@ -793,6 +883,7 @@ class MatixChatLocal implements MatixChatRepository {
     guardado: guardado,
     tarjetas: tarjetas,
     noEntendido: noEntendido,
+    deshacer: deshacer,
   );
 }
 

@@ -475,14 +475,13 @@
       "turnos": [
         {
           "mensaje": "borra la tarea comprar pan",
-          "respuesta": "Mandé «comprar pan» a la papelera. Si te arrepientes, dime «restaura la tarea comprar pan».",
-          "tools": [
-            "eliminar_tarea"
-          ],
-          "tablas": [
-            "tareas"
-          ],
-          "opciones": null
+          "respuesta": "¿Mando «comprar pan» a la papelera?",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Sí",
+            "No"
+          ]
         }
       ]
     },

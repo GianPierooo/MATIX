@@ -1,0 +1,315 @@
+import '../../matix/domain/respuesta_asistente.dart' show quitarLlamado;
+
+/// Paso 1 del asistente sin IA (docs/Asistente_Sin_IA.md §4): deja la frase
+/// lista para los comandos SIN cambiar su sentido. Es puro y determinista.
+///
+/// - quita el llamado ("Oye Matix, ...") y las muletillas ("porfa", "a ver",
+///   "este,", "pe" al final);
+/// - pasa números en palabras a dígitos ("veinte soles" → "20 soles",
+///   "a las cinco y media" → "a las 5:30", "a la una" → "a la 1");
+/// - cambia jerga peruana y abreviaturas por la palabra que los parsers
+///   conocen ("20 lucas" → "20 soles", "la chamba" → "el trabajo",
+///   "pa hoy" → "para hoy", "q" → "que").
+///
+/// Conserva tildes y mayúsculas del resto: los parsers de cada área ya las
+/// manejan. Si al limpiar no queda nada, devuelve la frase original.
+String prepararFrase(String texto) {
+  final original = texto.trim();
+  var s = quitarLlamado(original);
+  s = _quitarMuletillas(s);
+  s = _jerga(s);
+  s = numerosEnPalabras(s);
+  s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return s.isEmpty ? original : s;
+}
+
+// ── Muletillas ─────────────────────────────────────────────────────────────
+
+final RegExp _muletillaInicio = RegExp(
+  r'^(?:(?:oye|oe|ey|hey|a\s+ver|mira|bueno|este|eh+|em+|pucha|oiga)\s*[,.]\s*|'
+  r'(?:oye|oe|a\s+ver|pucha|oiga)\s+)+',
+  caseSensitive: false,
+);
+
+final RegExp _cortesia = RegExp(
+  r'[,\s]*\b(?:por\s+favor|porfa(?:vor)?|por\s+fa|porfis|plis|please|pls)\b[,.!]*',
+  caseSensitive: false,
+);
+
+final RegExp _muletillaFinal = RegExp(
+  r'[,\s]+(?:pe|pes|pues|ps|ya|nomas|nomás|no\?)\s*[.!?]*$',
+  caseSensitive: false,
+);
+
+String _quitarMuletillas(String s) {
+  var r = s.replaceAll(_cortesia, ' ').trim();
+  for (var i = 0; i < 3; i++) {
+    final antes = r;
+    r = r.replaceFirst(_muletillaInicio, '').trim();
+    r = r.replaceFirst(_muletillaFinal, '').trim();
+    if (r == antes) break;
+  }
+  // "...," o ", ..." que quedaron colgando.
+  return r.replaceAll(RegExp(r'^[,.\s]+|[,\s]+$'), '');
+}
+
+// ── Jerga y abreviaturas ───────────────────────────────────────────────────
+
+/// Reemplazos de palabra completa (sin importar mayúsculas). El orden importa
+/// poco: ninguno produce otro.
+const Map<String, String> _jergaPalabras = {
+  'lucas': 'soles',
+  'luca': 'sol',
+  'cocos': 'dólares',
+  'chamba': 'trabajo',
+  'chambear': 'trabajar',
+  'jato': 'casa',
+  'jama': 'comida',
+  'chela': 'cerveza',
+  'chelas': 'cervezas',
+  'profe': 'profesor',
+  'q': 'que',
+  'k': 'que',
+  'xq': 'porque',
+  'pq': 'porque',
+  'tmb': 'también',
+  'tb': 'también',
+  'dsp': 'después',
+  'dps': 'después',
+  'hrs': 'horas',
+  'hr': 'hora',
+  'mñn': 'mañana',
+  'mñna': 'mañana',
+  'mnn': 'mañana',
+  'pa': 'para',
+  "pa'": 'para',
+  'pal': 'para el',
+  'finde': 'fin de semana',
+};
+
+final RegExp _palabra = RegExp(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ']+");
+
+String _jerga(String s) {
+  var r = s.replaceAllMapped(_palabra, (m) {
+    final w = m.group(0)!;
+    final rep = _jergaPalabras[w.toLowerCase()];
+    return rep ?? w;
+  });
+  // "la U" (la universidad) solo con artículo, para no tocar otras "u".
+  r = r.replaceAllMapped(
+    RegExp(r'\b(la|a la|de la|en la)\s+[uU]\b(?![\wáéíóú])'),
+    (m) => '${m.group(1)} universidad',
+  );
+  return r;
+}
+
+// ── Números en palabras ────────────────────────────────────────────────────
+
+const Map<String, int> _unidades = {
+  'cero': 0,
+  'uno': 1,
+  'dos': 2,
+  'tres': 3,
+  'cuatro': 4,
+  'cinco': 5,
+  'seis': 6,
+  'siete': 7,
+  'ocho': 8,
+  'nueve': 9,
+  'diez': 10,
+  'once': 11,
+  'doce': 12,
+  'trece': 13,
+  'catorce': 14,
+  'quince': 15,
+  'dieciseis': 16,
+  'diecisiete': 17,
+  'dieciocho': 18,
+  'diecinueve': 19,
+  'veinte': 20,
+  'veintiuno': 21,
+  'veintiun': 21,
+  'veintidos': 22,
+  'veintitres': 23,
+  'veinticuatro': 24,
+  'veinticinco': 25,
+  'veintiseis': 26,
+  'veintisiete': 27,
+  'veintiocho': 28,
+  'veintinueve': 29,
+};
+
+const Map<String, int> _decenas = {
+  'treinta': 30,
+  'cuarenta': 40,
+  'cincuenta': 50,
+  'sesenta': 60,
+  'setenta': 70,
+  'ochenta': 80,
+  'noventa': 90,
+};
+
+const Map<String, int> _centenas = {
+  'cien': 100,
+  'ciento': 100,
+  'doscientos': 200,
+  'trescientos': 300,
+  'cuatrocientos': 400,
+  'quinientos': 500,
+  'seiscientos': 600,
+  'setecientos': 700,
+  'ochocientos': 800,
+  'novecientos': 900,
+};
+
+String _sinTildes(String s) => s
+    .toLowerCase()
+    .replaceAll('á', 'a')
+    .replaceAll('é', 'e')
+    .replaceAll('í', 'i')
+    .replaceAll('ó', 'o')
+    .replaceAll('ú', 'u');
+
+class _Tok {
+  _Tok(this.texto, this.inicio, this.fin) : norm = _sinTildes(texto);
+  final String texto;
+  final int inicio;
+  final int fin;
+  final String norm;
+}
+
+/// Lee un número en palabras desde [i]. Devuelve (valor, tokens usados) o
+/// null. "treinta y cinco", "ciento veinte", "dos mil quinientos", "mil".
+(int, int)? _leerNumero(List<_Tok> t, int i) {
+  var total = 0;
+  var actual = 0;
+  var j = i;
+  var algo = false;
+  while (j < t.length) {
+    final w = t[j].norm;
+    if (_centenas.containsKey(w)) {
+      actual += _centenas[w]!;
+    } else if (_decenas.containsKey(w)) {
+      actual += _decenas[w]!;
+      // "treinta y cinco"
+      if (j + 2 < t.length &&
+          t[j + 1].norm == 'y' &&
+          (_unidades[t[j + 2].norm] ?? 99) < 10 &&
+          (_unidades[t[j + 2].norm] ?? 0) > 0) {
+        actual += _unidades[t[j + 2].norm]!;
+        j += 2;
+      }
+    } else if (_unidades.containsKey(w)) {
+      // "uno" solo cuenta dentro de un número mayor ("ciento uno").
+      if (w == 'uno' && !algo) return null;
+      actual += _unidades[w]!;
+    } else if (w == 'mil') {
+      total += (actual == 0 ? 1 : actual) * 1000;
+      actual = 0;
+    } else {
+      break;
+    }
+    algo = true;
+    j++;
+    // Dos unidades seguidas ("dos tres") no forman un número: cortamos.
+    if (j < t.length &&
+        _unidades.containsKey(t[j].norm) &&
+        !_centenas.containsKey(w) &&
+        !_decenas.containsKey(w) &&
+        w != 'mil') {
+      break;
+    }
+  }
+  if (!algo) return null;
+  return (total + actual, j - i);
+}
+
+final RegExp _tokenRe = RegExp(r'[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+|\d+(?:[.,:]\d+)?|\S');
+
+/// Pasa números escritos en palabras a dígitos y arma horas habladas:
+/// "a las cinco y media" → "a las 5:30", "a las ocho menos cuarto" →
+/// "a las 7:45", "a la una" → "a la 1", "gasté veinte" → "gasté 20".
+String numerosEnPalabras(String s) {
+  final toks = [
+    for (final m in _tokenRe.allMatches(s)) _Tok(m.group(0)!, m.start, m.end),
+  ];
+  final out = StringBuffer();
+  var cursor = 0;
+  var i = 0;
+  while (i < toks.length) {
+    final t = toks[i];
+    // "la una" (hora) → "la 1".
+    if (t.norm == 'una' && i > 0 && toks[i - 1].norm == 'la') {
+      out.write(s.substring(cursor, t.inicio));
+      out.write('1');
+      cursor = t.fin;
+      i++;
+      i = _horaHablada(s, toks, i, 1, out, (c) => cursor = c) ?? i;
+      continue;
+    }
+    final n = _leerNumero(toks, i);
+    if (n == null) {
+      i++;
+      continue;
+    }
+    final (valor, usados) = n;
+    out.write(s.substring(cursor, t.inicio));
+    out.write('$valor');
+    cursor = toks[i + usados - 1].fin;
+    i += usados;
+    if (valor >= 1 && valor <= 12 && i - usados > 0) {
+      final prev = toks[i - usados - 1].norm;
+      if (prev == 'las' || prev == 'la') {
+        i = _horaHablada(s, toks, i, valor, out, (c) => cursor = c) ?? i;
+      }
+    }
+  }
+  out.write(s.substring(cursor));
+  return out.toString();
+}
+
+/// Tras una hora en dígitos ya escrita en [out], absorbe "y media", "y
+/// cuarto", "menos cuarto", "y diez"... Devuelve el nuevo índice o null.
+int? _horaHablada(
+  String s,
+  List<_Tok> t,
+  int i,
+  int hora,
+  StringBuffer out,
+  void Function(int) mover,
+) {
+  if (i + 1 >= t.length) return null;
+  final a = t[i].norm;
+  final b = t[i + 1].norm;
+  int? minutos;
+  var usados = 2;
+  var restar = false;
+  if (a == 'y' && b == 'media') {
+    minutos = 30;
+  } else if (a == 'y' && b == 'cuarto') {
+    minutos = 15;
+  } else if (a == 'menos' && b == 'cuarto') {
+    minutos = 45;
+    restar = true;
+  } else if (a == 'y') {
+    final n = _leerNumero(t, i + 1);
+    if (n != null && n.$1 > 0 && n.$1 < 60) {
+      minutos = n.$1;
+      usados = 1 + n.$2;
+    } else if (RegExp(r'^\d{1,2}$').hasMatch(t[i + 1].texto)) {
+      final v = int.parse(t[i + 1].texto);
+      if (v > 0 && v < 60) minutos = v;
+    }
+  }
+  if (minutos == null) return null;
+  // Reescribe la hora ya emitida: quita los dígitos del final de [out].
+  final ya = out.toString();
+  final sinHora = ya.substring(0, ya.length - '$hora'.length);
+  out
+    ..clear()
+    ..write(sinHora);
+  final h = restar ? (hora == 1 ? 12 : hora - 1) : hora;
+  out.write('$h:${minutos.toString().padLeft(2, '0')}');
+  mover(t[i + usados - 1].fin);
+  return i + usados;
+}
