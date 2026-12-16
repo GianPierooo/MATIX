@@ -278,6 +278,8 @@
 >
 > Revisión a fondo, REDISEÑO (13-dic-2026): Hoy con Lo importante hoy (hasta 3 avisos de todas las áreas, acción en un toque que se pone verde con Hecho; deslizar = por hoy no), Ahora, Luego hoy con eventos y tareas por hora, Tu día en números (Agua toca +1) y la meta que necesita un empujón; Vida en 4 tarjetas (Plata, Cuerpo con 3 anillos, Metas, Apuntes) más Tu semana; Cuerpo con pestañas Entreno · Comida · Sueño; el botón Matix solo anota (Entreno incluido) y el chat con IA queda apagado como Pronto (`chatIaActivo`); bienvenida al boceto de la fila 6, con lo que quieres lograr. Falta verlo en el teléfono.
 >
+> Matix oficial (16-dic-2026): el personaje de Logimatix entra a la app. 7 poses WebP (sorpresa y visor vacío nuevas) y 5 animaciones WebP con transparencia (el verde se quita al generar, con la fórmula de `matix.js`; `tools/mascota/generar_mascota.py`). `MatixAnimado` encadena entrada y saluda, pausa fuera de vista y cae a la pose fija con reducir movimiento o si mide menos de 64. Sale en la bienvenida, Pregúntale a Matix (saluda), la fiesta (celebra), los vacíos (explica) y Hoy (sorpresa si hay avisos). Unos 2 MB más en el APK. Plan en `docs/Mascota_Matix.md`. Falta verlo en el teléfono.
+>
 > Auditoría de Tareas, Proyectos, Apuntes, Búsqueda y Papelera (13-dic-2026):
 > tareas repetidas sin desfase (mensual/anual en hora de Lima: 31 ene, 28 feb,
 > 31 mar), la siguiente nace en el futuro aunque estuviera atrasada, deshacer

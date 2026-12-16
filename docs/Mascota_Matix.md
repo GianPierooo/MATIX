@@ -37,8 +37,8 @@ reproduce.
 
 | Qué | Antes | Ahora |
 |---|---|---|
-| Poses fijas | 5 PNG, 560 KB | 7 WebP de 384 px, ~140 KB |
-| Animaciones | — | 5 WebP animados, 15 cps, ~3 MB |
+| Poses fijas | 5 PNG, 560 KB | 7 WebP de 384 px, 145 KB |
+| Animaciones | — | 5 WebP animados, 15 cps, ~1,8 MB |
 
 El APK sigue lejos del tope de 50 MiB (hoy unos 29 MB).
 
@@ -47,7 +47,7 @@ El APK sigue lejos del tope de 50 MiB (hoy unos 29 MB).
 | Pose o animación | Tipo | Dónde |
 |---|---|---|
 | entrada | animación, una vez | Bienvenida, paso 1: aparece y luego saluda |
-| saluda | animación, una vez | Bienvenida, paso 1, después de entrar |
+| saluda | animación, una vez | Bienvenida, paso 1, después de entrar; al abrir Pregúntale a Matix |
 | explica | animación, una vez | Bienvenida, paso 2 (cómo anotar) y estados vacíos grandes |
 | piensa | animación, en bucle | Bienvenida, paso 3; mientras algo se procesa, si el tamaño da |
 | celebra | animación, una vez | Celebraciones (todo lo de hoy hecho, metas, rachas) y bienvenida, paso 4 |
@@ -59,8 +59,8 @@ El APK sigue lejos del tope de 50 MiB (hoy unos 29 MB).
 | duerme | fija | Sueño y el Cierre de noche, Hoy de noche |
 | visor-vacio | fija | Estados vacíos de "no hay nada aquí" |
 
-"Pregúntale a Matix" como asistente con IA está apagado (Matix sin IA, ver
-`docs/Plan_Sin_Servidor.md`). Si vuelve, saluda va al abrir su hoja.
+"Pregúntale a Matix" (el asistente sin IA, encendido desde el 16-dic) abre
+con Matix saludando una vez (`respuesta_asistente_widgets.dart`).
 
 ## Cómo se reproduce (`MatixAnimado`)
 

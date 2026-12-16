@@ -124,6 +124,11 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   NO al horario de silencio de pings.
 - ✅ Pool de mensajes ambiental con rotación, opciones tocables, captura
   rápida desde la burbuja, dosificado y minimizable.
+- ✅ Matix oficial (16-dic-2026): el mismo personaje de Logimatix, 7 poses
+  (suma sorpresa y visor vacío) y 5 animaciones con transparencia
+  (`MatixAnimado`: entrada, saluda, explica, piensa, celebra) en la
+  bienvenida, Pregúntale a Matix, la fiesta y los vacíos. Respeta reducir
+  movimiento. Plan en `docs/Mascota_Matix.md`. Falta verlo en el teléfono.
 
 ### Proyectos / skills / evolución (mucho por chat)
 - ✅ Perfil profundo de proyecto + entrevista (0029).
