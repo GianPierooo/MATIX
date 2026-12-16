@@ -12,4 +12,6 @@
     <color name="matix_amber">#E0A33A</color>
     <color name="matix_purple">#9B7BFF</color>
     <color name="matix_teal">#3CCFCF</color>
+    <!-- Splash nativo: el morado del arranque de Flutter (moradoFuerte). -->
+    <color name="matix_splash">#6B4FD8</color>
 </resources>

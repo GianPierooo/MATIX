@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono chico de las notificaciones: la silueta plana de Matix en blanco
+     (Android la pinta del color del sistema). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7.15,40 A44,44 0 0,1 92.85,40 Z M7.15,60 A44,44 0 0,0 92.85,60 Z M35.5,43 a4.5,4.5 0 0,1 4.5,4.5 v5 a4.5,4.5 0 0,1 -9,0 v-5 a4.5,4.5 0 0,1 4.5,-4.5 Z M64.5,43 a4.5,4.5 0 0,1 4.5,4.5 v5 a4.5,4.5 0 0,1 -9,0 v-5 a4.5,4.5 0 0,1 4.5,-4.5 Z" />
+</vector>

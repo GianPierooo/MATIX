@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Matix plano (guía de marca): dos tapas, visor hueco y dos ojos. Capa
+     monocromo del ícono adaptativo (108 dp, dentro de la zona segura). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.6"
+        android:scaleY="0.6"
+        android:translateX="24"
+        android:translateY="24">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M7.15,40 A44,44 0 0,1 92.85,40 Z M7.15,60 A44,44 0 0,0 92.85,60 Z M35.5,43 a4.5,4.5 0 0,1 4.5,4.5 v5 a4.5,4.5 0 0,1 -9,0 v-5 a4.5,4.5 0 0,1 4.5,-4.5 Z M64.5,43 a4.5,4.5 0 0,1 4.5,4.5 v5 a4.5,4.5 0 0,1 -9,0 v-5 a4.5,4.5 0 0,1 4.5,-4.5 Z" />
+    </group>
+</vector>

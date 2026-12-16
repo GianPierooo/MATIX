@@ -199,7 +199,7 @@ class NotificacionesService {
       _zonaHoraria = zona;
 
       final settings = InitializationSettings(
-        android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: const AndroidInitializationSettings('@drawable/ic_stat_matix'),
         // iPhone: NO pedimos permiso al arrancar (lo pide la primera vez
         // que se programa algo, o el botón de Ajustes > Notificaciones).
         iOS: DarwinInitializationSettings(
