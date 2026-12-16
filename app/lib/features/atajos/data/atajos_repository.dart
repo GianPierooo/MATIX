@@ -85,7 +85,20 @@ class AtajosRepository {
     return lista;
   }
 
-  Future<void> guardar(Atajo a) async {
+  /// Las escrituras y la sincronización van en fila: si una sincronización
+  /// bajara la lista de Supabase mientras se guarda un atajo nuevo, lo
+  /// pisaría con la foto vieja (el atajo recién aprendido se perdía).
+  Future<void> _fila = Future.value();
+
+  Future<T> _enFila<T>(Future<T> Function() accion) {
+    final r = _fila.then((_) => accion());
+    _fila = r.then((_) {}, onError: (_) {});
+    return r;
+  }
+
+  Future<void> guardar(Atajo a) => _enFila(() => _guardar(a));
+
+  Future<void> _guardar(Atajo a) async {
     final local = await _cargar();
     local[a.frase] = a;
     _encolar(_Pendiente.upsert(a));
@@ -94,22 +107,22 @@ class AtajosRepository {
   }
 
   /// Suma un uso (para ordenar la lista). Best-effort.
-  Future<void> marcarUso(Atajo a) async {
+  Future<void> marcarUso(Atajo a) => _enFila(() async {
     final local = await _cargar();
     final actual = local[a.frase] ?? a;
-    await guardar(actual.conUsos(actual.usos + 1));
-  }
+    await _guardar(actual.conUsos(actual.usos + 1));
+  });
 
-  Future<void> borrar(String frase) async {
+  Future<void> borrar(String frase) => _enFila(() async {
     final local = await _cargar();
     local.remove(frase);
     _encolar(_Pendiente.borrar(frase));
     await _persistir();
     await _subirSinRomper();
-  }
+  });
 
   /// Sube lo pendiente y baja lo de Supabase. Lanza si no hay red.
-  Future<void> sincronizar() async {
+  Future<void> sincronizar() => _enFila(() async {
     await _cargar();
     await _subir();
     final remotos = await _remoto.listar();
@@ -119,7 +132,7 @@ class AtajosRepository {
     }
     _local = mapa;
     await _persistir();
-  }
+  });
 
   void _encolar(_Pendiente p) {
     _pendientes

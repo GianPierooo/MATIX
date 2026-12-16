@@ -1,0 +1,257 @@
+// Repos en memoria para probar el asistente sin IA completo (tareas, plata y
+// comida) sin red. Copiados de los tests de cada área; datos inventados.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/features/finanzas/data/catalogo_finanzas_repository.dart';
+import 'package:matix/features/finanzas/data/movimientos_repository.dart';
+import 'package:matix/features/finanzas/data/planificacion_repository.dart';
+import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
+import 'package:matix/features/finanzas/domain/movimiento.dart';
+import 'package:matix/features/finanzas/domain/planificacion.dart';
+import 'package:matix/features/nutricion/data/nutricion_repository.dart';
+import 'package:matix/features/nutricion/domain/alimento.dart';
+import 'package:matix/features/nutricion/domain/perfil.dart';
+import 'package:matix/features/nutricion/domain/registro.dart';
+import 'package:matix/features/tareas/data/tareas_repository.dart';
+import 'package:matix/features/tareas/domain/tarea.dart';
+
+/// Repo en memoria con el comportamiento de la base (papelera, repetición).
+class MemTareas implements TareasRepository {
+  final Map<String, Tarea> filas = {};
+  final Set<String> papelera = {};
+  int _n = 0;
+
+  Tarea _nueva(String titulo, {DateTime? vence, Repeticion? rep}) {
+    final id = 't${++_n}';
+    final t = Tarea(
+      id: id,
+      titulo: titulo,
+      venceEn: vence,
+      repeticion: rep,
+      creadaEn: DateTime.utc(2026),
+      actualizadaEn: DateTime.utc(2026),
+    );
+    filas[id] = t;
+    return t;
+  }
+
+  @override
+  Future<List<Tarea>> listar() async =>
+      filas.values.where((t) => !papelera.contains(t.id)).toList();
+
+  @override
+  Future<List<Tarea>> listarPapelera() async =>
+      filas.values.where((t) => papelera.contains(t.id)).toList();
+
+  @override
+  Future<Tarea> crear({
+    required String titulo,
+    String? nota,
+    DateTime? venceEn,
+    Prioridad prioridad = Prioridad.media,
+    String? categoriaId,
+    String? cursoId,
+    String? proyectoId,
+    Repeticion? repeticion,
+    DateTime? recordarEn,
+  }) async => _nueva(titulo, vence: venceEn, rep: repeticion);
+
+  @override
+  Future<Tarea> marcarCompletada(String id, {required bool completada}) async {
+    final t = filas[id]!;
+    filas[id] = _conT(t, completada: completada);
+    return filas[id]!;
+  }
+
+  @override
+  Future<Tarea> actualizar(String id, Map<String, dynamic> cambios) async {
+    final v = cambios['vence_en'] as String?;
+    filas[id] = _conT(filas[id]!, venceEn: v == null ? null : DateTime.parse(v));
+    return filas[id]!;
+  }
+
+  @override
+  Future<void> borrar(String id) async => papelera.add(id);
+
+  @override
+  Future<Tarea> restaurar(String id) async {
+    papelera.remove(id);
+    return filas[id]!;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Tarea _conT(Tarea t, {bool? completada, DateTime? venceEn}) => Tarea(
+  id: t.id,
+  titulo: t.titulo,
+  venceEn: venceEn ?? t.venceEn,
+  repeticion: t.repeticion,
+  completada: completada ?? t.completada,
+  creadaEn: t.creadaEn,
+  actualizadaEn: t.actualizadaEn,
+);
+
+const _g = TipoMovimiento.gasto;
+
+class MemMovs extends Fake implements MovimientosRepository {
+  final lista = <Movimiento>[];
+  var n = 0;
+
+  @override
+  Future<List<Movimiento>> listar() async => List.of(lista);
+
+  @override
+  Future<Movimiento> crear({
+    required TipoMovimiento tipo,
+    required double monto,
+    required String categoria,
+    required DateTime fecha,
+    String nota = '',
+    String? categoriaId,
+    String? cuentaId,
+    String? cuentaDestinoId,
+    List<String> etiquetas = const [],
+  }) async {
+    n++;
+    final m = Movimiento(
+      id: 'id$n',
+      tipo: tipo,
+      monto: monto,
+      categoria: categoria,
+      fecha: fecha,
+      nota: nota,
+      creadoEn: DateTime(2026, 12, 10, 0, 0, n),
+      actualizadoEn: DateTime(2026, 12, 10),
+      categoriaId: categoriaId,
+      cuentaId: cuentaId,
+      cuentaDestinoId: cuentaDestinoId,
+      etiquetas: etiquetas,
+    );
+    lista.insert(0, m);
+    return m;
+  }
+
+  @override
+  Future<void> borrar(String id) async => lista.removeWhere((m) => m.id == id);
+}
+
+class MemCat extends Fake implements CatalogoFinanzasRepository {
+  @override
+  Future<List<CategoriaFin>> listarCategorias() async => const [
+    CategoriaFin(id: 'comida', nombre: 'Comida', tipo: _g),
+    CategoriaFin(id: 'almuerzo', nombre: 'Almuerzo', tipo: _g, padreId: 'comida'),
+    CategoriaFin(id: 'otros', nombre: 'Otros', tipo: _g),
+    CategoriaFin(id: 'sueldo', nombre: 'Sueldo', tipo: TipoMovimiento.ingreso),
+  ];
+
+  @override
+  Future<List<Cuenta>> listarCuentas() async => const [
+    Cuenta(id: 'yape', nombre: 'Yape', tipo: TipoCuenta.billetera),
+    Cuenta(id: 'banco', nombre: 'Banco', tipo: TipoCuenta.banco),
+  ];
+}
+
+class MemPlan extends Fake implements PlanificacionRepository {
+  @override
+  Future<List<Programado>> listarProgramados() async => [
+    Programado(id: 'a', nombre: 'Netflix', tipo: _g, monto: 44.9,
+        proximaFecha: DateTime(2026, 12, 12), diaAncla: 12),
+    Programado(id: 'b', nombre: 'Luz', tipo: _g, monto: 80,
+        proximaFecha: DateTime(2026, 12, 8), diaAncla: 8),
+    Programado(id: 'c', nombre: 'Alquiler', tipo: _g, monto: 800,
+        proximaFecha: DateTime(2026, 12, 30), diaAncla: 30),
+  ];
+
+  @override
+  Future<List<Presupuesto>> listarPresupuestos() async =>
+      const [Presupuesto(id: 'z', categoriaId: 'comida', monto: 100)];
+}
+
+/// Repo en memoria: guarda lo que se inserta.
+class MemNutricion implements NutricionRepository {
+  final registros = <RegistroComida>[];
+  final agua = <RegistroAgua>[];
+  final pesosG = <DateTime, double>{};
+  var _n = 0;
+
+  /// Simulan quedarse sin internet al leer o al escribir.
+  var leerFalla = false;
+  var escribirFalla = false;
+  static final _sinRed = Exception('ClientException: Failed host lookup');
+
+  static Alimento _a(
+    String id,
+    String nombre,
+    List<String> sin,
+    double kcal,
+    double prot,
+    String porcion,
+    double g,
+  ) => Alimento(
+    id: id,
+    nombre: nombre,
+    kcal: kcal,
+    proteina: prot,
+    sinonimos: sin,
+    porciones: [Porcion(id: 'p$id', nombre: porcion, gramos: g)],
+  );
+
+  final cat = [
+    _a('lomo', 'Lomo saltado con arroz', ['lomo'], 147, 5, '1 plato', 450),
+    _a('pan', 'Pan francés', ['pan'], 290, 9, '1 unidad', 35),
+    _a('pani', 'Pan integral', [], 250, 10, '1 tajada', 30),
+    _a('palta', 'Palta', ['aguacate'], 160, 2, '1/4 unidad', 50),
+    _a('leche', 'Leche entera', [], 61, 3, '1 vaso', 250),
+    _a('ley', 'Leche evaporada', [], 134, 7, '1 cda', 15),
+  ];
+
+  @override
+  Future<List<Alimento>> catalogo() async => cat;
+
+  @override
+  Future<List<RegistroComida>> insertarRegistros(
+    List<Map<String, dynamic>> filas,
+  ) async {
+    if (escribirFalla) throw _sinRed;
+    final rs = [
+      for (final f in filas) RegistroComida.fromJson({...f, 'id': 'r${_n++}'}),
+    ];
+    registros.addAll(rs);
+    return rs;
+  }
+
+  @override
+  Future<List<RegistroComida>> registrosEntre(DateTime d, DateTime h) async =>
+      leerFalla
+      ? throw _sinRed
+      : registros
+            .where((r) => !r.comidoEn.isBefore(d) && r.comidoEn.isBefore(h))
+            .toList();
+
+  @override
+  Future<List<RegistroAgua>> aguaEntre(DateTime d, DateTime h) async =>
+      leerFalla ? throw _sinRed : agua;
+
+  @override
+  Future<RegistroAgua> agregarAgua(int ml, DateTime en) async {
+    if (escribirFalla) throw _sinRed;
+    final a = RegistroAgua(id: 'a${_n++}', registradoEn: en, ml: ml);
+    agua.add(a);
+    return a;
+  }
+
+  @override
+  Future<void> guardarPeso(DateTime fecha, double kg) async =>
+      pesosG[fecha] = kg;
+
+  @override
+  Future<List<RegistroPeso>> pesos({int limite = 120}) async => const [];
+
+  @override
+  Future<PerfilNutricion> perfil() async => const PerfilNutricion();
+
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
+}
+

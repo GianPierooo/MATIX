@@ -1,0 +1,1264 @@
+{
+  "_doc": "Grabado con el chat local de antes del registro ComandoMatix. Lo usa test/features/asistente/paridad_test.dart.",
+  "casos": [
+    {
+      "turnos": [
+        {
+          "mensaje": "hola",
+          "respuesta": "¡Hola, Gian Piero! ¿En qué te ayudo?",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "HOLA!",
+          "respuesta": "¡Hola, Gian Piero! ¿En qué te ayudo?",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "buenos días",
+          "respuesta": "¡Buenos días! ¿Por dónde arrancamos?",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "buenas noches",
+          "respuesta": "¡Buenas noches! ¿Qué necesitas?",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "gracias",
+          "respuesta": "¡De nada! Cualquier cosa, acá estoy.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "oye",
+          "respuesta": "No entendí «oye». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "crea tarea pagar el agua",
+          "respuesta": "Listo, anoté «pagar el agua».",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "crea tarea pagar el agua mañana",
+          "respuesta": "Listo, anoté «pagar el agua» para mañana a las 9 a. m.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "recuérdame llamar al banco mañana a las 3pm",
+          "respuesta": "Listo, anoté «llamar al banco» para mañana a las 3 p. m.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "recuérdame sacar la basura a las 8 pm",
+          "respuesta": "Listo, anoté «sacar la basura» para hoy a las 8 p. m.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "agrega tarea revisar el informe el viernes",
+          "respuesta": "Listo, anoté «revisar el informe» para mañana a las 9 a. m.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "pon tarea comprar regalo el 24 de diciembre",
+          "respuesta": "Listo, anoté «comprar regalo» para el jueves 24 de diciembre a las 9 a. m.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "nueva tarea estudiar cálculo",
+          "respuesta": "Listo, anoté «estudiar cálculo».",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "crea tarea comprar pilas el 15",
+          "respuesta": "Listo, anoté «comprar pilas» para el viernes 15 de enero de 2027 a las 9 a. m.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "recuerdame pagar el internet el lunes a las 9am",
+          "respuesta": "Listo, anoté «pagar el internet» para el lunes 21 de diciembre a las 9 a. m.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "crea una tarea para mañana a las 7",
+          "respuesta": "¿A las 7 de la mañana o de la tarde?",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "7 a. m.",
+            "7 p. m."
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "agenda reunión con el equipo el martes a las 4",
+          "respuesta": "No me quedó clara la fecha y prefiero no adivinar. Dímela así: «mañana a las 5pm», «el viernes» o «el 15 de agosto».",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "recuérdame tomar agua",
+          "respuesta": "Listo, anoté «tomar agua».",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "anota: idea para el proyecto",
+          "respuesta": "Guardé el apunte «idea para el proyecto».",
+          "tools": [
+            "crear_apunte"
+          ],
+          "tablas": [
+            "apuntes"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "anota que el wifi de la casa cambió",
+          "respuesta": "Guardé el apunte «que el wifi de la casa cambió».",
+          "tools": [
+            "crear_apunte"
+          ],
+          "tablas": [
+            "apuntes"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "apunta: comprar focos led",
+          "respuesta": "No entendí «apunta: comprar focos led». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "qué tareas tengo hoy",
+          "respuesta": "Tienes 1 tarea para hoy: pagar la luz.",
+          "tools": [
+            "consultar_tareas"
+          ],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "qué tengo mañana",
+          "respuesta": "No entendí «qué tengo mañana». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "mis pendientes",
+          "respuesta": "Tienes 4 tareas: pagar la luz, llamar al dentista, comprar pan y comprar leche.",
+          "tools": [
+            "consultar_tareas"
+          ],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "qué tareas tengo esta semana",
+          "respuesta": "Tienes 1 tarea para esta semana: pagar la luz.",
+          "tools": [
+            "consultar_tareas"
+          ],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "que tengo para hoy",
+          "respuesta": "No entendí «que tengo para hoy». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "cuáles son mis tareas",
+          "respuesta": "No entendí «cuáles son mis tareas». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "completa la tarea pagar la luz",
+          "respuesta": "Hecho: «pagar la luz».",
+          "tools": [
+            "completar_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "ya hice comprar pan",
+          "respuesta": "Hecho: «comprar pan».",
+          "tools": [
+            "completar_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "marca como hecha llamar al dentista",
+          "respuesta": "No encontré «como hecha llamar al dentista» entre tus pendientes. Dime el título como aparece en Tareas.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "reabre la tarea leer el libro",
+          "respuesta": "Reabrí «leer el libro».",
+          "tools": [
+            "reabrir_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "mueve la tarea dentista para el viernes",
+          "respuesta": "Moví «llamar al dentista» para mañana a las 9 a. m.",
+          "tools": [
+            "editar_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "pasa comprar leche a mañana a las 6pm",
+          "respuesta": "Moví «comprar leche» para mañana a las 6 p. m.",
+          "tools": [
+            "editar_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "borra la tarea comprar pan",
+          "respuesta": "Mandé «comprar pan» a la papelera. Si te arrepientes, dime «restaura la tarea comprar pan».",
+          "tools": [
+            "eliminar_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "elimina la tarea comprar",
+          "respuesta": "Encontré varias. ¿Cuál?",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "comprar pan",
+            "comprar leche"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "restaura la tarea ir al gym",
+          "respuesta": "Listo, «ir al gym» volvió a tus tareas.",
+          "tools": [
+            "restaurar_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "completa la tarea comprar",
+          "respuesta": "Encontré varias. ¿Cuál?",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "comprar pan",
+            "comprar leche"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "completa la tarea volar a marte",
+          "respuesta": "No encontré «volar a marte» entre tus pendientes. Dime el título como aparece en Tareas.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "gasté 15 en almuerzo con yape",
+          "respuesta": "Listo, anoté un gasto de S/ 15.00 en Comida · Almuerzo, con Yape, hoy. Si algo no va, dime «borra el último».",
+          "tools": [
+            "crear_movimiento"
+          ],
+          "tablas": [
+            "movimientos"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "gaste 20 soles en taxi",
+          "respuesta": "Listo, anoté un gasto de S/ 20.00 en Otros, hoy. Si algo no va, dime «borra el último».",
+          "tools": [
+            "crear_movimiento"
+          ],
+          "tablas": [
+            "movimientos"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "me pagaron 500 de sueldo",
+          "respuesta": "Listo, anoté un ingreso de S/ 500.00 en Sueldo, hoy. Si algo no va, dime «borra el último».",
+          "tools": [
+            "crear_movimiento"
+          ],
+          "tablas": [
+            "movimientos"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "pasé 100 del banco a yape",
+          "respuesta": "Listo, anoté una transferencia de S/ 100.00 de Banco a Yape, hoy. Si algo no va, dime «borra el último».",
+          "tools": [
+            "crear_movimiento"
+          ],
+          "tablas": [
+            "movimientos"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "cuánto gasté este mes",
+          "respuesta": "Este mes no tienes gastos.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "cuánto gasté en comida este mes",
+          "respuesta": "Este mes no tienes gastos en Comida.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "cuánto tengo en yape",
+          "respuesta": "En Yape tienes S/ 0.00.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "qué me toca pagar",
+          "respuesta": "En los próximos 7 días: Luz S/ 80.00 (vencido), Netflix S/ 44.90 (vencido). Total S/ 124.90.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "cómo cierro el mes",
+          "respuesta": "Si sigues gastando S/ 0.00 al día, cierras el mes con - S/ 924.90 (entran S/ 0.00, salen S/ 924.90). Eso ya incluye S/ 924.90 de pagos programados que faltan.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "le presté 50 a Juan",
+          "respuesta": "No entendí «le presté 50 a Juan». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "Juan me devolvió 20",
+          "respuesta": "No entendí «Juan me devolvió 20». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "quién me debe",
+          "respuesta": "No entendí «quién me debe». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "borra el último gasto",
+          "respuesta": "No encuentro movimientos para borrar.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "gasté en el cine",
+          "respuesta": "¿Cuánto fue? Dime solo el monto, por ejemplo «15.50».",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "pagué 44.90 de netflix",
+          "respuesta": "Listo, anoté un gasto de S/ 44.90 en Otros, hoy. Si algo no va, dime «borra el último».",
+          "tools": [
+            "crear_movimiento"
+          ],
+          "tablas": [
+            "movimientos"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "almorcé lomo saltado",
+          "respuesta": "Anoté en el almuerzo: Lomo saltado con arroz (1 plato), 662 kcal. Hoy vas 662 de 2400 kcal (te faltan 1738) y 23 de 110 g de proteína.",
+          "tools": [
+            "registrar_comida"
+          ],
+          "tablas": [
+            "nutri_registros"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "desayuné pan con palta",
+          "respuesta": "Anoté en el desayuno: Pan francés (1 unidad), Palta (1/4 unidad), 182 kcal. Hoy vas 182 de 2400 kcal (te faltan 2218) y 4 de 110 g de proteína.",
+          "tools": [
+            "registrar_comida"
+          ],
+          "tablas": [
+            "nutri_registros"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "tomé 2 vasos de agua",
+          "respuesta": "Sumé 500 ml de agua. Hoy llevas 500 de 2200 ml.",
+          "tools": [
+            "registrar_agua"
+          ],
+          "tablas": [
+            "nutri_agua"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "tomé un vaso de agua",
+          "respuesta": "Sumé 250 ml de agua. Hoy llevas 250 de 2200 ml.",
+          "tools": [
+            "registrar_agua"
+          ],
+          "tablas": [
+            "nutri_agua"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "peso 72.5 kilos",
+          "respuesta": "Anoté tu peso de hoy: 72,5 kg. La tendencia la ves en Nutrición, en Peso.",
+          "tools": [
+            "registrar_peso"
+          ],
+          "tablas": [
+            "nutri_peso"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "qué comí hoy",
+          "respuesta": "Hoy aún no registras comida. Tu meta es 2400 kcal y 110 g de proteína. Agua: 0 de 2200 ml.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "cené lo mismo que ayer",
+          "respuesta": "Ayer no registraste nada en la cena. Dime qué comiste, por ejemplo «cené pollo con arroz».",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "comí un pan",
+          "respuesta": "Anoté en el desayuno: Pan francés (1 unidad), 102 kcal. Hoy vas 102 de 2400 kcal (te faltan 2298) y 3 de 110 g de proteína.",
+          "tools": [
+            "registrar_comida"
+          ],
+          "tablas": [
+            "nutri_registros"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "lo de la luz",
+          "respuesta": "No entendí «lo de la luz». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "asdf",
+          "respuesta": "No entendí «asdf». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "qué hora es",
+          "respuesta": "No entendí «qué hora es». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "cuánto es 15% de 80",
+          "respuesta": "No entendí «cuánto es 15% de 80». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "cómo estará el clima mañana",
+          "respuesta": "No entendí «cómo estará el clima mañana». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "quién es Grau",
+          "respuesta": "No entendí «quién es Grau». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "¿?",
+          "respuesta": "Por ahora entiendo frases cortas como: «crea tarea pagar la luz el 15», «recuérdame llamar al banco mañana a las 3pm», «qué tareas tengo hoy», «completa la tarea pagar la luz», «mueve la tarea dentista para el viernes», «borra la tarea X», «restaura la tarea X» o «anota: una idea». Para lo demás, usa las secciones de la app. También: para tu plata: «gasté 15 en almuerzo con yape», «me pagaron 500 de sueldo», «pasé 100 del banco a yape», «cuánto gasté en comida este mes», «cuánto tengo en yape», «qué me toca pagar», «cómo cierro el mes», «le presté 50 a Juan», «Juan me devolvió 20», «quién me debe» o «borra el último gasto». para tu comida: «almorcé lomo saltado», «desayuné 2 panes con palta», «cené lo mismo que ayer», «tomé 2 vasos de agua», «peso 63,5» o «cuánto llevo hoy».",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "ok",
+          "respuesta": "Va.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "recuérdame llamar a mamá mañana a las 5",
+          "respuesta": "¿A las 5 de la mañana o de la tarde?",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "5 a. m.",
+            "5 p. m."
+          ]
+        },
+        {
+          "mensaje": "5 p. m.",
+          "respuesta": "Listo, anoté «llamar a mamá» para mañana a las 5 p. m.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "recuérdame llamar a mamá mañana a las 5",
+          "respuesta": "¿A las 5 de la mañana o de la tarde?",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "5 a. m.",
+            "5 p. m."
+          ]
+        },
+        {
+          "mensaje": "de la mañana",
+          "respuesta": "Listo, anoté «llamar a mamá» para mañana a las 5 a. m.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "completa la tarea comprar",
+          "respuesta": "Encontré varias. ¿Cuál?",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "comprar pan",
+            "comprar leche"
+          ]
+        },
+        {
+          "mensaje": "2",
+          "respuesta": "Hecho: «comprar leche».",
+          "tools": [
+            "completar_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "completa la tarea comprar",
+          "respuesta": "Encontré varias. ¿Cuál?",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "comprar pan",
+            "comprar leche"
+          ]
+        },
+        {
+          "mensaje": "comprar leche",
+          "respuesta": "Hecho: «comprar leche».",
+          "tools": [
+            "completar_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "gasté en el cine",
+          "respuesta": "¿Cuánto fue? Dime solo el monto, por ejemplo «15.50».",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        },
+        {
+          "mensaje": "25",
+          "respuesta": "Listo, anoté un gasto de S/ 25.00 en Otros, hoy. Si algo no va, dime «borra el último».",
+          "tools": [
+            "crear_movimiento"
+          ],
+          "tablas": [
+            "movimientos"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "borra el último gasto",
+          "respuesta": "No encuentro movimientos para borrar.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        },
+        {
+          "mensaje": "sí",
+          "respuesta": "Va.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "lo de la luz",
+          "respuesta": "No entendí «lo de la luz». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        },
+        {
+          "mensaje": "Crear una tarea con eso",
+          "respuesta": "Listo, anoté «lo de la luz». La próxima vez que digas «lo de la luz» lo hago directo.",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        },
+        {
+          "mensaje": "lo de la luz",
+          "respuesta": "Listo, anoté «lo de la luz».",
+          "tools": [
+            "crear_tarea"
+          ],
+          "tablas": [
+            "tareas"
+          ],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "que hay pa hoy",
+          "respuesta": "No entendí «que hay pa hoy». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        },
+        {
+          "mensaje": "4",
+          "respuesta": "Dale. Escríbeme cómo lo dirías con una frase que ya entienda, por ejemplo «qué tareas tengo hoy» o «crea tarea pagar la luz». La guardo para «que hay pa hoy».",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        },
+        {
+          "mensaje": "qué tareas tengo hoy",
+          "respuesta": "Tienes 1 tarea para hoy: pagar la luz. La próxima vez que digas «que hay pa hoy» lo hago directo.",
+          "tools": [
+            "consultar_tareas"
+          ],
+          "tablas": [],
+          "opciones": null
+        },
+        {
+          "mensaje": "que hay pa hoy",
+          "respuesta": "Tienes 1 tarea para hoy: pagar la luz.",
+          "tools": [
+            "consultar_tareas"
+          ],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "blablabla",
+          "respuesta": "No entendí «blablabla». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Crear una tarea con eso",
+            "Guardarlo como apunte",
+            "Ver mis pendientes",
+            "Te lo digo con otra frase",
+            "Nada, déjalo"
+          ]
+        },
+        {
+          "mensaje": "nada",
+          "respuesta": "Listo, no guardo nada.",
+          "tools": [],
+          "tablas": [],
+          "opciones": null
+        }
+      ]
+    },
+    {
+      "turnos": [
+        {
+          "mensaje": "gasté 15 en almuerzo con yape",
+          "respuesta": "Listo, anoté un gasto de S/ 15.00 en Comida · Almuerzo, con Yape, hoy. Si algo no va, dime «borra el último».",
+          "tools": [
+            "crear_movimiento"
+          ],
+          "tablas": [
+            "movimientos"
+          ],
+          "opciones": null
+        },
+        {
+          "mensaje": "borra el último gasto",
+          "respuesta": "El último es un gasto de S/ 15.00 en Comida · Almuerzo, hoy. ¿Lo borro?",
+          "tools": [],
+          "tablas": [],
+          "opciones": [
+            "Sí, bórralo",
+            "No, déjalo"
+          ]
+        },
+        {
+          "mensaje": "sí",
+          "respuesta": "Borrado. Ya no cuenta en tus saldos.",
+          "tools": [
+            "borrar_movimiento"
+          ],
+          "tablas": [
+            "movimientos"
+          ],
+          "opciones": null
+        }
+      ]
+    }
+  ]
+}
