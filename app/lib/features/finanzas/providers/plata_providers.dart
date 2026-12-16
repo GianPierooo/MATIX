@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../application/plata_prefs.dart';
 import '../domain/catalogo_finanzas.dart';
+import '../domain/coincidencias_pago.dart';
 import '../domain/disponible_hoy.dart';
 import '../domain/revision_dia.dart';
 import '../domain/tarjetas.dart';
@@ -61,4 +62,15 @@ final revisionDelDiaProvider = Provider<RevisionDelDia>((ref) {
   final capturas = ref.watch(capturasProvider).valueOrNull ?? const [];
   final movs = ref.watch(movimientosListProvider).valueOrNull ?? const [];
   return revisionDelDia(capturas, movs, ahoraLima());
+});
+
+/// Gastos que parecen un pago por hacer («¿esto es tu luz?»).
+final coincidenciasPagoProvider = Provider<List<CoincidenciaPago>>((ref) {
+  final movs = ref.watch(movimientosListProvider).valueOrNull ?? const [];
+  return coincidenciasPago(
+    movimientos: movs,
+    pagos: ref.watch(pagosPrevistosProvider),
+    hoy: ahoraLima(),
+    descartadas: ref.watch(descartesPlataProvider),
+  );
 });

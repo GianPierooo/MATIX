@@ -22,6 +22,15 @@ abstract class PlanificacionRepository {
   /// Salta el pago de su fecha actual sin registrar nada.
   Future<bool> saltarProgramado(Programado p);
 
+  /// «¿Esto es tu luz?»: enlaza un gasto que ya existe con el pago de su
+  /// fecha actual y avanza, sin crear otro movimiento (0120). false si ya no
+  /// estaba pendiente o el gasto ya tenía pago.
+  Future<bool> enlazarProgramado(
+    Programado p,
+    String movimientoId, {
+    String? categoriaTexto,
+  });
+
   Future<List<Presupuesto>> listarPresupuestos();
   Future<void> guardarPresupuesto({
     String? id,
@@ -99,6 +108,24 @@ class PlanificacionRepositorySupabase implements PlanificacionRepository {
     final r = await _db.rpc(
       'fin_saltar_programado',
       params: {'p_id': p.id, 'p_fecha_esperada': fechaIso(p.proximaFecha)},
+    );
+    return r == true;
+  }
+
+  @override
+  Future<bool> enlazarProgramado(
+    Programado p,
+    String movimientoId, {
+    String? categoriaTexto,
+  }) async {
+    final r = await _db.rpc(
+      'fin_enlazar_programado',
+      params: {
+        'p_mov_id': movimientoId,
+        'p_id': p.id,
+        'p_fecha_esperada': fechaIso(p.proximaFecha),
+        'p_categoria_texto': ?categoriaTexto,
+      },
     );
     return r == true;
   }
@@ -207,6 +234,12 @@ class PlanificacionRepositoryVacio implements PlanificacionRepository {
   }) async => _no();
   @override
   Future<bool> saltarProgramado(Programado p) async => _no();
+  @override
+  Future<bool> enlazarProgramado(
+    Programado p,
+    String movimientoId, {
+    String? categoriaTexto,
+  }) async => _no();
   @override
   Future<List<Presupuesto>> listarPresupuestos() async => const [];
   @override

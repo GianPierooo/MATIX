@@ -6,6 +6,7 @@ import '../domain/movimiento.dart';
 import '../domain/revision_dia.dart';
 import '../providers/plata_providers.dart';
 import 'bandeja_capturas_screen.dart';
+import 'coincidencias_widgets.dart';
 import 'formato_finanzas.dart';
 
 /// «Tu plata de hoy» dentro del Cierre del día: lo que entró solo para
@@ -19,7 +20,16 @@ class PlataDelCierre extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final r = ref.watch(revisionDelDiaProvider);
-    if (r.vacia) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!r.vacia) _revision(context, r),
+        const CoincidenciasPagoCard(oscuro: true),
+      ],
+    );
+  }
+
+  Widget _revision(BuildContext context, RevisionDelDia r) {
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Container(

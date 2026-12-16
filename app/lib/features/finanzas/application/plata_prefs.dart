@@ -54,5 +54,43 @@ class PrefsPlataNotifier extends Notifier<PrefsPlata> {
   }
 }
 
-final prefsPlataProvider =
-    NotifierProvider<PrefsPlataNotifier, PrefsPlata>(PrefsPlataNotifier.new);
+final prefsPlataProvider = NotifierProvider<PrefsPlataNotifier, PrefsPlata>(
+  PrefsPlataNotifier.new,
+);
+
+const kDescartesPlata = 'matix.plata.descartes';
+
+/// Preguntas de Plata a las que ya dijiste «no» o «ahora no» («¿esto es tu
+/// luz?», «¿apartas para tus metas?»), por clave. Viven en el teléfono y
+/// guardan solo las últimas 200.
+class DescartesPlataNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() {
+    _cargar();
+    return const {};
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      state = {...state, ...?p.getStringList(kDescartesPlata)};
+    } catch (_) {}
+  }
+
+  Future<void> descartar(String clave) async {
+    final lista = [...state.where((c) => c != clave), clave];
+    final recorte = lista.length > 200
+        ? lista.sublist(lista.length - 200)
+        : lista;
+    state = recorte.toSet();
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList(kDescartesPlata, recorte);
+    } catch (_) {}
+  }
+}
+
+final descartesPlataProvider =
+    NotifierProvider<DescartesPlataNotifier, Set<String>>(
+      DescartesPlataNotifier.new,
+    );
