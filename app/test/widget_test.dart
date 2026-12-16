@@ -51,7 +51,7 @@ void main() {
       'Agua',
       'Apunte',
       'Entreno',
-      'Conversar con Matix',
+      'Pregúntale a Matix',
     ]) {
       expect(find.text(c), findsWidgets, reason: c);
     }

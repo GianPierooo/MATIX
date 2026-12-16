@@ -1536,7 +1536,7 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Fase 6: aprende de correcciones (`asistente_alias`, 0110) y guarda lo no
   entendido solo en la base (`asistente_no_entendido`, 0111). Banco de 470
   frases al 100 % (frases nuevas sin ajustar: 91,5 %). Listo para encender
-  `asistenteLocal`.
+  `asistenteLocal`. ENCENDIDO por defecto desde el 16-dic-2026.
 - APK más liviano (13-dic-2026): se retiró el wake word «oye Matix» con su
   motor (flutter_onnxruntime, libonnxruntime.so, el foreground service nativo
   y los modelos .onnx). Ya estaba oculto y sin IA; el APK arm64 había llegado
