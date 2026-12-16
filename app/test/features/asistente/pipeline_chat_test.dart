@@ -6,6 +6,7 @@ import 'package:matix/features/finanzas/application/finanzas_chat.dart';
 import 'package:matix/features/matix/data/matix_chat_local.dart';
 import 'package:matix/features/matix/data/matix_chat_repository.dart';
 import 'package:matix/features/nutricion/application/nutricion_chat.dart';
+import 'package:matix/features/tareas/domain/tarea.dart';
 
 import 'fakes_asistente.dart';
 
@@ -206,11 +207,20 @@ void main() {
       expect(t.correcciones.single.etiqueta, contains('domingo'));
     });
 
-    test('repetición: anota la primera y lo dice claro', () async {
+    test('repetición: «cada lunes» crea una tarea semanal', () async {
       final t = await di('recuérdame regar las plantas cada lunes');
       expect(t.toolsUsadas, ['crear_tarea']);
-      expect(t.respuesta, contains('cada lunes'));
-      expect(t.respuesta, contains('no se repiten solas'));
+      expect(t.respuesta, contains('Se repite cada lunes'));
+      final tarea = tareas.filas.values.firstWhere(
+        (x) => x.titulo == 'regar las plantas',
+      );
+      expect(tarea.repeticion, Repeticion.semanal);
+    });
+
+    test('repetición que no entra en una tarea: lo dice claro', () async {
+      final t = await di('recuérdame ir al gym los martes y jueves a las 7');
+      expect(t.toolsUsadas, ['crear_tarea']);
+      expect(t.respuesta, contains('agéndalo como evento'));
     });
 
     test('«de la mañana» justo después corrige la hora supuesta', () async {

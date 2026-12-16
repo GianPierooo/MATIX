@@ -207,8 +207,33 @@ solo de la app porque el cerebro ya no corre.
   «de lunes a viernes», «cada 15», «cada 2 semanas», «cada mes».
 - En el chat: crear tarea con fecha ampliada (prioridad 101) y mover con
   hora sin meridiano dejan un chip con la otra lectura; «de la mañana» o
-  «p. m.» justo después también corrige. Las tareas aún no se repiten solas:
-  se anota la primera y se dice claro.
+  «p. m.» justo después también corrige. «Cada lunes», «todos los días» o
+  «cada 15» crean la tarea con su `Repeticion`; lo que una tarea no puede
+  repetir (varios días a la semana, cada 2 semanas) anota la primera y
+  sugiere agendarlo como evento.
 - Para CALENDARIO: `borrador_evento.dart` puede pasar a `interpretarFecha`
   para tener rangos (fin) y recurrencia (`RecurrenciaLeida` mapea directo a
   `RecurrenciaEvento`).
+
+## 11. Preguntas sobre sus datos (fase 4 hecha)
+
+Código: `app/lib/features/asistente/consultas/consultas_datos.dart`
+(`ConsultasDatos(...).comandos()`, prioridad 600, todo de solo lectura),
+enchufado en `matix_chat_providers.dart`. Las fuentes son funciones (tareas,
+eventos, noches, sesiones, metas); si una falta, esa pregunta no se
+reconoce.
+
+- Agenda completa: «qué tengo mañana», «qué me toca hoy», «mi agenda del
+  martes», «cómo viene mi semana», «qué tengo el finde». Junta eventos (las
+  series se expanden con `ocurrenciasPara`) y tareas que vencen; hoy avisa
+  las vencidas. Sale con `TarjetaLista`.
+- «¿Cuándo es / vence / toca X?»: busca por palabras y, si no, parecido;
+  de una serie da la próxima; tareas sin fecha o atrasadas lo dicen. «Qué
+  día cae el 25» queda para las utilidades.
+- «¿Estoy libre / ocupado…?», «¿tengo algo…?»: a una hora (usa las fechas
+  ampliadas, con rango si lo dice), en una franja («mañana en la noche») o
+  el día entero. Los eventos de todo el día no bloquean, pero se nombran.
+- Sueño («cuánto dormí anoche»), entreno («cuánto entrené esta semana»,
+  «ya entrené hoy») y metas («cómo voy con mis metas», «cómo va mi meta de
+  la bici»). La plata la sigue contestando `FinanzasChat`.
+- Respuestas de plantilla en tú, sin markdown ni emojis, rotando variantes.

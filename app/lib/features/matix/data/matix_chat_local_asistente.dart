@@ -401,6 +401,7 @@ extension _Asistente on MatixChatLocal {
           titulo,
           fechas.isoLima(l.inicio),
           c.ahora,
+          repeticion: _repeticionDe(l.recurrencia),
         );
         return _conLectura(hecho, l, c.ahora);
       },
@@ -416,18 +417,34 @@ extension _Asistente on MatixChatLocal {
     ),
   ];
 
-  /// Agrega al turno el chip con la otra lectura y, si había repetición, el
-  /// aviso honesto de que las tareas aún no se repiten solas.
+  /// La repetición de tareas es simple (una vez al día, a la semana o al
+  /// mes, contando desde la fecha). Lo que no entra ahí devuelve null.
+  static Repeticion? _repeticionDe(RecurrenciaLeida? r) {
+    if (r == null || r.intervalo != 1) return null;
+    return switch (r.frecuencia) {
+      FrecuenciaLeida.diaria => Repeticion.diaria,
+      FrecuenciaLeida.semanal =>
+        r.diasSemana.length <= 1 ? Repeticion.semanal : null,
+      FrecuenciaLeida.mensual => Repeticion.mensual,
+    };
+  }
+
+  /// Agrega al turno el chip con la otra lectura y dice cómo quedó la
+  /// repetición (o, si la tarea no puede repetirse así, lo dice claro).
   ChatTurno _conLectura(ChatTurno hecho, LecturaFecha l, DateTime ahora) {
     final movio =
         hecho.toolsUsadas.contains('crear_tarea') ||
         hecho.toolsUsadas.contains('editar_tarea');
     if (!movio) return hecho;
     var respuesta = hecho.respuesta;
-    if (l.recurrencia != null) {
-      respuesta =
-          '$respuesta Ojo: las tareas todavía no se repiten solas, así que '
-          'la anoté para la primera (${l.recurrencia!.describir()}).';
+    final rec = l.recurrencia;
+    if (rec != null && hecho.toolsUsadas.contains('crear_tarea')) {
+      respuesta = _repeticionDe(rec) != null
+          ? '$respuesta Se repite ${rec.describir()}.'
+          : '$respuesta Ojo: una tarea solo se repite una vez al día, a la '
+                'semana o al mes, así que anoté la primera '
+                '(${rec.describir()}). Si quieres todas, agéndalo como '
+                'evento.';
     }
     final alt = l.alternativa;
     final mensajeAlt = alt == null

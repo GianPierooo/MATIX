@@ -544,10 +544,15 @@ class MatixChatLocal implements MatixChatRepository {
   Future<ChatTurno> _crearTarea(
     String titulo,
     String? venceIso,
-    DateTime ahora,
-  ) async {
+    DateTime ahora, {
+    Repeticion? repeticion,
+  }) async {
     final vence = venceIso == null ? null : DateTime.parse(venceIso);
-    final t = await _tareas.crear(titulo: titulo, venceEn: vence);
+    final t = await _tareas.crear(
+      titulo: titulo,
+      venceEn: vence,
+      repeticion: repeticion,
+    );
     memoria.recordar(
       Referente(
         tipo: 'tarea',

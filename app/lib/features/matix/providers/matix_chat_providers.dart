@@ -18,6 +18,10 @@ import '../../memoria/data/memoria_repository.dart';
 import '../../modos/providers/modos_providers.dart';
 import '../../nutricion/application/nutricion_chat.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
+import '../../asistente/consultas/consultas_datos.dart';
+import '../../ejercicio/providers/ejercicio_providers.dart';
+import '../../metas/providers/metas_providers.dart';
+import '../../sueno/providers/sueno_providers.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../../atajos/providers/atajos_providers.dart';
@@ -53,9 +57,22 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
       ],
       // Agenda: agendar, mover, cambiar duración y cancelar eventos (cancelar
       // pide confirmación). Los cambios llegan a Google solos (alCambiar).
-      comandos: ComandosAgenda(
-        eventos: ref.watch(eventosRepositoryProvider),
-      ).comandos(),
+      comandos: [
+        ...ComandosAgenda(
+          eventos: ref.watch(eventosRepositoryProvider),
+        ).comandos(),
+        // Preguntas sobre sus datos (SIN-IA fase 4): agenda completa,
+        // cuándo es X, estoy libre, sueño, entreno y metas.
+        ...ConsultasDatos(
+          tareas: () => ref.read(tareasRepositoryProvider).listar(),
+          eventos: () => ref.read(eventosRepositoryProvider).listar(),
+          noches: (desde) =>
+              ref.read(suenoRepositoryProvider).noches(desde: desde),
+          sesiones: (desde, hasta) =>
+              ref.read(ejercicioRepoProvider).sesionesEntre(desde, hasta),
+          metas: () => ref.read(resumenMetasGeneralesProvider.future),
+        ).comandos(),
+      ],
       // Lo que no entiende lo pregunta y lo aprende como atajo (sin IA).
       atajos: ref.watch(atajosRepoProvider),
     );
