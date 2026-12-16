@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../hoy/domain/aviso_hoy.dart';
+import '../domain/avisos_cargos.dart';
 import '../domain/avisos_hoy_plata.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/pagos.dart';
+import 'plata_prefs.dart';
 import '../domain/planificacion.dart';
 import '../presentation/formato_finanzas.dart';
 import '../providers/movimientos_providers.dart';
@@ -44,6 +46,20 @@ final avisosHoyFinanzasProvider = FutureProvider<List<AvisoHoy>>((ref) async {
         a.copyWith(alAccionar: () => pagarDirecto(ref, porId[a.id]!, arbol))
       else
         a,
+    for (final c in ref.watch(avisosCargosProvider).take(2))
+      avisoHoyDeCargo(
+        c,
+        soles: montoSoles,
+        alAccionar: () async {
+          if (c.tipo == TipoAvisoCargo.suscripcionNueva) {
+            await ref
+                .read(planificacionRepoProvider)
+                .guardarProgramado(filaDeSuscripcion(c));
+            ref.invalidate(programadosProvider);
+          }
+          await ref.read(descartesPlataProvider.notifier).descartar(c.clave);
+        },
+      ),
   ];
 });
 

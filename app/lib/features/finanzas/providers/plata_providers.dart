@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../application/plata_prefs.dart';
 import '../domain/apartar_cobro.dart';
+import '../domain/avisos_cargos.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/coincidencias_pago.dart';
 import '../domain/disponible_hoy.dart';
@@ -89,6 +90,17 @@ final sugerenciaApartarProvider = Provider<SugerenciaApartar?>((ref) {
     librePorCuenta: {
       for (final e in saldos.entries) e.key: e.value - (apartado[e.key] ?? 0),
     },
+    hoy: ahoraLima(),
+    descartadas: ref.watch(descartesPlataProvider),
+  );
+});
+
+/// Suscripción nueva, subida de precio y cobro duplicado (sin IA).
+final avisosCargosProvider = Provider<List<AvisoCargo>>((ref) {
+  final movs = ref.watch(movimientosListProvider).valueOrNull ?? const [];
+  return avisosCargos(
+    movimientos: movs,
+    programados: ref.watch(programadosProvider).valueOrNull ?? const [],
     hoy: ahoraLima(),
     descartadas: ref.watch(descartesPlataProvider),
   );
