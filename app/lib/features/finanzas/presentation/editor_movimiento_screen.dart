@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../../../theme/matix_spacing.dart';
+import '../application/tipo_cambio.dart';
 import '../domain/captura_rapida.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
@@ -53,6 +54,13 @@ class _EditorMovimientoScreenState
   final _nota = TextEditingController();
   final _etiquetas = TextEditingController();
 
+  /// Bloque 4: en qué moneda escribes el monto y el tipo de cambio que se
+  /// guarda con el movimiento (el del día, editable: el de tu casa de cambio).
+  Moneda _moneda = Moneda.pen;
+  late final _tc = TextEditingController(
+    text: ref.read(tipoCambioProvider).valor.toStringAsFixed(3),
+  );
+
   TipoMovimiento _tipo = TipoMovimiento.gasto;
 
   /// Categoría elegida del catálogo (0062). `null` = sin elegir.
@@ -84,7 +92,41 @@ class _EditorMovimientoScreenState
         _nota.text = b.nota;
         _etiquetas.text = b.etiquetas.join(', ');
       }
+      _moneda = b?.moneda ?? _monedaSegunCuentas();
     }
+  }
+
+  Cuenta? _cuenta(String? id) {
+    if (id == null) return null;
+    for (final c in ref.read(cuentasFinProvider).valueOrNull ?? const []) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  /// La moneda que toca según las cuentas elegidas: la de la cuenta; en una
+  /// transferencia, dólares si alguna de las dos es en dólares.
+  Moneda _monedaSegunCuentas() {
+    final a = _cuenta(_cuentaId)?.moneda ?? Moneda.pen;
+    if (!_tipo.esTransferencia) return a;
+    final b = _cuenta(_cuentaDestinoId)?.moneda ?? Moneda.pen;
+    return a.esDolar || b.esDolar ? Moneda.usd : Moneda.pen;
+  }
+
+  /// Si alguna cuenta elegida es en dólares.
+  bool get _cuentaEnDolares =>
+      (_cuenta(_cuentaId)?.moneda.esDolar ?? false) ||
+      (_tipo.esTransferencia &&
+          (_cuenta(_cuentaDestinoId)?.moneda.esDolar ?? false));
+
+  /// Hace falta tipo de cambio si escribes en dólares o la cuenta lo es.
+  bool get _necesitaTc => _moneda.esDolar || _cuentaEnDolares;
+
+  /// Soles por dólar escritos en el campo (acepta 3 decimales). null si no
+  /// es un valor razonable.
+  double? _parseTc() {
+    final v = double.tryParse(_tc.text.trim().replaceAll(',', '.'));
+    return v != null && v >= 1 && v <= 20 ? v : null;
   }
 
   /// Como Wallet: un movimiento nuevo arranca en la última cuenta usada.
@@ -102,6 +144,7 @@ class _EditorMovimientoScreenState
     _categoria.dispose();
     _nota.dispose();
     _etiquetas.dispose();
+    _tc.dispose();
     super.dispose();
   }
 
@@ -119,6 +162,13 @@ class _EditorMovimientoScreenState
       setState(() {
         _tipo = m.tipo;
         _monto.text = m.monto.toStringAsFixed(2);
+        if (m.enDolares) {
+          _moneda = Moneda.usd;
+          _monto.text = m.montoOriginal!.toStringAsFixed(2);
+          if (m.tipoCambio != null) {
+            _tc.text = m.tipoCambio!.toStringAsFixed(3);
+          }
+        }
         _categoria.text = m.categoria;
         _nota.text = m.nota;
         _fecha = m.fecha;
@@ -152,11 +202,30 @@ class _EditorMovimientoScreenState
   }
 
   Future<void> _guardar() async {
-    final monto = _parseMonto();
-    if (monto == null) {
+    final escrito = _parseMonto();
+    if (escrito == null) {
       setState(() => _error = 'Pon un monto mayor que 0.');
       return;
     }
+    final tc = _necesitaTc ? _parseTc() : null;
+    if (_necesitaTc && tc == null) {
+      setState(() => _error = 'Pon el tipo de cambio, por ejemplo 3.75.');
+      return;
+    }
+    // El monto se guarda en soles; si hay dólares, también lo de dólares y el
+    // tipo de cambio, para que el histórico no cambie.
+    final g = montoAGuardar(
+      escrito: escrito,
+      escrita: _moneda,
+      cuentaEnDolares: _cuentaEnDolares,
+      tc: tc ?? tipoCambioReferencia,
+    );
+    final monto = g.soles;
+    final divisa =
+        g.divisa ??
+        (_esEdicion
+            ? (moneda: Moneda.pen, montoOriginal: 0.0, tipoCambio: 1.0)
+            : null);
     final arbol = ref.read(arbolCategoriasProvider);
     final conCatalogo = arbol.principales(TipoMovimiento.gasto).isNotEmpty;
     if (_tipo.esTransferencia &&
@@ -195,6 +264,7 @@ class _EditorMovimientoScreenState
           cuentaId: _cuentaId,
           cuentaDestinoId: cuentaDestinoId,
           etiquetas: etiquetas,
+          divisa: divisa,
         );
       } else {
         await repo.crear(
@@ -207,6 +277,7 @@ class _EditorMovimientoScreenState
           cuentaId: _cuentaId,
           cuentaDestinoId: cuentaDestinoId,
           etiquetas: etiquetas,
+          divisa: divisa,
         );
       }
       ref.invalidate(movimientosListProvider);
@@ -326,11 +397,32 @@ class _EditorMovimientoScreenState
                       FilteringTextInputFormatter.allow(
                           RegExp(r'[0-9.,]')),
                     ],
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Monto',
-                      prefixText: 'S/ ',
+                      prefixText: '${_moneda.simbolo} ',
+                      suffixIcon: TextButton(
+                        onPressed: () => setState(
+                          () => _moneda =
+                              _moneda.esDolar ? Moneda.pen : Moneda.usd,
+                        ),
+                        child: Text(_moneda.esDolar ? 'En soles' : 'En dólares'),
+                      ),
                     ),
+                    onChanged: (_) {
+                      if (_necesitaTc) setState(() {});
+                    },
                   ),
+                  if (_necesitaTc) ...[
+                    const SizedBox(height: MatixSpacing.l),
+                    _CampoTipoCambio(
+                      controller: _tc,
+                      enDolares: _moneda.esDolar,
+                      monto: _parseMonto(),
+                      tc: _parseTc(),
+                      aviso: ref.watch(tipoCambioProvider).aviso,
+                      onChanged: () => setState(() {}),
+                    ),
+                  ],
                   const SizedBox(height: MatixSpacing.xl),
                   if (_tipo.esTransferencia) ...[
                     _SelectorCuenta(
@@ -338,7 +430,10 @@ class _EditorMovimientoScreenState
                       cuentas: cuentas,
                       elegida: _cuentaId,
                       permitirNinguna: false,
-                      onElegir: (id) => setState(() => _cuentaId = id),
+                      onElegir: (id) => setState(() {
+                        _cuentaId = id;
+                        _moneda = _monedaSegunCuentas();
+                      }),
                     ),
                     const SizedBox(height: MatixSpacing.xl),
                     _SelectorCuenta(
@@ -346,7 +441,10 @@ class _EditorMovimientoScreenState
                       cuentas: cuentas,
                       elegida: _cuentaDestinoId,
                       permitirNinguna: false,
-                      onElegir: (id) => setState(() => _cuentaDestinoId = id),
+                      onElegir: (id) => setState(() {
+                        _cuentaDestinoId = id;
+                        _moneda = _monedaSegunCuentas();
+                      }),
                     ),
                   ] else ...[
                     if (conCatalogo)
@@ -400,7 +498,10 @@ class _EditorMovimientoScreenState
                         cuentas: cuentas,
                         elegida: _cuentaId,
                         permitirNinguna: true,
-                        onElegir: (id) => setState(() => _cuentaId = id),
+                        onElegir: (id) => setState(() {
+                          _cuentaId = id;
+                          _moneda = _monedaSegunCuentas();
+                        }),
                       ),
                     ],
                   ],
@@ -597,6 +698,53 @@ class _SelectorCuenta extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+
+/// Tipo de cambio de un movimiento en dólares: viene el del día y lo puedes
+/// cambiar por el de tu casa de cambio. Debajo, cuánto es en soles.
+class _CampoTipoCambio extends StatelessWidget {
+  const _CampoTipoCambio({
+    required this.controller,
+    required this.enDolares,
+    required this.monto,
+    required this.tc,
+    required this.aviso,
+    required this.onChanged,
+  });
+  final TextEditingController controller;
+
+  /// true = el monto está en dólares (se muestra en soles); false = está en
+  /// soles y la cuenta es en dólares (se muestra en dólares).
+  final bool enDolares;
+  final double? monto;
+  final double? tc;
+  final String? aviso;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = monto;
+    final t = tc;
+    final equivale = m == null || t == null
+        ? null
+        : enDolares
+        ? 'Son ${montoSoles(centavos(m * t))}.'
+        : 'Son ${montoMoneda(centavos(m / t), Moneda.usd)}.';
+    final ayuda = [?equivale, ?aviso].join(' ');
+    return TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      onChanged: (_) => onChanged(),
+      decoration: InputDecoration(
+        labelText: 'Tipo de cambio (soles por dólar)',
+        prefixText: 'S/ ',
+        helperText: ayuda.isEmpty ? null : ayuda,
+        helperMaxLines: 3,
+      ),
     );
   }
 }

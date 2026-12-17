@@ -4,6 +4,7 @@ import '../../../config.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
+import '../application/tipo_cambio.dart';
 import '../data/catalogo_finanzas_repository.dart';
 import '../data/deudas_repository.dart';
 import '../data/metas_repository.dart';
@@ -131,6 +132,24 @@ final saldosCuentasProvider = Provider<Map<String, double>>((ref) {
     saldosPorCuenta(cuentas, movs),
     ajusteSaldosPorDeudas(deudas),
   );
+});
+
+/// Saldos por cuenta pasados a soles (las cuentas en dólares por el tipo de
+/// cambio de hoy). Para sumar totales, el «Hoy puedes gastar» y las metas;
+/// para mostrar una cuenta se usa [saldosCuentasProvider], en su moneda.
+final saldosSolesProvider = Provider<Map<String, double>>((ref) {
+  final cuentas = ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[];
+  return saldosEnSoles(
+    ref.watch(saldosCuentasProvider),
+    monedasPorCuenta(cuentas),
+    ref.watch(tipoCambioProvider).valor,
+  );
+});
+
+/// Si tienes alguna cuenta activa en dólares (para mostrar el tipo de cambio).
+final usaDolaresProvider = Provider<bool>((ref) {
+  final cuentas = ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[];
+  return cuentas.any((c) => !c.archivada && c.moneda.esDolar);
 });
 
 /// Metas de compra (0080). Solo Supabase; en modo cerebro, vacío.

@@ -31,6 +31,7 @@ class _Movs extends Fake implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     n++;
     final m = Movimiento(
@@ -66,6 +67,7 @@ class _Movs extends Fake implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     final i = lista.indexWhere((m) => m.id == id);
     final m = Movimiento(

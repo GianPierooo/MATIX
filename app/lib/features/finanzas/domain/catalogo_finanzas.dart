@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'moneda.dart';
 import 'movimiento.dart';
 
 /// Catálogo de Finanzas (bloque A, inspirado en Wallet): cuentas con su
@@ -35,6 +36,7 @@ class Cuenta {
     this.diaCierre,
     this.diaPago,
     this.lineaCredito,
+    this.moneda = Moneda.pen,
   });
 
   final String id;
@@ -48,6 +50,9 @@ class Cuenta {
   final double? lineaCredito;
 
   bool get esTarjeta => tipo == TipoCuenta.tarjeta;
+
+  /// Soles o dólares (0121). El saldo de la cuenta va en esta moneda.
+  final Moneda moneda;
 
   /// Lo que había antes del primer movimiento registrado.
   final double saldoInicial;
@@ -64,6 +69,7 @@ class Cuenta {
     diaCierre: (j['dia_cierre'] as num?)?.toInt(),
     diaPago: (j['dia_pago'] as num?)?.toInt(),
     lineaCredito: (j['linea_credito'] as num?)?.toDouble(),
+    moneda: monedaDe(j['moneda'] as String?),
   );
 }
 
@@ -72,29 +78,39 @@ typedef DatosTarjeta = ({int? diaCierre, int? diaPago, double? linea});
 
 /// Saldo actual de cada cuenta (id → saldo): saldo inicial + ingresos −
 /// gastos − transferencias que salen + transferencias que entran.
-/// Los movimientos sin cuenta no afectan a ninguna.
+/// Los movimientos sin cuenta no afectan a ninguna. Cada saldo va en la
+/// moneda de su cuenta: una cuenta en dólares suma los montos en dólares.
 Map<String, double> saldosPorCuenta(
   Iterable<Cuenta> cuentas,
   Iterable<Movimiento> movimientos,
 ) {
-  final saldos = {for (final c in cuentas) c.id: c.saldoInicial};
-  void sumar(String? id, double v) {
-    if (id != null && saldos.containsKey(id)) saldos[id] = saldos[id]! + v;
+  final saldos = {
+    for (final c in cuentas) c.id: (c.saldoInicial * 100).round(),
+  };
+  final monedas = {for (final c in cuentas) c.id: c.moneda};
+  void sumar(String? id, Movimiento m, int signo) {
+    if (id == null || !saldos.containsKey(id)) return;
+    saldos[id] = saldos[id]! + signo * (m.montoEn(monedas[id]!) * 100).round();
   }
 
   for (final m in movimientos) {
     switch (m.tipo) {
       case TipoMovimiento.ingreso:
-        sumar(m.cuentaId, m.monto);
+        sumar(m.cuentaId, m, 1);
       case TipoMovimiento.gasto:
-        sumar(m.cuentaId, -m.monto);
+        sumar(m.cuentaId, m, -1);
       case TipoMovimiento.transferencia:
-        sumar(m.cuentaId, -m.monto);
-        sumar(m.cuentaDestinoId, m.monto);
+        sumar(m.cuentaId, m, -1);
+        sumar(m.cuentaDestinoId, m, 1);
     }
   }
-  return saldos;
+  return {for (final e in saldos.entries) e.key: e.value / 100};
 }
+
+/// La moneda de cada cuenta (id → moneda).
+Map<String, Moneda> monedasPorCuenta(Iterable<Cuenta> cuentas) => {
+  for (final c in cuentas) c.id: c.moneda,
+};
 
 // ── Categorías ─────────────────────────────────────────────────────────────
 

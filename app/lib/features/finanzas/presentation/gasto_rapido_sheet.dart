@@ -69,6 +69,8 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
         fecha: hoyLima(),
         categoriaId: categoriaId,
         nota: _donde.text.trim(),
+        // El campo dice «S/»: aunque la cuenta sea en dólares, son soles.
+        moneda: Moneda.pen,
       ),
     );
     if (!mounted) return;

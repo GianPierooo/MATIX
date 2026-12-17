@@ -117,6 +117,7 @@ class MemMovs extends Fake implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     n++;
     final m = Movimiento(

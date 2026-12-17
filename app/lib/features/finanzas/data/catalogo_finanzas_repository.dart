@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/catalogo_finanzas.dart';
+import '../domain/moneda.dart';
 import '../domain/movimiento.dart';
 
 /// Cuentas y categorías de Finanzas (tablas `fin_cuentas` y
@@ -15,6 +16,7 @@ abstract class CatalogoFinanzasRepository {
     required TipoCuenta tipo,
     required double saldoInicial,
     DatosTarjeta? tarjeta,
+    Moneda? moneda,
   });
   Future<void> archivarCuenta(String id, {bool archivada = true});
 
@@ -37,10 +39,13 @@ Map<String, dynamic> filaCuenta({
   required TipoCuenta tipo,
   required double saldoInicial,
   DatosTarjeta? tarjeta,
+  Moneda? moneda,
 }) => {
   'nombre': nombre.trim(),
   'tipo': tipo.name,
   'saldo_inicial': saldoInicial,
+  // Solo si se pasa: editar el nombre no cambia la moneda (0121).
+  if (moneda != null) 'moneda': moneda.codigo,
   if (tipo != TipoCuenta.tarjeta) ...{
     'dia_cierre': null,
     'dia_pago': null,
@@ -90,12 +95,14 @@ class CatalogoFinanzasRepositorySupabase implements CatalogoFinanzasRepository {
     required TipoCuenta tipo,
     required double saldoInicial,
     DatosTarjeta? tarjeta,
+    Moneda? moneda,
   }) async {
     final fila = filaCuenta(
       nombre: nombre,
       tipo: tipo,
       saldoInicial: saldoInicial,
       tarjeta: tarjeta,
+      moneda: moneda,
     );
     final res = id == null
         ? await _db.from('fin_cuentas').insert(fila).select().single()
@@ -177,6 +184,7 @@ class CatalogoFinanzasRepositoryVacio implements CatalogoFinanzasRepository {
     required TipoCuenta tipo,
     required double saldoInicial,
     DatosTarjeta? tarjeta,
+    Moneda? moneda,
   }) async => _sinSoporte();
   @override
   Future<void> archivarCuenta(String id, {bool archivada = true}) async =>

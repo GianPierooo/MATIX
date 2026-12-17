@@ -15,6 +15,7 @@ import 'editor_movimiento_screen.dart';
 import 'formato_finanzas.dart';
 import 'iconos_finanzas.dart';
 import '../data/movimientos_repository.dart';
+import '../application/tipo_cambio.dart';
 
 DateTime hoyLima() {
   final l = ahoraLima();
@@ -37,7 +38,12 @@ Future<bool> guardarRapido(
   if (listo == null) return false;
   final repo = ref.read(movimientosRepoProvider);
   try {
-    final m = await guardarListo(repo, listo);
+    final m = await guardarListo(
+      repo,
+      listo,
+      cuentas: cuentas,
+      tipoCambio: ref.read(tipoCambioProvider).valor,
+    );
     ref.invalidate(movimientosListProvider);
     final aviso = avisoTrasGasto(
       nuevo: m,

@@ -170,6 +170,7 @@ class CuentasScreen extends ConsumerWidget {
             tipo: resultado.tipo,
             saldoInicial: saldoInicialPara(resultado.saldoHoy, movido),
             tarjeta: resultado.tarjeta,
+            moneda: c == null ? resultado.moneda : null,
           );
       ref.invalidate(cuentasFinProvider);
     } catch (e) {
@@ -216,8 +217,13 @@ class _CuentaTile extends StatelessWidget {
         title: Text(cuenta.nombre),
         subtitle: Text(
           apartado > 0
-              ? '${cuenta.tipo.label} · ${montoSoles(apartado)} apartado, '
-                    'libre ${montoSoles(saldo - apartado)}'
+              ? cuenta.moneda.esDolar
+                    ? '${cuenta.tipo.label} · en dólares · '
+                          '${montoSoles(apartado)} apartado'
+                    : '${cuenta.tipo.label} · ${montoSoles(apartado)} '
+                          'apartado, libre ${montoSoles(saldo - apartado)}'
+              : cuenta.moneda.esDolar
+              ? '${cuenta.tipo.label} · en dólares'
               : cuenta.tipo.label,
           style: TextStyle(fontSize: 12, color: MatixColors.muted),
         ),
@@ -238,7 +244,7 @@ class _CuentaTile extends StatelessWidget {
               )
             else
               Text(
-                '${saldo < 0 ? '− ' : ''}${montoSoles(saldo)}',
+                '${saldo < 0 ? '− ' : ''}${montoMoneda(saldo, cuenta.moneda)}',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: saldo < 0 ? MatixColors.red : MatixColors.text,
@@ -270,10 +276,17 @@ class _CuentaTile extends StatelessWidget {
 }
 
 class _DatosCuenta {
-  const _DatosCuenta(this.nombre, this.tipo, this.saldoHoy, [this.tarjeta]);
+  const _DatosCuenta(
+    this.nombre,
+    this.tipo,
+    this.saldoHoy,
+    this.moneda, [
+    this.tarjeta,
+  ]);
   final String nombre;
   final TipoCuenta tipo;
   final double saldoHoy;
+  final Moneda moneda;
   final DatosTarjeta? tarjeta;
 }
 
@@ -312,6 +325,10 @@ class _DialogoCuentaState extends State<_DialogoCuenta> {
     text: widget.cuenta?.lineaCredito?.toStringAsFixed(2) ?? '',
   );
   bool get _esTarjeta => _tipo == TipoCuenta.tarjeta;
+
+  /// La moneda se elige al crear la cuenta; después queda fija (cambiarla
+  /// cambiaría el sentido de todos sus movimientos).
+  late Moneda _moneda = widget.cuenta?.moneda ?? Moneda.pen;
   String? _error;
 
   @override
@@ -332,7 +349,7 @@ class _DialogoCuentaState extends State<_DialogoCuenta> {
       return;
     }
     if (!_esTarjeta) {
-      Navigator.pop(context, _DatosCuenta(nombre, _tipo, saldo));
+      Navigator.pop(context, _DatosCuenta(nombre, _tipo, saldo, _moneda));
       return;
     }
     final cierre = diaDeCampo(_cierre.text);
@@ -350,7 +367,7 @@ class _DialogoCuentaState extends State<_DialogoCuenta> {
     }
     Navigator.pop(
       context,
-      _DatosCuenta(nombre, _tipo, -saldo.abs(), (
+      _DatosCuenta(nombre, _tipo, -saldo.abs(), _moneda, (
         diaCierre: cierre,
         diaPago: pago,
         linea: linea,
@@ -383,6 +400,24 @@ class _DialogoCuentaState extends State<_DialogoCuenta> {
             onChanged: (t) => setState(() => _tipo = t ?? _tipo),
           ),
           const SizedBox(height: MatixSpacing.l),
+          if (widget.cuenta == null)
+            SegmentedButton<Moneda>(
+              segments: const [
+                ButtonSegment(value: Moneda.pen, label: Text('Soles')),
+                ButtonSegment(value: Moneda.usd, label: Text('Dólares')),
+              ],
+              selected: {_moneda},
+              onSelectionChanged: (s) => setState(() => _moneda = s.first),
+            )
+          else if (_moneda.esDolar)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Cuenta en dólares',
+                style: TextStyle(fontSize: 12, color: MatixColors.muted),
+              ),
+            ),
+          const SizedBox(height: MatixSpacing.l),
           TextField(
             controller: _saldo,
             keyboardType: const TextInputType.numberWithOptions(
@@ -396,7 +431,7 @@ class _DialogoCuentaState extends State<_DialogoCuenta> {
               labelText: _esTarjeta
                   ? '¿Cuánto debes hoy?'
                   : '¿Cuánto tiene hoy?',
-              prefixText: 'S/ ',
+              prefixText: '${_moneda.simbolo} ',
             ),
           ),
           if (_esTarjeta) ...[
@@ -433,9 +468,9 @@ class _DialogoCuentaState extends State<_DialogoCuenta> {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
               ],
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Línea de crédito (opcional)',
-                prefixText: 'S/ ',
+                prefixText: '${_moneda.simbolo} ',
               ),
             ),
             const SizedBox(height: MatixSpacing.s),

@@ -28,10 +28,15 @@ class BorradorMovimiento {
     this.cuentaDestinoId,
     this.nota = '',
     this.etiquetas = const [],
+    this.moneda,
   });
 
   final TipoMovimiento tipo;
   final double? monto;
+
+  /// La moneda que dijo la frase («20 dólares», «\$15»). null = no dijo: se
+  /// usa la de la cuenta (bloque 4).
+  final Moneda? moneda;
 
   /// Día local (sin hora).
   final DateTime fecha;
@@ -58,6 +63,7 @@ class BorradorMovimiento {
     String? cuentaDestinoId,
     String? nota,
     List<String>? etiquetas,
+    Moneda? moneda,
   }) => BorradorMovimiento(
     tipo: tipo ?? this.tipo,
     monto: monto ?? this.monto,
@@ -67,6 +73,7 @@ class BorradorMovimiento {
     cuentaDestinoId: cuentaDestinoId ?? this.cuentaDestinoId,
     nota: nota ?? this.nota,
     etiquetas: etiquetas ?? this.etiquetas,
+    moneda: moneda ?? this.moneda,
   );
 
   @override
@@ -142,6 +149,17 @@ const Set<String> _moneda = {
   'lucas',
   'luca',
   'pen',
+  ..._dolares,
+};
+
+/// Palabras que dicen que el monto va en dólares.
+const Set<String> _dolares = {
+  '\$',
+  'us\$',
+  'usd',
+  'dolar',
+  'dolares',
+  'dolarcitos',
 };
 
 /// Conectores que sobran en los bordes de la nota.
@@ -306,6 +324,12 @@ List<_Tok> _tokens(String texto) {
     if (pegado != null) {
       out.add(_Tok('S/', 's/'));
       limpio = pegado.group(1)!;
+    }
+    // «\$15» y «US\$15» se separan en dólar + número.
+    final dolar = RegExp(r'^(?:[uU][sS])?\$(\d.*)$').firstMatch(limpio);
+    if (dolar != null) {
+      out.add(_Tok('\$', '\$'));
+      limpio = dolar.group(1)!;
     }
     if (limpio.isEmpty) continue;
     out.add(_Tok(limpio, normalizarTexto(limpio)));
@@ -738,7 +762,13 @@ BorradorMovimiento? parsearMovimiento(
     if (conMoneda.length == 1) elegido = conMoneda.single;
   }
   double? monto;
+  Moneda? moneda;
   if (elegido != null) {
+    final antes = elegido > 0 ? toks[elegido - 1].norm : '';
+    final despues = elegido + 1 < toks.length ? toks[elegido + 1].norm : '';
+    if (_dolares.contains(antes) || _dolares.contains(despues)) {
+      moneda = Moneda.usd;
+    }
     monto = montoDeTexto(toks[elegido].norm);
     toks[elegido].usado = true;
     if (elegido > 0 && _moneda.contains(toks[elegido - 1].norm)) {
@@ -805,6 +835,7 @@ BorradorMovimiento? parsearMovimiento(
     cuentaDestinoId: destinoId,
     nota: _nota(toks),
     etiquetas: etiquetas,
+    moneda: moneda,
   );
 }
 

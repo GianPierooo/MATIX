@@ -8,6 +8,7 @@ import '../../finanzas/providers/movimientos_providers.dart';
 import '../data/extraccion_recibo_repository.dart';
 import '../domain/recibo_propuesto.dart';
 import '../../../core/error_amable.dart';
+import '../../finanzas/application/tipo_cambio.dart';
 
 /// Fases del flujo recibo → gasto (Finanzas-2):
 ///
@@ -161,7 +162,12 @@ class ExtraccionReciboController extends Notifier<EstadoRecibo> {
     // Marca «creando» antes de esperar: un doble toque no guarda dos veces.
     state = state.copyWith(fase: FaseRecibo.creando, error: null);
     try {
-      await guardarListo(ref.read(movimientosRepoProvider), listo);
+      await guardarListo(
+        ref.read(movimientosRepoProvider),
+        listo,
+        cuentas: ref.read(cuentasFinProvider).valueOrNull ?? const [],
+        tipoCambio: ref.read(tipoCambioProvider).valor,
+      );
       ref.invalidate(movimientosListProvider);
       state = state.copyWith(fase: FaseRecibo.creado);
     } catch (_) {

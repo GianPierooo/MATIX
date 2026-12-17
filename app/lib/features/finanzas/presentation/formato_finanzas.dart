@@ -4,11 +4,22 @@ import 'package:intl/intl.dart';
 
 import '../../../api/matix_client.dart';
 import '../data/movimientos_repository.dart';
+import '../domain/moneda.dart';
 
 final NumberFormat _montoFmt = NumberFormat('#,##0.00');
 
 /// Formatea un monto en soles: `S/ 1,234.50`. Siempre con dos decimales.
 String montoSoles(double monto) => 'S/ ${_montoFmt.format(monto.abs())}';
+
+/// Un monto en su moneda: `S/ 1,234.50` o `US\$ 25.00` (bloque 4).
+String montoMoneda(double monto, Moneda moneda) =>
+    moneda.esDolar ? 'US\$ ${_montoFmt.format(monto.abs())}' : montoSoles(monto);
+
+/// Monto de un movimiento para la lista: en dólares, «US\$ 25.00 (S/ 93.75)».
+String montoDeMovimiento(double soles, Moneda moneda, double? original) =>
+    moneda.esDolar && original != null
+        ? '${montoMoneda(original, moneda)} (${montoSoles(soles)})'
+        : montoSoles(soles);
 
 /// Como [montoSoles] pero con signo explícito (`+ S/ 100.00` / `− S/ 50.00`),
 /// para la lista de movimientos y el balance.

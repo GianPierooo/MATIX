@@ -34,13 +34,18 @@ class FinanzasChat implements ExtensionConComandos {
     PlanificacionRepository? planificacion,
     DeudasRepository? deudas,
     DateTime Function()? hoy,
+    double Function()? tipoCambio,
   }) : _movs = movimientos,
+       _tipoCambio = tipoCambio,
        _catalogo = catalogo,
        _plan = planificacion,
        _deudas = deudas,
        _hoy = hoy ?? _hoyLima;
 
   final MovimientosRepository _movs;
+
+  /// Soles por dólar de hoy, para «gasté 20 dólares» (bloque 4).
+  final double Function()? _tipoCambio;
   final CatalogoFinanzasRepository _catalogo;
   final PlanificacionRepository? _plan;
   final DeudasRepository? _deudas;
@@ -284,7 +289,12 @@ class FinanzasChat implements ExtensionConComandos {
     }
     final Movimiento nuevo;
     try {
-      nuevo = await guardarListo(_movs, listo);
+      nuevo = await guardarListo(
+        _movs,
+        listo,
+        cuentas: ctx.cuentas,
+        tipoCambio: _tipoCambio?.call(),
+      );
     } catch (_) {
       return _turno(
         'No pude guardarlo ahorita (¿sin internet?). Inténtalo de nuevo en un '
@@ -446,6 +456,7 @@ class FinanzasChat implements ExtensionConComandos {
         cuentas: ctx.cuentas,
         hoy: _hoy(),
         ajusteSaldos: ajuste,
+        tipoCambio: _tipoCambio?.call() ?? tipoCambioReferencia,
       ),
     );
   }

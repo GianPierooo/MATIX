@@ -78,6 +78,7 @@ class _Movs extends Fake implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     creados.add('$tipo $monto');
     return Movimiento(id: 'm', tipo: tipo, monto: monto, categoria: categoria, fecha: fecha,

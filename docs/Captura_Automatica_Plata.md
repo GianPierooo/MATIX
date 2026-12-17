@@ -253,3 +253,17 @@ No se copia: chat con IA y predicciones (regla de cero IA), cancelar
 suscripciones o conectarse directo al banco (no hay cómo en Perú),
 presupuesto base cero (demasiado trabajo), dividir cuentas con amigos
 (Matix es solo para ti) ni más lectura de recibos con cámara.
+
+## Dólares (bloque 4, migración 0121)
+
+Plata ya maneja dólares: cuentas y tarjetas en USD, y cada movimiento guarda
+su monto en soles más el monto en dólares y el tipo de cambio de ese día
+(`moneda`, `monto_original`, `tipo_cambio`). El tipo de cambio lo baja la app
+(open.er-api.com, con respaldo en currency-api de jsDelivr) y lo guarda en el
+teléfono; sin internet usa el último y lo avisa.
+
+La captura automática todavía NO convierte: un aviso o correo en US$ sin
+"S/" sigue cayendo en "No entendido" (`fin_parsear_aviso`, 0081) para que lo
+anotes a mano en el editor, donde eliges dólares y el tipo de cambio viene
+puesto. Pasarlo a automático necesita el tipo de cambio en SQL; queda para
+después.

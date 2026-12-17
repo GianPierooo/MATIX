@@ -39,7 +39,7 @@ String _soles(num v) => montoSoles(v.toDouble());
 double? libreParaMeta(WidgetRef ref, MetaCompra m) {
   final id = m.cuentaId;
   if (id == null) return null;
-  final saldo = ref.read(saldosCuentasProvider)[id];
+  final saldo = ref.read(saldosSolesProvider)[id];
   if (saldo == null) return null;
   final apartado = ref.read(apartadoCuentasProvider)[id] ?? 0;
   return ((saldo - apartado) * 100).roundToDouble() / 100;

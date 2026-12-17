@@ -22,6 +22,7 @@ class _Repo extends Fake implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     creados.add((tipo, monto, categoriaId, nota));
     return Movimiento(

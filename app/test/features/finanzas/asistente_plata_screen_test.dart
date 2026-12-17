@@ -20,6 +20,7 @@ class _Catalogo extends Fake implements CatalogoFinanzasRepository {
     required TipoCuenta tipo,
     required double saldoInicial,
     DatosTarjeta? tarjeta,
+    Moneda? moneda,
   }) async {
     guardadas.add('$nombre $saldoInicial');
     return Cuenta(

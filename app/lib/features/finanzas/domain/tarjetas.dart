@@ -46,7 +46,7 @@ double saldoCuentaAl(Cuenta c, Iterable<Movimiento> movs, DateTime fecha) {
   var cent = (c.saldoInicial * 100).round();
   for (final m in movs) {
     if (_d(m.fecha).isAfter(f)) continue;
-    final v = (m.monto * 100).round();
+    final v = (m.montoEn(c.moneda) * 100).round();
     switch (m.tipo) {
       case TipoMovimiento.ingreso:
         if (m.cuentaId == c.id) cent += v;
@@ -120,7 +120,7 @@ EstadoTarjeta estadoTarjeta(
     final entra =
         (m.tipo == TipoMovimiento.transferencia && m.cuentaDestinoId == c.id) ||
         (m.tipo == TipoMovimiento.ingreso && m.cuentaId == c.id);
-    if (entra) pagado += (m.monto * 100).round();
+    if (entra) pagado += (m.montoEn(c.moneda) * 100).round();
   }
   final aPagarCent = (facturado * 100).round() - pagado;
   final aPagar = aPagarCent > 0 ? aPagarCent / 100 : 0.0;

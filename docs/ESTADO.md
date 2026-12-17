@@ -287,6 +287,23 @@
 > gastos hormiga, cuánto se fue el fin de semana y qué categoría se disparó
 > contra el mismo tramo del mes pasado.
 >
+> Plata bloque 4 (16-dic-2026), dólares (0121): una cuenta o tarjeta puede
+> ser en soles o en dólares (se elige al crearla). Cada movimiento guarda su
+> monto en soles en `monto` y, si fue en dólares, el monto en dólares y el
+> tipo de cambio de ese día (`moneda`, `monto_original`, `tipo_cambio`):
+> el histórico no cambia aunque el dólar se mueva. El tipo de cambio del día
+> se baja de una fuente gratis sin llave (open.er-api.com; si falla,
+> currency-api en jsDelivr), sin servidor ni IA, y se guarda en el teléfono;
+> sin internet se usa el último guardado y se avisa (si nunca se pudo bajar,
+> S/ 3.75 de referencia, también avisado). Las cuentas en dólares muestran
+> su saldo en dólares; el total, "Hoy puedes gastar", metas y Vida suman en
+> soles convirtiendo. Las tarjetas en dólares dicen cuánto pagar en dólares
+> y apartan los soles. En el editor eliges soles o dólares y el tipo de
+> cambio viene puesto pero se puede cambiar por el de tu casa de cambio; la
+> captura rápida y el chat entienden "20 dólares" y "$15". Cuadrar saldo
+> funciona en la moneda de la cuenta. Pendiente: pagos programados y metas
+> siguen en soles; las deudas sobre una cuenta en dólares se suman en soles.
+>
 > Revisión transversal de UI (13-dic-2026): errores en español claro
 > (`core/error_amable.dart`, `explicarError`) en vez de la excepción cruda;
 > Más sin inglés ni "cerebro", intensidad de avisos oculta sin servidor y filas

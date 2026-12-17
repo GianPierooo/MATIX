@@ -5,6 +5,7 @@ library;
 
 import '../../hoy/domain/aviso_hoy.dart';
 import 'disponible_hoy.dart';
+import 'moneda.dart';
 import 'pagos.dart';
 import 'planificacion.dart';
 import 'tarjetas.dart';
@@ -77,7 +78,9 @@ List<AvisoHoy> avisosHoyPlata({
         area: AreaAviso.plata,
         prioridad: prioridad,
         titulo: titulo,
-        detalle: soles(t.aPagar),
+        detalle: t.cuenta.moneda.esDolar
+            ? 'US\$ ${t.aPagar.toStringAsFixed(2)}'
+            : soles(t.aPagar),
         ruta: 'finanzas',
       ),
     );

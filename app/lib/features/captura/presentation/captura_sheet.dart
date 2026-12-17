@@ -38,6 +38,7 @@ import '../../tareas/domain/captura_tarea.dart';
 import '../../tareas/domain/ordenes_tareas.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/clasificar_captura.dart';
+import '../../finanzas/application/tipo_cambio.dart';
 
 /// Abre la hoja de anotar del botón Matix: UNA caja, vista previa del área
 /// antes de guardar, chips para cambiar de área y deshacer al guardar.
@@ -502,11 +503,16 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
         final b = _movimiento(texto, forzado: true)!;
         final l = completarBorrador(b, arbol: _arbol, historial: _historial)!;
         final repo = ref.read(movimientosRepoProvider);
-        final m = await guardarListo(repo, l);
+        final m = await guardarListo(
+          repo,
+          l,
+          cuentas: _cuentas,
+          tipoCambio: ref.read(tipoCambioProvider).valor,
+        );
         ref.invalidate(movimientosListProvider);
         return (
           '${l.tipo.esIngreso ? 'Ingreso' : 'Gasto'} anotado: '
-              '${montoSoles(l.monto)}',
+              '${montoMoneda(l.monto, monedaDeListo(l, _cuentas))}',
           () async {
             await repo.borrar(m.id);
             cont.invalidate(movimientosListProvider);

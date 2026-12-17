@@ -674,15 +674,32 @@ class MovimientoTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: MatixSpacing.l),
-                Text(
-                  esTransf
-                      ? montoSoles(movimiento.monto)
-                      : montoConSigno(movimiento.monto, esIngreso: esIngreso),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      movimiento.enDolares
+                          ? '${esTransf ? '' : esIngreso ? '+ ' : '− '}'
+                                '${montoMoneda(movimiento.montoOriginal!, Moneda.usd)}'
+                          : esTransf
+                          ? montoSoles(movimiento.monto)
+                          : montoConSigno(movimiento.monto, esIngreso: esIngreso),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                    // En dólares: lo que fue en soles con el cambio de ese día.
+                    if (movimiento.enDolares)
+                      Text(
+                        montoSoles(movimiento.monto),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: MatixColors.muted,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

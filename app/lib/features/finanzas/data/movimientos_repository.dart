@@ -27,6 +27,7 @@ abstract class MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   });
 
   Future<Movimiento> actualizar({
@@ -40,6 +41,7 @@ abstract class MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   });
 
   /// Borrado definitivo (Finanzas no tiene papelera).
@@ -80,6 +82,7 @@ Map<String, dynamic> filaMovimientoCompleta({
   String? cuentaId,
   String? cuentaDestinoId,
   List<String> etiquetas = const [],
+  Divisa? divisa,
 }) =>
     {
       ...filaMovimiento(
@@ -93,6 +96,13 @@ Map<String, dynamic> filaMovimientoCompleta({
       'cuenta_id': cuentaId,
       'cuenta_destino_id': tipo.esTransferencia ? cuentaDestinoId : null,
       'etiquetas': etiquetas,
+      // 0121: sin [divisa] no se tocan las columnas de moneda (editar otra
+      // cosa no convierte a soles un movimiento en dólares).
+      if (divisa != null) ...{
+        'moneda': divisa.moneda.codigo,
+        'monto_original': divisa.moneda.esDolar ? divisa.montoOriginal : null,
+        'tipo_cambio': divisa.moneda.esDolar ? divisa.tipoCambio : null,
+      },
     };
 
 /// Implementación vieja (el cerebro no conoce cuentas, categorías ni
@@ -127,6 +137,7 @@ class MovimientosRepositoryCerebro implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     final j = await _client.post(
       '/api/v1/movimientos',
@@ -148,6 +159,7 @@ class MovimientosRepositoryCerebro implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     final j = await _client.patch(
       '/api/v1/movimientos/$id',
@@ -199,6 +211,7 @@ class MovimientosRepositorySupabase implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     final fila = await _db
         .from(_tabla)
@@ -211,7 +224,8 @@ class MovimientosRepositorySupabase implements MovimientosRepository {
             categoriaId: categoriaId,
             cuentaId: cuentaId,
             cuentaDestinoId: cuentaDestinoId,
-            etiquetas: etiquetas))
+            etiquetas: etiquetas,
+            divisa: divisa))
         .select()
         .single();
     return Movimiento.fromJson(fila);
@@ -229,6 +243,7 @@ class MovimientosRepositorySupabase implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     final fila = await _db
         .from(_tabla)
@@ -241,7 +256,8 @@ class MovimientosRepositorySupabase implements MovimientosRepository {
             categoriaId: categoriaId,
             cuentaId: cuentaId,
             cuentaDestinoId: cuentaDestinoId,
-            etiquetas: etiquetas))
+            etiquetas: etiquetas,
+            divisa: divisa))
         .eq('id', id)
         .select()
         .maybeSingle();

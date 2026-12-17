@@ -15,6 +15,7 @@ class MovimientoListo {
     this.cuentaDestinoId,
     this.nota = '',
     this.etiquetas = const [],
+    this.moneda,
   });
 
   final TipoMovimiento tipo;
@@ -26,6 +27,19 @@ class MovimientoListo {
   final String? cuentaDestinoId;
   final String nota;
   final List<String> etiquetas;
+
+  /// La moneda que dijo la frase; null = la de la cuenta. [monto] va en esa
+  /// moneda: se pasa a soles al guardar (bloque 4).
+  final Moneda? moneda;
+}
+
+/// La moneda en que va [l]: la que dijo la frase o, si no, la de su cuenta.
+Moneda monedaDeListo(MovimientoListo l, Iterable<Cuenta> cuentas) {
+  if (l.moneda != null) return l.moneda!;
+  for (final c in cuentas) {
+    if (c.id == l.cuentaId) return c.moneda;
+  }
+  return Moneda.pen;
 }
 
 /// La última cuenta usada (como Wallet: lo nuevo arranca ahí).
@@ -57,6 +71,7 @@ MovimientoListo? completarBorrador(
       cuentaDestinoId: b.cuentaDestinoId,
       nota: b.nota,
       etiquetas: b.etiquetas,
+      moneda: b.moneda,
     );
   }
   final categoriaId = b.categoriaId ??
@@ -74,13 +89,33 @@ MovimientoListo? completarBorrador(
     cuentaId: b.cuentaId ?? ultimaCuentaUsada(historial),
     nota: b.nota,
     etiquetas: b.etiquetas,
+    moneda: b.moneda,
   );
 }
 
-Future<Movimiento> guardarListo(MovimientosRepository repo, MovimientoListo l) =>
-    repo.crear(
+/// Guarda [l]. Si va en dólares (lo dijo la frase o su cuenta es en
+/// dólares), guarda los soles con [tipoCambio] y el monto en dólares aparte.
+Future<Movimiento> guardarListo(
+  MovimientosRepository repo,
+  MovimientoListo l, {
+  Iterable<Cuenta> cuentas = const [],
+  double? tipoCambio,
+}) {
+  final moneda = monedaDeListo(l, cuentas);
+  final tc = tipoCambio ?? tipoCambioReferencia;
+  final enDolares = cuentas.any(
+    (c) =>
+        (c.id == l.cuentaId || c.id == l.cuentaDestinoId) && c.moneda.esDolar,
+  );
+  final g = montoAGuardar(
+    escrito: l.monto,
+    escrita: moneda,
+    cuentaEnDolares: enDolares,
+    tc: tc,
+  );
+  return repo.crear(
       tipo: l.tipo,
-      monto: l.monto,
+      monto: g.soles,
       categoria: l.categoriaTexto,
       fecha: l.fecha,
       nota: l.nota,
@@ -88,7 +123,9 @@ Future<Movimiento> guardarListo(MovimientosRepository repo, MovimientoListo l) =
       cuentaId: l.cuentaId,
       cuentaDestinoId: l.cuentaDestinoId,
       etiquetas: l.etiquetas,
+      divisa: g.divisa,
     );
+}
 
 /// Frase corta para confirmar lo guardado: «un gasto de S/ 15.00 en Comida ·
 /// Almuerzo, con Yape, hoy».
@@ -106,13 +143,17 @@ String describirListo(
     return '';
   }
 
+  final moneda = monedaDeListo(l, cuentas);
+  String dinero(double v) => moneda.esDolar
+      ? 'US\$ ${v.toStringAsFixed(2)}'
+      : soles(v);
   final b = StringBuffer();
   if (l.tipo.esTransferencia) {
-    b.write('una transferencia de ${soles(l.monto)} de '
+    b.write('una transferencia de ${dinero(l.monto)} de '
         '${nombreCuenta(l.cuentaId)} a ${nombreCuenta(l.cuentaDestinoId)}');
   } else {
     b.write(l.tipo.esIngreso ? 'un ingreso de ' : 'un gasto de ');
-    b.write(soles(l.monto));
+    b.write(dinero(l.monto));
     final cat = arbol.nombreCompleto(l.categoriaId);
     b.write(' en ${cat.isNotEmpty ? cat : l.categoriaTexto}');
     final cta = nombreCuenta(l.cuentaId);

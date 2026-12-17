@@ -36,6 +36,7 @@ import 'dispositivo_providers.dart';
 import 'navegacion_matix_provider.dart';
 import 'uso_providers.dart';
 import '../../../core/error_amable.dart';
+import '../../finanzas/application/tipo_cambio.dart';
 
 /// Sin cerebro (flag `matix`, por defecto): el chat local y determinista
 /// (Plan_Sin_Servidor, Fase 1.4). `MATIX_CEREBRO_SECCIONES=matix` vuelve al
@@ -54,6 +55,7 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
           catalogo: ref.watch(catalogoFinanzasRepoProvider),
           planificacion: ref.watch(planificacionRepoProvider),
           deudas: ref.watch(deudasRepoProvider),
+          tipoCambio: () => ref.read(tipoCambioProvider).valor,
         ),
         NutricionChat(repo: ref.watch(nutricionRepoProvider)),
       ],

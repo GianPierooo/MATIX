@@ -7,9 +7,13 @@
 ///             faltan para el cobro, menos todo lo que gastaste hoy.
 /// El cobro es el próximo ingreso programado (tu sueldo). Si no hay, se usa
 /// el fin de mes. Idea de Emma / PocketGuard, sin IA. Puro.
+///
+/// Todo va en soles: [disponibleHoy] recibe los saldos ya pasados a soles y
+/// convierte con [tipoCambio] lo que toca pagar de una tarjeta en dólares.
 library;
 
 import 'catalogo_finanzas.dart';
+import 'moneda.dart';
 import 'movimiento.dart';
 import 'pagos.dart';
 import 'planificacion.dart';
@@ -94,6 +98,7 @@ DisponibleHoy disponibleHoy({
   required Iterable<Movimiento> movimientos,
   required DateTime hoy,
   int? diaCobro,
+  double tipoCambio = tipoCambioReferencia,
 }) {
   final h = _d(hoy);
   final c = proximoCobro(programados, h);
@@ -121,7 +126,8 @@ DisponibleHoy disponibleHoy({
   for (final t in tarjetas) {
     final v = t.vence;
     if (t.aPagar > 0 && v != null && !v.isAfter(cobro)) {
-      comprometido += (t.aPagar * 100).round();
+      comprometido +=
+          (aSoles(t.aPagar, t.cuenta.moneda, tipoCambio) * 100).round();
     }
   }
 
@@ -180,6 +186,7 @@ List<EventoPlata> calendarioPlata({
   required double liquido,
   required DateTime hoy,
   int dias = 30,
+  double tipoCambio = tipoCambioReferencia,
 }) {
   final h = _d(hoy);
   final hasta = h.add(Duration(days: dias));
@@ -203,7 +210,7 @@ List<EventoPlata> calendarioPlata({
       EventoPlata(
         fecha: t.atrasada ? h : v,
         nombre: 'Pagar ${t.cuenta.nombre}',
-        monto: t.aPagar,
+        monto: aSoles(t.aPagar, t.cuenta.moneda, tipoCambio),
         tipo: TipoEventoPlata.tarjeta,
         atrasado: t.atrasada,
       ),

@@ -26,7 +26,8 @@ class MedidoresMesCard extends ConsumerWidget {
     final p = proyeccionMes(movs, prog, hoy);
     final saldos = ref.watch(saldosCuentasProvider);
     final activas = cuentas.where((c) => !c.archivada);
-    final saldoTotal = activas.fold<double>(0, (s, c) => s + (saldos[c.id] ?? 0));
+    final enSoles = ref.watch(saldosSolesProvider);
+    final saldoTotal = activas.fold<double>(0, (s, c) => s + (enSoles[c.id] ?? 0));
     final sinSaldo = activas.where((c) => faltaSaldo(c, saldos[c.id] ?? 0)).toList();
     final vsAnt = diferenciaVsMesPasado(movs, hoy);
     final deudas = totalesDeudas(ref.watch(deudasProvider).valueOrNull ?? const []);

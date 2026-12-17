@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import 'moneda.dart';
+
+export 'moneda.dart';
+
 /// Tipo de un movimiento: un ingreso suma al balance, un gasto resta y una
 /// transferencia mueve plata entre tus cuentas (no es gasto ni ingreso).
 /// El signo lo da el tipo; el monto siempre es positivo.
@@ -42,6 +46,9 @@ class Movimiento {
     this.cuentaDestinoId,
     this.etiquetas = const [],
     this.programadoId,
+    this.moneda = Moneda.pen,
+    this.montoOriginal,
+    this.tipoCambio,
   });
 
   final String id;
@@ -72,6 +79,24 @@ class Movimiento {
   /// la proyección del mes.
   final String? programadoId;
 
+  /// Moneda en que se hizo (0121). [monto] SIEMPRE va en soles; si fue en
+  /// dólares, [montoOriginal] es lo que pagaste en dólares y [tipoCambio] el
+  /// de ese día (el histórico no cambia aunque el dólar se mueva).
+  final Moneda moneda;
+  final double? montoOriginal;
+  final double? tipoCambio;
+
+  bool get enDolares => moneda.esDolar && montoOriginal != null;
+
+  /// El monto en la moneda [m]: en soles, [monto]; en dólares, lo que se
+  /// pagó en dólares (o los soles pasados con su tipo de cambio).
+  double montoEn(Moneda m) {
+    if (!m.esDolar) return monto;
+    if (enDolares) return montoOriginal!;
+    final tc = tipoCambio;
+    return tc != null && tc > 0 ? centavos(monto / tc) : monto;
+  }
+
   factory Movimiento.fromJson(Map<String, dynamic> j) => Movimiento(
         id: j['id'] as String,
         tipo: tipoMovimientoDe(j['tipo'] as String?),
@@ -89,6 +114,9 @@ class Movimiento {
             if (e is String) e,
         ],
         programadoId: j['programado_id'] as String?,
+        moneda: monedaDe(j['moneda'] as String?),
+        montoOriginal: (j['monto_original'] as num?)?.toDouble(),
+        tipoCambio: (j['tipo_cambio'] as num?)?.toDouble(),
       );
 }
 

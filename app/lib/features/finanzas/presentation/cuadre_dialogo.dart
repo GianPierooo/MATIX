@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/movimiento.dart' show Tacto;
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
+import '../application/tipo_cambio.dart';
 import '../domain/captura_rapida.dart' show saldoDeCampo;
 import '../domain/catalogo_finanzas.dart';
 import '../domain/cuadre.dart';
@@ -32,16 +33,24 @@ Future<void> cuadrarCuenta(
   try {
     if (accion == _AccionCuadre.anotar) {
       final tipo = q.tipoAnotar!;
+      // En una cuenta en dólares la diferencia va en dólares (bloque 4).
+      final g = montoAGuardar(
+        escrito: q.monto,
+        escrita: cuenta.moneda,
+        cuentaEnDolares: cuenta.moneda.esDolar,
+        tc: ref.read(tipoCambioProvider).valor,
+      );
       await ref
           .read(movimientosRepoProvider)
           .crear(
             tipo: tipo,
-            monto: q.monto,
+            monto: g.soles,
             categoria: tipo.esIngreso ? 'Otros ingresos' : 'Otros',
             fecha: hoyLima(),
             nota: notaCuadre,
             cuentaId: cuenta.id,
             etiquetas: const [etiquetaCuadre],
+            divisa: g.divisa,
           );
     } else {
       await ref
@@ -100,6 +109,7 @@ class _DialogoCuadreState extends State<_DialogoCuadre> {
     final q = _q;
     final enApp = c.esTarjeta ? -widget.enApp : widget.enApp;
     final tipo = q?.tipoAnotar;
+    String dinero(double v) => montoMoneda(v, c.moneda);
     return AlertDialog(
       title: Text('Cuadrar ${c.nombre}'),
       content: Column(
@@ -108,9 +118,9 @@ class _DialogoCuadreState extends State<_DialogoCuadre> {
         children: [
           Text(
             c.esTarjeta
-                ? 'Matix dice que debes ${montoSoles(enApp)}.'
+                ? 'Matix dice que debes ${dinero(enApp)}.'
                 : 'Matix dice que tienes ${enApp < 0 ? '− ' : ''}'
-                      '${montoSoles(enApp)}.',
+                      '${dinero(enApp)}.',
             style: TextStyle(color: MatixColors.muted, fontSize: 13),
           ),
           const SizedBox(height: MatixSpacing.m),
@@ -129,13 +139,13 @@ class _DialogoCuadreState extends State<_DialogoCuadre> {
               labelText: c.esTarjeta
                   ? '¿Cuánto debes de verdad?'
                   : '¿Cuánto tienes de verdad?',
-              prefixText: 'S/ ',
+              prefixText: '${c.moneda.simbolo} ',
             ),
           ),
           if (q != null) ...[
             const SizedBox(height: MatixSpacing.m),
             Text(
-              textoCuadre(q, montoSoles),
+              textoCuadre(q, dinero),
               style: TextStyle(fontSize: 13, color: MatixColors.text),
             ),
           ],

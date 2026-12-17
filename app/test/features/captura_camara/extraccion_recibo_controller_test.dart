@@ -41,6 +41,7 @@ class _FakeMovRepo implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     this.tipo = tipo;
     this.monto = monto;
@@ -81,6 +82,7 @@ class _FakeMovRepo implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) =>
       throw UnimplementedError();
   @override

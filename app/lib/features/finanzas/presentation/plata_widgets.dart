@@ -5,6 +5,7 @@ import '../../../core/movimiento.dart' show MovMatix, Tacto, duracionMov;
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../application/plata_prefs.dart';
+import '../application/tipo_cambio.dart';
 import '../domain/analitica_finanzas.dart';
 import '../domain/asistente_plata.dart';
 import '../domain/catalogo_finanzas.dart';
@@ -89,11 +90,16 @@ class _SaldoTotalCardState extends ConsumerState<SaldoTotalCard> {
         .toList();
     if (cuentas.isEmpty) return const SizedBox.shrink();
     final saldos = ref.watch(saldosCuentasProvider);
+    final enSoles = ref.watch(saldosSolesProvider);
+    final tc = ref.watch(usaDolaresProvider)
+        ? ref.watch(tipoCambioProvider)
+        : null;
     final apartado = ref
         .watch(apartadoCuentasProvider)
         .values
         .fold<double>(0, (s, v) => s + v);
-    final total = cuentas.fold<double>(0, (t, c) => t + (saldos[c.id] ?? 0));
+    // El total va en soles: las cuentas en dólares, al tipo de cambio de hoy.
+    final total = cuentas.fold<double>(0, (t, c) => t + (enSoles[c.id] ?? 0));
     final sinSaldo = cuentas.where((c) => faltaSaldo(c, saldos[c.id] ?? 0)).length;
     return Semantics(
       button: true,
@@ -145,6 +151,11 @@ class _SaldoTotalCardState extends ConsumerState<SaldoTotalCard> {
                     color: Colors.white,
                   ),
                 ),
+                if (tc != null)
+                  Text(
+                    tc.linea,
+                    style: const TextStyle(fontSize: 12.5, color: Colors.white70),
+                  ),
                 if (apartado > 0)
                   Text('${montoSoles(apartado)} apartado para tus metas',
                       style: const TextStyle(fontSize: 12.5, color: Colors.white70)),
@@ -172,6 +183,9 @@ class _SaldoTotalCardState extends ConsumerState<SaldoTotalCard> {
                           Text(
                             faltaSaldo(c, saldos[c.id] ?? 0)
                                 ? 'Falta saldo'
+                                : c.moneda.esDolar
+                                ? '${(saldos[c.id] ?? 0) < 0 ? '−' : ''}'
+                                      '${montoMoneda(saldos[c.id] ?? 0, c.moneda)}'
                                 : _soles(saldos[c.id] ?? 0),
                             style: const TextStyle(
                                 color: Colors.white,

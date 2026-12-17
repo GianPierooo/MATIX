@@ -8,8 +8,10 @@ import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../../widgets/animados.dart';
 import '../../../widgets/estados.dart';
+import '../application/tipo_cambio.dart';
 import '../domain/disponible_hoy.dart';
 import '../domain/tarjetas.dart';
+import '../providers/movimientos_providers.dart' show usaDolaresProvider;
 import '../providers/plata_providers.dart';
 import 'cuentas_screen.dart';
 import 'formato_finanzas.dart';
@@ -30,6 +32,10 @@ class DisponibleHoyCard extends ConsumerWidget {
     if (d == null) return const SizedBox.shrink();
     final pasado = d.porDia < 0;
     final falta = d.faltaAntesDelCobro;
+    // Con cuentas en dólares: avisa si el tipo de cambio no es el de hoy.
+    final avisoTc = ref.watch(usaDolaresProvider)
+        ? ref.watch(tipoCambioProvider).aviso
+        : null;
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -83,6 +89,11 @@ class DisponibleHoyCard extends ConsumerWidget {
                   'Dime tu día de pago (Pagos por hacer → Sueldo) para '
                   'calcularlo hasta tu cobro.',
                   style: TextStyle(fontSize: 12, color: MatixColors.accent),
+                ),
+              if (avisoTc != null)
+                Text(
+                  avisoTc,
+                  style: TextStyle(fontSize: 12, color: MatixColors.amber),
                 ),
             ],
           ),
@@ -138,8 +149,8 @@ class _FilaTarjeta extends StatelessWidget {
       colorPago = MatixColors.accent;
     } else if (t.aPagar > 0) {
       pago = t.atrasada
-          ? 'Venció el ${_fecha(t.vence!)}: paga ${montoSoles(t.aPagar)}'
-          : 'Paga ${montoSoles(t.aPagar)} hasta el ${_fecha(t.vence!)}';
+          ? 'Venció el ${_fecha(t.vence!)}: paga ${montoMoneda(t.aPagar, t.cuenta.moneda)}'
+          : 'Paga ${montoMoneda(t.aPagar, t.cuenta.moneda)} hasta el ${_fecha(t.vence!)}';
       colorPago = t.atrasada ? MatixColors.red : MatixColors.amber;
     } else {
       pago = 'Estás al día. Próximo pago el ${_fecha(t.vence!)}.';
@@ -169,7 +180,7 @@ class _FilaTarjeta extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Debes ${montoSoles(t.deuda)}',
+                  'Debes ${montoMoneda(t.deuda, t.cuenta.moneda)}',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: MatixColors.text,
@@ -188,7 +199,7 @@ class _FilaTarjeta extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Te quedan ${montoSoles(t.disponibleLinea ?? 0)} de línea',
+                'Te quedan ${montoMoneda(t.disponibleLinea ?? 0, t.cuenta.moneda)} de línea',
                 style: TextStyle(fontSize: 12, color: MatixColors.muted),
               ),
             ],

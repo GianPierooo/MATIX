@@ -208,6 +208,7 @@ String responderConsulta(
   required List<Cuenta> cuentas,
   required DateTime hoy,
   Map<String, double> ajusteSaldos = const {},
+  double tipoCambio = tipoCambioReferencia,
 }) {
   final rango = rangoDe(c.periodo, hoy);
   final cuando = _textoPeriodo(c.periodo);
@@ -222,13 +223,23 @@ String responderConsulta(
       if (activas.isEmpty) {
         return 'Aún no tienes cuentas. Créalas en Finanzas, en «Tus cuentas».';
       }
+      // Cada cuenta en su moneda; el total en soles (bloque 4).
+      String enSuMoneda(Cuenta x) {
+        final v = saldos[x.id] ?? 0;
+        if (!x.moneda.esDolar) return _solesConSigno(v);
+        return '${v < 0 ? '- ' : ''}US\$ ${v.abs().toStringAsFixed(2)}';
+      }
+
       final una = cuentaDeFiltro(c.filtro, activas);
       if (una != null) {
-        return 'En ${una.nombre} tienes ${_solesConSigno(saldos[una.id] ?? 0)}.';
+        return 'En ${una.nombre} tienes ${enSuMoneda(una)}.';
       }
-      final total = activas.fold<double>(0, (s, x) => s + (saldos[x.id] ?? 0));
+      final total = activas.fold<double>(
+        0,
+        (s, x) => s + aSoles(saldos[x.id] ?? 0, x.moneda, tipoCambio),
+      );
       final detalle = activas
-          .map((x) => '${x.nombre} ${_solesConSigno(saldos[x.id] ?? 0)}')
+          .map((x) => '${x.nombre} ${enSuMoneda(x)}')
           .join(', ');
       return 'Tienes ${_solesConSigno(total)} en total: $detalle.';
 

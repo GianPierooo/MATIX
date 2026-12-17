@@ -182,7 +182,7 @@ class _TarjetaFinanzas extends ConsumerWidget {
     final cuentasAsync = ref.watch(cuentasFinProvider);
     final movs = ref.watch(movimientosListProvider);
     final prog = ref.watch(programadosProvider).valueOrNull ?? const [];
-    final saldos = ref.watch(saldosCuentasProvider);
+    final saldos = ref.watch(saldosSolesProvider);
 
     Widget cuerpo;
     if (cuentasAsync.isLoading || movs.isLoading) {

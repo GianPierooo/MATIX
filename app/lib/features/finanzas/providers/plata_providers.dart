@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../application/plata_prefs.dart';
+import '../application/tipo_cambio.dart';
 import '../domain/apartar_cobro.dart';
 import '../domain/avisos_cargos.dart';
 import '../domain/catalogo_finanzas.dart';
@@ -37,7 +38,7 @@ final disponibleHoyProvider = Provider<DisponibleHoy?>((ref) {
   if (!cuentas.any((c) => !c.archivada && !c.esTarjeta)) return null;
   return disponibleHoy(
     cuentas: cuentas,
-    saldos: ref.watch(saldosCuentasProvider),
+    saldos: ref.watch(saldosSolesProvider),
     apartado: ref.watch(apartadoCuentasProvider),
     programados: programados,
     pagos: ref.watch(pagosPrevistosProvider),
@@ -45,6 +46,7 @@ final disponibleHoyProvider = Provider<DisponibleHoy?>((ref) {
     movimientos: movs,
     hoy: ahoraLima(),
     diaCobro: ref.watch(prefsPlataProvider).diaPago,
+    tipoCambio: ref.watch(tipoCambioProvider).valor,
   );
 });
 
@@ -58,6 +60,7 @@ final calendarioPlataProvider = Provider<List<EventoPlata>>((ref) {
     tarjetas: ref.watch(estadosTarjetasProvider),
     liquido: d?.liquido ?? 0,
     hoy: ahoraLima(),
+    tipoCambio: ref.watch(tipoCambioProvider).valor,
   );
 });
 
@@ -84,7 +87,7 @@ final sugerenciaApartarProvider = Provider<SugerenciaApartar?>((ref) {
   final movs = ref.watch(movimientosListProvider).valueOrNull;
   final metas = ref.watch(metasCompraProvider).valueOrNull;
   if (movs == null || metas == null) return null;
-  final saldos = ref.watch(saldosCuentasProvider);
+  final saldos = ref.watch(saldosSolesProvider);
   final apartado = ref.watch(apartadoCuentasProvider);
   return sugerirApartar(
     movimientos: movs,

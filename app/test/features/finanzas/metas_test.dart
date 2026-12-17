@@ -45,6 +45,7 @@ class _Movs extends Fake implements MovimientosRepository {
     String? cuentaId,
     String? cuentaDestinoId,
     List<String> etiquetas = const [],
+    Divisa? divisa,
   }) async {
     final m = Movimiento(
       id: 'g${creados.length}',
