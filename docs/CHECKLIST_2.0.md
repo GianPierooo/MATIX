@@ -131,7 +131,8 @@ Sin servidor · Finanzas (Fase 3):
 - ✅ Plata bloque 1 (0083): tarjetas de crédito con cierre, pago y línea (cuánto pagar, hasta cuándo, mejor día para comprar, aviso en Hoy antes del vencimiento), "Hoy puedes gastar" en Plata y en Vida, y calendario de los próximos 30 días con saldo proyectado.
 - ✅ Plata bloque 2 (0120): "Tu plata de hoy" en el Cierre del día (revisar lo que entró solo), "¿esto es tu luz?" que enlaza un gasto con su pago sin contarlo dos veces, cuadrar saldo con un toque en Cuentas y "¿apartas para tus metas?" cuando entra el sueldo.
 - ✅ Plata bloque 3: "Ojo con estos cobros" (suscripción nueva, subida de precio, cobro duplicado) en Plata y en Hoy; gastos grandes del año con cuánto apartar al mes y su meta en un toque; resumen del domingo (semana contra tu normal, hormiga, fin de semana, categoría disparada).
-- ⏳ Plata bloque 4: dólares como moneda completa con tipo de cambio del día; widget con disponible hoy y el próximo pago.
+- ✅ Plata bloque 4 (0121): dólares como moneda de verdad (cuentas y tarjetas en USD, cada movimiento guarda soles, dólares y su tipo de cambio; tipo de cambio gratis del día guardado en el teléfono y avisado sin internet; totales y "Hoy puedes gastar" en soles; editor, captura rápida, chat y cuadre en dólares) y widget de Plata que ya convierte y deja la línea del dólar (`plata_tc`).
+- ⏳ Plata bloque 4, pendientes: pintar `plata_tc` en el widget nativo (WIDGETS); captura automática de avisos en US$ (hoy caen en "No entendido"); pagos programados, metas y deudas en dólares.
 - ⏳ Probar Finanzas en el teléfono con el cerebro apagado (incluye fotos reales de boletas y Yape).
 - ✅ 3.C pagos programados (0068: registrar/saltar por RPC sin duplicar entre teléfonos, aviso local el día antes y el día, «Por pagar» en Finanzas e Inicio, «qué me toca pagar» en el chat) y presupuestos por categoría (mensual o semanal, ritmo por día, aviso al 80 % y 100 % al guardar).
 
