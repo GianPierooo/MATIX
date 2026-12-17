@@ -228,6 +228,13 @@ struct PlataVista: View {
   @Environment(\.widgetFamily) var familia
   let d = DatosMatix()
 
+  /// Días al cobro y, con cuentas en dólares, el tipo de cambio que manda
+  /// Dart ya escrito (con "(de ayer)" si no hubo internet). Igual que Android.
+  func subPlata(chico: Bool) -> String {
+    let tc: String = chico ? "" : d.s("plata_tc")
+    return [d.s("plata_sub"), tc].filter { !$0.isEmpty }.joined(separator: " · ")
+  }
+
   var body: some View {
     let hay = d.s("plata_hay") == "1"
     let neg = d.s("plata_neg") == "1"
@@ -243,7 +250,7 @@ struct PlataVista: View {
       Text(hay ? d.s(chico ? "plata_monto_corto" : "plata_monto") : "S/ --")
         .font(.system(size: 28, weight: .bold)).foregroundStyle(neg ? Paleta.rojo : Paleta.verde)
         .minimumScaleFactor(0.6).lineLimit(1)
-      Sub(t: hay ? d.s("plata_sub") : "Abre Finanzas para calcularlo")
+      Sub(t: hay ? subPlata(chico: chico) : "Abre Finanzas para calcularlo")
       Spacer(minLength: 0)
       if chico {
         Link(destination: enlace("anotar:gasto")) { Pildora(t: "+ gasto", color: Paleta.verde, suave: true) }

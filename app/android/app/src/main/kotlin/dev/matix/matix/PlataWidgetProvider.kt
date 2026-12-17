@@ -31,7 +31,10 @@ class PlataWidgetProvider : WidgetMatix() {
         v.setTextViewText(R.id.plata_eti, if (chico) s("plata_eti_corta") else s("plata_eti"))
         v.setTextViewText(R.id.plata_monto, if (chico) s("plata_monto_corto") else s("plata_monto"))
         v.setTextColor(R.id.plata_monto, ctx.getColor(if (neg) R.color.w_rojo else R.color.w_verde))
-        v.setTextViewText(R.id.plata_sub, s("plata_sub"))
+        // El tipo de cambio (solo con cuentas en dólares): Dart manda el texto
+        // listo, con "(de ayer)" si es el último guardado sin internet.
+        val tc = if (chico) "" else s("plata_tc")
+        v.setTextViewText(R.id.plata_sub, listOf(s("plata_sub"), tc).filter { it.isNotEmpty() }.joinToString(" · "))
 
         if (chico || bajo || s("plata_pago_hay") != "1") {
             v.setViewVisibility(R.id.plata_pago, View.GONE)
