@@ -24,6 +24,7 @@ import '../../../core/plataforma.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../../finanzas/application/avisos_hoy_finanzas.dart';
+import '../../finanzas/application/tipo_cambio.dart';
 import '../../finanzas/presentation/formato_finanzas.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../finanzas/providers/plata_providers.dart';
@@ -304,7 +305,14 @@ Future<Foto> _fotoPlata(LeerProvider leer, DateTime ahora) async {
     _o(leer(deudasProvider.future)),
     _o(leer(metasCompraProvider.future)),
   ]);
+  // El tipo de cambio guardado (o el de hoy) antes de convertir los dólares.
+  await _o(
+    leer(tipoCambioProvider.notifier).cargado.timeout(
+      const Duration(seconds: 10),
+    ),
+  );
   final avisos = await _o(leer(avisosHoyFinanzasProvider.future)) ?? const [];
+  final tc = leer(usaDolaresProvider) ? leer(tipoCambioProvider) : null;
   return fotoPlata(
     disponible: leer(disponibleHoyProvider),
     avisosPlata: avisos,
@@ -312,6 +320,8 @@ Future<Foto> _fotoPlata(LeerProvider leer, DateTime ahora) async {
     ahora: ahora,
     soles: montoSoles,
     solesCorto: (m) => 'S/ ${m.abs().round()}',
+    tipoCambio: tc?.linea,
+    tipoCambioViejo: tc != null && !tc.esDeHoy,
   );
 }
 

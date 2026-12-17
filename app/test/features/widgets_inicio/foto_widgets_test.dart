@@ -35,6 +35,23 @@ void main() {
         solesCorto: corto,
       );
       expect(f['plata_hay'], '0');
+      expect(f['plata_tc'], '');
+      expect(f['plata_tc_viejo'], '0');
+    });
+
+    test('con dólares: la línea del tipo de cambio y si es vieja', () {
+      final f = fotoPlata(
+        disponible: disp(20),
+        avisosPlata: const [],
+        pagos: const [],
+        ahora: ahora,
+        soles: soles,
+        solesCorto: corto,
+        tipoCambio: 'Sin internet: uso el tipo de cambio del 15 dic (S/ 3.700).',
+        tipoCambioViejo: true,
+      );
+      expect(f['plata_tc'], contains('15 dic'));
+      expect(f['plata_tc_viejo'], '1');
     });
 
     test('cuánto puedes gastar hoy y el pago con Ya pagué', () {

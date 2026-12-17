@@ -28,6 +28,10 @@ typedef FormatoSoles = String Function(double monto);
 /// tarjeta de Finanzas), el pago más urgente con su "Ya pagué" (el aviso de
 /// Plata de Lo importante hoy, que ya trae el pago directo) o, si no hay
 /// ninguno para hoy o mañana, el próximo pago del mes sin botón.
+///
+/// Con cuentas en dólares (bloque 4 de Plata), [tipoCambio] es la línea del
+/// dólar («Dólar a S/ 3.745 hoy», o el aviso si es el último guardado sin
+/// internet) y [tipoCambioViejo] dice si no es el de hoy. Sin dólares, vacío.
 Foto fotoPlata({
   required DisponibleHoy? disponible,
   required List<AvisoHoy> avisosPlata,
@@ -35,8 +39,14 @@ Foto fotoPlata({
   required DateTime ahora,
   required FormatoSoles soles,
   required FormatoSoles solesCorto,
+  String? tipoCambio,
+  bool tipoCambioViejo = false,
 }) {
-  final f = <String, String>{'plata_hay': _b(disponible != null)};
+  final f = <String, String>{
+    'plata_hay': _b(disponible != null),
+    'plata_tc': tipoCambio ?? '',
+    'plata_tc_viejo': _b(tipoCambio != null && tipoCambioViejo),
+  };
   if (disponible != null) {
     final neg = disponible.porDia < 0;
     f['plata_neg'] = _b(neg);
