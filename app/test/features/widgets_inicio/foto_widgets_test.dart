@@ -47,10 +47,10 @@ void main() {
         ahora: ahora,
         soles: soles,
         solesCorto: corto,
-        tipoCambio: 'Sin internet: uso el tipo de cambio del 15 dic (S/ 3.700).',
+        tipoCambio: 'Dólar S/ 3.70 (de ayer)',
         tipoCambioViejo: true,
       );
-      expect(f['plata_tc'], contains('15 dic'));
+      expect(f['plata_tc'], 'Dólar S/ 3.70 (de ayer)');
       expect(f['plata_tc_viejo'], '1');
     });
 

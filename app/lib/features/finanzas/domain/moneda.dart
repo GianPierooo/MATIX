@@ -64,6 +64,17 @@ class TipoCambio {
   /// «S/ 3.745 por dólar».
   String get texto => 'S/ ${valor.toStringAsFixed(3)} por dólar';
 
+  /// Texto corto para el widget, listo para pintar: «Dólar S/ 3.74» o, si no
+  /// es el de hoy, «Dólar S/ 3.74 (de ayer)», «(del 14 dic)» o «(aprox.)».
+  String corto(DateTime hoy) {
+    final base = 'Dólar S/ ${valor.toStringAsFixed(2)}';
+    if (fuente == FuenteCambio.hoy) return base;
+    final f = fecha;
+    if (f == null) return '$base (aprox.)';
+    final ayer = _d(hoy).subtract(const Duration(days: 1));
+    return _d(f) == ayer ? '$base (de ayer)' : '$base (del ${_dia(f)})';
+  }
+
   /// Una línea para las tarjetas: «Dólar a S/ 3.745 hoy» o el aviso si no
   /// es el de hoy.
   String get linea => aviso ?? 'Dólar a S/ ${valor.toStringAsFixed(3)} hoy';

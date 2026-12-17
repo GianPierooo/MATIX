@@ -320,7 +320,7 @@ Future<Foto> _fotoPlata(LeerProvider leer, DateTime ahora) async {
     ahora: ahora,
     soles: montoSoles,
     solesCorto: (m) => 'S/ ${m.abs().round()}',
-    tipoCambio: tc?.linea,
+    tipoCambio: tc?.corto(pared(ahora)),
     tipoCambioViejo: tc != null && !tc.esDeHoy,
   );
 }

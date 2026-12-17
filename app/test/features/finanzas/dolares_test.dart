@@ -98,6 +98,17 @@ void main() {
       expect(nunca.fuente, FuenteCambio.referencia);
       expect(nunca.valor, tipoCambioReferencia);
       expect(nunca.aviso, contains('referencia'));
+
+      // Texto corto del widget.
+      expect(deHoy.corto(hoy), 'Dólar S/ 3.70');
+      final ayer = tipoCambioVigente(
+        guardado: 3.7412,
+        fechaGuardado: DateTime(2031, 3, 9),
+        hoy: hoy,
+      );
+      expect(ayer.corto(hoy), 'Dólar S/ 3.74 (de ayer)');
+      expect(viejo.corto(hoy), 'Dólar S/ 3.68 (del 8 mar)');
+      expect(nunca.corto(hoy), 'Dólar S/ 3.75 (aprox.)');
     });
   });
 
