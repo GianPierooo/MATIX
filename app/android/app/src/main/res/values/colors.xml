@@ -14,4 +14,6 @@
     <color name="matix_teal">#3CCFCF</color>
     <!-- Splash nativo: el morado del arranque de Flutter (moradoFuerte). -->
     <color name="matix_splash">#6B4FD8</color>
+    <!-- Tinte del icono chico de las notificaciones: el violeta de Matix. -->
+    <color name="matix_notificacion">#7C3AED</color>
 </resources>
