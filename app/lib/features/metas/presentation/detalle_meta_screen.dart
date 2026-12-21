@@ -16,6 +16,7 @@ import '../domain/ritmo_metas.dart';
 import '../providers/metas_providers.dart';
 import 'acciones_metas.dart';
 import 'editor_meta_screen.dart';
+import 'porques_ligados.dart';
 import 'widgets_metas.dart';
 
 /// Una meta general: su porqué, cómo va, el siguiente paso (con "pasar a
@@ -252,6 +253,8 @@ class DetalleMetaScreen extends ConsumerWidget {
                 ),
               ),
             ],
+            const SizedBox(height: 16),
+            PorquesLigados(metaId: m.id),
             if (m.tipo == TipoMeta.hito || mc.pasos.isNotEmpty) ...[
               const SizedBox(height: 12),
               _Pasos(mc: mc),

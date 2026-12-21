@@ -31,6 +31,7 @@ import '../domain/hoy.dart';
 import '../../../widgets/refresco_matix.dart';
 import '../../../widgets/animados.dart';
 import '../../../widgets/tarjeta_matix.dart';
+import '../../metas/presentation/tarjeta_motivacion.dart';
 import '../../metas/presentation/tarjetas_metas.dart';
 import '../providers/avisos_hoy_providers.dart';
 import 'hoy_bloques.dart';
@@ -75,6 +76,9 @@ class HoyScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     // Orden fijo (Revision_Apartados §1); cada bloque
                     // aparece solo si tiene algo.
+                    // Motivación del día (METAS): arriba por la mañana,
+                    // junto a Tus metas el resto del día.
+                    if (_manana(ahora)) const _Motivacion(),
                     const Aparecer(child: LoImportanteHoy()),
                     const Aparecer(orden: 1, child: _TarjetaAhora()),
                     const Aparecer(orden: 2, child: _TareasDeHoy()),
@@ -86,6 +90,8 @@ class HoyScreen extends ConsumerWidget {
                         child: TarjetaTusMetas(),
                       ),
                     ),
+                    if (!_manana(ahora))
+                      const Aparecer(orden: 4, child: _Motivacion()),
                     if (esNoche(ahora)) const _CierreDelDia(),
                   ],
                 ),
@@ -102,6 +108,22 @@ class HoyScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// De 5:00 a 11:59 en Lima la motivación del día va primero.
+bool _manana(DateTime ahora) {
+  final h = pared(ahora).hour;
+  return h >= 5 && h < 12;
+}
+
+class _Motivacion extends StatelessWidget {
+  const _Motivacion();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(bottom: 16),
+    child: TarjetaMotivacion(),
+  );
 }
 
 /// Eventos de hoy (Lima) como lista; vacía mientras carga.

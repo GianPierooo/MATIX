@@ -12,8 +12,10 @@ import '../../proyectos/providers/proyectos_providers.dart';
 import '../domain/resumen_meta.dart';
 import '../providers/fuentes_metas.dart';
 import '../providers/metas_providers.dart';
+import '../providers/porques_providers.dart';
 import 'acciones_metas.dart';
 import 'editor_meta_screen.dart';
+import 'tarjeta_motivacion.dart';
 import 'widgets_metas.dart';
 
 /// "Mis metas" (Vida > Metas): metas propias, proyectos, habilidades y las de
@@ -75,6 +77,7 @@ class _MisMetasScreenState extends ConsumerState<MisMetasScreen> {
         child: RefrescoMatix(
           onRefresh: () async {
             ref.invalidate(metasProvider);
+            ref.invalidate(porquesProvider);
             ref.invalidate(proyectosListProvider);
             ref.invalidate(resumenMetasFinanzasProvider);
             ref.invalidate(resumenMetasNutricionProvider);
@@ -140,6 +143,9 @@ class _MisMetasScreenState extends ConsumerState<MisMetasScreen> {
                 ],
               ),
               const SizedBox(height: 14),
+              // Mis porqués: la motivación de hoy y, al tocarla, todos.
+              const TarjetaMotivacion(),
+              const SizedBox(height: 14),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -162,7 +168,7 @@ class _MisMetasScreenState extends ConsumerState<MisMetasScreen> {
               ),
               const SizedBox(height: 14),
               if (todas.cargando && todas.metas.isEmpty)
-                const Esqueleto(filas: 4, alto: 86),
+                const Esqueleto(filas: 4, alto: 86, dentro: true),
               for (final a in todas.areasConError)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),

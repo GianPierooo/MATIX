@@ -19,6 +19,7 @@ import '../domain/movimiento.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart' show hoyLima;
 import 'formato_finanzas.dart';
+import '../../metas/presentation/porques_ligados.dart';
 
 /// Verde del boceto "Meta de compra" (degradado de la tarjeta).
 const _verdeOscuro = Color(0xFF17703A);
@@ -454,6 +455,9 @@ class MetaDetalleScreen extends ConsumerWidget {
                 ],
               ),
             ),
+          const SizedBox(height: 20),
+          // Mis porqués ligados a esta meta y los de la plata (METAS).
+          PorquesLigados(finMetaId: meta.id),
         ],
       ),
     );
