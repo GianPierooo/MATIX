@@ -192,6 +192,12 @@ hay y qué falta.
   (Practicar Inglés, Guitarra…) y "Volver al box" salgan en Mis metas.
   Ya enchufadas Finanzas, Nutrición, Ejercicio y Sueño; avisos de Metas en
   "Lo importante hoy". REDISEÑO coloca las tarjetas en Hoy y Vida.
+- ⚠️ Mis porqués (21-dic-2026): en Mis metas tocar la tarjeta morada de
+  motivación y anotar un porqué de cada tipo (uno sobre la plata y otro ligado
+  a una meta); ver que Hoy muestre uno con Matix y cambie al día siguiente;
+  abrir una meta de plata y ver sus porqués; prender "Mándamela en el resumen
+  de la mañana" y revisar el aviso de las 7; en el chat "anota una
+  motivación: …", "por qué quiero el dinero: …" y "dame mi motivación".
 - ⚠️ Sueño (13-dic-2026): probar la alarma en el Honor (con la pantalla
   bloqueada y en silencio, "Ya estoy despierto", "5 min más" dos veces,
   reiniciar el teléfono) y en el iPhone con iOS 26 (permiso de alarmas,

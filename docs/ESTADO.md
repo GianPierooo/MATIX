@@ -543,6 +543,20 @@
 > Nutrición, Ejercicio y Sueño ya enchufados en Mis metas. Falta: probar en
 > el teléfono.
 >
+> Mis porqués (21-dic-2026, sesión METAS, migración `0092_porques`): las
+> razones de fondo de Gian con sus palabras (por qué quiere el dinero, lo que
+> no quiere volver a vivir, frases), editables y ligables a una meta general,
+> a una meta de compra de Plata o a "la plata" en general. Motivación del día
+> en Hoy con Matix (arriba por la mañana, junto a Tus metas el resto del
+> día): rota sin repetir dos días seguidos; con 3 o más solo las suyas, con
+> menos se intercalan con un banco propio de frases cortas (sin IA ni citas).
+> Al abrir una meta (general o de plata) se ven sus porqués ligados. Opcional
+> y apagada de fábrica: la motivación al final del resumen de la mañana (el
+> mismo aviso, sin duplicar). El asistente sin IA entiende "anota una
+> motivación: …", "por qué quiero el dinero: …", "lo que no quiero volver a
+> vivir: …" y "dame mi motivación". Nunca va a logs ni al widget de bloqueo.
+> Falta: probar en el teléfono.
+>
 > Sueño (13-dic-2026, sesión SUEÑO): pestaña Sueño (`features/sueno/`, hoy
 > como pantalla suelta y desde Perfil > Me despierto / Me duermo, lista para
 > la carcasa de Cuerpo como `SuenoTab`). Migración `0105_sueno`
