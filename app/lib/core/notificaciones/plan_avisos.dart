@@ -1203,6 +1203,26 @@ String cuerpoTuSemana(List<MetaAviso> metas) {
   return 'Tus metas: $txt. $base';
 }
 
+/// La motivación del día (Metas, "Mis porqués") para el resumen de la
+/// mañana: `motivaciones` va por día de Lima (`DateTime.utc(a, m, d)`) y
+/// solo trae algo si Gian la prendió. Pura.
+String? lineaMotivacion(DateTime cuando, Map<DateTime, String> motivaciones) {
+  final t = motivaciones[_diaLima(cuando)]?.trim();
+  if (t == null || t.isEmpty) return null;
+  final fin = RegExp(r'[.!?…]$').hasMatch(t) ? '' : '.';
+  return 'Para hoy: $t$fin';
+}
+
+/// [cuerpo] con la motivación del día al final, si hay.
+String conMotivacion(
+  String cuerpo,
+  DateTime cuando,
+  Map<DateTime, String> motivaciones,
+) {
+  final l = lineaMotivacion(cuando, motivaciones);
+  return l == null ? cuerpo : '$cuerpo $l';
+}
+
 /// Todo lo que el sincronizador deja programado. Lo que está apagado en las
 /// preferencias no se pide (las atrasadas y los recordatorios se filtran
 /// además al materializar, por si cambian sin datos nuevos).
@@ -1219,6 +1239,7 @@ List<SolicitudAviso> planSincronizado({
   List<PagoAviso> pagos = const [],
   List<MetaAviso> metas = const [],
   LoImportante? loImportante,
+  Map<DateTime, String> motivaciones = const {},
 }) {
   final fuera = <SolicitudAviso>[];
 
@@ -1300,12 +1321,15 @@ List<SolicitudAviso> planSincronizado({
             id: idResumenManana(i),
             canal: CanalNotif.resumen,
             titulo: 'Buenos días',
-            cuerpo: importante,
+            cuerpo: conMotivacion(importante, horas[i], motivaciones),
             cuando: horas[i],
             payload: 'manana',
             grupo: GrupoAviso.sync,
             lineas: loImportante!.titulos.length > 1
-                ? loImportante.titulos.take(3).toList()
+                ? [
+                    ...loImportante.titulos.take(3),
+                    ?lineaMotivacion(horas[i], motivaciones),
+                  ]
                 : null,
           ),
         );
@@ -1322,7 +1346,11 @@ List<SolicitudAviso> planSincronizado({
           id: idResumenManana(i),
           canal: CanalNotif.resumen,
           titulo: t,
-          cuerpo: extra.isEmpty ? c : '$c $extra',
+          cuerpo: conMotivacion(
+            extra.isEmpty ? c : '$c $extra',
+            horas[i],
+            motivaciones,
+          ),
           cuando: horas[i],
           payload: 'manana',
           grupo: GrupoAviso.sync,

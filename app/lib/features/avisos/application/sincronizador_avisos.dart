@@ -21,7 +21,9 @@ import '../../hoy/domain/aviso_hoy.dart';
 import '../../hoy/providers/avisos_hoy_providers.dart';
 import '../../metas/domain/avisos_metas.dart';
 import '../../metas/domain/resumen_meta.dart';
+import '../../metas/domain/motivacion.dart' show Porque;
 import '../../metas/providers/metas_providers.dart';
+import '../../metas/providers/porques_providers.dart';
 import '../../tareas/domain/tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
 
@@ -213,6 +215,10 @@ class SincronizadorAvisos {
       _avisosDeudas = v;
       _programarPronto();
     });
+    // Mis porqués (Metas): si cambian, cambia la motivación del resumen.
+    _ref.listen<AsyncValue<List<Porque>>>(porquesProvider, (_, s) {
+      if (s.hasValue) _programarPronto();
+    });
     _ref.listen<MetasDeTodas>(todasLasMetasProvider, (_, t) {
       if (t.cargando) return;
       unawaited(actualizarMetas([for (final m in t.metas) metaAvisoDe(m)]));
@@ -263,6 +269,8 @@ class SincronizadorAvisos {
         pagos: await _pagos(),
         metas: await RegistroAvisos.leerMetas(),
         loImportante: await RegistroAvisos.leerLoImportante(),
+        // Motivación del día (Metas), solo si Gian la prendió.
+        motivaciones: await motivacionesParaAvisos(_ref),
       );
       plan.addAll([for (final a in _avisosMetas) solicitudMeta(a, ahora)]);
       if (prefs.pagos) {
