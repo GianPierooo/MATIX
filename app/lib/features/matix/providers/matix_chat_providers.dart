@@ -21,7 +21,9 @@ import '../../nutricion/providers/nutricion_providers.dart';
 import '../../asistente/consultas/consultas_datos.dart';
 import '../../asistente/utilidades/utilidades_asistente.dart';
 import '../../ejercicio/providers/ejercicio_providers.dart';
+import '../../metas/application/comandos_porques.dart';
 import '../../metas/providers/metas_providers.dart';
+import '../../metas/providers/porques_providers.dart';
 import '../../sueno/providers/sueno_providers.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
@@ -79,6 +81,19 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
         // Utilidades (fase 5): hora, fecha, cuentas, conversiones, clima,
         // tipo de cambio y Wikipedia, con tiempo límite y aviso sin red.
         ...UtilidadesAsistente().comandos(),
+        // Mis porqués (Metas): anotar una motivación o un porqué y "dame mi
+        // motivación".
+        ...ComandosPorques(
+          crear: (o) => ref
+              .read(porquesRepositoryProvider)
+              .crear(texto: o.texto, tipo: o.tipo, sobrePlata: o.sobrePlata),
+          borrar: (id) async {
+            await ref.read(porquesRepositoryProvider).borrar(id);
+            ref.invalidate(porquesProvider);
+          },
+          listar: () => ref.read(porquesRepositoryProvider).listar(),
+          hoy: hoyMetas,
+        ).comandos(),
       ],
       // Lo que no entiende lo pregunta y lo aprende como atajo (sin IA).
       atajos: ref.watch(atajosRepoProvider),
@@ -462,6 +477,8 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
           ref.invalidate(historialNutricionProvider);
         case 'nutri_peso':
           ref.invalidate(pesosProvider);
+        case 'porques':
+          ref.invalidate(porquesProvider);
         // Tabla desconocida → ignoramos en silencio; nuevas tablas
         // se agregan al cerebro y a este switch en el mismo paso.
       }
