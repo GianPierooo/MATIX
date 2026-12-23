@@ -22,13 +22,14 @@ class MemTareas implements TareasRepository {
   final Set<String> papelera = {};
   int _n = 0;
 
-  Tarea _nueva(String titulo, {DateTime? vence, Repeticion? rep}) {
+  Tarea _nueva(String titulo, {DateTime? vence, Repeticion? rep, int? dia}) {
     final id = 't${++_n}';
     final t = Tarea(
       id: id,
       titulo: titulo,
       venceEn: vence,
       repeticion: rep,
+      repeticionDia: dia,
       creadaEn: DateTime.utc(2026),
       actualizadaEn: DateTime.utc(2026),
     );
@@ -54,8 +55,9 @@ class MemTareas implements TareasRepository {
     String? cursoId,
     String? proyectoId,
     Repeticion? repeticion,
+    int? repeticionDia,
     DateTime? recordarEn,
-  }) async => _nueva(titulo, vence: venceEn, rep: repeticion);
+  }) async => _nueva(titulo, vence: venceEn, rep: repeticion, dia: repeticionDia);
 
   @override
   Future<Tarea> marcarCompletada(String id, {required bool completada}) async {
@@ -92,6 +94,7 @@ Tarea _conT(Tarea t, {bool? completada, DateTime? venceEn}) => Tarea(
   titulo: t.titulo,
   venceEn: venceEn ?? t.venceEn,
   repeticion: t.repeticion,
+  repeticionDia: t.repeticionDia,
   completada: completada ?? t.completada,
   creadaEn: t.creadaEn,
   actualizadaEn: t.actualizadaEn,

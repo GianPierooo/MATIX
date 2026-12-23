@@ -828,6 +828,7 @@ class GuardadorCosas extends LectorCosas {
       titulo: c.titulo,
       venceEn: vence,
       repeticion: repeticionDe(c.recurrencia),
+      repeticionDia: c.recurrencia?.diaMes,
       recordarEn: vence == null || !c.conHora || avisoMin == null
           ? null
           : vence.subtract(Duration(minutes: avisoMin)),

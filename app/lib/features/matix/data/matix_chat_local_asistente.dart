@@ -472,6 +472,7 @@ extension _Asistente on MatixChatLocal {
           fechas.isoLima(l.inicio),
           c.ahora,
           repeticion: _repeticionDe(l.recurrencia),
+          repeticionDia: l.recurrencia?.diaMes,
         );
         return _conLectura(hecho, l, c.ahora);
       },

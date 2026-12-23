@@ -492,6 +492,7 @@ void main() {
         final t = (await w.tareas.listar()).single;
         expect(t.titulo, 'Pagar el alquiler 800', reason: f);
         expect(t.repeticion?.name, 'mensual', reason: f);
+        expect(t.repeticionDia, 31, reason: f);
         expect(w.ultimo.respuesta, contains('el último día'));
       }
       // En un mes corto cae el último día que haya.
@@ -524,4 +525,60 @@ void main() {
       }
     });
   });
+
+  group('notas completas y varias fechas', () {
+    test('un solo precio por toda la compra', () async {
+      for (final f in [
+        'compré huevos leche y pan 22 soles',
+        'compre huevos leche y pan 22 soles',
+        'compré huevos leche y pan por 22',
+      ]) {
+        final w = MundoVoz();
+        await w.correr(f);
+        final m = w.movs.lista.single;
+        expect((m.monto, m.nota), (22.0, 'Huevos leche y pan'), reason: f);
+      }
+    });
+
+    test('el lugar se queda en la nota aunque diga la categoría', () async {
+      for (final f in ['27 en el chifa', 'gasté 27 en el chifa', 'pagué 27 en el chifa']) {
+        final w = MundoVoz();
+        await w.correr(f);
+        final m = w.movs.lista.single;
+        expect((m.monto, m.nota), (27.0, 'Chifa'), reason: f);
+        expect(m.categoriaId, isNotNull);
+      }
+    });
+
+    test('dos fechas, dos reuniones', () async {
+      final w = MundoVoz();
+      await w.correr('reunión el 10 y el 14');
+      expect(
+        [for (final e in w.eventos.lista) (e.titulo, fechasDia(e.iniciaEn))]
+          ..sort((a, b) => a.$2.compareTo(b.$2)),
+        [('Reunión', '1-10'), ('Reunión', '1-14')],
+      );
+      List<(String, DateTime?)> d(String s) => [
+        for (final c in entender(s, ahoraBanco)) (c.titulo, c.inicio),
+      ];
+      expect(d('reunion con ana el 10 y 14 de enero a las 5pm'), [
+        ('Reunion con ana', DateTime.utc(2027, 1, 10, 17)),
+        ('Reunion con ana', DateTime.utc(2027, 1, 14, 17)),
+      ]);
+      expect(d('reunion el 10 a las 3pm y el 14 a las 5pm'), [
+        ('Reunion', DateTime.utc(2027, 1, 10, 15)),
+        ('Reunion', DateTime.utc(2027, 1, 14, 17)),
+      ]);
+      expect(d('examen el 10, el 14 y el 20 de enero'), hasLength(3));
+      // Siguen siendo una sola cosa.
+      expect(d('viaje del 10 al 14 de enero'), hasLength(1));
+      expect(d('clase lunes y miércoles a las 5pm'), hasLength(1));
+      expect(d('qué tengo el 10 y el 14'), hasLength(1));
+    });
+  });
+}
+
+String fechasDia(DateTime d) {
+  final l = d.toUtc().subtract(const Duration(hours: 5));
+  return '${l.month}-${l.day}';
 }

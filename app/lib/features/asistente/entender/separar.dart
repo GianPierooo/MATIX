@@ -345,6 +345,16 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
   if (apunte) return false;
 
   final conY = RegExp(r'\by\s*$').hasMatch(con.group(0)!);
+  // "compré huevos, leche y pan 22 soles": un solo precio por todo.
+  if (RegExp(
+        r'^(?:(?:hoy|ayer|anoche|ya)\s+)*(?:compre|compramos)\s+[a-zñ, ]+$',
+      ).hasMatch(limpio) &&
+      RegExp(
+        r'^(?!(?:un\s+|el\s+)?(?:taxi|uber|didi|pasajes?|almuerzo|menu|cena|recarga|corte|cine|entradas?)\s)[a-zñ, ]+?(?:\s+(?:a|por|en))?\s+\d+(?:[.,]\d+)?(?:\s+soles)?$',
+      ).hasMatch(der) &&
+      !_anclaFuerte(der)) {
+    return false;
+  }
   // "… y se rompió el foco", "… y me llamó Ana": otra oración. Va aparte
   // aunque no se entienda, nunca dentro del título o la nota de otra cosa.
   if (conY &&

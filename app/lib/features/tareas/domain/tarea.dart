@@ -56,6 +56,7 @@ class Tarea {
     this.cursoId,
     this.proyectoId,
     this.repeticion,
+    this.repeticionDia,
     this.recordarEn,
     this.completada = false,
     this.completadaEn,
@@ -77,6 +78,9 @@ class Tarea {
   final String? cursoId;
   final String? proyectoId;
   final Repeticion? repeticion;
+
+  /// Día del mes de una mensual (31 = último día). null = el de [venceEn].
+  final int? repeticionDia;
   final DateTime? recordarEn;
   final bool completada;
   final DateTime? completadaEn;
@@ -141,6 +145,7 @@ class Tarea {
     cursoId: json['curso_id'] as String?,
     proyectoId: json['proyecto_id'] as String?,
     repeticion: Repeticion.fromJsonOrNull(json['repeticion'] as String?),
+    repeticionDia: (json['repeticion_dia'] as num?)?.toInt(),
     recordarEn: _parseTs(json['recordar_en']),
     completada: json['completada'] as bool,
     completadaEn: _parseTs(json['completada_en']),

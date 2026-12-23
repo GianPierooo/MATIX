@@ -1760,6 +1760,111 @@
      "monto": 1800
     }
    ]
+  },
+  {
+   "area": "varias",
+   "frase": "compré huevos leche y pan 22 soles",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "huevos",
+      "leche",
+      "pan"
+     ],
+     "monto": 22
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "27 en el chifa",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "chifa"
+     ],
+     "monto": 27
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "gasté 27 en el chifa",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "chifa"
+     ],
+     "monto": 27
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "reunión el 10 y el 14",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "reunión"
+     ],
+     "dia": "2027-01-10"
+    },
+    {
+     "tipo": "evento",
+     "clave": [
+      "reunión"
+     ],
+     "dia": "2027-01-14"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "reunion el lunes y el miercoles a las 5pm",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "reunion"
+     ],
+     "dia": "2026-12-21",
+     "hora": "17:00"
+    },
+    {
+     "tipo": "evento",
+     "clave": [
+      "reunion"
+     ],
+     "dia": "2026-12-23",
+     "hora": "17:00"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "el 10 y el 14 de enero tengo dentista a las 4pm",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "dentista"
+     ],
+     "dia": "2027-01-10",
+     "hora": "16:00"
+    },
+    {
+     "tipo": "evento",
+     "clave": [
+      "dentista"
+     ],
+     "dia": "2027-01-14",
+     "hora": "16:00"
+    }
+   ]
   }
  ]
 }

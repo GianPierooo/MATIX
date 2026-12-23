@@ -42,6 +42,7 @@ abstract class TareasRepository {
     String? cursoId,
     String? proyectoId,
     Repeticion? repeticion,
+    int? repeticionDia,
     DateTime? recordarEn,
   });
 
@@ -84,6 +85,7 @@ Map<String, dynamic> filaNuevaTarea({
   String? cursoId,
   String? proyectoId,
   Repeticion? repeticion,
+  int? repeticionDia,
   DateTime? recordarEn,
 }) => <String, dynamic>{
   'titulo': titulo,
@@ -94,6 +96,11 @@ Map<String, dynamic> filaNuevaTarea({
   if (cursoId != null) 'curso_id': cursoId,
   if (proyectoId != null) 'proyecto_id': proyectoId,
   if (repeticion != null) 'repeticion': repeticion.toJson(),
+  // El día del mes en Lima, para que un mes corto no se lo quite (0123).
+  if (repeticion == Repeticion.mensual && venceEn != null)
+    'repeticion_dia':
+        repeticionDia ??
+        venceEn.toUtc().subtract(const Duration(hours: 5)).day,
   if (recordarEn != null) 'recordar_en': recordarEn.toUtc().toIso8601String(),
 };
 
@@ -209,6 +216,7 @@ class TareasRepositoryCerebro with _LimpiezaNotif implements TareasRepository {
     String? cursoId,
     String? proyectoId,
     Repeticion? repeticion,
+    int? repeticionDia,
     DateTime? recordarEn,
   }) async {
     final body = filaNuevaTarea(
@@ -220,6 +228,7 @@ class TareasRepositoryCerebro with _LimpiezaNotif implements TareasRepository {
       cursoId: cursoId,
       proyectoId: proyectoId,
       repeticion: repeticion,
+      repeticionDia: repeticionDia,
       recordarEn: recordarEn,
     );
     final j = await _client.post('/api/v1/tareas', body);
@@ -393,6 +402,7 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
     String? cursoId,
     String? proyectoId,
     Repeticion? repeticion,
+    int? repeticionDia,
     DateTime? recordarEn,
   }) async {
     final fila = await _db
@@ -407,6 +417,7 @@ class TareasRepositorySupabase with _LimpiezaNotif implements TareasRepository {
             cursoId: cursoId,
             proyectoId: proyectoId,
             repeticion: repeticion,
+            repeticionDia: repeticionDia,
             recordarEn: recordarEn,
           ),
         )

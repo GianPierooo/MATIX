@@ -855,7 +855,10 @@ BorradorMovimiento? parsearMovimiento(
       for (final i in r.$2) {
         toks[i].usado = true;
       }
-      if (_nota(toks).isNotEmpty) {
+      // "27 en el chifa" es Comida, pero el chifa se queda en la nota.
+      final dicho = r.$2.map((i) => toks[i].norm).join(' ');
+      if (_nota(toks).isNotEmpty ||
+          dicho != normalizarTexto(r.$1.nombre)) {
         for (final i in r.$2) {
           toks[i].usado = false;
         }

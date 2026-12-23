@@ -606,12 +606,14 @@ class MatixChatLocal implements MatixChatRepository {
     String? venceIso,
     DateTime ahora, {
     Repeticion? repeticion,
+    int? repeticionDia,
   }) async {
     final vence = venceIso == null ? null : DateTime.parse(venceIso);
     final t = await _tareas.crear(
       titulo: titulo,
       venceEn: vence,
       repeticion: repeticion,
+      repeticionDia: repeticionDia,
     );
     memoria.recordar(
       Referente(

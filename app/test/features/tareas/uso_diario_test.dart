@@ -171,6 +171,7 @@ class _FakeRepo extends Fake implements TareasRepository {
     String? cursoId,
     String? proyectoId,
     Repeticion? repeticion,
+    int? repeticionDia,
     DateTime? recordarEn,
   }) async {
     creadas[titulo] = venceEn;

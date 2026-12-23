@@ -18,7 +18,21 @@ void main() {
       'prioridad': 'alta',
       'vence_en': '2026-07-15T14:00:00.000Z',
       'repeticion': 'mensual',
+      'repeticion_dia': 15,
     });
+  });
+
+  test('el día del mes es el de Lima; fin de mes manda 31', () {
+    Object? dia(Repeticion r, {int? d}) => filaNuevaTarea(
+      titulo: 'x',
+      // 28 de febrero, 11:59 pm en Lima: en UTC ya es 1 de marzo.
+      venceEn: DateTime.utc(2027, 3, 1, 4, 59),
+      repeticion: r,
+      repeticionDia: d,
+    )['repeticion_dia'];
+    expect(dia(Repeticion.mensual), 28);
+    expect(dia(Repeticion.mensual, d: 31), 31);
+    expect(dia(Repeticion.semanal, d: 31), isNull);
   });
 
   test('tareaDeRpc lee la fila de la respuesta de la RPC', () {

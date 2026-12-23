@@ -92,7 +92,11 @@ List<Cosa> _entenderLinea(String texto, DateTime ahora) {
 }
 
 List<Cosa> _entenderPreparado(String s, DateTime ahora) {
-  final trozos = _juntar(separarTrozos(s));
+  final trozos = [
+    for (final t in _juntar(separarTrozos(s)))
+      for (final (i, x) in _variasFechas(t.texto, ahora).indexed)
+        i == 0 ? Trozo(x, conector: t.conector) : Trozo(x, conector: 'y'),
+  ];
   final out = <Cosa>[];
   for (final t in trozos) {
     final texto = _mismaHora(
@@ -139,6 +143,69 @@ List<Cosa> _entenderPreparado(String s, DateTime ahora) {
     out.add(c);
   }
   return _heredarAtras(trozos, out, ahora);
+}
+
+const _semana = 'lunes|martes|miercoles|jueves|viernes|sabado|domingo';
+const _meses =
+    'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre';
+const _suHora =
+    '(?:\\s+a\\s+las?\\s+\\d{1,2}(?::\\d{2})?(?:\\s?[ap]m|\\s+de\\s+la\\s+(?:manana|tarde|noche))?)?';
+const _unaFecha =
+    'el\\s+(?:(?:$_semana)\\s+)?\\d{1,2}(?:\\s+de\\s+(?:$_meses))?(?![\\d:.])$_suHora|el\\s+(?:$_semana)(?![a-z])$_suHora';
+final _listaFechas = RegExp(
+  '(?<![a-z])(?:$_unaFecha)'
+  '(?:(?:\\s*,\\s*y\\s+|\\s*,\\s*|\\s+y\\s+)(?:$_unaFecha|\\d{1,2}(?:\\s+de\\s+(?:$_meses))?$_suHora(?![\\d:.])))+'
+  '(?=\\s*\$|\\s*,|\\s+(?:de|a|en|con|por|desde|tengo|hay|para)\\s)',
+);
+
+/// "reunión el 10 y el 14 de enero a las 5": dos reuniones. El mes y la hora
+/// dichos una vez valen para todas.
+List<String> _variasFechas(String texto, DateTime ahora) {
+  final n = normFecha(texto);
+  if (n.length != texto.length ||
+      rePregunta.hasMatch(n) ||
+      reOrden.hasMatch(n)) {
+    return [texto];
+  }
+  final m = _listaFechas.firstMatch(n);
+  if (m == null) return [texto];
+  final antes = texto.substring(0, m.start), despues = texto.substring(m.end);
+  final fechas = texto
+      .substring(m.start, m.end)
+      .split(RegExp(r'\s*,\s*(?:y\s+)?|\s+y\s+'));
+  String? mes, hora;
+  for (var i = fechas.length - 1; i >= 0; i--) {
+    var f = fechas[i];
+    if (!f.startsWith(RegExp('el ', caseSensitive: false))) f = 'el $f';
+    final suMes = RegExp(' de (?:$_meses)', caseSensitive: false).firstMatch(f);
+    if (suMes != null) {
+      mes = suMes[0];
+    } else if (mes != null && RegExp(r'\d').hasMatch(f)) {
+      f = f.replaceFirstMapped(
+        RegExp('^(el (?:\\p{L}+ )?\\d{1,2})', caseSensitive: false, unicode: true),
+        (x) => '${x[1]}$mes',
+      );
+    }
+    final suHora = RegExp(r' a las? \d.*$', caseSensitive: false).firstMatch(f);
+    if (suHora != null) {
+      hora = suHora[0];
+    } else if (hora != null) {
+      f = '$f$hora';
+    }
+    fechas[i] = f;
+  }
+  final out = [for (final f in fechas) '$antes$f$despues'.trim()];
+  // Solo planes: "gasté 20 el 10 y el 14" no son dos gastos.
+  for (final x in out) {
+    final c = _leer(x, ahora, const []);
+    if (c == null ||
+        c.inicio == null ||
+        c.titulo.trim().isEmpty ||
+        c.tipo != TipoCosa.evento && c.tipo != TipoCosa.tarea) {
+      return [texto];
+    }
+  }
+  return out;
 }
 
 final _soloMontoPlata = RegExp(

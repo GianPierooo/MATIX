@@ -51,6 +51,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
   bool _moviendo = false;
   Prioridad _prioridad = Prioridad.media;
   Repeticion? _repeticion;
+  Repeticion? _repeticionOriginal;
   String? _categoriaId;
   String? _cursoId;
   String? _proyectoId;
@@ -103,7 +104,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         _venceOriginal = _venceEn;
         _recordarEn = _aPared(t.recordarEn);
         _prioridad = t.prioridad;
-        _repeticion = t.repeticion;
+        _repeticion = _repeticionOriginal = t.repeticion;
         _categoriaId = t.categoriaId;
         _cursoId = t.cursoId;
         _proyectoId = t.proyectoId;
@@ -169,6 +170,13 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
           'curso_id': _cursoId,
           'proyecto_id': _proyectoId,
           'repeticion': _repeticion?.toJson(),
+          // Solo si cambió la fecha o la repetición: si no, conserva su día.
+          if (_repeticion != Repeticion.mensual)
+            'repeticion_dia': null
+          else if (_repeticionOriginal != Repeticion.mensual ||
+              _venceEn?.day != _venceOriginal?.day ||
+              _venceEn?.month != _venceOriginal?.month)
+            'repeticion_dia': _venceEn?.day,
           'recordar_en': _aInstante(_recordarEn)?.toIso8601String(),
           'nudges_silenciada': _nudgesSilenciados,
           if (_venceEn != _venceOriginal) ...{

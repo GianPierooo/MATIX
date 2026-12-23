@@ -50,6 +50,7 @@ class _MemTareas implements TareasRepository {
     String? cursoId,
     String? proyectoId,
     Repeticion? repeticion,
+    int? repeticionDia,
     DateTime? recordarEn,
   }) async => _nueva(titulo, vence: venceEn, rep: repeticion);
 

@@ -366,8 +366,13 @@ anotar que», «anota que ayer…») se quita sin perder el día (`normalizar.da
 
 «Cada fin de mes» y «el último día de cada mes» son una sola tarea mensual.
 «Cada 15» es el 15 de cada mes. «Quincenal» va al calendario cada 15 días, desde
-el próximo 15 o fin de mes. Límite: la base avanza desde la última fecha, así que
-una tarea del 31 que pasa por un mes corto se queda en ese día (28 o 30).
+el próximo 15 o fin de mes. La tarea guarda su
+día (`tareas.repeticion_dia`, migración 0123; 31 = el último): 31 ene, 28 feb, 31
+mar. Las creadas antes, sin ese dato, avanzan como siempre desde la última fecha.
+
+«Reunión el 10 y el 14 de enero a las 5» son dos eventos (`_variasFechas`): el mes
+y la hora dichos una vez valen para todos. «Compré huevos, leche y pan 22 soles» es
+un solo gasto con todo en la nota, y «27 en el chifa» conserva «Chifa».
 
 «Del 10 al 14 de enero» es un evento de todo el día con fin. Lo que no se vuelve
 una hora exacta («a primera hora», «en la tarde») se queda en el título. «Mañana
@@ -382,8 +387,8 @@ hora y monto. «A ciegas» es la primera vez que el motor vio esas frases:
 | reservado (130) | 15,4 % | 80,8 % | 91,5 % |
 | final_a (60, todas de varias cosas) | 0 % | 66,7 % | 95,0 % |
 | final_b (80) | 11,3 % | 82,5 % | 97,5 % |
-| final_c (120, escrito después de corregir) | 16,7 % | 87,5 % | 95,0 % |
-| ronda2 (115, préstamos, días seguidos, títulos, compras y repetidos) | no medido | no se midió a ciegas | 100 % |
+| final_c (120, escrito después de corregir) | 16,7 % | 87,5 % | 96,7 % |
+| ronda2 (121, préstamos, días seguidos, títulos, compras y repetidos) | no medido | no se midió a ciegas | 100 % |
 
 El número honesto es el de «a ciegas»: 78,1 % en los tres primeros y 87,5 % en
 el último. La meta del 95 % no se alcanzó. Para volver a medir hace falta un
@@ -393,8 +398,7 @@ Sigue fallando: frases largas con el verbo implícito («yoga a las 7 y mercado
 mañana por pescado»), transferencias a
 cuentas que no existen con ese nombre, y platos fuera del catálogo. Casi siempre
 lo dice o lo muestra mal en la tarjeta o en la respuesta. Puede omitir un
-detalle: «a dieta» junto a un peso, o el lugar cuando ya eligió la categoría
-(«27 en el chifa» queda en Comida, sin nota).
+detalle: «a dieta» junto a un peso.
 
 No hace sin IA: apagar alarmas (las maneja el Reloj), corregir por frase un
 movimiento viejo (se toca en Plata), adivinar comidas que no están en el catálogo

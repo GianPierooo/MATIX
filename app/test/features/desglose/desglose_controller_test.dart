@@ -35,6 +35,7 @@ class _FakeTareas implements TareasRepository {
     String? cursoId,
     String? proyectoId,
     Repeticion? repeticion,
+    int? repeticionDia,
     DateTime? recordarEn,
   }) async {
     creadas.add({
