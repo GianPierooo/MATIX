@@ -10,6 +10,14 @@
 > 2-dic con los datos intactos. Rumbo decidido: Matix sin servidor propio y
 > sin IA → `docs/Plan_Sin_Servidor.md`.
 >
+> **VOZ SIN IA (23-dic-2026):** motor nuevo en `features/asistente/entender/`.
+> Dictas varias cosas de un tiro y cada una sale en su tarjeta con tipo, día,
+> hora y monto; se corrige, se quita o se guarda todo con un toque, con
+> Deshacer por cada una. "Pagué la luz" da por hecho el pago fijo y "me acosté
+> a las 11" completa la noche. Lo que no entiende lo dice y lo ofrece como
+> tarea. Medido a ciegas: 87,5 % (antes 16,7 %) en un banco nuevo de 120 frases, 78,1 % en el primero reservado de 270 (la meta era 95 %). Falta probarlo en el
+> teléfono. Detalle: `docs/Asistente_Sin_IA.md`, sección 14.
+>
 > **REDISEÑO (11-dic-2026, 6 pasos hechos):** estructura nueva aprobada por Gian
 > (nota `Proyectos/Matix/Rediseno/Rediseno.md` de la biblioteca). Paso 1 HECHO:
 > barra fija Hoy · Agenda · [Matix] · Vida · Más (se retiró la barra

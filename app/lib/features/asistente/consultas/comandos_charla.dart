@@ -1,3 +1,4 @@
+import '../../../core/formatos.dart';
 import '../../../core/comandos/fechas_es.dart' show normFecha;
 import '../../finanzas/domain/disponible_hoy.dart';
 import '../../finanzas/presentation/formato_finanzas.dart';
@@ -133,7 +134,7 @@ class ComandosCharla {
     final l = [...await _pesos!()]..sort((a, b) => b.fecha.compareTo(a.fecha));
     if (l.isEmpty)
       return 'Todavía no tengo ningún peso tuyo. Dímelo así: «peso 72.5».';
-    String kg(double v) => v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1);
+    String kg(double v) => numeroMatix(v, hastaDecimales: 1);
     final u = l.first;
     final base =
         'Tu último peso fue ${kg(u.kg)} kg, el ${u.fecha.day}/${u.fecha.month}.';

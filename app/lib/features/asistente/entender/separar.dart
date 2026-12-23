@@ -549,7 +549,7 @@ final _cabezaPlata = RegExp(
 
 final _monto = RegExp(
   r'(?<![a-z0-9.,:/])(?:s/\.?\s*)?\d+(?:[.,]\d{1,3})*(?![\d])(?:\s*(?:sol(?:es)?|dolares))?'
-  r'(?=\s*(?:$|,|y\s|mas\s+(?:de|en|por)\s|otro\s|otra\s|en\s|de\s+(?!la\s+(?:manana|tarde|noche)|enero|febrero|marzo|abril|mayo|junio|julio|agosto|se|octubre|noviembre|diciembre)|del\s|por\s|para\s|al?\s|con\s|el\s|la\s|los\s|las\s|hoy|ayer|\d|[a-z]+\s+(?:por|a|en)\s+\d))',
+  r'(?:(?<=soles)(?=\s+[a-z]+\s+\d)|(?=\s*(?:$|,|y\s|mas\s+(?:de|en|por)\s|otro\s|otra\s|en\s|de\s+(?!la\s+(?:manana|tarde|noche)|enero|febrero|marzo|abril|mayo|junio|julio|agosto|se|octubre|noviembre|diciembre)|del\s|por\s|para\s|al?\s|con\s|el\s|la\s|los\s|las\s|hoy|ayer|\d|[a-z]+\s+(?:por|a|en)\s+\d)))',
 );
 
 /// Varios precios sin un verbo claro delante: "cine 44 soles y canchita 19",
@@ -664,6 +664,14 @@ List<Trozo> _montos(Trozo t) {
           ).hasMatch(n.substring(0, m.start)))
         m,
   ];
+  // "vendí 2 tortas en 70": el 2 es cuántas, no plata.
+  if (ms.length > 1 &&
+      RegExp(r'(?:compre|vendi|vendimos)\s*$').hasMatch(n.substring(0, cab.end)) &&
+      RegExp(
+        r'^\s*\d{1,2}\s+(?!soles)[a-z]+s\s+(?:por|a|en)\s+\d',
+      ).hasMatch(n.substring(cab.end))) {
+    ms.removeAt(0);
+  }
   if (ms.length < 2) return [t];
   // La cabeza sin el tiempo ni "le": "le pagué 70 al pintor y 130 en pintura".
   var cabeza = t.texto.substring(0, cab.end).trim();

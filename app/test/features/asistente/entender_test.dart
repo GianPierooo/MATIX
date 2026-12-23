@@ -109,6 +109,16 @@ void main() {
     'en el grifo dejé 90 y en la llantería 15': [
       'gasto 12-17 90.0', 'gasto 12-17 15.0', //
     ],
+    'despiértame mañana a las 7 menos cuarto': ['alarma 12-18T06:45'],
+    'vendí dos tortas en 70 soles': ['ingreso 12-17 70.0'],
+    'cuatro soles con veinte en la bodega': ['gasto 12-17 4.2'],
+    'compré pan 3 soles leche 5 con 50 y huevos 8': [
+      'gasto 12-17 3.0', 'gasto 12-17 5.5', 'gasto 12-17 8.0', //
+    ],
+    'peso 72,5': ['peso 12-17 72.5'],
+    'peso 72.5': ['peso 12-17 72.5'],
+    'peso 72 y medio': ['peso 12-17 72.5'],
+    'peso setenta y dos y medio': ['peso 12-17 72.5'],
     'pagué la cuota 7 del celular 129 soles': ['gasto 12-17 129.0'],
   };
   nuevos.forEach((f, esperado) {
@@ -125,7 +135,7 @@ void main() {
         .where((p) => !union.hasMatch(p))
         .toSet();
     final perdidas = <String>[];
-    for (final b in ['voz_es', 'voz_es_2a', 'voz_es_2b', 'voz_es_2c', 'voz_es_2d', 'voz_es_reservado', 'voz_es_final_a', 'voz_es_final_b']) {
+    for (final b in ['voz_es', 'voz_es_2a', 'voz_es_2b', 'voz_es_2c', 'voz_es_2d', 'voz_es_reservado', 'voz_es_final_a', 'voz_es_final_b', 'voz_es_final_c']) {
       for (final f in leerBanco(b)) {
         final trozos = separarTrozos(f.frase).map((t) => t.texto).join(' ');
         final faltan = palabras(f.frase).difference(palabras(trozos));

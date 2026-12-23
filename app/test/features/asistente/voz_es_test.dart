@@ -19,6 +19,7 @@ void main() {
     'voz_es_reservado': 90.0,
     'voz_es_final_a': 92.0,
     'voz_es_final_b': 96.0,
+    'voz_es_final_c': 93.0,
   };
   minimos.forEach((banco, minimo) {
     test('$banco: al menos $minimo %', () async {

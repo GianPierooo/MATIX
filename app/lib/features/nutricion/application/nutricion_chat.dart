@@ -1,3 +1,4 @@
+import '../../../core/formatos.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../asistente/registro/comando_matix.dart';
 import '../../matix/data/extension_chat_local.dart';
@@ -464,8 +465,7 @@ class NutricionChat implements ExtensionConComandos {
   };
 
   static String _kg(double kg) =>
-      (kg == kg.roundToDouble() ? kg.toInt().toString() : kg.toStringAsFixed(1))
-          .replaceAll('.', ',');
+      numeroMatix(kg, hastaDecimales: 1);
 
   ChatTurno _turno(
     String respuesta, {

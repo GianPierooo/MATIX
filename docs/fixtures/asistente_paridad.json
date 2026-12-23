@@ -798,7 +798,7 @@
       "turnos": [
         {
           "mensaje": "peso 72.5 kilos",
-          "respuesta": "Anoté tu peso de hoy: 72,5 kg. La tendencia la ves en Nutrición, en Peso.",
+          "respuesta": "Anoté tu peso de hoy: 72.5 kg. La tendencia la ves en Nutrición, en Peso.",
           "tools": [
             "registrar_peso"
           ],

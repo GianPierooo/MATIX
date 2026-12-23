@@ -47,7 +47,7 @@ final reAgua = RegExp(
 );
 
 final rePeso = RegExp(
-  r'^(?:hoy\s+|ya\s+|esta\s+manana\s+|ayer\s+)*(?:(?:me\s+)?pese,?|me\s+peso\s+y\s+(?:sale|salio|marca|marco|dice|da)|peso|mi\s+peso(?:\s+es)?|(?:ya\s+)?(?:baje|subi|llegue)\s+a|(?:ahora\s+|ya\s+)*(?:estoy|ando|sigo|amaneci|voy)\s+(?:en|pesando|con)|amaneci\s+(?:en|con|pesando))\s+(?:de\s+|los\s+)?\d{2,3}(?:[.,]\d+)?(?!\d|\s*(?:soles|dolares))',
+  r'^(?:hoy\s+|ya\s+|esta\s+manana\s+|ayer\s+)*(?:(?:me\s+)?pese,?|me\s+pes[eo]\s+y\s+(?:sale|salio|marca|marco|dice|da)|peso|mi\s+peso(?:\s+es)?|(?:ya\s+)?(?:baje|subi|llegue)\s+a|(?:ahora\s+|ya\s+)*(?:estoy|ando|sigo|amaneci|voy)\s+(?:en|pesando|con)|amaneci\s+(?:en|con|pesando))\s+(?:de\s+|los\s+)?\d{2,3}(?:[.,]\d+)?(?!\d|\s*(?:soles|dolares))',
 );
 final reBalanza = RegExp(r'\bbalanza\b.*?\b(\d{2,3})\b');
 

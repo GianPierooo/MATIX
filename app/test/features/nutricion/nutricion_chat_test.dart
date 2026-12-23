@@ -186,7 +186,7 @@ void main() {
 
     final p = (await chat.intentar('peso 63,5'))!;
     expect(repo.pesosG.values.single, 63.5);
-    expect(p.respuesta, contains('63,5 kg'));
+    expect(p.respuesta, contains('63.5 kg'));
 
     final c = (await chat.intentar('cuánto llevo hoy'))!;
     expect(c.respuesta, contains('Agua: 500'));

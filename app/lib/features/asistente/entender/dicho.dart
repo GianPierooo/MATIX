@@ -30,6 +30,11 @@ final List<(RegExp, String)> _dictado = [
   (_re('${_i}a la noche$_f'), 'en la noche'),
   (_re('(?<=\\p{L}) (?:pe|pes|pues),'), ','),
   // Plata dicha de otra forma.
+  (_re('$_i(?:1 |un )?sol (?:con )?(?:50|cincuenta)$_f'), '1.50 soles'),
+  (
+    _re('$_i(\\d+) sol(?:es)? con (\\d{2})(?: c[eé]ntimos)?$_f(?! sol)'),
+    r'$1.$2 soles',
+  ),
   (_re('${_i}se (?:fueron|fue) (?=\\d+(?:[.,]\\d+)?(?: soles)? en$_f)'), 'gasté '),
   (
     _re('${_i}me cobr(?:aron|[oó]) (?=\\d+(?:[.,]\\d+)?(?: soles)? (?:en|por)$_f)'),
@@ -221,7 +226,7 @@ final List<(RegExp, String)> _dictado = [
   ),
   (
     _re(
-      '^(?:mueve|pasa|transfiere|manda) (?=\\d+(?:[.,]\\d+)?(?: soles)? (?:de|del|desde) .* (?:a|al) )',
+      '^(?:mueve|p[aá]sa(?:te|me)?|transfiere|manda) (?=\\d+(?:[.,]\\d+)?(?: soles)? (?:de|del|desde) .* (?:a|al) )',
     ),
     'pasé ',
   ),
@@ -495,9 +500,10 @@ String _horasHabladas(String s) {
   );
   // "a las 6 menos 10" → 5:50.
   r = r.replaceAllMapped(
-    _re('${_i}las? (\\d{1,2}) menos (\\d{1,2})(?: minutos)?$_f(?!:)'),
+    _re('${_i}las? (\\d{1,2}) menos (cuarto|\\d{1,2})(?: minutos)?$_f(?!:)'),
     (m) {
-      final h = int.parse(m[1]!), min = int.parse(m[2]!);
+      final h = int.parse(m[1]!);
+      final min = m[2]!.toLowerCase() == 'cuarto' ? 15 : int.parse(m[2]!);
       if (h < 1 || h > 23 || min < 1 || min > 30) return m[0]!;
       return 'las ${h == 1 ? 12 : h - 1}:${60 - min}';
     },
@@ -703,6 +709,7 @@ String prepararDicho(String texto, DateTime ahora) {
       .replaceAll(RegExp(r'\s+'), ' ')
       .replaceAll(RegExp(r'\s+([,.;])'), r'$1')
       .trim();
+  s = s.replaceFirst(_re('^ya (?=recuérdame$_f)'), '');
   s = aplicarCorrecciones(s);
   return s.replaceAll(RegExp(r'\s+'), ' ').trim();
 }

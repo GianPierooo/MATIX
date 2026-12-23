@@ -202,7 +202,7 @@ class LectorCosas {
   }
 
   String _num(double v) =>
-      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
+      numeroMatix(v, hastaDecimales: 2);
 
   String _dia(Cosa c) {
     final d = c.dia ?? _hoy;

@@ -345,7 +345,29 @@ Toques contados en el código (falta medir segundos en el teléfono):
 
 Siri no anota por voz: solo tiene los dos atajos de Sueño.
 
-@@MEDIDAS@@
+«Pagué la luz» da por hecho el pago fijo si el monto se parece (Deshacer lo
+devuelve) y «me acosté a las 11» completa la noche que solo tenía el despertar.
+
+Cuánto entiende. Una frase vale solo si TODO lo dicho queda con su tipo, día,
+hora y monto. «A ciegas» es la primera vez que el motor vio esas frases:
+
+| Banco (frases) | Chat anterior | A ciegas | Tras corregir |
+|---|---|---|---|
+| reservado (130) | 15,4 % | 80,8 % | 91,5 % |
+| final_a (60, todas de varias cosas) | 0 % | 66,7 % | 93,3 % |
+| final_b (80) | 11,3 % | 82,5 % | 97,5 % |
+| final_c (120, escrito después de corregir) | 16,7 % | 87,5 % | 94,2 % |
+
+El número honesto es el de «a ciegas»: 78,1 % en los tres primeros y 87,5 % en
+el último. La meta del 95 % no se alcanzó. Para volver a medir hace falta un
+banco nuevo: estos ya se miraron y solo cuidan que no se retroceda.
+
+Sigue fallando: frases largas con el verbo implícito («yoga a las 7 y mercado
+mañana por pescado»), quién debe a quién dentro de una lista, transferencias a
+cuentas que no existen con ese nombre, y platos fuera del catálogo. Casi siempre
+lo dice o lo muestra mal en la tarjeta o en la respuesta. Puede omitir un
+detalle: «a dieta» junto a un peso, o el lugar cuando ya eligió la categoría
+(«27 en el chifa» queda en Comida, sin nota).
 
 No hace sin IA: apagar alarmas (las maneja el Reloj), corregir por frase un
 movimiento viejo (se toca en Plata), adivinar comidas que no están en el catálogo
