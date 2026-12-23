@@ -22,6 +22,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 ## ✅ Hecho (capacidades cerradas)
 
 - [x] Sin IA: nada pide claves ni llama al cerebro (`MatixConfig.cerebroActivo` apagado) y el chat local aprende atajos de Gian (0060, Ajustes > Lo que Matix aprendió).
+- [x] Correcciones de la prueba completa (23-dic-2026): Deshacer que funciona tras cambiar de pantalla, avisos que se van solos y se leen en modo claro, espacio final sobre la barra, app en español de Perú (semana desde el lunes), Hoy sin repetidos y con hora viva, sueño en Tu semana, y formatos únicos (`core/formatos.dart`).
 - [x] Pregúntale a Matix, interfaz lista detrás del flag `asistenteLocal` (apagado): tarjetas, chips de corrección, Deshacer, voz y estados. Se enciende cuando el banco de frases de SIN-IA pase el 95 %.
 - [x] Asistente sin IA, fases 1-6: registro, tubería, fechas ampliadas, preguntas sobre sus datos, utilidades y aprender de correcciones (0110 alias, 0111 lo no entendido). Banco `asistente_es.json` de 470 frases al 100 % (91,5 % en frases nuevas): ya pasa el 95 %; `asistenteLocal` ENCENDIDO por defecto desde el 16-dic-2026 (se apaga con `--dart-define MATIX_ASISTENTE=false`).
 

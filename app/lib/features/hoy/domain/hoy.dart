@@ -1,3 +1,4 @@
+import '../../../core/formatos.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../eventos/domain/evento.dart';
 import '../../finanzas/domain/movimiento.dart';
@@ -23,11 +24,8 @@ bool tareaTieneHora(Tarea t) {
   return !finDia && !medianoche;
 }
 
-String horaCorta(DateTime instante) {
-  final l = pared(instante);
-  return '${l.hour.toString().padLeft(2, '0')}:'
-      '${l.minute.toString().padLeft(2, '0')}';
-}
+/// Hora de Lima con el formato único de la app ("11:10 p. m.").
+String horaCorta(DateTime instante) => horaMatix(pared(instante));
 
 /// Pendientes cuyo plazo cae hoy (Lima) y todavía no pasó, ordenadas: con
 /// hora primero (por hora), luego las sin hora.

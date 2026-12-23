@@ -1637,6 +1637,27 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- Correcciones de la prueba completa (23-dic-2026): (1) todo aviso con
+  Deshacer pasa por `core/undo_snackbar.dart`, que entrega al Deshacer el
+  contenedor de la APP (`onUndo: (app) async {...}`): funciona aunque la
+  pantalla que lo mostró ya se cerró (Hoy, Plata, agua, peso, plan, tareas);
+  (2) todo aviso con botón se arma con `avisoMatix` (`persist: false`, 6 s):
+  ya no queda pegado; (3) los avisos usan los colores del tema
+  (`coloresAviso`), legibles en modo claro; una prueba vigila que nadie arme
+  un `SnackBarAction` fuera del helper. (4) `MatixLayout.alturaBarraNav` = 98
+  (la barra real; una prueba la mide): "Anota algo" y el final de cada
+  pestaña ya no quedan tapados. (5) App en español de Perú
+  (`flutter_localizations`, `core/idioma_app.dart`): selector de fecha y hora,
+  "Atrás" y menús en español, semana desde el lunes. (6) Hoy: saludo en una
+  línea (fecha y botones arriba), el evento de la tarjeta AHORA no se repite
+  en "Lo importante", "Vas bajo de agua" no sale si no anotaste agua en la
+  semana, y la hora avanza sola (`core/reloj.dart`). (7) "Tu semana" muestra
+  cuánto dormiste (promedio de la semana); Editar tarea oculta "Curso" con
+  Universidad apagada. (8) Formatos únicos en `core/formatos.dart`:
+  `numeroMatix` (2,147 · 2,147.50), `horaMatix` (11:10 p. m.),
+  `duracionMatix` (7 h 20 min) y `horaCompactaMatix` (14:30, solo para la
+  columna de 40 dp de los widgets de inicio). Hoy, Cuerpo, Sueño y Tu semana
+  ya los usan; las demás áreas migran lo suyo.
 - Pregúntale a Matix, interfaz (16-dic-2026, docs/Asistente_Sin_IA.md): el
   chat local se presenta como asistente detrás del flag `asistenteLocal`
   (`--dart-define MATIX_ASISTENTE=true`, apagado por defecto, separado de

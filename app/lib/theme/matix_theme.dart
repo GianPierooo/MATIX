@@ -82,11 +82,11 @@ ThemeData buildMatixTheme([Brightness? brightness]) {
       surfaceTintColor: Colors.transparent,
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: oscuro ? MatixColors.cardHi : MatixColors.text,
+      backgroundColor: coloresAviso(oscuro).fondo,
       contentTextStyle: MatixText.body.copyWith(
-        color: oscuro ? MatixColors.text : Colors.white,
+        color: coloresAviso(oscuro).letra,
       ),
-      actionTextColor: oscuro ? MatixColors.accent : const Color(0xFF8AB4FF),
+      actionTextColor: coloresAviso(oscuro).accion,
     ),
     // Transición suave y corta entre pantallas (respeta "reducir
     // movimiento" del sistema).
@@ -102,3 +102,12 @@ ThemeData buildMatixTheme([Brightness? brightness]) {
     ],
   );
 }
+
+/// Colores de los avisos (SnackBar): oscuro con letra blanca en modo claro,
+/// claro con letra clara en modo oscuro. Todo aviso usa estos (no fuerza
+/// fondo propio), así siempre se lee.
+({Color fondo, Color letra, Color accion}) coloresAviso(bool oscuro) => (
+  fondo: oscuro ? MatixColors.cardHi : MatixColors.text,
+  letra: oscuro ? MatixColors.text : Colors.white,
+  accion: oscuro ? MatixColors.accent : const Color(0xFF8AB4FF),
+);

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../config.dart';
 import '../../../core/areas_visibles.dart';
+import '../../../core/undo_snackbar.dart';
 import '../../../widgets/chat_pronto.dart';
 import '../../cuerpo/presentation/cuerpo_screen.dart' show colorEntreno;
 import '../../ejercicio/presentation/entreno_rapido_sheet.dart';
@@ -432,18 +433,12 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
   }
 
   void _avisar(String mensaje, Future<void> Function() deshacer) {
-    widget.messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(mensaje),
-          duration: const Duration(seconds: 5),
-          action: SnackBarAction(
-            label: 'Deshacer',
-            onPressed: () => deshacer().catchError((_) {}),
-          ),
-        ),
-      );
+    mostrarAvisoEn(
+      widget.messenger,
+      mensaje,
+      accion: 'Deshacer',
+      alTocar: () => deshacer().catchError((_) {}),
+    );
   }
 
   /// Guarda y devuelve (mensaje, deshacer), o null si se delegó a otra

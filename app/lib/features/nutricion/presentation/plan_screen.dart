@@ -487,13 +487,13 @@ Future<void> loComiDelPlan(
       mensaje:
           'Registré ${items.first.comida.etiqueta.toLowerCase()}: '
           '${kcalTxt(kcal.toDouble())}',
-      onUndo: () async {
+      onUndo: (app) async {
         await repo.borrarRegistros([for (final r in rs) r.id]);
         await Future.wait([
           for (final i in items) repo.marcarPlan(i.id, hecho: false),
         ]);
-        ref.invalidate(planSemanaProvider(lunes));
-        refrescarDia(ref, fecha);
+        app.invalidate(planSemanaProvider(lunes));
+        refrescarDiaEn(app, fecha);
       },
     );
   } catch (e) {

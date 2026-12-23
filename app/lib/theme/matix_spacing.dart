@@ -48,8 +48,9 @@ class MatixLayout {
 
   /// Alto aproximado de la barra de navegación inferior del HomeShell (sin el
   /// safe area del sistema, que se cuenta aparte vía `viewPadding`). El
-  /// `_MatixBottomNav` mide ~64 px de contenido (iconos + labels + padding).
-  static const double alturaBarraNav = 64;
+  /// `_MatixBottomNav` mide 98 px (el personaje central de 62 + "Matix" +
+  /// padding); `barra_nav_altura_test` lo mide y falla si la barra crece.
+  static const double alturaBarraNav = 98;
 
   /// Holgura visual mínima: el "saliente" del FAB central (`Transform.translate
   /// (-22)`) + aire para que no quede pegado.

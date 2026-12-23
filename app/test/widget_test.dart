@@ -59,4 +59,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('app de recetas'), findsOneWidget);
   });
+
+  testWidgets('Hoy a 320 px: el saludo va en una sola línea', (tester) async {
+    tester.view.physicalSize = const Size(960, 2100);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_appBajoScope());
+    await tester.pump();
+    final saludo = find.textContaining(RegExp(r'^Buen(os|as) '));
+    expect(saludo, findsOneWidget);
+    // Una línea de 22 px (antes se partía: "Buena / s").
+    expect(tester.getSize(saludo).height, lessThan(40));
+    expect(tester.getRect(saludo).right, lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
+  });
 }

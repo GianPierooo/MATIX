@@ -202,10 +202,18 @@ final checksHabitosProvider =
 DateTime hoyLima() => soloDia(ahoraLima());
 
 /// Refresca lo que cambia al registrar comida o agua.
-void refrescarDia(WidgetRef ref, DateTime dia) {
-  ref.invalidate(resumenDiaProvider(soloDia(dia)));
-  ref.invalidate(historialNutricionProvider);
-  ref.invalidate(notaDiaProvider(soloDia(dia)));
+void refrescarDia(WidgetRef ref, DateTime dia) =>
+    _refrescarDia(ref.invalidate, dia);
+
+/// Igual que [refrescarDia] con el contenedor de la app (el Deshacer, que
+/// corre con la pantalla ya cerrada).
+void refrescarDiaEn(ProviderContainer app, DateTime dia) =>
+    _refrescarDia(app.invalidate, dia);
+
+void _refrescarDia(void Function(ProviderOrFamily) invalidar, DateTime dia) {
+  invalidar(resumenDiaProvider(soloDia(dia)));
+  invalidar(historialNutricionProvider);
+  invalidar(notaDiaProvider(soloDia(dia)));
 }
 
 /// "Lo importante hoy" de Comida (Revision_Apartados §1): agua baja por la
@@ -217,12 +225,19 @@ final avisosHoyNutricionProvider = FutureProvider<List<AvisoHoy>>((ref) async {
     final resumen = await ref.watch(resumenDiaProvider(hoy).future);
     final metas = await ref.watch(metasDeHoyProvider.future);
     final perfil = await ref.watch(perfilNutricionProvider.future);
+    final ahora = DateTime.now().toUtc();
+    final aguaSemana = resumen.aguaMl > 0
+        ? null
+        : await ref
+              .read(nutricionRepoProvider)
+              .aguaEntre(ahora.subtract(const Duration(days: 7)), ahora);
     final avisos = avisosNutricion(
       ahoraLima: ahoraLima(),
       metas: metas,
       aguaMl: resumen.aguaMl,
       proteina: resumen.total.proteina,
       vasoMl: perfil.vasoMl,
+      registraAgua: aguaSemana == null || aguaSemana.isNotEmpty,
     );
     return [
       for (final a in avisos)

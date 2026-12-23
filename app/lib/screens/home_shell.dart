@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/matix_client.dart';
 import '../config.dart';
+import '../core/undo_snackbar.dart';
 import '../features/sueno/application/acciones_sueno.dart';
 import '../features/avisos/avisos_locales.dart';
 import '../features/autoupdate/data/update_service.dart';
@@ -119,12 +120,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       debugPrint('Cerebro OK: $info');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('No se pudo contactar al cerebro. ${explicarError(e)}'),
-          duration: const Duration(seconds: 5),
-          action: SnackBarAction(label: 'Reintentar', onPressed: _pingCerebro),
-        ),
+      mostrarAviso(
+        context,
+        'No se pudo contactar al cerebro. ${explicarError(e)}',
+        accion: 'Reintentar',
+        alTocar: _pingCerebro,
       );
     }
   }
@@ -263,6 +263,16 @@ class _NavItem {
   final IconData activeIcon;
   final bool isCenter;
 }
+
+/// La barra de abajo, sola, para medir su alto en pruebas (el espacio final
+/// de las pestañas, [MatixLayout.alturaBarraNav], tiene que cubrirla).
+@visibleForTesting
+Widget barraNavegacionParaPrueba() => _MatixBottomNav(
+  currentIndex: 0,
+  onTap: (_) {},
+  onCapturar: () {},
+  chatDisponible: false,
+);
 
 class _MatixBottomNav extends StatelessWidget {
   const _MatixBottomNav({

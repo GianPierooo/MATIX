@@ -1,6 +1,7 @@
 import '../../../core/comandos/fechas_es.dart';
 import '../../finanzas/domain/movimiento.dart';
 import '../../proyectos/domain/proyecto.dart';
+import '../../sueno/domain/registro_sueno.dart';
 import '../../tareas/domain/tarea.dart';
 
 const _dias = [
@@ -154,5 +155,30 @@ ResumenSemana armarSemana({
     activos: activos.length,
     avanzaron: avanzaron,
     atrasado: atrasado,
+  );
+}
+
+/// El sueño de la semana: promedio dormido de las noches que despiertan de
+/// lunes a domingo (la del domingo al lunes cuenta para el lunes). Solo las
+/// noches completas (con "Me voy a dormir" y "Ya estoy despierto").
+({Duration? promedio, int noches}) suenoDeLaSemana(
+  List<NocheSueno> noches,
+  DateTime lunes,
+) {
+  final desde = lunes.subtract(const Duration(days: 1));
+  final hasta = lunes.add(const Duration(days: 5));
+  var total = Duration.zero;
+  var n = 0;
+  for (final x in noches) {
+    final d = DateTime.utc(x.noche.year, x.noche.month, x.noche.day);
+    if (d.isBefore(desde) || d.isAfter(hasta)) continue;
+    final dormido = x.dormido;
+    if (dormido == null) continue;
+    total += dormido;
+    n++;
+  }
+  return (
+    promedio: n == 0 ? null : Duration(minutes: total.inMinutes ~/ n),
+    noches: n,
   );
 }

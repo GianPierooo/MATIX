@@ -1,3 +1,4 @@
+import '../../../core/formatos.dart' show horaCompactaMatix;
 import '../../eventos/domain/evento.dart';
 import '../../hoy/domain/hoy.dart';
 import '../../tareas/domain/tarea.dart';
@@ -24,7 +25,7 @@ DatosWidget construirDatosWidgetHoy({
   int maxSiguientes = 8,
 }) {
   final fecha = fechaCorta(pared(ahora));
-  final actualizado = horaCorta(ahora);
+  final actualizado = _hora(ahora);
   if (!datosListos) {
     return DatosWidget(
       vacio: true,
@@ -46,7 +47,7 @@ DatosWidget construirDatosWidgetHoy({
   var proximoRel = '';
   if (s != null) {
     proximo = s.tarea != null
-        ? _itemTarea(s.tarea!, hora: horaCorta(s.inicio))
+        ? _itemTarea(s.tarea!, hora: _hora(s.inicio))
         : _itemEvento(s.evento!);
     proximoRel = s.enCurso(ahora) ? 'Ahora' : _mayuscula(s.cuanto(ahora));
     sigProximo = ItemSiguiente(
@@ -84,7 +85,7 @@ DatosWidget construirDatosWidgetHoy({
       final ini = t.bloqueInicio ?? t.plazoEfectivo!;
       conHora.add(
         ItemSiguiente(
-          item: _itemTarea(t, hora: horaCorta(ini)),
+          item: _itemTarea(t, hora: _hora(ini)),
           inicio: ini,
           fin: t.bloqueInicio != null ? t.bloqueFin : null,
         ),
@@ -136,7 +137,7 @@ WidgetItem _itemTarea(Tarea t, {required String hora}) => WidgetItem(
 );
 
 WidgetItem _itemEvento(Evento e, {String? hora}) => WidgetItem(
-  hora: hora ?? horaCorta(e.iniciaEn),
+  hora: hora ?? _hora(e.iniciaEn),
   titulo: e.titulo,
   fijo: true,
   colorHex: colorWidget('evento', true),
@@ -177,3 +178,7 @@ Duration hastaMedianocheLima(DateTime ahora) {
   );
   return const Duration(days: 1) - pasado + const Duration(minutes: 1);
 }
+
+/// Columna de hora fija (40 dp) de los widgets de inicio: "14:30", no
+/// "2:30 p. m." (no cabe). Ver `horaCompactaMatix` en core/formatos.dart.
+String _hora(DateTime instante) => horaCompactaMatix(pared(instante));

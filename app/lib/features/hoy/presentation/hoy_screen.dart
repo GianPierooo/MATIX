@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/hub_refresh.dart';
+import '../../../core/reloj.dart';
 import '../../../core/movimiento.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../screens/pestana_provider.dart';
@@ -50,8 +52,11 @@ class HoyScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ahora = DateTime.now();
+    // La hora avanza sola (antes quedaba congelada en la de apertura).
+    final ahora = ref.watch(relojMinutoProvider);
     final abajo = MatixLayout.scrollBottom(context);
+    // El evento de la tarjeta AHORA no se repite en "Lo importante hoy".
+    final eventoAhora = _siguiente(ref, ahora)?.evento?.id;
     return Scaffold(
       body: FondoMatix(
         color: MatixColors.purple,
@@ -79,7 +84,7 @@ class HoyScreen extends ConsumerWidget {
                     // Motivación del día (METAS): arriba por la mañana,
                     // junto a Tus metas el resto del día.
                     if (_manana(ahora)) const _Motivacion(),
-                    const Aparecer(child: LoImportanteHoy()),
+                    Aparecer(child: LoImportanteHoy(sinEvento: eventoAhora)),
                     const Aparecer(orden: 1, child: _TarjetaAhora()),
                     const Aparecer(orden: 2, child: _TareasDeHoy()),
                     const Aparecer(orden: 3, child: TuDiaEnNumeros()),
@@ -124,6 +129,12 @@ class _Motivacion extends StatelessWidget {
     padding: EdgeInsets.only(bottom: 16),
     child: TarjetaMotivacion(),
   );
+}
+
+/// Lo que va en la tarjeta AHORA (evento o tarea con hora), o null.
+Siguiente? _siguiente(WidgetRef ref, DateTime ahora) {
+  final tareas = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
+  return siguienteDeHoy(_eventosHoy(ref), tareasParaHoy(tareas, ahora), ahora);
 }
 
 /// Eventos de hoy (Lima) como lista; vacía mientras carga.
@@ -171,7 +182,11 @@ class _Cabecera extends ConsumerWidget {
     // "Sábado 13 · 7:40" (hora de Lima).
     final fecha =
         '${DateFormat("EEEE d", 'es').format(pared(ahora))} · ${horaCorta(ahora)}';
+    // Fecha y botones arriba; el saludo abajo, a todo el ancho y en UNA
+    // línea (antes compartía fila con los 3 botones y se partía: a 320 px
+    // salía "Buena / s").
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Rebote(
           clave: gesto,
@@ -182,26 +197,47 @@ class _Cabecera extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                fecha[0].toUpperCase() + fecha.substring(1),
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: MatixColors.muted,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      fecha[0].toUpperCase() + fecha.substring(1),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: MatixColors.muted,
+                      ),
+                    ),
+                  ),
+                  ..._botones(context, hayAvisos),
+                ],
               ),
-              Text(
-                nombre.isEmpty ? saludo(ahora) : '${saludo(ahora)}, $nombre',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.4,
-                  color: MatixColors.text,
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  nombre.isEmpty ? saludo(ahora) : '${saludo(ahora)}, $nombre',
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                    color: MatixColors.text,
+                  ),
                 ),
               ),
             ],
           ),
         ),
+      ],
+    );
+  }
+
+  List<Widget> _botones(BuildContext context, bool hayAvisos) => [
         IconButton.outlined(
           tooltip: 'Buscar',
           style: estiloBotonCabecera(),
@@ -230,9 +266,7 @@ class _Cabecera extends ConsumerWidget {
           const SizedBox(width: 6),
           const BotonChatPronto(),
         ],
-      ],
-    );
-  }
+      ];
 }
 
 /// Tarjeta AHORA: lo que toca, con Hecho y Después de un toque. Si es un
@@ -242,7 +276,7 @@ class _TarjetaAhora extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ahora = DateTime.now();
+    final ahora = ref.watch(relojMinutoProvider);
     final tareas = ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[];
     final hoy = tareasParaHoy(tareas, ahora);
     final s = siguienteDeHoy(_eventosHoy(ref), hoy, ahora);
@@ -399,9 +433,9 @@ Future<void> posponerConHoja(
   mostrarSnackbarDeshacer(
     context,
     mensaje: 'Pasó a ${DateFormat("EEE d, HH:mm", 'es').format(l)}',
-    onUndo: () async {
+    onUndo: (app) async {
       await repo.actualizar(t.id, cambiosDeshacerMover(t));
-      ref.invalidate(tareasProvider);
+      invalidarHubEn(app);
     },
   );
 }
@@ -686,9 +720,9 @@ class _FilaTareaCheckState extends ConsumerState<FilaTareaCheck> {
       mostrarSnackbarDeshacer(
         context,
         mensaje: 'Hecha: ${t.titulo}',
-        onUndo: () async {
+        onUndo: (app) async {
           await repo.marcarCompletada(t.id, completada: false);
-          ref.invalidate(tareasProvider);
+          invalidarHubEn(app);
         },
       );
     } catch (_) {

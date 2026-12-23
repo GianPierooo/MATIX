@@ -46,14 +46,13 @@ Future<void> moverTareaConDeshacer(
   invalidarHub(ref);
   if (!context.mounted) return;
   final nueva = DateTime.parse(cambios['vence_en'] as String);
-  final refrescar = invalidadorHub(context);
   mostrarSnackbarDeshacer(
     context,
     mensaje:
         '«${t.titulo}» para ${fraseFecha(ahoraLima(nueva), ahoraLima(ahora))}',
-    onUndo: () async {
+    onUndo: (app) async {
       await repo.actualizar(t.id, cambiosDeshacerMover(t));
-      refrescar();
+      invalidarHubEn(app);
     },
   );
 }
@@ -85,17 +84,16 @@ Future<void> moverVariasAHoy(
   }
   invalidarHub(ref);
   if (movidas.isEmpty || !context.mounted) return;
-  final refrescar = invalidadorHub(context);
   mostrarSnackbarDeshacer(
     context,
     mensaje: movidas.length == 1
         ? 'Pasé 1 tarea a hoy'
         : 'Pasé ${movidas.length} tareas a hoy',
-    onUndo: () async {
+    onUndo: (app) async {
       for (final t in movidas) {
         await repo.actualizar(t.id, cambiosDeshacerMover(t));
       }
-      refrescar();
+      invalidarHubEn(app);
     },
   );
 }
@@ -120,13 +118,12 @@ Future<void> completarConDeshacer(
   }
   invalidarHub(ref);
   if (!context.mounted) return;
-  final refrescar = invalidadorHub(context);
   mostrarSnackbarDeshacer(
     context,
     mensaje: '«${t.titulo}» hecha',
-    onUndo: () async {
+    onUndo: (app) async {
       await repo.marcarCompletada(t.id, completada: false);
-      refrescar();
+      invalidarHubEn(app);
     },
   );
 }
@@ -158,15 +155,14 @@ Future<void> posponerConDeshacer(
   final venceNuevo = cambios['vence_en'] as String?;
   final nueva = venceNuevo != null ? DateTime.parse(venceNuevo) : t.venceEn!;
   final cuando = fraseFecha(ahoraLima(nueva), ahoraLima(ahora));
-  final refrescar = invalidadorHub(context);
   mostrarSnackbarDeshacer(
     context,
     mensaje: venceNuevo != null
         ? '«${t.titulo}» para $cuando'
         : 'Solté el rato de «${t.titulo}»; la entrega sigue para $cuando',
-    onUndo: () async {
+    onUndo: (app) async {
       await repo.actualizar(t.id, cambiosDeshacerMover(t));
-      refrescar();
+      invalidarHubEn(app);
     },
   );
 }

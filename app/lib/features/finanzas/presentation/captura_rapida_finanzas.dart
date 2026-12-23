@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
 import '../../matix/data/dictado_nativo_service.dart';
 import '../application/registro_rapido.dart';
@@ -30,6 +31,7 @@ Future<bool> guardarRapido(
   BorradorMovimiento b,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
+  final app = ProviderScope.containerOf(context, listen: false);
   final arbol = ref.read(arbolCategoriasProvider);
   final cuentas = ref.read(cuentasFinProvider).valueOrNull ?? const <Cuenta>[];
   final historial =
@@ -60,33 +62,32 @@ Future<bool> guardarRapido(
       hoy: hoyLima(),
       soles: montoSoles,
     );
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            aviso == null ? 'Anotado: $texto.' : 'Anotado: $texto. $aviso',
-          ),
-          duration: Duration(seconds: aviso == null ? 4 : 8),
-          action: SnackBarAction(
-            label: 'Deshacer',
-            onPressed: () async {
-              try {
-                await repo.borrar(m.id);
-              } catch (e) {
-                // Si no se pudo, que no crea que se deshizo: sigue anotado.
-                if (e is! MovimientoNoEncontrado) {
-                  messenger.showSnackBar(SnackBar(
-                    content: Text('${errorLegible(e, accion: 'deshacerlo')} '
-                        'Sigue anotado; bórralo desde la lista.'),
-                  ));
-                }
-              }
-              ref.invalidate(movimientosListProvider);
-            },
-          ),
-        ),
-      );
+    // El Deshacer usa el contenedor de la app (tomado antes de cualquier
+    // await): suele tocarse con esta hoja ya cerrada, y el `ref` de un widget
+    // desmontado lanza y deja el total viejo en pantalla.
+    mostrarDeshacerEn(
+      messenger,
+      app,
+      mensaje: aviso == null ? 'Anotado: $texto.' : 'Anotado: $texto. $aviso',
+      duracion: Duration(seconds: aviso == null ? 6 : 9),
+      onUndo: (app) async {
+        try {
+          await repo.borrar(m.id);
+        } on MovimientoNoEncontrado {
+          // Ya no estaba: da igual, se refresca abajo.
+        } catch (e) {
+          // Si no se pudo, que no crea que se deshizo: sigue anotado.
+          app.invalidate(movimientosListProvider);
+          mostrarAvisoEn(
+            messenger,
+            '${errorLegible(e, accion: 'deshacerlo')} '
+            'Sigue anotado; bórralo desde la lista.',
+          );
+          return;
+        }
+        app.invalidate(movimientosListProvider);
+      },
+    );
     return true;
   } catch (_) {
     messenger.showSnackBar(

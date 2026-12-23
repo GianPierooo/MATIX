@@ -471,13 +471,12 @@ class _FilaTareaState extends ConsumerState<_FilaTarea> {
           invalidarHub(ref);
           // Solo ofrecemos deshacer al completar.
           if (v && context.mounted) {
-            final refrescar = invalidadorHub(context);
             mostrarSnackbarDeshacer(
               context,
               mensaje: '«${t.titulo}» completada',
-              onUndo: () async {
+              onUndo: (app) async {
                 await repo.marcarCompletada(t.id, completada: false);
-                refrescar();
+                invalidarHubEn(app);
               },
             );
           }

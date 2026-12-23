@@ -59,9 +59,9 @@ Future<void> registrarAvanceMeta(
       mensaje: m.tipo == TipoMeta.habito
           ? 'Anotado: ${despues.hechasSemana} de ${m.vecesSemana} esta semana'
           : 'Anotado: ${numMeta(despues.real)} de ${numMeta(m.objetivo ?? 0)}',
-      onUndo: () async {
+      onUndo: (app) async {
         await repo.borrarAvance(id);
-        contenedor.invalidate(metasProvider);
+        app.invalidate(metasProvider);
       },
     );
   } catch (e) {

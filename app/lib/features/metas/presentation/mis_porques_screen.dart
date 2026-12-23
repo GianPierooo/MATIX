@@ -289,9 +289,9 @@ Future<void> _borrar(BuildContext context, WidgetRef ref, Porque p) async {
   mostrarSnackbarDeshacer(
     context,
     mensaje: 'Lo borré',
-    onUndo: () async {
+    onUndo: (app) async {
       await repo.restaurar(p);
-      cont.invalidate(porquesProvider);
+      app.invalidate(porquesProvider);
     },
   );
 }

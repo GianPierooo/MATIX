@@ -143,13 +143,13 @@ Future<void> registrarPeso(BuildContext context, WidgetRef ref) async {
     mostrarSnackbarDeshacer(
       context,
       mensaje: 'Peso guardado: ${kg.toStringAsFixed(1)} kg',
-      onUndo: () async {
+      onUndo: (app) async {
         if (anterior != null) {
           await repo.guardarPeso(hoy, anterior.kg);
         } else {
           await repo.borrarPeso(hoy);
         }
-        ref.invalidate(pesosProvider);
+        app.invalidate(pesosProvider);
       },
     );
   } catch (e) {

@@ -82,13 +82,12 @@ Future<bool> moverAlSiguienteHueco(
   }
   invalidarHub(ref);
   if (!context.mounted) return true;
-  final refrescar = invalidadorHub(context);
   mostrarSnackbarDeshacer(
     context,
     mensaje: '«${t.titulo}» para ${fraseHueco(hueco, ahora)}',
-    onUndo: () async {
+    onUndo: (app) async {
       await repo.actualizar(t.id, cambiosDeshacerMover(t));
-      refrescar();
+      invalidarHubEn(app);
       alDeshacer?.call();
     },
   );
@@ -151,7 +150,6 @@ Future<void> moverVariasAlPlanificador(
     return;
   }
   if (!context.mounted) return;
-  final refrescar = invalidadorHub(context);
   final sobran = aColocar.length - movidas.length;
   final base = movidas.length == 1
       ? 'Acomodé 1 tarea en tu agenda'
@@ -163,11 +161,11 @@ Future<void> moverVariasAlPlanificador(
         : sobran == 0
         ? base
         : '$base. ${sobran == 1 ? '1 no cupo' : '$sobran no cupieron'} en 7 días.',
-    onUndo: () async {
+    onUndo: (app) async {
       for (final t in movidas) {
         await repo.actualizar(t.id, cambiosDeshacerMover(t));
       }
-      refrescar();
+      invalidarHubEn(app);
     },
   );
 }

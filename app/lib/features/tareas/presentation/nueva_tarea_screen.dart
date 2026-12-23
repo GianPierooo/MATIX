@@ -6,6 +6,7 @@ import '../../../core/comandos/fechas_es.dart';
 import '../../../core/errores_legibles.dart';
 import '../../../core/movimiento.dart';
 import '../../../core/hub_refresh.dart';
+import '../../../core/universidad_activa.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../../widgets/estados.dart';
 import '../../../core/urgencia.dart';
@@ -264,9 +265,9 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         mensaje: titulo.isEmpty
             ? 'Tarea en la papelera'
             : '«$titulo» en la papelera',
-        onUndo: () async {
+        onUndo: (app) async {
           await repo.restaurar(tareaId);
-          refrescar();
+          invalidarHubEn(app);
         },
       );
     } catch (e) {
@@ -279,6 +280,9 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     final cats = ref.watch(categoriasProvider);
     final cursos = ref.watch(cursosProvider);
     final proys = ref.watch(proyectosProvider);
+    // Con Universidad apagada, "Curso" sobra (salvo que la tarea ya tenga uno).
+    final conCurso =
+        ref.watch(universidadActivaProvider) || _cursoId != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -463,15 +467,17 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                           onChanged: (r) => setState(() => _repeticion = r),
                         ),
 
-                        const _SeccionTitulo('Curso'),
-                        _DropdownRef(
-                          datos: cursos,
-                          seleccionado: _cursoId,
-                          onChanged: (id) => setState(() => _cursoId = id),
-                          itemNombre: (c) => (c as CursoRef).nombre,
-                          itemId: (c) => (c as CursoRef).id,
-                          placeholder: 'Sin curso',
-                        ),
+                        if (conCurso) ...[
+                          const _SeccionTitulo('Curso'),
+                          _DropdownRef(
+                            datos: cursos,
+                            seleccionado: _cursoId,
+                            onChanged: (id) => setState(() => _cursoId = id),
+                            itemNombre: (c) => (c as CursoRef).nombre,
+                            itemId: (c) => (c as CursoRef).id,
+                            placeholder: 'Sin curso',
+                          ),
+                        ],
 
                         const _SeccionTitulo('Categoría'),
                         _DropdownRef(

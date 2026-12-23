@@ -90,9 +90,9 @@ class _CapturaTareaRapidaState extends ConsumerState<CapturaTareaRapida> {
       mostrarSnackbarDeshacer(
         context,
         mensaje: 'Anotada «${c.titulo}»$cuando',
-        onUndo: () async {
+        onUndo: (app) async {
           await repo.borrar(t.id);
-          invalidarHub(ref);
+          invalidarHubEn(app);
         },
       );
     } catch (_) {

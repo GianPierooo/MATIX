@@ -12,6 +12,8 @@ import 'config.dart';
 import 'core/notificaciones/acciones_notif.dart'
     show posponerAvisoA, tituloDeAviso;
 import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
+import 'core/idioma_app.dart';
+import 'core/undo_snackbar.dart';
 import 'features/eventos/presentation/calendario_screen.dart';
 import 'features/ejercicio/presentation/entreno_screen.dart';
 import 'features/sueno/application/acciones_sueno.dart';
@@ -541,25 +543,19 @@ class _MatixAppState extends ConsumerState<MatixApp>
   }
 
   void _mostrarGuardado(ApunteCapturado a) {
-    _messengerKey.currentState
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          // Duración explícita: el aviso se cierra solo aunque no toques
-          // "Abrir" (antes parecía quedarse pegado por las re-entregas
-          // del compartido; ya deduplicadas).
-          duration: const Duration(seconds: 5),
-          content: Text(a.destinoLabel),
-          action: SnackBarAction(
-            label: 'Abrir',
-            onPressed: () => _navigatorKey.currentState?.push(
-              MaterialPageRoute(
-                builder: (_) => EditorApunteScreen(apunteId: a.id),
-              ),
-            ),
-          ),
+    final messenger = _messengerKey.currentState;
+    if (messenger == null) return;
+    // El aviso se cierra solo aunque no toques "Abrir" (persist: false).
+    mostrarAvisoEn(
+      messenger,
+      a.destinoLabel,
+      accion: 'Abrir',
+      alTocar: () => _navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (_) => EditorApunteScreen(apunteId: a.id),
         ),
-      );
+      ),
+    );
   }
 
   void _mostrar(String mensaje) {
@@ -710,26 +706,21 @@ class _MatixAppState extends ConsumerState<MatixApp>
     try {
       final (n, deshacer) = await moverVencidasAHoy(ref);
       if (mounted) invalidarHub(ref);
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
-            n == 0
-                ? 'No tienes nada atrasado. Bien ahí.'
-                : n == 1
-                ? 'Moví 1 tarea a hoy.'
-                : 'Moví $n tareas a hoy.',
-          ),
-          action: n == 0
-              ? null
-              : SnackBarAction(
-                  label: 'Deshacer',
-                  onPressed: () async {
-                    await deshacer();
-                    if (mounted) invalidarHub(ref);
-                  },
-                ),
-        ),
-      );
+      if (messenger != null) {
+        mostrarAvisoEn(
+          messenger,
+          n == 0
+              ? 'No tienes nada atrasado. Bien ahí.'
+              : n == 1
+              ? 'Moví 1 tarea a hoy.'
+              : 'Moví $n tareas a hoy.',
+          accion: n == 0 ? null : 'Deshacer',
+          alTocar: () async {
+            await deshacer();
+            if (mounted) invalidarHub(ref);
+          },
+        );
+      }
     } catch (_) {
       messenger?.showSnackBar(
         const SnackBar(content: Text('No pude moverlas. Revisa tu conexión.')),
@@ -1004,6 +995,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
       scaffoldMessengerKey: _messengerKey,
       title: 'Matix',
       debugShowCheckedModeBanner: false,
+      locale: localeMatix,
+      supportedLocales: localesMatix,
+      localizationsDelegates: delegadosIdioma,
       theme: buildMatixTheme(brillo),
       themeAnimationDuration: Duration.zero,
       home: ConfigBanner(

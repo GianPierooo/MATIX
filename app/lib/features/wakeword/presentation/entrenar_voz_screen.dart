@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../api/matix_client.dart';
+import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
 import '../data/wakeword_muestras_grabador.dart';
 import '../data/wakeword_muestras_guion.dart';
@@ -95,9 +96,7 @@ class _EntrenarVozScreenState extends ConsumerState<EntrenarVozScreen> {
         e.permanente
             ? 'Necesito el micrófono. Actívalo en Ajustes del sistema.'
             : 'Necesito permiso del micrófono para grabar.',
-        accion: e.permanente
-            ? SnackBarAction(label: 'Ajustes', onPressed: openAppSettings)
-            : null,
+        ajustes: e.permanente,
       );
     } catch (e) {
       if (mounted) _snack('No pude abrir el micrófono. ${explicarError(e)}');
@@ -197,9 +196,12 @@ class _EntrenarVozScreenState extends ConsumerState<EntrenarVozScreen> {
     }
   }
 
-  void _snack(String msg, {SnackBarAction? accion}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), action: accion),
+  void _snack(String msg, {bool ajustes = false}) {
+    mostrarAviso(
+      context,
+      msg,
+      accion: ajustes ? 'Ajustes' : null,
+      alTocar: ajustes ? openAppSettings : null,
     );
   }
 

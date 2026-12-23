@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/areas_visibles.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../../core/formatos.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/matix_personaje.dart';
@@ -15,6 +16,8 @@ import '../../nutricion/providers/nutricion_providers.dart';
 import '../../proyectos/domain/proyecto.dart';
 import '../../proyectos/providers/foco_provider.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
+import '../../sueno/domain/registro_sueno.dart';
+import '../../sueno/providers/sueno_providers.dart';
 import '../../tareas/domain/tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/resumen_semana.dart';
@@ -82,10 +85,16 @@ class TuSemanaScreen extends ConsumerWidget {
       }
       if (vasoMl > 0) {
         final prom = ml / dias / vasoMl;
-        agua = '${prom.toStringAsFixed(1)} vasos';
+        agua = '${numeroMatix(prom, hastaDecimales: 1)} vasos';
         metaAgua = 'Meta: ${(metas.aguaMl / vasoMl).round()}';
       }
     }
+
+    // Sueño: lo que Gian más mira. Promedio dormido de la semana.
+    final sueno = suenoDeLaSemana(
+      ref.watch(nochesSuenoProvider).valueOrNull ?? const <NocheSueno>[],
+      r.lunes,
+    );
 
     final domingo = r.lunes.add(const Duration(days: 6));
     final rango = r.lunes.month == domingo.month
@@ -96,6 +105,15 @@ class TuSemanaScreen extends ConsumerWidget {
 
     final kpis = <(String, String, String?, Color)>[
       ('Tareas hechas', '${r.hechas}', r.comparacion, AreaMatix.tareas.fg),
+      (
+        'Dormiste',
+        sueno.promedio == null ? 'Sin datos' : duracionMatix(sueno.promedio!),
+        sueno.noches == 0
+            ? 'Anota tus noches en Sueño'
+            : 'promedio de ${sueno.noches} '
+                  '${sueno.noches == 1 ? 'noche' : 'noches'}',
+        AreaMatix.matix.fg,
+      ),
       if (ver(AreaMatix.finanzas))
         (
           'Gastaste',

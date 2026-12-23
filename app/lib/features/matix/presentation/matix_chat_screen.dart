@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/areas_visibles.dart';
+import '../../../core/undo_snackbar.dart';
 import '../../../theme/area_colors.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../../apuntes/presentation/editor_apunte_screen.dart';
@@ -512,18 +513,11 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
   }
 
   void _mostrarErrorVoz(String msg, {bool permisoPermanente = false}) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        duration: const Duration(seconds: 4),
-        action: permisoPermanente
-            ? SnackBarAction(
-                label: 'Ajustes',
-                onPressed: () => openAppSettings(),
-              )
-            : null,
-      ),
+    mostrarAviso(
+      context,
+      msg,
+      accion: permisoPermanente ? 'Ajustes' : null,
+      alTocar: permisoPermanente ? () => openAppSettings() : null,
     );
     ref.read(vozNotifierProvider.notifier).limpiarError();
   }

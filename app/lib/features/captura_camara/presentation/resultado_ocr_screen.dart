@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../../../theme/matix_spacing.dart';
@@ -259,12 +260,7 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
           MaterialPageRoute(builder: (_) => const RevisionTareasScreen()),
         );
       } else if (next.fase == FaseExtraccion.error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error ?? 'No pude convertir el texto.'),
-            action: SnackBarAction(label: 'Reintentar', onPressed: _accion),
-          ),
-        );
+        mostrarAviso(context, next.error ?? 'No pude convertir el texto.', accion: 'Reintentar', alTocar: _accion);
       }
     });
   }
@@ -279,12 +275,7 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
           MaterialPageRoute(builder: (_) => const RevisionEventosScreen()),
         );
       } else if (next.fase == FaseEventos.error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error ?? 'No pude leer el sílabo.'),
-            action: SnackBarAction(label: 'Reintentar', onPressed: _accion),
-          ),
-        );
+        mostrarAviso(context, next.error ?? 'No pude leer el sílabo.', accion: 'Reintentar', alTocar: _accion);
       }
     });
   }
@@ -308,12 +299,7 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
           ),
         );
       } else if (next.fase == FaseGuardarApunte.error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error ?? 'No pude guardar el apunte.'),
-            action: SnackBarAction(label: 'Reintentar', onPressed: _accion),
-          ),
-        );
+        mostrarAviso(context, next.error ?? 'No pude guardar el apunte.', accion: 'Reintentar', alTocar: _accion);
       }
     });
   }
@@ -328,12 +314,7 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
           MaterialPageRoute(builder: (_) => const RevisionReciboScreen()),
         );
       } else if (next.fase == FaseRecibo.error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error ?? 'No pude leer el recibo.'),
-            action: SnackBarAction(label: 'Reintentar', onPressed: _accion),
-          ),
-        );
+        mostrarAviso(context, next.error ?? 'No pude leer el recibo.', accion: 'Reintentar', alTocar: _accion);
       }
     });
   }

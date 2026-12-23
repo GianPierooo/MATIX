@@ -64,4 +64,17 @@ void main() {
       isEmpty,
     );
   });
+
+  test('si nunca anotas agua no te dice a diario que vas bajo', () {
+    expect(
+      avisosNutricion(
+        ahoraLima: a(16),
+        metas: metas,
+        aguaMl: 0,
+        proteina: 200,
+        registraAgua: false,
+      ),
+      isEmpty,
+    );
+  });
 }

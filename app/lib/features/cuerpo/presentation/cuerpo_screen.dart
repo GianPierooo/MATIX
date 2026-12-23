@@ -5,8 +5,8 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/formatos.dart';
 import '../../../core/movimiento.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
@@ -162,7 +162,7 @@ class _ResumenCuerpo extends ConsumerWidget {
                 titulo: 'Comida',
                 texto: comida == null
                     ? '...'
-                    : '${NumberFormat.decimalPattern('es').format(comida.total.kcal.round())} kcal',
+                    : '${numeroMatix(comida.total.kcal)} kcal',
                 anillo: frac,
               ),
             ),

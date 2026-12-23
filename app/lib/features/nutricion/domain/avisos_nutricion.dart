@@ -13,11 +13,14 @@ List<AvisoHoy> avisosNutricion({
   required int aguaMl,
   required double proteina,
   int vasoMl = 250,
+  bool registraAgua = true,
 }) {
   final h = ahoraLima.hour + ahoraLima.minute / 60;
   final avisos = <AvisoHoy>[];
 
-  if (h >= 15 && metas.aguaMl > 0) {
+  // Si no anotas agua (nada en la última semana), no se insiste a diario:
+  // el aviso sería falso todos los días.
+  if (h >= 15 && metas.aguaMl > 0 && registraAgua) {
     final esperado = (metas.aguaMl * ((h - 7) / 14).clamp(0.0, 1.0)).round();
     final falta = metas.aguaMl - aguaMl;
     if (aguaMl < esperado * 0.8 && falta >= vasoMl) {

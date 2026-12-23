@@ -1,0 +1,52 @@
+/// LOS formatos de Matix para mostrar números, horas y duraciones. Antes
+/// cada pantalla tenía el suyo (2.147, 2147 y 2,147.00; 23:10 y 11:10 pm;
+/// "7,3 h" y "7 h 20 min"). Toda pantalla nueva usa estos.
+///
+/// Convención de Perú (la de la plata, que es lo que más se lee):
+/// - Miles con coma y decimales con punto: 2,147 · 2,147.50 · 72.5.
+/// - Hora de 12 horas con "a. m." / "p. m.": 9:05 a. m. · 11:10 p. m.
+/// - Duraciones en horas y minutos: 7 h 20 min · 45 min · 8 h.
+library;
+
+import 'package:intl/intl.dart';
+
+final NumberFormat _enteros = NumberFormat('#,##0', 'en_US');
+
+/// Número con miles: `numeroMatix(2147)` → "2,147".
+/// Con [decimales], fijos: `numeroMatix(2147.5, decimales: 2)` → "2,147.50".
+/// Con [hastaDecimales], solo si hacen falta: `numeroMatix(72.0,
+/// hastaDecimales: 1)` → "72"; `numeroMatix(72.46, hastaDecimales: 1)` →
+/// "72.5".
+String numeroMatix(num n, {int decimales = 0, int? hastaDecimales}) {
+  if (hastaDecimales != null) {
+    final f = NumberFormat('#,##0.${'#' * hastaDecimales}', 'en_US');
+    return f.format(n);
+  }
+  if (decimales <= 0) return _enteros.format(n.round());
+  return NumberFormat('#,##0.${'0' * decimales}', 'en_US').format(n);
+}
+
+/// Hora de reloj (ya en hora de Lima): "9:05 a. m.", "11:10 p. m.",
+/// "12:00 p. m." (mediodía), "12:00 a. m." (medianoche).
+String horaMatix(DateTime pared) {
+  final h12 = pared.hour % 12 == 0 ? 12 : pared.hour % 12;
+  final mm = pared.minute.toString().padLeft(2, '0');
+  return '$h12:$mm ${pared.hour < 12 ? 'a. m.' : 'p. m.'}';
+}
+
+/// Hora corta de 24 horas ("14:30") SOLO para huecos fijos donde "2:30 p. m."
+/// no cabe: la columna de 40 dp de los widgets de inicio. En pantallas, usa
+/// [horaMatix].
+String horaCompactaMatix(DateTime pared) =>
+    '${pared.hour.toString().padLeft(2, '0')}:'
+    '${pared.minute.toString().padLeft(2, '0')}';
+
+/// Duración: "7 h 20 min", "8 h", "45 min" (nunca "7,3 h").
+String duracionMatix(Duration d) {
+  final total = d.inMinutes.abs();
+  final h = total ~/ 60;
+  final m = total % 60;
+  if (h == 0) return '$m min';
+  if (m == 0) return '$h h';
+  return '$h h $m min';
+}

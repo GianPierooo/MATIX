@@ -13,6 +13,7 @@
 /// Todo es puro: recibe instantes reales y usa [ahoraLima] / [limaAInstante].
 library;
 
+import '../../../core/formatos.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima, limaAInstante;
 
 /// Minutos desde la medianoche (0..1439).
@@ -48,14 +49,7 @@ MinutoDia? minutoDesdeHHMM(String? s) {
 }
 
 /// "7 h 30 min", "6 h", "45 min".
-String duracionTexto(Duration d) {
-  final total = d.inMinutes.abs();
-  final h = total ~/ 60;
-  final m = total % 60;
-  if (h == 0) return '$m min';
-  if (m == 0) return '$h h';
-  return '$h h $m min';
-}
+String duracionTexto(Duration d) => duracionMatix(d);
 
 /// La meta: 7 a 8 horas (con medio punto de gracia arriba).
 const Duration kSuenoMinimo = Duration(hours: 7);

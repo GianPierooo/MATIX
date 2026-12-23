@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../core/undo_snackbar.dart';
 import '../core/universidad_activa.dart';
 import '../api/matix_client.dart';
 import '../core/hub_refresh.dart';
@@ -819,21 +820,16 @@ class _CapturaApunteState extends ConsumerState<_CapturaApunte> {
 
   void _mostrarGuardado(ApunteCapturado a) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(a.destinoLabel),
-          action: SnackBarAction(
-            label: 'Abrir',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => EditorApunteScreen(apunteId: a.id),
-              ),
-            ),
-          ),
+    mostrarAviso(
+      context,
+      a.destinoLabel,
+      accion: 'Abrir',
+      alTocar: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => EditorApunteScreen(apunteId: a.id),
         ),
-      );
+      ),
+    );
   }
 
   @override
@@ -1514,21 +1510,16 @@ class _IdeaReflote extends ConsumerWidget {
       ref.invalidate(tareasProvider);
       ref.invalidate(apuntesListProvider);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: const Text('Tarea creada.'),
-            action: SnackBarAction(
-              label: 'Editar',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => NuevaTareaScreen(tareaId: tarea.id),
-                ),
-              ),
-            ),
+      mostrarAviso(
+        context,
+        'Tarea creada.',
+        accion: 'Editar',
+        alTocar: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => NuevaTareaScreen(tareaId: tarea.id),
           ),
-        );
+        ),
+      );
     } catch (e) {
       if (context.mounted)
         _mostrar(context, 'No pude crear la tarea. ${explicarError(e)}');

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart';
+import '../../../core/undo_snackbar.dart';
 import '../../../theme/matix_colors.dart';
 import '../domain/mover_tareas.dart';
 import '../domain/ordenes_tareas.dart';
@@ -103,16 +104,11 @@ class _RevisionVencidasScreenState
   }
 
   void _avisar(String texto, VoidCallback? deshacer) {
-    final m = ScaffoldMessenger.of(context);
-    m.hideCurrentSnackBar();
-    m.showSnackBar(
-      SnackBar(
-        content: Text(texto),
-        duration: const Duration(seconds: 5),
-        action: deshacer == null
-            ? null
-            : SnackBarAction(label: 'Deshacer', onPressed: deshacer),
-      ),
+    mostrarAviso(
+      context,
+      texto,
+      accion: deshacer == null ? null : 'Deshacer',
+      alTocar: deshacer,
     );
   }
 

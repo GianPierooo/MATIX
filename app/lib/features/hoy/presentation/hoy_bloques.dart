@@ -6,11 +6,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/formatos.dart';
 import '../../../core/areas_visibles.dart';
 import '../../../core/movimiento.dart';
 import '../../../core/notificaciones_service.dart';
+import '../../../core/undo_snackbar.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
@@ -93,7 +94,10 @@ Future<bool?> accionarAviso(
 /// "Lo importante hoy": hasta 3 avisos con acción en un toque (boceto
 /// fila 7). Si no hay ninguno, no ocupa lugar.
 class LoImportanteHoy extends ConsumerWidget {
-  const LoImportanteHoy({super.key});
+  const LoImportanteHoy({super.key, this.sinEvento});
+
+  /// Id del evento que ya muestra la tarjeta AHORA: su aviso no se repite.
+  final String? sinEvento;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -102,7 +106,9 @@ class LoImportanteHoy extends ConsumerWidget {
     final fuera = ref.watch(descartadosHoyProvider).valueOrNull ?? const {};
     final avisos = [
       for (final a in ref.watch(avisosHoyProvider).valueOrNull ?? const [])
-        if (!(a.descartable && fuera.contains(a.id))) a,
+        if (!(a.descartable && fuera.contains(a.id)) &&
+            !esAvisoDelEvento(a, sinEvento))
+          a,
     ];
     if (avisos.isEmpty) return const SizedBox.shrink();
     final visibles = avisos.take(kMaxAvisosHoy).toList();
@@ -296,19 +302,13 @@ class _FilaAvisoState extends ConsumerState<_FilaAviso> {
         ),
       ),
       onDismissed: (_) {
-        final n = ref.read(descartadosHoyProvider.notifier);
-        unawaited(n.descartar(a.id));
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: const Text('Listo, hoy no te lo muestro.'),
-              action: SnackBarAction(
-                label: 'Deshacer',
-                onPressed: () => unawaited(n.deshacer(a.id)),
-              ),
-            ),
-          );
+        unawaited(ref.read(descartadosHoyProvider.notifier).descartar(a.id));
+        mostrarSnackbarDeshacer(
+          context,
+          mensaje: 'Listo, hoy no te lo muestro.',
+          onUndo: (app) =>
+              app.read(descartadosHoyProvider.notifier).deshacer(a.id),
+        );
       },
       child: fila,
     );
@@ -432,7 +432,7 @@ class TuDiaEnNumeros extends ConsumerWidget {
           numero: vasoMl <= 0 ? 0 : comida.aguaMl ~/ vasoMl,
           formato: (v) => '${v.round()} / $metaVasos',
           pie:
-              '${NumberFormat.decimalPattern('es').format(comida.total.kcal.round())} kcal',
+              '${numeroMatix(comida.total.kcal)} kcal',
           onTap: () {
             Tacto.ligero();
             agregarVaso(context, ref, hoy);

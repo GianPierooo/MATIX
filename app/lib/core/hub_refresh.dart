@@ -32,6 +32,9 @@ void Function() invalidadorHub(BuildContext context) {
   return () => _invalidarTodo(contenedor.invalidate);
 }
 
+/// Igual que [invalidarHub] con el contenedor de la app (el Deshacer).
+void invalidarHubEn(ProviderContainer app) => _invalidarTodo(app.invalidate);
+
 void _invalidarTodo(void Function(ProviderOrFamily) invalidar) {
   invalidar(tareasProvider);
   invalidar(planDiaProvider);

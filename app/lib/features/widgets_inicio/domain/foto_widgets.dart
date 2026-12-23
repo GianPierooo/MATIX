@@ -7,6 +7,7 @@
 /// el widget cambie al instante aunque no haya red. Todo en hora de Lima. PURO.
 library;
 
+import '../../../core/formatos.dart' show horaCompactaMatix;
 import 'dart:convert' show jsonEncode;
 
 import '../../finanzas/domain/disponible_hoy.dart';
@@ -14,7 +15,7 @@ import '../../finanzas/domain/pagos.dart';
 import '../../hoy/domain/aviso_hoy.dart';
 import '../../eventos/domain/evento.dart';
 import '../../hoy/domain/hoy.dart'
-    show atrasadas, horaCorta, pared, tareaTieneHora, tareasParaHoy;
+    show atrasadas, pared, tareaTieneHora, tareasParaHoy;
 import '../../metas/domain/resumen_meta.dart';
 import '../../sueno/domain/horario_sueno.dart';
 import '../../sueno/domain/registro_sueno.dart';
@@ -135,8 +136,8 @@ Foto fotoSueno({
     'sueno_dormir_ms': '${prox.inicio.millisecondsSinceEpoch}',
     'sueno_despertar_ms': '${prox.fin.millisecondsSinceEpoch}',
     'sueno_desp_hoy_ms': '${estaManana.fin.millisecondsSinceEpoch}',
-    'sueno_hora_dormir': horaCorta(prox.inicio),
-    'sueno_alarma': prox.alarma ? horaCorta(prox.fin) : '',
+    'sueno_hora_dormir': _hora(prox.inicio),
+    'sueno_alarma': prox.alarma ? _hora(prox.fin) : '',
     'sueno_acostado_ms': '${enCurso?.acostado?.millisecondsSinceEpoch ?? 0}',
     'sueno_despertado_ms':
         '${enCurso?.despertado?.millisecondsSinceEpoch ?? 0}',
@@ -291,7 +292,7 @@ Foto fotoDormido({
     'dormido_n': '${l.length}',
   };
   for (var i = 0; i < l.length; i++) {
-    f['dormido_hora_$i'] = horaCorta(l[i]);
+    f['dormido_hora_$i'] = _hora(l[i]);
     f['dormido_arg_$i'] = argDormido(n.noche, l[i]);
   }
   return f;
@@ -369,14 +370,14 @@ Foto fotoCalendario({
     final items = <Map<String, String>>[
       for (final e in ev)
         {
-          'h': e.todoElDia ? 'Todo el día' : horaCorta(e.iniciaEn),
+          'h': e.todoElDia ? 'Todo el día' : _hora(e.iniciaEn),
           't': e.titulo,
           'c': colorWidget('evento', true),
           'p': 'evento:${e.id}',
         },
       for (final t in ts)
         {
-          'h': tareaTieneHora(t) ? horaCorta(t.plazoEfectivo!) : '',
+          'h': tareaTieneHora(t) ? _hora(t.plazoEfectivo!) : '',
           't': t.titulo,
           'c': colorWidget('tarea', false, vencido: d.isBefore(hoy)),
           'p': 'tarea:${t.id}',
@@ -407,7 +408,7 @@ Foto fotoCalendario({
   for (final t in deHoy) {
     urg.add({
       't': t.titulo,
-      's': tareaTieneHora(t) ? 'Hoy ${horaCorta(t.plazoEfectivo!)}' : 'Hoy',
+      's': tareaTieneHora(t) ? 'Hoy ${_hora(t.plazoEfectivo!)}' : 'Hoy',
       'k': 'h',
       'p': 'tarea:${t.id}',
     });
@@ -423,7 +424,7 @@ Foto fotoCalendario({
   ]..sort((a, b) => a.plazoEfectivo!.compareTo(b.plazoEfectivo!));
   for (final t in proximas) {
     final d = _diaUtc(pared(t.plazoEfectivo!));
-    final h = tareaTieneHora(t) ? ' ${horaCorta(t.plazoEfectivo!)}' : '';
+    final h = tareaTieneHora(t) ? ' ${_hora(t.plazoEfectivo!)}' : '';
     urg.add({
       't': t.titulo,
       's': '${_cuandoDia(d, hoy)}$h',
@@ -458,3 +459,7 @@ Foto fotoCalendario({
     'manana_txt': mananaTxt,
   };
 }
+
+/// Columna de hora fija (40 dp) de los widgets de inicio: "14:30", no
+/// "2:30 p. m." (no cabe). Ver `horaCompactaMatix` en core/formatos.dart.
+String _hora(DateTime instante) => horaCompactaMatix(pared(instante));

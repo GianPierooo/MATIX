@@ -109,3 +109,9 @@ List<AvisoHoy> ordenarAvisos(
   });
   return l;
 }
+
+/// ¿[a] es el aviso de Agenda del evento [eventoId]? (Los de Agenda llevan
+/// id `agenda:<eventoId>:<inicio>`.) Para no repetir en "Lo importante hoy"
+/// el evento que ya está en la tarjeta AHORA.
+bool esAvisoDelEvento(AvisoHoy a, String? eventoId) =>
+    eventoId != null && a.id.startsWith('agenda:$eventoId:');

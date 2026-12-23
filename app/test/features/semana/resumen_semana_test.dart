@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/proyectos/domain/proyecto.dart';
 import 'package:matix/features/semana/domain/resumen_semana.dart';
+import 'package:matix/features/sueno/domain/registro_sueno.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
 
 Tarea _t(String id, DateTime? hecha) => Tarea(
@@ -91,5 +92,26 @@ void main() {
       r.sugerencia,
       'Esta semana no cerraste tareas. La próxima arrancamos suave.',
     );
+  });
+
+  test('Tu semana: el sueño promedia las noches que despiertan en la semana',
+      () {
+    final lunes = DateTime.utc(2026, 12, 21);
+    NocheSueno n(int dia, int horas) => NocheSueno(
+      noche: DateTime.utc(2026, 12, dia),
+      acostado: DateTime.utc(2026, 12, dia, 4),
+      despertado: DateTime.utc(2026, 12, dia, 4 + horas),
+    );
+    final r = suenoDeLaSemana([
+      n(20, 7), // domingo a lunes: cuenta
+      n(21, 8),
+      n(26, 6), // sábado a domingo: cuenta
+      n(27, 9), // domingo a lunes siguiente: no
+      n(13, 5), // otra semana: no
+      NocheSueno(noche: DateTime.utc(2026, 12, 22)), // incompleta: no
+    ], lunes);
+    expect(r.noches, 3);
+    expect(r.promedio, const Duration(hours: 7));
+    expect(suenoDeLaSemana(const [], lunes).promedio, isNull);
   });
 }

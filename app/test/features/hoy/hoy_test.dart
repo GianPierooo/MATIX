@@ -38,7 +38,7 @@ void main() {
     expect(tareaTieneHora(t('a', lima(11, 23, 59))), isFalse);
     expect(tareaTieneHora(t('b', lima(11, 0))), isFalse);
     expect(tareaTieneHora(t('c', lima(11, 16))), isTrue);
-    expect(horaCorta(lima(11, 9, 5)), '09:05');
+    expect(horaCorta(lima(11, 9, 5)), '9:05 a. m.');
   });
 
   test('tareas de hoy: con hora primero, sin hora al final, sin las pasadas', () {
@@ -77,7 +77,7 @@ void main() {
     expect(s.titulo, 'tarea');
     expect(s.cuanto(ahora), 'en 45 min');
     s = siguienteDeHoy([luego], const [], ahora)!;
-    expect(s.franja, '16:00 a 16:30');
+    expect(s.franja, '4:00 p. m. a 4:30 p. m.');
     expect(s.cuanto(ahora), 'en 1 h');
     expect(
       siguienteDeHoy([ev('feriado', lima(11, 0), null, todoElDia: true)], const [], ahora),

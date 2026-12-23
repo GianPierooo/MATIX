@@ -38,9 +38,9 @@ Future<void> agregarVaso(
     mostrarSnackbarDeshacer(
       context,
       mensaje: 'Sumé un vaso de agua ($vaso ml)',
-      onUndo: () async {
+      onUndo: (app) async {
         await repo.borrarAgua(a.id);
-        refrescarDia(ref, dia);
+        refrescarDiaEn(app, dia);
       },
     );
   } catch (e) {
@@ -82,9 +82,9 @@ void _deshacerRegistros(
     mensaje: rs.length == 1
         ? 'Registrado: ${rs.single.nombre}, $kcal kcal'
         : 'Registré ${rs.length} cosas, $kcal kcal',
-    onUndo: () async {
+    onUndo: (app) async {
       await repo.borrarRegistros([for (final r in rs) r.id]);
-      refrescarDia(ref, dia);
+      refrescarDiaEn(app, dia);
     },
   );
 }
@@ -273,13 +273,13 @@ Future<void> borrarRegistroConDeshacer(
     mostrarSnackbarDeshacer(
       context,
       mensaje: 'Borré ${r.nombre}',
-      onUndo: () async {
+      onUndo: (app) async {
         await repo.insertarRegistro(filaDeRegistro(r));
         for (final id in delPlan) {
           await repo.marcarPlan(id, hecho: true, registroId: r.id);
         }
-        refrescarDia(ref, dia);
-        if (delPlan.isNotEmpty) ref.invalidate(planSemanaProvider);
+        refrescarDiaEn(app, dia);
+        if (delPlan.isNotEmpty) app.invalidate(planSemanaProvider);
       },
     );
   } catch (e) {
