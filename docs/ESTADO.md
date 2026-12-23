@@ -17,6 +17,10 @@
 > a las 11" completa la noche. Lo que no entiende lo dice y lo ofrece como
 > tarea. Medido a ciegas: 87,5 % (antes 16,7 %) en un banco nuevo de 120 frases, 78,1 % en el primero reservado de 270 (la meta era 95 %). Falta probarlo en el
 > teléfono. Detalle: `docs/Asistente_Sin_IA.md`, sección 14.
+> Segunda ronda (23-dic): prestar, deber, fiar y "me debe" van a Deudas en
+> cualquier orden (antes caían como gasto); "Luis me pagó" baja o pregunta por
+> su deuda; "del 10 al 14 de enero" ocupa esos días; títulos sin restos ni
+> detalles perdidos; "mañana no hay clase" ofrece cancelarla en el chat.
 >
 > **REDISEÑO (11-dic-2026, 6 pasos hechos):** estructura nueva aprobada por Gian
 > (nota `Proyectos/Matix/Rediseno/Rediseno.md` de la biblioteca). Paso 1 HECHO:

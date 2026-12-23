@@ -43,8 +43,14 @@ final _pasado = RegExp(
 const _previo =
     r'(?:para\s+|(?:hasta|antes\s+de|a\s+partir\s+de|desde)\s+(?=el\s|la\s|fin|manana|pasado|las?\s)|antes\s+d(?=el\s))?';
 
+/// "del 10 al 14 de enero", "del viernes al domingo".
+final reRangoDias = RegExp(
+  '(?:del|desde\\s+el)\\s+(?:(?:$_d\\s+)?(\\d{1,2})(?:\\s+de\\s+($_mes))?|($_d))\\s+(?:al|hasta\\s+el)\\s+'
+  '(?:(?:$_d\\s+)?(\\d{1,2})(?:\\s+de\\s+($_mes))?|($_d))(?![a-z0-9]|:|\\s?[ap]m)',
+);
+
 final _dia = RegExp(
-  '$_previo(?:'
+  '${reRangoDias.pattern}|$_previo(?:'
   '(?:el\\s+)?(?:dia\\s+)?\\d{1,2}\\s+de\\s+cada\\s+mes|'
   // Repetidos y listas de días.
   '(?:todos\\s+los|todas\\s+las|cada)\\s+(?:dias?|semanas?|mes(?:es)?|mananas?|tardes?|noches?|'
@@ -77,7 +83,7 @@ final _hora = RegExp(
   '|(?:en|por)\\s+la\\s+(?:manana|tarde|noche|madrugada)|esta\\s+(?:tarde|noche|manana)'
   '|(?:en|dentro\\s+de)\\s+(?:media\\s+hora|$_n\\s+(?:horas?|minutos?|min))(?:\\s+y\\s+media)?'
   '|(?:por|durante)\\s+(?:media\\s+hora|$_n\\s+(?:horas?|minutos?|min))(?:\\s+y\\s+media)?'
-  '|(?:bien\\s+|muy\\s+)?temprano|a\\s+primera\\s+hora'
+  '|(?<!(?:llegar|dormir|acostarme|levantarme|despertarme|salir)\\s+)(?:bien\\s+|muy\\s+)?temprano|a\\s+primera\\s+hora'
   ')(?![a-z0-9])',
 );
 

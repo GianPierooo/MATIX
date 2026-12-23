@@ -57,6 +57,7 @@ final datosAreasYaProvider = Provider.autoDispose<DatosAreas>(
     vasoMl: ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250,
     tipoCambio: ref.watch(tipoCambioProvider).valor,
     noches: ref.watch(nochesSuenoProvider).valueOrNull ?? const [],
+    deudas: ref.watch(deudasProvider).valueOrNull ?? const [],
   ),
 );
 
@@ -72,13 +73,14 @@ final leerDatosAreasProvider = Provider<Future<DatosAreas> Function()>((ref) {
   }
 
   return () async {
-    final (cats, cuentas, movs, prog, alim, noches) = await (
+    final (cats, cuentas, movs, prog, alim, noches, deudas) = await (
       suave(ref.read(categoriasFinProvider.future)),
       suave(ref.read(cuentasFinProvider.future)),
       suave(ref.read(movimientosListProvider.future)),
       suave(ref.read(programadosProvider.future)),
       suave(ref.read(catalogoNutricionProvider.future)),
       suave(ref.read(nochesSuenoProvider.future)),
+      suave(ref.read(deudasProvider.future)),
     ).wait;
     return DatosAreas(
       arbol: ArbolCategorias(cats ?? const []),
@@ -89,6 +91,7 @@ final leerDatosAreasProvider = Provider<Future<DatosAreas> Function()>((ref) {
       vasoMl: ref.read(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250,
       tipoCambio: ref.read(tipoCambioProvider).valor,
       noches: noches ?? const [],
+      deudas: deudas ?? const [],
     );
   };
 });

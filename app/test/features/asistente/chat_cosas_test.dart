@@ -2,6 +2,10 @@
 // guardado de verdad, que cada cosa se deshace por su lado y que nada se
 // pierde ni se inventa. Datos inventados.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/features/asistente/entender/entender.dart';
+import 'package:matix/features/asistente/entender/guardar_cosas.dart'
+    show comidaDicha;
+import 'package:matix/features/nutricion/domain/registro.dart' show Comida;
 import 'package:matix/features/sueno/domain/registro_sueno.dart';
 
 import 'voz_chat.dart';
@@ -244,5 +248,127 @@ void main() {
     await w.correr('me acosté a las 11');
     expect(w.sueno.lista, isEmpty);
     expect(w.ultimo.respuesta, contains('a qué hora te despertaste'));
+  });
+
+  group('préstamos', () {
+    test('prestado o fiado nunca es gasto ni ingreso', () async {
+      for (final f in [
+        'mi hermano me prestó 100 soles',
+        'debo 40 soles a Andrés',
+        'me prestaron 100 soles',
+        'le debo 30 dólares a Ana',
+        'le presté plata a Juan',
+        'Ana me prestó 2 libros',
+        'me prestaron 2 horas el auditorio mañana',
+        'recuérdame que Hugo me debe 70',
+      ]) {
+        final w = MundoVoz();
+        await w.correr(f);
+        expect(w.movs.lista, isEmpty, reason: f);
+        expect(w.ultimo.respuesta, isNotEmpty, reason: f);
+      }
+    });
+
+    test('guarda el nombre como lo dijo, y se deshace', () async {
+      final w = MundoVoz();
+      await w.correr('debo 40 soles a Andrés');
+      expect(w.deudas.lista.single.persona, 'Andrés');
+      expect(w.ultimo.respuesta, 'Anotado: le debes S/ 40.00 a Andrés.');
+      await w.ultimo.deshacer!.ejecutar();
+      expect(w.deudas.lista, isEmpty);
+    });
+
+    test('sin saber quién o en dólares, pregunta y no guarda', () async {
+      final w = MundoVoz();
+      await w.correr('me prestaron 100 soles');
+      expect(w.deudas.lista, isEmpty);
+      expect(w.ultimo.respuesta, contains('¿a quién le debes'));
+      await w.correr('le debo 30 dólares a Ana');
+      expect(w.deudas.lista, isEmpty);
+      expect(w.ultimo.respuesta, contains('van en soles'));
+    });
+
+    test('«Luis me pagó» mira su deuda y pregunta cuánto', () async {
+      final w = MundoVoz();
+      await w.correr('Luis me debe 80');
+      await w.correr('Luis me pagó');
+      expect(w.ultimo.respuesta, 'Luis te debe S/ 80.00. ¿Cuánto te pagó?');
+      expect(w.ultimo.correcciones.single.mensaje, 'Luis me pagó 80');
+      await w.correr('Luis me pagó 50');
+      expect(w.deudas.lista.single.pendiente, 30);
+      expect(w.movs.lista, isEmpty);
+      await w.ultimo.deshacer!.ejecutar();
+      expect(w.deudas.lista.single.pendiente, 80);
+      await w.correr('gasté 10 en pan y Luis ya me pagó todo');
+      expect(w.deudas.lista.single.cerrada, isTrue);
+      expect(w.movs.lista.single.monto, 10);
+    });
+
+    test('«Luis me pagó» sin deuda también responde', () async {
+      final w = MundoVoz();
+      await w.correr('Luis me pagó');
+      expect(w.ultimo.respuesta, contains('¿Cuánto fue?'));
+    });
+
+    test('«me debe todavía 30» no suma otra deuda', () async {
+      final w = MundoVoz();
+      await w.correr('Luis me debe 80');
+      await w.correr('Luis me debe todavía 30');
+      expect(w.deudas.lista.single.pendiente, 80);
+    });
+  });
+
+  group('días seguidos', () {
+    test('del 10 al 14 de enero ocupa los cinco días', () async {
+      final w = MundoVoz();
+      await w.correr('viaje a Arequipa del 10 al 14 de enero');
+      final e = w.eventos.lista.single;
+      expect(e.titulo, 'Viaje a Arequipa');
+      expect(e.todoElDia, isTrue);
+      expect(e.iniciaEn.toUtc(), DateTime.utc(2027, 1, 10, 5));
+      expect(e.terminaEn!.toUtc(), DateTime.utc(2027, 1, 14, 5));
+      expect(
+        w.ultimo.respuesta,
+        contains('del domingo 10 de enero al jueves 14 de enero de 2027'),
+      );
+    });
+
+    test('pasa de un mes y de un año al otro', () async {
+      final w = MundoVoz();
+      await w.correr('viaje del 28 de diciembre al 3 de enero');
+      final e = w.eventos.lista.single;
+      expect(e.iniciaEn.toUtc(), DateTime.utc(2026, 12, 28, 5));
+      expect(e.terminaEn!.toUtc(), DateTime.utc(2027, 1, 3, 5));
+    });
+  });
+
+  test('avena con plátano y lomo saltado: dos comidas, cada una en lo suyo', () {
+    final cs = entender(
+      'desayuné avena con plátano y almorcé lomo saltado',
+      ahoraBanco,
+    );
+    expect([for (final c in cs) c.tipo], [TipoCosa.comida, TipoCosa.comida]);
+    expect([for (final c in cs) comidaDicha(c.texto)], [
+      Comida.desayuno,
+      Comida.almuerzo,
+    ]);
+  });
+
+  group('«mañana no hay clase»', () {
+    test('con la clase en el calendario ofrece cancelarla', () async {
+      final w = MundoVoz();
+      await w.correr('clase de inglés mañana a las 6 de la tarde');
+      await w.correr('mañana no hay clase');
+      expect(w.ultimo.respuesta, contains('¿Cancelo «Clase de inglés»'));
+      expect(w.apuntes, isEmpty);
+      expect(w.eventos.lista, hasLength(1));
+    });
+
+    test('sin clase ese día queda como apunte, no como tarea', () async {
+      final w = MundoVoz();
+      await w.correr('mañana no hay clase');
+      expect(w.apuntes.single, 'No hay clase (el 18 de diciembre)');
+      expect(await w.tareas.listar(), isEmpty);
+    });
   });
 }

@@ -20,6 +20,15 @@ final List<(RegExp, String)> _dictado = [
     _re('${_i}ay(?= (?:que|pendientes?|algo|clases?|tareas?|reuni[oó]n)$_f)'),
     'hay',
   ),
+  (
+    _re('^(?:quiero|necesito|quisiera|me gustaria) que me (?:recuerdes|avises|hagas acordar)(?: que| de)?$_f'),
+    'recuérdame',
+  ),
+  // "que saque la ropa mañana" es un pedido, no una pregunta.
+  (
+    _re('^que (?=(?:(?:me|le|les|lo|la|los|las) )?(?:${verbosQue.keys.join('|')})$_f)(?!deje de )'),
+    'recuérdame que ',
+  ),
   // Horas dichas de otra forma.
   (
     _re(

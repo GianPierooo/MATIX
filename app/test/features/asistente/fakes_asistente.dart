@@ -332,8 +332,59 @@ class MemDeudas extends Fake implements DeudasRepository {
       monto: monto,
       fecha: fecha,
       cuentaId: cuentaId,
+      nota: nota,
     );
     lista.add(d);
     return d;
+  }
+
+  @override
+  Future<void> borrar(String id) async => lista.removeWhere((d) => d.id == id);
+
+  @override
+  Future<void> borrarAbono(String id) async {
+    for (final (i, d) in lista.indexed.toList()) {
+      if (!d.abonos.any((a) => a.id == id)) continue;
+      lista[i] = Deuda(
+        id: d.id,
+        persona: d.persona,
+        direccion: d.direccion,
+        monto: d.monto,
+        fecha: d.fecha,
+        cuentaId: d.cuentaId,
+        nota: d.nota,
+        abonos: [
+          for (final a in d.abonos)
+            if (a.id != id) a,
+        ],
+      );
+    }
+  }
+
+  @override
+  Future<void> abonar(
+    String deudaId, {
+    required double monto,
+    required DateTime fecha,
+    String? cuentaId,
+    String nota = '',
+  }) async {
+    final i = lista.indexWhere((d) => d.id == deudaId);
+    final d = lista[i];
+    final abonos = [
+      ...d.abonos,
+      Abono(id: 'x${d.abonos.length}', deudaId: deudaId, monto: monto, fecha: fecha),
+    ];
+    lista[i] = Deuda(
+      id: d.id,
+      persona: d.persona,
+      direccion: d.direccion,
+      monto: d.monto,
+      fecha: d.fecha,
+      cuentaId: d.cuentaId,
+      nota: d.nota,
+      abonos: abonos,
+      cerrada: abonos.fold<double>(0, (s, a) => s + a.monto) >= d.monto,
+    );
   }
 }

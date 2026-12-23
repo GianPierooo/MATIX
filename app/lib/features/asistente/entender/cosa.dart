@@ -48,7 +48,11 @@ class Cosa {
     this.heredado = false,
     this.segura = true,
     this.anual = false,
+    this.noVa,
   });
+
+  /// "no hay clase": lo que se puede pedir para quitarla de la agenda.
+  final String? noVa;
 
   final TipoCosa tipo;
 
@@ -108,6 +112,7 @@ class Cosa {
     heredado: heredado,
     segura: segura ?? this.segura,
     anual: anual,
+    noVa: noVa,
   );
 
   /// Cambia el día u hora a mano: el fin de un rango se corre igual y ya no

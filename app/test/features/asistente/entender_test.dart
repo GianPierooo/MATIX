@@ -135,7 +135,7 @@ void main() {
         .where((p) => !union.hasMatch(p))
         .toSet();
     final perdidas = <String>[];
-    for (final b in ['voz_es', 'voz_es_2a', 'voz_es_2b', 'voz_es_2c', 'voz_es_2d', 'voz_es_reservado', 'voz_es_final_a', 'voz_es_final_b', 'voz_es_final_c']) {
+    for (final b in ['voz_es', 'voz_es_2a', 'voz_es_2b', 'voz_es_2c', 'voz_es_2d', 'voz_es_reservado', 'voz_es_final_a', 'voz_es_final_b', 'voz_es_final_c', 'voz_es_ronda2']) {
       for (final f in leerBanco(b)) {
         final trozos = separarTrozos(f.frase).map((t) => t.texto).join(' ');
         final faltan = palabras(f.frase).difference(palabras(trozos));

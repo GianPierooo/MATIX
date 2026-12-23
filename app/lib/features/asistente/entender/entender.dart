@@ -12,6 +12,7 @@ library;
 import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../../core/comandos/fechas_es.dart' show normFecha;
 import '../nlu/tema_pregunta.dart' show esPreguntaSuelta;
+import '../../finanzas/domain/deudas.dart';
 import 'cosa.dart';
 import 'dicho.dart';
 import 'separar.dart';
@@ -274,7 +275,76 @@ Cosa? _leer(String original, DateTime ahora, List<Cosa> previas) {
   if (reAlarma.hasMatch(_quitarTiempoInicial(n).resto))
     return _alarma(s, ahora, previas);
   final fijo = _fijo(s, n);
+  if (fijo != null && fijo.tipo == TipoCosa.pregunta) return fijo;
+
+  // Prestado, fiado o que se debe: va a Deudas, nunca a gastos ni ingresos.
+  final prestamo = detectarDeuda(s);
+  if (prestamo?.accion == AccionDeuda.prestamo ||
+      hablaDeDeuda(s) ||
+      prestamo?.accion == AccionDeuda.abono &&
+          (prestamo!.todo || RegExp(r'\bdevolvi\b').hasMatch(n))) {
+    // "mi primo me pagó 45, me debe todavía 30": sigue hablando del primo.
+    final de = prestamo != null && prestamo.persona.isEmpty && previas.isNotEmpty
+        ? detectarDeuda(previas.last.texto)?.persona ?? ''
+        : '';
+    return Cosa(
+      tipo: TipoCosa.deuda,
+      texto: de.isEmpty
+          ? s
+          : prestamo!.direccion == DireccionDeuda.debo
+          ? '$s a $de'
+          : '$de $s',
+      titulo: _mayus(s),
+      monto: prestamo?.monto,
+    );
+  }
   if (fijo != null) return fijo;
+
+  // "mañana no hay clase": un dato, no algo por hacer.
+  final sinEvento = _noHay.firstMatch(_quitarTiempoInicial(n).resto);
+  if (sinEvento != null) {
+    final q = _cuando(s, ahora, previas);
+    final d = q.lectura?.inicio;
+    final t = d == null ? q.titulo : '${q.titulo} (${fechaDicha(d)})';
+    return Cosa(
+      tipo: TipoCosa.apunte,
+      texto: 'anota: $t',
+      titulo: t,
+noVa: sinEvento[1]!.replaceFirst(RegExp(r's$'), ''),
+      inicio: d,
+    );
+  }
+  // "audífonos a 45 en Polvos Azules": una compra dicha con su precio.
+  final compra = RegExp(
+    r'^((?:[a-z]+\s+){0,2}[a-z]+)\s+a\s+(\d+(?:[.,]\d{1,2})?)(\s+soles)?(\s+en\s+.+)?$',
+  ).firstMatch(n);
+  if (compra != null &&
+      (compra[3] != null || compra[4] != null) &&
+      s.length == n.length &&
+      tiemposDe(n).isEmpty &&
+      !reSustEvento.hasMatch(n) &&
+      !reIngreso.hasMatch(n) &&
+      !esImperativo(n) &&
+      !RegExp(
+        r'^(?:[a-z]+[aei]r(?:me|lo|la|le|los|las)?|no|si|que|voy|iba|llegue|baje|subi|me|se|le)\s|\b(?:esta|estan|estaba|cuestan?|venden?|vendo|vendi|vi|habia|sube|bajo|subio)\b',
+      ).hasMatch(n)) {
+    final que = s.substring(0, compra[1]!.length);
+    final lugar = compra[4] == null
+        ? ''
+        : s.substring(n.length - compra[4]!.length);
+    return Cosa(
+      tipo: TipoCosa.gasto,
+      texto: 'gasté ${compra[2]} en $que$lugar',
+      titulo: _mayus('$que$lugar'),
+      monto: double.parse(compra[2]!.replaceAll(',', '.')),
+    );
+  }
+  // "la clave es llegar temprano": una idea, tal cual la dijo.
+  if (RegExp(
+    r'^(?:la\s+clave|lo\s+(?:importante|principal|mejor)|el\s+(?:truco|secreto|chiste))\s+(?:es|esta\s+en)\s',
+  ).hasMatch(n)) {
+    return Cosa(tipo: TipoCosa.apunte, texto: 'anota: $s', titulo: _mayus(s));
+  }
 
   // "apunta que gasté 18", "anótame junta mañana": lo que manda es lo que
   // sigue; si no es nada conocido, es un apunte.
@@ -378,6 +448,10 @@ Cosa? _leer(String original, DateTime ahora, List<Cosa> previas) {
   if (!pidioTarea && RegExp(r'\bno\s+(?:pude|alcance|llegue)$').hasMatch(nc)) {
     return _tarea(completo, s, ahora, previas, segura: false);
   }
+  // "viaje a Arequipa del 10 al 14 de enero": ocupa esos días.
+  if (reRangoDias.hasMatch(normFecha(completo)) && !hayHora) {
+    return _evento(completo, s, ahora, previas);
+  }
   if (pidioTarea) return _tarea(completo, s, ahora, previas);
   if (pidioEvento) return _evento(completo, s, ahora, previas);
   if (esVerbo) {
@@ -464,6 +538,12 @@ final reTengoEvento = RegExp(
 
 String _mayus(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
+/// "no hay clase", "no tengo trabajo", "se suspendió la reunión".
+final _noHay = RegExp(
+  r'^(?:ya\s+)?(?:no\s+(?:hay|habra|va\s+a\s+haber|tengo|tenemos|voy\s+a\s+tener)|(?:se\s+)?(?:suspendio|suspendieron|cancelo|cancelaron))\s+(?:la\s+|el\s+|mi\s+)?'
+  r'(clases?|reunion|entrenamiento|ensayo|practica|examen|cita|taller|trabajo|partido|pichanga|misa|consulta)(?![a-z])',
+);
+
 /// Orden, pregunta o charla.
 Cosa? _fijo(String s, String n) {
   TipoCosa? t;
@@ -497,6 +577,10 @@ final _otroVerboPlata = RegExp(
   r'\b(?:me\s+cost(?:o|aron)|que\s+me\s+(?:dio|dieron|mando|mandaron|paso|pago|yapeo|deposito|regalo)|me\s+salio)\b',
 );
 final _soloMonto = RegExp('^(?:unos\\s+|como\\s+)?$montoRe\\s*(?:nomas)?\$');
+
+/// "Luis me pagó 50" ya se entiende solo; a "50 de Luis" le falta el verbo.
+String _entrada(String todo) =>
+    detectarDeuda(todo)?.accion == AccionDeuda.abono ? todo : 'me pagaron $todo';
 
 Cosa? _pasado(
   String s,
@@ -537,13 +621,13 @@ Cosa? _pasado(
   if (RegExp(
     r'^(?:(?:el|la|los|las|mi|mis|don|dona)\s+)?[a-z]+(?:\s+[a-z]+){0,2}?\s+(?:ya\s+)?(?:me|nos)\s+(?:pago|pagaron|yapeo|yapearon|plineo|plinearon|deposito|depositaron|transfirio|transfirieron|abono|abonaron)(?:\s+(?:hoy|ayer|anoche|ya|la\s+plata|lo\s+que\s+me\s+debia))?$',
   ).hasMatch(n))
-    return hecho(TipoCosa.ingreso, texto: 'me pagaron $todo');
+    return hecho(TipoCosa.ingreso, texto: _entrada(todo));
   // "la tienda vendió hoy 640", "mi tío me regaló 50", "la casera me yapeó 25".
   if (monto != null &&
       RegExp(
         r'^(?:(?:el|la|los|las|mi|mis|un|una|don|dona)\s+)?[a-z]+(?:\s+[a-z]+){0,3}?\s+(?:(?:me|nos)\s+(?:regalo|regalaron|dio|dieron|pago|pagaron|yapeo|yapearon|plineo|plinearon|deposito|depositaron|transfirio|transfirieron|devolvio|devolvieron|mando|mandaron|envio|enviaron|abono|abonaron|reembolso|giro|debia\s+y\s+me\s+pago)|vendio|vendimos|facturo|recaudo)\b',
       ).hasMatch(n)) {
-    return hecho(TipoCosa.ingreso, texto: 'me pagaron $todo', monto: monto);
+    return hecho(TipoCosa.ingreso, texto: _entrada(todo), monto: monto);
   }
   // "imprimir la tesis salió 34": lo que costó hacerlo.
   if (monto != null &&
@@ -1042,7 +1126,11 @@ class _Cuando {
     this.heredado = false,
     required this.titulo,
     this.dicha = '',
+    this.hasta,
   });
+
+  /// Último día de "del 10 al 14 de enero".
+  final DateTime? hasta;
   final LecturaFecha? lectura;
   final bool conHora;
   final bool heredado;
@@ -1085,12 +1173,51 @@ _Cuando _cuando(
   for (final t in usados.reversed) {
     titulo = titulo.replaceRange(t.ini, t.fin, ' ');
   }
+  // Lo que no se vuelve una hora exacta se queda dicho: "a primera hora",
+  // "en la tarde", "por 2 horas".
+  final suelto = [
+    for (final t in usados)
+      for (final p in t.partes)
+        if (p.hora)
+          if (RegExp(
+            r'^(?:a\s+primera\s+hora|(?:bien\s+|muy\s+)?temprano|(?:en|por)\s+la\s+(?:manana|tarde|noche|madrugada)|(?:por|durante)\s.*)$',
+          ).hasMatch(n.substring(p.ini, p.fin).trim()))
+            texto.substring(p.ini, p.fin).trim(),
+  ];
+  final hayNumero = usados.any(
+    (t) =>
+        t.hora &&
+        RegExp(
+          r'\d|mediodia',
+        ).hasMatch(n.substring(t.ini, t.fin).replaceAll(reRangoDias, '')),
+  );
+  // "mi sobrina que cumple el domingo": el día es parte de lo que dijo.
+  final deOtro = dia == null
+      ? null
+      : RegExp(
+          r'\sque\s+(?:cumple(?:\s+anos)?|viene|llega|viaja|regresa|se\s+(?:casa|gradua|va)|sale|vence|empieza)\s*$',
+        ).firstMatch(n.substring(0, dia.ini));
+  if (deOtro != null) titulo = texto;
   titulo = _limpiarTitulo(titulo);
+  if (deOtro == null && !hayNumero && suelto.isNotEmpty) {
+    titulo = '$titulo ${suelto.join(' ')}';
+  }
   if (usados.isEmpty) return _Cuando(titulo: titulo);
 
   var dicha = [
     for (final t in usados) texto.substring(t.ini, t.fin).trim(),
   ].join(' ');
+  DateTime? hasta;
+  final rango = reRangoDias.firstMatch(normFecha(dicha));
+  if (rango != null) {
+    final r = _rangoDias(rango, ahora);
+    if (r != null) {
+      hasta = r.$2;
+      dicha = dicha.replaceRange(rango.start, rango.end, fechaDicha(r.$1));
+      // Con hora solo cabe el primer día: el rango queda dicho en el título.
+      if (hayNumero) titulo = '$titulo ${rango[0]}';
+    }
+  }
   final antesDe = RegExp(r'antes\s+de').hasMatch(normFecha(dicha));
   dicha = _canonica(dicha);
   if (RegExp(r'\bmismo\s+dia\b').hasMatch(normFecha(dicha))) {
@@ -1174,7 +1301,56 @@ _Cuando _cuando(
     // Si no se pudo calcular, la fecha se queda en el título: no se pierde.
     titulo: l == null ? _limpiarTitulo(texto) : titulo,
     dicha: dicha,
+    hasta: l == null || conHora ? null : hasta,
   );
+}
+
+/// Primer y último día de "del 10 al 14 de enero" o "del viernes al
+/// domingo", desde hoy en adelante. null si no cuadra.
+(DateTime, DateTime)? _rangoDias(RegExpMatch m, DateTime ahora) {
+  final hoy = _soloDia(ahora);
+  int mes(String s) => _mesNombre.indexWhere(
+    (x) => x == s || x == 'setiembre' && s == 'septiembre',
+  ) + 1;
+  DateTime? valida(int a, int me, int d) {
+    final x = DateTime.utc(a, me, d);
+    return x.day == d ? x : null;
+  }
+
+  if (m[3] != null && m[6] != null) {
+    const dias = [
+      'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo', //
+    ];
+    int num(String s) => dias.indexWhere(s.startsWith) + 1;
+    var ini = hoy.add(Duration(days: (num(m[3]!) - hoy.weekday) % 7));
+    final fin = ini.add(Duration(days: (num(m[6]!) - ini.weekday) % 7));
+    return fin == ini ? null : (ini, fin);
+  }
+  if (m[1] == null || m[4] == null) return null;
+  final d1 = int.parse(m[1]!), d2 = int.parse(m[4]!);
+  final m2 = m[5] == null ? null : mes(m[5]!);
+  final m1 = m[2] != null
+      ? mes(m[2]!)
+      : m2 == null
+      ? null
+      : d1 <= d2
+      ? m2
+      : (m2 == 1 ? 12 : m2 - 1);
+  for (var k = 0; k < 14; k++) {
+    final base = DateTime.utc(hoy.year, hoy.month + k);
+    if (m1 != null && base.month != m1) continue;
+    final ini = valida(base.year, base.month, d1);
+    if (ini == null) continue;
+    final f = m2 != null
+        ? valida(m2 < base.month ? base.year + 1 : base.year, m2, d2)
+        : d2 >= d1
+        ? valida(base.year, base.month, d2)
+        : valida(base.year, base.month + 1, d2);
+    // Si ya empezó pero no acabó, sigue valiendo.
+    if (f == null || !f.isAfter(ini) || f.isBefore(hoy)) continue;
+    return (ini, f);
+  }
+  return null;
 }
 
 /// Reescribe la fecha dicha a formas que `interpretarFecha` conoce.
@@ -1298,7 +1474,9 @@ Cosa _tarea(
   return Cosa(
     tipo: TipoCosa.tarea,
     texto: s,
-    titulo: q.titulo,
+    titulo: reConQue.hasMatch(normFecha(s))
+        ? _mayus(sinSubjuntivo(q.titulo))
+        : q.titulo,
     inicio: l?.inicio,
     conHora: q.conHora,
     fin: l?.fin,
@@ -1353,7 +1531,7 @@ Cosa _evento(
     titulo: q.titulo,
     inicio: l.inicio,
     conHora: q.conHora,
-    fin: q.conHora ? l.fin : null,
+    fin: q.conHora ? l.fin : q.hasta,
     alternativa: q.conHora ? l.alternativa : null,
     recurrencia: l.recurrencia,
     heredado: q.heredado,

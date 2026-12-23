@@ -70,7 +70,7 @@
 {"area": "plata", "frase": "Netflix 44 con 90", "cosas": [{"tipo": "gasto", "clave": "netflix", "dia": "2026-12-17", "hora": null, "monto": 44.9}]},
 {"area": "plata", "frase": "compré un perfume a 159 con la tarjeta de crédito", "cosas": [{"tipo": "gasto", "clave": "perfume", "dia": "2026-12-17", "hora": null, "monto": 159}]},
 {"area": "plata", "frase": "compré dos entradas para el concierto a 110 cada una", "cosas": [{"tipo": "gasto", "clave": "concierto", "dia": "2026-12-17", "hora": null, "monto": 220}]},
-{"area": "plata", "frase": "le presté 50 a Kevin", "cosas": [{"tipo": "gasto", "clave": "kevin", "dia": "2026-12-17", "hora": null, "monto": 50}]},
+{"area": "plata", "frase": "le presté 50 a Kevin", "cosas": [{"tipo": "deuda", "clave": "me deben kevin", "dia": "2026-12-17", "hora": null, "monto": 50}]},
 {"area": "plata", "frase": "me hice las uñas por 55", "cosas": [{"tipo": "gasto", "clave": "unas", "dia": "2026-12-17", "hora": null, "monto": 55}]},
 {"area": "plata", "frase": "el arreglo del celular me costó ciento setenta", "cosas": [{"tipo": "gasto", "clave": "celular", "dia": "2026-12-17", "hora": null, "monto": 170}]},
 {"area": "plata", "frase": "gasté 3 con 50 en la combi", "cosas": [{"tipo": "gasto", "clave": "combi", "dia": "2026-12-17", "hora": null, "monto": 3.5}]},

@@ -348,6 +348,17 @@ Siri no anota por voz: solo tiene los dos atajos de Sueño.
 «Pagué la luz» da por hecho el pago fijo si el monto se parece (Deshacer lo
 devuelve) y «me acosté a las 11» completa la noche que solo tenía el despertar.
 
+Préstamos (`finanzas/domain/deudas.dart`, `detectarDeuda` es la única fuente):
+prestar, deber, fiar y «me debe», en cualquier orden y con el nombre antes o
+después, van a Deudas y nunca a gastos ni ingresos. Si falta quién o cuánto, o
+es en dólares, pregunta y no guarda. «Luis me pagó 50» baja su deuda si la hay;
+si no, es un ingreso. «Me debe todavía 30» no suma otra deuda. Todo con Deshacer.
+
+«Del 10 al 14 de enero» es un evento de todo el día con fin. Lo que no se vuelve
+una hora exacta («a primera hora», «en la tarde») se queda en el título. «Mañana
+no hay clase» ofrece cancelar la clase de ese día si está en el calendario; si
+no, queda como apunte.
+
 Cuánto entiende. Una frase vale solo si TODO lo dicho queda con su tipo, día,
 hora y monto. «A ciegas» es la primera vez que el motor vio esas frases:
 
@@ -357,13 +368,14 @@ hora y monto. «A ciegas» es la primera vez que el motor vio esas frases:
 | final_a (60, todas de varias cosas) | 0 % | 66,7 % | 93,3 % |
 | final_b (80) | 11,3 % | 82,5 % | 97,5 % |
 | final_c (120, escrito después de corregir) | 16,7 % | 87,5 % | 94,2 % |
+| ronda2 (73, préstamos, días seguidos y títulos) | no medido | no se midió a ciegas | 100 % |
 
 El número honesto es el de «a ciegas»: 78,1 % en los tres primeros y 87,5 % en
 el último. La meta del 95 % no se alcanzó. Para volver a medir hace falta un
 banco nuevo: estos ya se miraron y solo cuidan que no se retroceda.
 
 Sigue fallando: frases largas con el verbo implícito («yoga a las 7 y mercado
-mañana por pescado»), quién debe a quién dentro de una lista, transferencias a
+mañana por pescado»), transferencias a
 cuentas que no existen con ese nombre, y platos fuera del catálogo. Casi siempre
 lo dice o lo muestra mal en la tarjeta o en la respuesta. Puede omitir un
 detalle: «a dieta» junto a un peso, o el lugar cuando ya eligió la categoría

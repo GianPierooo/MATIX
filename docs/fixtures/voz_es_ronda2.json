@@ -1,0 +1,1097 @@
+{
+ "ahora": "2026-12-17T10:00",
+ "frases": [
+  {
+   "area": "plata",
+   "frase": "mi hermano me prestó 100 soles",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "hermano"
+     ],
+     "monto": 100
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "debo 40 soles a Andrés",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "andres"
+     ],
+     "monto": 40
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "debo 40 a Andrés",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "andres"
+     ],
+     "monto": 40
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "a Andrés le debo 40",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "andres"
+     ],
+     "monto": 40
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "40 soles le debo a Andrés",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "andres"
+     ],
+     "monto": 40
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "le debo a mi primo 35 soles",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "primo"
+     ],
+     "monto": 35
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "me prestó Rosa 60",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "rosa"
+     ],
+     "monto": 60
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "me prestó 60 Rosa",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "rosa"
+     ],
+     "monto": 60
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "me fió 12 la señora de la tienda",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "senora"
+     ],
+     "monto": 12
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "la casera me fió 9 soles",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "casera"
+     ],
+     "monto": 9
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "me fiaron 14 en la bodega",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "bodega"
+     ],
+     "monto": 14
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "pedí prestado 200 a mi mamá",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "mama"
+     ],
+     "monto": 200
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "quedé debiendo 30 a mi primo",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "primo"
+     ],
+     "monto": 30
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "estoy debiendo 45 en la tienda",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "tienda"
+     ],
+     "monto": 45
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "deuda con Rosa de 120",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "rosa"
+     ],
+     "monto": 120
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "les debo 90 a mis amigos por la parrilla",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "amigos",
+      "parrilla"
+     ],
+     "monto": 90
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "anota que le debo 15 a Pedro",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "pedro"
+     ],
+     "monto": 15
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "me prestaron 100",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "100"
+     ],
+     "monto": 100
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "Hugo me debe 70",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "hugo"
+     ],
+     "monto": 70
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "me debe 70 Hugo",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "hugo"
+     ],
+     "monto": 70
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "Hugo me debe 70 soles del almuerzo",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "hugo",
+      "almuerzo"
+     ],
+     "monto": 70
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "mis primos me deben 60",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "primos"
+     ],
+     "monto": 60
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "le presté 50 a Kevin",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "kevin"
+     ],
+     "monto": 50
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "a Kevin le presté 50",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "kevin"
+     ],
+     "monto": 50
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "le presté a Kevin 50 soles para el taxi",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "kevin",
+      "taxi"
+     ],
+     "monto": 50
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "le fié 15 a la vecina",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "vecina"
+     ],
+     "monto": 15
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "fié 20 a don Julio",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "julio"
+     ],
+     "monto": 20
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "préstamo de 500 a mi cuñado",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "cunado"
+     ],
+     "monto": 500
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "Marta quedó debiendo 22",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "marta"
+     ],
+     "monto": 22
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "me tiene que pagar 50 Luis",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "luis"
+     ],
+     "monto": 50
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "ayer mi tía me prestó 60 para el pasaje",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "tia",
+      "pasaje"
+     ],
+     "dia": "2026-12-16",
+     "monto": 60
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "ayer le presté 25 a Juan",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "juan"
+     ],
+     "dia": "2026-12-16",
+     "monto": 25
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "gasté 15 en almuerzo, mi hermano me prestó 100 y mañana dentista a las 5",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "almuerzo"
+     ],
+     "monto": 15
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "hermano"
+     ],
+     "monto": 100
+    },
+    {
+     "tipo": "evento",
+     "clave": [
+      "dentista"
+     ],
+     "dia": "2026-12-18",
+     "hora": "17:00"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "hoy pagué 20 de taxi y le presté 50 a Luis y Hugo me debe 70",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "taxi"
+     ],
+     "monto": 20
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "luis"
+     ],
+     "monto": 50
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "hugo"
+     ],
+     "monto": 70
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "me prestó 100 mi hermano y pagué 30 de luz",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "hermano"
+     ],
+     "monto": 100
+    },
+    {
+     "tipo": "gasto",
+     "clave": [
+      "luz"
+     ],
+     "monto": 30
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "debo 40 a Andrés y mañana pagar la luz",
+   "cosas": [
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "andres"
+     ],
+     "monto": 40
+    },
+    {
+     "tipo": "tarea",
+     "clave": [
+      "luz"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "gasté 10 en pan y Luis me pagó 50",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "pan"
+     ],
+     "monto": 10
+    },
+    {
+     "tipo": "ingreso",
+     "clave": [
+      ""
+     ],
+     "monto": 50
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "Luis me pagó 50",
+   "cosas": [
+    {
+     "tipo": "ingreso",
+     "clave": [
+      ""
+     ],
+     "monto": 50
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "le pagué 30 a la luz",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "luz"
+     ],
+     "monto": 30
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "pagué la cuota del préstamo 200",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "cuota"
+     ],
+     "monto": 200
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "debo entregar 2 informes el viernes",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "entregar",
+      "informes"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "debo comprar pan",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "pan"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "tengo que devolverle 50 a Luis el viernes",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "devolverle",
+      "50",
+      "luis"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "viaje a Arequipa del 10 al 14 de enero",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "arequipa"
+     ],
+     "dia": "2027-01-10"
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "vacaciones del 20 al 27 de diciembre",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "vacaciones"
+     ],
+     "dia": "2026-12-20"
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "congreso del 5 al 7 de febrero en Cusco",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "congreso",
+      "cusco"
+     ],
+     "dia": "2027-02-05"
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "campamento del viernes al domingo",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "campamento"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "viaje del 28 de diciembre al 3 de enero",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "viaje"
+     ],
+     "dia": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "feriado del jueves 24 al domingo 27",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "feriado"
+     ],
+     "dia": "2026-12-24"
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "semana de exámenes del 18 al 23 de enero",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "examenes"
+     ],
+     "dia": "2027-01-18"
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "trabajo de 9 a 5 el lunes",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "trabajo"
+     ],
+     "dia": "2026-12-21",
+     "hora": "09:00"
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "mañana no hay clase",
+   "cosas": [
+    {
+     "tipo": "apunte",
+     "clave": [
+      "clase",
+      "18"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "el viernes no hay reunión",
+   "cosas": [
+    {
+     "tipo": "apunte",
+     "clave": [
+      "reunion",
+      "18"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "no tengo clase el lunes",
+   "cosas": [
+    {
+     "tipo": "apunte",
+     "clave": [
+      "clase",
+      "21"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "agenda",
+   "frase": "se canceló la reunión del viernes",
+   "cosas": [
+    {
+     "tipo": "apunte",
+     "clave": [
+      "reunion",
+      "18"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "audífonos a 45 en polvos azules",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "audifonos",
+      "en",
+      "polvos",
+      "azules"
+     ],
+     "monto": 45
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "gasté como 50 en chelas anoche",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "chelas"
+     ],
+     "dia": "2026-12-16",
+     "monto": 50
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "llegó el sueldo 1800",
+   "cosas": [
+    {
+     "tipo": "ingreso",
+     "clave": [
+      "sueldo"
+     ],
+     "monto": 1800
+    }
+   ]
+  },
+  {
+   "area": "plata",
+   "frase": "cayó la quincena 900",
+   "cosas": [
+    {
+     "tipo": "ingreso",
+     "clave": [
+      "quincena"
+     ],
+     "monto": 900
+    }
+   ]
+  },
+  {
+   "area": "apuntes",
+   "frase": "la clave es llegar temprano a la cita con el doctor",
+   "cosas": [
+    {
+     "tipo": "apunte",
+     "clave": [
+      "la",
+      "clave",
+      "es",
+      "llegar",
+      "temprano"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "que saque la ropa mañana",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "sacar",
+      "la",
+      "ropa"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "recuérdame que saque la ropa",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "sacar",
+      "la",
+      "ropa"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "necesito que llame al gasfitero el viernes",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "llamar",
+      "al",
+      "gasfitero"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "que le compre pan a mi mamá mañana",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprarle",
+      "pan",
+      "mama"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "comprar regalo para mi sobrina que cumple el domingo",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "regalo",
+      "sobrina",
+      "cumple",
+      "domingo"
+     ],
+     "dia": "2026-12-20"
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "mañana a primera hora llamar al banco",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "llamar",
+      "banco",
+      "primera",
+      "hora"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "llamar temprano al doctor mañana",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "doctor",
+      "temprano"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "en la tarde llamar a mi tía",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "tia",
+      "tarde"
+     ],
+     "dia": "2026-12-17"
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "recuérdame que Hugo me debe 70",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "hugo",
+      "me",
+      "debe",
+      "70"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "quiero que me recuerdes comprar pan mañana",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "pan"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "cobrarle a Hugo los 70 que me debe el sábado",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "cobrarle",
+      "hugo",
+      "70"
+     ],
+     "dia": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "leer del capítulo 3 al 5",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "leer",
+      "capitulo",
+      "3",
+      "5"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "tareas",
+   "frase": "estudiar del capítulo 10 al 14",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "capitulo",
+      "10",
+      "14"
+     ]
+    }
+   ]
+  }
+ ]
+}

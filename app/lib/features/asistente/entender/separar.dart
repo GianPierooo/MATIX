@@ -9,6 +9,7 @@ library;
 import '../../../core/comandos/fechas_es.dart' show normFecha;
 import 'tiempo.dart';
 import '../nlu/tema_pregunta.dart' show esPreguntaSuelta;
+import '../../finanzas/domain/deudas.dart' show hablaDeDeuda;
 import 'vocabulario.dart';
 
 /// Lo que une dos cosas y no es parte de ninguna.
@@ -65,6 +66,7 @@ bool _anclaFuerte(String d) {
   var n = d;
   final h = _alInicioHoy.firstMatch(n);
   if (h != null) n = n.substring(h.end);
+  if (_empiezaDeuda.hasMatch(n)) return true;
   if (reGasto.hasMatch(n) ||
       reIngreso.hasMatch(n) ||
       reTransfer.hasMatch(n) ||
@@ -86,6 +88,12 @@ bool _anclaFuerte(String d) {
     r'^me\s+(?:falta|faltan|quedan?|toca)\s|^(?:quede\s+con|quedamos|nos\s+(?:juntamos|vemos|reunimos)|viajo|empiezo)\s|^voy\s+a\s',
   ).hasMatch(n);
 }
+
+/// "mi hermano me prestó 100", "debo 40 a Andrés", "a Ana le presté 50".
+final _empiezaDeuda = RegExp(
+  r'^(?:(?:a\s+)?(?:(?:mis?|el|la|los|las|don|dona)\s+)?(?!y\s|que\s|luego\s|despues\s|para\s|tambien\s|ya\s)[a-z]+\s+)?'
+  r'(?:ya\s+)?(?:(?:me|le|les)\s+)?(?:presto|prestaron|preste|fio|fiaron|fie|debo|deben?|(?:quede|quedo|estoy)\s+debiendo|pedi\s+prestado|(?<=me\s)(?:pago|pagaron|devolvio|devolvieron|abono))\s+(?:(?:como|todavia|aun)\s+)*(?:(?:s/\s*)?\d|todo(?![a-z]))',
+);
 
 bool _hayContenido(String n) {
   var r = n;
@@ -126,6 +134,19 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
           r'^(?:recuerdame|avisame|gaste|pague|agendame)\s',
         ).hasMatch(der) &&
         _hayContenido(limpio.replaceFirst(_ordenDelante, ''));
+  }
+  // "Hugo | me debe 70": quién no es una cosa aparte.
+  if (!hayCon && _empiezaDeuda.hasMatch(der)) {
+    final junto = '$limpio $der'.replaceFirst(
+      RegExp(r'^recuerdame\s+(?:que\s+)?'),
+      '',
+    );
+    if (RegExp(
+          r'^(?:(?:hoy|ayer|anoche|anteayer|ya|yo|tambien|oye|que|(?:anota|apunta|recuerda)(?:me)?(?:\s+que)?)\s*)*(?:a\s+)?(?:(?:mis?|el|la|los|las|don|dona)\s+)?(?:[a-z]+(?:\s+de\s+(?:la\s+)?[a-z]+)?)?$',
+        ).hasMatch(limpio) &&
+        hablaDeDeuda(_hastaConector(junto))) {
+      return false;
+    }
   }
   final apunte = _apunteLibre.hasMatch(limpio);
   // "hola", "gracias": lo que sigue ya es otra cosa.

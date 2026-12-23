@@ -132,6 +132,11 @@ extension _Cosas on MatixChatLocal {
         // pregunta. Contestar nunca guarda nada que él no pidió.
         return null;
       } else if (_loHaceBien(c, gana, limpio, ahora) &&
+          // "Luis me pagó 50" con deuda: baja la deuda.
+          !g.leer(c, await _leerDatos()).abono &&
+          c.noVa == null &&
+          !(c.tipo == TipoCosa.tarea && reConQue.hasMatch(fechas.normFecha(c.texto))) &&
+          !(c.fin != null && !c.conHora) &&
           // "pagué 92 de luz": el comando no da por hecho el pago fijo.
           (c.tipo != TipoCosa.gasto ||
               g.leer(c, await _leerDatos()).fijo == null)) {
@@ -139,11 +144,21 @@ extension _Cosas on MatixChatLocal {
         if (t != null) return t;
       }
     }
+    if (c.noVa != null) {
+      // Está en el calendario: pregunta si la cancela, no guarda una nota.
+      try {
+        final orden = await g.ordenCancelar(c);
+        final t = orden == null ? null : await _entender(orden, ahora);
+        if (t != null && t.respuesta.contains('¿')) return t;
+      } catch (_) {
+        // Sin poder ver la agenda, queda como apunte.
+      }
+    }
     final d = await _leerDatos();
     final l = g.leer(c, d);
-    if (c.tipo == TipoCosa.deuda ||
-        (c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) &&
-            l.falta != null) {
+    if (c.tipo == TipoCosa.deuda || l.abono) return _anotarDeuda(c);
+    if ((c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) &&
+        l.falta != null) {
       // "¿Cuánto fue?" ya lo lleva Plata, con su espera.
       final t = await _uno(prepararFrase(c.texto), ahora);
       if (t != null) return t;
@@ -329,6 +344,10 @@ extension _Cosas on MatixChatLocal {
         'No pude guardar «${c.titulo}» ahorita (¿sin internet?).',
       );
     }
+    String? quitar;
+    try {
+      quitar = await g.ordenCancelar(c);
+    } catch (_) {}
     final tipo = switch (r.herramienta) {
       'crear_tarea' => 'tarea',
       'crear_evento' => 'evento',
@@ -352,6 +371,8 @@ extension _Cosas on MatixChatLocal {
       toolsUsadas: [r.herramienta],
       tablasCambiadas: r.tablas,
       correcciones: [
+        if (quitar != null)
+          ChipCorreccion(etiqueta: 'Quitar de la agenda', mensaje: quitar),
         if (alt != null && tipo != null)
           ChipCorreccion(
             etiqueta: horaCorta(alt),
@@ -373,6 +394,16 @@ extension _Cosas on MatixChatLocal {
             ),
     );
   }
+
+  /// Prestado, fiado o devuelto. Si falta algo (quién, cuánto) lo pregunta y
+  /// dice que aún no lo anotó.
+  Future<ChatTurno> _anotarDeuda(Cosa c) async =>
+      await _guardador!.deudaPorFrase?.call(c.texto) ??
+      _noGuardada(
+        c,
+        'No anoté «${c.titulo}». Las deudas van en soles y con un nombre: '
+        '«le presté 50 a Ana» o «Ana me prestó 50».',
+      );
 
   /// "pasé 300 a ahorros": un toque para decir desde qué cuenta.
   List<ChipCorreccion> _elegirCuenta(Cosa c, DatosAreas d) {
@@ -415,9 +446,10 @@ extension _Cosas on MatixChatLocal {
         continue;
       }
       final l = g.leer(c, d);
-      if (c.tipo == TipoCosa.deuda ||
-          (c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) &&
-              l.falta != null) {
+      if (c.tipo == TipoCosa.deuda || l.abono) {
+        turnos.add(await _anotarDeuda(c));
+      } else if ((c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) &&
+          l.falta != null) {
         sinMonto.add(c);
       } else if (l.elegirComida) {
         turnos.add(_faltaComida(c));
@@ -427,7 +459,7 @@ extension _Cosas on MatixChatLocal {
     }
     // Una sola pregunta abierta, y al final: así no se cruza con lo demás.
     for (final (i, c) in sinMonto.indexed) {
-      if (i < sinMonto.length - 1 && c.tipo != TipoCosa.deuda) {
+      if (i < sinMonto.length - 1) {
         turnos.add(
           _noGuardada(c, 'Falta el monto de «${c.titulo}», dímelo después.'),
         );

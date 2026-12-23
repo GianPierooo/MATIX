@@ -656,8 +656,27 @@ String? _categoriaPorHistorial(
 
 // ── Nota ─────────────────────────────────────────────────────────────────────
 
+const _diasDeNota = {'hoy', 'ayer', 'anoche', 'anteayer', 'ahorita'};
+
 String _nota(List<_Tok> toks) {
-  final libres = toks.where((t) => !t.usado).toList();
+  final libres = [
+    for (final (i, t) in toks.indexed)
+      if (!t.usado &&
+          !_diasDeNota.contains(t.norm) &&
+          // "audífonos a [45] en Polvos Azules": la "a" era del monto.
+          !(i + 1 < toks.length &&
+              toks[i + 1].usado &&
+              const {'a', 'en', 'por', 'como', 'unos'}.contains(t.norm)))
+        t,
+  ];
+  const sobran = {
+    'como', 'unos', 'unas', 'puse', 'eche', 'deje', 'llego', 'entro', 'cayo', //
+  };
+  while (libres.length > 1 && sobran.contains(libres.first.norm)) {
+    libres.removeAt(0);
+  }
+  // "llegó el sueldo": el verbo solo no dice nada.
+  if (libres.length == 1 && sobran.contains(libres.first.norm)) return '';
   while (libres.isNotEmpty && _conectores.contains(libres.first.norm)) {
     libres.removeAt(0);
   }

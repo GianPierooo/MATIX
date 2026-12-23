@@ -1,4 +1,5 @@
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../../core/formatos.dart';
 import '../../asistente/registro/comando_matix.dart';
 import '../../matix/data/extension_chat_local.dart';
 import '../../matix/data/matix_chat_repository.dart';
@@ -546,12 +547,61 @@ class FinanzasChat implements ExtensionConComandos {
       case AccionDeuda.consulta:
         return _turno(_textoDeudas(deudas, o));
       case AccionDeuda.prestamo:
+        final yoDebo = o.direccion == DireccionDeuda.debo;
+        if (o.persona.isEmpty) {
+          final m = numeroMatix(o.monto!, hastaDecimales: 2);
+          return _turno(
+            yoDebo
+                ? 'Todavía no lo anoté: ¿a quién le debes ${montoSoles(o.monto!)}? '
+                      'Dímelo así: «le debo $m a Ana».'
+                : 'Todavía no lo anoté: ¿quién te debe ${montoSoles(o.monto!)}? '
+                      'Dímelo así: «Ana me debe $m».',
+          );
+        }
+        if (o.monto == null) {
+          return _turno(
+            'Todavía no lo anoté: ¿cuánto? Dímelo así: '
+            '«${yoDebo ? 'le debo 50 a ${_enFrase(o.persona)}' : '${o.persona} me debe 50'}».',
+          );
+        }
+        // «me debe todavía 30» es lo que falta de lo ya anotado, no otra deuda.
+        final previo = deudas
+            .where(
+              (d) =>
+                  !d.cerrada &&
+                  d.direccion == o.direccion &&
+                  clavePersona(d.persona) == clavePersona(o.persona),
+            )
+            .fold<double>(0, (s, d) => s + d.pendiente);
+        if (previo > 0 &&
+            RegExp(r'\b(?:todavia|aun)\b').hasMatch(normalizarTexto(mensaje))) {
+          final quien = yoDebo
+              ? 'le debes ${montoSoles(previo)} a ${_enFrase(o.persona)}'
+              : '${o.persona} ${_varios(o.persona) ? 'te deben' : 'te debe'} ${montoSoles(previo)}';
+          if ((previo - o.monto!).abs() < .01) {
+            return _turno('Así lo tengo: $quien.');
+          }
+          final m = numeroMatix(o.monto!, hastaDecimales: 2);
+          return _turno(
+            'Ya tengo anotado que $quien, así que no agregué nada.',
+            correcciones: [
+              ChipCorreccion(
+                etiqueta: 'Sumar ${montoSoles(o.monto!)}',
+                mensaje: yoDebo
+                    ? 'le debo $m a ${_enFrase(o.persona)}'
+                    : '${o.persona} me debe $m',
+              ),
+            ],
+          );
+        }
+        final Deuda nueva;
         try {
-          await repo.crear(
+          nueva = await repo.crear(
             persona: o.persona,
             direccion: o.direccion!,
             monto: o.monto!,
-            fecha: hoy,
+            fecha: o.fecha(hoy),
+            nota: o.nota,
             cuentaId: cuentaId,
           );
         } catch (_) {
@@ -563,87 +613,181 @@ class FinanzasChat implements ExtensionConComandos {
                   (d) =>
                       !d.cerrada &&
                       d.direccion == o.direccion &&
-                      normalizarTexto(d.persona) == normalizarTexto(o.persona),
+                      clavePersona(d.persona) == clavePersona(o.persona),
                 )
                 .fold<double>(0, (s, d) => s + d.pendiente) +
             o.monto!;
         final meDeben = o.direccion == DireccionDeuda.meDeben;
         final base = meDeben
-            ? 'Anotado: ${o.persona} te debe ${montoSoles(o.monto!)}'
-            : 'Anotado: le debes ${montoSoles(o.monto!)} a ${o.persona}';
+            ? 'Anotado: ${o.persona} ${_varios(o.persona) ? 'te deben' : 'te debe'} ${montoSoles(o.monto!)}'
+            : 'Anotado: le debes ${montoSoles(o.monto!)} a ${_enFrase(o.persona)}';
         final extra = total > o.monto! + 0.001
             ? ' En total, ${meDeben ? 'te debe' : 'le debes'} ${montoSoles(total)}.'
             : '';
         final pista = meDeben
-            ? ' Cuando te devuelva, dime «${o.persona} me devolvió 20».'
+            ? _varios(o.persona)
+                  ? ' Cuando te devuelvan, dime «${o.persona} me devolvieron 20».'
+                  : ' Cuando te devuelva, dime «${o.persona} me devolvió 20».'
             : '';
-        return _turno('$base.$extra$pista', tablas: const ['fin_deudas']);
+        final cuando = o.dia == null || o.dia == 'hoy'
+            ? ''
+            : ', ${diaRelativo(o.fecha(hoy), hoy)}';
+        return _turno(
+          '$base${o.nota.isEmpty ? '' : ' (${o.nota})'}$cuando.$extra$pista',
+          tablas: const ['fin_deudas'],
+          deshacer: DeshacerAccion(
+            etiqueta: 'Deshacer: ${o.persona}',
+            ejecutar: () async {
+              await repo.borrar(nueva.id);
+              return 'Listo, quité esa deuda.';
+            },
+          ),
+        );
       case AccionDeuda.abono:
         final d = deudaAbiertaDe(deudas, o.persona, o.direccion!);
         if (d == null) {
           // «le pagué 30 a Ana» sin deuda con Ana: es un gasto normal.
-          if (o.direccion == DireccionDeuda.debo) return null;
+          // Y «Ana me pagó 50» es plata que entró.
+          if (o.direccion == DireccionDeuda.debo &&
+              o.monto != null &&
+              RegExp(r'\bdevolvi\b').hasMatch(normalizarTexto(mensaje))) {
+            final m = numeroMatix(o.monto!, hastaDecimales: 2);
+            final a = _enFrase(o.persona);
+            return _turno(
+              'No tengo anotado que le debas a $a, así que todavía no anoté '
+              'nada. Si quieres, va como gasto.',
+              correcciones: [
+                ChipCorreccion(
+                  etiqueta: 'Anotarlo como gasto',
+                  mensaje: 'le pagué $m a $a',
+                ),
+              ],
+            );
+          }
+          return null;
+        }
+        final debia = deudas
+            .where(
+              (x) =>
+                  !x.cerrada &&
+                  x.direccion == o.direccion &&
+                  clavePersona(x.persona) == clavePersona(o.persona),
+            )
+            .fold<double>(0, (s, x) => s + x.pendiente);
+        final monto = o.monto ?? (o.todo ? debia : null);
+        final meDeben = o.direccion == DireccionDeuda.meDeben;
+        if (monto == null) {
+          final p = d.direccion == DireccionDeuda.meDeben
+              ? '${o.persona} ${_varios(o.persona) ? 'te deben' : 'te debe'}'
+              : 'Le debes a ${_enFrase(o.persona)}';
+          final m = numeroMatix(debia, hastaDecimales: 2);
           return _turno(
-            'No tengo anotado que ${o.persona} te deba. Si quieres '
-            'anótalo: «le presté 50 a ${o.persona}».',
+            '$p ${montoSoles(debia)}. ¿Cuánto ${meDeben ? 'te pagó' : 'le pagaste'}?',
+            correcciones: [
+              ChipCorreccion(
+                etiqueta: 'Todo: ${montoSoles(debia)}',
+                mensaje: meDeben
+                    ? '${o.persona} me pagó $m'
+                    : 'le pagué $m a ${_enFrase(o.persona)}',
+              ),
+            ],
           );
         }
         // Se reparte entre sus deudas abiertas (la más vieja primero) y lo
         // que sobra no se anota, para no mover el saldo de más.
-        final r = repartirAbono(deudas, o.persona, o.direccion!, o.monto!);
+        final r = repartirAbono(deudas, o.persona, o.direccion!, monto);
+        final previos = {
+          for (final x in deudas)
+            for (final a in x.abonos) a.id,
+        };
         try {
           for (final p in r.partes) {
             await repo.abonar(
               p.deuda.id,
               monto: p.monto,
-              fecha: hoy,
+              fecha: o.fecha(hoy),
+              nota: o.nota,
               cuentaId: cuentaId ?? p.deuda.cuentaId,
             );
           }
         } catch (_) {
           return _turno('No pude anotarlo ahorita. Revisa tu internet.');
         }
-        final queda =
-            deudas
-                .where(
-                  (x) =>
-                      !x.cerrada &&
-                      x.direccion == o.direccion &&
-                      normalizarTexto(x.persona) == normalizarTexto(o.persona),
-                )
-                .fold<double>(0, (s, x) => s + x.pendiente) -
-            (o.monto! - r.sobra);
-        final meDeben = o.direccion == DireccionDeuda.meDeben;
+        final deshacer = await _deshacerAbono(repo, previos, {
+          for (final p in r.partes) p.deuda.id,
+        }, o.persona);
+        final queda = debia - (monto - r.sobra);
         if (queda <= 0.001) {
           final sobra = r.sobra > 0.001
-              ? ' Eran ${montoSoles(o.monto! - r.sobra)}; los ${montoSoles(r.sobra)} '
+              ? ' Eran ${montoSoles(monto - r.sobra)}; los ${montoSoles(r.sobra)} '
                     'de más no los anoté; si eran por otra cosa, anótalos aparte.'
               : '';
           return _turno(
             (meDeben
                     ? 'Listo, ${o.persona} ya te pagó todo.'
-                    : 'Listo, ya no le debes nada a ${o.persona}.') +
+                    : 'Listo, ya no le debes nada a ${_enFrase(o.persona)}.') +
                 sobra,
             tablas: const ['fin_deudas'],
+            deshacer: deshacer,
           );
         }
         return _turno(
           meDeben
-              ? 'Anotado. ${o.persona} todavía te debe ${montoSoles(queda)}.'
-              : 'Anotado. Todavía le debes ${montoSoles(queda)} a ${o.persona}.',
+              ? 'Anotado. ${o.persona} todavía ${_varios(o.persona) ? 'te deben' : 'te debe'} ${montoSoles(queda)}.'
+              : 'Anotado. Todavía le debes ${montoSoles(queda)} a ${_enFrase(o.persona)}.',
           tablas: const ['fin_deudas'],
+            deshacer: deshacer,
         );
+    }
+  }
+
+  /// «Mis primos», «Ana y Luis».
+  static bool _varios(String p) =>
+      RegExp(r'^(?:Mis|Las|Los)\s|\sy\s').hasMatch(p);
+
+  /// «La casera» en medio de una frase: «a la casera».
+  static String _enFrase(String p) => p.replaceFirstMapped(
+    RegExp(r'^(?:La|Las|Mi|Mis)\s'),
+    (m) => m[0]!.toLowerCase(),
+  );
+
+  /// Quita los abonos recién anotados. null si no se pueden ubicar.
+  Future<DeshacerAccion?> _deshacerAbono(
+    DeudasRepository repo,
+    Set<String> previos,
+    Set<String> tocadas,
+    String persona,
+  ) async {
+    try {
+      final ids = [
+        for (final x in await repo.listar())
+          if (tocadas.contains(x.id))
+            for (final a in x.abonos)
+              if (!previos.contains(a.id)) a.id,
+      ];
+      if (ids.isEmpty) return null;
+      return DeshacerAccion(
+        etiqueta: 'Deshacer: $persona',
+        ejecutar: () async {
+          for (final id in ids) {
+            await repo.borrarAbono(id);
+          }
+          return 'Listo, quité ese pago.';
+        },
+      );
+    } catch (_) {
+      return null;
     }
   }
 
   String _textoDeudas(List<Deuda> deudas, OrdenDeuda o) {
     final abiertas = deudas.where((d) => !d.cerrada);
     if (o.persona.isNotEmpty) {
-      final n = normalizarTexto(o.persona);
+      final n = clavePersona(o.persona);
       final total = abiertas
           .where(
             (d) =>
-                d.direccion == o.direccion && normalizarTexto(d.persona) == n,
+                d.direccion == o.direccion && clavePersona(d.persona) == n,
           )
           .fold<double>(0, (s, d) => s + d.pendiente);
       if (total <= 0) {

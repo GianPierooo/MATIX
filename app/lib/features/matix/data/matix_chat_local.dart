@@ -8,6 +8,7 @@ import '../../asistente/entender/dicho.dart';
 import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/guardar_cosas.dart';
+import '../../asistente/entender/vocabulario.dart' show reConQue;
 import '../../asistente/nlu/compuestos.dart';
 import '../../asistente/nlu/difuso.dart';
 import '../../asistente/nlu/memoria.dart';

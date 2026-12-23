@@ -6,6 +6,7 @@ import 'package:matix/features/asistente/consultas/consultas_datos.dart';
 import 'package:matix/features/asistente/registro/comando_matix.dart';
 import 'package:matix/features/asistente/utilidades/utilidades_asistente.dart';
 import 'package:matix/features/finanzas/application/finanzas_chat.dart';
+import 'package:matix/features/finanzas/domain/deudas.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/matix/data/matix_chat_local.dart';
 import 'package:matix/features/nutricion/application/nutricion_chat.dart';
@@ -115,6 +116,7 @@ class MundoVoz {
         programados: await plan.listarProgramados(),
         alimentos: nutri.cat,
         noches: sueno.lista.values.toList(),
+        deudas: deudas.lista,
       ),
       tareas: tareas,
       reloj: () => ahoraBanco,
@@ -207,6 +209,31 @@ class MundoVoz {
           '${m.cuentaId} ${m.cuentaDestinoId}',
           inicio: m.fecha,
           monto: m.monto,
+        ),
+      );
+    }
+    for (final d in deudas.lista) {
+      final lado = d.direccion == DireccionDeuda.meDeben ? 'me deben' : 'debo';
+      out.add(
+        Obtenida(
+          'deuda',
+          '$lado ${d.persona} ${d.nota}',
+          inicio: d.fecha,
+          monto: d.monto,
+        ),
+      );
+    }
+    // Falta saber quién: lo pregunta, no lo da por guardado.
+    final falta = RegExp(
+      r'Todavía no lo anoté: ¿(a quién le debes|quién te debe) S/ ([\d.,]+)\?',
+    ).firstMatch(ultimo.respuesta);
+    if (falta != null) {
+      out.add(
+        Obtenida(
+          'deuda',
+          '${falta[1]!.startsWith('a') ? 'debo' : 'me deben'} $frase',
+          monto: double.parse(falta[2]!.replaceAll(',', '')),
+          sinGuardar: true,
         ),
       );
     }

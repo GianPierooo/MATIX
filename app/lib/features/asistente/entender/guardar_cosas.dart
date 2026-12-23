@@ -51,7 +51,11 @@ class DatosAreas {
     this.vasoMl = 250,
     this.tipoCambio,
     this.noches = const [],
+    this.deudas = const [],
   });
+
+  /// Para saber si "Luis me pagó 50" es de lo que te debía.
+  final List<Deuda> deudas;
 
   /// Para completar una noche a la que le falta la hora de dormir.
   final List<NocheSueno> noches;
@@ -75,7 +79,11 @@ class LecturaCosa {
     this.elegirComida = false,
     this.sinCatalogo = const [],
     this.fijo,
+    this.abono = false,
   });
+
+  /// Es parte de una deuda ya anotada: baja esa deuda, no es otro movimiento.
+  final bool abono;
 
   /// El pago fijo que se está pagando ("pagué la luz"): al guardar queda
   /// hecho y pasa a su próxima fecha.
@@ -146,9 +154,27 @@ class LectorCosas {
             ? const LecturaCosa('', falta: 'Ponle día para agendarlo')
             : LecturaCosa(q);
       case TipoCosa.gasto || TipoCosa.ingreso || TipoCosa.transferencia:
-        return _leerPlata(c, d);
+        return _leerAbono(c, d) ?? _leerPlata(c, d);
       case TipoCosa.deuda:
-        return LecturaCosa(c.texto);
+        final o = detectarDeuda(c.texto);
+        if (o == null) {
+          return const LecturaCosa('', falta: 'Dímelo así: le presté 50 a Ana');
+        }
+        final debo = o.direccion == DireccionDeuda.debo;
+        if (o.accion != AccionDeuda.prestamo) {
+          return _leerAbono(c, d) ??
+              LecturaCosa('', falta: 'No tengo una deuda con ${o.persona}');
+        }
+        if (o.persona.isEmpty) {
+          return LecturaCosa('', falta: debo ? 'Dime a quién le debes' : 'Dime quién te debe');
+        }
+        if (o.monto == null) return const LecturaCosa('', falta: 'Dime cuánto es');
+        final f = o.fecha(DateTime(_hoy.year, _hoy.month, _hoy.day));
+        return LecturaCosa(
+          '${debo ? 'le debes ${montoSoles(o.monto!)} a ${o.persona}' : '${o.persona} te debe ${montoSoles(o.monto!)}'}'
+          '${o.nota.isEmpty ? '' : ' (${o.nota})'}'
+          '${o.dia == null || o.dia == 'hoy' ? '' : ', ${diaRelativo(f, DateTime(_hoy.year, _hoy.month, _hoy.day))}'}',
+        );
       case TipoCosa.comida:
         return _leerComida(c, d);
       case TipoCosa.agua:
@@ -227,6 +253,27 @@ class LectorCosas {
     return null;
   }
 
+  /// "Luis me pagó 50" cuando Luis debía: baja su deuda.
+  LecturaCosa? _leerAbono(Cosa c, DatosAreas d) {
+    if (d.deudas.isEmpty) return null;
+    final o = detectarDeuda(c.texto);
+    if (o == null || o.accion != AccionDeuda.abono) return null;
+    final x = deudaAbiertaDe(d.deudas, o.persona, o.direccion!);
+    if (x == null) return null;
+    final quien = o.direccion == DireccionDeuda.meDeben
+        ? '${o.persona} te debe'
+        : 'le debes a ${o.persona}';
+    if (o.todo) return LecturaCosa('todo lo que $quien', abono: true);
+    return o.monto == null
+        ? LecturaCosa('', falta: o.direccion == DireccionDeuda.meDeben
+                ? 'Dime cuánto te pagó ${o.persona}'
+                : 'Dime cuánto le pagaste a ${o.persona}', abono: true)
+        : LecturaCosa(
+            '${montoSoles(o.monto!)} de lo que $quien',
+            abono: true,
+          );
+  }
+
   /// "pagué la luz", "pagué 85 de internet": el pago fijo del que se habla.
   /// Con un monto muy distinto del suyo no se asume que sea ese.
   Programado? _pagoFijo(String texto, double? monto, DatosAreas d, DateTime hoy) {
@@ -262,11 +309,23 @@ class LectorCosas {
             DateTime.utc(i.year, i.month, i.day),
             ahora,
           ).split(' a las ').first;
-    final fin = c.conHora && c.fin != null
+    var fin = c.fin == null
+        ? ''
+        : c.conHora
         ? ' hasta las ${hora12(c.fin!)}'
-        : '';
+        // Un viaje de varios días.
+        : ' al ${fraseFecha(DateTime.utc(c.fin!.year, c.fin!.month, c.fin!.day), ahora).split(' a las ').first.replaceFirst(RegExp('^el '), '')}';
     final rep = c.recurrencia == null ? '' : ', ${c.recurrencia!.describir()}';
-    return '$base$fin$rep';
+    // "del lunes 28 al domingo 3".
+    var desde = base;
+    if (c.fin != null && !c.conHora) {
+      final anio = RegExp(r' de \d{4}$').firstMatch(fin)?[0];
+      if (anio != null) desde = desde.replaceFirst(anio, '');
+      desde = desde.startsWith('el ')
+          ? 'del ${desde.substring(3)}'
+          : 'de $desde';
+    }
+    return '$desde$fin$rep';
   }
 
   /// Plata quita de la nota lo que ya dice la categoría ("35 en la cena" →
@@ -290,7 +349,7 @@ class LectorCosas {
     if (m == null) {
       // "menú 12", "la quincena mil seiscientos": la palabra que queda.
       final x = RegExp(
-        r'\b(?!(?:soles|sol|hoy|ayer|anoche|yape|plin|efectivo|con|los|las|una|gaste|pague|pagaron|pago|como|unos|ya)\b)[a-z]{3,}\b',
+        r'\b(?!(?:soles|sol|hoy|ayer|anoche|yape|plin|efectivo|con|los|las|una|llego|cayo|entro|gaste|pague|pagaron|pago|como|unos|ya)\b)[a-z]{3,}\b',
       ).firstMatch(n);
       if (x == null) return '';
       final w = c.titulo.substring(x.start, x.end);
@@ -498,14 +557,42 @@ class GuardadorCosas extends LectorCosas {
     }
   }
 
+  /// "mañana no hay clase": cómo pedir que se quite la clase de ese día, si
+  /// está en el calendario. null si no hay ninguna.
+  Future<String?> ordenCancelar(Cosa c) async {
+    final d = c.dia;
+    if (c.noVa == null || d == null) return null;
+    final faltan = d.difference(DateTime.utc(ahora.year, ahora.month, ahora.day)).inDays;
+    if (faltan < 0 || faltan > 6) return null;
+    final dicho = fechas.normFecha(c.titulo).split(' ');
+    final delDia = [
+      for (final e in await eventos.listar())
+        if (e.ocurreEn(DateTime(d.year, d.month, d.day)) &&
+            fechas.normFecha(e.titulo).contains(c.noVa!))
+          e,
+    ];
+    if (delDia.isEmpty) return null;
+    int comunes(String t) =>
+        fechas.normFecha(t).split(' ').where(dicho.contains).length;
+    delDia.sort((a, b) => comunes(b.titulo).compareTo(comunes(a.titulo)));
+    final cual = switch (faltan) {
+      0 => 'de hoy',
+      1 => 'de mañana',
+      _ => 'del ${const ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][d.weekday - 1]}',
+    };
+    return 'cancela ${delDia.first.titulo} $cual';
+  }
+
   // ── Guardar ─────────────────────────────────────────────────────────────
 
   /// Guarda [c]. Lanza [FaltaDato] si aún no se puede. [avisoMin] es cuánto
   /// antes avisar (null = sin aviso) en tareas y eventos con hora.
   Future<CosaGuardada> guardar(Cosa c, DatosAreas d, {int? avisoMin}) async {
     final l = leer(c, d);
-    if (l.falta != null) throw FaltaDato(l.falta!);
-    switch (c.tipo) {
+    if (l.falta != null && c.tipo != TipoCosa.deuda && !l.abono) {
+      throw FaltaDato(l.falta!);
+    }
+    switch (l.abono ? TipoCosa.deuda : c.tipo) {
       case TipoCosa.tarea:
         return _tarea(c, avisoMin);
       case TipoCosa.evento:
@@ -515,7 +602,7 @@ class GuardadorCosas extends LectorCosas {
           titulo: c.titulo,
           iniciaEn: fechas.limaAInstante(c.conHora ? i : c.dia!),
           terminaEn: !c.conHora
-              ? null
+              ? (c.fin == null ? null : fechas.limaAInstante(c.fin!))
               : fechas.limaAInstante(c.fin ?? i.add(const Duration(hours: 1))),
           todoElDia: !c.conHora,
           recordatorioOffsetMin: c.conHora ? avisoMin : null,

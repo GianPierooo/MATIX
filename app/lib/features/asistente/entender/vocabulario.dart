@@ -122,7 +122,7 @@ final reApunte = RegExp(
 final reOrden = RegExp(
   r'^(?:'
   r'(?:me\s+equivoque\b(?=.*\d)|no\s+suenes|(?:saca|quita|borra)\s+de\s+(?:mi|la)\s+lista|ya\s+quedo|ya\s+esta\s+(?:list[oa]|hech[oa])|deja(?=\s+(?:lo|la|el|mi)\s.*\s(?:para|a)\s)|(?:suspender|suspende|anular|anula)\s+(?:la|el|mi)|corrige|corrigelo|corrigela|arregla\s+el\s+(?:gasto|monto)|(?:posterga|pospon|adelanta|mueve|cambia|pasa|completa|marca|corre)me(?!\s+\d)|modifica|edita|actualiza\s+(?:la|el)|apaga\s+(?:la\s+|mi\s+)?alarma|desactiva|(?:dale|dalo|doy|da)\s+por\s+(?:hech[oa]|terminad[oa])|ya\s+no\s+(?:va|voy|hay|vamos|sera|es)|olvida\s+(?:la|el|lo)|deshaz|descarta|borra|borrar|borrame|elimina|eliminar|cancela|cancelame|quita|quitame|tacha|completa|marca|desmarca|reabre|restaura|recupera|posterga|pospon|aplaza|reprograma|mueve|muevela|muevelo|muevelas|borralo|borrala|eliminalo|cancelalo|adelanta|atrasa)(?![a-z])'
-  r'|(?:saca|pasa|cambia|corre)\s+(?:lo|la|el|mi)\s'
+  r'|(?:pasa|cambia|corre)\s+(?:lo|la|el|mi)\s|saca\s+(?:lo|la|el|mi)\s+(?:de\s|tarea|cita|reunion|evento|clase|recordatorio|gasto)'
   r'|(?:mover|pasar|cambiar|postergar|reprogramar|cancelar)\s+(?:la|el|mi)\s+(?:cita|reunion|clase|tarea|evento|recordatorio)\b'
   r'|ya\s+(?:complete|termine|acabe|hice|entregue|llame|mande|envie|lave|limpie|saque|recogi|revise|arregle|lei|estudie|reserve)\b'
   r')',
@@ -246,3 +246,79 @@ bool cocino(String n) =>
 bool soloComida(String n) =>
     reAlimento.hasMatch(n) &&
     n.replaceAll(_relleno, ' ').replaceAll(RegExp(r'[^a-z]'), '').length <= 9;
+
+/// "que saque la ropa" → "sacar la ropa".
+const verbosQue = <String, String>{
+  'saque': 'sacar',
+  'lave': 'lavar',
+  'compre': 'comprar',
+  'llame': 'llamar',
+  'pague': 'pagar',
+  'recoja': 'recoger',
+  'lleve': 'llevar',
+  'haga': 'hacer',
+  'vaya': 'ir',
+  'traiga': 'traer',
+  'mande': 'mandar',
+  'envie': 'enviar',
+  'revise': 'revisar',
+  'tome': 'tomar',
+  'riegue': 'regar',
+  'limpie': 'limpiar',
+  'estudie': 'estudiar',
+  'termine': 'terminar',
+  'pida': 'pedir',
+  'busque': 'buscar',
+  'deje': 'dejar',
+  'ponga': 'poner',
+  'apague': 'apagar',
+  'cierre': 'cerrar',
+  'prepare': 'preparar',
+  'devuelva': 'devolver',
+  'cobre': 'cobrar',
+  'renueve': 'renovar',
+  'imprima': 'imprimir',
+  'escriba': 'escribir',
+  'hable': 'hablar',
+  'pase': 'pasar',
+  'cocine': 'cocinar',
+  'entregue': 'entregar',
+  'lea': 'leer',
+  'practique': 'practicar',
+  'cambie': 'cambiar',
+  'arregle': 'arreglar',
+  'agende': 'agendar',
+  'reserve': 'reservar',
+  'responda': 'responder',
+  'conteste': 'contestar',
+  'avise': 'avisar',
+  'bote': 'botar',
+  'barra': 'barrer',
+  'planche': 'planchar',
+  'repase': 'repasar',
+  'firme': 'firmar',
+  'cancele': 'cancelar',
+  'recargue': 'recargar',
+  'retire': 'retirar',
+  'suba': 'subir',
+  'baje': 'bajar',
+  'vea': 'ver',
+  'visite': 'visitar',
+};
+
+/// "que le compre pan" → "comprarle pan". Sin ese comienzo, igual.
+String sinSubjuntivo(String s) => s.replaceFirstMapped(
+  RegExp(
+    '^(?:(que\\s+)|)(?!deje\\s+de\\s)(?:(me|le|les|lo|la|los|las|nos)\\s+)?(${verbosQue.keys.join('|')})(?![a-záéíóúñ])',
+    caseSensitive: false,
+  ),
+  (m) {
+    final p = m[2]?.toLowerCase() ?? '';
+    return '${verbosQue[m[3]!.toLowerCase()]}${p == 'me' || p == 'nos' ? '' : p}';
+  },
+);
+
+/// "recuérdame que saque la ropa".
+final reConQue = RegExp(
+  '\\bque\\s+(?:(?:me|le|les|lo|la|los|las|nos)\\s+)?(?:${verbosQue.keys.join('|')})\\b',
+);

@@ -20,6 +20,8 @@ void main() {
     'voz_es_final_a': 92.0,
     'voz_es_final_b': 96.0,
     'voz_es_final_c': 93.0,
+    // Préstamos, días seguidos y títulos: frases reportadas y sus parientes.
+    'voz_es_ronda2': 98.0,
   };
   minimos.forEach((banco, minimo) {
     test('$banco: al menos $minimo %', () async {
