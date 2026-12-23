@@ -213,6 +213,77 @@ bool esHoraDeDormir(DateTime ahora) {
   return h >= 22 || h < 6;
 }
 
+/// El momento del día en Lima, que decide el orden de Hoy.
+enum TramoDia {
+  /// 5:00 a 11:59.
+  manana,
+
+  /// 12:00 a 18:59.
+  tarde,
+
+  /// 19:00 a 4:59.
+  noche,
+}
+
+TramoDia tramoDe(DateTime ahora) {
+  final h = pared(ahora).hour;
+  if (h >= 5 && h < 12) return TramoDia.manana;
+  if (h >= 12 && h < 19) return TramoDia.tarde;
+  return TramoDia.noche;
+}
+
+/// Los bloques de Hoy. Cada uno aparece solo si tiene algo.
+enum BloqueHoy { importante, motivacion, ahora, tareas, numeros, metas, cierre }
+
+/// El orden de Hoy según el momento. Nada se esconde por la hora: solo
+/// cambia de lugar. "Lo importante" va siempre primero (ahí está la
+/// pregunta de Sueño de la mañana y lo que urge); la acción principal va
+/// justo debajo:
+/// - mañana: la motivación del día y lo que toca ahora;
+/// - tarde: lo que toca ahora y lo que queda;
+/// - noche: el cierre del día, y después cómo te fue en números.
+List<BloqueHoy> ordenHoy(TramoDia t) => switch (t) {
+  TramoDia.manana => const [
+    BloqueHoy.importante,
+    BloqueHoy.motivacion,
+    BloqueHoy.ahora,
+    BloqueHoy.tareas,
+    BloqueHoy.numeros,
+    BloqueHoy.metas,
+  ],
+  TramoDia.tarde => const [
+    BloqueHoy.importante,
+    BloqueHoy.ahora,
+    BloqueHoy.tareas,
+    BloqueHoy.numeros,
+    BloqueHoy.metas,
+    BloqueHoy.motivacion,
+  ],
+  TramoDia.noche => const [
+    BloqueHoy.importante,
+    BloqueHoy.cierre,
+    BloqueHoy.ahora,
+    BloqueHoy.numeros,
+    BloqueHoy.tareas,
+    BloqueHoy.metas,
+    BloqueHoy.motivacion,
+  ],
+};
+
+/// Cuánto tiempo quieto antes de reordenar Hoy por un cambio de tramo.
+const kQuietoParaReordenar = Duration(seconds: 20);
+
+/// El tramo con el que se pinta Hoy: el [nuevo] solo si la persona no está
+/// tocando la pantalla ni la tocó hace poco; si no, se queda el [actual]
+/// (que el orden no salte bajo el dedo).
+/// [tocoHacePoco]: soltó la pantalla hace menos de [kQuietoParaReordenar].
+TramoDia tramoSinSaltos({
+  required TramoDia actual,
+  required TramoDia nuevo,
+  bool tocando = false,
+  bool tocoHacePoco = false,
+}) => (tocando || tocoHacePoco) ? actual : nuevo;
+
 String saludo(DateTime ahora) {
   final h = pared(ahora).hour;
   if (h < 12) return 'Buenos días';

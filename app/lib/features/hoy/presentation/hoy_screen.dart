@@ -1,4 +1,6 @@
 import '../../../widgets/estados.dart' show Esqueleto;
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -36,6 +38,8 @@ import '../../../widgets/tarjeta_matix.dart';
 import '../../metas/presentation/tarjeta_motivacion.dart';
 import '../../metas/presentation/tarjetas_metas.dart';
 import '../providers/avisos_hoy_providers.dart';
+import '../../agenda/providers/avisos_agenda_providers.dart';
+import '../../tareas/providers/avisos_hoy_tareas.dart';
 import 'hoy_bloques.dart';
 import '../../../config.dart';
 import '../../../widgets/chat_pronto.dart';
@@ -44,19 +48,77 @@ import '../../../widgets/chat_pronto.dart';
 /// Después, lo que queda para luego hoy, cuánto gastaste y comiste, lo
 /// atrasado plegado, lo pendiente por área (solo si hay algo), de noche el
 /// cierre del día, y abajo la barra "Anota algo" siempre a mano.
-class HoyScreen extends ConsumerWidget {
+class HoyScreen extends ConsumerStatefulWidget {
   const HoyScreen({super.key});
 
   /// Máximo de tareas de hoy a la vista; el resto, en "Ver todas".
   static const maxTareas = 5;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HoyScreen> createState() => _HoyScreenState();
+}
+
+class _HoyScreenState extends ConsumerState<HoyScreen> {
+  /// El tramo con el que se pinta el orden. Cambia solo con la pantalla
+  /// quieta (ver [tramoSinSaltos]).
+  TramoDia? _tramo;
+  int _dedos = 0;
+
+  /// Corre desde el último toque; mientras corre, "tocó hace poco".
+  Timer? _quieto;
+
+  @override
+  void dispose() {
+    _quieto?.cancel();
+    super.dispose();
+  }
+
+  void _toque(int delta) {
+    _dedos = (_dedos + delta).clamp(0, 10);
+    _quieto?.cancel();
+    // Al cumplirse, se repinta: si el tramo esperaba, cambia ahora.
+    _quieto = Timer(kQuietoParaReordenar, () {
+      if (mounted && _tramo != tramoDe(ref.read(relojMinutoProvider))) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // La hora avanza sola (antes quedaba congelada en la de apertura).
     final ahora = ref.watch(relojMinutoProvider);
+    // Los avisos que dicen "en 20 min" o "atrasada" se recalculan con la
+    // hora (sus datos ya están en memoria: no vuelve a pedir nada).
+    ref.listen(relojMinutoProvider, (_, _) {
+      ref.invalidate(avisosHoyAgendaProvider);
+      ref.invalidate(avisosHoyTareasProvider);
+    });
+    final nuevo = tramoDe(ahora);
+    final tramo = _tramo == null
+        ? nuevo
+        : tramoSinSaltos(
+            actual: _tramo!,
+            nuevo: nuevo,
+            tocando: _dedos > 0,
+            tocoHacePoco: _quieto?.isActive ?? false,
+          );
+    _tramo = tramo;
     final abajo = MatixLayout.scrollBottom(context);
     // El evento de la tarjeta AHORA no se repite en "Lo importante hoy".
     final eventoAhora = _siguiente(ref, ahora)?.evento?.id;
+    Widget bloque(BloqueHoy b) => switch (b) {
+      BloqueHoy.importante => LoImportanteHoy(sinEvento: eventoAhora),
+      BloqueHoy.motivacion => const _Motivacion(),
+      BloqueHoy.ahora => const _TarjetaAhora(),
+      BloqueHoy.tareas => const _TareasDeHoy(),
+      BloqueHoy.numeros => const TuDiaEnNumeros(),
+      BloqueHoy.metas => const Padding(
+        padding: EdgeInsets.only(bottom: 16),
+        child: TarjetaTusMetas(),
+      ),
+      BloqueHoy.cierre => const _CierreDelDia(),
+    };
     return Scaffold(
       body: FondoMatix(
         color: MatixColors.purple,
@@ -74,31 +136,25 @@ class HoyScreen extends ConsumerWidget {
                   ref.invalidate(movimientosListProvider);
                   ref.invalidate(avisosHoyProvider);
                 },
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(20, 12, 20, abajo + 64),
-                  children: [
-                    _Cabecera(ahora: ahora),
-                    const SizedBox(height: 16),
-                    // Orden fijo (Revision_Apartados §1); cada bloque
-                    // aparece solo si tiene algo.
-                    // Motivación del día (METAS): arriba por la mañana,
-                    // junto a Tus metas el resto del día.
-                    if (_manana(ahora)) const _Motivacion(),
-                    Aparecer(child: LoImportanteHoy(sinEvento: eventoAhora)),
-                    const Aparecer(orden: 1, child: _TarjetaAhora()),
-                    const Aparecer(orden: 2, child: _TareasDeHoy()),
-                    const Aparecer(orden: 3, child: TuDiaEnNumeros()),
-                    const Aparecer(
-                      orden: 4,
-                      child: Padding(
-                        padding: EdgeInsets.only(bottom: 16),
-                        child: TarjetaTusMetas(),
-                      ),
-                    ),
-                    if (!_manana(ahora))
-                      const Aparecer(orden: 4, child: _Motivacion()),
-                    if (esNoche(ahora)) const _CierreDelDia(),
-                  ],
+                // Cuenta los dedos en pantalla: con alguien tocando o
+                // desplazando, el orden no cambia.
+                child: Listener(
+                  onPointerDown: (_) => _toque(1),
+                  onPointerUp: (_) => _toque(-1),
+                  onPointerCancel: (_) => _toque(-1),
+                  onPointerSignal: (_) => _toque(0),
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, abajo + 64),
+                    children: [
+                      _Cabecera(ahora: ahora),
+                      const SizedBox(height: 16),
+                      // El orden cambia con el momento del día
+                      // ([ordenHoy]); cada bloque aparece solo si tiene
+                      // algo. Con clave: al reordenarse conserva su estado.
+                      for (final (i, b) in ordenHoy(tramo).indexed)
+                        Aparecer(key: ValueKey(b), orden: i, child: bloque(b)),
+                    ],
+                  ),
                 ),
               ),
               Positioned(
@@ -113,12 +169,6 @@ class HoyScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// De 5:00 a 11:59 en Lima la motivación del día va primero.
-bool _manana(DateTime ahora) {
-  final h = pared(ahora).hour;
-  return h >= 5 && h < 12;
 }
 
 class _Motivacion extends StatelessWidget {
@@ -139,7 +189,7 @@ Siguiente? _siguiente(WidgetRef ref, DateTime ahora) {
 
 /// Eventos de hoy (Lima) como lista; vacía mientras carga.
 List<Evento> _eventosHoy(WidgetRef ref) {
-  final l = pared(DateTime.now());
+  final l = pared(ref.watch(relojMinutoProvider));
   return ref
           .watch(eventosDelDiaProvider(DateTime(l.year, l.month, l.day)))
           .valueOrNull ??
@@ -238,35 +288,35 @@ class _Cabecera extends ConsumerWidget {
   }
 
   List<Widget> _botones(BuildContext context, bool hayAvisos) => [
-        IconButton.outlined(
-          tooltip: 'Buscar',
-          style: estiloBotonCabecera(),
-          icon: const Icon(Icons.search),
-          onPressed: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const BusquedaScreen())),
-        ),
-        const SizedBox(width: 6),
-        Badge(
-          // Punto si hay avisos de hoy pendientes.
-          isLabelVisible: hayAvisos,
-          smallSize: 9,
-          backgroundColor: MatixColors.red,
-          offset: const Offset(-4, 4),
-          child: IconButton.outlined(
-            tooltip: 'Avisos',
-            style: estiloBotonCabecera(),
-            icon: const Icon(Icons.notifications_none_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BandejaAvisosScreen()),
-            ),
-          ),
-        ),
-        if (!MatixConfig.chatIaActivo) ...[
-          const SizedBox(width: 6),
-          const BotonChatPronto(),
-        ],
-      ];
+    IconButton.outlined(
+      tooltip: 'Buscar',
+      style: estiloBotonCabecera(),
+      icon: const Icon(Icons.search),
+      onPressed: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const BusquedaScreen())),
+    ),
+    const SizedBox(width: 6),
+    Badge(
+      // Punto si hay avisos de hoy pendientes.
+      isLabelVisible: hayAvisos,
+      smallSize: 9,
+      backgroundColor: MatixColors.red,
+      offset: const Offset(-4, 4),
+      child: IconButton.outlined(
+        tooltip: 'Avisos',
+        style: estiloBotonCabecera(),
+        icon: const Icon(Icons.notifications_none_rounded),
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const BandejaAvisosScreen())),
+      ),
+    ),
+    if (!MatixConfig.chatIaActivo) ...[
+      const SizedBox(width: 6),
+      const BotonChatPronto(),
+    ],
+  ];
 }
 
 /// Tarjeta AHORA: lo que toca, con Hecho y Después de un toque. Si es un
@@ -574,7 +624,8 @@ class _TareasDeHoy extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ahora = DateTime.now();
+    // Con el reloj: lo que ya pasó sale de "Luego hoy" sin recargar.
+    final ahora = ref.watch(relojMinutoProvider);
     final async = ref.watch(tareasProvider);
     void verAgenda() =>
         ref.read(pestanaProvider.notifier).state = Pestana.agenda;
@@ -739,7 +790,8 @@ class _FilaTareaCheckState extends ConsumerState<FilaTareaCheck> {
     final conHora = tareaTieneHora(t);
     final color = AreaMatix.tareas.fg;
     final d = duracionMov(context, MovMatix.corta);
-    final pasada = conHora && t.plazoEfectivo!.isBefore(DateTime.now());
+    final pasada =
+        conHora && t.plazoEfectivo!.isBefore(ref.watch(relojMinutoProvider));
     return InkWell(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => NuevaTareaScreen(tareaId: t.id)),
@@ -949,44 +1001,51 @@ class _CierreDelDia extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: MatixColors.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: MatixColors.hairline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const CierreDiaScreen())),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
-          child: Row(
-            children: [
-              const MatixPersonaje(gesto: GestoMatix.duerme, size: 48),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Cierre del día',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: MatixColors.text,
+    // De noche es la acción principal: va arriba y con borde morado.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Material(
+        color: MatixColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: MatixColors.purple, width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const CierreDiaScreen())),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+            child: Row(
+              children: [
+                const MatixPersonaje(gesto: GestoMatix.duerme, size: 48),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Cierre del día',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: MatixColors.text,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Lo que sí hiciste hoy y lo que te da vueltas.',
-                      style: TextStyle(fontSize: 13, color: MatixColors.muted),
-                    ),
-                  ],
+                      Text(
+                        'Lo que sí hiciste hoy y lo que te da vueltas.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: MatixColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right, color: MatixColors.muted),
-            ],
+                Icon(Icons.chevron_right, color: MatixColors.muted),
+              ],
+            ),
           ),
         ),
       ),
