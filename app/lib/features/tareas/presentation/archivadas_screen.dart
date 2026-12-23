@@ -6,6 +6,7 @@ import '../../../core/comandos/fechas_es.dart';
 import '../../../theme/matix_colors.dart';
 import '../domain/tarea.dart';
 import '../providers/tareas_providers.dart';
+import '../../../widgets/estados.dart' show Esqueleto;
 
 /// Tareas archivadas (0065). Nada aquí está borrado: cada una se puede
 /// sacar del archivo y vuelve a Tareas e Inicio tal como estaba.
@@ -34,7 +35,7 @@ class ArchivadasScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Archivadas')),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Esqueleto(filas: 5),
         error: (_, _) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,

@@ -85,8 +85,7 @@ class _CategoriasFinanzasScreenState
         child: const Icon(Icons.add),
       ),
       body: async.when(
-        loading: () => Center(
-            child: CircularProgressIndicator(color: MatixColors.accent)),
+        loading: () => const Esqueleto(filas: 5),
         error: (_, _) => EstadoError(
           texto: 'No pude cargar las categorías. Revisa tu internet.',
           onReintentar: () => ref.invalidate(categoriasFinProvider),

@@ -8,6 +8,7 @@ import '../../cursos/domain/sesion_clase.dart';
 import '../providers/universidad_providers.dart';
 import 'detalle_curso_screen.dart';
 import '../../../core/error_amable.dart';
+import '../../../widgets/estados.dart' show Esqueleto;
 
 const _nombresDia = [
   'Lunes',
@@ -47,8 +48,7 @@ class HorarioSemanalScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Horario de la semana')),
       body: async.when(
-        loading: () =>
-            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
+        loading: () => const Esqueleto(filas: 5),
         error: (e, _) => Center(child: Text(explicarError(e))),
         data: (sesiones) {
           final dias = horarioPorDia(sesiones);

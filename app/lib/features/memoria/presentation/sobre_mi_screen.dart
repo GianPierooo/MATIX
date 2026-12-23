@@ -5,6 +5,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../data/memoria_repository.dart';
 import '../../../core/error_amable.dart';
+import '../../../widgets/estados.dart' show Esqueleto;
 
 /// "Sobre mí" — la memoria personal de Matix. El usuario ve, edita y borra
 /// todo lo que Matix sabe de él: control total. Matix también la llena por
@@ -28,9 +29,7 @@ class SobreMiScreen extends ConsumerWidget {
         ],
       ),
       body: async.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
-        ),
+        loading: () => const Esqueleto(filas: 5),
         error: (e, _) => _Error(
           mensaje: explicarError(e),
           onRetry: () => ref.invalidate(memoriaListProvider),

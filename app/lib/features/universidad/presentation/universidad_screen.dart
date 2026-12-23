@@ -16,6 +16,7 @@ import 'nuevo_curso_screen.dart';
 import '../../../config.dart';
 import '../../../core/error_amable.dart';
 import '../../../widgets/refresco_matix.dart';
+import '../../../widgets/estados.dart' show Esqueleto;
 
 class UniversidadScreen extends ConsumerWidget {
   const UniversidadScreen({super.key});
@@ -62,8 +63,7 @@ class UniversidadScreen extends ConsumerWidget {
         ],
       ),
       body: cursos.when(
-        loading: () =>
-            Center(child: CircularProgressIndicator(color: MatixColors.accent)),
+        loading: () => const Esqueleto(filas: 5),
         error: (e, _) => Center(child: Text(explicarError(e))),
         data: (lista) => lista.isEmpty
             ? Center(
@@ -77,7 +77,7 @@ class UniversidadScreen extends ConsumerWidget {
                 ),
               )
             : RefrescoMatix(
-                                onRefresh: () async {
+                onRefresh: () async {
                   ref.invalidate(cursosListProvider);
                   ref.invalidate(evaluacionesListProvider);
                   ref.invalidate(sesionesClaseProvider);

@@ -11,6 +11,7 @@ import '../domain/vencidas_viejas.dart';
 import '../providers/tareas_providers.dart';
 import 'archivadas_screen.dart';
 import 'widgets/mover_hueco.dart';
+import '../../../widgets/estados.dart' show Esqueleto;
 
 /// Limpiar atrasadas: las vencidas de hace más de [kDiasVieja] días, una
 /// tarjeta a la vez. Por cada una: Siguiente hueco libre (el planificador
@@ -304,7 +305,7 @@ class _RevisionVencidasScreenState
       ),
       body: SafeArea(
         child: async.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Esqueleto(filas: 5),
           error: (_, _) => _Mensaje(
             'No pude cargar tus tareas. Revisa tu conexión.',
             accion: 'Reintentar',

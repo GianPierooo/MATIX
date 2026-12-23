@@ -8,6 +8,7 @@ import '../../matix/data/tts_service.dart';
 import '../data/briefing_repository.dart';
 import '../providers/briefing_providers.dart';
 import '../../../core/error_amable.dart';
+import '../../../widgets/estados.dart' show Esqueleto;
 
 /// Pantalla que pinta el briefing matutino. Capa 8 reducida · Paso 1.
 ///
@@ -67,9 +68,7 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
         ],
       ),
       body: briefing.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: MatixColors.accent),
-        ),
+        loading: () => const Esqueleto(filas: 5),
         error: (e, _) => _ErrorBody(
           mensaje: explicarError(e),
           onReintentar: () => ref.invalidate(briefingHoyProvider),
