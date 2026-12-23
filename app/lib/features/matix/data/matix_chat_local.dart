@@ -2,13 +2,26 @@ import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../../core/comandos/ruta_rapida.dart' as ruta;
 import '../../asistente/aprendizaje/aprendizaje_repository.dart';
+import '../../asistente/entender/cosa.dart';
+import '../../asistente/consultas/comandos_charla.dart';
+import '../../asistente/entender/dicho.dart';
+import '../../asistente/entender/entender.dart';
+import '../../asistente/entender/guardar_cosas.dart';
 import '../../asistente/nlu/compuestos.dart';
 import '../../asistente/nlu/difuso.dart';
 import '../../asistente/nlu/memoria.dart';
 import '../../asistente/nlu/normalizar.dart';
+import '../../asistente/nlu/ordenes.dart';
+import '../../asistente/nlu/preguntas.dart';
+import '../../eventos/domain/evento.dart' show Evento;
+import '../../agenda/domain/orden_evento.dart' show OrdenAgendar;
+import '../../nutricion/domain/registro.dart' show Comida;
 import '../../asistente/registro/comando_matix.dart';
 import '../../atajos/data/atajos_repository.dart';
 import '../../atajos/domain/atajo.dart';
+import '../../finanzas/domain/captura_rapida.dart' show parsearMovimiento;
+import '../../finanzas/domain/catalogo_finanzas.dart' show ArbolCategorias;
+import '../../finanzas/domain/movimiento.dart' show TipoMovimiento;
 import '../../tareas/data/tareas_repository.dart';
 import '../../tareas/domain/ordenes_tareas.dart';
 import '../../tareas/domain/tarea.dart';
@@ -19,6 +32,7 @@ import 'extension_chat_local.dart';
 import 'matix_chat_repository.dart';
 
 part 'matix_chat_local_asistente.dart';
+part 'matix_chat_local_cosas.dart';
 
 /// Crea un apunte (lo inyecta el provider; vive en la sección de apuntes).
 typedef CrearApunte = Future<String?> Function(String titulo);
@@ -45,7 +59,11 @@ class MatixChatLocal implements MatixChatRepository {
     List<ComandoMatix> comandos = const [],
     AtajosRepository? atajos,
     AprendizajeRepository? aprendizaje,
+    GuardadorCosas? guardador,
+    Future<DatosAreas> Function()? datosAreas,
   }) : _tareas = tareas,
+       _guardador = guardador,
+       _datosAreas = datosAreas,
        _atajos = atajos,
        _aprendizaje = aprendizaje,
        _crearApunte = crearApunte,
@@ -264,6 +282,11 @@ class MatixChatLocal implements MatixChatRepository {
   }
 
   final TareasRepository _tareas;
+
+  /// Guarda lo que separa el motor de `asistente/entender`. Sin él (tests
+  /// viejos) el chat solo usa el registro de comandos.
+  final GuardadorCosas? _guardador;
+  final Future<DatosAreas> Function()? _datosAreas;
   final CrearApunte? _crearApunte;
   final DateTime Function() _reloj;
 
@@ -280,6 +303,10 @@ class MatixChatLocal implements MatixChatRepository {
 
   /// Pregunta abierta del turno anterior (meridiano o elegir tarea).
   _Espera? _espera;
+
+  /// Lo último que se guardó de un solo tiro, por si lo corrige enseguida
+  /// ("no, mejor a las 6", "eran 40").
+  ({String frase, Cosa cosa, DeshacerAccion deshacer, DateTime cuando})? _ultima;
 
   static const String ayuda =
       'Por ahora entiendo frases cortas como: «crea tarea pagar la luz el '
@@ -322,8 +349,16 @@ class MatixChatLocal implements MatixChatRepository {
       if (t != null) return t;
     }
 
-    final entendido = await _entender(limpio, ahora);
-    if (entendido != null) return entendido;
+    final corregido = await _corregirUltima(mensaje, ahora);
+    if (corregido != null) return corregido;
+
+    final entendido =
+        await _porCosas(mensaje, limpio, ahora) ??
+        await _entender(limpio, ahora);
+    if (entendido != null) {
+      _recordarUltima(mensaje, entendido, ahora);
+      return entendido;
+    }
 
     if (fechas.haySenalDeFecha(limpio) && _pareceCrear(limpio)) {
       return _turno(
@@ -890,6 +925,13 @@ class MatixChatLocal implements MatixChatRepository {
         }
         if (elegida == null) return null;
         return _aplicar(e.orden, elegida, ahora);
+      case _EsperaSueno():
+        final rango = RegExp(
+          r'^(?:(?:de|desde)\s+)?(?:las?\s+)?\d{1,2}(?::\d{2})?.*\s(?:a|hasta)\s+(?:las?\s+)?\d',
+        ).hasMatch(r);
+        if (!rango) return null;
+        final de = RegExp(r'^de').hasMatch(r) ? '' : 'de ';
+        return enviar(historial: const [], mensaje: '${e.verbo} $de$respuesta');
       case _EsperaAtajo():
         return _resolverAtajo(e, respuesta, ahora);
       case _EsperaFrase():
@@ -953,6 +995,12 @@ class _EsperaMeridiano extends _Espera {
   const _EsperaMeridiano(this.conAm, this.conPm);
   final String conAm;
   final String conPm;
+}
+
+/// Falta de qué hora a qué hora durmió.
+class _EsperaSueno extends _Espera {
+  const _EsperaSueno(this.verbo);
+  final String verbo;
 }
 
 class _EsperaEleccion extends _Espera {

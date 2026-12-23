@@ -139,13 +139,13 @@ class ConsultasDatos {
 
   static final RegExp _reAgenda = RegExp(
     r'^(?:y\s+)?(?:que|q)\s+(?:tengo\s+agendado|'
-    r'tengo(?:\s+que\s+hacer|\s+pendiente)?|hay|me\s+toca)(?:\s+(?:para|en))?\s*(.*)$'
+    r'tengo(?:\s+que\s+hacer|\s+pendiente)?|hay|hago|me\s+toca)(?:\s+(?:para|en))?\s*(.*)$'
     r'|^(?:mi|la)\s+agenda(?:\s+(?:del|de|para))?\s*(.*)$'
     r'|^agenda\s+(?:del|de|para)\s+(.*)$'
     r'|^(?:como|que\s+tal)\s+(?:esta|viene|se\s+ve|pinta)\s+(?:mi|el)\s+'
     r'(dia|semana|finde|fin\s+de\s+semana)(?:\s+de\s+)?\s*(.*)$'
     // "y el sábado qué tengo": el día primero.
-    r'|^(?:y\s+)?(.+?)\s+(?:que|q)\s+(?:tengo|hay|me\s+toca)$',
+    r'|^(?:y\s+)?(.+?)\s+(?:que|q)\s+(?:tengo|hay|hago|me\s+toca)$',
   );
 
   Reconocimiento? _reconocerAgenda(String m, DateTime ahora) {

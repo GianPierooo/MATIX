@@ -9,11 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/core/comandos/fechas_es.dart' as fechas;
 import 'package:matix/features/agenda/application/comandos_agenda.dart';
 import 'package:matix/features/asistente/consultas/consultas_datos.dart';
+import 'package:matix/features/asistente/entender/guardar_cosas.dart';
 import 'package:matix/features/asistente/utilidades/utilidades_asistente.dart';
 import 'package:matix/features/ejercicio/domain/sesion.dart';
 import 'package:matix/features/eventos/domain/recurrencia.dart';
 import 'package:matix/features/finanzas/application/finanzas_chat.dart';
+import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart'
+    show ArbolCategorias;
 import 'package:matix/features/matix/data/matix_chat_local.dart';
+import 'package:matix/features/matix/data/matix_chat_repository.dart';
 import 'package:matix/features/metas/domain/resumen_meta.dart';
 import 'package:matix/features/nutricion/application/nutricion_chat.dart';
 import 'package:matix/features/nutricion/domain/alimento.dart';
@@ -21,6 +25,7 @@ import 'package:matix/features/sueno/domain/registro_sueno.dart';
 
 import '../agenda/comandos_agenda_test.dart' show MemEventos;
 import 'fakes_asistente.dart';
+import 'voz_chat.dart' show MemEjercicio, MemSueno;
 
 /// Jueves 17-dic-2026, 10:00 en Lima (pared).
 final _ahora = DateTime.utc(2026, 12, 17, 10);
@@ -45,7 +50,8 @@ final _masAlimentos = [
     ),
 ];
 
-Future<MatixChatLocal> _mundo() async {
+/// [motor]: con el que separa por significado (así corre en el teléfono).
+Future<MatixChatLocal> _mundo({bool motor = false}) async {
   final tareas = MemTareas();
   await tareas.crear(titulo: 'pagar la luz', venceEn: _lima(12, 18, 9));
   await tareas.crear(titulo: 'llamar al dentista');
@@ -84,20 +90,44 @@ Future<MatixChatLocal> _mundo() async {
     ),
   );
 
+  final movs = MemMovs();
+  final nutri = MemNutricion()..cat.addAll(_masAlimentos);
+  final plata = FinanzasChat(
+    movimientos: movs,
+    catalogo: MemCat(),
+    planificacion: MemPlan(),
+    deudas: MemDeudas(),
+    hoy: () => DateTime(2026, 12, 17),
+  );
   return MatixChatLocal(
+    guardador: !motor
+        ? null
+        : GuardadorCosas(
+            tareas: tareas,
+            eventos: eventos,
+            movimientos: movs,
+            nutricion: nutri,
+            reloj: () => _ahora,
+            crearApunte: (t) async => ('a1', () async {}),
+            sueno: MemSueno(),
+            ejercicio: MemEjercicio(),
+            ponerAlarma: (h, m) async => true,
+            deudaPorFrase: plata.intentar,
+          ),
+    datosAreas: () async => DatosAreas(
+      arbol: ArbolCategorias(await MemCat().listarCategorias()),
+      cuentas: await MemCat().listarCuentas(),
+      movimientos: movs.lista,
+      programados: await MemPlan().listarProgramados(),
+      alimentos: nutri.cat,
+    ),
     tareas: tareas,
     reloj: () => _ahora,
     crearApunte: (t) async => 'a1',
     extensiones: [
-      FinanzasChat(
-        movimientos: MemMovs(),
-        catalogo: MemCat(),
-        planificacion: MemPlan(),
-        deudas: MemDeudas(),
-        hoy: () => DateTime(2026, 12, 17),
-      ),
+      plata,
       NutricionChat(
-        repo: MemNutricion()..cat.addAll(_masAlimentos),
+        repo: nutri,
         relojUtc: () => DateTime.utc(2026, 12, 17, 15),
       ),
     ],
@@ -176,7 +206,58 @@ bool _calza(String esperado, String? obtenido) {
   return obtenido != null && esperado.split('|').contains(obtenido);
 }
 
+/// Lo que guarda el motor nuevo no pasa por un comando: se compara lo que hizo.
+bool _hizo(String esperado, ChatTurno t) => esperado
+    .split('|')
+    .any(
+      (e) => t.toolsUsadas.contains(switch (e) {
+        'crear_tarea_fecha_ampliada' => 'crear_tarea',
+        'plata_registrar' => 'crear_movimiento',
+        'comida_registrar' => 'registrar_comida',
+        'crear_evento' || 'agendar_evento' => 'crear_evento',
+        _ => e,
+      }),
+    );
+
 void main() {
+  test('el motor por significado no cambia lo que ya funcionaba', () async {
+    final fx =
+        jsonDecode(
+              File('../docs/fixtures/asistente_es.json').readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    final frases = (fx['frases'] as List).cast<Map<String, dynamic>>();
+    final cambian = <String>[];
+    for (final c in frases) {
+      final frase = c['frase'] as String;
+      final esperado = c['esperado'];
+      final chat = await _mundo(motor: true);
+      final t = await chat.enviar(historial: const [], mensaje: frase);
+      final hechos = chat.registro.despachados;
+      final es = esperado is List
+          ? esperado.cast<String>()
+          : [esperado as String];
+      final ok = es.every(
+        (e) => e.isEmpty
+            ? t.noEntendido
+            : hechos.any((h) => _calza(e, h)) || _hizo(e, t),
+      );
+      if (!ok)
+        cambian.add(
+          '«$frase» era $esperado y es $hechos ${t.toolsUsadas}: ${t.respuesta.split('\n').first}',
+        );
+    }
+    // ignore: avoid_print
+    print(
+      'MOTOR: ${frases.length - cambian.length}/${frases.length}\n${cambian.join('\n')}',
+    );
+    expect(
+      (frases.length - cambian.length) * 100 / frases.length,
+      greaterThanOrEqualTo(meta),
+      reason: cambian.join('\n'),
+    );
+  });
+
   test('banco de pedidos: % de aciertos', () async {
     final fx =
         jsonDecode(

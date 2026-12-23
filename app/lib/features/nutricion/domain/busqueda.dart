@@ -40,10 +40,34 @@ bool _calzaPalabra(String q, List<String> palabras) {
     if (p.startsWith(q)) return true;
     if (max > 0) {
       final corte = p.length > q.length ? p.substring(0, q.length) : p;
-      if (_distancia(q, corte, max) <= max) return true;
+      final d = _distancia(q, corte, max);
+      // Con dos letras cambiadas, al menos la primera debe ser la misma
+      // («lenteja» no es «entera»).
+      if (d <= 1 || d <= max && p[0] == q[0]) return true;
     }
   }
   return false;
+}
+
+/// ¿Se puede dar por hecho que [consulta] es [a]? Pide palabras enteras (o
+/// con una letra cambiada): al buscar, «agua» puede mostrar «aguacate», pero
+/// al registrar no se puede anotar palta por agua.
+bool esElAlimento(Alimento a, String consulta) {
+  String raiz(String p) =>
+      p.length > 3 && p.endsWith('s') ? p.substring(0, p.length - 1) : p;
+  final terminos = normalizar(consulta).split(' ').map(raiz);
+  return [a.nombre, ...a.sinonimos].any((t) {
+    final palabras = normalizar(t).split(' ').map(raiz).toList();
+    return terminos.every(
+      (q) => palabras.any(
+        (p) =>
+            p == q ||
+            q.length >= 4 && p.length >= 4 && _distancia(q, p, 1) <= 1 ||
+            // «panes» → «pan», «pollito» no.
+            q == '${p}e',
+      ),
+    );
+  });
 }
 
 /// Puntaje de un alimento para la consulta (0 = no calza). Más alto, mejor.

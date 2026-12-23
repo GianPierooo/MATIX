@@ -13,7 +13,10 @@ import '../../matix/domain/respuesta_asistente.dart' show quitarLlamado;
 ///
 /// Conserva tildes y mayúsculas del resto: los parsers de cada área ya las
 /// manejan. Si al limpiar no queda nada, devuelve la frase original.
-String prepararFrase(String texto) {
+///
+/// Con [sinonimos] en false no reescribe el pedido (lo usa `entender`, que
+/// primero separa la frase y mira el verbo de cada trozo).
+String prepararFrase(String texto, {bool sinonimos = true}) {
   final original = texto.trim();
   var s = quitarLlamado(original);
   // "Hola Matix" es solo el saludo: queda "Hola".
@@ -29,7 +32,7 @@ String prepararFrase(String texto) {
   // "18 por ciento" antes de pasar números: si no, "ciento" se vuelve 100.
   s = s.replaceAll(RegExp(r'\s*por\s+ciento\b', caseSensitive: false), '%');
   s = numerosEnPalabras(s);
-  s = _sinonimosPedido(s);
+  if (sinonimos) s = _sinonimosPedido(s);
   s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
   return s.isEmpty ? original : s;
 }
@@ -222,7 +225,7 @@ String _jerga(String s) {
   });
   // "la U" (la universidad) solo con artículo, para no tocar otras "u".
   r = r.replaceAllMapped(
-    RegExp(r'\b(la|a la|de la|en la)\s+[uU]\b(?![\wáéíóú])'),
+    RegExp(r'\b(la|a la|de la|en la)\s+[uU]\b(?![\wáéíóúñÑ])'),
     (m) => '${m.group(1)} universidad',
   );
   return r;

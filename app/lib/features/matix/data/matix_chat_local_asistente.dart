@@ -111,15 +111,33 @@ extension _Asistente on MatixChatLocal {
           ? null
           : deshaceres.length == 1
           ? deshaceres.single
-          : DeshacerAccion(
-              ejecutar: () async {
-                final frases = <String>[];
-                for (final d in deshaceres.reversed) {
-                  frases.add(await d.ejecutar());
-                }
-                return frases.join(' ');
-              },
-            ),
+          : _deshacerTodo(deshaceres),
+    );
+  }
+
+  /// Deshace todo junto o cada cosa por su lado, sin repetir ninguna.
+  DeshacerAccion _deshacerTodo(List<DeshacerAccion> ds) {
+    final hechos = <int>{};
+    Future<String> uno(int i) async {
+      if (hechos.contains(i)) return '';
+      final r = await ds[i].ejecutar();
+      hechos.add(i);
+      return r;
+    }
+
+    return DeshacerAccion(
+      etiqueta: 'Deshacer todo',
+      partes: [
+        for (final (i, d) in ds.indexed)
+          DeshacerAccion(etiqueta: d.etiqueta, ejecutar: () => uno(i)),
+      ],
+      ejecutar: () async {
+        final frases = <String>[];
+        for (var i = ds.length - 1; i >= 0; i--) {
+          frases.add(await uno(i));
+        }
+        return frases.where((f) => f.isNotEmpty).join(' ');
+      },
     );
   }
 

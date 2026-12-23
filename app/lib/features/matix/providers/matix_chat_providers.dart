@@ -12,13 +12,16 @@ import '../../agenda/application/comandos_agenda.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../cierre/providers/cierres_providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
-import '../../finanzas/application/finanzas_chat.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../memoria/data/memoria_repository.dart';
 import '../../modos/providers/modos_providers.dart';
 import '../../nutricion/application/nutricion_chat.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
+import '../../asistente/consultas/comandos_charla.dart';
 import '../../asistente/consultas/consultas_datos.dart';
+import '../../asistente/entender/entender_providers.dart';
+import '../../finanzas/providers/plata_providers.dart';
+import '../../metas/domain/motivacion.dart';
 import '../../asistente/utilidades/utilidades_asistente.dart';
 import '../../ejercicio/providers/ejercicio_providers.dart';
 import '../../metas/application/comandos_porques.dart';
@@ -38,7 +41,6 @@ import 'dispositivo_providers.dart';
 import 'navegacion_matix_provider.dart';
 import 'uso_providers.dart';
 import '../../../core/error_amable.dart';
-import '../../finanzas/application/tipo_cambio.dart';
 
 /// Sin cerebro (flag `matix`, por defecto): el chat local y determinista
 /// (Plan_Sin_Servidor, Fase 1.4). `MATIX_CEREBRO_SECCIONES=matix` vuelve al
@@ -52,18 +54,20 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
       // Frases de Finanzas ("gasté 15 en almuerzo con yape", "cuánto gasté
       // este mes") y de Nutrición ("almorcé lomo saltado").
       extensiones: [
-        FinanzasChat(
-          movimientos: ref.watch(movimientosRepoProvider),
-          catalogo: ref.watch(catalogoFinanzasRepoProvider),
-          planificacion: ref.watch(planificacionRepoProvider),
-          deudas: ref.watch(deudasRepoProvider),
-          tipoCambio: () => ref.read(tipoCambioProvider).valor,
-        ),
+        ref.watch(finanzasChatProvider),
         NutricionChat(repo: ref.watch(nutricionRepoProvider)),
       ],
       // Agenda: agendar, mover, cambiar duración y cancelar eventos (cancelar
       // pide confirmación). Los cambios llegan a Google solos (alCambiar).
       comandos: [
+        ...ComandosCharla(
+          disponible: () => ref.read(disponibleHoyProvider),
+          pesos: () => ref.read(nutricionRepoProvider).pesos(limite: 2),
+          motivacion: () async {
+            final l = await ref.read(porquesRepositoryProvider).listar();
+            return motivacionDelDia(l, hoyMetas()).texto;
+          },
+        ).comandos(),
         ...ComandosAgenda(
           eventos: ref.watch(eventosRepositoryProvider),
         ).comandos(),
@@ -98,6 +102,9 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
       // Lo que no entiende lo pregunta y lo aprende como atajo (sin IA).
       atajos: ref.watch(atajosRepoProvider),
       aprendizaje: ref.watch(aprendizajeRepoProvider),
+      // Varias cosas en una frase, cada una a su área.
+      guardador: ref.watch(guardadorCosasProvider),
+      datosAreas: () => ref.read(leerDatosAreasProvider)(),
     );
   }
   return MatixChatRepository(ref.watch(matixClientProvider));
@@ -477,6 +484,10 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
           ref.invalidate(historialNutricionProvider);
         case 'nutri_peso':
           ref.invalidate(pesosProvider);
+        case 'sueno':
+          ref.invalidate(nochesSuenoProvider);
+        case 'entrenos':
+          ref.invalidate(sesionesProvider);
         case 'porques':
           ref.invalidate(porquesProvider);
         // Tabla desconocida → ignoramos en silencio; nuevas tablas

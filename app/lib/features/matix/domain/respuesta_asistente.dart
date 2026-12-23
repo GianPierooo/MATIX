@@ -126,8 +126,15 @@ class ChipCorreccion {
 /// muestra al terminar ("Listo, lo borré de tu agenda").
 @immutable
 class DeshacerAccion {
-  const DeshacerAccion({required this.ejecutar, this.etiqueta = 'Deshacer'});
+  const DeshacerAccion({
+    required this.ejecutar,
+    this.etiqueta = 'Deshacer',
+    this.partes = const [],
+  });
   final String etiqueta;
+
+  /// Si el turno hizo varias cosas, cómo deshacer cada una por su lado.
+  final List<DeshacerAccion> partes;
   final Future<String> Function() ejecutar;
 }
 

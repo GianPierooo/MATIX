@@ -337,7 +337,8 @@ Resolucion resolverItem(ItemDicho d, List<Alimento> catalogo) {
         : 0.0;
     // Gana claro: coincide de verdad (≥2: contiene la frase) y supera al
     // segundo, o es el único candidato.
-    if (candidatos.length == 1 || (mejor >= 2 && mejor > segundo)) {
+    if (esElAlimento(candidatos.first, d.consulta) &&
+        (candidatos.length == 1 || (mejor >= 2 && mejor > segundo))) {
       final a = candidatos.first;
       return Resuelto([ItemResuelto(a, _porcionPara(a, d.unidad), d.cantidad)]);
     }

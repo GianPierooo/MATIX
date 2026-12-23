@@ -1,0 +1,164 @@
+// Los fallos que Gian encontró al dictar, con el chat completo: qué queda
+// guardado de verdad, que cada cosa se deshace por su lado y que nada se
+// pierde ni se inventa. Datos inventados.
+import 'package:flutter_test/flutter_test.dart';
+
+import 'voz_chat.dart';
+
+/// "tipo día hora monto" de todo lo guardado, ordenado.
+Future<List<String>> _guarda(MundoVoz w, String frase) async => [
+  for (final o in await w.correr(frase))
+    if (!const {'pregunta', 'orden', 'charla'}.contains(o.tipo))
+      [
+        o.tipo,
+        if (o.dia != null) o.dia!.substring(5),
+        ?o.hora,
+        if (o.monto != null) '${o.monto}',
+        if (o.repite) 'repite',
+      ].join(' '),
+]..sort();
+
+void main() {
+  const grave =
+      'gasté 25 en taxi, reunión con Persona B el viernes 4pm y comprar pan';
+
+  test(
+    'tres cosas en una frase: se guardan las tres, cada una con lo suyo',
+    () async {
+      final w = MundoVoz();
+      expect(await _guarda(w, grave), [
+        'evento 12-18 16:00',
+        'gasto 12-17 25.0',
+        'tarea',
+      ]);
+      expect(w.eventos.lista.single.titulo, 'Reunión con Persona B');
+      expect((await w.tareas.listar()).single.titulo, 'Comprar pan');
+    },
+  );
+
+  test('cada cosa se deshace por su lado, y todas de una vez', () async {
+    final w = MundoVoz();
+    await w.correr(grave);
+    final d = w.ultimo.deshacer!;
+    expect(d.partes, hasLength(3));
+    await d.partes[1].ejecutar();
+    expect(await w.eventos.listar(), isEmpty);
+    expect(w.movs.lista, hasLength(1));
+    expect(await w.tareas.listar(), hasLength(1));
+
+    final x = MundoVoz();
+    await x.correr(grave);
+    await x.ultimo.deshacer!.ejecutar();
+    expect(await x.eventos.listar(), isEmpty);
+    expect(x.movs.lista, isEmpty);
+    expect(await x.tareas.listar(), isEmpty);
+  });
+
+  const casos = {
+    'gasté 15 en almuerzo y 8 en pasaje': [
+      'gasto 12-17 15.0',
+      'gasto 12-17 8.0',
+    ],
+    'dentista mañana 5pm y comprar pan': ['evento 12-18 17:00', 'tarea'],
+    'recuérdame llamar a mi mamá y pagar el internet mañana': [
+      'tarea 12-18',
+      'tarea 12-18',
+    ],
+    'Pedro me yapeó 30': ['ingreso 12-17 30.0'],
+    'dormí de 11 a 6': ['sueno 12-16 23:00'],
+    'hoy entrené pecho': ['entreno 12-17'],
+    'gym lunes miércoles y viernes 7pm': ['evento 12-18 19:00 repite'],
+    'cumpleaños de mi mamá el 3 de marzo': ['evento 03-03'],
+    'me olvidé de pagar el agua': ['tarea'],
+    'despiértame a las 6': ['alarma 12-18 06:00'],
+    'pon alarma a las 6am': ['alarma 12-18 06:00'],
+    // Preguntar o conversar nunca guarda nada.
+    'cuánto puedo gastar hoy': <String>[],
+    'qué hago el sábado': <String>[],
+    'qué puedes hacer': <String>[],
+    'estoy triste': <String>[],
+    'qué gasté ayer': <String>[],
+    'tareas de hoy': <String>[],
+  };
+  casos.forEach((f, esperado) {
+    test('«$f» → $esperado', () async {
+      final w = MundoVoz();
+      expect(await _guarda(w, f), esperado);
+      expect(w.ultimo.noEntendido, isFalse, reason: w.ultimo.respuesta);
+    });
+  });
+
+  test('un cobro sin monto lo pregunta y no guarda nada todavía', () async {
+    final w = MundoVoz();
+    expect(await _guarda(w, 'Luis me pagó'), isEmpty);
+    expect(w.ultimo.respuesta, contains('¿Cuánto fue?'));
+    await w.correr('30');
+    expect(w.movs.lista.single.monto, 30);
+  });
+
+  test('"pagué la luz" toma el monto del pago fijo', () async {
+    final w = MundoVoz();
+    expect(await _guarda(w, 'pagué la luz'), ['gasto 12-17 80.0']);
+  });
+
+  test('"no, mejor a las 6" cambia lo recién guardado, no crea otra', () async {
+    final w = MundoVoz();
+    await w.correr('dentista mañana a las 5pm');
+    await w.correr('no, mejor a las 6');
+    final es = await w.eventos.listar();
+    expect(es, hasLength(1));
+    expect(es.single.iniciaEn, DateTime.utc(2026, 12, 18, 23));
+
+    await w.correr('gasté 30 en taxi');
+    await w.correr('eran 40');
+    expect(w.movs.lista.single.monto, 40);
+  });
+
+  test('dormir solo con horas pregunta, y la respuesta lo completa', () async {
+    final w = MundoVoz();
+    expect(await w.correr('dormí 7 horas'), hasLength(1));
+    expect(w.sueno.lista, isEmpty);
+    await w.correr('de 11 a 6');
+    expect(w.sueno.lista, hasLength(1));
+  });
+
+  test('una transferencia sin cuenta de origen nunca acaba en gasto', () async {
+    final w = MundoVoz();
+    await w.correr('pasé 60 a mi cuenta de ahorros');
+    expect(w.movs.lista, isEmpty);
+    expect(w.ultimo.correcciones.map((c) => c.etiqueta), contains('De Yape'));
+    await w.correr(
+      w.ultimo.correcciones.firstWhere((c) => c.etiqueta == 'De Yape').mensaje,
+    );
+    expect(w.movs.lista.single.cuentaId, 'yape');
+    expect(w.movs.lista.single.cuentaDestinoId, 'ahorros');
+  });
+
+  test(
+    'lo que no se entiende se dice y se ofrece; lo demás se guarda',
+    () async {
+      final w = MundoVoz();
+      await w.correr('gasté 20 en taxi y la cosa rara esa del coso');
+      expect(w.movs.lista, hasLength(1));
+      // Va en la nota: no se pierde.
+      expect(w.movs.lista.single.nota, contains('coso'));
+    },
+  );
+
+  test('las órdenes sobre lo que ya existe no crean nada nuevo', () async {
+    for (final (f, queda) in [
+      // Borrar pide confirmar antes.
+      ('borra comprar pan', 1),
+      ('completa comprar pan', 1),
+      ('mueve comprar pan para el viernes a las 10am', 1),
+      ('ya compré el pan táchalo', 1),
+    ]) {
+      final w = MundoVoz();
+      await w.tareas.crear(titulo: 'comprar pan');
+      await w.correr(f);
+      final t = await w.tareas.listar();
+      expect(t, hasLength(queda), reason: '$f: ${w.ultimo.respuesta}');
+      expect(w.movs.lista, isEmpty, reason: f);
+    }
+  });
+}

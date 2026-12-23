@@ -1,0 +1,310 @@
+// Corre una frase por el chat completo con repos en memoria y mira QUÉ quedó
+// guardado. Sirve para medir igual el motor de antes y el de ahora.
+import 'package:matix/core/comandos/fechas_es.dart' as fechas;
+import 'package:matix/features/agenda/application/comandos_agenda.dart';
+import 'package:matix/features/asistente/consultas/consultas_datos.dart';
+import 'package:matix/features/asistente/registro/comando_matix.dart';
+import 'package:matix/features/asistente/utilidades/utilidades_asistente.dart';
+import 'package:matix/features/finanzas/application/finanzas_chat.dart';
+import 'package:matix/features/finanzas/domain/movimiento.dart';
+import 'package:matix/features/matix/data/matix_chat_local.dart';
+import 'package:matix/features/nutricion/application/nutricion_chat.dart';
+import 'package:matix/features/nutricion/domain/comandos_nutricion.dart';
+import 'package:matix/widgets/captura_linea.dart' show tieneHora;
+
+import 'package:matix/features/asistente/consultas/comandos_charla.dart';
+import 'package:matix/features/asistente/entender/guardar_cosas.dart';
+import 'package:matix/features/ejercicio/data/ejercicio_repository.dart';
+import 'package:matix/features/ejercicio/domain/sesion.dart';
+import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
+import 'package:matix/features/matix/data/matix_chat_repository.dart';
+import 'package:matix/features/sueno/data/sueno_repository.dart';
+import 'package:matix/features/sueno/domain/registro_sueno.dart';
+import 'package:flutter_test/flutter_test.dart' show Fake;
+
+import '../agenda/comandos_agenda_test.dart' show MemEventos;
+import 'fakes_asistente.dart';
+import 'voz_medidor.dart';
+
+/// El catálogo de prueba con más cuentas, como las tendría Gian.
+class CuentasVoz extends MemCat {
+  static const categorias = [
+    CategoriaFin(id: 'comida', nombre: 'Comida', tipo: TipoMovimiento.gasto),
+    CategoriaFin(
+      id: 'almuerzo',
+      nombre: 'Almuerzo',
+      tipo: TipoMovimiento.gasto,
+      padreId: 'comida',
+    ),
+    CategoriaFin(id: 'otros', nombre: 'Otros', tipo: TipoMovimiento.gasto),
+    CategoriaFin(id: 'sueldo', nombre: 'Sueldo', tipo: TipoMovimiento.ingreso),
+  ];
+  @override
+  Future<List<Cuenta>> listarCuentas() async => const [
+    Cuenta(id: 'yape', nombre: 'Yape', tipo: TipoCuenta.billetera),
+    Cuenta(id: 'bcp', nombre: 'BCP', tipo: TipoCuenta.banco),
+    Cuenta(id: 'interbank', nombre: 'Interbank', tipo: TipoCuenta.banco),
+    Cuenta(id: 'sueldo', nombre: 'Sueldo', tipo: TipoCuenta.banco),
+    Cuenta(id: 'ahorros', nombre: 'Ahorros', tipo: TipoCuenta.banco),
+    Cuenta(id: 'efectivo', nombre: 'Efectivo', tipo: TipoCuenta.efectivo),
+  ];
+}
+
+class MemSueno extends Fake implements SuenoRepository {
+  final lista = <DateTime, NocheSueno>{};
+  @override
+  Future<NocheSueno?> noche(DateTime n) async => lista[n];
+  @override
+  Future<void> guardar(NocheSueno n) async => lista[n.noche] = n;
+  @override
+  Future<void> borrar(DateTime n) async => lista.remove(n);
+}
+
+class MemEjercicio extends Fake implements EjercicioRepository {
+  final lista = <Sesion>[];
+  @override
+  Future<Sesion> guardarSesion(Sesion s) async {
+    lista.add(s);
+    return s;
+  }
+}
+
+final ahoraBanco = DateTime.utc(2026, 12, 17, 10);
+
+class MundoVoz {
+  /// [nuevo] false mide el chat como era antes de separar por significado.
+  MundoVoz({List<ComandoMatix> extra = const [], bool nuevo = true}) {
+    final plata = FinanzasChat(
+      movimientos: movs,
+      catalogo: CuentasVoz(),
+      planificacion: MemPlan(),
+      deudas: deudas,
+      hoy: () => DateTime(2026, 12, 17),
+    );
+    chat = MatixChatLocal(
+      guardador: !nuevo
+          ? null
+          : GuardadorCosas(
+              tareas: tareas,
+              eventos: eventos,
+              movimientos: movs,
+              nutricion: nutri,
+              reloj: () => ahoraBanco,
+              crearApunte: (t) async {
+                apuntes.add(t);
+                return ('a${apuntes.length}', () async => apuntes.remove(t));
+              },
+              sueno: sueno,
+              ejercicio: ejercicio,
+              ponerAlarma: (h, m) async {
+                final hoy = DateTime.utc(2026, 12, 17, h, m);
+                alarmas.add(
+                  hoy.isAfter(ahoraBanco)
+                      ? hoy
+                      : hoy.add(const Duration(days: 1)),
+                );
+                return true;
+              },
+              deudaPorFrase: plata.intentar,
+            ),
+      datosAreas: () async => DatosAreas(
+        arbol: ArbolCategorias(await CuentasVoz().listarCategorias()),
+        cuentas: await CuentasVoz().listarCuentas(),
+        movimientos: movs.lista,
+        programados: await MemPlan().listarProgramados(),
+        alimentos: nutri.cat,
+      ),
+      tareas: tareas,
+      reloj: () => ahoraBanco,
+      crearApunte: (t) async {
+        apuntes.add(t);
+        return 'a1';
+      },
+      extensiones: [
+        plata,
+        NutricionChat(
+          repo: nutri,
+          relojUtc: () => DateTime.utc(2026, 12, 17, 15),
+        ),
+      ],
+      comandos: [
+        ...extra,
+        if (nuevo)
+          ...ComandosCharla(
+            disponible: () => null,
+            pesos: nutri.pesos,
+          ).comandos(),
+        ...ComandosAgenda(eventos: eventos).comandos(),
+        ...ConsultasDatos(
+          tareas: tareas.listar,
+          eventos: eventos.listar,
+          noches: (d) async => [],
+          sesiones: (d, h) async => [],
+          metas: () async => [],
+        ).comandos(),
+        ...UtilidadesAsistente(obtener: (_) async => null).comandos(),
+      ],
+    );
+  }
+
+  final tareas = MemTareas();
+  final movs = MemMovs();
+  final deudas = MemDeudas();
+  final nutri = MemNutricion();
+  final eventos = MemEventos();
+  final apuntes = <String>[];
+  final sueno = MemSueno();
+  final ejercicio = MemEjercicio();
+  final alarmas = <DateTime>[];
+  late final MatixChatLocal chat;
+
+  late ChatTurno ultimo;
+  static final _arbol = ArbolCategorias(CuentasVoz.categorias);
+
+  /// Lo que quedó guardado o contestado tras [frase].
+  Future<List<Obtenida>> correr(String frase) async {
+    ultimo = await chat.enviar(historial: const [], mensaje: frase);
+    final out = <Obtenida>[];
+    for (final t in await tareas.listar()) {
+      final p = t.venceEn == null ? null : fechas.ahoraLima(t.venceEn!);
+      out.add(
+        Obtenida(
+          // Una alarma para otro día queda como aviso a esa hora.
+          t.titulo == 'Levantarme' ? 'alarma' : 'tarea',
+          t.titulo,
+          inicio: p,
+          conHora: p != null && tieneHora(p),
+          repite: t.repeticion != null,
+        ),
+      );
+    }
+    for (final e in await eventos.listar()) {
+      final p = fechas.ahoraLima(e.iniciaEn);
+      out.add(
+        Obtenida(
+          e.titulo == 'Levantarme' ? 'alarma' : 'evento',
+          '${e.titulo} ${e.ubicacion ?? ''}',
+          inicio: p,
+          conHora: !e.todoElDia,
+          repite: e.regla != null,
+        ),
+      );
+    }
+    for (final m in movs.lista) {
+      out.add(
+        Obtenida(
+          switch (m.tipo) {
+            TipoMovimiento.gasto => 'gasto',
+            TipoMovimiento.ingreso => 'ingreso',
+            _ => 'transferencia',
+          },
+          // La cuenta y la categoría también guardan contenido.
+          '${m.nota} ${m.categoria} ${_arbol.nombreCompleto(m.categoriaId)} '
+          '${m.cuentaId} ${m.cuentaDestinoId}',
+          inicio: m.fecha,
+          monto: m.monto,
+        ),
+      );
+    }
+    for (final a in apuntes) {
+      out.add(Obtenida('apunte', a));
+    }
+    for (final a in alarmas) {
+      out.add(Obtenida('alarma', frase, inicio: a, conHora: true));
+    }
+    for (final n in sueno.lista.values) {
+      out.add(
+        Obtenida(
+          'sueno',
+          frase,
+          inicio: fechas.ahoraLima(n.acostado!),
+          conHora: true,
+        ),
+      );
+    }
+    for (final s in ejercicio.lista) {
+      out.add(Obtenida('entreno', '${s.titulo} ${s.notas}', inicio: s.dia));
+    }
+    for (final a in nutri.agua) {
+      out.add(Obtenida('agua', '${a.ml}'));
+    }
+    for (final p in nutri.pesosG.entries) {
+      out.add(Obtenida('peso', '${p.value}', inicio: p.key));
+    }
+    if (!chat.registro.despachados.contains('comida_registrar')) {
+      // Una por comida del día; lo que faltó en el catálogo se dice aparte.
+      final dichas = {
+        for (final x in nutri.registros)
+          '${fechas.ahoraLima(x.comidoEn).day} ${x.comida}': fechas.ahoraLima(
+            x.comidoEn,
+          ),
+      };
+      for (final d in dichas.values) {
+        out.add(Obtenida('comida', frase, inicio: d, sinGuardar: true));
+      }
+    }
+    // Lo que entendió pero le falta un dato lo dice y lo pregunta: no se
+    // perdió (el banco mide entender; el catálogo de prueba tiene 6 comidas).
+    final r = ultimo.respuesta;
+    for (final m in RegExp(r'[Nn]o encontré «([^»]+)»').allMatches(r)) {
+      if (!chat.registro.despachados.contains('comida_registrar') &&
+          (r.contains('catálogo') || r.contains('búscalo en Registrar')) &&
+          nutri.registros.isEmpty) {
+        out.add(Obtenida('comida', m[1]!, sinGuardar: true));
+      }
+    }
+    for (final m in RegExp(
+      'Todavía no guardé «([^»]+)»: me falta una cuenta',
+    ).allMatches(r)) {
+      out.add(
+        Obtenida(
+          'transferencia',
+          m[1]!,
+          monto: double.parse(RegExp(r'\d+(?:\.\d+)?').firstMatch(m[1]!)![0]!),
+        ),
+      );
+    }
+    if (r.contains('de qué hora a qué hora dormiste') ||
+        r.contains('Sueño solo guarda noches')) {
+      out.add(Obtenida('sueno', frase, sinGuardar: true));
+    }
+    if (RegExp(
+      r'De nada|Te leo|^Hola|Lamento que|Dímelo como te salga',
+    ).hasMatch(r)) {
+      out.add(Obtenida('charla', frase));
+    }
+    for (final n in chat.registro.despachados) {
+      // La comida que no está en el catálogo de prueba pregunta cuál es: se
+      // cuenta como entendida (es lo mismo antes y después).
+      if (n == 'comida_registrar') {
+        final d = detectarNutricion(frase);
+        out.add(
+          Obtenida(
+            'comida',
+            d is OrdenComer
+                ? '${d.items.map((i) => i.consulta).join(' ')} $frase'
+                : frase,
+            sinGuardar: true,
+          ),
+        );
+      } else if (n == 'saludo' || n == 'dar_motivacion') {
+        out.add(Obtenida('charla', frase));
+      } else if (n.startsWith('consultar_') ||
+          n == 'comida_responder' ||
+          const {
+            'cuando_es', 'estoy_libre', 'comida_consultar', 'plata_consultar',
+            'plata_por_pagar', 'plata_cierre_mes', 'decir_hora', 'decir_fecha',
+            'dia_cae', 'dias_faltan', 'calcular', 'convertir', 'clima',
+            'tipo_cambio', 'wikipedia', //
+          }.contains(n)) {
+        out.add(Obtenida('pregunta', frase));
+      } else if (RegExp(
+        '^(?:completar|reabrir|mover|borrar|restaurar|cancelar|duracion)_|'
+        '^tareas?_|plata_borrar',
+      ).hasMatch(n)) {
+        out.add(Obtenida('orden', frase));
+      }
+    }
+    return out;
+  }
+}

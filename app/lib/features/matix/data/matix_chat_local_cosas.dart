@@ -1,0 +1,585 @@
+part of 'matix_chat_local.dart';
+
+/// El motor que separa por significado (`asistente/entender`) dentro del chat:
+/// "gasté 25 en taxi, reunión el viernes 4pm y comprar pan" son tres cosas y
+/// las tres se guardan. Lo que no queda claro se dice y se ofrece como tarea;
+/// nada se pierde en silencio.
+extension _Cosas on MatixChatLocal {
+  /// Comandos del registro que crean lo mismo que cada tipo de cosa. Si el
+  /// que ganaría es otro, se equivocó de cosa.
+  static const _crean = <TipoCosa, Set<String>>{
+    TipoCosa.tarea: {'crear_tarea', 'crear_tarea_fecha_ampliada'},
+    TipoCosa.evento: {'agendar_evento'},
+    TipoCosa.gasto: {'plata_registrar'},
+    TipoCosa.ingreso: {'plata_registrar'},
+    TipoCosa.transferencia: {'plata_registrar'},
+    TipoCosa.deuda: {'plata_deuda'},
+    TipoCosa.comida: {'comida_registrar'},
+    TipoCosa.agua: {'comida_agua'},
+    TipoCosa.peso: {'comida_peso'},
+    TipoCosa.apunte: {'crear_apunte'},
+  };
+
+  static bool _conversa(Cosa c) =>
+      c.tipo == TipoCosa.pregunta ||
+      c.tipo == TipoCosa.orden ||
+      c.tipo == TipoCosa.charla;
+
+  static final _reCorrige = RegExp(
+    r'^(?:(?:no|ay|uy|perdon|espera|digo|miento|me\s+equivoque)[,\s]+)*(?:mejor|digo|perdon|era|eran|fue|fueron|en\s+realidad|que\s+sea|ponl[oa]|cambial[oa]|no)(?![a-z])',
+  );
+
+  void _recordarUltima(String frase, ChatTurno t, DateTime ahora) {
+    _ultima = null;
+    if (_guardador == null || t.deshacer == null) return;
+    final cs = entender(frase, ahora);
+    if (cs.length != 1 || _conversa(cs.single)) return;
+    _ultima = (
+      frase: frase,
+      cosa: cs.single,
+      deshacer: t.deshacer!,
+      cuando: ahora,
+    );
+  }
+
+  /// "no, mejor a las 6" justo después de guardar: cambia lo recién guardado
+  /// en vez de crear otra cosa. Usa la misma regla que cuando se corrige en
+  /// la misma frase; si con eso no cambia nada, no era una corrección.
+  Future<ChatTurno?> _corregirUltima(String mensaje, DateTime ahora) async {
+    final u = _ultima, g = _guardador;
+    if (u == null ||
+        g == null ||
+        ahora.difference(u.cuando).inMinutes.abs() > 10)
+      return null;
+    final n = fechas.normFecha(mensaje).trim();
+    final m = _reCorrige.firstMatch(n);
+    if (m == null || n.length != mensaje.trim().length) return null;
+    final resto = mensaje
+        .trim()
+        .substring(m.end)
+        .replaceFirst(RegExp(r'^[,\s]+'), '');
+    if (resto.isEmpty ||
+        !RegExp(r'\d').hasMatch(prepararDicho(resto, ahora)) &&
+            fechas.normFecha(resto).split(' ').length > 5)
+      return null;
+    final frase = '${u.frase}, no, mejor $resto';
+    final cs = entender(frase, ahora);
+    if (cs.length != 1) return null;
+    final c = cs.single;
+    if (c.tipo != u.cosa.tipo ||
+        !c.segura ||
+        c.inicio == u.cosa.inicio &&
+            c.monto == u.cosa.monto &&
+            c.conHora == u.cosa.conHora ||
+        c.titulo != u.cosa.titulo && c.monto == u.cosa.monto) {
+      return null;
+    }
+    final d = await _leerDatos();
+    if (g.leer(c, d).falta != null) return null;
+    await u.deshacer.ejecutar();
+    final t = await _guardarCosa(g, c, d, ahora);
+    _ultima = t.deshacer == null
+        ? null
+        : (frase: frase, cosa: c, deshacer: t.deshacer!, cuando: ahora);
+    return ChatTurno(
+      respuesta: 'Corregido. ${t.respuesta}',
+      toolsUsadas: t.toolsUsadas,
+      tablasCambiadas: t.tablasCambiadas,
+      correcciones: t.correcciones,
+      deshacer: t.deshacer,
+    );
+  }
+
+  /// null = que siga el camino de siempre.
+  Future<ChatTurno?> _porCosas(
+    String original,
+    String limpio,
+    DateTime ahora,
+  ) async {
+    final g = _guardador;
+    if (g == null || _hayPreguntaAbierta(limpio, ahora)) return null;
+    final cosas = entender(original, ahora);
+    if (cosas.isEmpty) return null;
+    if (cosas.length > 1) return _variasCosas(g, cosas, ahora);
+    final c = cosas.single;
+    if (_conversa(c)) return _conversarSola(c, limpio, ahora);
+    // Sin fecha y sin saber qué es: se pregunta qué quiso decir.
+    if (!c.segura && c.inicio == null || c.titulo.trim().isEmpty) return null;
+    final gana = registro.mejor(limpio, ahora);
+    if (gana != null) {
+      if (_actuaSobreAlgo.contains(gana.comando.nombre) ||
+          gana.comando.nombre == 'mover_tarea' &&
+              RegExp(
+                r'^(?:pasa|cambia)\s',
+                caseSensitive: false,
+              ).hasMatch(limpio)) {
+        // "ya compré el pan": si no hay tal tarea, declina y es un gasto.
+        final t = await registro.ejecutar(
+          gana,
+          limpio,
+          ahora,
+          memoria: memoria,
+        );
+        if (t != null) return t;
+      } else if (_soloLee(gana.comando.nombre)) {
+        // "tareas de hoy", "100 dólares a soles": preguntas sin forma de
+        // pregunta. Contestar nunca guarda nada que él no pidió.
+        return null;
+      } else if (_loHaceBien(c, gana, limpio, ahora)) {
+        final t = await _entender(limpio, ahora);
+        if (t != null) return t;
+      }
+    }
+    final d = await _leerDatos();
+    final l = g.leer(c, d);
+    if (c.tipo == TipoCosa.deuda ||
+        (c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) &&
+            l.falta != null) {
+      // "¿Cuánto fue?" ya lo lleva Plata, con su espera.
+      final t = await _uno(prepararFrase(c.texto), ahora);
+      if (t != null) return t;
+    }
+    if (l.elegirComida) return _elegirComida(c, l, ahora);
+    return _guardarCosa(g, c, d, ahora);
+  }
+
+  /// Plata y Comida dejan preguntas abiertas: la respuesta es para ellas.
+  bool _hayPreguntaAbierta(String m, DateTime ahora) {
+    final n = registro.mejor(m, ahora)?.comando.nombre ?? '';
+    return n.endsWith('_responder') || n.startsWith('responder_');
+  }
+
+  /// Comandos muy específicos que van antes que crear nada.
+  static const _actuaSobreAlgo = {
+    'tarea_dicha_hecha', 'anotar_porque', 'dar_motivacion', 'plata_corregir', //
+  };
+
+  static bool _soloLee(String n) =>
+      n.startsWith('consultar_') && n != 'consultar_entreno' ||
+      const {
+        'cuando_es', 'estoy_libre', 'comida_consultar', 'plata_consultar',
+        'plata_por_pagar', 'plata_cierre_mes', 'decir_hora', 'decir_fecha',
+        'dia_cae', 'dias_faltan', 'calcular', 'convertir', 'clima',
+        'tipo_cambio', 'wikipedia', //
+      }.contains(n);
+
+  /// ¿El comando de siempre lee lo mismo que el motor? Entonces que lo haga
+  /// él (trae lugar, persona, tarjetas y chips).
+  bool _loHaceBien(Cosa c, Candidato gana, String m, DateTime ahora) {
+    if (!(_crean[c.tipo]?.contains(gana.comando.nombre) ?? false)) return false;
+    final r = gana.reconocimiento;
+    switch (c.tipo) {
+      case TipoCosa.gasto || TipoCosa.ingreso:
+        final b = parsearMovimiento(
+          m,
+          arbol: ArbolCategorias(const []),
+          cuentas: const [],
+          hoy: DateTime(ahora.year, ahora.month, ahora.day),
+        );
+        // Sin nota se perdería lo que dijo («quincena», «el menú»).
+        return b != null &&
+            c.monto != null &&
+            b.nota.trim().isNotEmpty &&
+            b.monto == c.monto &&
+            (b.tipo == TipoMovimiento.ingreso) ==
+                (c.tipo == TipoCosa.ingreso) &&
+            _mismoDia(
+              DateTime.utc(b.fecha.year, b.fecha.month, b.fecha.day),
+              c.dia ?? ahora,
+            );
+      case TipoCosa.tarea:
+        if (c.recurrencia != null) return false;
+        final v = r.entidades['vence_en'];
+        final DateTime? pared;
+        if (v is String) {
+          pared = fechas.ahoraLima(DateTime.parse(v));
+        } else {
+          pared = r.dato is LecturaFecha
+              ? (r.dato! as LecturaFecha).inicio
+              : null;
+        }
+        return _mismoCuando(pared, c);
+      case TipoCosa.evento:
+        final o = r.dato;
+        return o is OrdenAgendar &&
+            _mismoCuando(o.inicio, c) &&
+            (o.repeticion != null) == (c.recurrencia != null);
+      case TipoCosa.transferencia:
+        // Si falta una cuenta, el comando lo anotaría como gasto.
+        return false;
+      case TipoCosa.comida:
+        return c.dia == null && !c.conHora ||
+            c.dia != null && _mismoDia(c.dia!, ahora) && !c.conHora;
+      default:
+        return true;
+    }
+  }
+
+  bool _mismoDia(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  bool _mismoCuando(DateTime? p, Cosa c) => p == null || c.inicio == null
+      ? p == null && c.inicio == null
+      : c.conHora
+      ? p.isAtSameMomentAs(c.inicio!)
+      : _mismoDia(p, c.inicio!);
+
+  /// Lo que comió no está claro en el catálogo: Comida ofrece opciones. Si
+  /// fue otro día no se le pasa, porque lo anotaría hoy.
+  Future<ChatTurno> _elegirComida(Cosa c, LecturaCosa l, DateTime ahora) async {
+    if (c.dia == null || _mismoDia(c.dia!, ahora)) {
+      final verbo = switch (l.comida) {
+        Comida.desayuno => 'desayuné',
+        Comida.almuerzo => 'almorcé',
+        Comida.cena => 'cené',
+        _ => 'comí',
+      };
+      final t = await _uno(
+        prepararFrase('$verbo ${alimentoDicho(c.texto)}'),
+        ahora,
+      );
+      if (t != null) return t;
+    }
+    return _faltaComida(c);
+  }
+
+  ChatTurno _faltaComida(Cosa c) => ChatTurno(
+    respuesta:
+        'No encontré «${alimentoDicho(c.texto)}» en tu catálogo, así que todavía no lo '
+        'anoté. Búscalo en Registrar o guárdalo como apunte.',
+    toolsUsadas: const [],
+    tablasCambiadas: const [],
+    correcciones: [
+      ChipCorreccion(
+        etiqueta: 'Apunte: ${_corto(alimentoDicho(c.texto))}',
+        mensaje: 'anota: ${c.texto}',
+      ),
+    ],
+  );
+
+  Future<DatosAreas> _leerDatos() async {
+    try {
+      return await _datosAreas?.call() ?? const DatosAreas();
+    } catch (_) {
+      return const DatosAreas();
+    }
+  }
+
+  /// "Guardar como tarea" para lo que no se pudo guardar como lo que era.
+  ChipCorreccion _comoTarea(Cosa c) {
+    final t = c.titulo.isEmpty ? c.texto : c.titulo;
+    return ChipCorreccion(
+      etiqueta: 'Tarea: ${_corto(t)}',
+      mensaje: 'crea tarea $t',
+    );
+  }
+
+  static String _corto(String t) =>
+      t.length > 28 ? '${t.substring(0, 27).trimRight()}…' : t;
+
+  ChatTurno _noGuardada(Cosa c, String porque) => ChatTurno(
+    respuesta: porque,
+    toolsUsadas: const [],
+    tablasCambiadas: const [],
+    correcciones: [_comoTarea(c)],
+  );
+
+  Future<ChatTurno> _guardarCosa(
+    GuardadorCosas g,
+    Cosa c,
+    DatosAreas d,
+    DateTime ahora,
+  ) async {
+    if (c.tipo == TipoCosa.sueno &&
+        !c.conHora &&
+        !fechas.normFecha(c.texto).contains('siest')) {
+      // "dormí 7 horas": la respuesta "de 11 a 6" se completa sola.
+      final ayer = fechas.normFecha(c.texto).contains('ayer');
+      _espera = _EsperaSueno(ayer ? 'ayer dormí' : 'dormí');
+    }
+    final CosaGuardada r;
+    try {
+      r = await g.guardar(c, d);
+    } on FaltaDato catch (e) {
+      final cuentas = c.tipo == TipoCosa.transferencia
+          ? _elegirCuenta(c, d)
+          : const <ChipCorreccion>[];
+      if (cuentas.isNotEmpty) {
+        return ChatTurno(
+          respuesta:
+              'Todavía no guardé «${c.titulo}»: me falta una cuenta. ¿Cuál es?',
+          toolsUsadas: const [],
+          tablasCambiadas: const [],
+          correcciones: cuentas,
+        );
+      }
+      return _noGuardada(c, 'No guardé «${c.titulo}». ${e.que}.');
+    } catch (_) {
+      return _noGuardada(
+        c,
+        'No pude guardar «${c.titulo}» ahorita (¿sin internet?).',
+      );
+    }
+    final tipo = switch (r.herramienta) {
+      'crear_tarea' => 'tarea',
+      'crear_evento' => 'evento',
+      _ => null,
+    };
+    if (tipo != null && r.id != null) {
+      memoria.recordar(
+        Referente(
+          tipo: tipo,
+          id: r.id!,
+          titulo: c.titulo,
+          cuando: ahora,
+          fecha: c.inicio,
+        ),
+      );
+    }
+    final undo = r.deshacer;
+    final alt = c.conHora ? c.alternativa : null;
+    return ChatTurno(
+      respuesta: _punto(r.mensaje),
+      toolsUsadas: [r.herramienta],
+      tablasCambiadas: r.tablas,
+      correcciones: [
+        if (alt != null && tipo != null)
+          ChipCorreccion(
+            etiqueta: horaCorta(alt),
+            mensaje:
+                'mueve ${tipo == 'tarea' ? 'la tarea' : 'el evento'} '
+                '${c.titulo} para el ${alt.day} de ${_Asistente._mes[alt.month - 1]} '
+                'a las ${_Asistente._horaDicha(alt)}',
+          ),
+      ],
+      deshacer: undo == null
+          ? null
+          : DeshacerAccion(
+              etiqueta: 'Deshacer: ${c.titulo}',
+              ejecutar: () async {
+                await undo();
+                if (tipo != null) memoria.olvidar(tipo, r.id!);
+                return 'Listo, quité «${c.titulo}».';
+              },
+            ),
+    );
+  }
+
+  /// "pasé 300 a ahorros": un toque para decir desde qué cuenta.
+  List<ChipCorreccion> _elegirCuenta(Cosa c, DatosAreas d) {
+    final monto = c.monto;
+    final (de, a) = cuentasDeTransferencia(c.texto, d.cuentas);
+    if (monto == null || (de == null) == (a == null)) return const [];
+    final m = monto == monto.roundToDouble() ? monto.toInt() : monto;
+    String nombre(String id) => d.cuentas.firstWhere((x) => x.id == id).nombre;
+    return [
+      for (final x in d.cuentas)
+        if (!x.archivada && !x.esTarjeta && x.id != de && x.id != a)
+          ChipCorreccion(
+            etiqueta: de == null ? 'De ${x.nombre}' : 'A ${x.nombre}',
+            mensaje: de == null
+                ? 'pasé $m de ${x.nombre} a ${nombre(a!)}'
+                : 'pasé $m de ${nombre(de)} a ${x.nombre}',
+          ),
+    ].take(4).toList();
+  }
+
+  static String _punto(String s) => RegExp(r'[.!?]$').hasMatch(s) ? s : '$s.';
+
+  Future<ChatTurno> _variasCosas(
+    GuardadorCosas g,
+    List<Cosa> cosas,
+    DateTime ahora,
+  ) async {
+    final d = await _leerDatos();
+    final turnos = <ChatTurno>[];
+    // Lo que Plata puede tener que preguntar (el monto, a quién).
+    final sinMonto = <Cosa>[];
+    for (final c in cosas) {
+      if (_conversa(c)) {
+        turnos.add(await _conversar(c, ahora));
+        continue;
+      }
+      if (!c.segura && c.inicio == null) {
+        // No se sabe qué es: se muestra y se ofrece, no se inventa.
+        turnos.add(_noGuardada(c, 'No supe qué hacer con «${c.titulo}».'));
+        continue;
+      }
+      final l = g.leer(c, d);
+      if (c.tipo == TipoCosa.deuda ||
+          (c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) &&
+              l.falta != null) {
+        sinMonto.add(c);
+      } else if (l.elegirComida) {
+        turnos.add(_faltaComida(c));
+      } else {
+        turnos.add(await _guardarCosa(g, c, d, ahora));
+      }
+    }
+    // Una sola pregunta abierta, y al final: así no se cruza con lo demás.
+    for (final (i, c) in sinMonto.indexed) {
+      if (i < sinMonto.length - 1 && c.tipo != TipoCosa.deuda) {
+        turnos.add(
+          _noGuardada(c, 'Falta el monto de «${c.titulo}», dímelo después.'),
+        );
+        continue;
+      }
+      final t = await _uno(prepararFrase(c.texto), ahora);
+      turnos.add(
+        t == null || (t.tablasCambiadas.isEmpty && t.respuesta.isEmpty)
+            ? _noGuardada(c, 'No guardé «${c.titulo}»: dime cuánto fue.')
+            : t.tablasCambiadas.isNotEmpty
+            ? t
+            : ChatTurno(
+                respuesta: 'De «${c.titulo}»: ${t.respuesta}',
+                toolsUsadas: t.toolsUsadas,
+                tablasCambiadas: t.tablasCambiadas,
+                opciones: t.opciones,
+                tarjetas: t.tarjetas,
+                correcciones: t.correcciones,
+                deshacer: t.deshacer,
+              ),
+      );
+    }
+    return _unir(turnos);
+  }
+
+  /// Pregunta, orden o charla dicha sola: primero lo de siempre.
+  Future<ChatTurno?> _conversarSola(Cosa c, String m, DateTime ahora) async {
+    final t =
+        (_creaAlgo(m, ahora) || _dichaAlReves(c, m, ahora)
+            ? null
+            : await _entender(m, ahora)) ??
+        await _otraForma(c, ahora);
+    if (t != null) return t;
+    return switch (c.tipo) {
+      TipoCosa.charla => _charlar(c),
+      TipoCosa.orden => _ordenSinComando(c),
+      _ => null,
+    };
+  }
+
+  /// "qué gasté ayer" no puede acabar anotando un gasto.
+  bool _creaAlgo(String m, DateTime ahora) {
+    final n = registro.mejor(m, ahora)?.comando.nombre;
+    return _crean.values.any((s) => s.contains(n));
+  }
+
+  /// "ya pagué la luz, táchala": manda el "táchala", no el "pagué".
+  bool _dichaAlReves(Cosa c, String m, DateTime ahora) =>
+      c.tipo == TipoCosa.orden &&
+      registro.mejor(m, ahora)?.comando.nombre == 'tarea_dicha_hecha' &&
+      leerOrdenDicha(c.texto) != null;
+
+  Future<ChatTurno?> _otraForma(Cosa c, DateTime ahora) async {
+    if (c.tipo == TipoCosa.orden) return _ordenar2(c, ahora);
+    if (c.tipo != TipoCosa.pregunta) return null;
+    final otra =
+        otraFormaDePreguntar(c.texto) ??
+        otraFormaDePreguntar(prepararDicho(c.texto, ahora));
+    return otra == null ? null : _uno(prepararFrase(otra), ahora);
+  }
+
+  Future<ChatTurno> _conversar(Cosa c, DateTime ahora) async {
+    final m = prepararFrase(c.texto);
+    final t =
+        (_creaAlgo(m, ahora) || _dichaAlReves(c, m, ahora)
+            ? null
+            : await _uno(m, ahora)) ??
+        await _otraForma(c, ahora);
+    if (t != null) return t;
+    if (c.tipo == TipoCosa.charla) return _charlar(c);
+    if (c.tipo == TipoCosa.orden) {
+      final o = _ordenSinComando(c);
+      if (o != null) return o;
+    }
+    return _noGuardada(c, 'Lo de «${c.texto.trim()}» no lo entendí.');
+  }
+
+  /// Orden dicha al revés ("ya pagué la luz, táchala"): se busca primero en
+  /// las tareas y si no, en la agenda, con los comandos que ya existen.
+  Future<ChatTurno?> _ordenar2(Cosa c, DateTime ahora) async {
+    final o = leerOrdenDicha(c.texto);
+    if (o == null || o.que.isEmpty) return null;
+    if (RegExp(r'^(?:gasto|ingreso|movimiento|alarma)\b').hasMatch(o.que))
+      return null;
+    final ts = (await _tareas.listar()).where((t) => !t.completada).toList();
+    var hallo = buscarTareas(ts, o.que);
+    if (hallo.isEmpty) hallo = buscarDifuso(ts, o.que, (t) => t.titulo);
+    final esTarea = hallo.isNotEmpty || o.accion == AccionDicha.completar;
+    String de(DateTime d) => 'el ${d.day} de ${_Asistente._mes[d.month - 1]}';
+    final String frase;
+    switch (o.accion) {
+      case AccionDicha.completar:
+        frase = 'completa la tarea ${o.que}';
+      case AccionDicha.cancelar:
+        frase = esTarea
+            ? 'borra la tarea ${o.que}'
+            : 'cancela el evento ${o.que}';
+      case AccionDicha.mover:
+        frase = esTarea
+            ? 'mueve la tarea ${o.que} para ${o.cuando}'
+            : 'mueve el evento ${o.que} para ${o.cuando}';
+      case AccionDicha.aplazar:
+        DateTime? desde;
+        if (esTarea) {
+          final v = hallo.first.venceEn;
+          desde = v == null ? null : fechas.ahoraLima(v);
+        } else {
+          final es = await _guardador?.eventos.listar() ?? const <Evento>[];
+          final e = buscarDifuso(es, o.que, (e) => e.titulo).firstOrNull;
+          desde = e == null ? null : fechas.ahoraLima(e.iniciaEn);
+        }
+        if (desde == null)
+          return _turno('No encontré «${o.que}» con fecha para correrlo.');
+        final d = desde.add(Duration(days: o.dias!));
+        frase =
+            'mueve ${esTarea ? 'la tarea' : 'el evento'} ${o.que} para ${de(d)}';
+    }
+    return _uno(prepararFrase(frase), ahora);
+  }
+
+  /// Órdenes que se entienden pero que todavía no se hacen por frase: se dice
+  /// dónde, en vez de «no entendí».
+  ChatTurno? _ordenSinComando(Cosa c) {
+    final n = fechas.normFecha(c.texto);
+    if (n.contains('alarma')) {
+      return _turno(
+        'Las alarmas las apagas en el Reloj del teléfono o en Sueño: desde aquí solo puedo ponerlas.',
+      );
+    }
+    if (RegExp(r'\b(?:gasto|ingreso|movimiento)\b').hasMatch(n)) {
+      return _turno(
+        'Ese movimiento lo cambias o borras tocándolo en Plata. Si es el último que anotaste, dime «borra el último».',
+      );
+    }
+    return null;
+  }
+
+  ChatTurno _charlar(Cosa c) {
+    final n = fechas.normFecha(c.texto);
+    if (RegExp(
+      r'\b(?:gracias|genial|bacan|chevere|crack|maximo|perfecto|excelente|buenazo)\b',
+    ).hasMatch(n)) {
+      return _turno('De nada, para eso estoy.');
+    }
+    if (RegExp(r'^(?:hola|buen|oye|que\s+tal|holi)').hasMatch(n)) {
+      return _turno('Hola. Dime qué anotamos.');
+    }
+    final triste = ComandosCharla.pareceBajon(n);
+    return ChatTurno(
+      respuesta: triste
+          ? 'Lamento que estés así. Vamos de a pocos, una cosa a la vez.'
+          : 'Te leo.',
+      toolsUsadas: const [],
+      tablasCambiadas: const [],
+      correcciones: [
+        if (n.split(' ').length > 3)
+          ChipCorreccion(
+            etiqueta: 'Guardarlo como apunte',
+            mensaje: 'anota: ${c.texto}',
+          ),
+      ],
+    );
+  }
+}

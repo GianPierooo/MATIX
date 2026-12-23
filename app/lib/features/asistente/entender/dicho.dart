@@ -1,0 +1,595 @@
+/// Deja lo dictado listo para separarlo: errores típicos del dictado, horas y
+/// montos hablados y correcciones sobre la marcha ("a las 5, no, mejor a las
+/// 6"). Puro. No quita nada con contenido: solo reescribe formas de decir.
+library;
+
+import '../../../core/comandos/fechas_es.dart' show normFecha;
+import '../nlu/normalizar.dart';
+import 'tiempo.dart';
+import 'vocabulario.dart';
+
+RegExp _re(String s) => RegExp(s, caseSensitive: false, unicode: true);
+
+/// Borde de palabra que respeta tildes y eñes.
+const _i = r'(?<![\p{L}\d])';
+const _f = r'(?![\p{L}\d])';
+
+final List<(RegExp, String)> _dictado = [
+  (_re('$_i(?:ke|q)$_f'), 'que'),
+  (
+    _re('${_i}ay(?= (?:que|pendientes?|algo|clases?|tareas?|reuni[oó]n)$_f)'),
+    'hay',
+  ),
+  (_re('${_i}aser$_f'), 'hacer'),
+  (_re('${_i}asta$_f'), 'hasta'),
+  (_re('${_i}boy a$_f'), 'voy a'),
+  (_re('${_i}(?:yapié|yapie|yapeo|yapé)$_f(?=\\s+(?:s/|\\d))'), 'yapeé'),
+  (
+    _re(
+      '${_i}yape$_f(?=\\s+\\d+(?:[.,]\\d+)?\\s*(?:sol(?:es)?\\s+)?(?:a|al|en|de|por)$_f)',
+    ),
+    'yapeé',
+  ),
+  // Verbos que el teclado o el dictado escriben mal.
+  (_re('${_i}(?:conpr|kompr)(?=[eé]$_f|ar$_f|ado$_f)'), 'compr'),
+  (_re('${_i}almor[sz][eé]$_f'), 'almorcé'),
+  (_re('${_i}hi[sz]e$_f'), 'hice'),
+  (_re('${_i}ne[sc]e[sc]ito$_f'), 'necesito'),
+  (_re('${_i}ber$_f'), 'ver'),
+  (_re('${_i}(?:(?:ahora|ya|solo)\\s+)+(?:me\\s+)?falta$_f'), 'falta'),
+  (_re('${_i}y tambi[eé]n de (?=\\p{L}+[aei]r)'), 'y '),
+  (
+    _re('${_i}(?:me )?olvid[eé] (?=(?:el|la|los|las|mi) .*an[oó]talo)'),
+    'me falta ',
+  ),
+  (_re('${_i}jueve$_f'), 'jueves'),
+  (_re('(?<=$_i(?:el|este|pr[oó]ximo) )marte$_f'), 'martes'),
+  (_re('$_i(?:asme|asme|hasme) acordar$_f'), 'hazme acordar'),
+  (_re('$_i(despierta|levanta|recuerda|anota|agenda|avisa) me$_f'), r'$1me'),
+  (
+    _re(
+      '^tengo (?:\\d+|varios|varias|unos|unas) (?:pendientes?|cosas?|tareas?)(?: (?:por|que) hacer)?$_f[,:]?\\s+(?=\\p{L})',
+    ),
+    'tengo que ',
+  ),
+  (
+    _re(
+      '^(?:hola|buenas(?: tardes| noches)?|buenos d[ií]as|oye|hey)[,]? matix[,]?\\s+(?:por ?fa(?:vor)?\\s+)?(?=\\p{L})',
+    ),
+    '',
+  ),
+  (_re('${_i}me (?:anotas|apuntas)$_f'), 'anótame'),
+  (_re('${_i}me (?:agendas|programas)$_f'), 'agéndame'),
+  (_re('${_i}desa(?:ll|y)un[eé]$_f'), 'desayuné'),
+  (_re('${_i}(?:alluda|alludame)$_f'), 'ayuda'),
+  (_re('${_i}(?:yapi[oó]|llap[eé]o)$_f'), 'yapeó'),
+  (_re('${_i}(?:yapiaron|llapearon)$_f'), 'yapearon'),
+  (_re('${_i}(?:lebant)(?=\\p{L})'), 'levant'),
+  (
+    _re(
+      '${_i}(?:oye|oe|hey|hola)?\\s*(?:causa|bro|pata|broder|hermano|amigo)$_f[,]?\\s+(?=(?:recu|haz|pon|an[oó]t|ag[eé]n|ap[uú]n|tengo|gast|pagu|que ))',
+    ),
+    '',
+  ),
+  (
+    _re(
+      '^(?:(?:haber|aver|a ver|bueno|ya pues|este(?=\\s+(?:mañana|manana)$_f))$_f[,\\s]*)+',
+    ),
+    '',
+  ),
+  // Muletillas en medio de la frase.
+  (
+    _re('$_i(?:eh+|em+|mmm*|o sea|osea|digamos|pes|pe|pues|oe|causita)$_f[,]?'),
+    ' ',
+  ),
+  (
+    _re(
+      '${_i}este$_f(?=[,\\s]*(?:eh|y|a ver|tambi[eé]n|\\d|que|tengo|hay|me|'
+      'gast|pagu|compr|recu|ag[eé]nd|anot|\\p{L}+(?:ar|er|ir)$_f))',
+    ),
+    ' ',
+  ),
+  (
+    _re(
+      '$_i(an[oó]ta(?:me)?|ap[uú]nta(?:me)?|pon(?:me)?|reg[ií]stra(?:me)?) (?:ah[ií]|por ah[ií]|nom[aá]s|por fa(?:vor)?)$_f',
+    ),
+    r'$1',
+  ),
+  // Horas.
+  (_re(r'(\d)\s*([ap])\s*\.?\s*m\b\.?'), r'$1$2m'),
+  (_re('${_i}hoy d[ií]a$_f'), 'hoy'),
+  (_re('$_i(mañana|manana|hoy) mismo$_f'), r'$1'),
+  (_re('${_i}medio d[ií]a$_f'), 'mediodía'),
+  (_re('$_i(?:a la |a )?medianoche$_f'), 'a las 12 de la noche'),
+  (
+    _re(
+      '$_i(?:a eso de|como a|tipo|cerca de|a partir de|sobre|más o menos a|'
+      'mas o menos a|para) (las?)(?= \\d)',
+    ),
+    r'a $1',
+  ),
+  (_re('${_i}tipo(?= \\d)'), 'a las'),
+  (_re('$_i(\\d{1,2}(?::\\d{2})?) (?:en punto|en ponto)$_f'), r'$1'),
+  (_re('$_i(\\d{1,2}(?::\\d{2})?) horas?$_f(?<=las? \\d+ horas?)'), r'$1:00'),
+  // Plata.
+  (_re('$_i(?:una )?media luca$_f'), '0.50 soles'),
+  (_re('$_i(?:una|un) (?:luca|sol)$_f'), '1 sol'),
+  (_re('${_i}una (?:gamba)$_f'), '100 soles'),
+  (_re('${_i}(\\d+) gambas$_f'), r'$100 soles'),
+  (_re('${_i}una china$_f'), '0.50 soles'),
+  (_re('$_i(?:una quina|una kina)$_f'), '5 soles'),
+  (_re('$_i(?:un ferro|una ferro|un ferrito)$_f'), '0.10 soles'),
+  (_re('$_i(\\d+) sol(?:es)? y medio$_f'), r'$1.50 soles'),
+  (
+    _re(
+      '$_i(\\d+) (?:sol(?:es)?|con) (\\d{2})(?: c[eé]ntimos)?$_f(?! sol(?:es)?| de |:|%| kilos?| kg)',
+    ),
+    r'$1.$2 soles',
+  ),
+  (_re('$_i(\\d+) con (\\d{2})$_f(?= de \\p{L})'), r'$1.$2 soles'),
+  (_re('$_i(\\d+) c[eé]ntimos$_f'), r'0.$1 soles'),
+  // Fechas.
+  (_re('${_i}primero de$_f'), '1 de'),
+  (
+    _re('$_i(?:de aqu[ií] a|de ac[aá] a|dentro de)(?= (?:un|una|media|\\d+) )'),
+    'en',
+  ),
+  (_re('${_i}cada (\\d{1,2}) de(?:l)? mes$_f'), r'cada $1 del mes'),
+  (_re('$_i(?:la otra semana|la semana siguiente)$_f'), 'la próxima semana'),
+  (
+    _re(
+      '$_i(?:el |este )?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|'
+      'domingo) (?:que viene|pr[oó]ximo|siguiente)$_f',
+    ),
+    r'el próximo $1',
+  ),
+  // Pedir que recuerde: todas las formas, a una.
+  (
+    _re(
+      '$_i(?:recordarme|recordar|acu[eé]rdame|hazme acordar|hazme recordar|'
+      'haz que me acuerde|no me dejes olvidar|que no se me olvide|'
+      'no olvidarme|no olvidar|no te olvides|no me quiero olvidar|'
+      '(?:ponme|pon|crea|cr[eé]ame|agrega) (?:un )?recordatorio|recordatorio|'
+      '(?:que )?no (?:se me (?:vaya a )?(?:pase|pasar|olvide|olvidar)|me (?:vaya a )?(?:olvide|olvidar)|dejes que (?:me olvide|se me (?:olvide|pase)))|'
+      'me (?:avisas|recuerdas|haces acordar)|recu[eé]rdenme)'
+      '$_f(?: (?:de|para|que))?$_f',
+    ),
+    'recuérdame',
+  ),
+  (
+    _re(
+      '$_i(?:me olvid[eé]|se me olvid[oó]|se me pas[oó])(?: de)?'
+      '(?= \\p{L}+(?:ar|er|ir)(?:me|lo|la|le|se)?$_f)',
+    ),
+    'recuérdame',
+  ),
+  (_re('${_i}av[ií]same (?:que|para|de)$_f'), 'recuérdame'),
+];
+
+/// Palabras de mando y de tiempo que el dictado o el teclado escriben mal.
+/// Solo estas: corregir de más cambiaría lo que dijo.
+const _lexico = [
+  'necesito',
+  'recuerdame',
+  'agendame',
+  'anotame',
+  'despiertame',
+  'avisame',
+  'levantame',
+  'manana',
+  'miercoles',
+  'viernes',
+  'jueves',
+  'sabado',
+  'domingo',
+];
+const _bien = {
+  'recuerdame': 'recuérdame',
+  'agendame': 'agéndame',
+  'anotame': 'anótame',
+  'despiertame': 'despiértame',
+  'avisame': 'avísame',
+  'manana': 'mañana',
+  'miercoles': 'miércoles',
+  'sabado': 'sábado',
+};
+const _noTocar = {
+  'vienes',
+  'sabana',
+  'sabanas',
+  'banana',
+  'hermana',
+  'mananas',
+  'sabados',
+  'domingos',
+  'domino',
+  'avisale',
+  'avisarme',
+  'anotar',
+  'recuerdale',
+  'semana',
+  'ventana',
+  'macana',
+  'bananas',
+  'manzana',
+  'nueves',
+  'levantarme',
+  'levantarse',
+  'levantarte',
+  'levantate',
+};
+
+int _distancia(String a, String b) {
+  var prev = List.generate(b.length + 1, (i) => i);
+  var ante = prev;
+  for (var i = 1; i <= a.length; i++) {
+    final cur = List.filled(b.length + 1, i);
+    for (var j = 1; j <= b.length; j++) {
+      final c = a[i - 1] == b[j - 1] ? 0 : 1;
+      var v = prev[j - 1] + c;
+      if (prev[j] + 1 < v) v = prev[j] + 1;
+      if (cur[j - 1] + 1 < v) v = cur[j - 1] + 1;
+      if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) {
+        if (ante[j - 2] + 1 < v) v = ante[j - 2] + 1;
+      }
+      cur[j] = v;
+    }
+    ante = prev;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+String _tipeo(String s) => s.replaceAllMapped(_re(r'\p{L}{6,}'), (m) {
+  final w = normFecha(m[0]!);
+  if (_lexico.contains(w) || _noTocar.contains(w)) return m[0]!;
+  for (final l in _lexico) {
+    if ((l.length - w.length).abs() <= 1 && _distancia(w, l) == 1) {
+      return _bien[l] ?? l;
+    }
+  }
+  return m[0]!;
+});
+
+const _mesesNombre = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'setiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+const _dias = {
+  'lunes': 1,
+  'martes': 2,
+  'miercoles': 3,
+  'jueves': 4,
+  'viernes': 5,
+  'sabado': 6,
+  'domingo': 7,
+};
+
+/// "el viernes de la próxima semana" y "20/12" → fecha exacta.
+String _fechasExactas(String s, DateTime ahora) {
+  final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+  var r = s.replaceAllMapped(
+    _re(
+      '$_i(?:el )?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)'
+      ' de (?:la )?(?:pr[oó]xima semana|semana que viene)$_f',
+    ),
+    (m) {
+      final d = hoy.add(
+        Duration(days: 7 - (hoy.weekday - 1) + _dias[normFecha(m[1]!)]! - 1),
+      );
+      return 'el ${d.day} de ${_mesesNombre[d.month - 1]}';
+    },
+  );
+  r = r.replaceAllMapped(
+    _re(
+      '$_i(?:para )?(?:la )?(?:pr[oó]xima semana|semana que viene),? (?:el )?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)$_f',
+    ),
+    (m) {
+      final d = hoy.add(
+        Duration(days: 7 - (hoy.weekday - 1) + _dias[normFecha(m[1]!)]! - 1),
+      );
+      return 'el ${d.day} de ${_mesesNombre[d.month - 1]}';
+    },
+  );
+  // Fechas con nombre: se nombra el día y la palabra se queda en el título.
+  if (tiemposDe(normFecha(r)).every((t) => !t.dia)) {
+    for (final (que, dia) in const [
+      ('navidad', '25 de diciembre'),
+      ('nochebuena|noche buena', '24 de diciembre'),
+      ('año nuevo', '1 de enero'),
+      ('fin de año', '31 de diciembre'),
+      ('fiestas patrias', '28 de julio'),
+      ('san valent[ií]n', '14 de febrero'),
+      ('halloween', '31 de octubre'),
+      ('reyes', '6 de enero'),
+    ]) {
+      final m = _re('$_i(?:la |el |en |para |por )*(?:$que)$_f').firstMatch(r);
+      if (m != null &&
+          _re('$_i(?:de|sobre|del) \$').hasMatch(r.substring(0, m.start)))
+        continue;
+      if (m == null) continue;
+      r = '$r el $dia';
+      break;
+    }
+  }
+  r = r.replaceAllMapped(_re(r'(?<![\d/])(\d{1,2})/(\d{1,2})(?![\d/])'), (m) {
+    final d = int.parse(m[1]!), mes = int.parse(m[2]!);
+    if (d < 1 || d > 31 || mes < 1 || mes > 12) return m[0]!;
+    return '$d de ${_mesesNombre[mes - 1]}';
+  });
+  return r;
+}
+
+/// "tres cincuenta en una gaseosa" → "3.50 soles" (el lector de números
+/// haría 53).
+String _montoHablado(String s) {
+  const u = [
+    'un',
+    'dos',
+    'tres',
+    'cuatro',
+    'cinco',
+    'seis',
+    'siete',
+    'ocho',
+    'nueve',
+    'diez',
+  ];
+  const d = {
+    'diez': 10,
+    'veinte': 20,
+    'treinta': 30,
+    'cuarenta': 40,
+    'cincuenta': 50,
+    'sesenta': 60,
+    'setenta': 70,
+    'ochenta': 80,
+    'noventa': 90,
+  };
+  // "un cuaderno a 6 cincuenta".
+  final t = s.replaceAllMapped(
+    _re(
+      '(?<=$_i(?:a|en|por|cost[oó]|pagu[eé]|gast[eé]) )(\\d{1,3}|${u.join('|')}) (veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)$_f(?! (?:soles|y (?:uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)$_f|minutos|kilos|por ciento))',
+    ),
+    (m) {
+      final a = u.indexOf(m[1]!.toLowerCase());
+      return '${a < 0 ? m[1] : a + 1}.${d[m[2]!.toLowerCase()]} soles';
+    },
+  );
+  return t.replaceAllMapped(
+    _re(
+      '$_i(${u.join('|')}|uno)\\s+(${d.keys.join('|')})$_f(?=\\s+(?:en|de|por|a)\\s|\\s*(?:\$|,|\\sy\\s))',
+    ),
+    (m) {
+      final a = m[1]!.toLowerCase();
+      return '${a == 'uno' ? 1 : u.indexOf(a) + 1}.${d[m[2]!.toLowerCase()]} soles';
+    },
+  );
+}
+
+String _horasHabladas(String s) {
+  // "a las 5 y 40 de la mañana" → 5:40. Dos cifras y sin una cosa detrás
+  // ("a las 5 y 20 soles en pan" son dos cosas).
+  var r = s.replaceAllMapped(
+    _re(
+      '$_i(las? )(\\d{1,2}) (?:y|con) (\\d{2})(?=\\s*(?:[ap]\\.?m|\$|[,.;]|(?:de la|del|y|en|con|para|el|la|que|hoy|mañana|manana|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|minutos|todos|cada|los|porque|pero|luego)$_f))',
+    ),
+    (m) {
+      final h = int.parse(m[2]!), min = int.parse(m[3]!);
+      return h < 1 || h > 23 || min > 59 ? m[0]! : '${m[1]}$h:${m[3]}';
+    },
+  );
+  // "media hora antes de las 7" → 6:30.
+  r = r.replaceAllMapped(
+    _re(
+      '$_i(media hora|una hora|\\d{1,2} min(?:utos)?) antes de las? (\\d{1,2})(?::(\\d{2}))?$_f',
+    ),
+    (m) {
+      final q = m[1]!.toLowerCase();
+      final menos = q.startsWith('media')
+          ? 30
+          : q.startsWith('una')
+          ? 60
+          : int.parse(q.split(' ').first);
+      final t = int.parse(m[2]!) * 60 + int.parse(m[3] ?? '0') - menos;
+      if (t < 60) return m[0]!;
+      return 'a las ${t ~/ 60}:${(t % 60).toString().padLeft(2, '0')}';
+    },
+  );
+  // "cuarto para las 8", "10 para las 8" → 7:45, 7:50.
+  r = r.replaceAllMapped(
+    _re(
+      '$_i(?:a (?:las )?|al |a un )?(?:un )?(cuarto|\\d{1,2}) para las? (\\d{1,2})$_f(?!:)',
+    ),
+    (m) {
+      final min = m[1]!.toLowerCase() == 'cuarto' ? 15 : int.parse(m[1]!);
+      final h = int.parse(m[2]!);
+      if (h < 1 || h > 12 || min < 1 || min > 30) return m[0]!;
+      return 'a las ${h == 1 ? 12 : h - 1}:${60 - min}';
+    },
+  );
+  // "7 y media" sin "a las" (con "a las" ya lo hizo `numerosEnPalabras`).
+  r = r.replaceAllMapped(
+    _re(
+      '$_i(\\d{1,2}) y (media|cuarto)$_f(?! (?:horas?|tazas?|docenas?|kilos?|de (?!la )))',
+    ),
+    (m) {
+      final h = int.parse(m[1]!);
+      if (h < 1 || h > 12) return m[0]!;
+      final previo = normFecha(r.substring(0, m.start));
+      final hora = '$h:${m[2]!.toLowerCase() == 'media' ? '30' : '15'}';
+      return RegExp(r'\b(?:las?|de|a|desde|hasta)\s*$').hasMatch(previo)
+          ? hora
+          : 'a las $hora';
+    },
+  );
+  // "reunión las 5", "dentista las 4 y luego…" → "a las".
+  return r.replaceAllMapped(
+    _re(
+      '(?<!$_i(?:a|de|entre|desde|hasta|y|son|todas|por|en|con)\\s)'
+      '${_i}las (\\d{1,2}(?::\\d{2})?(?:[ap]m)?)(?=\\s*(?:\$|,|y\\s|de la\\s|con\\s|en\\s))',
+    ),
+    (m) => 'a las ${m[1]}',
+  );
+}
+
+final _marcaCorreccion = _re(
+  '[,.\\s]+(?:(?:pero\\s+)?(?:me\\s+rebajaron\\s+|me\\s+cobraron\\s+)?(?:y\\s+)?(?:as[ií]\\s+que|al\\s+final)\\s+(?:fueron|fue)|(?:ay\\s+|uy\\s+)?no[,\\s]+(?:no[,\\s]+)?(?:espera[,\\s]+|perd[oó]n[,\\s]+)?'
+  '(?:mejor(?:\\s+(?:dicho|ponlo|ponla|que\\s+sea|p[aá]salo|p[aá]sala))?|digo|miento|mentira|perd[oó]n|fueron|fue|eran|era|son|es)'
+  '|(?:a\\s+ver|espera|ah|ay|uy|perd[oó]n)[,\\s]+(?:que\\s+)?no|no[,\\s]+no|mejor\\s+(?:ponlo|ponla|que\\s+sea|p[aá]salo|p[aá]sala|dicho)'
+  '|(?:ay[,\\s]+|uy[,\\s]+)?(?:perd[oó]n|digo|mejor dicho|corrijo|me equivoqu[eé]|mentira|miento|no espera)'
+  '(?:[,\\s]+(?:no|digo|mejor|que|quise decir))*(?:[,\\s]+(?:fueron|fue|eran|era|son|es))?'
+  '|no|mejor)$_f[,\\s]+(?:(?:para|mejor)\\s+)?',
+);
+
+/// "dentista a las 5 no mejor a las 6" → "dentista a las 6". Solo cambia un
+/// dato por otro de la misma clase (hora por hora, día por día, monto por
+/// monto); si no calza, no toca nada.
+String aplicarCorrecciones(String s) {
+  var r = s;
+  for (var vuelta = 0; vuelta < 3; vuelta++) {
+    var hecho = false;
+    for (final m in _marcaCorreccion.allMatches(r)) {
+      final antes = r.substring(0, m.start);
+      final despues = r.substring(m.end);
+      final suelta = RegExp(
+        r'^[,.\s]*(?:no|mejor)[,\s]*(?:para\s+)?$',
+        caseSensitive: false,
+      ).hasMatch(m[0]!);
+      final nuevo = _reemplazar(antes, despues, exigirPegado: suelta);
+      if (nuevo == null) continue;
+      r = nuevo;
+      hecho = true;
+      break;
+    }
+    if (!hecho) return r;
+  }
+  return r;
+}
+
+final _montoIni = _re(
+  '^(?:s/\\s*)?(\\d+(?:[.,]\\d{1,2})?)(\\s*sol(?:es)?)?$_f(?!\\s*(?:de\\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|se[pt]|octubre|nov|dic)|[ap]m|:))',
+);
+
+String? _reemplazar(
+  String antes,
+  String despues, {
+  required bool exigirPegado,
+}) {
+  final n = normFecha(despues);
+  final t = tiempoAl(n);
+  if (t != null) {
+    // El último tramo de la misma clase de lo ya dicho.
+    final previos = tiemposDe(normFecha(antes));
+    for (final p in previos.reversed) {
+      final mismo =
+          (t.hora && p.hora && !(t.dia && !p.dia)) || (t.dia && p.dia);
+      if (!mismo) continue;
+      if (exigirPegado && normFecha(antes).substring(p.fin).trim().isNotEmpty) {
+        return null;
+      }
+      // "el lunes a las 5, digo a las 5:30": solo cambia la hora.
+      var ini = p.ini, fin = p.fin;
+      if (p.partes.length > 1 && t.partes.length == 1) {
+        final parte = p.partes.lastWhere(
+          (x) => x.hora == t.partes.single.hora,
+          orElse: () => p.partes.last,
+        );
+        ini = parte.ini;
+        fin = parte.fin;
+      }
+      final viejo = antes.substring(ini, fin);
+      var nuevo = despues.substring(0, t.fin);
+      // "a las 5 de la tarde, no, a las 6": sigue siendo de la tarde.
+      if (t.hora && !_conFranja(n.substring(0, t.fin))) {
+        final f = _re(
+          '(?:[ap]m|\\s+de la (?:mañana|manana|tarde|noche|madrugada))',
+        ).firstMatch(viejo);
+        if (f != null) nuevo = '${nuevo.trim()}${f[0]}';
+      }
+      final cola = despues
+          .substring(t.fin)
+          .replaceFirst(
+            _re('^\\s*(?:a la misma hora|a esa hora|misma hora)$_f'),
+            '',
+          );
+      return '${antes.substring(0, ini)}$nuevo${antes.substring(fin)}$cola';
+    }
+    return null;
+  }
+  // "me pagaron 80 por las clases, no, 90 me pagaron".
+  final eco = _re(
+    '^(?:s/\\s*)?(\\d+(?:[.,]\\d{1,2})?)(?:\\s*sol(?:es)?)?\\s*(?:(?:me|le)\\s+\\p{L}+|fueron|eran)?\\s*\$',
+  ).firstMatch(despues);
+  if (exigirPegado && eco != null) {
+    final v = _re(
+      '(?<![\\d:/])\\d+(?:[.,]\\d{1,2})?(?![\\d:]|[ap]m)',
+    ).allMatches(antes).toList();
+    if (v.length != 1) return null;
+    return '${antes.substring(0, v.single.start)}${eco[1]}${antes.substring(v.single.end)}';
+  }
+  if (exigirPegado) return null;
+  // "llamar a Marcos, no, mejor escribirle": cambia la acción entera.
+  if (reInfFuerte.hasMatch(n) || reInfDebil.hasMatch(n)) {
+    final v = [
+      for (final m in RegExp(r'\b[a-z]+').allMatches(normFecha(antes)))
+        if (reInfFuerte.matchAsPrefix(m[0]!) != null) m.start,
+    ];
+    return v.isEmpty ? null : '${antes.substring(0, v.last)}$despues';
+  }
+  final m = _montoIni.firstMatch(despues);
+  if (m == null) return null;
+  final viejos = _re('(?<![\\d:/])(\\d+(?:[.,]\\d{1,2})?)(?![\\d:]|[ap]m)')
+      .allMatches(antes)
+      .where(
+        (x) => !tiemposDe(
+          normFecha(antes),
+        ).any((p) => x.start >= p.ini && x.end <= p.fin),
+      )
+      .toList();
+  if (viejos.isEmpty) return null;
+  final v = viejos.last;
+  return '${antes.substring(0, v.start)}${m[1]}${antes.substring(v.end)}'
+      '${despues.substring(m.end)}';
+}
+
+bool _conFranja(String s) => RegExp(
+  r'[ap]m\b|de la (?:manana|tarde|noche|madrugada)|mediodia',
+).hasMatch(s);
+
+/// La frase dictada, lista para separar en cosas.
+String prepararDicho(String texto, DateTime ahora) {
+  var s = texto.trim().replaceAll(RegExp(r'\s*\n+\s*'), ', ');
+  if (s.isEmpty) return s;
+  s = _montoHablado(s);
+  s = prepararFrase(s, sinonimos: false);
+  s = _horasHabladas(_tipeo(s));
+  for (final (re, por) in _dictado) {
+    s = s.replaceAllMapped(
+      re,
+      (m) => por.replaceAllMapped(
+        RegExp(r'\$(\d)'),
+        (g) =>
+            m.groupCount >= int.parse(g[1]!) ? (m[int.parse(g[1]!)] ?? '') : '',
+      ),
+    );
+  }
+  s = _fechasExactas(_horasHabladas(s), ahora);
+  s = s.replaceFirst(_re('^(?:mis )?gastos(?: de)? hoy$_f[:,]?'), 'gasté hoy');
+  s = s
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(RegExp(r'\s+([,.;])'), r'$1')
+      .trim();
+  s = aplicarCorrecciones(s);
+  return s.replaceAll(RegExp(r'\s+'), ' ').trim();
+}

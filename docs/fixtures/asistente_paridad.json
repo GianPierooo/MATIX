@@ -669,16 +669,14 @@
       "turnos": [
         {
           "mensaje": "Juan me devolvió 20",
-          "respuesta": "No entendí «Juan me devolvió 20». ¿Qué quisiste decir? Elige una opción y la recuerdo para la próxima.",
-          "tools": [],
-          "tablas": [],
-          "opciones": [
-            "Crear una tarea con eso",
-            "Guardarlo como apunte",
-            "Ver mis pendientes",
-            "Te lo digo con otra frase",
-            "Nada, déjalo"
-          ]
+          "respuesta": "Listo, anoté un ingreso de S/ 20.00 en Otros ingresos, hoy. Si algo no va, dime «borra el último».",
+          "tools": [
+            "crear_movimiento"
+          ],
+          "tablas": [
+            "movimientos"
+          ],
+          "opciones": null
         }
       ]
     },
