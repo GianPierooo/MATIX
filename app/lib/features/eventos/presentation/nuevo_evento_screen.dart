@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import '../../finanzas/presentation/formato_finanzas.dart' show errorLegible;
@@ -543,7 +544,7 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
               ),
               _Pick(
                 label: 'Inicia',
-                value: DateFormat("EEE d MMM HH:mm", 'es').format(_inicia),
+                value: fechaYHoraMatix(_inicia, 'EEE d MMM'),
                 onTap: () async {
                   final d = await _pickDateTime(_inicia);
                   if (d != null) setState(() => _inicia = d);
@@ -565,7 +566,7 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
                 label: 'Termina (opcional)',
                 value: _termina == null
                     ? 'Sin fin definido'
-                    : DateFormat("EEE d MMM HH:mm", 'es').format(_termina!),
+                    : fechaYHoraMatix(_termina!, 'EEE d MMM'),
                 onTap: () async {
                   final d = await _pickDateTime(_termina ?? _inicia);
                   if (d != null) setState(() => _termina = d);

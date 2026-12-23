@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,10 +51,10 @@ class OpcionPosponer {
 
 const _dias = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 
-String _hhmm(DateTime d) =>
-    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+String _hhmm(DateTime d) => horaMatix(d);
 
-/// Texto corto de la hora: "18:00" si es hoy, "sáb 9:00" si es otro día.
+/// Texto corto de la hora: "6:00 p. m." si es hoy, "sáb 9:00 a. m." si es
+/// otro día.
 String etiquetaPosponer(OpcionPosponer o, DateTime ahoraPared) {
   final p = o.pared;
   if (p == null) return 'fecha y hora';
@@ -61,8 +62,7 @@ String etiquetaPosponer(OpcionPosponer o, DateTime ahoraPared) {
       p.year == ahoraPared.year &&
       p.month == ahoraPared.month &&
       p.day == ahoraPared.day;
-  final hora = p.minute == 0 ? '${p.hour}:00' : _hhmm(p);
-  return mismoDia ? _hhmm(p) : '${_dias[p.weekday - 1]} $hora';
+  return mismoDia ? _hhmm(p) : '${_dias[p.weekday - 1]} ${_hhmm(p)}';
 }
 
 /// Opciones para la hora de pared [ahora] (Lima). Puro, para probarlo.

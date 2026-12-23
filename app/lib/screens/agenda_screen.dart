@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import 'dart:math' show min;
 
 import 'package:flutter/material.dart';
@@ -613,8 +614,7 @@ class _FilaHueco extends StatelessWidget {
   const _FilaHueco(this.h);
   final HuecoLibre h;
 
-  String _hm(DateTime t) =>
-      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  String _hm(DateTime t) => horaMatix(t);
 
   @override
   Widget build(BuildContext context) {

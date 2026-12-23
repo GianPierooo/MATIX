@@ -22,6 +22,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 ## ✅ Hecho (capacidades cerradas)
 
 - [x] Sin IA: nada pide claves ni llama al cerebro (`MatixConfig.cerebroActivo` apagado) y el chat local aprende atajos de Gian (0060, Ajustes > Lo que Matix aprendió).
+- [x] Detalles de Hoy tras la prueba web (23-dic-2026): fecha y hora enteras a 320 y 375 px, hora de los eventos abajo, horas en 12 h en toda la app (salvo columnas fijas y widgets), Agua sin cortar y Entreno "Elige tu plan" sin plan.
 - [x] Correcciones de la prueba completa (23-dic-2026): Deshacer que funciona tras cambiar de pantalla, avisos que se van solos y se leen en modo claro, espacio final sobre la barra, app en español de Perú (semana desde el lunes), Hoy sin repetidos y con hora viva, sueño en Tu semana, y formatos únicos (`core/formatos.dart`).
 - [x] Pregúntale a Matix, interfaz lista detrás del flag `asistenteLocal` (apagado): tarjetas, chips de corrección, Deshacer, voz y estados. Se enciende cuando el banco de frases de SIN-IA pase el 95 %.
 - [x] Voz sin IA, motor nuevo (23-dic-2026): varias cosas dictadas en una frase se guardan cada una con su tipo, día, hora y monto; tarjetas en vivo que se corrigen, Deshacer por cada una, dictado es-PE que no corta en las pausas y aprende de las correcciones. Medido a ciegas: 87,5 % (antes 16,7 %) en un banco nuevo de 120 frases, 78,1 % en el primero reservado de 270. Detalle en `docs/Asistente_Sin_IA.md`, sección 14.

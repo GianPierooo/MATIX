@@ -2,14 +2,13 @@
 /// §2): un evento con hora que empieza en menos de 2 horas. Puro.
 library;
 
+import '../../../core/formatos.dart';
 import '../../eventos/domain/evento.dart';
 import '../../hoy/domain/aviso_hoy.dart';
 import '../../hoy/domain/hoy.dart' show pared;
 
 const ventanaAvisoAgenda = Duration(hours: 2);
 
-String _hm(DateTime t) =>
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// "En 45 min", "En 1 h", "En 1 h 20 min".
 String faltaTexto(Duration d) {
@@ -45,10 +44,14 @@ List<AvisoHoy> avisosAgenda(
         prioridad:
             PrioridadAviso.urgente +
             (falta <= const Duration(minutes: 30) ? 5 : 0),
-        titulo: '${e.titulo} a las ${_hm(pared(ini))}',
-        detalle: lugar.isEmpty
-            ? faltaTexto(falta)
-            : '${faltaTexto(falta)} · $lugar',
+        // El título solo con el nombre (a 320 px "… a las 14:23" se
+        // cortaba justo en la hora); la hora va abajo, junto a lo que falta.
+        titulo: e.titulo,
+        detalle: [
+          horaMatix(pared(ini)),
+          faltaTexto(falta),
+          if (lugar.isNotEmpty) lugar,
+        ].join(' · '),
         accion: 'Ver',
         ruta: 'evento:${e.id}',
       ),

@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import 'dart:async';
 import 'dart:math' show min;
 import '../../finanzas/presentation/formato_finanzas.dart' show errorLegible;
@@ -608,7 +609,7 @@ class _ListaDelDia extends StatelessWidget {
                         Text(
                           f.todoElDia
                               ? 'Todo el día'
-                              : DateFormat.Hm().format(f.inicio),
+                              : horaCompactaMatix(f.inicio),
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -617,7 +618,7 @@ class _ListaDelDia extends StatelessWidget {
                         ),
                         if (f.fin != null && !f.todoElDia)
                           Text(
-                            DateFormat.Hm().format(f.fin!),
+                            horaCompactaMatix(f.fin!),
                             style: TextStyle(
                               fontSize: 11,
                               color: MatixColors.muted,
@@ -1052,7 +1053,7 @@ class _ItemSemanaTile extends StatelessWidget {
           SizedBox(
             width: 44,
             child: Text(
-              item.todoElDia ? 'Todo' : DateFormat.Hm().format(item.inicio),
+              item.todoElDia ? 'Todo' : horaCompactaMatix(item.inicio),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -1193,7 +1194,7 @@ class _RelojLima extends StatelessWidget {
           Icon(Icons.schedule, size: 13, color: MatixColors.accent),
           const SizedBox(width: 4),
           Text(
-            DateFormat.Hm().format(ahora),
+            horaMatix(ahora),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -1228,7 +1229,7 @@ class _LineaAhora extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            DateFormat.Hm().format(ahora),
+            horaCompactaMatix(ahora),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,

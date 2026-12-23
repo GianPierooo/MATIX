@@ -428,11 +428,12 @@ class TuDiaEnNumeros extends ConsumerWidget {
           // Boceto fila 7: toda la cajita suma un vaso en un toque; las
           // kcal quedan abajo (el detalle vive en Cuerpo > Comida).
           icono: Icons.water_drop_outlined,
-          titulo: 'Agua · toca +1',
+          // Título corto: "Agua · toca +1" se cortaba en "Agua · to…". El
+          // "+1" va abajo, en el pie.
+          titulo: 'Agua',
           numero: vasoMl <= 0 ? 0 : comida.aguaMl ~/ vasoMl,
           formato: (v) => '${v.round()} / $metaVasos',
-          pie:
-              '${numeroMatix(comida.total.kcal)} kcal',
+          pie: 'Toca +1 vaso\n${numeroMatix(comida.total.kcal)} kcal',
           onTap: () {
             Tacto.ligero();
             agregarVaso(context, ref, hoy);
@@ -447,7 +448,9 @@ class TuDiaEnNumeros extends ConsumerWidget {
           titulo: 'Entreno',
           texto: entreno.hecho
               ? 'Hecho'
-              : (entreno.toca ? 'Pendiente' : 'Descanso'),
+              : entreno.toca
+              ? 'Pendiente'
+              : (entreno.sinPlan ? 'Elige tu plan' : 'Descanso'),
           pie: entreno.hecho || !entreno.toca ? null : entreno.textoCorto,
           onTap: () =>
               abrir(const CuerpoScreen(pestana: PestanaCuerpo.entreno)),

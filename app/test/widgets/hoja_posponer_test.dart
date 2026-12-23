@@ -15,11 +15,11 @@ void main() {
       'El lunes',
       'Elegir…',
     ]);
-    expect(etiquetaPosponer(o[0], viernes), '18:00');
-    expect(etiquetaPosponer(o[1], viernes), '18:50');
-    expect(etiquetaPosponer(o[2], viernes), '20:00');
-    expect(etiquetaPosponer(o[3], viernes), 'sáb 9:00');
-    expect(etiquetaPosponer(o[4], viernes), 'lun 9:00');
+    expect(etiquetaPosponer(o[0], viernes), '6:00 p. m.');
+    expect(etiquetaPosponer(o[1], viernes), '6:50 p. m.');
+    expect(etiquetaPosponer(o[2], viernes), '8:00 p. m.');
+    expect(etiquetaPosponer(o[3], viernes), 'sáb 9:00 a. m.');
+    expect(etiquetaPosponer(o[4], viernes), 'lun 9:00 a. m.');
   });
 
   test('de noche no ofrece Esta noche; un domingo no repite el lunes', () {

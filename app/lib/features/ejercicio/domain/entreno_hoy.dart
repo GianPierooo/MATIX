@@ -18,6 +18,7 @@ class EntrenoDeHoy {
     this.minuto = 0,
     this.minutosEstimados = 0,
     this.rutinaId,
+    this.sinPlan = false,
   });
 
   static const nada = EntrenoDeHoy();
@@ -36,6 +37,10 @@ class EntrenoDeHoy {
   final int minutosEstimados;
   final String? rutinaId;
 
+  /// El plan semanal no tiene ningún día de entreno: no es "descanso",
+  /// falta elegir el plan (igual que dice Cuerpo > Entreno).
+  final bool sinPlan;
+
   /// Día con entreno (planificado o hecho): para el ajuste de Nutrición.
   bool get entrena => toca || hecho;
 
@@ -45,14 +50,14 @@ class EntrenoDeHoy {
   String? get horaTexto => hora == null ? null : formatoHora(hora!, minuto);
 
   /// Texto corto para cajitas: "Hecho", "Hoy toca Empuje · 7:00 am",
-  /// "Descanso".
+  /// "Descanso", "Elige tu plan".
   String get textoCorto {
     if (hecho) return titulo == null ? 'Hecho' : 'Hecho: $titulo';
     if (toca) {
       final h = horaTexto == null ? '' : ' · $horaTexto';
       return 'Hoy toca ${titulo ?? 'entreno'}$h';
     }
-    return 'Descanso';
+    return sinPlan ? 'Elige tu plan' : 'Descanso';
   }
 }
 
@@ -93,6 +98,7 @@ EntrenoDeHoy entrenoDeHoy({
         ? (sesionesDeHoy.first.duracionMin ?? 0)
         : (p?.tipo == TipoDia.box ? 30 : (rutina?.minutosEstimados ?? 45)),
     rutinaId: rutina?.id,
+    sinPlan: plan.vacioDeEntrenos,
   );
 }
 

@@ -35,10 +35,10 @@ void main() {
     final p = a.first;
     expect(p.area, AreaAviso.agenda);
     expect(p.prioridad, greaterThanOrEqualTo(PrioridadAviso.urgente));
-    expect(p.titulo, 'Dentista a las 10:45');
-    expect(p.detalle, 'En 45 min · Miraflores');
+    expect(p.titulo, 'Dentista');
+    expect(p.detalle, '10:45 a. m. · En 45 min · Miraflores');
     expect(p.accion, 'Ver');
-    expect(a[1].detalle, 'En 2 h');
+    expect(a[1].detalle, endsWith(' · En 2 h'));
   });
 
   test('el mas cercano va primero y el id es estable', () {

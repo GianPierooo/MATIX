@@ -1645,6 +1645,14 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- Detalles de Hoy tras la prueba web (23-dic-2026): el encabezado lleva el día y
+  la hora en dos líneas (antes se cortaba la hora a 375 y 320 px); "Lo importante"
+  pone solo el nombre del evento y la hora va abajo con lo que falta ("2:23 p. m. ·
+  En 57 min"); las horas visibles de la app pasan a 12 h con `horaMatix` y el nuevo
+  `fechaYHoraMatix` (avisos, notificaciones, posponer, tareas, eventos, universidad,
+  búsqueda, Ajustes; las columnas fijas del calendario y los widgets siguen en 24 h
+  con `horaCompactaMatix`); la tarjeta Agua dice solo "Agua" y Entreno dice "Elige
+  tu plan" si no hay plan (también en Cuerpo).
 - Correcciones de la prueba completa (23-dic-2026): (1) todo aviso con
   Deshacer pasa por `core/undo_snackbar.dart`, que entrega al Deshacer el
   contenedor de la APP (`onUndo: (app) async {...}`): funciona aunque la

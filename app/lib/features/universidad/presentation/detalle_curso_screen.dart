@@ -1,6 +1,6 @@
+import 'package:matix/core/formatos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../../cursos/domain/curso.dart';
@@ -361,10 +361,7 @@ class _EvalRow extends ConsumerWidget {
   final Evaluacion eval;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fecha = DateFormat(
-      "EEE d MMM HH:mm",
-      'es',
-    ).format(eval.fecha.toLocal());
+    final fecha = fechaYHoraMatix(eval.fecha.toLocal(), 'EEE d MMM');
     final ahora = DateTime.now();
     final dias = diasHasta(eval.fecha, ahora);
     final esVencida = !eval.tieneNota && dias < 0;

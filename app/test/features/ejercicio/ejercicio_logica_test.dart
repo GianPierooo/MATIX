@@ -462,6 +462,26 @@ void main() {
       expect(avisosEjercicio(h, d(2026, 12, 14, 22, 30)), isEmpty);
     });
 
+    test('sin plan no es descanso: pide elegir el plan', () {
+      final h = entrenoDeHoy(
+        plan: PlanSemanal.vacio,
+        rutinas: rutinas,
+        sesionesDeHoy: const [],
+        ahoraLima: d(2026, 12, 14, 9),
+      );
+      expect(h.sinPlan, isTrue);
+      expect(h.textoCorto, 'Elige tu plan');
+      // Con plan, el día libre sigue siendo descanso.
+      final libre = entrenoDeHoy(
+        plan: planLMV(),
+        rutinas: rutinas,
+        sesionesDeHoy: const [],
+        ahoraLima: d(2026, 12, 15, 9),
+      );
+      expect(libre.sinPlan, isFalse);
+      expect(libre.textoCorto, 'Descanso');
+    });
+
     test('hecho no avisa; día libre es descanso; box sin rutina', () {
       final h = entrenoDeHoy(
         plan: planLMV(),

@@ -73,4 +73,28 @@ void main() {
     expect(tester.getRect(saludo).right, lessThanOrEqualTo(320));
     expect(tester.takeException(), isNull);
   });
+
+  for (final ancho in [320.0, 375.0]) {
+    testWidgets('Hoy a ${ancho.toInt()} px: la fecha y la hora se ven enteras',
+        (tester) async {
+      tester.view.physicalSize = Size(ancho * 3, 2100);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_appBajoScope());
+      await tester.pump();
+      final fecha = find.byKey(const ValueKey('hoy-fecha'));
+      final hora = find.byKey(const ValueKey('hoy-hora'));
+      expect(fecha, findsOneWidget);
+      expect(hora, findsOneWidget);
+      // La hora en 12 h ("1:28 p. m."), en su propia línea, sin "…".
+      final texto = tester.widget<Text>(hora).data!;
+      expect(texto, matches(RegExp(r'^\d{1,2}:\d{2} (a|p)\. m\.$')));
+      expect(tester.widget<Text>(fecha).data, isNot(contains('…')));
+      expect(tester.getRect(fecha).right, lessThanOrEqualTo(ancho));
+      expect(tester.getRect(hora).right, lessThanOrEqualTo(ancho));
+      expect(tester.getRect(hora).top,
+          greaterThanOrEqualTo(tester.getRect(fecha).bottom - 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

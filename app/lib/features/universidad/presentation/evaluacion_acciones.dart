@@ -1,6 +1,6 @@
+import 'package:matix/core/formatos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
@@ -46,7 +46,7 @@ Future<void> mostrarAccionesEvaluacion(
                 const SizedBox(height: 4),
                 Text(
                   '${ev.tipo.label} · '
-                  '${DateFormat("EEE d MMM HH:mm", 'es').format(ev.fecha.toLocal())}'
+                  '${fechaYHoraMatix(ev.fecha.toLocal(), 'EEE d MMM')}'
                   ' · ${cuandoLegible(ev.fecha, ahora)}'
                   '${ev.peso != null ? ' · ${ev.peso!.toStringAsFixed(0)}%' : ''}',
                   style: TextStyle(color: MatixColors.muted),

@@ -1,7 +1,7 @@
+import 'package:matix/core/formatos.dart';
 import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../api/matix_client.dart';
@@ -369,7 +369,6 @@ class _ConectadoBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('d MMM HH:mm', 'es');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -393,7 +392,7 @@ class _ConectadoBody extends StatelessWidget {
         Text(
           status.ultimoSyncEn == null
               ? 'Sin sincronizar todavía.'
-              : 'Última sincronización: ${fmt.format(ahoraLima(status.ultimoSyncEn!))}',
+              : 'Última sincronización: ${fechaYHoraMatix(ahoraLima(status.ultimoSyncEn!), 'd MMM')}',
           style: TextStyle(fontSize: 11.5, color: MatixColors.muted),
         ),
         if (resumen != null) ...[

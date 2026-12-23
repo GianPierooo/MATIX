@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import '../../../widgets/estados.dart' show Esqueleto;
 import 'dart:async';
 
@@ -229,9 +230,14 @@ class _Cabecera extends ConsumerWidget {
         : esHoraDeDormir(ahora)
         ? GestoMatix.duerme
         : (hayAvisos ? GestoMatix.sorpresa : GestoMatix.feliz);
-    // "Sábado 13 · 7:40" (hora de Lima).
-    final fecha =
-        '${DateFormat("EEEE d", 'es').format(pared(ahora))} · ${horaCorta(ahora)}';
+    // "Miércoles 23" y debajo "1:28 p. m." (hora de Lima). En una sola línea
+    // junto a los botones se cortaba justo en la hora: "Miércoles 23 · 1:…".
+    final dia = DateFormat("EEEE d", 'es').format(pared(ahora));
+    final estiloFecha = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+      color: MatixColors.muted,
+    );
     // Fecha y botones arriba; el saludo abajo, a todo el ancho y en UNA
     // línea (antes compartía fila con los 3 botones y se partía: a 320 px
     // salía "Buena / s").
@@ -250,15 +256,32 @@ class _Cabecera extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      fecha[0].toUpperCase() + fecha.substring(1),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: MatixColors.muted,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            dia[0].toUpperCase() + dia.substring(1),
+                            key: const ValueKey('hoy-fecha'),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: estiloFecha,
+                          ),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            horaCorta(ahora),
+                            key: const ValueKey('hoy-hora'),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: estiloFecha,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   ..._botones(context, hayAvisos),
@@ -482,7 +505,7 @@ Future<void> posponerConHoja(
   final l = pared(cuando);
   mostrarSnackbarDeshacer(
     context,
-    mensaje: 'Pasó a ${DateFormat("EEE d, HH:mm", 'es').format(l)}',
+    mensaje: 'Pasó a ${fechaYHoraMatix(l, 'EEE d', union: ', ')}',
     onUndo: (app) async {
       await repo.actualizar(t.id, cambiosDeshacerMover(t));
       invalidarHubEn(app);

@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -182,7 +183,7 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
       messenger?.showSnackBar(
         SnackBar(
           content: Text(
-            'Listo: $titulo, ${DateFormat("EEE d 'a las' HH:mm", 'es').format(_inicio)}.',
+            'Listo: $titulo, ${fechaYHoraMatix(_inicio, 'EEE d', union: ' a las ')}.',
           ),
         ),
       );
@@ -216,8 +217,8 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
   @override
   Widget build(BuildContext context) {
     final fecha = DateFormat("EEE d MMM", 'es').format(_inicio);
-    final hora = DateFormat.Hm().format(_inicio);
-    final fin = DateFormat.Hm().format(
+    final hora = horaMatix(_inicio);
+    final fin = horaMatix(
       _inicio.add(Duration(minutes: _duracion)),
     );
     return Padding(

@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import '../../../../core/comandos/fechas_es.dart';
 import 'dart:async';
 
@@ -270,12 +271,12 @@ class _VenceLabel extends StatelessWidget {
     final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
     final dia = DateTime.utc(local.year, local.month, local.day);
     final diff = dia.difference(hoy).inDays;
-    if (diff == 0) return 'Hoy · ${DateFormat.Hm().format(local)}';
-    if (diff == 1) return 'Mañana · ${DateFormat.Hm().format(local)}';
+    if (diff == 0) return 'Hoy · ${horaMatix(local)}';
+    if (diff == 1) return 'Mañana · ${horaMatix(local)}';
     if (diff > 1 && diff < 7) {
-      return '${DateFormat.E('es').format(local).toUpperCase()} · ${DateFormat.Hm().format(local)}';
+      return '${DateFormat.E('es').format(local).toUpperCase()} · ${horaMatix(local)}';
     }
-    return DateFormat('d MMM · HH:mm', 'es').format(local);
+    return fechaYHoraMatix(local, 'd MMM', union: ' · ');
   }
 }
 

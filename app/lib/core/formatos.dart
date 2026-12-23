@@ -41,6 +41,15 @@ String horaCompactaMatix(DateTime pared) =>
     '${pared.hour.toString().padLeft(2, '0')}:'
     '${pared.minute.toString().padLeft(2, '0')}';
 
+/// Fecha + hora: `fechaYHoraMatix(p, 'EEE d MMM')` → "mié 23 dic 2:30 p. m.".
+/// [patronFecha] es un patrón de intl en español; [union] va entre las dos
+/// ("' a las '", "' · '").
+String fechaYHoraMatix(
+  DateTime pared,
+  String patronFecha, {
+  String union = ' ',
+}) => '${DateFormat(patronFecha, 'es').format(pared)}$union${horaMatix(pared)}';
+
 /// Duración: "7 h 20 min", "8 h", "45 min" (nunca "7,3 h").
 String duracionMatix(Duration d) {
   final total = d.inMinutes.abs();

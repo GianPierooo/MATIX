@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -93,7 +94,6 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
     final q = normFecha(_q.trim());
     bool hay(String? t) => t != null && normFecha(t).contains(q);
     final dia = DateFormat('d MMM', 'es');
-    final hora = DateFormat("d MMM · HH:mm", 'es');
     void abrir(Widget w) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
 
@@ -109,7 +109,7 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
                         ? 'Hecha'
                         : t.venceEn == null
                         ? 'Sin fecha'
-                        : hora.format(ahoraLima(t.venceEn!)),
+                        : fechaYHoraMatix(ahoraLima(t.venceEn!), 'd MMM', union: ' · '),
                     () => abrir(NuevaTareaScreen(tareaId: t.id)),
                   ),
             ]),
@@ -118,7 +118,7 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
                 if (hay(e.titulo) || hay(e.ubicacion))
                   _Res(
                     e.titulo,
-                    hora.format(ahoraLima(e.iniciaEn)),
+                    fechaYHoraMatix(ahoraLima(e.iniciaEn), 'd MMM', union: ' · '),
                     () => abrir(NuevoEventoScreen(evento: e)),
                   ),
             ]),

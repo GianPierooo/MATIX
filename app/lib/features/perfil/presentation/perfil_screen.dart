@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,8 +48,7 @@ final nombrePerfilProvider =
 class PerfilScreen extends ConsumerWidget {
   const PerfilScreen({super.key});
 
-  String _hora(int h, int m) =>
-      '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  String _hora(int h, int m) => horaMatix(DateTime(2000, 1, 1, h, m));
 
   Future<void> _elegirHora(
     BuildContext context,

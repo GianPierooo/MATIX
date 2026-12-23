@@ -1,7 +1,7 @@
+import 'package:matix/core/formatos.dart';
 import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../theme/matix_colors.dart';
 import '../../tareas/domain/tarea.dart';
@@ -109,7 +109,7 @@ class _TareaTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final vence = t.venceEn == null
         ? '—'
-        : DateFormat("EEE d MMM HH:mm", 'es').format(ahoraLima(t.venceEn!));
+        : fechaYHoraMatix(ahoraLima(t.venceEn!), 'EEE d MMM');
     final color = t.estaVencida ? MatixColors.red : MatixColors.muted;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),

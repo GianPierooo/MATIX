@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -330,10 +331,11 @@ class _Cuerpo extends ConsumerWidget {
 
         _BloqueInfo(
           titulo: 'ÚLTIMA ACTIVIDAD',
-          cuerpo: DateFormat(
-            "EEEE d 'de' MMMM 'a las' HH:mm",
-            'es',
-          ).format(ahoraLima(proyecto.ultimaActividadEn)),
+          cuerpo: fechaYHoraMatix(
+            ahoraLima(proyecto.ultimaActividadEn),
+            "EEEE d 'de' MMMM",
+            union: ' a las ',
+          ),
         ),
 
         if (proyecto.inactivoDesde != null)

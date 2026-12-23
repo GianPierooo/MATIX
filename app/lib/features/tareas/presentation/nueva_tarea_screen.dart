@@ -1,6 +1,6 @@
+import 'package:matix/core/formatos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/errores_legibles.dart';
@@ -754,10 +754,11 @@ class _DateTimeRow extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     hasVal
-                        ? DateFormat(
-                            "EEE d MMM 'a las' HH:mm",
-                            'es',
-                          ).format(valor!)
+                        ? fechaYHoraMatix(
+                            valor!,
+                            'EEE d MMM',
+                            union: ' a las ',
+                          )
                         : placeholder,
                     style: TextStyle(
                       fontSize: 14,

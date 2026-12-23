@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import '../../../core/comandos/fechas_es.dart' show limaAInstante;
 import '../../eventos/domain/evento.dart';
 import '../../hoy/domain/hoy.dart';
@@ -200,8 +201,7 @@ List<HuecoLibre> huecosLibres(
   return out;
 }
 
-String _hm(DateTime t) =>
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String _hm(DateTime t) => horaMatix(t);
 
 /// Texto del bloque "Dormir" de la Agenda: "23:00 a 07:00" en hora de Lima.
 /// [inicio] y [fin] son instantes (la noche que expone SUEÑO).

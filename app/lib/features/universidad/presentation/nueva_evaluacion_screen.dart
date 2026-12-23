@@ -1,6 +1,6 @@
+import 'package:matix/core/formatos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
@@ -150,7 +150,7 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Fecha'),
                 subtitle: Text(
-                  DateFormat("EEE d MMM HH:mm", 'es').format(_fecha),
+                  fechaYHoraMatix(_fecha, 'EEE d MMM'),
                 ),
                 trailing: const Icon(Icons.event),
                 onTap: () async {
@@ -164,7 +164,7 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
                 subtitle: Text(
                   _recordar == null
                       ? 'Sin recordatorio'
-                      : DateFormat("EEE d MMM HH:mm", 'es').format(_recordar!),
+                      : fechaYHoraMatix(_recordar!, 'EEE d MMM'),
                 ),
                 trailing: _recordar == null
                     ? const Icon(Icons.notifications_none)

@@ -84,7 +84,7 @@ void main() {
     final acuesta = DateTime.utc(2026, 12, 14, 4);
     final levanta = DateTime.utc(2026, 12, 14, 12);
     test('rango en hora de Lima', () {
-      expect(rangoDormir(acuesta, levanta), '23:00 a 07:00');
+      expect(rangoDormir(acuesta, levanta), '11:00 p. m. a 7:00 a. m.');
     });
     test('los huecos terminan a la hora de dormir si es antes de las 22', () {
       final dia = DateTime.utc(2026, 12, 13);

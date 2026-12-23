@@ -7,6 +7,7 @@
 /// `core/comandos/fechas_es.dart`): `cuando` siempre es un INSTANTE real.
 library;
 
+import 'package:matix/core/formatos.dart';
 import '../comandos/fechas_es.dart' show ahoraLima, limaAInstante;
 import '../notif_id.dart';
 import 'preferencias_notif.dart';
@@ -688,8 +689,7 @@ const kDiasResumen = 7;
 const kDiasVencidas = 3;
 
 String _hhmm(DateTime instante) {
-  final p = ahoraLima(instante);
-  return '${p.hour}:${p.minute.toString().padLeft(2, '0')}';
+  return horaMatix(ahoraLima(instante));
 }
 
 DateTime _diaLima(DateTime instante) {
@@ -730,10 +730,13 @@ String cuerpoRecordatorioTarea(TareaAviso t, DateTime cuando) {
   final dc = _diaLima(cuando);
   final dias = dv.difference(dc).inDays;
   if (!v.isAfter(cuando)) return 'Ya se pasó la hora. Aún estás a tiempo.';
-  if (dias == 0) return 'Vence hoy a las ${_hhmm(v)}.';
-  if (dias == 1) return 'Vence mañana a las ${_hhmm(v)}.';
+  if (dias == 0) return _conPunto('Vence hoy a las ${_hhmm(v)}');
+  if (dias == 1) return _conPunto('Vence mañana a las ${_hhmm(v)}');
   return 'Vence en $dias días.';
 }
+
+/// Cierra con punto sin duplicarlo tras "p. m.".
+String _conPunto(String s) => s.endsWith('.') ? s : '$s.';
 
 /// Texto del recordatorio de un evento.
 String cuerpoRecordatorioEvento(OcurrenciaAviso o, DateTime cuando) {
@@ -780,7 +783,10 @@ String cuerpoRecordatorioEvento(OcurrenciaAviso o, DateTime cuando) {
   }
   final conHora = evs.where((e) => !e.todoElDia).toList();
   final primero = conHora.isNotEmpty
-      ? ' Lo primero: ${conHora.first.titulo} a las ${_hhmm(conHora.first.inicio)}.'
+      ? _conPunto(
+          ' Lo primero: ${conHora.first.titulo} a las '
+          '${_hhmm(conHora.first.inicio)}',
+        )
       : '';
   return ('Buenos días', 'Hoy tienes ${partes.join(' y ')}.$primero');
 }
