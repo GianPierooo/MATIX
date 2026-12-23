@@ -36,6 +36,7 @@ import '../../matix/providers/asistente_providers.dart';
 import '../../metas/providers/fuentes_metas.dart';
 import '../../metas/providers/metas_providers.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
+import '../../sueno/domain/completar_noche.dart' show horaDormirValida;
 import '../../sueno/application/acciones_sueno.dart';
 import '../../sueno/providers/sueno_providers.dart';
 import '../../tareas/domain/mover_tareas.dart' show cambiosPosponer;
@@ -152,7 +153,9 @@ Future<int> subirColaWidgets(LeerProvider leer) async {
         }
       }
       // Ya subidas antes (el proceso murió antes de sacarlas): también salen.
-      subidas.addAll(cola.where((a) => hechosPrevios.contains(a.id)).map((a) => a.id));
+      subidas.addAll(
+        cola.where((a) => hechosPrevios.contains(a.id)).map((a) => a.id),
+      );
       await _guardar(kClaveHechos, escribirHechos(hechosPrevios, subidas));
       final quedan = restar(leerCola(await _leer(kClaveCola)), subidas);
       await _guardar(kClaveCola, escribirCola(quedan));
@@ -172,8 +175,9 @@ Future<int> subirColaWidgets(LeerProvider leer) async {
 Future<void> ejecutarAccionWidget(LeerProvider leer, AccionWidget a) async {
   switch (a.tipo) {
     case TipoAccionWidget.completar:
-      await leer(tareasRepositoryProvider)
-          .marcarCompletada(a.arg, completada: true);
+      await leer(
+        tareasRepositoryProvider,
+      ).marcarCompletada(a.arg, completada: true);
     case TipoAccionWidget.aviso:
       // El mismo botón de Lo importante hoy ("Ya pagué", "Hoy lo hice",
       // "+1 vaso"): se busca el aviso y se corre su acción. Si ya no está,
@@ -199,14 +203,23 @@ Future<void> ejecutarAccionWidget(LeerProvider leer, AccionWidget a) async {
       if (t.completada) return;
       await repo.actualizar(t.id, cambiosPosponer(t, a.en));
     case TipoAccionWidget.descompletar:
-      await leer(tareasRepositoryProvider)
-          .marcarCompletada(a.arg, completada: false);
+      await leer(
+        tareasRepositoryProvider,
+      ).marcarCompletada(a.arg, completada: false);
     case TipoAccionWidget.dormido:
       final x = leerArgDormido(a.arg);
       if (x == null) return;
       final n = await leer(suenoRepositoryProvider).noche(x.noche);
       if (n == null) return;
       await leer(accionesSuenoProvider).confirmarDormido(n, x.en);
+    case TipoAccionWidget.completarDormir:
+      final x = leerArgDormido(a.arg);
+      if (x == null) return;
+      final n = await leer(suenoRepositoryProvider).noche(x.noche);
+      // Ya la completó en la app, o la noche no tiene despertado.
+      if (n == null || n.acostado != null || n.despertado == null) return;
+      if (!horaDormirValida(n, x.en)) return;
+      await leer(accionesSuenoProvider).completarDormir(n, x.en);
   }
 }
 
@@ -292,7 +305,8 @@ bool _asistente(LeerProvider leer) {
   }
 }
 
-Future<T?> _o<T>(Future<T> f) => f.then<T?>((v) => v, onError: (Object _) => null);
+Future<T?> _o<T>(Future<T> f) =>
+    f.then<T?>((v) => v, onError: (Object _) => null);
 
 /// Hoy y Próximo: la lista del día (lógica de la pantalla Hoy, en
 /// [WidgetService]) más lo importante de hoy arriba.
@@ -343,9 +357,9 @@ Future<Foto> _fotoPlata(LeerProvider leer, DateTime ahora) async {
   ]);
   // El tipo de cambio guardado (o el de hoy) antes de convertir los dólares.
   await _o(
-    leer(tipoCambioProvider.notifier).cargado.timeout(
-      const Duration(seconds: 10),
-    ),
+    leer(
+      tipoCambioProvider.notifier,
+    ).cargado.timeout(const Duration(seconds: 10)),
   );
   final avisos = await _o(leer(avisosHoyFinanzasProvider.future)) ?? const [];
   final tc = leer(usaDolaresProvider) ? leer(tipoCambioProvider) : null;
@@ -367,7 +381,13 @@ Future<Foto> _fotoSueno(LeerProvider leer, DateTime ahora) async {
   return {
     ...fotoSueno(horario: h, noches: noches, ahora: ahora),
     ...fotoNocheMatix(horario: h, ahora: ahora),
-    ...fotoDormido(noches: noches, ahora: ahora),
+    ...fotoDormido(
+      noches: noches,
+      ahora: ahora,
+      horario: h,
+      omitidas:
+          await _o(leer(omitidasSuenoProvider.future)) ?? const <String>{},
+    ),
   };
 }
 

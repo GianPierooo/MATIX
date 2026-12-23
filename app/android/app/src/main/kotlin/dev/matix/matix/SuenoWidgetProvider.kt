@@ -129,7 +129,7 @@ class SuenoWidgetProvider : WidgetMatix() {
         val s = { k: String -> WidgetsMatix.s(p, k) }
         val cola = WidgetsMatix.cola(p).map { it.optString("t") }
         val preguntar = despierto && s("dormido_preg") == "1" &&
-            "despierto" !in cola && "dormido" !in cola
+            "despierto" !in cola && "dormido" !in cola && "completar_dormir" !in cola
         if (bajo) {
             if (preguntar) {
                 v.setViewVisibility(R.id.sueno_btn, View.VISIBLE)
@@ -152,8 +152,8 @@ class SuenoWidgetProvider : WidgetMatix() {
         )
         val n = (s("dormido_n").toIntOrNull() ?: 0).coerceAtMost(
             when {
-                ancho in 1..179 -> 2
-                ancho in 180..249 -> 3
+                ancho in 1..199 -> 2
+                ancho in 200..279 -> 3
                 else -> 4
             },
         )
@@ -165,7 +165,7 @@ class SuenoWidgetProvider : WidgetMatix() {
             }
             v.setViewVisibility(op, View.VISIBLE)
             v.setTextViewText(op, s("dormido_hora_$i"))
-            v.setOnClickPendingIntent(op, WidgetsMatix.accion(ctx, "dormido", s("dormido_arg_$i")))
+            v.setOnClickPendingIntent(op, WidgetsMatix.accion(ctx, s("dormido_tipo").ifEmpty { "dormido" }, s("dormido_arg_$i")))
         }
     }
 

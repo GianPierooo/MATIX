@@ -622,14 +622,16 @@ struct PreguntaDormido: View {
   var body: some View {
     let cola: [String] = d.cola.map { ($0["t"] as? String) ?? "" }
     let hay: Bool = d.s("dormido_preg") == "1" && !cola.contains("despierto") && !cola.contains("dormido")
+      && !cola.contains("completar_dormir")
     let n: Int = min(d.i("dormido_n"), 3)
+    let tipo: String = d.s("dormido_tipo").isEmpty ? "dormido" : d.s("dormido_tipo")
     if hay && n > 0 {
       VStack(alignment: .leading, spacing: 4) {
         Text(d.s("dormido_est") == "1" ? "¿Te dormiste a esta hora?" : "¿A qué hora te dormiste?")
           .font(.system(size: 12, weight: .semibold)).foregroundStyle(Paleta.texto).lineLimit(1)
         HStack(spacing: 4) {
           ForEach(0..<n, id: \.self) { i in
-            Button(intent: AccionMatixIntent(tipo: "dormido", arg: d.s("dormido_arg_\(i)"))) {
+            Button(intent: AccionMatixIntent(tipo: tipo, arg: d.s("dormido_arg_\(i)"))) {
               Text(d.s("dormido_hora_\(i)")).font(.system(size: 12, weight: .bold))
                 .foregroundStyle(Paleta.texto).frame(maxWidth: .infinity).padding(.vertical, 5)
                 .background(Paleta.fondoHi, in: Capsule())

@@ -22,10 +22,12 @@ String colorWidget(String tipo, bool fijo, {bool vencido = false}) {
   final c = vencido
       ? p.red
       : fijo
-          ? p.green // clase / evento / ancla (fijo)
-          : tipo == 'skill'
-              ? p.amber // práctica tentativa
-              : p.accent; // proyecto / trabajo / tarea (azul)
+      ? p
+            .green // clase / evento / ancla (fijo)
+      : tipo == 'skill'
+      ? p
+            .amber // práctica tentativa
+      : p.accent; // proyecto / trabajo / tarea (azul)
   return _hex(c);
 }
 
@@ -47,8 +49,18 @@ String relativoDe(BloquePlan b, int ahoraMin) {
 String fechaCorta(DateTime d) {
   const dias = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
   const meses = [
-    'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-    'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
   ];
   return '${dias[d.weekday - 1]} ${d.day} ${meses[d.month - 1]}';
 }
@@ -97,11 +109,7 @@ class WidgetItem {
 /// cuándo empieza y termina (para la cuenta regresiva nativa y para pasar
 /// solo a la siguiente cuando termina).
 class ItemSiguiente {
-  const ItemSiguiente({
-    required this.item,
-    this.inicio,
-    this.fin,
-  });
+  const ItemSiguiente({required this.item, this.inicio, this.fin});
 
   final WidgetItem item;
 
@@ -166,15 +174,15 @@ class DatosWidget {
   final List<ItemSiguiente> siguientes;
 
   const DatosWidget.vacioInicial()
-      : vacio = true,
-        fecha = '',
-        proximo = null,
-        proximoRel = '',
-        hoy = const [],
-        overflow = 0,
-        actualizado = '',
-        atrasadas = 0,
-        siguientes = const [];
+    : vacio = true,
+      fecha = '',
+      proximo = null,
+      proximoRel = '',
+      hoy = const [],
+      overflow = 0,
+      actualizado = '',
+      atrasadas = 0,
+      siguientes = const [];
 
   /// `true` cuando hay plan pero no queda nada pendiente hoy (día cerrado) →
   /// estado celebratorio "todo hecho", no un widget vacío triste.
@@ -194,7 +202,8 @@ class DatosWidget {
 
 WidgetItem _item(BloquePlan b, int ahoraMin) {
   final ctx = b.proyecto ?? b.skill;
-  final vencido = b.finMin <= ahoraMin; // (no aparece con selección de upcoming)
+  final vencido =
+      b.finMin <= ahoraMin; // (no aparece con selección de upcoming)
   return WidgetItem(
     hora: b.inicio,
     titulo: b.titulo,

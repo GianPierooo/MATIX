@@ -48,7 +48,11 @@ enum TipoAccionWidget {
 
   /// A qué hora se durmió. [AccionWidget.arg] = `yyyy-mm-dd|ms`: la noche
   /// (fecha de Lima en que empezó) y el instante elegido en milisegundos.
-  dormido('dormido');
+  dormido('dormido'),
+
+  /// Completar la hora de dormir de una noche que no la tiene (acostado
+  /// vacío), con la regla de Sueño. Mismo arg que [dormido].
+  completarDormir('completar_dormir');
 
   const TipoAccionWidget(this.clave);
   final String clave;
@@ -133,11 +137,10 @@ String escribirHechos(Iterable<String> previos, Iterable<String> nuevos) {
 }
 
 /// Lo que falta subir: en orden de toque y sin lo ya hecho.
-List<AccionWidget> pendientes(List<AccionWidget> cola, Set<String> hechos) =>
-    [
-      for (final a in cola)
-        if (!hechos.contains(a.id)) a,
-    ]..sort((a, b) => a.en.compareTo(b.en));
+List<AccionWidget> pendientes(List<AccionWidget> cola, Set<String> hechos) => [
+  for (final a in cola)
+    if (!hechos.contains(a.id)) a,
+]..sort((a, b) => a.en.compareTo(b.en));
 
 /// La cola que queda tras subir [subidas]: se relee la cola ACTUAL (el widget
 /// pudo sumar algo mientras se subía) y solo se sacan las ya subidas.

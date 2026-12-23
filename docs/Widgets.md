@@ -410,12 +410,17 @@ toca y deja cerrarlo sin abrir Matix.
   tocar un día se ve ese día con sus horas; "Volver a hoy" o tocarlo otra vez
   regresa. Es solo local, no sube nada. Con poco alto se ve solo la semana de
   hoy. Tocar el mes abre el Calendario de la app.
-- **Sueño.** Si a la última noche le falta a qué hora te dormiste (no vino
-  de Salud y no la confirmaste), ya despierto el widget pregunta con 2 a 4
-  horas de un toque: la estimada primero y luego la de acostarte, +15, +30 y
-  +45 min. El toque se guarda en la cola (`dormido`) y Dart llama a
-  `confirmarDormido` de Sueño. Pasadas 14 h desde que te levantaste deja de
-  preguntar. En el tamaño 4x1 el botón abre Sueño.
+- **Sueño.** Ya despierto, si a la noche de anoche le falta la hora de
+  acostarte (lo normal cuando tocas "Ya estoy despierto" sin "Me voy a
+  dormir"), el widget pregunta "¿A qué hora te dormiste?" con las horas de la
+  regla de Sueño (`opcionesHoraDormir`: tu horario y lo de costumbre; la del
+  teléfono necesita la app abierta). El toque va a la cola
+  (`completar_dormir`) y Dart llama a `completarDormir`. Si la noche tiene
+  hora de acostarse y una hora estimada por confirmar, ofrece la estimada y
+  acostado +0/15/30/45 (`dormido`, que llama a `confirmarDormido`). Deja de
+  preguntar a las 14 h de levantarte (`kVentanaCompletar`) y no pregunta por
+  las noches que dijiste que no recuerdas. En el tamaño 4x1 el botón abre
+  Sueño.
 - **Deshacer.** Tras un Hecho en Hoy, Siguiente o Calendario aparece
   "Hecho: X · Deshacer" durante 6 segundos. Deshacer saca el Hecho de la
   cola si aún no subió y encola `descompletar`, así que el orden de la cola

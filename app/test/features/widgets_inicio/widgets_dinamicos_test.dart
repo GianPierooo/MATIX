@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/eventos/domain/evento.dart';
+import 'package:matix/features/sueno/domain/horario_sueno.dart';
 import 'package:matix/features/sueno/domain/registro_sueno.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
 import 'package:matix/features/widgets_inicio/domain/cola_widgets.dart';
@@ -95,50 +96,140 @@ void main() {
   });
 
   group('fotoDormido', () {
+    final h = HorarioSueno({});
+    // Lo normal de Gian: tocó "Ya estoy despierto" sin "Me voy a dormir".
+    final sinAcostar = NocheSueno(
+      noche: DateTime.utc(2026, 12, 22),
+      despertado: lima(23, 7),
+    );
+
+    test(
+      'sin hora de acostarse: opciones de Sueño, se guarda con completar_dormir',
+      () {
+        final f = fotoDormido(
+          noches: [sinAcostar],
+          ahora: lima(23, 9),
+          horario: h,
+        );
+        expect(f['dormido_preg'], '1');
+        expect(f['dormido_tipo'], 'completar_dormir');
+        expect(f['dormido_est'], '0');
+        expect(f['dormido_n'], '1');
+        // Tu horario: martes 22:00.
+        expect(f['dormido_hora_0'], horaAmPm(minutoLima(lima(22, 22))));
+        final x = leerArgDormido(f['dormido_arg_0']!)!;
+        expect(x.noche, DateTime.utc(2026, 12, 22));
+        expect(x.en, lima(22, 22));
+      },
+    );
+
+    test('con 3 noches con hora suma lo de costumbre', () {
+      final previas = [
+        for (final d in [17, 18, 19])
+          NocheSueno(
+            noche: DateTime.utc(2026, 12, d),
+            acostado: lima(d, 23, 30),
+            despertado: lima(d + 1, 7),
+          ),
+      ];
+      final f = fotoDormido(
+        noches: [...previas, sinAcostar],
+        ahora: lima(23, 9),
+        horario: h,
+      );
+      expect(f['dormido_n'], '2');
+      expect(f['dormido_hora_1'], horaAmPm(minutoLima(lima(22, 23, 30))));
+    });
+
+    test('omitida, de otra noche o fuera de la ventana: no pregunta', () {
+      expect(
+        fotoDormido(
+          noches: [sinAcostar],
+          ahora: lima(23, 9),
+          horario: h,
+          omitidas: {'2026-12-22'},
+        )['dormido_preg'],
+        '0',
+      );
+      expect(
+        fotoDormido(
+          noches: [sinAcostar],
+          ahora: lima(24, 9),
+          horario: h,
+        )['dormido_preg'],
+        '0',
+      );
+      expect(
+        fotoDormido(
+          noches: [sinAcostar],
+          ahora: lima(23, 21, 1),
+          horario: h,
+        )['dormido_preg'],
+        '0',
+      );
+      expect(
+        fotoDormido(noches: const [], ahora: ahora, horario: h)['dormido_preg'],
+        '0',
+      );
+    });
+
     final noche = NocheSueno(
       noche: DateTime.utc(2026, 12, 22),
       acostado: lima(22, 23),
       despertado: lima(23, 7),
     );
 
-    test('falta la hora: ofrece la de acostarse y +15, +30, +45', () {
-      final f = fotoDormido(noches: [noche], ahora: lima(23, 9));
-      expect(f['dormido_preg'], '1');
-      expect(f['dormido_est'], '0');
-      expect(f['dormido_n'], '4');
-      expect(
-        [for (var i = 0; i < 4; i++) f['dormido_hora_$i']],
-        ['23:00', '23:15', '23:30', '23:45'],
-      );
-      expect(
-        leerArgDormido(f['dormido_arg_1']!)!.en,
-        lima(22, 23, 15),
-      );
-    });
-
-    test('con una hora estimada sin confirmar, va primero', () {
+    test('con acostado y una estimada por confirmar: la estimada primero', () {
       final n = noche.copyWith(dormidoEn: lima(22, 23, 50));
-      final f = fotoDormido(noches: [n], ahora: lima(23, 9));
+      final f = fotoDormido(noches: [n], ahora: lima(23, 9), horario: h);
+      expect(f['dormido_tipo'], 'dormido');
       expect(f['dormido_est'], '1');
-      expect(f['dormido_hora_0'], '23:50');
+      expect(f['dormido_hora_0'], horaAmPm(minutoLima(lima(22, 23, 50))));
       expect(f['dormido_n'], '4');
+      expect(leerArgDormido(f['dormido_arg_1']!)!.en, lima(22, 23));
     });
 
-    test('ya confirmada, de Salud o muy tarde: no pregunta', () {
+    test('con acostado sin estimada, confirmada o de Salud: no pregunta', () {
+      expect(
+        fotoDormido(
+          noches: [noche],
+          ahora: lima(23, 9),
+          horario: h,
+        )['dormido_preg'],
+        '0',
+      );
       final conf = noche.copyWith(
         dormidoEn: lima(22, 23, 20),
         dormidoConfirmado: true,
       );
-      expect(fotoDormido(noches: [conf], ahora: lima(23, 9))['dormido_preg'], '0');
+      expect(
+        fotoDormido(
+          noches: [conf],
+          ahora: lima(23, 9),
+          horario: h,
+        )['dormido_preg'],
+        '0',
+      );
       final salud = NocheSueno(
         noche: noche.noche,
-        acostado: noche.acostado,
         despertado: noche.despertado,
         fuente: FuenteSueno.salud,
       );
-      expect(fotoDormido(noches: [salud], ahora: lima(23, 9))['dormido_preg'], '0');
-      expect(fotoDormido(noches: [noche], ahora: lima(23, 22))['dormido_preg'], '0');
-      expect(fotoDormido(noches: const [], ahora: ahora)['dormido_preg'], '0');
+      expect(
+        fotoDormido(
+          noches: [salud],
+          ahora: lima(23, 9),
+          horario: h,
+        )['dormido_preg'],
+        '0',
+      );
+    });
+
+    test('completar_dormir se lee de la cola', () {
+      final l = leerCola(
+        '[{"id":"1","t":"completar_dormir","a":"2026-12-22|5","en":1}]',
+      );
+      expect(l.single.tipo, TipoAccionWidget.completarDormir);
     });
   });
 

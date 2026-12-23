@@ -72,8 +72,9 @@ DatosWidget construirDatosWidgetHoy({
       continue;
     }
     final fin = e.terminaEn;
-    final terminado =
-        fin != null ? !fin.isAfter(ahora) : e.iniciaEn.isBefore(ahora);
+    final terminado = fin != null
+        ? !fin.isAfter(ahora)
+        : e.iniciaEn.isBefore(ahora);
     if (terminado || !_mismoDia(pared(e.iniciaEn), hoyLima)) continue;
     conHora.add(
       ItemSiguiente(item: _itemEvento(e), inicio: e.iniciaEn, fin: fin),
@@ -157,9 +158,11 @@ WidgetItem _itemAtrasada(Tarea t, DateTime ahora) => WidgetItem(
 /// "Hoy" (vencida hoy con hora), "Ayer" o el día de la semana ("lun").
 String _diaCorto(DateTime plazo, DateTime ahora) {
   final p = pared(plazo), h = pared(ahora);
-  final dias = DateTime.utc(h.year, h.month, h.day)
-      .difference(DateTime.utc(p.year, p.month, p.day))
-      .inDays;
+  final dias = DateTime.utc(
+    h.year,
+    h.month,
+    h.day,
+  ).difference(DateTime.utc(p.year, p.month, p.day)).inDays;
   if (dias <= 0) return 'Hoy';
   if (dias == 1) return 'Ayer';
   const nombres = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];

@@ -30,14 +30,16 @@ class WidgetOfrecido {
 const kWidgetsOfrecidos = [
   WidgetOfrecido(
     nombre: 'Siguiente',
-    para: 'Lo que toca ahora con cuenta regresiva. Hecho, Posponer y Siguiente.',
+    para:
+        'Lo que toca ahora con cuenta regresiva. Hecho, Posponer y Siguiente.',
     proveedor: 'ProximoWidgetProvider',
     icono: Icons.timer_outlined,
     imprescindible: true,
   ),
   WidgetOfrecido(
     nombre: 'Calendario',
-    para: 'Tu mes con puntos por día y lo urgente con Hecho. Toca un día para verlo.',
+    para:
+        'Tu mes con puntos por día y lo urgente con Hecho. Toca un día para verlo.',
     proveedor: 'CalendarioWidgetProvider',
     icono: Icons.calendar_month_outlined,
     imprescindible: true,
@@ -51,7 +53,8 @@ const kWidgetsOfrecidos = [
   ),
   WidgetOfrecido(
     nombre: 'Hoy',
-    para: 'Tu día de un vistazo, con lo importante arriba y Hecho en cada tarea.',
+    para:
+        'Tu día de un vistazo, con lo importante arriba y Hecho en cada tarea.',
     proveedor: 'HoyWidgetProvider',
     icono: Icons.today_outlined,
     imprescindible: true,

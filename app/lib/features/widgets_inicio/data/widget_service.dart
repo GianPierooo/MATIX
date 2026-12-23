@@ -12,7 +12,8 @@ import '../../horario/data/horario_repository.dart';
 import '../../horario/domain/plan_dia.dart';
 import '../../tareas/domain/tarea.dart';
 import '../domain/widget_datos.dart';
-import '../application/widgets_matix.dart' show trabajoSegundoPlano, hayWidgetsNativos;
+import '../application/widgets_matix.dart'
+    show trabajoSegundoPlano, hayWidgetsNativos;
 import '../domain/widget_hoy.dart';
 
 /// Puente app → widgets de pantalla de inicio ("Próximo" y "Hoy").

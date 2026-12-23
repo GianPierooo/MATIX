@@ -17,6 +17,8 @@ import '../../eventos/domain/evento.dart';
 import '../../hoy/domain/hoy.dart'
     show atrasadas, pared, tareaTieneHora, tareasParaHoy;
 import '../../metas/domain/resumen_meta.dart';
+import '../../sueno/domain/avisos_sueno.dart' show kVentanaCompletar;
+import '../../sueno/domain/completar_noche.dart';
 import '../../sueno/domain/horario_sueno.dart';
 import '../../sueno/domain/registro_sueno.dart';
 import '../../tareas/domain/tarea.dart';
@@ -108,8 +110,18 @@ String _diasAlCobro(int dias) => switch (dias) {
 };
 
 const _meses = [
-  'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-  'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
 ];
 
 String _diaMes(DateTime d) => '${d.day} ${_meses[d.month - 1]}';
@@ -254,24 +266,37 @@ Foto fotoPregunta({required bool asistente}) => {
 
 // ── ¿A qué hora te dormiste? (widget Sueño) ──────────────────────────────
 
-/// La pregunta del widget Sueño cuando la última noche no tiene la hora en
-/// que se durmió (o tiene una estimada sin confirmar): hasta 14 h después de
-/// despertarse, como `proponerHoraDormido` de Sueño. Ofrece horas de un
-/// toque: la estimada (si hay), la de acostarse y +15, +30 y +45 min. Cada
-/// opción lleva el arg listo para la cola (`dormido`).
+/// "¿A qué hora te dormiste?" en el widget Sueño, con horas de un toque.
+///
+/// Dos casos, con la regla de Sueño:
+///  - A la noche de anoche le falta la hora de acostarse (`acostado` vacío,
+///    lo normal si toca "Ya estoy despierto" sin "Me voy a dormir"): las
+///    opciones de `opcionesHoraDormir` (tu horario, lo de costumbre; sin la
+///    del teléfono, que pide la app abierta), dentro de `kVentanaCompletar`
+///    y sin las noches que dijo que no recuerda. Se guarda con
+///    `completar_dormir`.
+///  - Tiene acostado y una hora estimada por confirmar: la estimada primero
+///    y la de acostarse +0, +15, +30 y +45 min. Se guarda con `dormido`.
+/// Nunca para noches de Salud.
 Foto fotoDormido({
   required List<NocheSueno> noches,
   required DateTime ahora,
+  required HorarioSueno horario,
+  Set<String> omitidas = const {},
   int max = 4,
 }) {
   const no = {'dormido_preg': '0'};
+  final completar = _opcionesCompletar(noches, ahora, horario, omitidas);
+  if (completar != null) return completar;
+
   NocheSueno? n;
   for (final x in noches) {
     if (x.completa && (n == null || x.noche.isAfter(n.noche))) n = x;
   }
-  if (n == null || n.fuente == FuenteSueno.salud) return no;
-  if (n.dormidoEn != null && n.dormidoConfirmado) return no;
-  if (ahora.difference(n.despertado!) > const Duration(hours: 14)) return no;
+  if (n == null || n.fuente == FuenteSueno.salud || !n.dormidoPorConfirmar) {
+    return no;
+  }
+  if (ahora.difference(n.despertado!) >= kVentanaCompletar) return no;
   final acostado = n.acostado!, desp = n.despertado!;
   final opciones = <DateTime>[];
   void sumar(DateTime t) {
@@ -280,20 +305,60 @@ Foto fotoDormido({
     opciones.add(t);
   }
 
-  if (n.dormidoPorConfirmar) sumar(n.dormidoEn!);
+  sumar(n.dormidoEn!);
   for (final m in const [0, 15, 30, 45]) {
     sumar(acostado.add(Duration(minutes: m)));
   }
-  final l = opciones.take(max).toList();
-  if (l.isEmpty) return no;
+  return _fotoPregunta(
+    tipo: 'dormido',
+    estimada: true,
+    noche: n.noche,
+    horas: opciones.take(max).toList(),
+  );
+}
+
+Foto? _opcionesCompletar(
+  List<NocheSueno> noches,
+  DateTime ahora,
+  HorarioSueno horario,
+  Set<String> omitidas,
+) {
+  final anoche = fechaIso(nocheDeDespertar(ahora));
+  NocheSueno? n;
+  for (final x in nochesSinHoraDeDormir(noches, omitidas: omitidas)) {
+    if (fechaIso(x.noche) == anoche) n = x;
+  }
+  if (n == null || n.fuente == FuenteSueno.salud) return null;
+  final desp = n.despertado!;
+  if (ahora.isBefore(desp) || ahora.difference(desp) >= kVentanaCompletar) {
+    return null;
+  }
+  final ops = opcionesHoraDormir(noche: n, horario: horario, noches: noches);
+  if (ops.isEmpty) return null;
+  return _fotoPregunta(
+    tipo: 'completar_dormir',
+    estimada: false,
+    noche: n.noche,
+    horas: [for (final o in ops) o.en],
+  );
+}
+
+Foto _fotoPregunta({
+  required String tipo,
+  required bool estimada,
+  required DateTime noche,
+  required List<DateTime> horas,
+}) {
+  if (horas.isEmpty) return const {'dormido_preg': '0'};
   final f = <String, String>{
     'dormido_preg': '1',
-    'dormido_est': _b(n.dormidoPorConfirmar),
-    'dormido_n': '${l.length}',
+    'dormido_tipo': tipo,
+    'dormido_est': _b(estimada),
+    'dormido_n': '${horas.length}',
   };
-  for (var i = 0; i < l.length; i++) {
-    f['dormido_hora_$i'] = _hora(l[i]);
-    f['dormido_arg_$i'] = argDormido(n.noche, l[i]);
+  for (var i = 0; i < horas.length; i++) {
+    f['dormido_hora_$i'] = horaAmPm(minutoLima(horas[i]));
+    f['dormido_arg_$i'] = argDormido(noche, horas[i]);
   }
   return f;
 }
@@ -302,8 +367,18 @@ Foto fotoDormido({
 
 const _diasSemana = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const _mesesLargos = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
-  'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
 ];
 
 DateTime _diaUtc(DateTime pared) =>
@@ -364,8 +439,9 @@ Foto fotoCalendario({
     final ts = [...?porDia[d]]
       ..sort((a, b) => a.plazoEfectivo!.compareTo(b.plazoEfectivo!));
     final vencida = ts.any(
-      (t) => d.isBefore(hoy) || (d == hoy && tareaTieneHora(t) &&
-          t.plazoEfectivo!.isBefore(ahora)),
+      (t) =>
+          d.isBefore(hoy) ||
+          (d == hoy && tareaTieneHora(t) && t.plazoEfectivo!.isBefore(ahora)),
     );
     final items = <Map<String, String>>[
       for (final e in ev)
@@ -441,7 +517,8 @@ Foto fotoCalendario({
     final it = dias[idxManana]['it']! as List;
     if (it.isNotEmpty) {
       final x = it.first as Map<String, String>;
-      mananaTxt = 'Mañana: ${[x['h']!, x['t']!].where((s) => s.isNotEmpty).join(' ')}';
+      mananaTxt =
+          'Mañana: ${[x['h']!, x['t']!].where((s) => s.isNotEmpty).join(' ')}';
     }
   }
 
