@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
@@ -834,7 +835,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                                   onTocar: _responderOpcion,
                                 ),
                               if (m.deshacer != null)
-                                BotonDeshacer(accion: m.deshacer!),
+                                BotonesDeshacer(accion: m.deshacer!),
                               if (mostrarChip)
                                 _ChipAcciones(
                                   acciones: estado.accionesUltimoTurno,
@@ -921,6 +922,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                   ? null
                   : _abrirMenuAdjuntar,
               voz: voz,
+              oido: ref.read(vozNotifierProvider.notifier).oido,
               pista: asistente ? 'Pregúntame o pídeme algo' : null,
               onEmpezarVoz: _empezarAGrabar,
               onDetenerVoz: _detenerYTranscribir,
@@ -1378,6 +1380,41 @@ class _ChipAcciones extends StatelessWidget {
     'crear_evento': (texto: 'Evento agendado', icono: Icons.event),
     'crear_apunte': (texto: 'Apunte guardado', icono: Icons.sticky_note_2),
     'crear_proyecto': (texto: 'Proyecto creado', icono: Icons.flag_outlined),
+    // Lo que se anota por voz sin IA
+    'crear_movimiento': (
+      texto: 'Anotado en Plata',
+      icono: Icons.payments_outlined,
+    ),
+    'editar_movimiento': (texto: 'Movimiento corregido', icono: Icons.edit),
+    'borrar_movimiento': (
+      texto: 'Movimiento borrado',
+      icono: Icons.delete_outline,
+    ),
+    'registrar_deuda': (
+      texto: 'Deuda anotada',
+      icono: Icons.handshake_outlined,
+    ),
+    'registrar_comida': (
+      texto: 'Comida anotada',
+      icono: Icons.restaurant_outlined,
+    ),
+    'registrar_agua': (
+      texto: 'Agua anotada',
+      icono: Icons.water_drop_outlined,
+    ),
+    'registrar_peso': (
+      texto: 'Peso anotado',
+      icono: Icons.monitor_weight_outlined,
+    ),
+    'registrar_sueno': (
+      texto: 'Sueño anotado',
+      icono: Icons.bedtime_outlined,
+    ),
+    'registrar_entreno': (
+      texto: 'Entreno anotado',
+      icono: Icons.fitness_center_outlined,
+    ),
+    'poner_alarma': (texto: 'Alarma en el Reloj', icono: Icons.alarm),
     // Editar
     'editar_tarea': (texto: 'Tarea editada', icono: Icons.edit),
     'editar_evento': (texto: 'Evento editado', icono: Icons.edit_calendar),
@@ -1434,7 +1471,8 @@ class _ChipAcciones extends StatelessWidget {
         children: [
           for (final a in acciones)
             _ChipPill(
-              texto: _etiquetas[a]?.texto ?? a,
+              texto: // Nunca el nombre técnico.
+              _etiquetas[a]?.texto ?? 'Hecho',
               icono: _etiquetas[a]?.icono ?? Icons.bolt,
             ),
         ],
@@ -1669,6 +1707,7 @@ class _Composer extends StatelessWidget {
     required this.onEnviar,
     required this.onAdjuntar,
     required this.voz,
+    required this.oido,
     required this.onEmpezarVoz,
     required this.onDetenerVoz,
     required this.onCancelarVoz,
@@ -1684,6 +1723,7 @@ class _Composer extends StatelessWidget {
   final VoidCallback onEnviar;
   final VoidCallback? onAdjuntar;
   final EstadoVoz voz;
+  final ValueListenable<String> oido;
   final VoidCallback onEmpezarVoz;
   final VoidCallback onDetenerVoz;
   final VoidCallback onCancelarVoz;
@@ -1759,6 +1799,7 @@ class _Composer extends StatelessWidget {
         const SizedBox(width: MatixSpacing.m),
         _BotonRedondo(
           icon: Icons.send_rounded,
+          etiqueta: 'Enviar',
           activo: puedeEscribir,
           onTap: puedeEscribir ? onEnviar : null,
         ),
@@ -1777,6 +1818,7 @@ class _Composer extends StatelessWidget {
         // está en vuelo y cancelar no haría nada).
         _BotonRedondo(
           icon: Icons.close,
+          etiqueta: 'Cancelar dictado',
           activo: _grabando,
           onTap: _grabando ? onCancelarVoz : null,
           color: MatixColors.cardHi,
@@ -1805,11 +1847,23 @@ class _Composer extends StatelessWidget {
                     children: [
                       const _PuntoRojoPalpitante(),
                       const SizedBox(width: MatixSpacing.l),
-                      Text(
-                        'Grabando · ${_formatoDuracion(voz.duracion)}',
-                        style: MatixText.body.copyWith(
-                          color: MatixColors.red,
-                          fontWeight: FontWeight.w600,
+                      // Lo que va oyendo, en vivo.
+                      Expanded(
+                        child: ValueListenableBuilder<String>(
+                          valueListenable: oido,
+                          builder: (_, t, _) => Text(
+                            t.isEmpty
+                                ? 'Te escucho · ${_formatoDuracion(voz.duracion)}'
+                                : t,
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.isEmpty
+                                ? MatixText.body.copyWith(
+                                    color: MatixColors.red,
+                                    fontWeight: FontWeight.w600,
+                                  )
+                                : MatixText.body,
+                          ),
                         ),
                       ),
                     ],
@@ -1840,6 +1894,7 @@ class _Composer extends StatelessWidget {
         // sin acción para que no se mueva el layout.
         _BotonRedondo(
           icon: Icons.check_rounded,
+          etiqueta: 'Listo, enviar lo dicho',
           activo: _grabando,
           onTap: _grabando ? onDetenerVoz : null,
         ),
@@ -1859,6 +1914,7 @@ String _formatoDuracion(Duration d) {
 class _BotonRedondo extends StatelessWidget {
   const _BotonRedondo({
     required this.icon,
+    required this.etiqueta,
     required this.activo,
     required this.onTap,
     this.color,
@@ -1866,6 +1922,9 @@ class _BotonRedondo extends StatelessWidget {
   });
 
   final IconData icon;
+
+  /// Para quien usa lector de pantalla (y al dejar el dedo).
+  final String etiqueta;
   final bool activo;
   final VoidCallback? onTap;
   final Color? color;
@@ -1890,6 +1949,7 @@ class _BotonRedondo extends StatelessWidget {
         color: usaGradiente ? null : (color ?? MatixColors.cardHi),
       ),
       child: IconButton(
+        tooltip: etiqueta,
         onPressed: onTap,
         icon: Icon(
           icon,
@@ -1912,6 +1972,7 @@ class _MicButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return _BotonRedondo(
       icon: Icons.mic_rounded,
+      etiqueta: 'Hablar con Matix',
       activo: onTap != null,
       onTap: onTap,
     );

@@ -10,16 +10,14 @@ import '../../../config.dart';
 import '../../../core/providers.dart';
 import '../../agenda/application/comandos_agenda.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
-import '../../cierre/providers/cierres_providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
-import '../../finanzas/providers/movimientos_providers.dart';
-import '../../memoria/data/memoria_repository.dart';
 import '../../modos/providers/modos_providers.dart';
 import '../../nutricion/application/nutricion_chat.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../asistente/consultas/comandos_charla.dart';
 import '../../asistente/consultas/consultas_datos.dart';
 import '../../asistente/entender/entender_providers.dart';
+import '../../asistente/entender/refrescar.dart';
 import '../../finanzas/providers/plata_providers.dart';
 import '../../metas/domain/motivacion.dart';
 import '../../asistente/utilidades/utilidades_asistente.dart';
@@ -28,7 +26,6 @@ import '../../metas/application/comandos_porques.dart';
 import '../../metas/providers/metas_providers.dart';
 import '../../metas/providers/porques_providers.dart';
 import '../../sueno/providers/sueno_providers.dart';
-import '../../proyectos/providers/proyectos_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../../asistente/aprendizaje/aprendizaje_providers.dart';
 import '../../atajos/providers/atajos_providers.dart';
@@ -458,43 +455,8 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
   ///
   /// El mapeo nombre-tabla → provider es chico y vive acá. Si en el
   /// futuro Matix toca otra tabla, agregar un caso nuevo.
-  void _invalidarProviders(List<String> tablas) {
-    for (final tabla in tablas) {
-      switch (tabla) {
-        case 'tareas':
-          ref.invalidate(tareasProvider);
-        case 'eventos':
-          ref.invalidate(eventosProvider);
-        case 'apuntes':
-          ref.invalidate(apuntesListProvider);
-        case 'proyectos':
-          ref.invalidate(proyectosListProvider);
-        case 'movimientos':
-          ref.invalidate(movimientosListProvider);
-          ref.invalidate(programadosProvider);
-        case 'fin_deudas':
-          ref.invalidate(deudasProvider);
-        case 'memoria':
-          ref.invalidate(memoriaListProvider);
-        case 'cierres_dia':
-          ref.invalidate(cierresListProvider);
-        case 'nutri_registros':
-        case 'nutri_agua':
-          ref.invalidate(resumenDiaProvider);
-          ref.invalidate(historialNutricionProvider);
-        case 'nutri_peso':
-          ref.invalidate(pesosProvider);
-        case 'sueno':
-          ref.invalidate(nochesSuenoProvider);
-        case 'entrenos':
-          ref.invalidate(sesionesProvider);
-        case 'porques':
-          ref.invalidate(porquesProvider);
-        // Tabla desconocida → ignoramos en silencio; nuevas tablas
-        // se agregan al cerebro y a este switch en el mismo paso.
-      }
-    }
-  }
+  void _invalidarProviders(List<String> tablas) =>
+      refrescarTablas(ref.invalidate, tablas);
 
   /// Botón "Reintentar". Si hay un turno pendiente (caída transitoria),
   /// reintenta con la MISMA clave (no duplica). Si fue un error duro, reenvía

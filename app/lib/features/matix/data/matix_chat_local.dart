@@ -5,6 +5,7 @@ import '../../asistente/aprendizaje/aprendizaje_repository.dart';
 import '../../asistente/entender/cosa.dart';
 import '../../asistente/consultas/comandos_charla.dart';
 import '../../asistente/entender/dicho.dart';
+import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/guardar_cosas.dart';
 import '../../asistente/nlu/compuestos.dart';

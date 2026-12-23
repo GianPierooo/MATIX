@@ -2,44 +2,41 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../config.dart';
 import '../../../core/areas_visibles.dart';
-import '../../../core/undo_snackbar.dart';
-import '../../../widgets/chat_pronto.dart';
-import '../../cuerpo/presentation/cuerpo_screen.dart' show colorEntreno;
-import '../../ejercicio/presentation/entreno_rapido_sheet.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/hub_refresh.dart';
+import '../../../core/movimiento.dart';
+import '../../../core/undo_snackbar.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
-import '../../../core/movimiento.dart';
 import '../../../widgets/captura_linea.dart';
+import '../../../widgets/chat_pronto.dart';
 import '../../../widgets/matix_personaje.dart';
-import '../../apuntes/providers/apuntes_providers.dart';
+import '../../asistente/aprendizaje/aprendizaje_providers.dart';
+import '../../asistente/aprendizaje/aprendizaje_repository.dart';
+import '../../asistente/entender/aprendido.dart';
+import '../../asistente/entender/cosa.dart';
+import '../../asistente/entender/entender.dart';
+import '../../asistente/entender/entender_providers.dart';
+import '../../asistente/entender/guardar_cosas.dart';
+import '../../asistente/entender/refrescar.dart';
 import '../../atajos/domain/atajo.dart';
 import '../../atajos/providers/atajos_providers.dart';
+import '../../cuerpo/presentation/cuerpo_screen.dart' show colorEntreno;
+import '../../ejercicio/presentation/entreno_rapido_sheet.dart';
 import '../../eventos/domain/borrador_evento.dart';
-import '../../eventos/providers/eventos_providers.dart';
-import '../../finanzas/application/registro_rapido.dart';
-import '../../finanzas/domain/captura_rapida.dart';
-import '../../finanzas/domain/catalogo_finanzas.dart';
-import '../../finanzas/domain/movimiento.dart';
-import '../../finanzas/presentation/captura_rapida_finanzas.dart' as fin;
-import '../../finanzas/presentation/formato_finanzas.dart';
-import '../../finanzas/providers/movimientos_providers.dart';
 import '../../matix/data/dictado_nativo_service.dart';
-import '../../nutricion/domain/alimento.dart';
-import '../../nutricion/domain/comandos_nutricion.dart';
-import '../../nutricion/domain/registro.dart';
-import '../../nutricion/presentation/acciones_nutricion.dart';
+import '../../matix/domain/respuesta_asistente.dart' show DeshacerAccion;
+import '../../matix/presentation/widgets/respuesta_asistente_widgets.dart'
+    show BotonesDeshacer;
+import '../../matix/providers/asistente_providers.dart';
+import '../../matix/providers/matix_chat_providers.dart';
+import '../../nutricion/presentation/registrar_sheet.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
-import '../../tareas/domain/captura_tarea.dart';
-import '../../tareas/domain/ordenes_tareas.dart';
-import '../../tareas/providers/tareas_providers.dart';
 import '../domain/clasificar_captura.dart';
-import '../../finanzas/application/tipo_cambio.dart';
+import 'tarjeta_cosa.dart';
 
 /// Abre la hoja de anotar del botón Matix: UNA caja, vista previa del área
 /// antes de guardar, chips para cambiar de área y deshacer al guardar.
@@ -84,16 +81,76 @@ IconData iconoDe(TipoCaptura t) => switch (t) {
   TipoCaptura.apunte => Icons.sticky_note_2_outlined,
 };
 
-/// Lo que se va a guardar, ya leído.
-class _Vista {
-  const _Vista(this.tipo, this.linea, {this.lista = true});
-  final TipoCaptura tipo;
+/// A qué tipo de cosa corresponde un chip de la hoja.
+TipoCosa _cosaDe(TipoCaptura t) => switch (t) {
+  TipoCaptura.tarea => TipoCosa.tarea,
+  TipoCaptura.evento => TipoCosa.evento,
+  TipoCaptura.gasto => TipoCosa.gasto,
+  TipoCaptura.comida => TipoCosa.comida,
+  TipoCaptura.agua => TipoCosa.agua,
+  TipoCaptura.apunte => TipoCosa.apunte,
+};
 
-  /// Vista previa: "Gasto S/ 15.00 en Comida, con Yape, hoy".
-  final String linea;
+bool _calza(TipoCosa c, TipoCaptura t) =>
+    t == TipoCaptura.gasto ? c.esPlata || c == TipoCosa.deuda : c == _cosaDe(t);
 
-  /// false si falta algo (monto, fecha): el botón Guardar se apaga.
-  final bool lista;
+/// Lo que se corrigió a mano en la tarjeta de un trozo.
+class _Cambio {
+  const _Cambio(this.leida, {this.corregida});
+
+  /// Cómo se había leído al corregirla.
+  final Cosa leida;
+
+  /// null = la quitó.
+  final Cosa? corregida;
+
+  /// Sigue siendo el mismo trozo aunque se le agreguen palabras (lo dictado
+  /// va creciendo).
+  bool vale(Cosa ahora) =>
+      ahora.texto.startsWith(leida.texto) ||
+      leida.texto.startsWith(ahora.texto);
+
+  /// Lo corregido, sobre la lectura de ahora: si el texto trajo otra fecha u
+  /// otro monto, manda el texto.
+  Cosa? sobre(Cosa ahora) {
+    final c = corregida;
+    if (c == null || ahora.texto == leida.texto) return c;
+    var r = ahora.copyWith(
+      tipo: c.tipo,
+      segura: c.segura || ahora.segura,
+      titulo: c.titulo == leida.titulo ? null : c.titulo,
+      monto: c.monto == leida.monto || ahora.monto != leida.monto
+          ? null
+          : c.monto,
+    );
+    final i = c.inicio;
+    if (i != null && i != leida.inicio && ahora.inicio == leida.inicio) {
+      r = r.moverA(i, conHora: c.conHora);
+    }
+    return r;
+  }
+}
+
+/// Una tarjeta en pantalla.
+class _Tarjeta {
+  const _Tarjeta(this.i, this.leida, this.cosa, this.lectura);
+
+  /// Su lugar en lo dicho.
+  final int i;
+  final Cosa leida;
+  final Cosa cosa;
+  final LecturaCosa lectura;
+
+  bool get paraMatix =>
+      cosa.tipo == TipoCosa.pregunta ||
+      cosa.tipo == TipoCosa.orden ||
+      cosa.tipo == TipoCosa.charla;
+
+  bool get lista =>
+      cosa.segura &&
+      !paraMatix &&
+      lectura.falta == null &&
+      (cosa.titulo.trim().isNotEmpty || cosa.tipo.esPasado);
 }
 
 class CapturaSheet extends ConsumerStatefulWidget {
@@ -120,56 +177,68 @@ class CapturaSheet extends ConsumerStatefulWidget {
 class _CapturaSheetState extends ConsumerState<CapturaSheet> {
   final _ctrl = TextEditingController();
   final _dictado = DictadoNativoService();
+  final _lector = LectorCosas();
   TipoCaptura? _forzado;
   Atajo? _atajo;
   Timer? _debounce;
-  List<Alimento> _catalogo = const [];
   bool _guardando = false;
   bool _escuchando = false;
+  Future<void>? _dictando;
 
-  // Etiquetas de tarea (día, hora, aviso): lo que el usuario cambió tocando.
-  /// Día/hora elegidos a mano (pared de Lima); manda sobre el texto.
-  DateTime? _manual;
+  /// Lo que había en la caja al empezar a dictar.
+  String _previo = '';
+
+  /// Correcciones hechas en las tarjetas, por su lugar en lo dicho.
+  final _cambios = <int, _Cambio>{};
   bool _aviso = true;
-  bool _usarAlternativa = false;
-  DateTime? _venceLeido;
+
+  /// Mensaje corto dentro de la hoja (los avisos de abajo quedan tapados).
+  String? _nota;
+
+  /// Lo ya guardado si la hoja sigue abierta porque algo quedó pendiente.
+  final _hechas = <CosaGuardada>[];
 
   @override
   void initState() {
     super.initState();
     _forzado = widget.tipoInicial;
     _ctrl.addListener(_alCambiar);
+    _dictado.enVivo.addListener(_alOir);
     if (widget.dictarAlAbrir) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _dictar();
       });
     }
-    // Lo que necesitan los parsers, en segundo plano.
-    ref.read(catalogoNutricionProvider.future).then((c) {
-      if (mounted) setState(() => _catalogo = c);
-    }, onError: (_) {});
-    ref.read(cuentasFinProvider.future).ignore();
-    ref.read(categoriasFinProvider.future).ignore();
-    ref.read(movimientosListProvider.future).ignore();
+    // Las horas y tipos que ya aprendió, en segundo plano.
+    _aprendizaje
+        ?.preparar()
+        .then((_) {
+          if (mounted) setState(() {});
+        })
+        .catchError((_) {});
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _dictado.enVivo.removeListener(_alOir);
+    _dictado.cancelarSesion().ignore();
     _ctrl.dispose();
-    _dictado.detener().ignore();
     super.dispose();
   }
 
+  AprendizajeRepository? get _aprendizaje {
+    try {
+      return ref.read(aprendizajeRepoProvider);
+    } catch (_) {
+      return null;
+    }
+  }
+
   void _alCambiar() {
-    final vence = interpretarCaptura(_texto, DateTime.now()).venceEn;
     setState(() {
-      // Si el texto trae otra fecha, manda el texto.
-      if (vence != _venceLeido) {
-        _manual = null;
-        _usarAlternativa = false;
-      }
-      _venceLeido = vence;
+      if (_ctrl.text.trim().isEmpty) _cambios.clear();
+      _nota = null;
     });
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 250), _buscarAtajo);
@@ -200,386 +269,366 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     return _ctrl.text.trim();
   }
 
-  /// Lectura de tarea con la alternativa AM/PM si el usuario la eligió.
-  CapturaTarea _lecturaTarea(String texto) {
-    final c = interpretarCaptura(texto, DateTime.now());
-    return _usarAlternativa && c.alternativa != null ? c.alternativa! : c;
-  }
-
-  /// Plazo de la tarea en hora de pared de Lima, o null si no hay fecha.
-  DateTime? _plazoTarea(String texto) {
-    if (_manual != null) return _manual;
-    final v = _lecturaTarea(texto).venceEn;
-    return v == null ? null : ahoraLima(v);
-  }
-
-  Future<void> _cambiarDia() async {
+  /// Lo que se entendió, cada cosa por su lado, antes de las correcciones.
+  List<Cosa> _leer(String texto) {
+    if (texto.isEmpty) return const [];
     final ahora = ahoraLima();
-    final base =
-        _plazoTarea(_texto) ??
-        DateTime.utc(ahora.year, ahora.month, ahora.day, 23, 59);
+    final a = _atajo;
+    if (_forzado == TipoCaptura.apunte ||
+        _forzado == null && a?.comando == Atajo.cmdCrearApunte) {
+      // Un apunte es literal: no se separa ni se le quita nada.
+      final propio = (a?.parametros['titulo'] ?? '').toString();
+      return [
+        Cosa(
+          tipo: TipoCosa.apunte,
+          texto: texto,
+          titulo: propio.isNotEmpty ? propio : textoDeApunte(texto) ?? texto,
+        ),
+      ];
+    }
+    var cs = segunLoAprendido(entender(texto, ahora), _aprendizaje);
+    if (cs.isEmpty) {
+      cs = [
+        Cosa(tipo: TipoCosa.tarea, texto: texto, titulo: texto, segura: false),
+      ];
+    }
+    if (a?.comando == Atajo.cmdCrearTarea && cs.length == 1) {
+      cs = [cs.single.copyWith(tipo: TipoCosa.tarea, segura: true)];
+    }
+    final f = _forzado;
+    if (f != null && !_calza(cs.first.tipo, f)) {
+      // "25 taxi" con el área Gasto elegida es "gasté 25 taxi".
+      final pre = switch (f) {
+        TipoCaptura.gasto => 'gasté ',
+        TipoCaptura.comida => 'comí ',
+        _ => null,
+      };
+      if (pre != null) {
+        final otra = entender('$pre$texto', ahora);
+        if (otra.isNotEmpty && _calza(otra.first.tipo, f)) return otra;
+      }
+      cs = [cs.first.copyWith(tipo: _cosaDe(f), segura: true), ...cs.skip(1)];
+    } else if (f != null && !cs.first.segura) {
+      cs = [cs.first.copyWith(segura: true), ...cs.skip(1)];
+    }
+    return cs;
+  }
+
+  /// Las tarjetas: lo leído con lo corregido a mano encima.
+  List<_Tarjeta> _tarjetas(DatosAreas d) {
+    final out = <_Tarjeta>[];
+    for (final (i, c) in _leer(_texto).indexed) {
+      final k = _cambios[i];
+      final r = k != null && k.vale(c) ? k.sobre(c) : c;
+      if (r != null) out.add(_Tarjeta(i, c, r, _lector.leer(r, d)));
+    }
+    return out;
+  }
+
+  void _corregir(_Tarjeta t, Cosa? nueva) {
+    Tacto.ligero();
+    setState(() {
+      _nota = null;
+      _cambios[t.i] = _Cambio(t.leida, corregida: nueva);
+    });
+  }
+
+  Future<void> _abrirCorregir(_Tarjeta t) async {
+    final r = await corregirCosa(
+      context,
+      t.cosa,
+      releer: (frase, tipo) {
+        final cs = entender(frase, ahoraLima());
+        final c = cs.isEmpty
+            ? t.cosa.copyWith(texto: frase, titulo: frase)
+            : cs.first;
+        return c.copyWith(tipo: tipo, texto: frase, segura: true);
+      },
+    );
+    if (r == null || !mounted) return;
+    _corregir(t, r.quitar ? null : r.cosa);
+  }
+
+  Future<void> _cambiarDia(_Tarjeta t) async {
+    final ahora = ahoraLima();
+    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final b = t.cosa.inicio ?? ahora;
+    final dia = DateTime(b.year, b.month, b.day);
     final f = await showDatePicker(
       context: context,
-      initialDate: DateTime(base.year, base.month, base.day),
-      firstDate: DateTime(ahora.year, ahora.month, ahora.day),
-      lastDate: DateTime(ahora.year + 2),
+      initialDate: dia.isBefore(hoy) ? hoy : dia,
+      firstDate: hoy,
+      lastDate: DateTime(ahora.year + 3),
     );
     if (f == null || !mounted) return;
-    Tacto.ligero();
-    setState(
-      () => _manual = DateTime.utc(
-        f.year,
-        f.month,
-        f.day,
-        base.hour,
-        base.minute,
+    final conHora = t.cosa.conHora;
+    _corregir(
+      t,
+      t.cosa.moverA(
+        DateTime.utc(
+          f.year,
+          f.month,
+          f.day,
+          conHora ? b.hour : 0,
+          conHora ? b.minute : 0,
+        ),
+        conHora: conHora,
       ),
     );
   }
 
-  Future<void> _cambiarHora() async {
-    final ahora = ahoraLima();
-    final base =
-        _plazoTarea(_texto) ??
-        DateTime.utc(ahora.year, ahora.month, ahora.day, 23, 59);
+  Future<void> _cambiarHora(_Tarjeta t) async {
+    final b = t.cosa.inicio ?? ahoraLima();
     final h = await showTimePicker(
       context: context,
-      initialTime: tieneHora(base)
-          ? TimeOfDay(hour: base.hour, minute: base.minute)
+      initialTime: t.cosa.conHora
+          ? TimeOfDay(hour: b.hour, minute: b.minute)
           : const TimeOfDay(hour: 9, minute: 0),
     );
     if (h == null || !mounted) return;
-    Tacto.ligero();
-    setState(
-      () => _manual = DateTime.utc(
-        base.year,
-        base.month,
-        base.day,
-        h.hour,
-        h.minute,
+    _corregir(
+      t,
+      t.cosa.moverA(
+        DateTime.utc(b.year, b.month, b.day, h.hour, h.minute),
+        conHora: true,
       ),
     );
-  }
-
-  ArbolCategorias get _arbol => ref.read(arbolCategoriasProvider);
-  List<Cuenta> get _cuentas => ref.read(cuentasFinProvider).valueOrNull ?? [];
-  List<Movimiento> get _historial =>
-      ref.read(movimientosListProvider).valueOrNull ?? [];
-
-  BorradorMovimiento? _movimiento(String texto, {required bool forzado}) =>
-      parsearMovimiento(
-        texto,
-        arbol: _arbol,
-        cuentas: _cuentas,
-        hoy: fin.hoyLima(),
-        exigirVerbo: !forzado,
-        historial: _historial,
-      );
-
-  TipoCaptura _tipoAuto(String texto) {
-    final a = _atajo;
-    if (a?.comando == Atajo.cmdCrearApunte) return TipoCaptura.apunte;
-    if (a?.comando == Atajo.cmdCrearTarea) return TipoCaptura.tarea;
-    final cap = interpretarCaptura(texto, DateTime.now());
-    return tipoSugerido(
-      texto,
-      nutricion: detectarNutricion(texto),
-      hayMovimiento: _movimiento(texto, forzado: false) != null,
-      conHora: cap.venceEn != null && mencionaHora(texto),
-    );
-  }
-
-  _Vista? _vista() {
-    final texto = _texto;
-    if (texto.isEmpty) return null;
-    final tipo = _forzado ?? _tipoAuto(texto);
-    final ahora = DateTime.now();
-    switch (tipo) {
-      case TipoCaptura.tarea:
-        final c = _lecturaTarea(texto);
-        final plazo = _plazoTarea(texto);
-        final cuando = plazo == null
-            ? 'sin fecha'
-            : fraseFecha(plazo, ahoraLima());
-        return _Vista(tipo, '${c.titulo} · $cuando');
-      case TipoCaptura.evento:
-        final c = interpretarCaptura(texto, ahora);
-        if (c.venceEn == null) {
-          return const _Vista(
-            TipoCaptura.evento,
-            'Dime cuándo: «mañana a las 5pm»',
-            lista: false,
-          );
-        }
-        final ini = c.venceEn!;
-        final fin = ini.add(const Duration(hours: 1));
-        String h(DateTime d) => DateFormat('HH:mm').format(ahoraLima(d));
-        final dia = DateFormat("EEE d 'de' MMM", 'es').format(ahoraLima(ini));
-        return _Vista(tipo, '${c.titulo} · $dia · ${h(ini)} a ${h(fin)}');
-      case TipoCaptura.gasto:
-        final b = _movimiento(texto, forzado: true);
-        final l = b == null
-            ? null
-            : completarBorrador(b, arbol: _arbol, historial: _historial);
-        if (l == null) {
-          return const _Vista(
-            TipoCaptura.gasto,
-            'Dime el monto: «15 almuerzo con yape»',
-            lista: false,
-          );
-        }
-        final d = describirListo(
-          l,
-          arbol: _arbol,
-          cuentas: _cuentas,
-          hoy: fin.hoyLima(),
-          soles: montoSoles,
-        );
-        return _Vista(tipo, d[0].toUpperCase() + d.substring(1));
-      case TipoCaptura.comida:
-        final r = _resolverComida(texto);
-        final comida = r.$1;
-        final items = r.$2;
-        if (items == null) {
-          return _Vista(tipo, '${comida.etiqueta} · lo eliges en Registrar');
-        }
-        final kcal = items
-            .fold<double>(
-              0,
-              (a, i) =>
-                  a + i.alimento.macrosPara(i.porcion.gramos * i.cantidad).kcal,
-            )
-            .round();
-        final nombres = items.map((i) => i.alimento.nombre).join(', ');
-        return _Vista(tipo, '${comida.etiqueta} · $nombres · $kcal kcal');
-      case TipoCaptura.agua:
-        final ml = _mlAgua(texto);
-        final vaso = _vasoMl;
-        final vasos = (ml / vaso);
-        final v = vasos == vasos.roundToDouble()
-            ? vasos.round().toString()
-            : vasos.toStringAsFixed(1);
-        return _Vista(tipo, '$v ${v == '1' ? 'vaso' : 'vasos'} ($ml ml)');
-      case TipoCaptura.apunte:
-        final t = _tituloApunte(texto);
-        return _Vista(tipo, t);
-    }
-  }
-
-  int get _vasoMl =>
-      ref.read(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250;
-
-  int _mlAgua(String texto) {
-    final o = detectarNutricion(texto);
-    if (o is OrdenAgua) {
-      return o.ml ?? ((o.vasos ?? 1) * _vasoMl).round();
-    }
-    return _vasoMl;
-  }
-
-  String _tituloApunte(String texto) {
-    final a = _atajo;
-    if (a != null && a.comando == Atajo.cmdCrearApunte) {
-      final t = (a.parametros['titulo'] ?? '').toString();
-      if (t.isNotEmpty) return t;
-    }
-    return textoDeApunte(texto) ?? texto;
-  }
-
-  /// La comida y sus ítems ya encontrados en el catálogo, o null si algún
-  /// ítem es dudoso o no está (entonces se elige en Registrar).
-  (Comida, List<ItemResuelto>?) _resolverComida(String texto) {
-    final o = detectarNutricion(texto);
-    final comida =
-        (o is OrdenComer ? o.comida : null) ?? comidaPorHora(ahoraLima());
-    List<ItemDicho> dichos;
-    if (o is OrdenComer && !o.mismoQueAyer) {
-      dichos = o.items;
-    } else {
-      final i = itemDeTexto(texto);
-      dichos = i == null ? const [] : [i];
-    }
-    if (dichos.isEmpty || _catalogo.isEmpty) return (comida, null);
-    final out = <ItemResuelto>[];
-    for (final d in dichos) {
-      final r = resolverItem(d, _catalogo);
-      if (r is! Resuelto) return (comida, null);
-      out.addAll(r.items);
-    }
-    return (comida, out);
   }
 
   // ── Guardar ────────────────────────────────────────────────────────────
 
   Future<void> _guardar() async {
-    final v = _vista();
-    if (v == null || !v.lista || _guardando) return;
+    if (_guardando) return;
     setState(() => _guardando = true);
-    final texto = _texto;
-    try {
-      final r = await _guardarComo(v.tipo, texto);
-      final a = _atajo;
-      if (a != null) ref.read(atajosRepoProvider).marcarUso(a).ignore();
+    // Si sigue escuchando, primero se cierra el dictado con lo último dicho.
+    if (_escuchando) {
+      await _dictado.detener();
+      await _dictando;
       if (!mounted) return;
-      Navigator.of(context).pop();
-      if (r != null) _avisar(r.$1, r.$2);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No pude guardarlo. Revisa tu conexión.')),
-      );
     }
+    // Lo que aún no cargó (cuentas, catálogo) se espera un momento: así lo
+    // guardado sale igual que si la hoja llevara rato abierta.
+    final d = await ref.read(leerDatosAreasProvider)();
+    if (!mounted) return;
+    var ts = _tarjetas(d);
+    if (ts.isEmpty) {
+      setState(() => _guardando = false);
+      return;
+    }
+    if (ts.every((t) => t.paraMatix)) {
+      return _preguntar(ts.map((t) => t.cosa.texto).join(' y '));
+    }
+    // Una sola cosa sin entender: el botón ya dice "Guardar como tarea".
+    if (ts.length == 1 && !ts.single.cosa.segura) {
+      final t = ts.single;
+      final c = t.cosa.copyWith(tipo: TipoCosa.tarea, segura: true);
+      ts = [_Tarjeta(t.i, t.leida, c, const LecturaCosa(''))];
+    }
+    final g = ref.read(guardadorCosasProvider);
+    final cont = ProviderScope.containerOf(context, listen: false);
+    final repoAprende = _aprendizaje;
+    final quedan = <_Tarjeta>[];
+    var fallo = false;
+    String? falta;
+    for (final t in ts) {
+      if (!t.lista) {
+        quedan.add(t);
+        continue;
+      }
+      if (t.lectura.elegirComida) {
+        // Dudosa o fuera del catálogo: que la elija en Registrar. Si se
+        // arrepiente, la tarjeta sigue aquí.
+        final rs = await abrirRegistrar(
+          context,
+          comida: t.lectura.comida!,
+          dia: t.cosa.dia ?? hoyLima(),
+        );
+        if (!mounted) return;
+        if (rs == null || rs.isEmpty) {
+          quedan.add(t);
+          continue;
+        }
+        final repo = ref.read(nutricionRepoProvider);
+        _hechas.add(
+          CosaGuardada(
+            'Anotado en ${t.lectura.comida!.etiqueta.toLowerCase()}',
+            tablas: const ['nutri_registros'],
+            herramienta: 'registrar_comida',
+            deshacer: () => repo.borrarRegistros([for (final r in rs) r.id]),
+          ),
+        );
+        continue;
+      }
+      try {
+        final r = await g.guardar(
+          t.cosa,
+          d,
+          avisoMin: !_aviso
+              ? null
+              : t.cosa.tipo == TipoCosa.evento
+              ? recordatorioPorDefectoMin
+              : kAvisoMinutos,
+        );
+        _hechas.add(r);
+        if (repoAprende != null) aprenderDe(t.leida, t.cosa, repoAprende);
+      } on FaltaDato catch (e) {
+        falta = e.que;
+        quedan.add(t);
+      } catch (_) {
+        fallo = true;
+        quedan.add(t);
+      }
+      if (!mounted) {
+        // Cerró la hoja a medio guardar: lo guardado igual se refresca.
+        _refrescar(cont, _hechas);
+        return;
+      }
+    }
+    final a = _atajo;
+    if (a != null) ref.read(atajosRepoProvider).marcarUso(a).ignore();
+    _refrescar(cont, _hechas);
+    if (quedan.isEmpty) {
+      Tacto.exito();
+      final hechas = [..._hechas];
+      final nav = Navigator.of(context);
+      nav.pop();
+      _avisar(widget.messenger, nav, hechas, cont);
+      return;
+    }
+    // Algo quedó pendiente: la hoja sigue abierta solo con eso, tal como se
+    // había corregido.
+    final antes = {for (final (j, t) in quedan.indexed) j: t};
+    _ctrl.text = quedan.map((t) => t.leida.texto).join(', ');
+    _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
+    final ahora = _leer(_texto);
+    setState(() {
+      _guardando = false;
+      _atajo = null;
+      _cambios.clear();
+      if (ahora.length == quedan.length) {
+        antes.forEach(
+          (j, t) => _cambios[j] = _Cambio(ahora[j], corregida: t.cosa),
+        );
+      }
+      _nota = fallo
+          ? 'No pude guardar esto. Revisa tu conexión y prueba otra vez.'
+          : falta ?? 'Falta esto. Tócalo para completarlo.';
+    });
   }
 
-  void _avisar(String mensaje, Future<void> Function() deshacer) {
-    mostrarAvisoEn(
-      widget.messenger,
-      mensaje,
-      accion: 'Deshacer',
-      alTocar: () => deshacer().catchError((_) {}),
+  static void _refrescar(ProviderContainer cont, List<CosaGuardada> cs) {
+    refrescarTablas(cont.invalidate, {for (final c in cs) ...c.tablas});
+    invalidarHubEn(cont);
+  }
+
+  /// Lo que se deshace, cada cosa por su lado y todas juntas.
+  static DeshacerAccion? _deshacerDe(
+    List<CosaGuardada> cs,
+    ProviderContainer cont,
+  ) {
+    final con = [
+      for (final c in cs)
+        if (c.deshacer != null) c,
+    ];
+    if (con.isEmpty) return null;
+    final ya = <int>{};
+    Future<String> uno(int i) async {
+      if (ya.contains(i)) return '';
+      await con[i].deshacer!();
+      ya.add(i);
+      _refrescar(cont, [con[i]]);
+      return 'Listo, lo deshice';
+    }
+
+    if (con.length == 1) {
+      return DeshacerAccion(etiqueta: 'Deshacer', ejecutar: () => uno(0));
+    }
+    return DeshacerAccion(
+      etiqueta: 'Deshacer todo',
+      partes: [
+        for (final (i, c) in con.indexed)
+          DeshacerAccion(etiqueta: c.mensaje, ejecutar: () => uno(i)),
+      ],
+      ejecutar: () async {
+        for (var i = con.length - 1; i >= 0; i--) {
+          await uno(i);
+        }
+        return 'Listo, deshice todo';
+      },
     );
   }
 
-  /// Guarda y devuelve (mensaje, deshacer), o null si se delegó a otra
-  /// pantalla (Registrar comida).
-  Future<(String, Future<void> Function())?> _guardarComo(
-    TipoCaptura tipo,
-    String texto,
-  ) async {
-    final ahora = DateTime.now();
-    // El "Deshacer" corre con la hoja ya cerrada: su `ref` ya no sirve
-    // ("Cannot use ref after the widget was disposed"). Se refresca con el
-    // contenedor de la app, que vive siempre.
-    final cont = ProviderScope.containerOf(context, listen: false);
-    final refrescarHub = invalidadorHub(context);
-    switch (tipo) {
-      case TipoCaptura.tarea:
-        final c = _lecturaTarea(texto);
-        final plazo = _plazoTarea(texto);
-        final vence = plazo == null ? null : limaAInstante(plazo);
-        final recordar = vence != null && _aviso && tieneHora(plazo!)
-            ? vence.subtract(const Duration(minutes: kAvisoMinutos))
-            : null;
-        final repo = ref.read(tareasRepositoryProvider);
-        final t = await repo.crear(
-          titulo: c.titulo,
-          venceEn: vence,
-          recordarEn: recordar,
-        );
-        Tacto.exito();
-        invalidarHub(ref);
-        return (
-          'Tarea anotada: ${c.titulo}',
-          () async {
-            await repo.borrar(t.id);
-            refrescarHub();
-          },
-        );
-      case TipoCaptura.evento:
-        final c = interpretarCaptura(texto, ahora);
-        final repo = ref.read(eventosRepositoryProvider);
-        final ini = c.venceEn!;
-        final e = await repo.crear(
-          titulo: leerTitulo(c.titulo, ahora).titulo,
-          iniciaEn: ini,
-          terminaEn: ini.add(const Duration(hours: 1)),
-          recordatorioOffsetMin: recordatorioPorDefectoMin,
-        );
-        ref.invalidate(eventosProvider);
-        return (
-          'Evento agendado: ${e.titulo}',
-          () async {
-            await repo.borrar(e.id);
-            cont.invalidate(eventosProvider);
-          },
-        );
-      case TipoCaptura.gasto:
-        final b = _movimiento(texto, forzado: true)!;
-        final l = completarBorrador(b, arbol: _arbol, historial: _historial)!;
-        final repo = ref.read(movimientosRepoProvider);
-        final m = await guardarListo(
-          repo,
-          l,
-          cuentas: _cuentas,
-          tipoCambio: ref.read(tipoCambioProvider).valor,
-        );
-        ref.invalidate(movimientosListProvider);
-        return (
-          '${l.tipo.esIngreso ? 'Ingreso' : 'Gasto'} anotado: '
-              '${montoMoneda(l.monto, monedaDeListo(l, _cuentas))}',
-          () async {
-            await repo.borrar(m.id);
-            cont.invalidate(movimientosListProvider);
-          },
-        );
-      case TipoCaptura.comida:
-        final r = _resolverComida(texto);
-        final dia = hoyLima();
-        if (r.$2 == null) {
-          // Dudoso o fuera del catálogo: que lo elija en Registrar.
-          final ctx = Navigator.of(context).context;
-          Navigator.of(context).pop();
-          if (ctx.mounted) {
-            await registrarComida(ctx, ref, dia: dia, comida: r.$1);
-          }
-          return null;
-        }
-        final repo = ref.read(nutricionRepoProvider);
-        final filas = [
-          for (final i in r.$2!)
-            filaRegistroDesdeAlimento(
-              alimento: i.alimento,
-              porcion: i.porcion,
-              cantidad: i.cantidad,
-              comida: r.$1,
-              comidoEn: instanteParaRegistro(r.$1, dia, ahora.toUtc()),
-            ),
-        ];
-        final rs = await repo.insertarRegistros(filas);
-        refrescarDia(ref, dia);
-        return (
-          'Anotado en ${r.$1.etiqueta.toLowerCase()}',
-          () async {
-            await repo.borrarRegistros([for (final x in rs) x.id]);
-            _refrescarDiaEn(cont, dia);
-          },
-        );
-      case TipoCaptura.agua:
-        final dia = hoyLima();
-        final repo = ref.read(nutricionRepoProvider);
-        final ml = _mlAgua(texto);
-        final a = await repo.agregarAgua(
-          ml,
-          instanteParaRegistro(Comida.snack, dia, ahora.toUtc()),
-        );
-        refrescarDia(ref, dia);
-        return (
-          'Sumé $ml ml de agua',
-          () async {
-            await repo.borrarAgua(a.id);
-            _refrescarDiaEn(cont, dia);
-          },
-        );
-      case TipoCaptura.apunte:
-        final repo = ref.read(apuntesRepoProvider);
-        final ap = await repo.crear(titulo: _tituloApunte(texto));
-        ref.invalidate(apuntesListProvider);
-        return (
-          'Apunte guardado',
-          () async {
-            await repo.borrar(ap.id);
-            cont.invalidate(apuntesListProvider);
-          },
-        );
-    }
+  static void _avisar(
+    ScaffoldMessengerState messenger,
+    NavigatorState nav,
+    List<CosaGuardada> cs,
+    ProviderContainer cont,
+  ) {
+    if (cs.isEmpty) return;
+    final d = _deshacerDe(cs, cont);
+    mostrarAvisoEn(
+      messenger,
+      cs.length == 1 ? cs.single.mensaje : 'Guardé ${cs.length} cosas',
+      accion: d == null ? null : 'Deshacer',
+      alTocar: d == null
+          ? null
+          : d.partes.isEmpty
+          ? () => d.ejecutar().catchError((_) {
+              mostrarAvisoEn(messenger, 'No pude deshacerlo. Prueba otra vez.');
+              return '';
+            })
+          : () {
+              if (nav.mounted) _elegirDeshacer(nav.context, d);
+            },
+    );
   }
 
-  /// Lo mismo que `refrescarDia` de Nutrición, sobre el contenedor.
-  static void _refrescarDiaEn(ProviderContainer cont, DateTime dia) {
-    cont.invalidate(resumenDiaProvider(soloDia(dia)));
-    cont.invalidate(historialNutricionProvider);
-    cont.invalidate(notaDiaProvider(soloDia(dia)));
+  /// Varias cosas guardadas: cuál se deshace.
+  static Future<void> _elegirDeshacer(BuildContext context, DeshacerAccion d) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: MatixColors.bg,
+        builder: (_) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '¿Qué deshago?',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: MatixColors.text,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                BotonesDeshacer(accion: d),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  /// Una pregunta o un pedido: se lleva a "Pregúntale a Matix".
+  void _preguntar(String frase) {
+    final chat = ref.read(chatMatixProvider.notifier);
+    abrirAsistente(ref);
+    Navigator.of(context).pop();
+    chat.enviar(frase).ignore();
+  }
+
+  // ── Dictado ────────────────────────────────────────────────────────────
+
+  void _alOir() {
+    if (!_escuchando || !mounted) return;
+    final t = _dictado.enVivo.value.trim();
+    if (t.isEmpty) return;
+    _ctrl.text = _previo.isEmpty ? t : '$_previo $t';
+    _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
   }
 
   Future<void> _dictar() async {
@@ -587,21 +636,31 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
       await _dictado.detener();
       return;
     }
-    setState(() => _escuchando = true);
+    // Sin teclado se ven las tarjetas mientras habla.
+    FocusScope.of(context).unfocus();
+    _previo = _ctrl.text.trim();
+    setState(() {
+      _escuchando = true;
+      _nota = null;
+    });
+    final f = _escuchar();
+    _dictando = f;
+    await f;
+  }
+
+  Future<void> _escuchar() async {
     final t = await _dictado.escuchar();
     if (!mounted) return;
-    setState(() => _escuchando = false);
-    if (t.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No te escuché. Prueba otra vez o escríbelo.'),
-        ),
-      );
-      return;
+    if (t.trim().isNotEmpty) {
+      _ctrl.text = _previo.isEmpty ? t.trim() : '$_previo ${t.trim()}';
+      _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
     }
-    final previo = _ctrl.text.trim();
-    _ctrl.text = previo.isEmpty ? t.trim() : '$previo ${t.trim()}';
-    _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
+    setState(() {
+      _escuchando = false;
+      if (t.trim().isEmpty) {
+        _nota = 'No te escuché. Prueba otra vez o escríbelo.';
+      }
+    });
   }
 
   // ── UI ─────────────────────────────────────────────────────────────────
@@ -611,13 +670,12 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     _ctrl.selection = TextSelection.collapsed(offset: e.length);
   }
 
-  /// Día, hora y aviso de la tarea como etiquetas tocables.
-  Widget _etiquetasTarea() {
-    final texto = _texto;
-    final plazo = _plazoTarea(texto);
-    final ahora = ahoraLima();
-    final alt = interpretarCaptura(texto, DateTime.now()).alternativa;
-    final conHora = plazo != null && tieneHora(plazo);
+  /// Con una sola tarea o evento: día, hora y aviso como etiquetas tocables.
+  Widget _etiquetas(_Tarjeta t) {
+    final c = t.cosa;
+    final i = c.inicio;
+    final conHora = i != null && c.conHora;
+    final alt = c.alternativa;
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: AnimatedSize(
@@ -627,30 +685,32 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            if (plazo != null)
+            if (i != null)
               EtiquetaToque(
-                texto: etiquetaDia(plazo, ahora),
+                texto: etiquetaDia(i, ahoraLima()),
                 fondo: MatixColors.green.withValues(alpha: 0.14),
                 color: MatixColors.green,
-                onTap: _cambiarDia,
+                onTap: () => _cambiarDia(t),
               ),
             if (conHora)
               EtiquetaToque(
-                texto: etiquetaHora(plazo),
+                texto: etiquetaHora(i),
                 fondo: MatixColors.accent.withValues(alpha: 0.12),
                 color: MatixColors.accent,
-                onTap: _cambiarHora,
+                onTap: () => _cambiarHora(t),
               )
             else
               EtiquetaToque(
-                texto: plazo == null ? 'Ponle día' : 'Ponle hora',
+                texto: i == null ? 'Ponle día' : 'Ponle hora',
                 fondo: MatixColors.card,
                 color: MatixColors.muted,
-                onTap: plazo == null ? _cambiarDia : _cambiarHora,
+                onTap: () => i == null ? _cambiarDia(t) : _cambiarHora(t),
               ),
             if (conHora)
               EtiquetaToque(
-                texto: _aviso ? 'Aviso $kAvisoMinutos min antes' : 'Sin aviso',
+                texto: _aviso
+                    ? 'Aviso ${c.tipo == TipoCosa.evento ? recordatorioPorDefectoMin : kAvisoMinutos} min antes'
+                    : 'Sin aviso',
                 fondo: _aviso
                     ? MatixColors.amber.withValues(alpha: 0.16)
                     : MatixColors.card,
@@ -660,17 +720,16 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                   setState(() => _aviso = !_aviso);
                 },
               ),
-            if (alt != null && _manual == null)
+            if (conHora && alt != null)
               EtiquetaToque(
-                texto: _usarAlternativa
-                    ? 'Mejor como antes'
-                    : (ahoraLima(alt.venceEn!).hour < 12
-                          ? '¿De la mañana?'
-                          : '¿De la tarde?'),
+                texto: alt.hour < 12
+                    ? '¿De la mañana?'
+                    : alt.hour < 19
+                    ? '¿De la tarde?'
+                    : '¿De la noche?',
                 fondo: MatixColors.card,
                 color: MatixColors.muted,
-                onTap: () =>
-                    setState(() => _usarAlternativa = !_usarAlternativa),
+                onTap: () => _corregir(t, c.conLaOtra()),
               ),
           ],
         ),
@@ -678,10 +737,39 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     );
   }
 
+  Widget _tarjeta(_Tarjeta t, {required bool sola}) => TarjetaCosa(
+    cosa: t.cosa,
+    lectura: t.lectura,
+    nota: sola && _atajo != null ? 'lo que me enseñaste' : null,
+    onTocar: () => _abrirCorregir(t),
+    onQuitar: sola ? null : () => _corregir(t, null),
+    onComoTarea: t.paraMatix || !sola && !t.cosa.segura
+        ? () =>
+              _corregir(t, t.cosa.copyWith(tipo: TipoCosa.tarea, segura: true))
+        : null,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final v = _vista();
-    final tipoActivo = v?.tipo ?? _forzado;
+    final ts = _tarjetas(ref.watch(datosAreasYaProvider));
+    final sola = ts.length == 1 ? ts.single : null;
+    final quitadas = _cambios.values.where((c) => c.corregida == null).length;
+    final listas = ts.where((t) => t.lista).length;
+    final chat = ref.watch(chatDisponibleProvider);
+    final String boton;
+    var puede = true;
+    if (ts.isNotEmpty && ts.every((t) => t.paraMatix)) {
+      boton = 'Preguntarle a Matix';
+      puede = chat;
+    } else if (sola != null && !sola.cosa.segura) {
+      boton = 'Guardar como tarea';
+    } else if (sola != null) {
+      boton = 'Guardar ${aspectoDe(sola.cosa.tipo).nombre.toLowerCase()}';
+      puede = sola.lista;
+    } else {
+      boton = listas > 1 ? 'Guardar $listas cosas' : 'Guardar';
+      puede = listas > 0;
+    }
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -705,12 +793,29 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
               children: [
                 const MatixPersonaje(gesto: GestoMatix.piensa, size: 44),
                 const SizedBox(width: 10),
-                Text(
-                  '¿Qué anotamos?',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: MatixColors.text,
+                Expanded(
+                  child: Text(
+                    _escuchando ? 'Te escucho…' : '¿Qué anotamos?',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: MatixColors.text,
+                    ),
+                  ),
+                ),
+                IconButton.filled(
+                  tooltip: _escuchando ? 'Dejar de escuchar' : 'Dictar',
+                  onPressed: _guardando ? null : _dictar,
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size(52, 52),
+                    backgroundColor: _escuchando
+                        ? MatixColors.red
+                        : MatixColors.purple,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: Icon(
+                    _escuchando ? Icons.stop_rounded : Icons.mic_rounded,
+                    size: 26,
                   ),
                 ),
               ],
@@ -720,107 +825,121 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
               decoration: BoxDecoration(
                 color: MatixColors.card,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: MatixColors.hairline),
-              ),
-              padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _ctrl,
-                      autofocus: true,
-                      minLines: 1,
-                      maxLines: 4,
-                      textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _guardar(),
-                      style: TextStyle(fontSize: 16, color: MatixColors.text),
-                      decoration: InputDecoration(
-                        hintText: 'Gasté 15 en almuerzo, dentista mañana 5pm…',
-                        hintStyle: TextStyle(color: MatixColors.muted),
-                        border: InputBorder.none,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: _escuchando ? 'Dejar de escuchar' : 'Dictar',
-                    onPressed: _dictar,
-                    icon: Icon(
-                      _escuchando ? Icons.stop_circle_outlined : Icons.mic_none,
-                      color: _escuchando
-                          ? MatixColors.purple
-                          : MatixColors.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            AnimatedSwitcher(
-              duration: duracionMov(context, MovMatix.corta),
-              child: v == null
-                  ? _Ejemplos(onElegir: _usarEjemplo)
-                  : _VistaPrevia(
-                      key: ValueKey(v.tipo),
-                      vista: v,
-                      porAtajo: _atajo != null,
-                    ),
-            ),
-            if (v?.tipo == TipoCaptura.tarea) _etiquetasTarea(),
-            const SizedBox(height: 12),
-            // Boceto fila 7: tipos en cuadrícula de 4, Entreno incluido.
-            LayoutBuilder(
-              builder: (context, c) {
-                final ancho = (c.maxWidth - 3 * 10) / 4;
-                return Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final t in TipoCaptura.values)
-                      if (!ref.watch(areasOcultasProvider).contains(areaDe(t)))
-                        _TipoTile(
-                          ancho: ancho,
-                          icono: iconoDe(t),
-                          color: areaDe(t).fg,
-                          texto: t.etiqueta,
-                          elegido: tipoActivo == t,
-                          onTap: () => setState(
-                            () => _forzado = _forzado == t ? null : t,
-                          ),
-                        ),
-                    // Entreno: no es texto, abre el registro rápido de
-                    // EJERCICIO.
-                    _TipoTile(
-                      ancho: ancho,
-                      icono: Icons.fitness_center_outlined,
-                      color: colorEntreno,
-                      texto: 'Entreno',
-                      elegido: false,
-                      onTap: () {
-                        final nav = Navigator.of(context);
-                        final raiz = nav.context;
-                        nav.pop();
-                        mostrarEntrenoRapido(raiz);
-                      },
-                    ),
-                  ],
-                );
-              },
-            ),
-            if (_forzado != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  'Lo elegiste tú. Toca el chip otra vez para que Matix decida.',
-                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                border: Border.all(
+                  color: _escuchando ? MatixColors.red : MatixColors.hairline,
                 ),
               ),
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+              child: TextField(
+                controller: _ctrl,
+                // Al abrir escuchando, el teclado taparía las tarjetas.
+                autofocus: !widget.dictarAlAbrir,
+                minLines: 1,
+                maxLines: 4,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                  if (puede && ts.isNotEmpty) _guardar();
+                },
+                style: TextStyle(fontSize: 16, color: MatixColors.text),
+                decoration: InputDecoration(
+                  hintText: _escuchando
+                      ? 'Di todo junto, yo lo separo'
+                      : 'Gasté 15 en almuerzo, dentista mañana 5pm…',
+                  hintStyle: TextStyle(color: MatixColors.muted),
+                  border: InputBorder.none,
+                ),
+              ),
+            ),
+            if (_nota != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _nota!,
+                  style: TextStyle(fontSize: 13, color: MatixColors.amber),
+                ),
+              ),
+            if (_hechas.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _hechas.length == 1
+                            ? _hechas.single.mensaje
+                            : 'Ya guardé ${_hechas.length} cosas',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: MatixColors.green,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        final d = _deshacerDe(
+                          _hechas,
+                          ProviderScope.containerOf(context, listen: false),
+                        );
+                        if (d != null) _elegirDeshacer(context, d);
+                      },
+                      child: const Text('Deshacer'),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 12),
+            if (ts.isEmpty && quitadas == 0)
+              _Ejemplos(onElegir: _usarEjemplo)
+            else
+              AnimatedSize(
+                duration: duracionMov(context, MovMatix.corta),
+                alignment: Alignment.topCenter,
+                child: Column(
+                  children: [
+                    for (final t in ts)
+                      Padding(
+                        key: ValueKey(t.i),
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _tarjeta(t, sola: sola != null),
+                      ),
+                  ],
+                ),
+              ),
+            if (quitadas > 0)
+              TextButton(
+                onPressed: () => setState(
+                  () => _cambios.removeWhere((_, c) => c.corregida == null),
+                ),
+                child: Text(
+                  quitadas == 1
+                      ? 'Recuperar la que quité'
+                      : 'Recuperar las que quité',
+                ),
+              ),
+            if (sola != null &&
+                (sola.cosa.tipo == TipoCosa.tarea ||
+                    sola.cosa.tipo == TipoCosa.evento))
+              _etiquetas(sola),
+            // Con varias cosas cada tarjeta lleva su propio tipo.
+            if (ts.length < 2) ...[
+              const SizedBox(height: 12),
+              _tipos(sola),
+              if (_forzado != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Lo elegiste tú. Toca el chip otra vez para que Matix decida.',
+                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                  ),
+                ),
+            ],
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               height: 50,
               child: FilledButton(
-                onPressed: v != null && v.lista && !_guardando
+                onPressed: ts.isNotEmpty && puede && !_guardando
                     ? _guardar
                     : null,
                 style: FilledButton.styleFrom(
@@ -839,9 +958,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                         ),
                       )
                     : Text(
-                        v == null
-                            ? 'Guardar'
-                            : 'Guardar ${v.tipo.etiqueta.toLowerCase()}',
+                        ts.isEmpty ? 'Guardar' : boton,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -858,6 +975,48 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
       ),
     );
   }
+
+  /// Boceto fila 7: tipos en cuadrícula de 4, Entreno incluido.
+  Widget _tipos(_Tarjeta? sola) => LayoutBuilder(
+    builder: (context, c) {
+      final ancho = (c.maxWidth - 3 * 10) / 4;
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final t in TipoCaptura.values)
+            if (!ref.watch(areasOcultasProvider).contains(areaDe(t)))
+              _TipoTile(
+                ancho: ancho,
+                icono: iconoDe(t),
+                color: areaDe(t).fg,
+                texto: t.etiqueta,
+                elegido: sola == null
+                    ? _forzado == t
+                    : _calza(sola.cosa.tipo, t),
+                onTap: () => setState(() {
+                  _cambios.clear();
+                  _forzado = _forzado == t ? null : t;
+                }),
+              ),
+          // Entreno: no es texto, abre el registro rápido de EJERCICIO.
+          _TipoTile(
+            ancho: ancho,
+            icono: Icons.fitness_center_outlined,
+            color: colorEntreno,
+            texto: 'Entreno',
+            elegido: sola?.cosa.tipo == TipoCosa.entreno,
+            onTap: () {
+              final nav = Navigator.of(context);
+              final raiz = nav.context;
+              nav.pop();
+              mostrarEntrenoRapido(raiz);
+            },
+          ),
+        ],
+      );
+    },
+  );
 }
 
 /// Con la caja vacía: ejemplos de cada tipo que se tocan para probar.
@@ -867,6 +1026,7 @@ class _Ejemplos extends StatelessWidget {
 
   static const _lista = [
     'Pagar la luz mañana 5pm',
+    'Gasté 25 en taxi, reunión el viernes 4pm y comprar pan',
     'Gasté 15 en almuerzo con yape',
     'Dentista el lunes a las 10am',
     '2 vasos de agua',
@@ -903,53 +1063,6 @@ class _Ejemplos extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _VistaPrevia extends StatelessWidget {
-  const _VistaPrevia({super.key, required this.vista, required this.porAtajo});
-  final _Vista vista;
-  final bool porAtajo;
-
-  @override
-  Widget build(BuildContext context) {
-    final area = areaDe(vista.tipo);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: area.bg,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(iconoDe(vista.tipo), color: area.fg),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  porAtajo
-                      ? '${vista.tipo.etiqueta} · lo que me enseñaste'
-                      : vista.tipo.etiqueta,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: area.fg,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  vista.linea,
-                  style: TextStyle(fontSize: 14, color: MatixColors.text),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

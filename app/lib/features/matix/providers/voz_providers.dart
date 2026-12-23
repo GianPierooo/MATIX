@@ -80,6 +80,9 @@ class VozNotifier extends AutoDisposeNotifier<EstadoVoz> {
       ref.read(_transcribirRepoProvider);
   DictadoNativoService get _nativo => ref.read(_dictadoNativoProvider);
 
+  /// Lo que el teléfono va oyendo, para verlo en vivo.
+  ValueListenable<String> get oido => _nativo.enVivo;
+
   @override
   EstadoVoz build() => const EstadoVoz();
 

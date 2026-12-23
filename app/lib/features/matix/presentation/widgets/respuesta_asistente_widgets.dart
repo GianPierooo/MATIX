@@ -422,6 +422,23 @@ class ChipsCorreccion extends StatelessWidget {
 
 /// Botón Deshacer de un turno. Al tocarlo corre la acción una sola vez y
 /// muestra lo que pasó.
+/// Si el turno guardó varias cosas, un Deshacer por cada una y otro para
+/// todas; si fue una sola, el de siempre.
+class BotonesDeshacer extends StatelessWidget {
+  const BotonesDeshacer({super.key, required this.accion});
+  final DeshacerAccion accion;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final p in accion.partes) BotonDeshacer(accion: p),
+      BotonDeshacer(accion: accion),
+    ],
+  );
+}
+
 class BotonDeshacer extends ConsumerStatefulWidget {
   const BotonDeshacer({super.key, required this.accion});
   final DeshacerAccion accion;
@@ -473,9 +490,14 @@ class _BotonDeshacerState extends ConsumerState<BotonDeshacer> {
                       color: MatixColors.muted,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      r,
-                      style: TextStyle(fontSize: 13, color: MatixColors.muted),
+                    Flexible(
+                      child: Text(
+                        r.isEmpty ? 'Ya estaba deshecho.' : r,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: MatixColors.muted,
+                        ),
+                      ),
                     ),
                   ],
                 )
@@ -489,7 +511,11 @@ class _BotonDeshacerState extends ConsumerState<BotonDeshacer> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.undo_rounded, size: 18),
-                  label: Text(widget.accion.etiqueta),
+                  label: Text(
+                    widget.accion.etiqueta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   style: TextButton.styleFrom(
                     backgroundColor: MatixColors.hairline,
                     foregroundColor: MatixColors.text,

@@ -98,7 +98,8 @@ extension _Cosas on MatixChatLocal {
   ) async {
     final g = _guardador;
     if (g == null || _hayPreguntaAbierta(limpio, ahora)) return null;
-    final cosas = entender(original, ahora);
+    await _aprendizaje?.preparar().catchError((_) {});
+    final cosas = segunLoAprendido(entender(original, ahora), _aprendizaje);
     if (cosas.isEmpty) return null;
     if (cosas.length > 1) return _variasCosas(g, cosas, ahora);
     final c = cosas.single;

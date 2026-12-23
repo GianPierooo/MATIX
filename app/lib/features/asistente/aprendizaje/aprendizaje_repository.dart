@@ -53,6 +53,8 @@ class AliasAprendido {
     TipoAlias.termino => '«$clave» es la tarea «$valor»',
     TipoAlias.hora =>
       'a las ${clave.substring(1)} es ${valor == 'am' ? 'de la mañana' : 'de la tarde o noche'}',
+    TipoAlias.empate when valor.startsWith('tipo:') =>
+      '«$clave» va como ${valor.substring(5)}',
     TipoAlias.empate => '«$clave» → $valor',
   };
 }
@@ -140,6 +142,13 @@ class AprendizajeRepository {
     }
     return local['${tipo.name}|${_clave(tipo, clave)}']?.valor;
   }
+
+  /// Carga la copia local para poder usar [aliasYa] mientras se escribe.
+  Future<void> preparar() async => alias(TipoAlias.hora, 'h1');
+
+  /// Como [alias] pero al instante; null si aún no se cargó ([preparar]).
+  String? aliasYa(TipoAlias tipo, String clave) =>
+      _local?['${tipo.name}|${_clave(tipo, clave)}']?.valor;
 
   static String _clave(TipoAlias tipo, String clave) =>
       tipo == TipoAlias.hora ? clave : normalizarFrase(clave);

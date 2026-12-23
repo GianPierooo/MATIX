@@ -127,6 +127,27 @@ class Cosa {
     anual: anual,
   );
 
+  /// La otra lectura de la hora ("a las 7" de la noche en vez de la mañana);
+  /// la de antes queda como alternativa.
+  Cosa conLaOtra() {
+    final otra = alternativa, i = inicio;
+    if (otra == null || i == null) return this;
+    return Cosa(
+      tipo: tipo,
+      texto: texto,
+      titulo: titulo,
+      inicio: otra,
+      conHora: conHora,
+      fin: fin?.add(otra.difference(i)),
+      alternativa: i,
+      recurrencia: recurrencia,
+      monto: monto,
+      heredado: heredado,
+      segura: segura,
+      anual: anual,
+    );
+  }
+
   DateTime? get dia => inicio == null
       ? null
       : DateTime.utc(inicio!.year, inicio!.month, inicio!.day);

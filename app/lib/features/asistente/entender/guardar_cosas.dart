@@ -109,33 +109,12 @@ class FaltaDato implements Exception {
 typedef CrearApunteConDeshacer =
     Future<(String, Future<void> Function())> Function(String titulo);
 
-class GuardadorCosas {
-  GuardadorCosas({
-    required this.tareas,
-    required this.eventos,
-    required this.movimientos,
-    required this.nutricion,
-    this.crearApunte,
-    this.sueno,
-    this.ejercicio,
-    this.ponerAlarma,
-    this.deudaPorFrase,
-    DateTime Function()? reloj,
-  }) : _reloj = reloj ?? fechas.ahoraLima;
+/// Lee una cosa para mostrarla, sin tocar ningún repositorio: sirve mientras
+/// se habla o se escribe.
+class LectorCosas {
+  LectorCosas({DateTime Function()? reloj})
+    : _reloj = reloj ?? fechas.ahoraLima;
 
-  final TareasRepository tareas;
-  final EventosRepository eventos;
-  final MovimientosRepository movimientos;
-  final NutricionRepository nutricion;
-  final CrearApunteConDeshacer? crearApunte;
-  final SuenoRepository? sueno;
-  final EjercicioRepository? ejercicio;
-
-  /// Pone la alarma en el Reloj del teléfono. false = no se pudo (iPhone).
-  final Future<bool> Function(int hora, int minuto)? ponerAlarma;
-
-  /// Préstamos y devoluciones los lleva Plata con su propia lógica.
-  final Future<ChatTurno?> Function(String frase)? deudaPorFrase;
   final DateTime Function() _reloj;
 
   DateTime get ahora => _reloj();
@@ -390,6 +369,35 @@ class GuardadorCosas {
     if (h == null) return null;
     return (int.tryParse(h[1] ?? '') ?? 1) * 60 + (h[2] == null ? 0 : 30);
   }
+}
+
+class GuardadorCosas extends LectorCosas {
+  GuardadorCosas({
+    required this.tareas,
+    required this.eventos,
+    required this.movimientos,
+    required this.nutricion,
+    this.crearApunte,
+    this.sueno,
+    this.ejercicio,
+    this.ponerAlarma,
+    this.deudaPorFrase,
+    super.reloj,
+  });
+
+  final TareasRepository tareas;
+  final EventosRepository eventos;
+  final MovimientosRepository movimientos;
+  final NutricionRepository nutricion;
+  final CrearApunteConDeshacer? crearApunte;
+  final SuenoRepository? sueno;
+  final EjercicioRepository? ejercicio;
+
+  /// Pone la alarma en el Reloj del teléfono. false = no se pudo (iPhone).
+  final Future<bool> Function(int hora, int minuto)? ponerAlarma;
+
+  /// Préstamos y devoluciones los lleva Plata con su propia lógica.
+  final Future<ChatTurno?> Function(String frase)? deudaPorFrase;
 
   // ── Guardar ─────────────────────────────────────────────────────────────
 
@@ -543,7 +551,7 @@ class GuardadorCosas {
           Sesion(
             titulo: tituloEntreno(c.texto),
             dia: c.dia ?? _hoy,
-            minutos: _minutos(c.texto),
+            minutos: LectorCosas._minutos(c.texto),
             notas: c.texto,
           ),
         );

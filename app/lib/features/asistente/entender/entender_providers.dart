@@ -45,6 +45,19 @@ final guardadorCosasProvider = Provider<GuardadorCosas>((ref) {
   );
 });
 
+/// Lo que ya está cargado de cada área, para ver las tarjetas en vivo.
+final datosAreasYaProvider = Provider.autoDispose<DatosAreas>(
+  (ref) => DatosAreas(
+    arbol: ref.watch(arbolCategoriasProvider),
+    cuentas: ref.watch(cuentasFinProvider).valueOrNull ?? const [],
+    movimientos: ref.watch(movimientosListProvider).valueOrNull ?? const [],
+    programados: ref.watch(programadosProvider).valueOrNull ?? const [],
+    alimentos: ref.watch(catalogoNutricionProvider).valueOrNull ?? const [],
+    vasoMl: ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250,
+    tipoCambio: ref.watch(tipoCambioProvider).valor,
+  ),
+);
+
 /// Lo que ya se sabe de cada área. Nada de esto puede frenar el guardado: lo
 /// que no cargue a tiempo queda vacío.
 final leerDatosAreasProvider = Provider<Future<DatosAreas> Function()>((ref) {
