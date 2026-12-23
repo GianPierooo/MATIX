@@ -14,10 +14,12 @@ import '../data/alarma_nativa.dart';
 import '../data/salud_nativa.dart';
 import '../data/sueno_rapido_nativo.dart';
 import '../domain/avisos_sueno.dart';
+import '../domain/completar_noche.dart';
 import '../domain/estimar_dormido.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
 import '../providers/sueno_providers.dart';
+import 'hora_dormir.dart';
 
 /// Sueño como pantalla suelta (mientras llega la carcasa de Cuerpo).
 class SuenoScreen extends StatelessWidget {
@@ -101,6 +103,12 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
     final porConfirmar = n
         .where((x) => x.noche == anoche && x.completa && x.dormidoPorConfirmar)
         .firstOrNull;
+    // Noches viejas sin hora de dormir (anoche se completa en Anoche).
+    final omitidas = ref.watch(omitidasSuenoProvider).valueOrNull ?? const {};
+    final viejas = nochesSinHoraDeDormir(
+      n,
+      omitidas: omitidas,
+    ).where((x) => x.noche != anoche).toList();
     return RefreshIndicator(
       onRefresh: _refrescar,
       child: ListView(
@@ -109,6 +117,8 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
           for (final (i, t) in [
             _Anoche(horario: h, noches: n, ahora: ahora),
             if (porConfirmar != null) _DormidoCard(noche: porConfirmar),
+            if (viejas.isNotEmpty)
+              _CompletarCard(horario: h, noches: n, faltan: viejas),
             _Ahora(horario: h, noches: n, ahora: ahora),
             _Semana(horario: h, noches: n, ahora: ahora),
             const _AlarmaCard(),
@@ -217,22 +227,23 @@ class _Anoche extends StatelessWidget {
     final d = n?.dormido;
     final String? grande;
     final String chico;
+    // Se levantó pero falta a qué hora se durmió: se completa aquí mismo.
+    final faltaDormir = n != null && n.despertado != null && n.acostado == null;
     if (d == null) {
       grande = 'Sin dato';
-      chico = n?.acostado != null
+      chico = faltaDormir
+          ? 'Te levantaste a las ${horaAmPm(minutoLima(n.despertado!))}; '
+                'falta a qué hora te dormiste'
+          : n?.acostado != null
           ? 'Te acostaste a las ${horaAmPm(minutoLima(n!.acostado!))}; '
                 'falta la hora de levantarte'
           : 'Toca "Me voy a dormir" esta noche y lo cuento yo';
     } else {
       grande = null;
       chico =
-          '${hhmm(minutoLima(n!.acostado!))} a '
-          '${hhmm(minutoLima(n.despertado!))} · '
-          '${nocheCumplida(n, horario)
-              ? 'meta cumplida'
-              : d < kSuenoMinimo
-              ? 'te faltó sueño'
-              : 'fuera de tu meta'}';
+          '${horaAmPm(minutoLima(n!.acostado!))} a '
+          '${horaAmPm(minutoLima(n.despertado!))} · '
+          '${estadoNoche(n, horario)}';
     }
     return Container(
       padding: const EdgeInsets.all(16),
@@ -285,6 +296,18 @@ class _Anoche extends StatelessWidget {
                     fontSize: 13,
                   ),
                 ),
+                if (faltaDormir) ...[
+                  const SizedBox(height: 8),
+                  FilledButton.tonal(
+                    onPressed: () => mostrarPreguntaHoraDormir(
+                      context,
+                      noche: n,
+                      horario: horario,
+                      noches: noches,
+                    ),
+                    child: const Text('Completar'),
+                  ),
+                ],
               ],
             ),
           ),
@@ -323,6 +346,7 @@ class _AhoraState extends ConsumerState<_Ahora> {
     try {
       String mensaje;
       var cumplio = false;
+      NocheSueno? sinHora;
       if (a == AccionSueno.meVoyADormir) {
         await acc.meVoyADormir();
         mensaje = 'Listo, anoté tu hora. Que descanses.';
@@ -335,6 +359,8 @@ class _AhoraState extends ConsumerState<_Ahora> {
             .where((n) => n.noche == nocheDeDespertar(DateTime.now()))
             .firstOrNull;
         cumplio = n != null && nocheCumplida(n, widget.horario);
+        if (n != null && n.acostado == null && n.despertado != null)
+          sinHora = n;
         final d = n?.dormido;
         mensaje = d == null
             ? 'Buen día. Anoté a qué hora te levantaste.'
@@ -351,6 +377,17 @@ class _AhoraState extends ConsumerState<_Ahora> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(mensaje)));
+      // No tocó "Me voy a dormir": se pregunta ahí mismo, sin inventarla.
+      if (sinHora != null) {
+        final noches = await ref.read(nochesSuenoProvider.future);
+        if (!mounted) return;
+        await mostrarPreguntaHoraDormir(
+          context,
+          noche: sinHora,
+          horario: widget.horario,
+          noches: noches,
+        );
+      }
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -364,11 +401,14 @@ class _AhoraState extends ConsumerState<_Ahora> {
   @override
   Widget build(BuildContext context) {
     final h = widget.horario;
-    final avisos = avisosSueno(
-      horario: h,
-      noches: widget.noches,
-      ahora: widget.ahora,
-    )..sort((a, b) => b.prioridad.compareTo(a.prioridad));
+    // "Completar" vive en Anoche; aquí solo dormir y despertar.
+    final avisos =
+        avisosSueno(
+            horario: h,
+            noches: widget.noches,
+            ahora: widget.ahora,
+          ).where((a) => a.accion != AccionSueno.completarNoche).toList()
+          ..sort((a, b) => b.prioridad.compareTo(a.prioridad));
     final aviso = avisos.firstOrNull;
     final noche = h.proximaNoche(widget.ahora);
     final enCurso = noche.contiene(widget.ahora);
@@ -574,7 +614,7 @@ class _Semana extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'La franja verde es tu meta: de 7 a 8 h. En índigo, las noches '
-            'cumplidas; en ámbar, las que no.',
+            'cumplidas (horas y hora de acostarte); en ámbar, las que no.',
             style: TextStyle(color: MatixColors.muted, fontSize: 12),
           ),
         ],
@@ -921,6 +961,46 @@ class _DormidoCard extends ConsumerWidget {
                 child: const Text('Apenas me acosté'),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Noches viejas con hora de levantarse y sin la de dormir: se completan
+/// una por una, un toque cada una. Nada se cambia sin que él elija.
+class _CompletarCard extends StatelessWidget {
+  const _CompletarCard({
+    required this.horario,
+    required this.noches,
+    required this.faltan,
+  });
+
+  final HorarioSueno horario;
+  final List<NocheSueno> noches;
+
+  /// La más nueva primero.
+  final List<NocheSueno> faltan;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = faltan.first;
+    return _Tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Titulo(
+            faltan.length == 1
+                ? 'TE FALTA 1 NOCHE POR COMPLETAR'
+                : 'TE FALTAN ${faltan.length} NOCHES POR COMPLETAR',
+          ),
+          PreguntaHoraDormir(
+            key: ValueKey(n.noche),
+            noche: n,
+            horario: horario,
+            noches: noches,
+            conNombre: true,
           ),
         ],
       ),

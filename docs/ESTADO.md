@@ -605,6 +605,16 @@
 > (`SuenoExtras.swift`, `SuenoActividad.swift` compartido, `SuenoActividadApp.swift`;
 > `--activar` suma `NSSupportsLiveActivities`). Falta: probar en el Honor y
 > en el iPhone.
+> Noches sin hora de dormir (23-dic): en producción las 7 noches tenían solo la
+> hora de levantarse (nunca se tocó Me voy a dormir; ningún camino perdía el
+> toque). Ahora, al tocar Ya estoy despierto sin esa hora, Sueño pregunta ¿A qué
+> hora te dormiste? con horas de un toque (tu horario, lo de costumbre, por tu
+> teléfono si hay permiso de Acceso al uso), Otra hora y No me acuerdo; si se
+> despertó desde la alarma, el widget o la notificación, Hoy lo pide en la
+> mañana. Anoche dice qué falta y tiene Completar; las noches viejas se
+> completan una por una en su tarjeta. Solo cuenta la hora que él elige. Anoche
+> separa las horas de la hora de acostarse (dormiste bien, te acostaste 1 h 10
+> min tarde) y usa un solo formato de hora (11:10 pm).
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

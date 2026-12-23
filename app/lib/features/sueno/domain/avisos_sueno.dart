@@ -6,7 +6,13 @@ import 'horario_sueno.dart';
 import 'registro_sueno.dart';
 
 /// Qué hace el botón del aviso.
-enum AccionSueno { meVoyADormir, yaEstoyDespierto }
+enum AccionSueno {
+  meVoyADormir,
+  yaEstoyDespierto,
+
+  /// Falta la hora de dormir de anoche: abre Sueño para completarla.
+  completarNoche,
+}
 
 /// Un aviso de Sueño para "Lo importante hoy" (se traduce a `AvisoHoy`).
 class AvisoSueno {
@@ -29,6 +35,7 @@ class AvisoSueno {
   String get textoAccion => switch (accion) {
     AccionSueno.meVoyADormir => 'Me voy a dormir',
     AccionSueno.yaEstoyDespierto => 'Ya estoy despierto',
+    AccionSueno.completarNoche => 'Completar',
   };
 }
 
@@ -39,6 +46,9 @@ const Duration kVentanaNocheDespues = Duration(hours: 3);
 
 /// Cuánto tiempo después de la alarma sigue "Ya estoy despierto".
 const Duration kVentanaManana = Duration(hours: 3);
+
+/// Cuánto tiempo después de levantarse sigue "¿A qué hora te dormiste?".
+const Duration kVentanaCompletar = Duration(hours: 14);
 
 List<AvisoSueno> avisosSueno({
   required HorarioSueno horario,
@@ -59,10 +69,34 @@ List<AvisoSueno> avisosSueno({
       AvisoSueno(
         id: 'sueno-despierto-${fechaIso(anoche.diaLima)}',
         titulo: 'Ya tienes que levantarte',
-        detalle: 'Sonó a las ${horaAmPm(minutoLima(anoche.fin))}. Confírmalo y '
+        detalle:
+            'Sonó a las ${horaAmPm(minutoLima(anoche.fin))}. Confírmalo y '
             'cuento tus horas.',
         accion: AccionSueno.yaEstoyDespierto,
         prioridad: 90,
+      ),
+    );
+  }
+
+  // Mañana: confirmó que despertó pero falta a qué hora se durmió (tocó
+  // "Ya estoy despierto" en la alarma, el widget o la notificación sin
+  // haber tocado "Me voy a dormir"). Sin esa hora no se cuentan sus horas.
+  final ayer = porDia[hoy.subtract(const Duration(days: 1))];
+  final desp = ayer?.despertado;
+  if (ayer != null &&
+      desp != null &&
+      ayer.acostado == null &&
+      !ahora.isBefore(desp) &&
+      ahora.difference(desp) < kVentanaCompletar) {
+    out.add(
+      AvisoSueno(
+        id: 'sueno-completar-${fechaIso(ayer.noche)}',
+        titulo: '¿A qué hora te dormiste?',
+        detalle:
+            'Te levantaste a las ${horaAmPm(minutoLima(desp))}. Dime a '
+            'qué hora te dormiste y cuento tus horas.',
+        accion: AccionSueno.completarNoche,
+        prioridad: 80,
       ),
     );
   }
@@ -121,8 +155,7 @@ class ProgresoMetaSueno {
   bool get enRiesgo => (7 - transcurridas) + cumplidas < 5;
 
   /// Va por debajo de 5 de 7 en lo transcurrido.
-  bool get atrasada =>
-      transcurridas > 0 && cumplidas / transcurridas < 5 / 7;
+  bool get atrasada => transcurridas > 0 && cumplidas / transcurridas < 5 / 7;
 }
 
 ProgresoMetaSueno progresoMetaSueno(

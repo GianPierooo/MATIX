@@ -126,6 +126,38 @@ final prefsSuenoProvider =
       PrefsSuenoNotifier.new,
     );
 
+/// Noches sin hora de dormir que dijo que no recuerda (fechas ISO): ya no se
+/// le piden. Solo en este teléfono.
+class OmitidasSuenoNotifier extends AsyncNotifier<Set<String>> {
+  static const _k = 'sueno_sin_hora_omitidas';
+
+  @override
+  Future<Set<String>> build() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      return (p.getStringList(_k) ?? const []).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> agregar(String fecha) async {
+    final s = {...?state.valueOrNull, fecha};
+    state = AsyncData(s);
+    try {
+      final p = await SharedPreferences.getInstance();
+      // Las más nuevas bastan: las viejas salen de la ventana de 60 días.
+      final l = s.toList()..sort();
+      await p.setStringList(_k, l.length > 90 ? l.sublist(l.length - 90) : l);
+    } catch (_) {}
+  }
+}
+
+final omitidasSuenoProvider =
+    AsyncNotifierProvider<OmitidasSuenoNotifier, Set<String>>(
+      OmitidasSuenoNotifier.new,
+    );
+
 final saludNativaProvider = Provider<SaludNativa>((_) => const SaludNativa());
 
 final suenoRapidoProvider = Provider<SuenoRapidoNativo>(

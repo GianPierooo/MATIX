@@ -219,6 +219,9 @@ hay y qué falta.
   confirmarla, bajar las horas de anoche. Al encender la extensión del
   iPhone: Sueño en la pantalla de bloqueo, botones del Centro de control y la
   actividad en vivo al marcar Me voy a dormir (docs/Sueno_Atajos_iPhone.md).
+  Noches sin hora de dormir: tocar Ya estoy despierto sin Me voy a dormir y
+  elegir la hora en la hoja; completar las 7 noches viejas en su tarjeta y ver
+  que Anoche y Tu semana ya cuentan las horas.
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos

@@ -90,15 +90,20 @@ final _avisosSuenoComoHoy = FutureProvider<List<AvisoHoy>>((ref) async {
         ruta: 'sueno',
         // La alarma sin confirmar no se descarta: se confirma.
         descartable: a.accion != AccionSueno.yaEstoyDespierto,
-        alAccionar: () async {
-          switch (a.accion) {
-            case AccionSueno.meVoyADormir:
-              await acciones.meVoyADormir();
-            case AccionSueno.yaEstoyDespierto:
-              await acciones.yaEstoyDespierto();
-          }
-          ref.invalidate(avisosHoySuenoProvider);
-        },
+        // "Completar" no corre nada aquí: abre Sueño, donde elige la hora.
+        alAccionar: a.accion == AccionSueno.completarNoche
+            ? null
+            : () async {
+                switch (a.accion) {
+                  case AccionSueno.meVoyADormir:
+                    await acciones.meVoyADormir();
+                  case AccionSueno.yaEstoyDespierto:
+                    await acciones.yaEstoyDespierto();
+                  case AccionSueno.completarNoche:
+                    return;
+                }
+                ref.invalidate(avisosHoySuenoProvider);
+              },
       ),
   ];
 });

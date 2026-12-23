@@ -167,6 +167,23 @@ bool nocheCumplida(NocheSueno n, HorarioSueno h) {
   return !n.acostado!.isAfter(prog.inicio.add(kToleranciaAcostarse));
 }
 
+/// Cómo le fue a una noche con dato, separando las horas dormidas de la
+/// hora de acostarse: "dormiste bien, te acostaste 1 h 10 min tarde".
+String estadoNoche(NocheSueno n, HorarioSueno h) {
+  final d = n.dormido;
+  if (d == null) return '';
+  if (nocheCumplida(n, h)) return 'meta cumplida';
+  final tarde = n.acostado!.difference(h.nocheDe(n.noche).inicio);
+  final esTarde = tarde > kToleranciaAcostarse;
+  final cola = 'te acostaste ${duracionTexto(tarde)} tarde';
+  final horas = d < kSuenoMinimo
+      ? 'te faltó sueño'
+      : d > kSuenoMaximo
+      ? 'dormiste de más'
+      : 'dormiste bien';
+  return esTarde ? '$horas, $cola' : horas;
+}
+
 /// Noches cumplidas seguidas, contando hacia atrás desde la última noche
 /// que ya terminó. Si la última noche todavía no tiene registro (es de
 /// mañana y aún no confirma), se salta sin romper la racha.

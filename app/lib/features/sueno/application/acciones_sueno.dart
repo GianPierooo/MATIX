@@ -16,6 +16,7 @@ import '../data/salud_nativa.dart';
 import '../data/sueno_rapido_nativo.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
+import '../domain/completar_noche.dart';
 import '../domain/estimar_dormido.dart';
 import '../domain/rutina_sueno.dart';
 import '../domain/salud_sueno.dart';
@@ -306,6 +307,41 @@ Future<void> confirmarHoraDormido(Ref ref, NocheSueno n, DateTime? en) async {
   ref.invalidate(nochesSuenoProvider);
 }
 
+/// Completa una noche que solo tenía la hora de levantarse con la hora en que
+/// él dice que se durmió. Solo esa hora, la que él eligió: nunca se inventa.
+Future<void> completarHoraDormir(Ref ref, NocheSueno n, DateTime en) async {
+  if (!horaDormirValida(n, en)) {
+    throw ArgumentError('La hora no cabe en esa noche.');
+  }
+  final repo = ref.read(suenoRepositoryProvider);
+  // Se lee de nuevo por si cambió (otro teléfono, la cola del widget).
+  final actual = await repo.noche(n.noche) ?? n;
+  await repo.guardar(actual.copyWith(acostado: en.toUtc()));
+  ref.invalidate(nochesSuenoProvider);
+  ref.invalidate(avisosHoySuenoProvider);
+}
+
+/// "No me acuerdo": esa noche deja de pedirse (solo en este teléfono).
+Future<void> omitirNocheSinHora(Ref ref, DateTime noche) async {
+  await ref.read(omitidasSuenoProvider.notifier).agregar(fechaIso(noche));
+}
+
+/// Android con el permiso de Acceso al uso: a qué hora se durmió según el
+/// teléfono, para ofrecerla como opción. Null si no se puede. No lanza.
+Future<DateTime?> horaDormirPorTelefono(Ref ref, NocheSueno n) async {
+  try {
+    final d = n.despertado;
+    if (d == null || !SuenoRapidoNativo.esAndroid) return null;
+    final nativo = ref.read(suenoRapidoProvider);
+    if (!await nativo.usoPermiso()) return null;
+    final usos = await nativo.usos(d.subtract(kNocheMasLarga), d);
+    return estimarDormidoSinAcostarse(despertado: d, usos: usos);
+  } catch (e) {
+    debugPrint('Sueño: no pude leer el uso del teléfono ($e).');
+    return null;
+  }
+}
+
 /// Cuántos días atrás se leen de Health Connect cada vez.
 const int kDiasSalud = 14;
 
@@ -357,6 +393,11 @@ class AccionesSueno {
   Future<bool> proponerDormido() => proponerHoraDormido(_ref);
   Future<void> confirmarDormido(NocheSueno n, DateTime? en) =>
       confirmarHoraDormido(_ref, n, en);
+  Future<void> completarDormir(NocheSueno n, DateTime en) =>
+      completarHoraDormir(_ref, n, en);
+  Future<void> omitirNoche(DateTime noche) => omitirNocheSinHora(_ref, noche);
+  Future<DateTime?> dormirPorTelefono(NocheSueno n) =>
+      horaDormirPorTelefono(_ref, n);
 
   Future<void> guardarHorario(HorarioSueno h) async {
     await _ref.read(suenoRepositoryProvider).guardarHorario(h);
