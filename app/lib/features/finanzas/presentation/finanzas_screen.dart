@@ -194,7 +194,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Finanzas'),
+        title: const Text('Plata'),
         actions: [
           // Lectura con IA (foto al chat del cerebro): solo con cerebro.
           // Sin cerebro, el botón "Leer recibo o Yape" lee en el teléfono.
@@ -215,7 +215,7 @@ class _FinanzasScreenState extends ConsumerState<FinanzasScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Dashboard',
+            tooltip: 'Tus gráficos',
             icon: const Icon(Icons.insights_outlined),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -504,7 +504,7 @@ class _ResumenCard extends StatelessWidget {
           ),
           const SizedBox(height: MatixSpacing.m),
           Text(
-            montoSoles(balance),
+            solesConSigno(balance),
             style: TextStyle(
               fontSize: 30,
               fontWeight: FontWeight.w800,

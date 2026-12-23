@@ -67,3 +67,16 @@ double saldoInicialPara(Cuenta c, double saldoActual, double deseado) {
   final movido = ((saldoActual - c.saldoInicial) * 100).round();
   return ((deseado * 100).round() - movido) / 100;
 }
+
+/// Cómo te pagan en el paso 2 del asistente.
+enum ModoPago { mensual, quincena, irregular }
+
+/// «Falta el monto de Internet y Netflix…» si algún pago fijo elegido no
+/// tiene monto (antes se descartaban en silencio). null si todos lo tienen.
+String? avisoPagosSinMonto(List<String> nombres) {
+  if (nombres.isEmpty) return null;
+  final lista = nombres.length == 1
+      ? nombres.single
+      : '${nombres.sublist(0, nombres.length - 1).join(', ')} y ${nombres.last}';
+  return 'Falta el monto de $lista. Ponlo o quítalo con la X para seguir.';
+}

@@ -363,17 +363,17 @@ class _EditorMovimientoScreenState
                     segments: const [
                       ButtonSegment(
                         value: TipoMovimiento.gasto,
-                        label: Text('Gasto'),
+                        label: _EtiquetaTipo('Gasto'),
                         icon: Icon(Icons.south_west, size: 16),
                       ),
                       ButtonSegment(
                         value: TipoMovimiento.ingreso,
-                        label: Text('Ingreso'),
+                        label: _EtiquetaTipo('Ingreso'),
                         icon: Icon(Icons.north_east, size: 16),
                       ),
                       ButtonSegment(
                         value: TipoMovimiento.transferencia,
-                        label: Text('Transferir'),
+                        label: _EtiquetaTipo('Transferir'),
                         icon: Icon(Icons.swap_horiz, size: 16),
                       ),
                     ],
@@ -747,4 +747,17 @@ class _CampoTipoCambio extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Etiqueta de un tipo en una sola línea: en pantallas angostas se achica en
+/// vez de partirse («Transferir» salía en dos líneas).
+class _EtiquetaTipo extends StatelessWidget {
+  const _EtiquetaTipo(this.texto);
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(texto, maxLines: 1, softWrap: false),
+  );
 }

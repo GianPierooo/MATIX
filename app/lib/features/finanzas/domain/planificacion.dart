@@ -358,7 +358,7 @@ AvisoTope? avisoTope(
           : 'Te pasaste en $nombre $periodo',
       cuerpo:
           'Llevas ${soles(a.gastado)} de ${soles(a.monto)}. '
-          'Ábrelo en Finanzas y mira en qué se fue.',
+          'Ábrelo en Plata y mira en qué se fue.',
       clave: clave,
     );
   }

@@ -307,6 +307,17 @@
 > funciona en la moneda de la cuenta. Pendiente: pagos programados y metas
 > siguen en soles; las deudas sobre una cuenta en dólares se suman en soles.
 >
+> Correcciones de Plata tras la prueba completa (23-dic-2026, 0122): cuándo
+> te pagan vive en la base (`fin_config_plata`: día, segundo día por
+> quincena y pago irregular), no solo en el teléfono; el asistente pide el
+> monto de los pagos fijos elegidos sin monto en vez de descartarlos; lo
+> apartado en metas sin cuenta baja el "Hoy puedes gastar" (una sola vez);
+> sin saldos puestos se invita a ponerlos en vez de "S/ 0.00"; "Te queda"
+> negativo lleva signo; Pagos por hacer se ve aunque no haya pagos; textos
+> en Plata (sin "Finanzas" ni "Dashboard"). `application/pagar_fijo.dart`
+> (`pagoFijoDeTexto`, `pagarFijo`) es la función única de "Ya pagué" y
+> lista para que VOZ la use en "pagué la luz".
+>
 > Revisión transversal de UI (13-dic-2026): errores en español claro
 > (`core/error_amable.dart`, `explicarError`) en vez de la excepción cruda;
 > Más sin inglés ni "cerebro", intensidad de avisos oculta sin servidor y filas

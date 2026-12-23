@@ -6,6 +6,7 @@ import '../domain/avisos_cargos.dart';
 import '../domain/avisos_hoy_plata.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/pagos.dart';
+import 'pagar_fijo.dart';
 import 'plata_prefs.dart';
 import '../domain/planificacion.dart';
 import '../presentation/formato_finanzas.dart';
@@ -79,31 +80,15 @@ Future<void> pagarDirecto(
   PagoPrevisto p,
   ArbolCategorias arbol,
 ) async {
-  final prog = p.programado;
-  if (prog != null) {
-    await ref
-        .read(planificacionRepoProvider)
-        .registrarProgramado(
-          prog,
-          categoriaTexto: textoCategoriaPrincipal(
-            prog.categoriaId,
-            arbol,
-            porDefecto: 'Otros',
-          ),
-        );
-    ref.invalidate(programadosProvider);
-    ref.invalidate(movimientosListProvider);
-    return;
-  }
-  final d = p.deuda!;
-  await ref
-      .read(deudasRepoProvider)
-      .abonar(
-        d.id,
-        monto: d.pendiente,
-        fecha: ahoraLima(),
-        cuentaId: d.cuentaId,
-      );
+  // La misma función que usa «pagué la luz» (pagar_fijo.dart).
+  await pagarFijo(
+    planificacion: ref.read(planificacionRepoProvider),
+    deudas: ref.read(deudasRepoProvider),
+    p: p,
+    arbol: arbol,
+    hoy: ahoraLima(),
+  );
+  ref.invalidate(programadosProvider);
   ref.invalidate(deudasProvider);
   ref.invalidate(movimientosListProvider);
 }

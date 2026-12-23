@@ -45,7 +45,7 @@ class _DashboardFinanzasScreenState
     final ahora = ahoraLima();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Dashboard')),
+      appBar: AppBar(title: const Text('Tus gráficos')),
       body: movimientosAsync.when(
         loading: () => const Esqueleto(filas: 4, alto: 96),
         error: (_, _) => EstadoError(

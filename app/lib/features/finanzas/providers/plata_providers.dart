@@ -36,18 +36,29 @@ final disponibleHoyProvider = Provider<DisponibleHoy?>((ref) {
   final programados = ref.watch(programadosProvider).valueOrNull;
   if (cuentas == null || movs == null || programados == null) return null;
   if (!cuentas.any((c) => !c.archivada && !c.esTarjeta)) return null;
+  if (ref.watch(faltanSaldosProvider)) return null;
   return disponibleHoy(
     cuentas: cuentas,
     saldos: ref.watch(saldosSolesProvider),
     apartado: ref.watch(apartadoCuentasProvider),
+    apartadoSinCuenta: ref.watch(apartadoSinCuentaProvider),
     programados: programados,
     pagos: ref.watch(pagosPrevistosProvider),
     tarjetas: ref.watch(estadosTarjetasProvider),
     movimientos: movs,
     hoy: ahoraLima(),
     diaCobro: ref.watch(prefsPlataProvider).diaPago,
+    diaCobro2: ref.watch(prefsPlataProvider).diaPago2,
     tipoCambio: ref.watch(tipoCambioProvider).valor,
   );
+});
+
+/// Tienes cuentas pero aún sin saldo: en vez de «S/ 0.00» se invita a
+/// ponerlo.
+final faltanSaldosProvider = Provider<bool>((ref) {
+  final cuentas = ref.watch(cuentasFinProvider).valueOrNull;
+  if (cuentas == null) return false;
+  return faltanSaldos(cuentas, ref.watch(saldosCuentasProvider));
 });
 
 /// Pagos, tarjetas e ingresos de los próximos 30 días con tu plata libre

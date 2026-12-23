@@ -95,9 +95,10 @@ class _SaldoTotalCardState extends ConsumerState<SaldoTotalCard> {
         ? ref.watch(tipoCambioProvider)
         : null;
     final apartado = ref
-        .watch(apartadoCuentasProvider)
-        .values
-        .fold<double>(0, (s, v) => s + v);
+            .watch(apartadoCuentasProvider)
+            .values
+            .fold<double>(0, (s, v) => s + v) +
+        ref.watch(apartadoSinCuentaProvider);
     // El total va en soles: las cuentas en dólares, al tipo de cambio de hoy.
     final total = cuentas.fold<double>(0, (t, c) => t + (enSoles[c.id] ?? 0));
     final sinSaldo = cuentas.where((c) => faltaSaldo(c, saldos[c.id] ?? 0)).length;
@@ -247,7 +248,14 @@ class EsteMesCard extends ConsumerWidget {
     final movs = ref.watch(movimientosListProvider).valueOrNull ?? const <Movimiento>[];
     final tope = ref.watch(topeMesProvider).valueOrNull;
     final arbol = ref.watch(arbolCategoriasProvider);
-    final diaPago = ref.watch(prefsPlataProvider).diaPago;
+    final prefs = ref.watch(prefsPlataProvider);
+    final hoy0 = hoyLima();
+    // Por quincena se muestra el día de pago que llega primero.
+    final diaPago = switch ((prefs.diaPago, prefs.diaPago2)) {
+      (final a?, final b?) =>
+        diasParaPago(b, hoy0) < diasParaPago(a, hoy0) ? b : a,
+      (final a, _) => a,
+    };
     final hoy = hoyLima();
     final r = resumenDeMes(movs, hoy.year, hoy.month);
     final avance = tope == null ? null : avancePresupuesto(tope, movs, arbol, hoy);
@@ -267,8 +275,11 @@ class EsteMesCard extends ConsumerWidget {
           ? MatixColors.muted
           : MatixColors.amber;
     }
+    // Con aire a la derecha: a 320 px «Salió» y «Te queda» no se pegan.
     Widget cifra(String t, double v, Color c) => Expanded(
-          child: Column(
+          child: Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(t, style: TextStyle(fontSize: 12, color: MatixColors.muted)),
@@ -283,6 +294,7 @@ class EsteMesCard extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
           ),
         );
     return Card(

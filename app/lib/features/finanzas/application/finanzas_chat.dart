@@ -298,7 +298,7 @@ class FinanzasChat implements ExtensionConComandos {
     } catch (_) {
       return _turno(
         'No pude guardarlo ahorita (¿sin internet?). Inténtalo de nuevo en un '
-        'rato o regístralo desde Finanzas.',
+        'rato o regístralo desde Plata.',
       );
     }
     final texto = describirListo(
@@ -492,7 +492,7 @@ class FinanzasChat implements ExtensionConComandos {
     if (proximos.isEmpty) {
       return _turno(
         todos.isEmpty
-            ? 'No tienes pagos programados. Agrégalos en Finanzas, en «Pagos programados».'
+            ? 'No tienes pagos programados. Agrégalos en Plata, en «Pagos por hacer».'
             : 'Nada por pagar en los próximos 7 días.',
       );
     }
@@ -776,7 +776,7 @@ class FinanzasChat implements ExtensionConComandos {
         try {
           await _movs.borrar(p.movimiento.id);
         } catch (_) {
-          return _turno('No pude borrarlo ahorita. Hazlo desde Finanzas.');
+          return _turno('No pude borrarlo ahorita. Hazlo desde Plata.');
         }
         return _turno(
           'Borrado. Ya no cuenta en tus saldos.',

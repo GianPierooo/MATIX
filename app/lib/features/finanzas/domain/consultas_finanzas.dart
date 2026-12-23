@@ -221,7 +221,7 @@ String responderConsulta(
       };
       final activas = cuentas.where((x) => !x.archivada).toList();
       if (activas.isEmpty) {
-        return 'Aún no tienes cuentas. Créalas en Finanzas, en «Tus cuentas».';
+        return 'Aún no tienes cuentas. Créalas en Plata, en «Tus cuentas».';
       }
       // Cada cuenta en su moneda; el total en soles (bloque 4).
       String enSuMoneda(Cuenta x) {

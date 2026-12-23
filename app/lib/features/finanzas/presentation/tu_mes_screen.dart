@@ -100,7 +100,7 @@ class TuMesScreen extends ConsumerWidget {
                   const SizedBox(width: 8),
                   _Kpi(
                     'Te queda',
-                    montoSoles(r.balance),
+                    solesConSigno(r.balance),
                     r.balance < 0 ? MatixColors.red : MatixColors.accent,
                   ),
                 ],

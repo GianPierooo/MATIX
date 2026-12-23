@@ -11,6 +11,11 @@ final NumberFormat _montoFmt = NumberFormat('#,##0.00');
 /// Formatea un monto en soles: `S/ 1,234.50`. Siempre con dos decimales.
 String montoSoles(double monto) => 'S/ ${_montoFmt.format(monto.abs())}';
 
+/// Saldo o balance con su signo si es negativo: `− S/ 50.00` o `S/ 50.00`.
+/// Para «Te queda» y el balance (un negativo sin signo engaña).
+String solesConSigno(double monto) =>
+    monto < 0 ? '− ${montoSoles(monto)}' : montoSoles(monto);
+
 /// Un monto en su moneda: `S/ 1,234.50` o `US\$ 25.00` (bloque 4).
 String montoMoneda(double monto, Moneda moneda) =>
     moneda.esDolar ? 'US\$ ${_montoFmt.format(monto.abs())}' : montoSoles(monto);

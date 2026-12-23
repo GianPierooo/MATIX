@@ -38,7 +38,27 @@ class PagosSemanaCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pagos = ref.watch(pagosPrevistosProvider);
-    if (pagos.isEmpty) return const SizedBox.shrink();
+    // Sin pagos también se ve: así «Pagos por hacer» se encuentra sin ir al
+    // menú ⋮ (antes la tarjeta desaparecía).
+    if (pagos.isEmpty) {
+      if (!ref.watch(programadosProvider).hasValue) {
+        return const SizedBox.shrink();
+      }
+      return Card(
+        child: ListTile(
+          leading: Icon(Icons.event_repeat, color: MatixColors.accent),
+          title: const Text('Pagos por hacer'),
+          subtitle: const Text(
+            'Agrega la luz, el internet o el alquiler y te aviso antes de '
+            'cada pago.',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ProgramadosScreen()),
+          ),
+        ),
+      );
+    }
     final r = resumenPagosSemana(pagos, hoyLima());
     return Card(
       child: InkWell(

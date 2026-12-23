@@ -142,6 +142,17 @@ Map<String, double> apartadoPorCuenta(Iterable<MetaCompra> metas) {
   return {for (final e in out.entries) e.key: e.value / 100};
 }
 
+/// Lo apartado en metas activas SIN cuenta («Ninguna en especial»). Esa
+/// plata está en alguna de tus cuentas, así que se resta una sola vez del
+/// total libre (las que tienen cuenta ya se restan por [apartadoPorCuenta]).
+double apartadoSinCuenta(Iterable<MetaCompra> metas) {
+  var c = 0;
+  for (final m in metas) {
+    if (m.cuentaId == null && m.activa) c += (m.apartado * 100).round();
+  }
+  return c / 100;
+}
+
 /// Lo más que se puede sacar de una meta (lo apartado).
 double maximoParaSacar(MetaCompra m) => m.apartado;
 
@@ -260,7 +271,7 @@ AvisoMeta? avisoMeta(
         clave: '$base-lista',
         titulo: 'Ya juntaste para ${m.nombre}',
         cuerpo: 'Tienes ${soles(m.apartado)} apartados. Cuando lo compres, '
-            'márcalo en Finanzas y se anota el gasto.',
+            'márcalo en Plata y se anota el gasto.',
         ritmo: p.ritmo,
         metaId: m.id,
       );

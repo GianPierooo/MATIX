@@ -179,7 +179,7 @@ List<AvisoPago> avisosDeudasPorVencer(
     final previo = DateTime(dia.year, dia.month, dia.day - diasAntes, 9);
     final elDia = DateTime(dia.year, dia.month, dia.day, 9);
     final cuerpo = '${soles(d.pendiente)}. Cuando le pagues, márcalo en '
-        'Finanzas, Pagos por hacer.';
+        'Plata, Pagos por hacer.';
     if (diasAntes > 0 && previo.isAfter(ahora)) {
       out.add(AvisoPago(
         clave: 'fin-deuda-${d.id}-$iso-antes',

@@ -58,7 +58,9 @@ class _AsistentePlataState extends ConsumerState<AsistentePlataScreen> {
   final _cuentas = <_FilaCuenta>[];
   bool _cuentasCargadas = false;
   // Paso 2
+  ModoPago _modo = ModoPago.mensual;
   int? _diaPago;
+  int? _diaPago2;
   final _sueldo = TextEditingController();
   // Paso 3
   final _pagos = <_FilaPagoFijo>[];
@@ -84,7 +86,14 @@ class _AsistentePlataState extends ConsumerState<AsistentePlataScreen> {
       _cuentas.add(_FilaCuenta(c.nombre, c.tipo,
           cuenta: c, saldo: faltaSaldo(c, s) ? '' : s.toStringAsFixed(2)));
     }
-    _diaPago = ref.read(prefsPlataProvider).diaPago;
+    final prefs = ref.read(prefsPlataProvider);
+    _diaPago = prefs.diaPago;
+    _diaPago2 = prefs.diaPago2;
+    _modo = prefs.pagoIrregular
+        ? ModoPago.irregular
+        : prefs.diaPago2 != null
+        ? ModoPago.quincena
+        : ModoPago.mensual;
   }
 
   void _ir(int paso) {
@@ -122,7 +131,7 @@ class _AsistentePlataState extends ConsumerState<AsistentePlataScreen> {
     } catch (e) {
       setState(() {
         _guardando = false;
-        _error = errorLegible(e);
+        _error = e is _FaltaMonto ? e.texto : errorLegible(e);
       });
       return;
     }
@@ -157,23 +166,39 @@ class _AsistentePlataState extends ConsumerState<AsistentePlataScreen> {
     ref.invalidate(cuentasFinProvider);
   }
 
+  /// Se guarda en la base (0122), no solo en el teléfono, con o sin monto.
   Future<void> _guardarDiaPago() async {
-    final dia = _diaPago;
-    await ref.read(prefsPlataProvider.notifier).guardarDiaPago(dia);
+    final irregular = _modo == ModoPago.irregular;
+    final dia = irregular ? null : _diaPago;
+    final dia2 = _modo == ModoPago.quincena && dia != null ? _diaPago2 : null;
+    if (!irregular && dia == null) return; // No lo dijo: se salta.
+    await ref
+        .read(prefsPlataProvider.notifier)
+        .guardarPago((dia: dia, dia2: dia2, irregular: irregular));
     final monto = montoDeCampo(_sueldo.text);
     if (dia == null || monto == null) return;
     final arbol = ref.read(arbolCategoriasProvider);
-    await ref.read(planificacionRepoProvider).guardarProgramado(filaProgramado(
-          nombre: 'Sueldo',
-          tipo: TipoMovimiento.ingreso,
-          monto: monto,
-          proximaFecha: proximaFechaDelDia(dia, hoyLima()),
-          categoriaId: arbol.buscar('Sueldo', TipoMovimiento.ingreso)?.id,
-          avisarDiasAntes: 0,
-        ));
+    final hoy = hoyLima();
+    // Por quincena, un ingreso fijo por cada día (lo que te pagan cada vez).
+    for (final (i, d) in [dia, ?dia2].indexed) {
+      await ref.read(planificacionRepoProvider).guardarProgramado(filaProgramado(
+            nombre: dia2 == null ? 'Sueldo' : 'Sueldo (quincena ${i + 1})',
+            tipo: TipoMovimiento.ingreso,
+            monto: monto,
+            proximaFecha: proximaFechaDelDia(d, hoy),
+            categoriaId: arbol.buscar('Sueldo', TipoMovimiento.ingreso)?.id,
+            avisarDiasAntes: 0,
+          ));
+    }
   }
 
   Future<void> _guardarPagos() async {
+    // Un pago elegido sin monto no se descarta en silencio: se pide.
+    final aviso = avisoPagosSinMonto([
+      for (final p in _pagos)
+        if (montoDeCampo(p.monto.text) == null) p.nombre,
+    ]);
+    if (aviso != null) throw _FaltaMonto(aviso);
     final arbol = ref.read(arbolCategoriasProvider);
     final repo = ref.read(planificacionRepoProvider);
     final hoy = hoyLima();
@@ -200,7 +225,17 @@ class _AsistentePlataState extends ConsumerState<AsistentePlataScreen> {
     const titulos = ['Tus cuentas', 'Tu día de pago', 'Tus pagos fijos'];
     return Scaffold(
       appBar: AppBar(
-        title: Text('Paso ${_paso + 1} de 3 · ${titulos[_paso]}'),
+        // En dos líneas para que el título no se corte en pantallas chicas.
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Paso ${_paso + 1} de 3',
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+            ),
+            Text(titulos[_paso]),
+          ],
+        ),
         leading: _paso == 0
             ? const CloseButton()
             : BackButton(onPressed: () => _ir(_paso - 1)),
@@ -361,33 +396,66 @@ class _AsistentePlataState extends ConsumerState<AsistentePlataScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        _explica('¿Qué día del mes te pagan? Te digo cuánto falta y cuánto '
-            'te tiene que durar la plata hasta entonces.'),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (var d = 1; d <= 31; d++)
-              ChoiceChip(
-                label: Text('$d'),
-                selected: _diaPago == d,
-                onSelected: (s) => setState(() => _diaPago = s ? d : null),
-              ),
+        _explica('¿Cuándo te pagan? Te digo cuánto falta y cuánto te tiene '
+            'que durar la plata hasta entonces.'),
+        SegmentedButton<ModoPago>(
+          segments: const [
+            ButtonSegment(value: ModoPago.mensual, label: Text('Al mes')),
+            ButtonSegment(value: ModoPago.quincena, label: Text('Quincena')),
+            ButtonSegment(value: ModoPago.irregular, label: Text('Irregular')),
           ],
+          selected: {_modo},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) => setState(() => _modo = s.first),
         ),
-        if (_diaPago != null) ...[
-          const SizedBox(height: 12),
-          Text(textoDiaPago(_diaPago!, hoy),
-              style: TextStyle(color: MatixColors.accent, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 16),
-          _campoMonto(_sueldo, label: '¿Cuánto te pagan? (opcional)'),
-          const SizedBox(height: 6),
-          Text('Si lo pones, lo agrego como ingreso fijo de cada mes.',
-              style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+        const SizedBox(height: 16),
+        if (_modo == ModoPago.irregular)
+          Text(
+            'Sin día fijo: calculo lo que puedes gastar hasta fin de mes y '
+            'no te vuelvo a pedir el día.',
+            style: TextStyle(fontSize: 14, color: MatixColors.muted),
+          )
+        else ...[
+          if (_modo == ModoPago.quincena)
+            _explica('Primer día de pago:'),
+          _chipsDia(_diaPago, (d) => setState(() => _diaPago = d)),
+          if (_modo == ModoPago.quincena && _diaPago != null) ...[
+            const SizedBox(height: 12),
+            _explica('Segundo día de pago:'),
+            _chipsDia(_diaPago2, (d) => setState(() => _diaPago2 = d)),
+          ],
+          if (_diaPago != null) ...[
+            const SizedBox(height: 12),
+            Text(textoDiaPago(_diaPago!, hoy),
+                style: TextStyle(color: MatixColors.accent, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 16),
+            _campoMonto(
+              _sueldo,
+              label: _modo == ModoPago.quincena
+                  ? '¿Cuánto te pagan cada quincena? (opcional)'
+                  : '¿Cuánto te pagan? (opcional)',
+            ),
+            const SizedBox(height: 6),
+            Text('Si lo pones, lo agrego como ingreso fijo.',
+                style: TextStyle(fontSize: 12, color: MatixColors.muted)),
+          ],
         ],
       ],
     );
   }
+
+  Widget _chipsDia(int? elegido, ValueChanged<int?> alElegir) => Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (var d = 1; d <= 31; d++)
+            ChoiceChip(
+              label: Text('$d'),
+              selected: elegido == d,
+              onSelected: (s) => alElegir(s ? d : null),
+            ),
+        ],
+      );
 
   Widget _pasoPagos() {
     final usados = {for (final p in _pagos) p.nombre.toLowerCase()};
@@ -448,4 +516,10 @@ class _AsistentePlataState extends ConsumerState<AsistentePlataScreen> {
       ],
     );
   }
+}
+
+/// Un pago fijo elegido sin monto (se le dice al usuario, no se descarta).
+class _FaltaMonto implements Exception {
+  const _FaltaMonto(this.texto);
+  final String texto;
 }

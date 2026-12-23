@@ -8,6 +8,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../../widgets/animados.dart';
 import '../../../widgets/estados.dart';
+import '../application/plata_prefs.dart';
 import '../application/tipo_cambio.dart';
 import '../domain/disponible_hoy.dart';
 import '../domain/tarjetas.dart';
@@ -29,7 +30,27 @@ class DisponibleHoyCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final d = ref.watch(disponibleHoyProvider);
-    if (d == null) return const SizedBox.shrink();
+    if (d == null) {
+      // Cuentas sin saldo: se invita a ponerlo en vez de un S/ 0.00 falso.
+      if (!ref.watch(faltanSaldosProvider)) return const SizedBox.shrink();
+      return Card(
+        child: ListTile(
+          leading: Icon(Icons.account_balance_wallet_outlined,
+              color: MatixColors.accent),
+          title: const Text('¿Cuánto tienes hoy?'),
+          subtitle: const Text(
+            'Pon el saldo de tus cuentas y te digo cuánto puedes gastar hoy.',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () {
+            Tacto.ligero();
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CuentasScreen()),
+            );
+          },
+        ),
+      );
+    }
     final pasado = d.porDia < 0;
     final falta = d.faltaAntesDelCobro;
     // Con cuentas en dólares: avisa si el tipo de cambio no es el de hoy.
@@ -84,7 +105,7 @@ class DisponibleHoyCard extends ConsumerWidget {
                   'tarjetas antes de esa fecha.',
                   style: TextStyle(fontSize: 12, color: MatixColors.muted),
                 ),
-              if (!d.tieneCobro)
+              if (!d.tieneCobro && !ref.watch(prefsPlataProvider).pagoIrregular)
                 Text(
                   'Dime tu día de pago (Pagos por hacer → Sueldo) para '
                   'calcularlo hasta tu cobro.',

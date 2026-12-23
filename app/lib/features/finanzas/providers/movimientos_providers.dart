@@ -170,6 +170,10 @@ final metasCompraProvider = FutureProvider<List<MetaCompra>>(
 final apartadoCuentasProvider = Provider<Map<String, double>>((ref) =>
     apartadoPorCuenta(ref.watch(metasCompraProvider).valueOrNull ?? const []));
 
+/// Lo apartado en metas sin cuenta: se resta del «Hoy puedes gastar».
+final apartadoSinCuentaProvider = Provider<double>((ref) =>
+    apartadoSinCuenta(ref.watch(metasCompraProvider).valueOrNull ?? const []));
+
 /// Avisos de metas de hoy («vas bien», «te atrasaste», «ya juntaste», «se
 /// pasó la fecha»). Para Notificaciones: avisar una vez por `clave`.
 final avisosMetasProvider = Provider<List<AvisoMeta>>((ref) => avisosMetas(

@@ -97,13 +97,20 @@ DisponibleHoy disponibleHoy({
   required Iterable<EstadoTarjeta> tarjetas,
   required Iterable<Movimiento> movimientos,
   required DateTime hoy,
+  double apartadoSinCuenta = 0,
   int? diaCobro,
+  int? diaCobro2,
   double tipoCambio = tipoCambioReferencia,
 }) {
   final h = _d(hoy);
   final c = proximoCobro(programados, h);
-  // Sin sueldo programado: el día de pago que dijiste, o el fin de mes.
-  final porDia = diaCobro == null ? null : proximoDiaDelMes(diaCobro, h);
+  // Sin sueldo programado: el día de pago que dijiste (por quincena, el que
+  // llegue primero), o el fin de mes.
+  DateTime? porDia = diaCobro == null ? null : proximoDiaDelMes(diaCobro, h);
+  if (porDia != null && diaCobro2 != null) {
+    final otro = proximoDiaDelMes(diaCobro2, h);
+    if (otro.isBefore(porDia)) porDia = otro;
+  }
   final cobro = c?.fecha ?? porDia ?? DateTime(h.year, h.month + 1, 0);
   final dias = cobro.difference(h).inDays < 1 ? 1 : cobro.difference(h).inDays;
 
@@ -116,6 +123,9 @@ DisponibleHoy disponibleHoy({
     liquido += ((saldos[id] ?? 0) * 100).round();
     liquido -= ((apartado[id] ?? 0) * 100).round();
   }
+  // Metas «Ninguna en especial»: su plata está en tus cuentas, se resta una
+  // vez del total (no está en [apartado], así que no se cuenta dos veces).
+  liquido -= (apartadoSinCuenta * 100).round();
 
   var comprometido = 0;
   for (final p in pagos) {
@@ -251,4 +261,16 @@ List<EventoPlata> calendarioPlata({
             (saldo += (e.esIngreso ? 1 : -1) * (e.monto * 100).round()) / 100,
       ),
   ];
+}
+
+/// Si aún no pusiste el saldo de ninguna cuenta (todas las que no son
+/// tarjeta arrancan en 0 y siguen en 0 o menos): el «Hoy puedes gastar»
+/// saldría S/ 0.00 y engañaría, así que se invita a poner el saldo.
+bool faltanSaldos(Iterable<Cuenta> cuentas, Map<String, double> saldos) {
+  final liquidas = [
+    for (final c in cuentas)
+      if (!c.archivada && !c.esTarjeta) c,
+  ];
+  return liquidas.isNotEmpty &&
+      liquidas.every((c) => c.saldoInicial == 0 && (saldos[c.id] ?? 0) <= 0);
 }
