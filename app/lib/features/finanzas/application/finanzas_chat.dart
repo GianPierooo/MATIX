@@ -107,8 +107,9 @@ class FinanzasChat implements ExtensionConComandos {
 
   /// "completa pagué la luz" (de "ya pagué la luz, márcala como hecha") es
   /// una tarea, no un gasto sin monto.
+  /// "cuánto me han pagado" tampoco: es una pregunta.
   static final RegExp _reOrdenDeTarea = RegExp(
-    r'^(?:completa|marca|reabre|desmarca)\b',
+    r'^(?:completa|marca|reabre|desmarca|(?:y\s+)?cuant[oa]s?)\b',
   );
 
   @override

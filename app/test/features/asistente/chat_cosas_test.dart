@@ -2,6 +2,7 @@
 // guardado de verdad, que cada cosa se deshace por su lado y que nada se
 // pierde ni se inventa. Datos inventados.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/features/sueno/domain/registro_sueno.dart';
 
 import 'voz_chat.dart';
 
@@ -194,5 +195,54 @@ void main() {
       expect(t.tablasCambiadas, isEmpty, reason: f);
       expect(t.respuesta, isNot(contains('frases cortas como')), reason: f);
     }
+  });
+
+  test('"pagué la luz" deja hecho el pago fijo y Deshacer lo devuelve', () async {
+    final w = MundoVoz();
+    await w.correr('pagué la luz');
+    expect(w.plan.pagados, [('b', w.movs.lista.single.id)]);
+    await w.ultimo.deshacer!.ejecutar();
+    expect(w.movs.lista, isEmpty);
+    expect(w.plan.cambios['b'], {
+      'proxima_fecha': '2026-12-08',
+      'activo': true,
+    });
+  });
+
+  test('con su propio monto también es el pago fijo; muy distinto, no', () async {
+    final w = MundoVoz();
+    await w.correr('pagué 92 de luz');
+    expect(w.movs.lista.single.monto, 92);
+    expect(w.plan.pagados, hasLength(1));
+
+    // Un foco no es el recibo.
+    final x = MundoVoz();
+    await x.correr('pagué 6 por una luz para la bici');
+    expect(x.plan.pagados, isEmpty);
+  });
+
+  test('"me acosté a las 11" completa la noche que ya tenía el despertar', () async {
+    final w = MundoVoz();
+    final noche = DateTime.utc(2026, 12, 16);
+    // Se levantó a las 6:30 a. m. de Lima.
+    final previa = NocheSueno(
+      noche: noche,
+      despertado: DateTime.utc(2026, 12, 17, 11, 30),
+    );
+    w.sueno.lista[noche] = previa;
+    await w.correr('anoche me acosté a las 11');
+    final n = w.sueno.lista[noche]!;
+    expect(n.acostado, DateTime.utc(2026, 12, 17, 4));
+    expect(n.despertado, previa.despertado);
+    expect(w.ultimo.respuesta, contains('7 h 30 min'));
+    await w.ultimo.deshacer!.ejecutar();
+    expect(w.sueno.lista[noche]!.acostado, isNull);
+  });
+
+  test('sin saber a qué hora se levantó, pregunta y no guarda', () async {
+    final w = MundoVoz();
+    await w.correr('me acosté a las 11');
+    expect(w.sueno.lista, isEmpty);
+    expect(w.ultimo.respuesta, contains('a qué hora te despertaste'));
   });
 }

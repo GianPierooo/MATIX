@@ -509,6 +509,14 @@ Cosa? _pasado(
       ).hasMatch(n)) {
     return hecho(TipoCosa.gasto, texto: 'gasté $todo', monto: monto);
   }
+  // "me hice las uñas por 55": algo que se hizo y su precio.
+  if (monto != null &&
+      !reEntreno.hasMatch(n) &&
+      RegExp(
+        r'^me\s+(?:hice|corte|pinte|puse|arregle|depile|lleve|consegui|saque)\s.*\s(?:por|a|en)\s+\d+(?:[.,]\d+)?(?:\s+soles)?$',
+      ).hasMatch(n)) {
+    return hecho(TipoCosa.gasto, texto: 'gasté $todo', monto: monto);
+  }
   if (monto != null && _otroVerboPlata.hasMatch(n)) {
     final entro = RegExp(r'que\s+me\s').hasMatch(n);
     return hecho(
@@ -622,6 +630,10 @@ Cosa? _pasado(
           RegExp(r'\b(?:vendi|cobre|gane)\b').hasMatch(n) ||
           previas.isNotEmpty &&
               previas.last.tipo == TipoCosa.ingreso &&
+              // "me pagaron 1800 y el contador me cobró 100": eso ya salió.
+              !RegExp(
+                r'\b(?:cobro|cobraron|costo|costaron|salio|salieron|vino|vinieron|gast[a-z]+)\b',
+              ).hasMatch(n) &&
               !conMoneda;
       return hecho(
         sigue ? TipoCosa.ingreso : TipoCosa.gasto,
@@ -810,7 +822,9 @@ DateTime _diaPasado(String texto, DateTime ahora) {
     var x = DateTime.utc(hoy.year, mes + 1, int.parse(f[1]!));
     if (x.isAfter(hoy))
       x = DateTime.utc(hoy.year - 1, mes + 1, int.parse(f[1]!));
-    return x;
+    // "le di 30 a mi sobrino por navidad", dicho antes de navidad: es el
+    // motivo, no fue hace un año.
+    return hoy.difference(x).inDays > 300 ? hoy : x;
   }
   final e = RegExp(r'\bel\s+(\d{1,2})\b(?!\s*(?:soles|%))').firstMatch(n);
   if (e != null) {
@@ -915,11 +929,33 @@ Cosa _sueno(String s, String todo, DateTime dia, DateTime ahora) {
       if (!fin.isAfter(ini)) fin = fin.add(const Duration(hours: 12));
     }
   }
+  // "me acosté a las 11": solo la hora de dormir. Sirve para completar una
+  // noche que ya tiene la de levantarse.
+  if (r == null && !siesta) {
+    final u = RegExp(
+      '(?:acoste|dormi|dormid[oa]|eche|tumbe|sec[oa]|jato|rendid[oa]|cama|jatee)[a-z ]*?\\s+a\\s+las?\\s+$hr(?:\\s+de\\s+la\\s+(manana|madrugada))?',
+    ).firstMatch(n);
+    if (u != null) {
+      final a = leer(u, 1);
+      final deNoche =
+          a.h > 12 ||
+          u[4] == null &&
+              (a.mer == 'p' || a.mer == null && a.h >= 7 && a.h < 12);
+      if (a.h <= 23) {
+        ini = (deNoche ? noche : base).add(
+          Duration(
+            hours: a.h > 12 ? a.h : a.h % 12 + (deNoche ? 12 : 0),
+            minutes: a.m,
+          ),
+        );
+      }
+    }
+  }
   final d = RegExp(
     r'(\d{1,2})(?::(\d{2}))?\s+horas?(\s+y\s+media)?',
   ).firstMatch(n);
-  final horas = ini != null
-      ? fin!.difference(ini).inMinutes / 60
+  final horas = ini != null && fin != null
+      ? fin.difference(ini).inMinutes / 60
       : d == null
       ? null
       : int.parse(d[1]!) + (d[3] != null || d[2] == '30' ? .5 : 0);

@@ -290,3 +290,63 @@ Aprender (`features/asistente/aprendizaje/`, offline-first como los atajos):
   vía `anotar_no_entendido()` (suma atómica). Solo en la base, nunca en logs;
   sin red se junta en la copia local y sube después. Sirve para alimentar el
   banco con pedidos reales.
+
+## 14. Dictar varias cosas de un tiro (motor `asistente/entender`)
+
+Para qué: «gasté 25 en taxi, reunión con Ana el viernes 4pm y comprar pan»
+guardaba UN gasto y perdía lo demás. Ahora cada cosa se guarda con lo suyo.
+Todo es puro, sin red y sin IA: funciona con la PC apagada.
+
+Tubería (`entender(texto, ahoraPared) → List<Cosa>`):
+
+1. `dicho.dart`: arregla el dictado (tipeos, muletillas, jerga de plata, horas
+   y montos hablados) y aplica las correcciones («a las 5, no, mejor a las 6»).
+2. `separar.dart`: parte por significado, aunque no haya comas. Ante la duda no
+   corta. Varios precios de un mismo verbo salen por separado.
+3. `entender.dart`: clasifica cada trozo solo. Los planes miran al futuro y lo
+   ya hecho al pasado; el día se hereda («ayer gasté 60 en gasolina y 7 en el
+   peaje») y se cuenta desde lo anterior («un día antes»).
+4. `guardar_cosas.dart`: `LectorCosas` dice cómo quedaría (vista previa) y
+   `GuardadorCosas` guarda con los repositorios de cada área, con su Deshacer.
+
+Regla de oro: nada se pierde ni se inventa. Lo que no calza queda con
+`segura: false`: se dice y se ofrece como tarea. Una prueba revisa que ninguna
+frase del banco pierda palabras al separar.
+
+Preguntas: primero las formas exactas (`nlu/preguntas.dart`) y, si ninguna
+calza, el tema (`nlu/tema_pregunta.dart`): de qué habla, de cuándo y qué quiere
+saber. `esPreguntaSuelta` reconoce las que no empiezan como pregunta, para que
+nunca acaben guardadas como gasto o tarea. Consultas nuevas: qué comiste un día,
+una noche concreta de sueño, tareas vencidas y qué sigue.
+
+Órdenes al revés (`nlu/ordenes.dart`): «ya no va la reunión», «adelanta una
+hora la clase», «el vuelo lo reprogramaron para el 5 de enero, muévelo». «Deshaz
+lo que acabas de guardar» quita lo último (10 minutos).
+
+Hoja del botón Matix (`features/captura/`): una tarjeta por cada cosa mientras
+hablas; se tocan para corregir, se quitan, y un toque guarda todas. Deshacer por
+cada una y para todas. Dictado (`dictado_nativo_service.dart`): es-PE (o el
+español más cercano), en el teléfono si tiene el idioma, texto en vivo, no corta
+en las pausas (hasta 90 s) y entre varias versiones elige la que mejor se
+entiende (`alternativas.dart`).
+
+Aprende (`aprendido.dart`), en la misma tabla `asistente_alias`: si cambias la
+hora a la otra lectura, esa hora queda preferida; si cambias el tipo de una
+tarjeta, lo mismo dicho otro día sale con ese tipo.
+
+Toques contados en el código (falta medir segundos en el teléfono):
+
+| Camino | Antes | Ahora |
+|---|---|---|
+| Botón Matix: abrir, micrófono, guardar | 3 | 3 |
+| Widget Anotar, Voz: abre escuchando, guardar | 2 | 2 |
+| Widget Pregúntale, micrófono | abría el chat sin escuchar | 2, abre escuchando |
+| Ícono de Matix (Android), Anotar por voz | no existía | mantener, elegir, guardar |
+
+Siri no anota por voz: solo tiene los dos atajos de Sueño.
+
+@@MEDIDAS@@
+
+No hace sin IA: apagar alarmas (las maneja el Reloj), corregir por frase un
+movimiento viejo (se toca en Plata), adivinar comidas que no están en el catálogo
+ni conversar de temas libres. Cuando no puede, lo dice.

@@ -37,6 +37,7 @@ final guardadorCosasProvider = Provider<GuardadorCosas>((ref) {
       return (a.id, () => repo.borrar(a.id));
     },
     sueno: ref.watch(suenoRepositoryProvider),
+    planificacion: ref.watch(planificacionRepoProvider),
     ejercicio: ref.watch(ejercicioRepoProvider),
     ponerAlarma: (h, m) => ref
         .read(alarmaNativaProvider)
@@ -55,6 +56,7 @@ final datosAreasYaProvider = Provider.autoDispose<DatosAreas>(
     alimentos: ref.watch(catalogoNutricionProvider).valueOrNull ?? const [],
     vasoMl: ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250,
     tipoCambio: ref.watch(tipoCambioProvider).valor,
+    noches: ref.watch(nochesSuenoProvider).valueOrNull ?? const [],
   ),
 );
 
@@ -70,12 +72,13 @@ final leerDatosAreasProvider = Provider<Future<DatosAreas> Function()>((ref) {
   }
 
   return () async {
-    final (cats, cuentas, movs, prog, alim) = await (
+    final (cats, cuentas, movs, prog, alim, noches) = await (
       suave(ref.read(categoriasFinProvider.future)),
       suave(ref.read(cuentasFinProvider.future)),
       suave(ref.read(movimientosListProvider.future)),
       suave(ref.read(programadosProvider.future)),
       suave(ref.read(catalogoNutricionProvider.future)),
+      suave(ref.read(nochesSuenoProvider.future)),
     ).wait;
     return DatosAreas(
       arbol: ArbolCategorias(cats ?? const []),
@@ -85,6 +88,7 @@ final leerDatosAreasProvider = Provider<Future<DatosAreas> Function()>((ref) {
       alimentos: alim ?? const [],
       vasoMl: ref.read(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250,
       tipoCambio: ref.read(tipoCambioProvider).valor,
+      noches: noches ?? const [],
     );
   };
 });

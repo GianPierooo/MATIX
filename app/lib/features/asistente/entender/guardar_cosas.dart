@@ -9,16 +9,20 @@ library;
 
 import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../../core/comandos/fechas_es.dart' as fechas;
+import '../../../core/formatos.dart';
 import '../../ejercicio/data/ejercicio_repository.dart';
 import '../../ejercicio/domain/sesion.dart';
 import '../../eventos/data/eventos_repository.dart';
 import '../../eventos/domain/borrador_evento.dart';
+import '../../finanzas/application/pagar_fijo.dart' show pagoFijoDeTexto;
 import '../../finanzas/application/registro_rapido.dart';
 import '../../finanzas/data/movimientos_repository.dart';
+import '../../finanzas/data/planificacion_repository.dart';
 import '../../finanzas/domain/captura_rapida.dart';
 import '../../finanzas/domain/catalogo_finanzas.dart';
 import '../../finanzas/domain/deudas.dart';
 import '../../finanzas/domain/movimiento.dart';
+import '../../finanzas/domain/pagos.dart';
 import '../../finanzas/domain/planificacion.dart';
 import '../../finanzas/presentation/formato_finanzas.dart';
 import '../../matix/data/matix_chat_repository.dart' show ChatTurno;
@@ -27,6 +31,7 @@ import '../../nutricion/domain/alimento.dart';
 import '../../nutricion/domain/comandos_nutricion.dart';
 import '../../nutricion/domain/registro.dart';
 import '../../sueno/data/sueno_repository.dart';
+import '../../sueno/domain/completar_noche.dart' show horaDormirValida;
 import '../../sueno/domain/registro_sueno.dart';
 import '../../tareas/data/tareas_repository.dart';
 import '../../tareas/domain/ordenes_tareas.dart' show fraseFecha;
@@ -45,7 +50,11 @@ class DatosAreas {
     this.alimentos = const [],
     this.vasoMl = 250,
     this.tipoCambio,
+    this.noches = const [],
   });
+
+  /// Para completar una noche a la que le falta la hora de dormir.
+  final List<NocheSueno> noches;
   final ArbolCategorias? arbol;
   final List<Cuenta> cuentas;
   final List<Movimiento> movimientos;
@@ -65,7 +74,12 @@ class LecturaCosa {
     this.comida,
     this.elegirComida = false,
     this.sinCatalogo = const [],
+    this.fijo,
   });
+
+  /// El pago fijo que se está pagando ("pagué la luz"): al guardar queda
+  /// hecho y pasa a su próxima fecha.
+  final Programado? fijo;
 
   /// "mañana a las 5:00 p. m.", "S/ 15.00 en Comida, hoy".
   final String detalle;
@@ -154,16 +168,23 @@ class LectorCosas {
             falta: 'Sueño solo guarda noches. Puedes pasarla a apunte',
           );
         }
-        if (!c.conHora || c.fin == null) {
+        if (c.conHora && c.fin == null) {
+          final n = nocheSinDormir(c, d.noches);
+          return n == null
+              ? const LecturaCosa('', falta: 'Dime a qué hora te despertaste')
+              : LecturaCosa(
+                  'de ${hora12(c.inicio!)} a ${hora12(fechas.ahoraLima(n.despertado!))}, '
+                  '${duracionMatix(n.despertado!.difference(fechas.limaAInstante(c.inicio!)))}',
+                );
+        }
+        if (!c.conHora) {
           return const LecturaCosa(
             '',
             falta: 'Dime de qué hora a qué hora dormiste',
           );
         }
-        final min = c.fin!.difference(c.inicio!).inMinutes;
-        final m = min % 60 == 0 ? '' : ' ${min % 60} min';
         return LecturaCosa(
-          'de ${hora12(c.inicio!)} a ${hora12(c.fin!)}, ${min ~/ 60} h$m',
+          'de ${hora12(c.inicio!)} a ${hora12(c.fin!)}, ${duracionMatix(c.fin!.difference(c.inicio!))}',
         );
       case TipoCosa.entreno:
         final min = _minutos(c.texto);
@@ -191,9 +212,43 @@ class LectorCosas {
     );
   }
 
-  static String hora12(DateTime p) {
-    final h = p.hour % 12 == 0 ? 12 : p.hour % 12;
-    return '$h:${p.minute.toString().padLeft(2, '0')} ${p.hour < 12 ? 'a. m.' : 'p. m.'}';
+  static String hora12(DateTime p) => horaMatix(p);
+
+  /// "me acosté a las 11": la noche que ya tiene la hora de levantarse y le
+  /// falta esa. null si no hay o si la hora no cabe.
+  static NocheSueno? nocheSinDormir(Cosa c, Iterable<NocheSueno> noches) {
+    final en = fechas.limaAInstante(c.inicio!);
+    final noche = nocheDeAcostarse(en);
+    for (final n in noches) {
+      if (n.noche == noche && n.acostado == null && horaDormirValida(n, en)) {
+        return n;
+      }
+    }
+    return null;
+  }
+
+  /// "pagué la luz", "pagué 85 de internet": el pago fijo del que se habla.
+  /// Con un monto muy distinto del suyo no se asume que sea ese.
+  Programado? _pagoFijo(String texto, double? monto, DatosAreas d, DateTime hoy) {
+    if (!RegExp(
+      r'\b(?:pague|pagamos|cancele|cancelamos|abone)\b',
+    ).hasMatch(normalizarTexto(texto))) {
+      return null;
+    }
+    final p = pagoFijoDeTexto(
+      texto,
+      pagosPrevistos(
+        programados: d.programados,
+        deudas: const [],
+        desde: DateTime(hoy.year, hoy.month, 1),
+        hasta: hoy.add(const Duration(days: 35)),
+        hoy: hoy,
+      ),
+    )?.programado;
+    if (p == null || p.monto <= 0) return null;
+    return monto == null || monto >= p.monto / 2 && monto <= p.monto * 2
+        ? p
+        : null;
   }
 
   /// "mañana a las 5:00 p. m., cada lunes".
@@ -232,7 +287,15 @@ class LectorCosas {
               ).hasMatch(m[1]!),
             )
             .firstOrNull;
-    if (m == null) return '';
+    if (m == null) {
+      // "menú 12", "la quincena mil seiscientos": la palabra que queda.
+      final x = RegExp(
+        r'\b(?!(?:soles|sol|hoy|ayer|anoche|yape|plin|efectivo|con|los|las|una|gaste|pague|pagaron|pago|como|unos|ya)\b)[a-z]{3,}\b',
+      ).firstMatch(n);
+      if (x == null) return '';
+      final w = c.titulo.substring(x.start, x.end);
+      return w[0].toUpperCase() + w.substring(1);
+    }
     final p = c.titulo.substring(m.end - m[1]!.length, m.end);
     return p[0].toUpperCase() + p.substring(1);
   }
@@ -265,6 +328,17 @@ class LectorCosas {
       moneda: leido?.moneda,
     );
     var pie = '';
+    final fijo = tipo.esGasto ? _pagoFijo(c.texto, b.monto, d, hoy) : null;
+    if (fijo != null) {
+      pie = b.monto == null
+          ? ' (el monto de tu pago fijo)'
+          : ' (tu pago fijo ${fijo.nombre})';
+      b = b.copyWith(
+        monto: b.monto ?? fijo.monto,
+        categoriaId: b.categoriaId ?? fijo.categoriaId,
+        cuentaId: b.cuentaId ?? fijo.cuentaId,
+      );
+    }
     if (b.monto == null && !tipo.esTransferencia) {
       // "pagué la luz": si es un pago fijo, ya se sabe cuánto es.
       final p = programadoDe('${b.nota} ${c.texto}', d.programados, tipo);
@@ -300,6 +374,7 @@ class LectorCosas {
     return LecturaCosa(
       '${t.replaceFirst(RegExp(r'^una? (?:gasto|ingreso|transferencia) de '), '')}$pie',
       movimiento: l,
+      fijo: fijo,
     );
   }
 
@@ -382,6 +457,7 @@ class GuardadorCosas extends LectorCosas {
     this.ejercicio,
     this.ponerAlarma,
     this.deudaPorFrase,
+    this.planificacion,
     super.reloj,
   });
 
@@ -391,6 +467,9 @@ class GuardadorCosas extends LectorCosas {
   final NutricionRepository nutricion;
   final CrearApunteConDeshacer? crearApunte;
   final SuenoRepository? sueno;
+
+  /// Para dar por hecho el pago fijo que se pagó.
+  final PlanificacionRepository? planificacion;
   final EjercicioRepository? ejercicio;
 
   /// Pone la alarma en el Reloj del teléfono. false = no se pudo (iPhone).
@@ -398,6 +477,26 @@ class GuardadorCosas extends LectorCosas {
 
   /// Préstamos y devoluciones los lleva Plata con su propia lógica.
   final Future<ChatTurno?> Function(String frase)? deudaPorFrase;
+
+  /// Enlaza el gasto con su pago fijo para que no cuente dos veces. Si no se
+  /// puede, el gasto ya quedó y Plata pregunta después si era ese pago.
+  Future<bool> _darPorPagado(Programado? p, String movId, DatosAreas d) async {
+    final plan = planificacion;
+    if (p == null || plan == null) return false;
+    try {
+      return await plan.enlazarProgramado(
+        p,
+        movId,
+        categoriaTexto: textoCategoriaPrincipal(
+          p.categoriaId,
+          d.arbol ?? ArbolCategorias(const []),
+          porDefecto: 'Otros',
+        ),
+      );
+    } catch (_) {
+      return false;
+    }
+  }
 
   // ── Guardar ─────────────────────────────────────────────────────────────
 
@@ -441,12 +540,24 @@ class GuardadorCosas extends LectorCosas {
           TipoCosa.transferencia => 'Transferencia',
           _ => 'Gasto',
         };
+        final hecho = await _darPorPagado(l.fijo, m.id, d);
         return CosaGuardada(
-          '$que anotado: ${l.detalle}',
+          '$que anotado: ${l.detalle}${hecho ? '. Ya no sale en Pagos por hacer' : ''}',
           tablas: const ['movimientos'],
           herramienta: 'crear_movimiento',
           id: m.id,
-          deshacer: () => movimientos.borrar(m.id),
+          deshacer: () async {
+            await movimientos.borrar(m.id);
+            if (hecho) {
+              // El pago vuelve a su fecha, pendiente.
+              await planificacion!.guardarProgramado({
+                'proxima_fecha': l.fijo!.proximaFecha
+                    .toIso8601String()
+                    .substring(0, 10),
+                'activo': true,
+              }, id: l.fijo!.id);
+            }
+          },
         );
       case TipoCosa.deuda:
         final t = await deudaPorFrase?.call(c.texto);
@@ -523,6 +634,25 @@ class GuardadorCosas extends LectorCosas {
       case TipoCosa.sueno:
         final repo = sueno;
         if (repo == null) throw const FaltaDato('Anótalo en Sueño');
+        if (c.fin == null) {
+          // Se lee de nuevo por si cambió (otro teléfono, el widget).
+          final ya = await repo.noche(
+            nocheDeAcostarse(fechas.limaAInstante(c.inicio!)),
+          );
+          final n = LectorCosas.nocheSinDormir(c, [?ya]);
+          if (n == null) {
+            throw const FaltaDato('Dime a qué hora te despertaste');
+          }
+          await repo.guardar(
+            n.copyWith(acostado: fechas.limaAInstante(c.inicio!)),
+          );
+          return CosaGuardada(
+            'Completé tu noche: ${l.detalle}',
+            tablas: const ['sueno'],
+            herramienta: 'registrar_sueno',
+            deshacer: () => repo.guardar(n),
+          );
+        }
         final desp = c.fin!;
         final noche = DateTime.utc(
           desp.year,

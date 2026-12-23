@@ -131,7 +131,10 @@ extension _Cosas on MatixChatLocal {
         // "tareas de hoy", "100 dólares a soles": preguntas sin forma de
         // pregunta. Contestar nunca guarda nada que él no pidió.
         return null;
-      } else if (_loHaceBien(c, gana, limpio, ahora)) {
+      } else if (_loHaceBien(c, gana, limpio, ahora) &&
+          // "pagué 92 de luz": el comando no da por hecho el pago fijo.
+          (c.tipo != TipoCosa.gasto ||
+              g.leer(c, await _leerDatos()).fijo == null)) {
         final t = await _entender(limpio, ahora);
         if (t != null) return t;
       }
@@ -297,7 +300,7 @@ extension _Cosas on MatixChatLocal {
     DateTime ahora,
   ) async {
     if (c.tipo == TipoCosa.sueno &&
-        !c.conHora &&
+        c.fin == null &&
         !fechas.normFecha(c.texto).contains('siest')) {
       // "dormí 7 horas": la respuesta "de 11 a 6" se completa sola.
       final ayer = fechas.normFecha(c.texto).contains('ayer');
@@ -479,7 +482,7 @@ extension _Cosas on MatixChatLocal {
 
   /// "deshaz lo que acabas de guardar".
   static final _reDeshaz = RegExp(
-    r'^(?:no[,\s]+)?(?:deshaz(?:lo)?|deshacer|(?:borra|quita|elimina|cancela|olvida)\s+(?:eso(?:\s+ultimo)?|lo\s+que\s+(?:acabas|guardaste|anotaste)))(?:\s+(?:lo\s+(?:ultimo|que\b.*)|eso|la\s+ultima.*|el\s+ultimo.*|todo))?$',
+    r'^(?:no[,\s]+)?(?:deshaz(?:lo)?|deshacer|(?:borra|quita|elimina|cancela|olvida)\s+(?:eso(?:\s+ultimo)?|lo\s+que\s+(?:acabas|guardaste|anotaste)))(?:\s+(?:lo\s+(?:ultimo(?:\s+que\b.*)?|que\b.*)|eso|la\s+ultima.*|el\s+ultimo.*|todo))?$',
   );
 
   Future<ChatTurno?> _deshacerDicho(String m, DateTime ahora) async {

@@ -33,7 +33,7 @@ final reTransfer = RegExp(
   '(?:pase|meti|movi|transferi|mande|deposite|pasame|pasa|puse|guarde|separe|aparte)\\s+$montoRe\\s+'
   '(?:(?:de|desde|del|a|al|en|para)\\s+)?(?:mi\\s+|la\\s+|el\\s+|mis\\s+)?.*(?:cuenta|ahorros?|bcp|interbank|bbva|'
   'scotiabank|yape|plin|efectivo|banco|billetera|alcancia)'
-  '|(?:saque|retire)\\s+$montoRe\\s+(?:del?\\s+(?!ganancia)|en\\s+efectivo|para\\s))',
+  '|(?:saque|retire)\\s+$montoRe\\s+(?:del?\\s+(?!ganancia)|en\\s+efectivo|para\\s|en\\s+(?:el|un|una|la)\\s+(?:agente|cajero|ventanilla|banco))|retire\\s+$montoRe\$)',
 );
 
 final reComida = RegExp(
@@ -138,7 +138,7 @@ final rePregunta = RegExp(
   r'cuant[oa]s?|cuando|cual|cuales|quien|quienes|donde|como\s+(?!yo)|a\s+que|en\s+que|para\s+que|de\s+que|por\s+que|'
   r'que\s+(?!el\b|la\b|los\b|las\b|un\b|una\b|mi\b|tengo\s+que\b(?!\s+hacer\b)|hay\s+que\b|puedes\b|vuelva\b|buen|bien|lindo|chevere|rico|feo|tal\s+estas)|'
   r'(?:dime|dame|muestrame|ensename|cuentame(?!\s+(?:un|otro)\s+(?:chiste|cuento))|quiero\s+(?:saber|ver)|me\s+dices|sabes)\s+|'
-  r'(?:tengo|hay)\s+(?:algo|clases?\s+(?:hoy|manana)$|tiempo|espacio|hueco|pendientes$)|va\s+a\s+(?:llover|hacer)|llueve|'
+  r'(?:tengo|hay)\s+(?:algo|clases?\s+(?:hoy|manana)$|tiempo|espacio|hueco|pendientes$)|(?:tengo|hay)\s+(?:tareas|pendientes|cosas)\s+(?:vencid|atrasad|pendient|para\s+(?:hoy|manana))[a-z]*$|va\s+a\s+(?:llover|hacer)|llueve|'
   r'(?:estoy|estare)\s+(?:libre|ocupad)|mis\s+(?:tareas|pendientes|gastos|metas|eventos)|mi\s+(?:agenda|saldo|balance|dia)(?:\s|$)|'
   r'(?:me|nos)\s+alcanza|se\s+me\s+(?:cruza|cruzan|junta|juntan)|he\s+(?:dormido|gastado|entrenado|comido|ahorrado|tomado|bajado|subido)\b|(?:ya\s+)?(?:pague|gaste|entrene|cobre)\s+.*\bo\s+no$|(?:hay|tengo|queda|quedan)\s+(?:algun|alguna|alguien)|puedo\s+(?:gastar|comprar(?:me)?)|llego\s+a\s+fin\s+de\s+mes|(?:lista|listame|resumen|resumeme)\b|convierte|calcula|\d+\s*(?:mas|menos|por|entre|x)\s*\d+$)',
 );
@@ -161,7 +161,7 @@ final reEspecialista = RegExp('\\b(?:$_persona)\\b');
 /// Sustantivos que por sí solos son una cita, clase o salida.
 final reSustEvento = RegExp(
   '^(?:(?:la|el|un|una|mi|mis|otra|otro|primera?|segunda|ultima|gran)\\s+)*(?:$_persona|cita|citas|reunion|reu|junta|clase|clases|examen|examenes|parcial|final|practica|practicas|exposicion|sustentacion|'
-  'almuerzo|cena|desayuno|lonche|cafe|cafecito|chelas?|cumple|cumpleanos|aniversario|fiesta|matrimonio|boda|bautizo|graduacion|baby\\s+shower|quinceanero|'
+  'almuerzo|cena|desayuno|lonche|cafe|cafecito|chelas?|cumple|cumpleanos|aniversario|fiesta|parrilla(?=\\s+(?:donde|en|con|de|el)\\s)|matrimonio|boda|bautizo|graduacion|baby\\s+shower|quinceanero|'
   'partido|partidito|pichanga|fulbito|torneo|campeonato|concierto|obra|cine|teatro|pelicula|viaje|vuelo|paseo|excursion|campamento|misa|velorio|entierro|retiro|'
   'entrevista|audiencia|charla|conferencia|taller|curso|seminario|webinar|congreso|capacitacion|induccion|ensayo|sesion|terapia|control|chequeo|analisis|resonancia|ecografia|radiografia|operacion|cirugia|vacuna|'
   'turno|visita|llamada|videollamada|zoom|meet|simulacro|actuacion|feriado|parrillada|asado|polleria|reencuentro|intercambio|entrega|asesoria|tutoria|mentoria|feria|marcha|asamblea|votacion|elecciones|'
@@ -170,7 +170,7 @@ final reSustEvento = RegExp(
 
 /// Verbos en presente que anuncian un plan.
 final rePlanPresente = RegExp(
-  r'^(?:(?:viajo|vuelo|salgo\s+de\s+viaje|nos\s+(?:juntamos|vemos|reunimos|encontramos)|me\s+(?:junto|veo|reuno|encuentro)|quede\s+(?:con|en)|quedamos|'
+  r'^(?:(?:me\s+(?:mudo|caso|graduo|voy\s+de\s+viaje)|nos\s+(?:mudamos|casamos)|viajo|vuelo|salgo\s+de\s+viaje|nos\s+(?:juntamos|vemos|reunimos|encontramos)|me\s+(?:junto|veo|reuno|encuentro)|quede\s+(?:con|en)|quedamos|'
   r'ceno|almuerzo\s+con|desayuno\s+con|entro\s+a\s+(?:trabajar|clases?)|empiezo|empezamos|empieza|arranca|viene|vienen|llega|llegan|expongo|sustento|juega|jugamos|juego|se\s+casa|hay|toca|es|son|sera|(?:estoy|estare|estamos)\s+de\s+(?:guardia|viaje|turno|vacaciones|servicio)|me\s+(?:sacan|operan|hacen|atienden|ponen|entrevistan|dieron\s+(?:cita|turno))|(?:nos|la|lo|las|los)\s+(?:pasamos|celebramos|festejamos)|sale\s+(?:mi|el)\s+(?:vuelo|bus|avion))(?![a-z]))',
 );
 

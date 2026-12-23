@@ -2,6 +2,20 @@
 <!-- Atajos al mantener presionado el ícono de Matix (sesión SUEÑO). Marcan sin
      abrir la app: AtajoSuenoActivity encola y se cierra. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Anotar por voz: abre la hoja ya escuchando (mismo enlace que los
+         widgets, lo lee main.dart). -->
+    <shortcut
+        android:shortcutId="anotar_voz"
+        android:enabled="true"
+        android:icon="@drawable/ic_atajo_voz"
+        android:shortcutShortLabel="@string/atajo_voz_corto"
+        android:shortcutLongLabel="@string/atajo_voz_largo">
+        <intent
+            android:action="es.antonborri.home_widget.action.LAUNCH"
+            android:data="matixwidget://abrir?payload=anotar:voz"
+            android:targetPackage="dev.matix.matix"
+            android:targetClass="dev.matix.matix.MainActivity" />
+    </shortcut>
     <shortcut
         android:shortcutId="sueno_dormir"
         android:enabled="true"

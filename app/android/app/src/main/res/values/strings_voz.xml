@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Atajo al mantener presionado el ícono de Matix. -->
+    <string name="atajo_voz_corto">Anotar por voz</string>
+    <string name="atajo_voz_largo">Anotar por voz</string>
+</resources>

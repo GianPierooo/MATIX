@@ -77,7 +77,7 @@ class MundoVoz {
     final plata = FinanzasChat(
       movimientos: movs,
       catalogo: CuentasVoz(),
-      planificacion: MemPlan(),
+      planificacion: plan,
       deudas: deudas,
       hoy: () => DateTime(2026, 12, 17),
     );
@@ -95,6 +95,7 @@ class MundoVoz {
                 return ('a${apuntes.length}', () async => apuntes.remove(t));
               },
               sueno: sueno,
+              planificacion: plan,
               ejercicio: ejercicio,
               ponerAlarma: (h, m) async {
                 final hoy = DateTime.utc(2026, 12, 17, h, m);
@@ -111,8 +112,9 @@ class MundoVoz {
         arbol: ArbolCategorias(await CuentasVoz().listarCategorias()),
         cuentas: await CuentasVoz().listarCuentas(),
         movimientos: movs.lista,
-        programados: await MemPlan().listarProgramados(),
+        programados: await plan.listarProgramados(),
         alimentos: nutri.cat,
+        noches: sueno.lista.values.toList(),
       ),
       tareas: tareas,
       reloj: () => ahoraBanco,
@@ -155,6 +157,7 @@ class MundoVoz {
   final eventos = MemEventos();
   final apuntes = <String>[];
   final sueno = MemSueno();
+  final plan = MemPlan();
   final ejercicio = MemEjercicio();
   final alarmas = <DateTime>[];
   late final MatixChatLocal chat;

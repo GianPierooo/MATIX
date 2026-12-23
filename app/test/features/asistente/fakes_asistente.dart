@@ -164,6 +164,29 @@ class MemCat extends Fake implements CatalogoFinanzasRepository {
 }
 
 class MemPlan extends Fake implements PlanificacionRepository {
+  /// (programado, movimiento) enlazados y fechas devueltas al deshacer.
+  final pagados = <(String, String)>[];
+  final cambios = <String, Map<String, dynamic>>{};
+
+  @override
+  Future<bool> enlazarProgramado(
+    Programado p,
+    String movimientoId, {
+    String? categoriaTexto,
+  }) async {
+    pagados.add((p.id, movimientoId));
+    return true;
+  }
+
+  @override
+  Future<Programado> guardarProgramado(
+    Map<String, dynamic> fila, {
+    String? id,
+  }) async {
+    cambios[id!] = fila;
+    return (await listarProgramados()).firstWhere((p) => p.id == id);
+  }
+
   @override
   Future<List<Programado>> listarProgramados() async => [
     Programado(

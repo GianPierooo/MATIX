@@ -70,6 +70,17 @@ void main() {
     'compré verduras por 23 con 50 pollo por 19': [
       'gasto 12-17 23.5', 'gasto 12-17 19.0', //
     ],
+    'pasaje 3 soles menú 12 y un cafecito 5': [
+      'gasto 12-17 3.0', 'gasto 12-17 12.0', 'gasto 12-17 5.0', //
+    ],
+    // Se guardaban mal: un cobro como ingreso, una fecha de hace un año.
+    'me pagaron 1800 por un recibo y el contador me cobró 100': [
+      'ingreso 12-17 1800.0', 'gasto 12-17 100.0', //
+    ],
+    'le di treinta soles a mi sobrino por navidad': ['gasto 12-17 30.0'],
+    'dejé 500 de garantía por el depa y me mudo el 30': [
+      'gasto 12-17 500.0', 'evento 12-30', //
+    ],
     // El día se hereda.
     'ayer gasté 60 en gasolina y 7 en el peaje': [
       'gasto 12-16 60.0', 'gasto 12-16 7.0', //
@@ -100,7 +111,7 @@ void main() {
         .where((p) => !union.hasMatch(p))
         .toSet();
     final perdidas = <String>[];
-    for (final b in ['voz_es', 'voz_es_2a', 'voz_es_2b', 'voz_es_2c']) {
+    for (final b in ['voz_es', 'voz_es_2a', 'voz_es_2b', 'voz_es_2c', 'voz_es_2d']) {
       for (final f in leerBanco(b)) {
         final trozos = separarTrozos(f.frase).map((t) => t.texto).join(' ');
         final faltan = palabras(f.frase).difference(palabras(trozos));

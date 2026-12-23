@@ -135,7 +135,7 @@ String? preguntaPorTema(String frase) {
 
   // Plata.
   if (t(
-    r'gast[a-z]*|plata|dinero|soles|saldo|cuentas?|tarjetas?|deb[eo]n?|debia|pagar|pago|pagos|recibos?|cobr[a-z]*|ingres[a-z]*|gane|presupuesto|efectivo|yape|plin|bolsillo|billetera|fin\s+de\s+mes|alcanza|permitirme|gusto|tope|ahorr[a-z]*|prest[a-z]*',
+    r'gast[a-z]*|plata|dinero|soles|saldo|cuentas?|tarjetas?|deb[eo]n?|debia|pagar|pago|pagos|pagad[oa]|depositado|yapeado|recibos?|cobr[a-z]*|ingres[a-z]*|gane|presupuesto|efectivo|yape|plin|bolsillo|billetera|fin\s+de\s+mes|alcanza|permitirme|gusto|tope|ahorr[a-z]*|prest[a-z]*',
   )) {
     final per = _periodoPlata(n);
     if (t(r'me\s+deben?|quien(?:es)?\s+me')) return 'quién me debe';
@@ -153,7 +153,7 @@ String? preguntaPorTema(String frase) {
     )) {
       return 'qué me toca pagar';
     }
-    if (t(r'gane|ingres[a-z]*|cobre|entro|entraron|entrado|recibi|pagaron')) {
+    if (t(r'gane|ingres[a-z]*|cobre|entro|entraron|entrado|recibi|pagaron|(?:han|ha)\s+(?:pagado|depositado|yapeado)')) {
       return 'cuánto gané $per';
     }
     if (t(r'(?:mas|menos)\s+(?:este\s+mes\s+|esta\s+semana\s+)?que')) {

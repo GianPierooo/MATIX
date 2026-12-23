@@ -247,6 +247,20 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
         ).hasMatch(n.substring(tiempo.ini, tiempo.fin).trim());
   }
 
+  // "…40 en el grifo cuánto llevo gastado hoy": la pregunta va aparte.
+  if (!hayCon &&
+      !apunte &&
+      RegExp(
+        r'^(?:cuanto\s+(?:llevo|he|tengo|gaste|me\s+queda|puedo)|que\s+(?:tengo|me\s+toca|me\s+falta)|a\s+que\s+hora)\s',
+      ).hasMatch('$der ') &&
+      (_anclaFuerte(_sinTiempoInicial(limpio)) ||
+          reInfFuerte.hasMatch(limpio)) &&
+      !RegExp(
+        r'\b(?:preguntar(?:le|les)?|ver|averiguar|saber|revisar|calcular|decir(?:le|les)?|dime|sumar|contar)\b|(?:^|\s)(?:de|en|a|por|con|para|que|y|lo)$',
+      ).hasMatch(limpio)) {
+    return true;
+  }
+
   if (_anclaFuerte(der)) {
     if (apunte &&
         !hayCon &&
@@ -570,10 +584,13 @@ List<Trozo> _sinVerbo(Trozo t, String n) {
     } else if (RegExp(r'^\s+(?:el|la|los|las|mi)\s').hasMatch(medio)) {
       // "100 soles la consulta 46 las medicinas".
       cortes.add(ms[k].end + medio.length);
-    } else if (ms.every((m) => m[0]!.endsWith('soles')) &&
+    } else if ((ms.every((m) => m[0]!.endsWith('soles')) ||
+            RegExp(
+              r'^\s+(?!(?:de|en|por|para|con|a|al|y|mas|menos)\s)[a-z][a-z ]*$',
+            ).hasMatch(medio)) &&
         n.substring(0, ms.first.start).trim().isNotEmpty &&
         n.substring(ms.last.end).trim().isEmpty) {
-      // "taxi 11 soles pan 3 soles".
+      // "taxi 11 soles pan 3 soles", "pasaje 3 soles menú 12 y café 5".
       cortes.add(ms[k].end);
     } else {
       return [t];
