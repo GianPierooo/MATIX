@@ -116,9 +116,7 @@ void main() {
       ProviderScope(
         overrides: [nutricionRepoProvider.overrideWithValue(_RepoFalso())],
         child: const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(child: ComidaCompacta()),
-          ),
+          home: Scaffold(body: SingleChildScrollView(child: ComidaCompacta())),
         ),
       ),
     );
@@ -127,10 +125,41 @@ void main() {
     expect(find.text('Proteína'), findsOneWidget);
     expect(find.text('Agua'), findsOneWidget);
     expect(find.text('Registrar'), findsOneWidget);
-    expect(find.text('Tus metas de comida'), findsOneWidget);
+    expect(find.text('Todo el día y tus metas'), findsOneWidget);
+    expect(find.textContaining('Aún no anotas nada hoy'), findsOneWidget);
     await t.tap(find.text('+250 ml'));
     await t.pumpAndSettle();
     expect(find.text('0,3 L'), findsOneWidget);
+  });
+
+  testWidgets('pestaña Comida muestra lo que comiste hoy', (t) async {
+    final repo = _RepoFalso(
+      registros: [
+        RegistroComida(
+          id: 'r1',
+          comidoEn: DateTime.now().toUtc(),
+          comida: Comida.almuerzo,
+          nombre: 'Lomo saltado con arroz',
+          porcion: '1 plato',
+          macros: const Macros(kcal: 662, proteina: 23),
+        ),
+      ],
+    );
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [nutricionRepoProvider.overrideWithValue(repo)],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: ComidaCompacta()),
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Lo que comiste hoy'), findsOneWidget);
+    expect(find.text('ALMUERZO · 662 kcal'), findsOneWidget);
+    expect(find.text('Lomo saltado con arroz'), findsOneWidget);
+    expect(find.textContaining('Aún no anotas nada hoy'), findsNothing);
   });
 
   testWidgets('día vacío: comidas sin registros y meta de referencia', (
@@ -139,7 +168,7 @@ void main() {
     await t.pumpWidget(_app(_RepoFalso()));
     await t.pumpAndSettle();
     expect(find.text('Hoy'), findsOneWidget);
-    expect(find.text('Nada registrado.'), findsNWidgets(4));
+    expect(find.textContaining('Anotar '), findsNWidgets(4));
     expect(find.textContaining('Completa tu perfil'), findsOneWidget);
   });
 
@@ -160,7 +189,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Lomo saltado con arroz'), findsOneWidget);
     expect(find.text('662 kcal'), findsOneWidget);
-    expect(find.text('Nada registrado.'), findsNWidgets(3));
+    expect(find.textContaining('Anotar '), findsNWidgets(3));
   });
 
   testWidgets('borrar un registro devuelve su ítem del plan a pendiente', (

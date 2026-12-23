@@ -1,5 +1,4 @@
 import '../../../widgets/estados.dart';
-import '../../../widgets/matix_personaje.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -477,7 +476,16 @@ class _SeccionComida extends ConsumerWidget {
             ),
           )
         else if (items.isEmpty)
-          const EstadoVacio(texto: 'Nada registrado.', gesto: GestoMatix.duerme)
+          // Vacío que invita: anotar esta comida en un toque.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () =>
+                  registrarComida(context, ref, dia: dia, comida: comida),
+              icon: const Icon(Icons.add),
+              label: Text('Anotar ${comida.etiqueta.toLowerCase()}'),
+            ),
+          )
         else
           Material(
             color: MatixColors.card,

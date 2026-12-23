@@ -9,6 +9,7 @@ import '../domain/historial.dart';
 import '../domain/plan_semanal.dart';
 import '../domain/sesion.dart';
 import '../providers/ejercicio_providers.dart';
+import 'entreno_rapido_sheet.dart' show mostrarEntrenoRapido;
 import 'widgets_entreno.dart';
 
 const _meses = [
@@ -86,10 +87,13 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
             EstadoError(onReintentar: () => ref.invalidate(sesionesProvider)),
         data: (ss) {
           if (ss.isEmpty) {
-            return const EstadoVacio(
+            // Invita a la primera: empezar lo de hoy o anotar uno ya hecho.
+            return EstadoVacio(
               texto: 'Aún no hay entrenos guardados.',
               ejemplo:
                   'Cuando termines uno, aquí verás tu racha, tu volumen y tus récords.',
+              accion: 'Entrenar o anotar uno',
+              onAccion: () => mostrarEntrenoRapido(context),
             );
           }
           final hoy = ahoraLima();

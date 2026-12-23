@@ -128,7 +128,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   NO al horario de silencio de pings.
 - ✅ Pool de mensajes ambiental con rotación, opciones tocables, captura
   rápida desde la burbuja, dosificado y minimizable.
-- ✅ Más dinámico, primera ronda (23-dic-2026): Ahora que avanza solo en Agenda, Esqueleto en las cargas que quedaban, vacíos de Agenda y Tareas con acción. Recorrido en `docs/Dinamismo.md`. Falta Hoy según el momento del día y verlo en el teléfono.
+- ✅ Más dinámico, primera ronda (23-dic-2026): Ahora que avanza solo en Agenda, Esqueleto en las cargas que quedaban, vacíos de Agenda, Tareas, Ejercicio y Nutrición con acción, y lo que comiste hoy en la pestaña Comida. Recorrido en `docs/Dinamismo.md`. Falta Hoy según el momento del día y verlo en el teléfono.
 - ✅ Matix oficial (16-dic-2026): el mismo personaje de Logimatix, 7 poses
   (suma sorpresa y visor vacío) y 5 animaciones con transparencia
   (`MatixAnimado`: entrada, saluda, explica, piensa, celebra) en la

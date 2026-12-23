@@ -26,6 +26,9 @@ Todo respeta "reducir movimiento" (`menosMovimiento` / `duracionMov`).
 | Universidad (cursos, detalle, horario) | Rueda de carga | Esqueleto |
 | Archivadas, Revisión de vencidas | Rueda de carga | Esqueleto |
 | Categorías de Plata, Sobre mí, Briefing | Rueda de carga | Esqueleto |
+| Cuerpo, pestaña Comida | Solo totales; la lista de lo comido quedaba en la pantalla completa | "Lo que comiste hoy" por comida con sus kcal, y sin nada, una línea que invita a registrar |
+| Nutrición (día completo) | Cuatro "Nada registrado." con la mascota dormida | "Anotar desayuno / almuerzo / cena / entre comidas" en un toque |
+| Ejercicio, Historial | Vacío sin acción | "Entrenar o anotar uno" (empezar lo de hoy o anotar uno ya hecho) |
 
 ## Ya estaba bien (no se tocó)
 
@@ -45,6 +48,3 @@ Todo respeta "reducir movimiento" (`menosMovimiento` / `duracionMov`).
 - **Hoy**: el orden y la acción principal según mañana, tarde y noche, y
   "Ahora" que avanza solo. Se hace cuando APP publique sus cambios en
   `hoy_screen.dart` y `home_shell.dart`, para no chocar.
-- Historial de Ejercicio y Comida: el vacío podría invitar a registrar.
-  Son de EJERCICIO y de NUTRICIÓN, que están en el entreno en vivo y en la
-  captura.

@@ -6,6 +6,8 @@ import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../domain/perfil.dart';
+import '../domain/registro.dart';
+import '../domain/resumen_dia.dart';
 import '../providers/nutricion_providers.dart';
 import 'acciones_nutricion.dart';
 import 'atajos_comida.dart';
@@ -83,6 +85,14 @@ class ComidaCompacta extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  if (r.registros.isEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'Aún no anotas nada hoy. Empieza por lo último que comiste.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: MatixColors.muted),
+                    ),
+                  ],
                   if (ajuste != null) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -118,6 +128,13 @@ class ComidaCompacta extends ConsumerWidget {
             },
           ),
         ),
+        // Lo que comió hoy, a la vista: antes solo estaban los totales y la
+        // lista quedaba escondida en la pantalla completa.
+        if (resumenAsync.valueOrNull case final r?
+            when r.registros.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _LoDeHoy(r),
+        ],
         AtajosComida(dia: hoy),
         Builder(
           builder: (ctx) => TarjetaNutri(
@@ -130,7 +147,7 @@ class ComidaCompacta extends ConsumerWidget {
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Text(
-                    'Tus metas de comida',
+                    'Todo el día y tus metas',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -140,6 +157,74 @@ class ComidaCompacta extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "Lo que comiste hoy": cada comida con lo que tiene y sus kcal. Tocar
+/// abre el día completo (ahí se edita o se borra).
+class _LoDeHoy extends StatelessWidget {
+  const _LoDeHoy(this.r);
+  final ResumenDia r;
+
+  @override
+  Widget build(BuildContext context) {
+    void abrir() => Navigator.of(
+      context,
+    ).push(rutaDesdeTarjeta(context, const NutricionScreen()));
+    var orden = 0;
+    return TarjetaNutri(
+      onTap: abrir,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Lo que comiste hoy',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          for (final c in Comida.values)
+            if (r.de(c) case final items when items.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 10, bottom: 2),
+                child: Text(
+                  '${c.etiqueta.toUpperCase()} · ${r.totalDe(c).kcal.round()} kcal',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: MatixColors.muted,
+                  ),
+                ),
+              ),
+              for (final it in items)
+                Aparecer(
+                  orden: orden++ < 8 ? orden : 0,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            it.nombre,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${it.macros.kcal.round()} kcal',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: MatixColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+        ],
+      ),
     );
   }
 }
