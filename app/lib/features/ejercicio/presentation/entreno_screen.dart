@@ -276,6 +276,8 @@ class _TarjetaHoy extends ConsumerWidget {
     for (final r in rutinas) {
       if (r.id == hoy.rutinaId) rutina = r;
     }
+    final sinPlan =
+        ref.watch(planSemanalProvider).valueOrNull?.vacioDeEntrenos ?? false;
     final String arriba;
     final String titulo;
     final String detalle;
@@ -297,6 +299,12 @@ class _TarjetaHoy extends ConsumerWidget {
         if (hoy.tipo == TipoEntreno.box) 'Rounds con campana',
         '${hoy.minutosEstimados} min',
       ].join(' · ');
+    } else if (sinPlan) {
+      arriba = 'HOY';
+      titulo = 'Elige tu plan';
+      detalle =
+          'Aún no tienes días de entreno. Arma tu semana y te aviso qué '
+          'toca cada día.';
     } else {
       arriba = 'HOY';
       titulo = 'Hoy descansas';
@@ -394,12 +402,18 @@ class _TarjetaHoy extends ConsumerWidget {
               ),
               onPressed: () => hoy.toca && !hoy.hecho
                   ? empezarLoDeHoy(context, ref)
+                  : !hoy.hecho && sinPlan
+                  ? Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PlanScreen()),
+                    )
                   : elegirYEmpezar(context, ref),
               child: Text(
                 hoy.hecho
                     ? 'Entrenar otra vez'
                     : hoy.toca
                     ? 'Empezar'
+                    : sinPlan
+                    ? 'Armar mi semana'
                     : 'Entrenar igual',
               ),
             ),
@@ -497,11 +511,12 @@ class _PrimerUsoState extends ConsumerState<_PrimerUso> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: colorEntreno),
             onPressed: _ocupado ? null : _bloque2,
-            child: Text(
-              _ocupado
-                  ? 'Armando…'
-                  : 'Seguir con el Bloque 2 (lun a sáb, 7:00 am)',
-            ),
+            child: Text(_ocupado ? 'Armando…' : 'Seguir con el Bloque 2'),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'De lunes a sábado a las 7:00 am. Lo cambias cuando quieras.',
+            style: TextStyle(fontSize: 12, color: MatixColors.muted),
           ),
           const SizedBox(height: 6),
           OutlinedButton(
@@ -529,6 +544,9 @@ class _Semana extends ConsumerWidget {
     final rutinas = ref.watch(rutinasProvider).valueOrNull ?? const <Rutina>[];
     final hoy = diaDe(ahoraLima());
     final lunes = lunesDe(hoy);
+    final desde = ref.watch(planDesdeProvider).valueOrNull;
+    // Antes de activar el plan, el día no estaba planificado (no "faltó").
+    bool antesDelPlan(DateTime d) => desde != null && d.isBefore(desde);
     final meta = plan.diasPorSemana == 0 ? 3 : plan.diasPorSemana;
     final semanas = semanasCumplidas(dias, meta, hoy);
     String? etiqueta(DiaPlan? d) {
@@ -578,7 +596,9 @@ class _Semana extends ConsumerWidget {
                 _DiaCuadro(
                   inicial: inicialesDias[i],
                   hecho: dias.contains(lunes.add(Duration(days: i))),
-                  planificado: plan.delDia(i + 1) != null,
+                  planificado:
+                      plan.delDia(i + 1) != null &&
+                      !antesDelPlan(lunes.add(Duration(days: i))),
                   esHoy: i + 1 == hoy.weekday,
                   pasado: lunes.add(Duration(days: i)).isBefore(hoy),
                   etiqueta: etiqueta(plan.delDia(i + 1)),

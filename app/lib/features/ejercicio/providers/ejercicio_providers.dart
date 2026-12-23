@@ -169,7 +169,9 @@ final resumenMetaEjercicioProvider = FutureProvider<List<ResumenMeta>>((
   final rutinas = await ref.watch(rutinasProvider.future);
   final dias = await ref.watch(diasEntrenadosProvider.future);
   final ahora = ahoraLima();
+  final desde = await ref.watch(planDesdeProvider.future);
   final m = metaEjercicio(
+    planDesde: desde,
     plan: plan,
     diasEntrenados: dias,
     ahoraLima: ahora,
@@ -214,6 +216,16 @@ final suenoAnocheProvider = FutureProvider<Duration?>((ref) async {
 });
 
 /// Si esta semana es suave (descarga): mitad de series al empezar.
+/// Día en que se activó el plan (null si no se sabe: cuenta la semana
+/// entera, como antes).
+final planDesdeProvider = FutureProvider<DateTime?>((ref) async {
+  try {
+    return (await ref.watch(configEjercicioProvider.future)).planDesde;
+  } catch (_) {
+    return null;
+  }
+});
+
 final semanaSuaveProvider = FutureProvider<bool>((ref) async {
   try {
     final c = await ref.watch(configEjercicioProvider.future);

@@ -16,6 +16,7 @@
 /// Todo puro y en hora de Lima (los días llegan como fechas sin zona).
 library;
 
+import '../../sueno/domain/horario_sueno.dart' show duracionTexto;
 import 'plan_semanal.dart';
 import 'rutina.dart';
 import 'sesion.dart';
@@ -245,23 +246,23 @@ class ListoParaEntrenar {
 ListoParaEntrenar? listoParaEntrenar(Duration? dormido) {
   if (dormido == null) return null;
   final h = dormido.inMinutes / 60;
-  final txt = h.toStringAsFixed(1).replaceAll('.', ',');
+  final txt = duracionTexto(dormido);
   if (h < 6) {
     return ListoParaEntrenar(
       Disposicion.ligera,
-      'Dormiste $txt h. Hoy mejor versión ligera: mitad de series y sin '
+      'Dormiste $txt. Hoy mejor versión ligera: mitad de series y sin '
       'buscar récords.',
     );
   }
   if (h < 7) {
     return ListoParaEntrenar(
       Disposicion.normal,
-      'Dormiste $txt h. Entrena normal, sin ir al fallo.',
+      'Dormiste $txt. Entrena normal, sin ir al fallo.',
     );
   }
   return ListoParaEntrenar(
     Disposicion.aTope,
-    'Dormiste $txt h. Buen día para buscar un récord.',
+    'Dormiste $txt. Buen día para buscar un récord.',
   );
 }
 

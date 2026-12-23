@@ -43,6 +43,45 @@ ThemeData _temaVivo(BuildContext context) {
       displayColor: Colors.white,
     ),
     iconTheme: const IconThemeData(color: Colors.white),
+    // Colores propios: la pantalla siempre es oscura, aunque la app esté en
+    // modo claro (si no, los chips y botones heredan letra pálida).
+    chipTheme: const ChipThemeData(
+      backgroundColor: _botonVivo,
+      selectedColor: _ambarVivo,
+      disabledColor: _botonVivo,
+      checkmarkColor: _fondoVivo,
+      labelStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+      secondaryLabelStyle: TextStyle(
+        color: _fondoVivo,
+        fontWeight: FontWeight.w700,
+      ),
+      side: BorderSide(color: Color(0x40FFFFFF)),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Colors.white,
+        disabledForegroundColor: const Color(0x61FFFFFF),
+        side: const BorderSide(color: Color(0x66FFFFFF)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: _ambarVivo,
+        disabledForegroundColor: const Color(0x61FFFFFF),
+      ),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      checkColor: const WidgetStatePropertyAll(_fondoVivo),
+      fillColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? _ambarVivo : null,
+      ),
+      side: const BorderSide(color: Color(0xB3FFFFFF), width: 1.5),
+    ),
+    listTileTheme: const ListTileThemeData(
+      textColor: Colors.white,
+      iconColor: Colors.white,
+    ),
+    dividerColor: const Color(0x33FFFFFF),
   );
 }
 
@@ -265,7 +304,11 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
       setState(() => _resultado = r);
       celebrar(
         context,
-        texto: r.records.isNotEmpty ? 'Récord nuevo' : 'Entreno completo',
+        texto: r.records.isNotEmpty
+            ? 'Récord nuevo'
+            : _v.seriesHechas >= _v.totalSeries
+            ? 'Entreno completo'
+            : 'Bien por moverte',
       );
     } catch (e) {
       if (mounted) setState(() => _errorGuardar = e);
@@ -860,7 +903,19 @@ class _VistaDescanso extends StatelessWidget {
                       children: [
                         for (final x in Esfuerzo.values)
                           ChoiceChip(
-                            label: Text(x.etiqueta),
+                            label: Text(
+                              x.etiqueta,
+                              style: TextStyle(
+                                color: esfuerzo == x
+                                    ? _fondoVivo
+                                    : Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            backgroundColor: _botonVivo,
+                            selectedColor: _ambarVivo,
+                            checkmarkColor: _fondoVivo,
+                            side: const BorderSide(color: Color(0x40FFFFFF)),
                             selected: esfuerzo == x,
                             onSelected: (si) => marcarEsfuerzo(si ? x : null),
                           ),
@@ -968,13 +1023,22 @@ class _ResumenState extends ConsumerState<_Resumen> {
               ? 'Guardando tu entreno…'
               : widget.error != null
               ? 'No se pudo guardar'
-              : 'Entreno completo',
+              : tituloResumen(v.seriesHechas, v.totalSeries).titulo,
           style: const TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,
             color: Colors.white,
           ),
         ),
+        if (!widget.guardando &&
+            widget.error == null &&
+            tituloResumen(v.seriesHechas, v.totalSeries).nota != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            tituloResumen(v.seriesHechas, v.totalSeries).nota!,
+            style: const TextStyle(fontSize: 14, color: _tenue),
+          ),
+        ],
         const SizedBox(height: 16),
         TarjetaEntreno(
           color: _botonVivo,
@@ -1165,4 +1229,21 @@ class _VistaCalentamiento extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Título honesto del resumen: "completo" solo si hiciste todas las
+/// series; si no, cuántas y una frase amable.
+({String titulo, String? nota}) tituloResumen(int hechas, int total) {
+  if (total == 0 || hechas >= total) {
+    return (titulo: 'Entreno completo', nota: null);
+  }
+  final titulo = 'Hiciste $hechas de $total series';
+  if (hechas * 2 >= total) {
+    return (titulo: titulo, nota: 'Buen trabajo. Cuenta para tu semana.');
+  }
+  return (
+    titulo: titulo,
+    nota:
+        'Algo es mejor que nada, y cuenta para tu semana. La próxima vas por más.',
+  );
 }

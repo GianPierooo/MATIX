@@ -139,8 +139,12 @@ void main() {
       _app(repo, _AvisosFalso(), const Scaffold(body: EntrenoTab())),
     );
     await t.pumpAndSettle();
-    expect(find.text('Hoy descansas'), findsOneWidget);
-    expect(find.textContaining('Bloque 2'), findsOneWidget);
+    // Sin plan no "descansa": invita a armar la semana.
+    expect(find.text('Hoy descansas'), findsNothing);
+    expect(find.text('Elige tu plan'), findsOneWidget);
+    expect(find.text('Armar mi semana'), findsOneWidget);
+    expect(find.text('Seguir con el Bloque 2'), findsOneWidget);
+    expect(find.textContaining('De lunes a sábado'), findsOneWidget);
   });
 
   testWidgets('entreno en vivo: registra, descansa, avisa y guarda', (t) async {
@@ -192,6 +196,12 @@ void main() {
     expect(avisos.llamadas, contains('descanso'));
     await t.tap(find.text('Al fallo'));
     await t.pump();
+    // La app está en modo claro y la pantalla es oscura: letra legible.
+    expect(t.widget<Text>(find.text('Justo')).style?.color, Colors.white);
+    expect(
+      t.widget<Text>(find.text('Al fallo')).style?.color,
+      const Color(0xFF141722),
+    );
     await t.tap(find.text('Saltar descanso'));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text('Serie 2 de 2 · meta 8'), findsOneWidget);
@@ -234,5 +244,14 @@ void main() {
     expect(repo.guardadas.single.tipo, TipoSesion.box);
     expect(repo.metas, ['box']);
     expect(avisos.llamadas, contains('quitarCampanas'));
+  });
+
+  test('el resumen solo dice completo si hiciste todas las series', () {
+    expect(tituloResumen(23, 23).titulo, 'Entreno completo');
+    expect(tituloResumen(23, 23).nota, isNull);
+    final poco = tituloResumen(2, 23);
+    expect(poco.titulo, 'Hiciste 2 de 23 series');
+    expect(poco.nota, contains('cuenta para tu semana'));
+    expect(tituloResumen(14, 23).nota, 'Buen trabajo. Cuenta para tu semana.');
   });
 }

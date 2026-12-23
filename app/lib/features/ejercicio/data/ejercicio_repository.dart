@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+
 import '../domain/plan_semanal.dart';
 import '../domain/rutina.dart';
 import '../domain/sesion.dart';
@@ -13,6 +15,7 @@ class ConfigEjercicio {
     this.objetivo,
     this.rounds = const ConfigRounds(),
     this.semanaSuave,
+    this.planDesde,
   });
   final int? bloque;
   final String? nivelTexto;
@@ -21,6 +24,10 @@ class ConfigEjercicio {
 
   /// Lunes de la semana suave (descarga) elegida; null = normal (0101).
   final DateTime? semanaSuave;
+
+  /// Día (Lima) en que se activó el plan: antes de eso nada "faltó" y la
+  /// primera semana se mide en proporción (0102).
+  final DateTime? planDesde;
 
   factory ConfigEjercicio.fromJson(Map<String, dynamic> j) => ConfigEjercicio(
     bloque: (j['bloque'] as num?)?.toInt(),
@@ -32,6 +39,9 @@ class ConfigEjercicio {
     semanaSuave: j['semana_suave'] == null
         ? null
         : diaDe(DateTime.parse('${j['semana_suave']}T00:00:00Z')),
+    planDesde: j['plan_desde'] == null
+        ? null
+        : diaDe(DateTime.parse('${j['plan_desde']}T00:00:00Z')),
   );
 }
 
@@ -123,6 +133,9 @@ class EjercicioRepositorySupabase implements EjercicioRepository {
   @override
   Future<void> guardarPlan(List<DiaPlan> dias) async {
     if (dias.isEmpty) return;
+    // Si el plan se activa ahora (antes no había días), cuenta desde hoy.
+    final antes = await plan();
+    final activa = antes.vacioDeEntrenos && dias.any((d) => d.activo);
     await _db.from('ejercicio_plan').upsert([
       for (final d in dias)
         {
@@ -130,6 +143,12 @@ class EjercicioRepositorySupabase implements EjercicioRepository {
           'actualizado_en': DateTime.now().toUtc().toIso8601String(),
         },
     ], onConflict: 'dia');
+    if (activa) {
+      await _db.from('ejercicio_config').upsert({
+        'id': 1,
+        'plan_desde': isoDia(diaDe(ahoraLima())),
+      }, onConflict: 'id');
+    }
   }
 
   @override

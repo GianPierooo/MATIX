@@ -507,8 +507,14 @@
 > semanas seguidas o 2 estancados), estancamientos y series por músculo
 > contra 10-20; "Día malo: 10 min"; box con combos cantados por voz por tipo
 > de round y nivel. Alternativas por ejercicio solo con barra, paralelas,
-> silla y piso ("Cambiar" en vivo y en el editor). Falta: probarlo en el
-> teléfono.
+> silla y piso ("Cambiar" en vivo y en el editor). Correcciones de la
+> prueba completa (23-dic-2026, migración `0102`): el entreno en vivo tiene
+> colores propios aunque la app esté en modo claro; el plan cuenta desde el
+> día en que lo activas (los días previos no son "faltó" y la primera
+> semana de la meta va en proporción); sin plan, Hoy invita a armar la
+> semana en vez de "Hoy descansas"; el resumen dice "Entreno completo" solo
+> si hiciste todas las series; el sueño se muestra como "7 h 20 min".
+> Falta: probarlo en el teléfono.
 >
 > Metas (13-dic-2026, sesión METAS): metas generales de tres tipos: con
 > número ("leer 12 libros", avances que suman), hábito ("gimnasio 3 veces por

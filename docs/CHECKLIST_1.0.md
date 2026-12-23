@@ -184,6 +184,9 @@ hay y qué falta.
   un entreno en vivo completo con el descanso avisando con la pantalla
   apagada, subir de nivel, un box con campanas con el teléfono bloqueado y
   que sume a "Volver al box", y el aviso "Hoy toca" a la hora del plan.
+  Tras las correcciones del 23-dic: activar el plan un martes y ver que el
+  lunes no sale como "faltó" ni la meta como "Atrasada"; los chips de
+  esfuerzo legibles en modo claro; un entreno a medias con su resumen.
   Pendiente de otras sesiones: colocar `EntrenoTab` en Cuerpo, la cajita de
   Hoy, la opción Entreno de la hoja Matix y el canal Ejercicio.
 - ⚠️ Metas (13-dic-2026): probar en el teléfono crear un hábito, un número y

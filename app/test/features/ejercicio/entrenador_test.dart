@@ -210,7 +210,7 @@ void main() {
       );
       expect(
         listoParaEntrenar(const Duration(hours: 7, minutes: 30))!.texto,
-        contains('7,5 h'),
+        contains('Dormiste 7 h 30 min.'),
       );
       expect(listoParaEntrenar(null), isNull);
     });

@@ -490,6 +490,44 @@ void main() {
       expect((box.titulo, box.tipo), ('Box', TipoEntreno.box));
     });
 
+    test('meta semanal: activar el plan un martes no deja atrasado', () {
+      final p = planLMV(); // lunes, miércoles y viernes
+      final m = metaEjercicio(
+        plan: p,
+        diasEntrenados: const {},
+        ahoraLima: d(2026, 12, 15, 20), // martes
+        racha: 0,
+        planDesde: d(2026, 12, 15),
+      )!;
+      expect(m.titulo, 'Entrenar 3 veces por semana');
+      expect(m.estado, EstadoAvanceMeta.enCamino);
+      expect(m.progreso, 0);
+      expect(
+        m.detalle,
+        'Llevas 0 de 2 esta semana (desde el martes, que activaste el plan); '
+        'te faltan 2.',
+      );
+      // Activado el sábado: ya no quedan días del plan, arranca el lunes.
+      final s = metaEjercicio(
+        plan: p,
+        diasEntrenados: const {},
+        ahoraLima: d(2026, 12, 19, 9),
+        racha: 0,
+        planDesde: d(2026, 12, 19),
+      )!;
+      expect(s.estado, EstadoAvanceMeta.enCamino);
+      expect(s.detalle, 'Tu plan arranca el lunes.');
+      // La semana siguiente ya cuenta entera.
+      final l = metaEjercicio(
+        plan: p,
+        diasEntrenados: const {},
+        ahoraLima: d(2026, 12, 23, 9),
+        racha: 0,
+        planDesde: d(2026, 12, 15),
+      )!;
+      expect(l.detalle, 'Llevas 0 de 3 esta semana; te faltan 3.');
+    });
+
     test('meta semanal: al día, atrasada, en riesgo y cumplida', () {
       final p = planLMV();
       // Miércoles 16, entrenó el lunes: al día (hoy toca y está a tiempo).
