@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/sueno/data/alarma_nativa.dart';
-import 'package:matix/features/sueno/domain/avisos_sueno.dart';
 import 'package:matix/features/sueno/domain/horario_sueno.dart';
 import 'package:matix/features/sueno/domain/registro_sueno.dart';
 import 'package:matix/features/sueno/presentation/sueno_screen.dart';
