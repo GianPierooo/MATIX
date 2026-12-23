@@ -11,7 +11,7 @@ const montoRe =
 /// Gasto dicho en pasado.
 final reGasto = RegExp(
   r'^(?:yo\s+)?(?:ya\s+)?(?:(?:me|le|les|nos|lo|la)\s+)?(?:gaste|gastamos|pague|pagamos|compre|'
-  r'compramos|yapee|plinee|deposite|transferi|done|invite|abone|gastado|gastando|desembolse|invert[ií]|adquiri|aporte\s+\d|colabore\s+con|apoye\s+con|'
+  r'compramos|yapee|plinee|deposite|transferi|done|invite|abone|gastado|gastando|desembolse|invert[ií]|adquiri|aporte\s+\d|colabore\s+con|apoye\s+con|llene\s+(?:el\s+|mi\s+|la\s+)?(?:tanque|balon|moto|carro)\s+(?:con\s+|por\s+|a\s+)?\d|'
   r'(?:puse|meti|eche|solte|bote|deje)\s+(?:unos\s+|como\s+)?(?:s/\s*)?\d+(?!.*(?:cuenta|ahorro|alcancia|bcp|bbva|interbank|yape|plin))|(?:me\s+)?(?:engancharon\s+con|sablearon|descontaron|desconto|quitaron|multaron|clavaron|robaron|sacaron)\s+(?:unos\s+)?\d|'
   r'(?:me\s+)?costo|costaron|salio\s+(?:a|en)?\s*\d+(?!.*kilos)|(?:(?:le|les)\s+)?di\s+\d+(?!\d|\s*(?:minutos?|min|horas?|vueltas))|(?:fueron|fue|son)\s+\d+(?:\s+soles)?(?=\s+(?:en|de|por)\s)|deje\s+en\s+.*\s\d+(?=\s*$)|'
   r'(?:se\s+)?me\s+(?:fueron|fue|cobraron|cobro|salio)|me\s+toco\s+pagar|'
@@ -21,7 +21,7 @@ final reGasto = RegExp(
 /// Le entró plata.
 final reIngreso = RegExp(
   r'^(?:ya\s+)?(?:(?:me|nos)\s+(?:pagaron|pago|yapearon|yapeo|plinearon|plineo|'
-  r'depositaron|deposito|transfirieron|transfirio|dieron\s+\d|dio\s+\d|devolvieron|'
+  r'depositaron|deposito|transfirieron|transfirio|dieron\s+\d|dio\s+\d|entro\s+\d|entraron\s+\d|ingreso\s+\d|llegaron\s+\d|devolvieron|'
   r'devolvio|mandaron\s+\d|mando\s+\d|enviaron\s+\d|envio\s+\d|regalaron\s+\d|regalo\s+\d|'
   r'cayeron|cayo|(?:llego|llegaron|entro|entraron|salio|toco|dieron|pagaron|dio)\s+(?:(?:el|la|los|las|mi|un|una)\s+)?(?:sueldo|pago|bono|quincena|gratificacion|grati|aguinaldo|cts|utilidades|deposito|reembolso|devolucion|premio|comision|adelanto|liquidacion|propina)|reembolsaron|ingresaron|ingreso\s+\d|reembolso|reintegraron|giraron|giro\s+\d|yapio|yapiaron|prestaron\s+\d|dejaron\s+\d+\s+de\s+propina|abonaron|abono|gane\s+\d)|cobre|(?:(?:le|lo|la|les|los|las)\s+)?vendi|vendimos|gane|ganamos|recibi|recibimos|facture|facturamos|recaude|junte\s+\d|(?:cayo|entro|llego|ingreso|salio)\s+(?:(?:el|la|los|las|mi|un|una)\s+)?(?:sueldo|pago|plata|dinero|bono|quincena|gratificacion|grati|aguinaldo|cts|utilidades|deposito|reembolso|devolucion|comision|adelanto|liquidacion)|'
   r'saque\s+\d+(?:\s+soles)?\s+(?:vendiendo|en\s+total|limpios?|de\s+ganancia)|ingreso\s+(?:de\s+)?(?:s/)?\s*\d)(?![a-z])|^(?:ya\s+)?hice\s+(?:unos\s+|como\s+)?(?:s/\s*)?\d+(?:[.,]\d+)?(?!\d|\s*(?:minutos?|min|horas?|km|kilometros?|series|repeticiones|reps|abdominales|flexiones|sentadillas|planchas|burpees|largos|vueltas|[a-z]+\s+de\s+(?:pecho|pierna|ejercicio)))\s*(?:soles\s+)?(?=$|en\s|con\s|de\s|haciendo\s|manejando\s|y\s|,)',
@@ -47,12 +47,12 @@ final reAgua = RegExp(
 );
 
 final rePeso = RegExp(
-  r'^(?:hoy\s+|ya\s+|esta\s+manana\s+|ayer\s+)*(?:(?:me\s+)?pese,?|peso|mi\s+peso(?:\s+es)?|(?:ya\s+)?(?:baje|subi|llegue)\s+a|(?:ahora\s+|ya\s+)*(?:estoy|ando|sigo|amaneci|voy)\s+(?:en|pesando|con)|amaneci\s+(?:en|con|pesando))\s+(?:de\s+|los\s+)?\d{2,3}(?:[.,]\d+)?(?!\d|\s*(?:soles|dolares))',
+  r'^(?:hoy\s+|ya\s+|esta\s+manana\s+|ayer\s+)*(?:(?:me\s+)?pese,?|me\s+peso\s+y\s+(?:sale|salio|marca|marco|dice|da)|peso|mi\s+peso(?:\s+es)?|(?:ya\s+)?(?:baje|subi|llegue)\s+a|(?:ahora\s+|ya\s+)*(?:estoy|ando|sigo|amaneci|voy)\s+(?:en|pesando|con)|amaneci\s+(?:en|con|pesando))\s+(?:de\s+|los\s+)?\d{2,3}(?:[.,]\d+)?(?!\d|\s*(?:soles|dolares))',
 );
 final reBalanza = RegExp(r'\bbalanza\b.*?\b(\d{2,3})\b');
 
 final reSueno = RegExp(
-  r'^(?:por\s+[a-z ]+?\s+(?=recien|apenas|pude|dormi))?(?:hoy\s+|anoche\s+|ya\s+|ayer\s+|solo\s+)*(?:(?:no|apenas|recien|casi|por\s+fin)\s+)*(?:(?:pude|logre|alcance\s+a)\s+dormir|dormi|no\s+dormi|no\s+pegue\s+(?:el|un)\s+ojo|pegue\s+(?:el|un)\s+ojo|jatee|jatie|jateé|me\s+(?:acoste|dormi|eche|tumbe|tire\s+a\s+dormir|fui\s+a\s+(?:dormir|la\s+cama|acostar)|quede\s+(?:dormid[oa]|sec[oa]|jato|privad[oa])|desperte|levante|pare\s+a\s+las)|cai\s+(?:rendid[oa]|sec[oa]|muert[oa])|desperte|'
+  r'^(?:por\s+[a-z ]+?\s+(?=recien|apenas|pude|dormi))?(?:hoy\s+|anoche\s+|ya\s+|ayer\s+|solo\s+)*(?:(?:no|apenas|recien|casi|por\s+fin)\s+)*(?:(?:pude|logre|alcance\s+a)\s+dormir|dormi|no\s+dormi|no\s+pegue\s+(?:el|un)\s+ojo|pegue\s+(?:el|un)\s+ojo|jatee|jatie|jateé|tuve\s+insomnio|concilie\s+el\s+sueno|me\s+(?:acoste|dormi|eche|tumbe|tire\s+a\s+dormir|fui\s+a\s+(?:dormir|la\s+cama|acostar)|quede\s+(?:dormid[oa]|sec[oa]|jato|privad[oa])|desperte|levante|pare\s+a\s+las)|cai\s+(?:rendid[oa]|sec[oa]|muert[oa])|desperte|'
   r'(?:hice|tome|dormi|me\s+(?:tome|eche|tire|mande))\s+(?:una\s+|mi\s+)?(?:siesta|siestita|pestanita))(?![a-z])',
 );
 
@@ -66,12 +66,12 @@ final reEjercicio = RegExp('\\b(?:$_ejercicio)\\b');
 
 final reEntreno = RegExp(
   '^(?:hoy\\s+|ya\\s+|ayer\\s+|solo\\s+)*(?:corri|entrene|entrenamos|nade|trote|camine|caminamos|corrimos|pedalee|boxee|escale|baile\\s+\\d|patine|surfee|estire|ejercite|remé|reme|'
-  'me\\s+fui\\s+(?:en\\s+bici|corriendo|caminando|a\\s+(?:correr|nadar|trotar|entrenar)|al\\s+(?:gym|gimnasio))|(?:subi|baje)\\s+(?:y\\s+baje\\s+)?(?:las\\s+)?(?:escaleras|gradas|cerro|el\\s+cerro|al\\s+cerro)|sali\\s+a\\s+(?:correr|trotar|caminar|nadar|montar|pedalear|manejar\\s+bici)|'
+  'me\\s+fui\\s+(?:en\\s+bici|corriendo|caminando|a\\s+(?:correr|nadar|trotar|entrenar)|al\\s+(?:gym|gimnasio))|(?:subi|baje)\\s+(?:y\\s+baje\\s+)?(?:las\\s+)?(?:escaleras|gradas|(?:el\\s+|al\\s+)?(?:cerro|morro))|sali\\s+a\\s+(?:correr|trotar|caminar|nadar|montar|pedalear|manejar\\s+bici)|'
   'fui\\s+(?:al?|a\\s+la)\\s+(?:gym|gimnasio|gimnacio|piscina|yoga|crossfit|nadar|correr|spinning|box|entrenar)|fui\\s+a(?:l|\\s+la|\\s+mi|\\s+clase\\s+de)?\\s+(?:$_ejercicio)|'
   '(?:jugue|jugamos)\\s+(?:un\\s+)?(?:partido|futbol|pichanga|fulbito|futsal|voley|basket|basquet|tenis|padel|fronton|pelota)|'
   '(?:monte|maneje|sali\\s+en)\\s+(?:en\\s+)?(?:la\\s+)?(?:bici|bicicleta)|'
   'levante\\s+(?:pesas|\\d)|'
-  '(?:hice|hicimos|termine|acabe|toco|meti|le\\s+di|di|salte|machuque|chanque|reventee?|destrui|trabaje|acabo\\s+de\\s+(?:terminar|hacer|acabar|completar)|me\\s+(?:tire|mande|meti|avente|eche))\\s+(?:[a-z0-9:]+\\s+){0,5}?(?:$_ejercicio)'
+  '(?:hice|hicimos|termine|acabe|toco|practique|practicamos|fue\\s+dia\\s+de|meti|le\\s+di|di|salte|machuque|chanque|reventee?|destrui|trabaje|acabo\\s+de\\s+(?:terminar|hacer|acabar|completar)|me\\s+(?:tire|mande|meti|avente|eche))\\s+(?:[a-z0-9:]+\\s+){0,5}?(?:$_ejercicio)'
   ')(?![a-z])',
 );
 
@@ -83,7 +83,7 @@ final reSeries = RegExp(
 // ── Pedidos ────────────────────────────────────────────────────────────────
 
 final reAlarma = RegExp(
-  r'^(?:y\s+)?(?:despiertame|levantame|despertarme|despertame|(?:necesito|quiero)\s+que\s+me\s+(?:despiertes|levantes)|que\s+(?:me\s+)?(?:suene|toque)\s+(?:la\s+|una\s+|mi\s+)?(?:alarma|despertador)|me\s+(?:despiertas|levantas)|necesito\s+(?:despertarme|levantarme|una\s+alarma)|(?:pon(?:me|er)?|activa(?:me)?|crea(?:me)?|programa(?:me)?|toca(?:me)?|prende(?:me)?|configura(?:me)?)\s+(?:el\s+|una\s+|la\s+|mi\s+)?(?:alarma|despertador)|'
+  r'^(?:y\s+)?(?:despiertame|levantame|despertarme|despertame|(?:necesito\s+|quiero\s+)?que\s+me\s+(?:despiertes|levantes|despierte|levante)|que\s+(?:me\s+)?(?:suene|toque)\s+(?:la\s+|una\s+|mi\s+)?(?:alarma|despertador)|me\s+(?:despiertas|levantas)|necesito\s+(?:despertarme|levantarme|una\s+alarma)|(?:pon(?:me|er)?|activa(?:me)?|crea(?:me)?|programa(?:me)?|toca(?:me)?|prende(?:me)?|configura(?:me)?)\s+(?:el\s+|una\s+|la\s+|mi\s+)?(?:alarma|despertador)|'
   r'alarma|despertador|quiero\s+(?:despertarme|levantarme))(?![a-z])',
 );
 
@@ -93,7 +93,7 @@ final reRecordar = RegExp(
 
 /// "tengo que", "hay que"... lo que sigue es una tarea.
 final reDeber = RegExp(
-  r'^(?:(?:(?:tambien|ahora|luego|aun|todavia|ya|solo)\s+)*(?:tengo|tenemos|tendria|tendre)\s+(?:que|q)|hay\s+que|debo(?:\s+de)?|deberia|'
+  r'^(?:(?:(?:tambien|ahora|luego|aun|todavia|ya|solo)\s+)*(?:tengo|tenemos|tendria|tendre)\s+(?:que|q)|hay\s+que|debo(?:\s+de)?|deberia|(?:ahora|luego|tambien|despues)\s+(?:me\s+toca|toca|debo|voy\s+a|quiero|necesito)|'
   r'me\s+(?:faltan?|toca|queda|quedan\s+pendientes?)(?:\s+por)?|necesito|necesitamos|quiero|quisiera|voy\s+a|vamos\s+a|'
   r'me\s+comprometi\s+a|quede\s+en|quedamos\s+en|prometi|(?:le|les)\s+prometi\s+(?:a\s+(?:mi\s+|la\s+|el\s+)?[a-z]+\s+)?(?:que\s+)?|hace\s+falta|urge|toca|a\s+ver\s+si|falta|a(?=\s+[a-z]+[aei]r\b))(?![a-z])\s*',
 );
@@ -111,7 +111,7 @@ final reAgendar = RegExp(
 );
 
 final reAnotar = RegExp(
-  r'^(?:anotame|anota|anotar|apuntame|apunta|apuntar|registra|registrame|agregame|agrega|agregar|ponme|pon|guarda|guardame|escribe|suma|sumame|anade)(?![a-z])\s*:?\s*'
+  r'^(?!anotar\s+a\s+(?:mi|la)\s+(?!lista|agenda))(?:anotame|anota|anotar|apuntame|apunta|apuntar|registra|registrame|agregame|agrega|agregar|ponme|pon|guarda|guardame|escribe|suma|sumame|anade)(?![a-z])\s*:?\s*'
   r'(?:(?:que|esto|eso|(?:dos|tres|cuatro|varias|unas|\d)\s+cosas?)\s*:?\s+)?',
 );
 
@@ -144,7 +144,7 @@ final rePregunta = RegExp(
 );
 
 final reCharla = RegExp(
-  r'^(?:hola|holi|buen[oa]s?\s+(?:dias|tardes|noches)|buenas|buen\s+dia|gracias|muchas\s+gracias|mil\s+gracias|te\s+pasaste|jaja|jeje|(?:ya\s+|bueno\s+|ok\s+)?(?:chau|chao|adios|bye)|nos\s+vemos(?:\s+(?:luego|pronto|manana|despues))?$|(?:eres|sos)\s+(?:lo|un|una|el|la|muy|bien)|(?:hoy\s+)?no\s+(?:trabajo|estudio|hay\s+(?:clases|trabajo))|(?:cuentame|dime)\s+(?:un|otro|algun)\s+(?:chiste|cuento)|1000\s+gracias|(?:buenazo|excelente|bacan|chevere|crack|maestro)$|hasta\s+(?:manana|luego)|que\s+(?:buen|bien|lindo|chevere|rico|feo|tal)|como\s+(?:estas|te\s+va|vas\b$|andas)|'
+  r'^(?:hola|holi|buen[oa]s?\s+(?:dias|tardes|noches)|buenas|buen\s+dia|gracias|muchas\s+gracias|mil\s+gracias|(?:bacan|chevere|buenazo|excelente|genial|perfecto)\s+(?:te\s+pasaste|gracias|matix)|te\s+pasaste|jaja|jeje|(?:ya\s+|bueno\s+|ok\s+)?(?:chau|chao|adios|bye)|nos\s+vemos(?:\s+(?:luego|pronto|manana|despues))?$|(?:eres|sos)\s+(?:lo|un|una|el|la|muy|bien)|(?:hoy\s+)?no\s+(?:trabajo|estudio|hay\s+(?:clases|trabajo))|(?:cuentame|dime)\s+(?:un|otro|algun)\s+(?:chiste|cuento)|1000\s+gracias|(?:buenazo|excelente|bacan|chevere|crack|maestro)$|hasta\s+(?:manana|luego)|que\s+(?:buen|bien|lindo|chevere|rico|feo|tal)|como\s+(?:estas|te\s+va|vas\b$|andas)|'
   r'que\s+puedes\s+hacer|(?:en\s+)?que\s+me\s+(?:puedes\s+)?ayudas?|ayuda$|quien\s+eres|ok$|okey$|dale$|listo$|perfecto$|genial$|'
   r'(?:hoy\s+|ya\s+|me\s+|no\s+)*(?:estoy|ando|siento|siento\s+que|me\s+siento|estuve)\s+(?:muy\s+|re\s+|super\s+|medio\s+|bien\s+|un\s+poco\s+|tan\s+|mas\s+)*(?!en\b|con\b|de\b|por\b|a\b|libre|ocupad|pesando)[a-z]+|'
   r'tengo\s+(?:mucho\s+|mucha\s+|un\s+)?(?:dolor|sueno|hambre|sed|frio|calor|miedo|pereza|flojera|ganas|pena|estres|ansiedad|fiebre|gripe)|'
@@ -170,7 +170,7 @@ final reSustEvento = RegExp(
 
 /// Verbos en presente que anuncian un plan.
 final rePlanPresente = RegExp(
-  r'^(?:(?:me\s+(?:mudo|caso|graduo|voy\s+de\s+viaje)|nos\s+(?:mudamos|casamos)|viajo|vuelo|salgo\s+de\s+viaje|nos\s+(?:juntamos|vemos|reunimos|encontramos)|me\s+(?:junto|veo|reuno|encuentro)|quede\s+(?:con|en)|quedamos|'
+  r'^(?:(?:me\s+(?:mudo|caso|graduo|espera|esperan|voy\s+de\s+viaje)|nos\s+(?:mudamos|casamos)|viajo|vuelo|salgo\s+de\s+viaje|nos\s+(?:juntamos|vemos|reunimos|encontramos)|me\s+(?:junto|veo|reuno|encuentro)|quede\s+(?:con|en)|quedamos|'
   r'ceno|almuerzo\s+con|desayuno\s+con|entro\s+a\s+(?:trabajar|clases?)|empiezo|empezamos|empieza|arranca|viene|vienen|llega|llegan|expongo|sustento|juega|jugamos|juego|se\s+casa|hay|toca|es|son|sera|(?:estoy|estare|estamos)\s+de\s+(?:guardia|viaje|turno|vacaciones|servicio)|me\s+(?:sacan|operan|hacen|atienden|ponen|entrevistan|dieron\s+(?:cita|turno))|(?:nos|la|lo|las|los)\s+(?:pasamos|celebramos|festejamos)|sale\s+(?:mi|el)\s+(?:vuelo|bus|avion))(?![a-z]))',
 );
 

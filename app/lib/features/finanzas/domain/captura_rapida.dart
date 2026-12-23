@@ -262,7 +262,7 @@ const Map<String, String> _pistasGasto = {
   'impresion': 'Copias',
   // Ocio
   'salida': 'Salidas', 'salidas': 'Salidas', 'chelas': 'Salidas',
-  'cerveza': 'Salidas', 'tragos': 'Salidas', 'trago': 'Salidas',
+  'cerveza': 'Salidas', 'chela': 'Salidas', 'tragos': 'Salidas', 'trago': 'Salidas',
   'discoteca': 'Salidas', 'bar': 'Salidas', 'juerga': 'Salidas',
   'cine': 'Cine', 'cineplanet': 'Cine', 'cinemark': 'Cine',
   'viaje': 'Viajes', 'hotel': 'Viajes', 'hostal': 'Viajes',

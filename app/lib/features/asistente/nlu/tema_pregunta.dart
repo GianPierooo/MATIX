@@ -59,6 +59,12 @@ String? preguntaPorTema(String frase) {
     if (RegExp(r'^(?:(?:el|fin\s+de)\s+)?ano$').hasMatch(x)) {
       x = 'el 31 de diciembre';
     }
+    // "para mi viaje": no es una fecha, se busca en su agenda.
+    if (!RegExp(
+      '\\d|$_dias|manana|navidad|nochebuena|ano|fiestas|verano|semana|mes|finde|halloween|enero|febrero|marzo|abril|mayo|junio|julio|agosto|setiembre|septiembre|octubre|noviembre|diciembre',
+    ).hasMatch(x)) {
+      return 'cuándo es $x';
+    }
     return 'cuántos días faltan para $x';
   }
   final num = RegExp(r'\d+(?:[.,]\d+)?').allMatches(n).toList();

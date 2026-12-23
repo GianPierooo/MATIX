@@ -96,6 +96,20 @@ void main() {
     'si divido 260 entre 4 a cuánto nos toca': ['pregunta'],
     'dormí lo suficiente o no': ['pregunta'],
     'pídele la factura a Ernesto y archiva los recibos': ['tarea', 'tarea'],
+    // Quedaban con otra hora u otro día.
+    'despiértame a las 6 menos diez mañana': ['alarma 12-18T05:50'],
+    'recuérdame a las 6 y diez bajarle el fuego a la olla': ['tarea 12-17T18:10'],
+    'kermesse del barrio este domingo desde las 12': ['evento 12-20T12:00'],
+    'el lunes hay capacitación de 9 a 12 de la mañana': ['evento 12-21T09:00'],
+    // Se callaba la segunda.
+    'mis alumnos me pagaron 75 y 75': ['ingreso 12-17 75.0', 'ingreso 12-17 75.0'],
+    'media luca en un chupete y tres soles en canchita': [
+      'gasto 12-17 0.5', 'gasto 12-17 3.0', //
+    ],
+    'en el grifo dejé 90 y en la llantería 15': [
+      'gasto 12-17 90.0', 'gasto 12-17 15.0', //
+    ],
+    'pagué la cuota 7 del celular 129 soles': ['gasto 12-17 129.0'],
   };
   nuevos.forEach((f, esperado) {
     test(f, () => expect(_leido(f), esperado));
@@ -111,7 +125,7 @@ void main() {
         .where((p) => !union.hasMatch(p))
         .toSet();
     final perdidas = <String>[];
-    for (final b in ['voz_es', 'voz_es_2a', 'voz_es_2b', 'voz_es_2c', 'voz_es_2d']) {
+    for (final b in ['voz_es', 'voz_es_2a', 'voz_es_2b', 'voz_es_2c', 'voz_es_2d', 'voz_es_reservado', 'voz_es_final_a', 'voz_es_final_b']) {
       for (final f in leerBanco(b)) {
         final trozos = separarTrozos(f.frase).map((t) => t.texto).join(' ');
         final faltan = palabras(f.frase).difference(palabras(trozos));

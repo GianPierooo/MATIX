@@ -8,7 +8,18 @@ import 'voz_chat.dart';
 import 'voz_medidor.dart';
 
 void main() {
-  const minimos = {'voz_es': 98.0, 'voz_es_2a': 83.0, 'voz_es_2b': 94.0, 'voz_es_2c': 93.0, 'voz_es_2d': 95.0};
+  const minimos = {
+    'voz_es': 98.0,
+    'voz_es_2a': 85.0,
+    'voz_es_2b': 95.0,
+    'voz_es_2c': 95.0,
+    'voz_es_2d': 96.0,
+    // Se midieron a ciegas una sola vez (ver Asistente_Sin_IA.md, 14) y
+    // desde ahí cuidan que no se retroceda.
+    'voz_es_reservado': 90.0,
+    'voz_es_final_a': 92.0,
+    'voz_es_final_b': 96.0,
+  };
   minimos.forEach((banco, minimo) {
     test('$banco: al menos $minimo %', () async {
       final m = Medicion();

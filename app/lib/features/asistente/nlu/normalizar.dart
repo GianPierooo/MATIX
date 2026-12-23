@@ -193,8 +193,6 @@ const Map<String, String> _jergaPalabras = {
   'chambear': 'trabajar',
   'jato': 'casa',
   'jama': 'comida',
-  'chela': 'cerveza',
-  'chelas': 'cervezas',
   'profe': 'profesor',
   'q': 'que',
   'k': 'que',

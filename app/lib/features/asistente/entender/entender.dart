@@ -55,11 +55,27 @@ List<Cosa> _entenderPreparado(String s, DateTime ahora) {
   final trozos = _juntar(separarTrozos(s));
   final out = <Cosa>[];
   for (final t in trozos) {
-    final texto = _relativoAlAnterior(t.texto, out);
+    final texto = _mismaHora(
+      _relativoAlAnterior(t.texto, out),
+      out,
+    ).replaceFirstMapped(_diaSuelto, (m) => 'el ${m[0]}');
     final c = _leer(texto, ahora, out);
     if (c == null) continue;
-    // "nos tomamos unas chelas y puse 45": lo primero es la nota del gasto.
     final antes = out.lastOrNull;
+    // "invité el desayuno a mis practicantes, me salió 34": es su precio.
+    if (antes != null &&
+        c.tipo == TipoCosa.gasto &&
+        c.monto != null &&
+        antes.tipo == TipoCosa.gasto &&
+        antes.monto == null &&
+        _soloPrecio.hasMatch(normFecha(texto))) {
+      out.last = antes.copyWith(
+        monto: c.monto,
+        texto: '${antes.texto} ${c.monto} soles',
+      );
+      continue;
+    }
+    // "nos tomamos unas chelas y puse 45": lo primero es la nota del gasto.
     if (antes != null &&
         (c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) &&
         c.monto != null &&
@@ -88,6 +104,27 @@ List<Cosa> _entenderPreparado(String s, DateTime ahora) {
 final _soloMontoPlata = RegExp(
   '^(?:(?:me|le|les|nos)\\s+)?[a-z]+\\s+$montoRe\$',
 );
+
+/// "jueves descanso": sin el "el" delante también es el día.
+final _diaSuelto = RegExp(
+  r'^(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado)(?=\s+[a-záéíóúñ])',
+  caseSensitive: false,
+);
+
+final _soloPrecio = RegExp(
+  '^(?:(?:me|nos)\\s+)?(?:costo|costaron|salio|salieron|cobraron)\\s+(?:a\\s+|en\\s+|como\\s+)?$montoRe\$',
+);
+
+/// "física el martes a las 7, historia el miércoles a la misma hora".
+String _mismaHora(String s, List<Cosa> previas) {
+  final c = previas.lastOrNull;
+  if (c == null || !c.conHora || c.inicio == null) return s;
+  final h = c.inicio!;
+  return s.replaceFirst(
+    RegExp(r'\ba\s+(?:la\s+misma|esa(?:\s+misma)?)\s+hora\b', caseSensitive: false),
+    'a las ${h.hour % 12 == 0 ? 12 : h.hour % 12}:${h.minute.toString().padLeft(2, '0')}${h.hour < 12 ? 'am' : 'pm'}',
+  );
+}
 
 /// "el martes viene el pintor y tengo que mover los muebles un día antes": el
 /// día se cuenta desde lo anterior.
@@ -349,7 +386,7 @@ Cosa? _leer(String original, DateTime ahora, List<Cosa> previas) {
     final plan =
         hayHora &&
         (RegExp(
-              r'^(?:almorzar|cenar|desayunar|salir|reunirme|juntarme|verme|encontrarme|tomar\s+(?:un\s+)?cafe)\s+(?:.*\s)?con\s',
+              r'^(?:almorzar|cenar|desayunar|salir|reunirme|juntarme|verme|encontrarme|reunirnos|juntarnos|vernos|encontrarnos|tomar\s+(?:un\s+)?cafe)\s+(?:.*\s)?con\s',
             ).hasMatch(nc) ||
             RegExp(r'^ir\s').hasMatch(nc) && reEspecialista.hasMatch(nc) ||
             RegExp(
@@ -399,6 +436,13 @@ Cosa? _leer(String original, DateTime ahora, List<Cosa> previas) {
   if (RegExp(r'^(?:vuelva|tome|vaya|lleve|haga|compre|recoja)\s').hasMatch(nc))
     return _tarea(completo, s, ahora, previas);
   if (pidioAnotar) {
+    // "apunta que el taller atiende hasta las 7": un dato, no una cita.
+    if (RegExp(
+      r'\b(?:atiende|atienden|abre|abren|cierra|cierran)\b',
+    ).hasMatch(nc)) {
+      final t = '$antes $cuerpo'.trim();
+      return Cosa(tipo: TipoCosa.apunte, texto: 'anota: $t', titulo: _mayus(t));
+    }
     if (hayHora) return _evento(completo, s, ahora, previas);
     if (hayDia) return _tarea(completo, s, ahora, previas, segura: false);
     final t = '$antes $cuerpo'.trim();
@@ -607,6 +651,22 @@ Cosa? _pasado(
       r'\d\s*(?:sol(?:es)?|dolares)\b|s/\s*\d',
     ).hasMatch(n);
     final gasto =
+        // "ponme uno de 17 en farmacia", "veinte de saldo para el bus",
+        // "cuota del préstamo 430 ya cancelada", "3.50 un jugo".
+        anotar &&
+            RegExp(
+              r'^(?:uno|una|otro|otra)\s+de\s+\d+(?:[.,]\d+)?(?:\s+soles)?\s+(?:en|por|de)\s',
+            ).hasMatch(n) ||
+        RegExp(
+          r'^\d+(?:[.,]\d+)?\s+de\s+(?:saldo|recarga|pasajes?|propina|gasolina|taxi|pan|fruta|verduras?|copias|estacionamiento|peaje|menu|internet|luz|agua)\b',
+        ).hasMatch(n) ||
+        RegExp(r'\b(?:pagad|cancelad)[oa]s?$').hasMatch(n) ||
+        // "ayer me costó 48 la revisión y hoy 9 el estacionamiento".
+        previas.isNotEmpty &&
+            previas.last.tipo == TipoCosa.gasto &&
+            RegExp(
+              r'^\d+(?:[.,]\d+)?\s+(?:el|la|los|las|de|en|un|una)\s+[a-z]',
+            ).hasMatch(n) ||
         anotar &&
             RegExp(r'^\d+(?:[.,]\d+)?\s+(?:de|en|por|al?)\s').hasMatch(n) ||
         conMoneda &&
@@ -889,6 +949,9 @@ Cosa _sueno(String s, String todo, DateTime dia, DateTime ahora) {
   final r =
       RegExp(
         '\\b(?:de|desde)\\s+(?:las?\\s+)?$hr$parte\\s+(?:a|hasta)\\s+(?:las?\\s+)?$hr',
+      ).firstMatch(n) ??
+      RegExp(
+        '\\ba\\s+las?\\s+$hr$parte\\s+hasta\\s+las?\\s+$hr',
       ).firstMatch(n) ??
       RegExp(
         '(?:acoste|dormi|dormid[oa]|eche|tumbe|sec[oa]|jato|rendid[oa]|cama|ojo|jatee)[a-z ]*?\\s+(?:a|hasta)\\s+las?\\s+$hr$parte.*?(?:desperte|levante|pare|ojos)[a-z ]*?\\s+a\\s+las?\\s+$hr',

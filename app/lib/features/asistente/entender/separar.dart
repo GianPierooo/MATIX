@@ -77,7 +77,7 @@ bool _anclaFuerte(String d) {
   }
   if (reAlarma.hasMatch(n) || reAgendar.hasMatch(n)) return true;
   if (RegExp(
-    r'^(?:recuerdame|avisame|apunta(?:me)?|anota(?:me)?|registra|agregame|agrega|ponme|borra|elimina|tacha|marca|mueve|posterga|dime|saca\s+(?:lo|la)|idea\s+para|apunte|quiero\s+saber|no\s+(?:desayune|almorce|cene|puedo|tome|dormi|entrene)|alarma|desembolse|separe|reserve|olvide)(?![a-z])',
+    r'^(?:recuerdame|avisame|apunta(?:me)?|anota(?:me)?|registra|agregame|agrega|ponme|borra|elimina|tacha|marca|mueve|posterga|dime|pon\s+[a-z]+[aei]r|anade(?:me)?|saca\s+(?:lo|la)|idea\s+para|apunte|quiero\s+saber|no\s+he\s+(?:tomado|comido|desayunado|almorzado|cenado|entrenado|gastado)|no\s+(?:desayune|almorce|cene|puedo|tome|dormi|entrene)|alarma|desembolse|separe|reserve|olvide)(?![a-z])',
   ).hasMatch(n)) {
     return true;
   }
@@ -188,6 +188,10 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
         !reGasto.hasMatch(der))
       return false;
   }
+  // "cada quincena | pagar la junta": cuándo, no una cosa aparte.
+  if (!hayCon && RegExp(r'^cada\s+[a-z0-9]+(?:\s+[a-z]+)?$').hasMatch(limpio)) {
+    return false;
+  }
   if (RegExp(r'^(?:subi|baje|fui|vine|sali)$').hasMatch(limpio)) return false;
   final completa =
       alarmaLista ||
@@ -225,7 +229,7 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
         _gasto.hasMatch(' $limpio ') ||
         _anclaFuerte(limpio) &&
             !RegExp(
-              r'^(?:tengo|hay|debo|necesito|recuerdame|voy|me\s+falta|quede)',
+              r'^(?:tengo|hay|debo|necesito|recuerdame|voy|me\s+(?:falta|toca|queda)|toca|falta|quede|quedamos|nos\s|viajo|empiezo|agenda|anota|apunta|pon)',
             ).hasMatch(limpio);
     if (tiempo.pasado) return fuerte && previos.any((t) => t.dia);
     final yaTiene = tiempo.dia
@@ -323,7 +327,7 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
       !_conPrecio(limpio)) {
     return true;
   }
-  if (RegExp(r'^pendientes?\s').hasMatch(der)) return true;
+  if (RegExp(r'^(?:pendientes?|la\s+balanza)\s').hasMatch(der)) return true;
   // "salí a montar bicicleta y voy por el segundo vaso de agua".
   if (reAgua.hasMatch(_hastaConector(der)) &&
       !reAgua.hasMatch(limpio) &&
@@ -520,6 +524,17 @@ Trozo _verboDelante(Trozo t) {
   final resto = n.substring(m.end);
   if (!reGasto.hasMatch(resto) && !reIngreso.hasMatch(resto)) return t;
   final antes = m[1]?.length ?? 0;
+  // "en el grifo dejé 90 y en la llantería 15": el lugar va con su monto.
+  final montos = RegExp(
+    r'(?<![\d.,:])\d+(?:[.,]\d+)?(?:\s+soles)?',
+  ).allMatches(resto).toList();
+  if (montos.length > 1) {
+    final p = m.end + montos.first.end;
+    return Trozo(
+      '${t.texto.substring(0, antes)}${t.texto.substring(m.end, p)} ${t.texto.substring(antes, antes + m[2]!.length)}${t.texto.substring(p)}',
+      conector: t.conector,
+    );
+  }
   return Trozo(
     '${t.texto.substring(0, antes)}${t.texto.substring(m.end)} ${t.texto.substring(antes, antes + m[2]!.length)}',
     conector: t.conector,
@@ -559,7 +574,16 @@ List<Trozo> _sinVerbo(Trozo t, String n) {
     ).allMatches(n))
       if (!tiempos.any((x) => m.start >= x.ini && m.start < x.fin)) m,
   ];
-  if (ms.length < 2 || !n.contains('soles') && !RegExp(r'\ba\s+\d').hasMatch(n))
+  // "entradas al estadio 60 y la chela 12": cada cosa con su precio al final.
+  final enLista =
+      reSustGasto.hasMatch(n) &&
+      RegExp(
+        r'^(?:(?:y\s+|,\s*)?(?:(?:el|la|los|las|un|una)\s+)?[a-z][a-z ]*?\s\d+(?:[.,]\d+)?(?:\s+soles)?(?:\s+|,\s*|$)){2,}$',
+      ).hasMatch(n);
+  if (ms.length < 2 ||
+      !n.contains('soles') &&
+          !enLista &&
+          !RegExp(r'\ba\s+\d').hasMatch(n))
     return [t];
   final entro = RegExp(
     r'\b(?:vendi|cobre|gane|yapearon|pagaron|dieron|recibi|depositaron)\b',
@@ -668,7 +692,14 @@ List<Trozo> _montos(Trozo t) {
       final dia = RegExp(
         r'(?:\sy|,)\s+((?:hoy|ayer|anteayer|otros?|otras?)\s+)$',
       ).firstMatch(previo);
-      cortes.add(dia == null ? m.start : m.start - dia.group(1)!.length);
+      // "…y en la llantería 15": nada sigue al monto, lo suyo va delante.
+      final delante =
+          RegExp(r'^(?:\s+soles)?\s*(?:$|,|y\s)').hasMatch(n.substring(m.end))
+          ? RegExp(
+              r'(?:\sy|,)\s+((?:en|por|de|el|la|los|las|un|una)\s+[a-z][a-z ]*\s)$',
+            ).firstMatch(previo)
+          : null;
+      cortes.add(m.start - ((dia ?? delante)?.group(1)!.length ?? 0));
     }
   } else {
     // "la luz 85 el agua 32", "en gaseosa 5 soles en galletas 3": cada cosa

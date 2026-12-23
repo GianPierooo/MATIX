@@ -20,6 +20,54 @@ final List<(RegExp, String)> _dictado = [
     _re('${_i}ay(?= (?:que|pendientes?|algo|clases?|tareas?|reuni[oó]n)$_f)'),
     'hay',
   ),
+  // Horas dichas de otra forma.
+  (
+    _re(
+      '${_i}desde (las? \\d{1,2}(?::\\d{2})?)$_f(?!.*(?:hasta| a las? )|\\s+a\\s)',
+    ),
+    r'a $1',
+  ),
+  (_re('${_i}a la noche$_f'), 'en la noche'),
+  (_re('(?<=\\p{L}) (?:pe|pes|pues),'), ','),
+  // Plata dicha de otra forma.
+  (_re('${_i}se (?:fueron|fue) (?=\\d+(?:[.,]\\d+)?(?: soles)? en$_f)'), 'gasté '),
+  (
+    _re('${_i}me cobr(?:aron|[oó]) (?=\\d+(?:[.,]\\d+)?(?: soles)? (?:en|por)$_f)'),
+    'gasté ',
+  ),
+  (
+    _re(
+      '$_i(me (?:pagaron|dieron|yapearon)) (\\d+(?:[.,]\\d+)?) y (\\d+(?:[.,]\\d+)?)(?=\\s*(?:\$|,|y ))',
+    ),
+    r'$1 $2 y $1 $3',
+  ),
+  // "la cuota 7 del celular 129": el 7 no es plata.
+  (_re('${_i}cuota (\\d{1,2}) (?=del? .*\\d)'), r'cuota número $1 '),
+  (_re('^pesaje(?: de)?(?: hoy)? (?=\\d)'), 'pesé '),
+  (
+    _re(
+      '${_i}y (?:ahora|luego|despu[eé]s) (?=(?:un|una) (?:batido|jugo|caf[eé]|yogur|fruta|pl[aá]tano|manzana|sandwich|s[aá]nguche|pan|ensalada)$_f)',
+    ),
+    'y comí ',
+  ),
+  (_re('${_i}ay(?= (?:un|una|\\p{L}+(?:ci[oó]n|si[oó]n))$_f)'), 'hay'),
+  (_re('${_i}(?:senamos|zenamos)$_f'), 'cenamos'),
+  (_re('$_i(\\d+) punto (\\d{1,2})$_f'), r'$1.$2'),
+  // "de 9 a 12 de la mañana": la primera también es de la mañana.
+  (
+    _re(
+      '${_i}de (?:las? )?(\\d{1,2}(?::\\d{2})?) a (?:las? )?(\\d{1,2}(?::\\d{2})?) (?:de|en) la mañana$_f',
+    ),
+    r'de $1am a $2 de la mañana',
+  ),
+  (
+    _re(
+      '^(?:mi |el |un )?vaso de agua(?: de la (?:mañana|tarde|noche))? (?:listo|hecho|tomado|ya)\$',
+    ),
+    'tomé un vaso de agua',
+  ),
+  // "no te olvides de recordarme el puntero" es un solo pedido.
+  (_re('${_i}no te olvides de recordarme$_f'), 'recuérdame'),
   (_re('${_i}aser$_f'), 'hacer'),
   (_re('${_i}asta$_f'), 'hasta'),
   (_re('${_i}boy a$_f'), 'voy a'),
@@ -104,6 +152,8 @@ final List<(RegExp, String)> _dictado = [
   ),
   (_re('$_i(almorc[eé]|desayun[eé]|cen[eé]|lonch[eé]) (?:tarde|temprano|rico)$_f(?= \\p{L})'), r'$1'),
   // "le tengo que hacer el envío" → "tengo que hacerle el envío".
+  // "a mi abuela le tengo que comprar gotas".
+  (_re('^(a (?:mi |la |el )?\\p{L}+) les? (tengo|tenemos|hay) que (\\p{L}+[aei]r)$_f(.*)\$'), r'$2 que $3$4 $1'),
   (_re('$_i(les?|l[oa]s?) (tengo|tenemos|hay) que (\\p{L}+[aei]r)$_f'), r'$2 que $3$1'),
   // Pedidos educados: "¿puedes quitarme…?" → "quita…".
   (
@@ -130,7 +180,7 @@ final List<(RegExp, String)> _dictado = [
   (_re('$_i(\\d{1,2}(?::\\d{2})?) (?:en punto|en ponto)$_f'), r'$1'),
   (_re('$_i(\\d{1,2}(?::\\d{2})?) horas?$_f(?<=las? \\d+ horas?)'), r'$1:00'),
   // Plata.
-  (_re('$_i(?:una )?media luca$_f'), '0.50 soles'),
+  (_re('$_i(?:una )?medi[ao] (?:luca|sol)$_f'), '0.50 soles'),
   (_re('$_i(?:una|un) (?:luca|sol)$_f'), '1 sol'),
   (_re('${_i}una (?:gamba)$_f'), '100 soles'),
   (_re('${_i}(\\d+) gambas$_f'), r'$100 soles'),
@@ -422,7 +472,7 @@ String _montoHablado(String s) {
   );
   return t.replaceAllMapped(
     _re(
-      '$_i(${u.join('|')}|uno)\\s+(${d.keys.join('|')})$_f(?=\\s+(?:en|de|por|a)\\s|\\s*(?:\$|,|\\sy\\s))',
+      '$_i(${u.join('|')}|uno)\\s+(${d.keys.join('|')})$_f(?=\\s+(?:en|de|por|a|un|una|el|la)\\s|\\s*(?:\$|,|\\sy\\s))',
     ),
     (m) {
       final a = m[1]!.toLowerCase();
@@ -436,11 +486,20 @@ String _horasHabladas(String s) {
   // ("a las 5 y 20 soles en pan" son dos cosas).
   var r = s.replaceAllMapped(
     _re(
-      '$_i(las? )(\\d{1,2}) (?:y|con) (\\d{2})(?=\\s*(?:[ap]\\.?m|\$|[,.;]|(?:de la|del|y|en|con|para|el|la|que|hoy|mañana|manana|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|minutos|todos|cada|los|porque|pero|luego)$_f))',
+      '$_i(las? )(\\d{1,2}) (?:y|con) (\\d{2})(?=\\s*(?:[ap]\\.?m|\$|[,.;]|(?:de la|del|y|en|con|para|el|la|que|hoy|mañana|manana|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|minutos|todos|cada|los|porque|pero|luego)$_f|\\p{L}+[aei]r(?:me|te|le|les|lo|la|los|las|se)?$_f))',
     ),
     (m) {
       final h = int.parse(m[2]!), min = int.parse(m[3]!);
       return h < 1 || h > 23 || min > 59 ? m[0]! : '${m[1]}$h:${m[3]}';
+    },
+  );
+  // "a las 6 menos 10" → 5:50.
+  r = r.replaceAllMapped(
+    _re('${_i}las? (\\d{1,2}) menos (\\d{1,2})(?: minutos)?$_f(?!:)'),
+    (m) {
+      final h = int.parse(m[1]!), min = int.parse(m[2]!);
+      if (h < 1 || h > 23 || min < 1 || min > 30) return m[0]!;
+      return 'las ${h == 1 ? 12 : h - 1}:${60 - min}';
     },
   );
   // "media hora antes de las 7" → 6:30.
