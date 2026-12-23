@@ -331,9 +331,11 @@ class _VistaHoy extends ConsumerWidget {
           child: Column(
             children: [
               if (d.conHora.isEmpty && huecos.isEmpty)
-                const EstadoVacio(
+                EstadoVacio(
                   texto: 'Nada con hora hoy.',
-                  ejemplo: 'Anota algo con el botón Matix.',
+                  ejemplo: 'Ponle hora a algo y aparece aquí, en su sitio.',
+                  accion: 'Agregar algo con hora',
+                  onAccion: () => abrirEventoRapido(context, dia: hoy),
                 ),
               for (var i = 0; i < d.conHora.length; i++) ...[
                 if (i == iAhora) const _LineaAhora(),

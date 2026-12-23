@@ -182,7 +182,7 @@ class TareasListScreen extends ConsumerWidget {
                 onRetry: () => ref.invalidate(tareasProvider),
               ),
               data: (lista) => lista.isEmpty
-                  ? _Vacio(vista: vista)
+                  ? _Vacio(vista: vista, onNueva: () => _abrirNueva(context))
                   : RefrescoMatix(
                       onRefresh: () async => ref.invalidate(tareasProvider),
                       child: vista == VistaTareas.porCurso
@@ -585,8 +585,11 @@ String? _metaSecundaria(
 }
 
 class _Vacio extends StatelessWidget {
-  const _Vacio({required this.vista});
+  const _Vacio({required this.vista, required this.onNueva});
   final VistaTareas vista;
+
+  /// Abre Nueva tarea: el vacío invita a la primera acción.
+  final VoidCallback onNueva;
   @override
   Widget build(BuildContext context) {
     final (msg, gesto) = switch (vista) {
@@ -612,7 +615,15 @@ class _Vacio extends StatelessWidget {
         GestoMatix.normal,
       ),
     };
-    return EstadoVacio(texto: msg, gesto: gesto);
+    // Completadas y Por curso no se llenan creando una tarea nueva.
+    final invita =
+        vista != VistaTareas.completadas && vista != VistaTareas.porCurso;
+    return EstadoVacio(
+      texto: msg,
+      gesto: gesto,
+      accion: invita ? 'Nueva tarea' : null,
+      onAccion: invita ? onNueva : null,
+    );
   }
 }
 
