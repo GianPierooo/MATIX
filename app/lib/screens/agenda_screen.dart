@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../core/movimiento.dart';
+import '../core/reloj.dart';
 import '../features/agenda/domain/linea_tiempo.dart';
 import '../features/ejercicio/presentation/entreno_screen.dart';
 import '../features/ejercicio/providers/ejercicio_providers.dart';
@@ -286,7 +287,9 @@ class _VistaHoy extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hoy = _hoy();
     final d = _dia(ref, hoy);
-    final ahora = DateTime.now();
+    // Avanza solo cada minuto: la línea de Ahora baja y los huecos libres
+    // se acortan sin recargar.
+    final ahora = ref.watch(relojMinutoProvider);
     final iAhora = indiceAhora(d.conHora, ahora);
     final noche = _noche(ref, hoy);
     final entreno = _entreno(ref, hoy);
@@ -368,10 +371,11 @@ class _VistaHoy extends ConsumerWidget {
   }
 }
 
-class _LineaAhora extends StatelessWidget {
+class _LineaAhora extends ConsumerWidget {
   const _LineaAhora();
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ahora = ref.watch(relojMinutoProvider);
     final rojo = MatixColors.red;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -380,7 +384,7 @@ class _LineaAhora extends StatelessWidget {
           SizedBox(
             width: 48,
             child: Text(
-              horaCorta(DateTime.now()),
+              horaCorta(ahora),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -920,6 +924,8 @@ class _VistaSemana extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Cada minuto: la marca de Ahora de hoy se corre sola.
+    ref.watch(relojMinutoProvider);
     final hoy = _hoy();
     final dias = diasDesde(hoy, 7);
     return Column(
