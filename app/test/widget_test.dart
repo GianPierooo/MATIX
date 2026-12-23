@@ -57,7 +57,7 @@ void main() {
     }
     await tester.enterText(find.byType(TextField).last, 'idea: app de recetas');
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('app de recetas'), findsOneWidget);
+    expect(find.text('App de recetas'), findsOneWidget);
   });
 
   testWidgets('Hoy a 320 px: el saludo va en una sola línea', (tester) async {
