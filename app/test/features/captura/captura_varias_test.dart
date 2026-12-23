@@ -8,31 +8,47 @@ import 'package:matix/features/asistente/entender/entender_providers.dart';
 import 'package:matix/features/asistente/entender/guardar_cosas.dart';
 import 'package:matix/features/captura/presentation/captura_sheet.dart';
 import 'package:matix/features/captura/presentation/tarjeta_cosa.dart';
+import 'package:matix/features/finanzas/application/finanzas_chat.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
+import 'package:matix/features/finanzas/domain/deudas.dart';
+import 'package:matix/features/finanzas/domain/planificacion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agenda/comandos_agenda_test.dart' show MemEventos;
 import '../asistente/fakes_asistente.dart';
-import '../asistente/voz_chat.dart' show CuentasVoz;
+import '../asistente/voz_chat.dart' show CuentasVoz, MemPlan;
 
 class _Mundo {
   final tareas = MemTareas();
   final eventos = MemEventos();
   final movs = MemMovs();
   final nutri = MemNutricion();
+  final deudas = MemDeudas();
+  final plan = MemPlan();
+  var programados = <Programado>[];
 
   late final guardador = GuardadorCosas(
     tareas: tareas,
     eventos: eventos,
     movimientos: movs,
     nutricion: nutri,
+    planificacion: plan,
+    deudaPorFrase: FinanzasChat(
+      movimientos: movs,
+      catalogo: CuentasVoz(),
+      planificacion: plan,
+      deudas: deudas,
+    ).intentar,
   );
   late final datos = DatosAreas(
     arbol: ArbolCategorias(CuentasVoz.categorias),
     alimentos: nutri.cat,
+    programados: programados,
+    deudas: deudas.lista,
   );
 
   Future<void> abrir(WidgetTester t) async {
+    programados = await plan.listarProgramados();
     SharedPreferences.setMockInitialValues({});
     await initializeDateFormatting('es');
     t.view.physicalSize = const Size(1200, 2800);
@@ -162,5 +178,54 @@ void main() {
       t.widget<TarjetaCosa>(find.byType(TarjetaCosa).first).cosa.tipo.name,
       'apunte',
     );
+  });
+
+  // Tal como llega a veces el dictado: sin tildes.
+  testWidgets('un préstamo dicho con otra cosa es su propia tarjeta', (
+    t,
+  ) async {
+    final m = _Mundo();
+    await m.abrir(t);
+    await m.escribir(t, 'dentista manana 5pm y me presto 100 mi hermano');
+    expect(find.byType(TarjetaCosa), findsNWidgets(2));
+    await m.tocar(t, 'Guardar 2 cosas');
+    expect(m.eventos.lista.single.titulo, 'Dentista');
+    final d = m.deudas.lista.single;
+    expect((d.persona, d.monto, d.direccion), (
+      'Mi hermano',
+      100.0,
+      DireccionDeuda.debo,
+    ));
+    expect(m.movs.lista, isEmpty);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('cada línea es lo suyo y la luz no toma los 100', (t) async {
+    final m = _Mundo();
+    await m.abrir(t);
+    await m.escribir(
+      t,
+      'cuanto puedo gastar hoy\npague la luz y me presto 100 mi hermano\n'
+      'que tengo el viernes',
+    );
+    expect(find.byType(TarjetaCosa), findsNWidgets(4));
+    await m.tocar(t, 'Guardar 2 cosas');
+    // Lo que vale el recibo fijo de prueba.
+    expect(m.movs.lista.single.monto, 80);
+    expect(m.movs.lista.single.nota, isNot(contains('hermano')));
+    expect(m.deudas.lista.single.monto, 100);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('sin saber quién prestó, se queda en la hoja', (t) async {
+    final m = _Mundo();
+    await m.abrir(t);
+    await m.escribir(t, 'comprar pan y me prestaron 100');
+    expect(find.text('Dime a quién le debes'), findsOneWidget);
+    await m.tocar(t, 'Guardar');
+    expect(m.deudas.lista, isEmpty);
+    expect(m.movs.lista, isEmpty);
+    expect(find.byType(TarjetaCosa), findsOneWidget);
+    await t.pump(const Duration(seconds: 8));
   });
 }

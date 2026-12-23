@@ -1092,6 +1092,204 @@
      ]
     }
    ]
+  },
+  {
+   "area": "varias",
+   "frase": "dentista manana 5pm y me presto 100 mi hermano",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "dentista"
+     ],
+     "dia": "2026-12-18",
+     "hora": "17:00"
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "hermano"
+     ],
+     "monto": 100
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "pague la luz y me presto 100 mi hermano y dentista manana 5pm",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "luz"
+     ],
+     "monto": 80
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "hermano"
+     ],
+     "monto": 100
+    },
+    {
+     "tipo": "evento",
+     "clave": [
+      "dentista"
+     ],
+     "dia": "2026-12-18",
+     "hora": "17:00"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "comprar pan y mi hermano me presto 100 soles",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "pan"
+     ]
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "hermano"
+     ],
+     "monto": 100
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "peso 72.5 y me debe 30 hugo",
+   "cosas": [
+    {
+     "tipo": "peso",
+     "clave": [
+      ""
+     ]
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "hugo"
+     ],
+     "monto": 30
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "tome dos vasos de agua y preste 20 a ana",
+   "cosas": [
+    {
+     "tipo": "agua",
+     "clave": [
+      ""
+     ]
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "ana"
+     ],
+     "monto": 20
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "corri 5 km y me fiaron 14 en la bodega",
+   "cosas": [
+    {
+     "tipo": "entreno",
+     "clave": [
+      "corr"
+     ]
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "bodega"
+     ],
+     "monto": 14
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "recuerdame llamar a ana y luis me debe 50",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "llamar",
+      "ana"
+     ]
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "me",
+      "deben",
+      "luis"
+     ],
+     "monto": 50
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "dentista manana 5pm y me quede debiendo 20 en la tienda",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "dentista"
+     ],
+     "dia": "2026-12-18",
+     "hora": "17:00"
+    },
+    {
+     "tipo": "deuda",
+     "clave": [
+      "debo",
+      "tienda"
+     ],
+     "monto": 20
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "pague la luz y un taxi 15",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "luz"
+     ],
+     "monto": 80
+    },
+    {
+     "tipo": "gasto",
+     "clave": [
+      "taxi"
+     ],
+     "monto": 15
+    }
+   ]
   }
  ]
 }

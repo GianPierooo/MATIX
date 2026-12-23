@@ -371,4 +371,82 @@ void main() {
       expect(await w.tareas.listar(), isEmpty);
     });
   });
+
+  group('cada cosa con lo suyo', () {
+    test('dentista y un préstamo, sin tildes', () async {
+      final w = MundoVoz();
+      await w.correr('dentista manana 5pm y me presto 100 mi hermano');
+      expect(w.eventos.lista.single.titulo, 'Dentista');
+      expect(w.deudas.lista.single.monto, 100);
+      expect(w.movs.lista, isEmpty);
+    });
+
+    test('tres líneas: dos preguntas contestadas, un pago y una deuda', () async {
+      final w = MundoVoz();
+      await w.correr(
+        'cuanto puedo gastar hoy\npague la luz y me presto 100 mi hermano\n'
+        'que tengo el viernes',
+      );
+      // El recibo fijo vale 80: los 100 son del préstamo.
+      expect(w.movs.lista.single.monto, 80);
+      expect(w.movs.lista.single.fecha.day, 17);
+      expect(w.movs.lista.single.nota, 'Luz');
+      expect(w.deudas.lista.single.persona, 'Mi hermano');
+      expect(w.deudas.lista.single.monto, 100);
+      expect(await w.tareas.listar(), isEmpty);
+    });
+
+    test('el salto de línea separa siempre', () {
+      List<String> tipos(String s) => [
+        for (final c in entender(s, ahoraBanco)) c.tipo.name,
+      ];
+      expect(tipos('gaste 10 en pan\ndentista manana 5pm\r\ncomprar leche'), [
+        'gasto',
+        'evento',
+        'tarea',
+      ]);
+      expect(tipos('comprar pan\nleche\nhuevos'), ['tarea', 'tarea', 'tarea']);
+      expect(tipos('gastos de hoy:\npan 5\nleche 4'), ['gasto', 'gasto']);
+      final c = entender('dentista mañana a las 5\nmejor a las 6', ahoraBanco);
+      expect(c.single.inicio, DateTime.utc(2026, 12, 18, 18));
+    });
+
+    test('el pago fijo no toma el monto de otra cosa', () async {
+      for (final f in [
+        'pague la luz y mi hermano 100',
+        'pague la luz y un taxi 100',
+        'pague la luz y gaste 100 en ropa',
+        'pague la luz y le devolvi 100 a ana',
+      ]) {
+        final w = MundoVoz();
+        await w.correr(f);
+        final luz = w.movs.lista.where((m) => m.nota.startsWith('Luz'));
+        expect(luz.single.monto, 80, reason: f);
+      }
+      // Los dos recibos juntos no dan por pagado uno solo.
+      final w = MundoVoz();
+      await w.correr('pague la luz y el agua 120');
+      expect(w.movs.lista.single.monto, 120);
+      expect(w.plan.pagados, isEmpty);
+    });
+
+    test('lo que no entiende lo dice, no lo mete en otra cosa', () async {
+      for (final (f, resto) in [
+        ('dentista mañana 5pm y se rompio el foco', 'Se rompio el foco'),
+        ('dentista mañana 5pm y ana quiere 40', 'Ana quiere 40'),
+        ('gaste 20 en taxi y ana quiere 40', 'Ana quiere 40'),
+        ('gaste 20 en taxi y se rompio el foco', 'Se rompio el foco'),
+      ]) {
+        final w = MundoVoz();
+        await w.correr(f);
+        expect(w.ultimo.respuesta, contains('No supe qué hacer con «$resto»'));
+        for (final e in w.eventos.lista) {
+          expect(e.titulo, 'Dentista');
+        }
+        for (final m in w.movs.lista) {
+          expect((m.nota, m.monto), ('Taxi', 20.0));
+        }
+      }
+    });
+  });
 }

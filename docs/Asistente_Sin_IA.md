@@ -354,6 +354,12 @@ después, van a Deudas y nunca a gastos ni ingresos. Si falta quién o cuánto, 
 es en dólares, pregunta y no guarda. «Luis me pagó 50» baja su deuda si la hay;
 si no, es un ingreso. «Me debe todavía 30» no suma otra deuda. Todo con Deshacer.
 
+Un salto de línea separa siempre (`lineasDichas`), salvo una lista con «:» y una
+corrección. Un pago fijo no toma el monto de otra cosa: en «pagué la luz y mi
+hermano 100» la luz va por su monto fijo y el resto se muestra sin guardar. Una
+oración que no se entiende («y se rompió el foco») va aparte, no al título ni a
+la nota de lo anterior.
+
 «Del 10 al 14 de enero» es un evento de todo el día con fin. Lo que no se vuelve
 una hora exacta («a primera hora», «en la tarde») se queda en el título. «Mañana
 no hay clase» ofrece cancelar la clase de ese día si está en el calendario; si
@@ -368,7 +374,7 @@ hora y monto. «A ciegas» es la primera vez que el motor vio esas frases:
 | final_a (60, todas de varias cosas) | 0 % | 66,7 % | 93,3 % |
 | final_b (80) | 11,3 % | 82,5 % | 97,5 % |
 | final_c (120, escrito después de corregir) | 16,7 % | 87,5 % | 94,2 % |
-| ronda2 (73, préstamos, días seguidos y títulos) | no medido | no se midió a ciegas | 100 % |
+| ronda2 (82, préstamos, días seguidos y títulos) | no medido | no se midió a ciegas | 100 % |
 
 El número honesto es el de «a ciegas»: 78,1 % en los tres primeros y 87,5 % en
 el último. La meta del 95 % no se alcanzó. Para volver a medir hace falta un

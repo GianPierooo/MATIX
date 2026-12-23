@@ -293,6 +293,8 @@ class LectorCosas {
       ),
     )?.programado;
     if (p == null || p.monto <= 0) return null;
+    // "la luz y el agua 120": el monto no es solo de ese recibo.
+    if (monto != null && RegExp(r'\sy\s|,\s').hasMatch(texto)) return null;
     return monto == null || monto >= p.monto / 2 && monto <= p.monto * 2
         ? p
         : null;

@@ -364,6 +364,7 @@ final RegExp _reGeneral = RegExp(
     ),
     '',
   );
+  n = n.replaceFirst(RegExp(r'\bme\s+quede\s+debiendo\b'), 'quede debiendo');
   n = n.replaceAll(RegExp(r'\s*\b(?:todavia|aun|recien|ya)\b'), '').trim();
   String? dia;
   n = n.replaceFirstMapped(

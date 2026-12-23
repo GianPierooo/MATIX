@@ -498,7 +498,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     // Algo quedó pendiente: la hoja sigue abierta solo con eso, tal como se
     // había corregido.
     final antes = {for (final (j, t) in quedan.indexed) j: t};
-    _ctrl.text = quedan.map((t) => t.leida.texto).join(', ');
+    _ctrl.text = quedan.map((t) => t.leida.texto).join('\n');
     _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
     final ahora = _leer(_texto);
     setState(() {

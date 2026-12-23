@@ -35,7 +35,46 @@ final _todoFue = RegExp(
   r'[,\s]+(?:y\s+)?(?:todo\s+)?(?:eso|esto|todo)\s+(?:fue|paso|ha\s+sido)\s+((?:ayer|anteayer|anoche|el\s+(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo))(?:\s+pasado)?)$',
 );
 
-List<Cosa> entender(String texto, DateTime ahora) {
+List<Cosa> entender(String texto, DateTime ahora) => [
+  for (final linea in lineasDichas(texto)) ..._entenderLinea(linea, ahora),
+];
+
+/// Un salto de línea separa siempre: lo de una línea no pasa a otra. Siguen
+/// juntas una lista con su encabezado ("gastos de hoy:") y una corrección
+/// ("mejor a las 6").
+List<String> lineasDichas(String texto) {
+  final out = <String>[];
+  var enLista = false;
+  String? verbo;
+  for (final cruda in texto.split(RegExp(r'[\r\n]+'))) {
+    final l = cruda.trim();
+    if (l.isEmpty) continue;
+    final n = normFecha(l);
+    if (out.isNotEmpty &&
+        (enLista ||
+            RegExp(r'^(?:mejor|digo|no\s*,|perdon|corrijo)(?![a-z])').hasMatch(n))) {
+      out.last = '${out.last}${out.last.endsWith(':') ? '' : ','} $l';
+      continue;
+    }
+    enLista = l.endsWith(':');
+    // "comprar pan / leche / huevos": la lista de compras sigue.
+    final v = RegExp(r'^(?:comprar|traer|llevar)(?=\s)').firstMatch(n)?[0];
+    final suelta =
+        verbo != null &&
+        v == null &&
+        RegExp(r'^[a-zñ]+(?:\s+(?:de\s+)?[a-zñ]+)?$').hasMatch(n) &&
+        tiemposDe(n).isEmpty &&
+        !reInfDebil.hasMatch(n) &&
+        !rePregunta.hasMatch(n) &&
+        !reCharla.hasMatch(n) &&
+        !reEntreno.hasMatch(n);
+    if (!suelta) verbo = v;
+    out.add(suelta ? '$verbo $l' : l);
+  }
+  return out;
+}
+
+List<Cosa> _entenderLinea(String texto, DateTime ahora) {
   final s = prepararDicho(texto, ahora);
   if (s.isEmpty) return const [];
   final n = normFecha(s);

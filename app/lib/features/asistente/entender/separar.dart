@@ -92,7 +92,7 @@ bool _anclaFuerte(String d) {
 /// "mi hermano me prestó 100", "debo 40 a Andrés", "a Ana le presté 50".
 final _empiezaDeuda = RegExp(
   r'^(?:(?:a\s+)?(?:(?:mis?|el|la|los|las|don|dona)\s+)?(?!y\s|que\s|luego\s|despues\s|para\s|tambien\s|ya\s)[a-z]+\s+)?'
-  r'(?:ya\s+)?(?:(?:me|le|les)\s+)?(?:presto|prestaron|preste|fio|fiaron|fie|debo|deben?|(?:quede|quedo|estoy)\s+debiendo|pedi\s+prestado|(?<=me\s)(?:pago|pagaron|devolvio|devolvieron|abono))\s+(?:(?:como|todavia|aun)\s+)*(?:(?:s/\s*)?\d|todo(?![a-z]))',
+  r'(?:ya\s+)?(?:(?:me|le|les)\s+)?(?:presto|prestaron|preste|fio|fiaron|fie|devolvi|debo|deben?|(?:quede|quedo|estoy)\s+debiendo|pedi\s+prestado|(?<=me\s)(?:pago|pagaron|devolvio|devolvieron|abono))\s+(?:(?:como|todavia|aun)\s+)*(?:(?:s/\s*)?\d|todo(?![a-z]))',
 );
 
 bool _hayContenido(String n) {
@@ -338,6 +338,43 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
   }
   if (apunte) return false;
 
+  final conY = RegExp(r'\by\s*$').hasMatch(con.group(0)!);
+  // "… y se rompió el foco", "… y me llamó Ana": otra oración. Va aparte
+  // aunque no se entienda, nunca dentro del título o la nota de otra cosa.
+  if (conY &&
+      RegExp(
+        r'^(?:(?:se|me|le|les|nos)\s+)(?!hizo|dormi|levante|acoste|desperte|costo|salio|cobraron|dejaron|quede|quedo|fue|fui|dio|toco)[a-z]+(?:o|aron|eron|e|i)\s',
+      ).hasMatch('$der ')) {
+    return true;
+  }
+  // "gasté 20 en taxi y Ana quiere 40": los 40 no son otro gasto.
+  if (conY &&
+      RegExp(
+        r'^(?:(?:el|la|mi|don|dona)\s+)?(?!que\s|se\s|lo\s|quien\s|no\s)[a-z]+\s+(?:me\s+|nos\s+)?(?:quiere|necesita|pide|pidio|dice|dijo|trae|lleva|manda|mando|cumple|vende|ofrece|pregunto)\s',
+      ).hasMatch('$der ')) {
+    return true;
+  }
+  // "dentista mañana 5pm y Ana quiere 40": el plan ya estaba completo.
+  final ultimo = tiemposDe(limpio).lastOrNull;
+  if (conY &&
+      ultimo != null &&
+      !ultimo.pasado &&
+      ultimo.fin >= limpio.trimRight().length &&
+      limpio.substring(0, ultimo.ini).trim().isNotEmpty &&
+      tiempoAl(der) == null &&
+      RegExp(r'^(?!(?:media|cuarto|pico|\d|con|sin|para|por|en|de|del|a|al|hasta|desde|tambien|termina|termino|acaba|dura|salgo|regreso|vuelvo|es|son|sera|que|si|no|luego|despues)\b)[a-z]+\s+[a-z0-9]')
+          .hasMatch(der)) {
+    return true;
+  }
+  // "pagué la luz y mi hermano 100": los 100 no son del recibo. "La luz y el
+  // agua 120" sí es un solo pago.
+  if (conY &&
+      RegExp('^(?:(?:hoy|ayer|ya)\\s+)*(?:pague|pagamos|cancele)\\s+$_recibo\$').hasMatch(limpio.trim()) &&
+      RegExp(r'\d').hasMatch(_hastaConector(der)) &&
+      !RegExp('^$_recibo(?![a-z])').hasMatch(der)) {
+    return true;
+  }
+
   // Con conector basta algo más débil.
   if (esImperativo(der) && _pideAlgo(limpio)) return true;
   // "me fui en bici y de regreso taxi 13 soles": algo con su precio.
@@ -432,6 +469,9 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
   if (reIngreso.hasMatch(der)) return true;
   return reOrdenAlFinal.matchAsPrefix(der) == null && reOrden.hasMatch(der);
 }
+
+const _recibo =
+    r'(?:(?:el|la|los|mi)\s+)?(?:recibo\s+(?:de\s+(?:la\s+|el\s+)?|del\s+))?(?:luz|agua|internet|cable|celular|telefono|gas|alquiler|renta|netflix|spotify|gimnasio|gym|pension|mantenimiento|seguro)';
 
 final _costoDe = RegExp(
   r'^(?:me\s+|nos\s+)?(?:costo|costaron|salio|salieron)\s+(?:a\s+|en\s+)?\d',
@@ -529,7 +569,13 @@ List<Trozo> separarTrozos(String texto) {
         ? ''
         : _conectorFin.firstMatch(n.substring(0, a))?.group(0) ?? '';
     if (f != null) fin = ini + f.start;
-    final s = texto.substring(ini, fin).trim();
+    var s = texto.substring(ini, fin).trim();
+    // "pagué la luz y un taxi 15".
+    if (k > 0 &&
+        RegExp(r'^una?\s+[a-z ]+\s\d+(?:[.,]\d+)?(?:\s+soles)?$').hasMatch(normFecha(s)) &&
+        reSustGasto.hasMatch(normFecha(s).replaceFirst(RegExp(r'^una?\s+'), ''))) {
+      s = 'gasté $s';
+    }
     if (s.isNotEmpty) out.add(Trozo(s, conector: con.trim()));
   }
   return [for (final t in out) ..._montos(_verboDelante(t))];
