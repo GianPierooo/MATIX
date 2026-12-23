@@ -11,6 +11,8 @@ import 'package:matix/features/eventos/domain/borrador_evento.dart';
 import 'package:matix/features/eventos/domain/evento.dart';
 import 'package:matix/features/eventos/domain/recurrencia.dart';
 import 'package:matix/features/eventos/presentation/evento_rapido_sheet.dart';
+import 'package:matix/features/eventos/presentation/nuevo_evento_screen.dart';
+import 'package:matix/features/universidad/providers/universidad_providers.dart';
 import 'package:matix/features/eventos/providers/eventos_providers.dart';
 
 class _FakeRepo implements EventosRepository {
@@ -38,6 +40,9 @@ class _FakeRepo implements EventosRepository {
       'inicia': iniciaEn,
       'termina': terminaEn,
       'aviso': recordatorioOffsetMin,
+      'regla': regla,
+      'ubicacion': ubicacion,
+      'todoElDia': todoElDia,
     });
     return Evento(
       id: 'n1',
@@ -207,5 +212,150 @@ void main() {
     final c = repo.creados.single;
     expect(c['inicia'], DateTime(2026, 12, 10, 16, 30));
     expect(c['termina'], DateTime(2026, 12, 10, 17));
+  });
+
+  group('Más opciones conserva lo elegido en la hoja', () {
+    Future<_FakeRepo> abrirDesdeBoton(WidgetTester tester) async {
+      final repo = _FakeRepo();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            eventosRepositoryProvider.overrideWithValue(repo),
+            cursosListProvider.overrideWith((ref) async => const []),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (c) => TextButton(
+                  onPressed: () => abrirEventoRapido(c),
+                  child: const Text('abrir'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      return repo;
+    }
+
+    Future<void> crearEnFormulario(WidgetTester tester) async {
+      await tester.tap(find.text('Más opciones'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NuevoEventoScreen), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Crear evento'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Crear evento'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('la repetición (frecuencia, intervalo y día) viaja', (
+      tester,
+    ) async {
+      final repo = await abrirDesdeBoton(tester);
+      await tester.enterText(
+        find.byType(TextField),
+        'Gimnasio cada 2 semanas el sábado a las 9am',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Más opciones'));
+      await tester.pumpAndSettle();
+      // El formulario abre con la repetición, no en "No se repite".
+      expect(find.text('Semanal (elijo días)'), findsOneWidget);
+      expect(find.text('Cada 2 semanas'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Crear evento'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Crear evento'));
+      await tester.pumpAndSettle();
+
+      final c = repo.creados.single;
+      expect(c['titulo'], 'Gimnasio');
+      final regla = c['regla'] as ReglaRecurrencia;
+      expect(regla.frecuencia, FrecuenciaRecurrencia.semanal);
+      expect(regla.intervalo, 2);
+      expect(regla.diasSemana, {6});
+      expect(regla.fin, FinRecurrencia.nunca);
+      final ini = c['inicia'] as DateTime;
+      expect(ini.weekday, DateTime.saturday);
+      expect(ini.toUtc().hour, 14); // 9 a. m. en Lima
+      expect(c['aviso'], 10);
+    });
+
+    testWidgets('duración, sin aviso y sin repetición viajan', (tester) async {
+      final repo = await abrirDesdeBoton(tester);
+      await tester.enterText(find.byType(TextField), 'Gimnasio');
+      await tester.tap(find.text('30 min'));
+      await tester.tap(find.textContaining('Aviso'));
+      await tester.pump();
+      await crearEnFormulario(tester);
+
+      final c = repo.creados.single;
+      expect(c['titulo'], 'Gimnasio');
+      expect(
+        (c['termina'] as DateTime).difference(c['inicia'] as DateTime),
+        const Duration(minutes: 30),
+      );
+      expect(c['aviso'], isNull);
+      expect(c['regla'], isNull);
+      expect(c['todoElDia'], isFalse);
+      expect(c['ubicacion'], isNull);
+    });
+
+    testWidgets('el formulario directo arranca con lugar y todo el día', (
+      tester,
+    ) async {
+      final repo = _FakeRepo();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            eventosRepositoryProvider.overrideWithValue(repo),
+            cursosListProvider.overrideWith((ref) async => const []),
+          ],
+          child: MaterialApp(
+            home: NuevoEventoScreen(
+              tituloInicial: 'Feriado',
+              inicioInicial: DateTime(2026, 12, 25),
+              ubicacionInicial: 'Casa',
+              todoElDiaInicial: true,
+              sinAvisoInicial: true,
+              reglaInicial: const ReglaRecurrencia(
+                frecuencia: FrecuenciaRecurrencia.mensual,
+                intervalo: 3,
+                fin: FinRecurrencia.conteo,
+                conteo: 4,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Crear evento'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Crear evento'));
+      await tester.pumpAndSettle();
+      final c = repo.creados.single;
+      expect(c['ubicacion'], 'Casa');
+      expect(c['todoElDia'], isTrue);
+      expect(c['aviso'], isNull);
+      expect(
+        c['regla'],
+        const ReglaRecurrencia(
+          frecuencia: FrecuenciaRecurrencia.mensual,
+          intervalo: 3,
+          fin: FinRecurrencia.conteo,
+          conteo: 4,
+        ),
+      );
+    });
   });
 }

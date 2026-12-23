@@ -100,6 +100,33 @@ begin
   select count(*) into v_n from public.eventos where titulo like '\_\_test%';
   assert v_n = 3, format('esperaba 3 filas de prueba, hay %s', v_n);
 
+  -- 9. Serie cada 2 semanas (0115): los tres alcances respetan el intervalo.
+  insert into public.eventos (titulo, inicia_en, termina_en,
+    recurrencia_freq, recurrencia_intervalo, recurrencia_dias_semana)
+  values ('__test_quincenal', '2026-12-05 14:00+00', '2026-12-05 15:00+00',
+          'semanal', 2, '{6}')
+  returning id into v_id;
+  v_r := public.editar_evento(v_id, '{"titulo":"__test_q_uno"}', 'solo_esta', '2026-12-19');
+  v_e := jsonb_populate_record(null::public.eventos, v_r->'evento');
+  assert v_e.recurrencia_freq is null and v_e.recurrencia_intervalo = 1,
+    'intervalo solo_esta: la instancia no se repite';
+  v_r := public.editar_evento(v_id, '{"ubicacion":"Gym"}', 'esta_y_futuras', '2027-01-02');
+  v_e := jsonb_populate_record(null::public.eventos, v_r->'evento');
+  assert v_e.recurrencia_intervalo = 2 and v_e.recurrencia_dias_semana = '{6}',
+    'intervalo esta_y_futuras: la serie nueva perdió el intervalo';
+  perform public.eliminar_evento(v_e.id, 'esta_y_futuras', '2027-01-30');
+  select * into v_e from public.eventos where id = v_e.id;
+  assert v_e.recurrencia_hasta = '2027-01-29' and v_e.recurrencia_intervalo = 2
+     and v_e.eliminado_en is null, 'intervalo: borrar esta_y_futuras no cortó';
+  perform public.editar_evento(v_id, '{"recurrencia_intervalo":3}');
+  select * into v_e from public.eventos where id = v_id;
+  assert v_e.recurrencia_intervalo = 3, 'intervalo toda_serie: no cambió';
+  assert public.evento_ocurre_en(v_e, '2026-12-05') and
+         not public.evento_ocurre_en(v_e, '2026-12-12'), 'intervalo: motor SQL';
+  perform public.eliminar_evento(v_id);
+  select * into v_e from public.eventos where id = v_id;
+  assert v_e.eliminado_en is not null, 'intervalo toda_serie: no fue a papelera';
+
   raise exception 'TESTS_OK';
 end;
 $$;

@@ -19,6 +19,11 @@ enum NivelUrgencia { tranquilo, proximo, urgente, vencido }
 const Duration kUrgenciaUrgente = Duration(hours: 24);
 const Duration kUrgenciaProximo = Duration(hours: 72);
 
+/// Umbrales de un EVENTO: que empiece mañana no es una alarma. Rojo solo
+/// si ya pasó o empieza en 1 h o menos; ámbar si es dentro de 24 h.
+const Duration kEventoInminente = Duration(hours: 1);
+const Duration kEventoProximo = Duration(hours: 24);
+
 /// Nivel de urgencia de [objetivo] respecto a [ahora].
 ///
 /// `ahora` se pasa explícito (en vez de leer `DateTime.now()` adentro)
@@ -81,6 +86,8 @@ class ContadorUrgencia extends StatefulWidget {
     required this.objetivo,
     this.conIcono = true,
     this.fondo = false,
+    this.urgente = kUrgenciaUrgente,
+    this.proximo = kUrgenciaProximo,
   });
 
   /// Fecha/hora límite. Se compara contra `DateTime.now()` en cada tic.
@@ -91,6 +98,10 @@ class ContadorUrgencia extends StatefulWidget {
 
   /// Si true, pinta un fondo tenue del color (estilo badge).
   final bool fondo;
+
+  /// Desde cuándo es rojo y desde cuándo ámbar (ver [nivelUrgencia]).
+  final Duration urgente;
+  final Duration proximo;
 
   @override
   State<ContadorUrgencia> createState() => _ContadorUrgenciaState();
@@ -118,7 +129,12 @@ class _ContadorUrgenciaState extends State<ContadorUrgencia> {
   @override
   Widget build(BuildContext context) {
     final ahora = DateTime.now();
-    final nivel = nivelUrgencia(widget.objetivo, ahora);
+    final nivel = nivelUrgencia(
+      widget.objetivo,
+      ahora,
+      urgente: widget.urgente,
+      proximo: widget.proximo,
+    );
     final color = colorUrgencia(nivel);
     final texto = textoUrgencia(widget.objetivo, ahora);
     final fuerte =

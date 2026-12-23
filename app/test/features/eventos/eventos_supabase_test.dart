@@ -235,6 +235,46 @@ void main() {
       expect(fechaIso(ll['fecha'] as DateTime), '2026-12-09');
     });
 
+    testWidgets('editar "Este y los siguientes" manda la fecha y la regla',
+        (tester) async {
+      final repo = await abrir(tester);
+      await tester.scrollUntilVisible(find.text('Guardar cambios'), 300,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Guardar cambios'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Este y los siguientes'));
+      await tester.pumpAndSettle();
+
+      final ll = repo.llamadas.single;
+      expect(ll['op'], 'actualizar');
+      expect(ll['alcance'], AlcanceSerie.estaYFuturas);
+      expect(fechaIso(ll['fecha'] as DateTime), '2026-12-09');
+      final cambios = ll['cambios'] as Map<String, dynamic>;
+      // La serie nueva nace en la ocurrencia, con la misma regla.
+      expect(cambios['inicia_en'], '2026-12-09T15:00:00.000Z');
+      expect(cambios['recurrencia_freq'], 'semanal');
+      expect(cambios['recurrencia_intervalo'], 1);
+    });
+
+    for (final (texto, alcance, fecha) in [
+      ('Solo este', AlcanceSerie.soloEsta, '2026-12-09'),
+      ('Todos los de la serie', AlcanceSerie.todaSerie, '2026-12-09'),
+    ]) {
+      testWidgets('borrar "$texto"', (tester) async {
+        final repo = await abrir(tester);
+        await tester.tap(find.byTooltip('Borrar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(texto));
+        await tester.pumpAndSettle();
+
+        final ll = repo.llamadas.single;
+        expect(ll['op'], 'borrar');
+        expect(ll['id'], 'serie-1');
+        expect(ll['alcance'], alcance);
+        expect(fechaIso(ll['fecha'] as DateTime), fecha);
+      });
+    }
+
     testWidgets('cancelar el diálogo no guarda nada', (tester) async {
       final repo = await abrir(tester);
       await tester.tap(find.byTooltip('Borrar'));

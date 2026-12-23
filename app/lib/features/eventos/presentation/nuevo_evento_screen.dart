@@ -37,6 +37,10 @@ class NuevoEventoScreen extends ConsumerStatefulWidget {
     this.tituloInicial,
     this.inicioInicial,
     this.finInicial,
+    this.reglaInicial,
+    this.sinAvisoInicial = false,
+    this.ubicacionInicial,
+    this.todoElDiaInicial = false,
   });
 
   /// Evento a editar. `null` = alta.
@@ -47,6 +51,15 @@ class NuevoEventoScreen extends ConsumerStatefulWidget {
   final String? tituloInicial;
   final DateTime? inicioInicial;
   final DateTime? finInicial;
+
+  /// Repetición que ya se leyó en la hoja rápida ("cada 2 semanas el
+  /// sábado"): el formulario abre con ella en vez de "No se repite".
+  final ReglaRecurrencia? reglaInicial;
+
+  /// En la hoja rápida se quitó el aviso.
+  final bool sinAvisoInicial;
+  final String? ubicacionInicial;
+  final bool todoElDiaInicial;
 
   @override
   ConsumerState<NuevoEventoScreen> createState() =>
@@ -86,21 +99,28 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
     _titulo = TextEditingController(
       text: e?.titulo ?? widget.tituloInicial ?? '',
     );
-    _ubicacion = TextEditingController(text: e?.ubicacion ?? '');
+    _ubicacion = TextEditingController(
+      text: e?.ubicacion ?? widget.ubicacionInicial ?? '',
+    );
     _inicia = e?.iniciaEn.toLocal() ??
         widget.inicioInicial ??
         DateTime.now().add(const Duration(hours: 1));
     _termina = e != null ? e.terminaEn?.toLocal() : widget.finInicial;
     // Un evento nuevo avisa 10 min antes por defecto (se puede quitar).
-    _recordatorioOffsetMin =
-        e != null ? e.recordatorioOffsetMin : recordatorioPorDefectoMin;
-    _todoElDia = e?.todoElDia ?? false;
+    _recordatorioOffsetMin = e != null
+        ? e.recordatorioOffsetMin
+        : widget.sinAvisoInicial
+            ? null
+            : recordatorioPorDefectoMin;
+    _todoElDia = e?.todoElDia ?? widget.todoElDiaInicial;
     _cursoId = e?.cursoId;
+    // Una ocurrencia no trae regla: se muestra la de su serie. En un alta
+    // llega la que se leyó en la hoja rápida.
+    final regla = e == null ? widget.reglaInicial : (e.serie?.regla ?? e.regla);
     _conteo = TextEditingController(
-      text: (e?.serie?.regla ?? e?.regla)?.conteo?.toString() ?? '10',
+      text: regla?.conteo?.toString() ?? '10',
     );
-    // Una ocurrencia no trae regla: se muestra la de su serie.
-    _cargarRecurrencia(e?.serie?.regla ?? e?.regla);
+    _cargarRecurrencia(regla);
   }
 
   /// Reconstruye el estado de la UI desde la regla guardada (o sin regla).
@@ -534,7 +554,12 @@ class _NuevoEventoScreenState extends ConsumerState<NuevoEventoScreen> {
               if (!_todoElDia)
                 Padding(
                   padding: const EdgeInsets.only(top: 4, bottom: 4, left: 2),
-                  child: ContadorUrgencia(objetivo: _inicia, fondo: true),
+                  child: ContadorUrgencia(
+                    objetivo: _inicia,
+                    fondo: true,
+                    urgente: kEventoInminente,
+                    proximo: kEventoProximo,
+                  ),
                 ),
               _Pick(
                 label: 'Termina (opcional)',

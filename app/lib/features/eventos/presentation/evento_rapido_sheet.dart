@@ -204,6 +204,10 @@ class _EventoRapidoSheetState extends ConsumerState<EventoRapidoSheet> {
           tituloInicial: _tituloFinal,
           inicioInicial: _inicio,
           finInicial: _inicio.add(Duration(minutes: _duracion)),
+          // Todo lo que ya se eligió aquí viaja: la repetición leída del
+          // texto (si la fecha no se tocó a mano) y el aviso.
+          reglaInicial: _fechaManual ? null : _regla,
+          sinAvisoInicial: !_avisar,
         ),
       ),
     );

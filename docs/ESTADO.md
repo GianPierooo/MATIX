@@ -166,6 +166,9 @@
 > Las series repiten también cada N días, semanas o meses (columna
 > `recurrencia_intervalo`, migración 0115): la app, los recordatorios de la
 > base y Google (INTERVAL en la RRULE, en los dos sentidos) lo respetan.
+> "Más opciones" de la hoja rápida abre el formulario con la repetición y el
+> aviso que ya se eligieron. En el formulario, el contador de un evento va en
+> ámbar si falta menos de un día y en rojo solo si ya pasó o falta 1 h o menos.
 
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase

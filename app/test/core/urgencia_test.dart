@@ -94,4 +94,19 @@ void main() {
           'Hace 1 día');
     });
   });
+
+  test('evento: en 23 h es ámbar, no rojo; rojo solo inminente o pasado', () {
+    final ahora = DateTime(2026, 12, 23, 10);
+    NivelUrgencia ev(Duration d) => nivelUrgencia(
+          ahora.add(d),
+          ahora,
+          urgente: kEventoInminente,
+          proximo: kEventoProximo,
+        );
+    expect(ev(const Duration(hours: 23)), NivelUrgencia.proximo);
+    expect(colorUrgencia(ev(const Duration(hours: 23))), isNot(MatixColors.red));
+    expect(ev(const Duration(hours: 30)), NivelUrgencia.tranquilo);
+    expect(ev(const Duration(minutes: 45)), NivelUrgencia.urgente);
+    expect(ev(const Duration(minutes: -5)), NivelUrgencia.vencido);
+  });
 }
