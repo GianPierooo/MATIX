@@ -93,6 +93,35 @@ class WidgetItem {
   final String payload; // deep link: 'tarea:<id>' | 'hoy'
 }
 
+/// Una cosa del día para el widget Siguiente: además de lo que se pinta,
+/// cuándo empieza y termina (para la cuenta regresiva nativa y para pasar
+/// solo a la siguiente cuando termina).
+class ItemSiguiente {
+  const ItemSiguiente({
+    required this.item,
+    this.inicio,
+    this.fin,
+  });
+
+  final WidgetItem item;
+
+  /// `null` = sin hora (tarea "cuando puedas" o evento de todo el día).
+  final DateTime? inicio;
+
+  /// Fin del evento o del bloque de la tarea, si lo tiene.
+  final DateTime? fin;
+
+  Map<String, Object> toJson() => {
+    't': item.titulo,
+    's': item.sub,
+    'h': item.hora,
+    'c': item.colorHex,
+    'p': item.payload,
+    'i': inicio?.millisecondsSinceEpoch ?? 0,
+    'f': fin?.millisecondsSinceEpoch ?? 0,
+  };
+}
+
 /// El paquete completo que se empuja al widget.
 class DatosWidget {
   const DatosWidget({
@@ -104,6 +133,7 @@ class DatosWidget {
     required this.overflow,
     required this.actualizado,
     this.atrasadas = 0,
+    this.siguientes = const [],
   });
 
   /// Sin plan / app nunca abierta → el widget muestra "Abre Matix para ver tu
@@ -131,6 +161,10 @@ class DatosWidget {
   /// Cuántas tareas atrasadas hay esta semana (0 si no se sabe).
   final int atrasadas;
 
+  /// Lo que queda de hoy en orden (lo de AHORA primero, sin lo atrasado),
+  /// para el widget Siguiente. Vacío si no se sabe.
+  final List<ItemSiguiente> siguientes;
+
   const DatosWidget.vacioInicial()
       : vacio = true,
         fecha = '',
@@ -139,7 +173,8 @@ class DatosWidget {
         hoy = const [],
         overflow = 0,
         actualizado = '',
-        atrasadas = 0;
+        atrasadas = 0,
+        siguientes = const [];
 
   /// `true` cuando hay plan pero no queda nada pendiente hoy (día cerrado) →
   /// estado celebratorio "todo hecho", no un widget vacío triste.

@@ -1,3 +1,5 @@
+import 'dart:convert' show jsonEncode;
+
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:home_widget/home_widget.dart';
 import 'package:workmanager/workmanager.dart';
@@ -86,6 +88,9 @@ class WidgetService {
     await s('fecha', d.fecha);
     await s('actualizado', d.actualizado);
     await s('hoy_pose', d.pose);
+    // Siguiente: lo que queda de hoy, con sus horas (el nativo cuenta hacia
+    // atrás y pasa solo al que sigue cuando uno termina).
+    await s('sig_json', jsonEncode([for (final x in d.siguientes) x.toJson()]));
 
     // Próximo (una sola cosa, glanceable).
     final p = d.proximo;

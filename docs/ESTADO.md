@@ -809,8 +809,18 @@ Superficie que quedó viva y se usa a diario:
   pose cambia con el día: feliz, sorpresa, celebra, duerme, visor-vacio),
   Sueño (duerme) y Pregúntale (feliz). Falta probarlos en el Honor
   (necesitan release completo, no patch).
-- **Widgets del iPhone (WidgetKit) APAGADOS**: Hoy, Plata, Sueño, Agua y
-  Anotar en `app/ios/MatixWidgets/` (iOS 17, App Intents, misma cola), fuera
+- **Widgets dinámicos (23-dic-2026)**: Siguiente (antes Próximo: lo que
+  toca ahora con cuenta regresiva nativa, Hecho, Posponer y pasar al
+  siguiente), Calendario + urgentes (el mes con puntos por día, lo atrasado,
+  hoy y próximo con Hecho; tocar un día lo muestra), Sueño pregunta a qué
+  hora te dormiste con horas de un toque, y Deshacer de 6 s tras cada Hecho.
+  Se repintan solos en cada borde (inicio y fin, modo de Sueño, medianoche
+  de Lima) con una alarma inexacta que no despierta el teléfono. Se ponen
+  desde Ajustes > Widgets de inicio con un toque (pin del launcher).
+  Análisis por widget y orden recomendado en `docs/Widgets.md` §6. En el
+  iPhone, lo mismo en la extensión apagada.
+- **Widgets del iPhone (WidgetKit) APAGADOS**: Hoy, Siguiente, Calendario,
+  Plata, Sueño, Agua y Anotar en `app/ios/MatixWidgets/` (iOS 17, App Intents, misma cola), fuera
   del proyecto de Xcode y con `kWidgetsIos = false`; el CI los compila sin
   firmar. Encenderlos pide los pasos del portal de Apple de
   `docs/Widgets.md` §3 y un release completo.

@@ -4,7 +4,8 @@
          servicio de lectura de pantalla de Matix (Tier C.0). -->
     <string name="accesibilidad_descripcion">Permite que Matix LEA la pantalla que tienes abierta cuando se lo pides (por ejemplo, «léeme el último mensaje»). Es solo lectura y bajo demanda: Matix no toca, no escribe ni desliza nada, y no lee la pantalla de fondo en silencio.</string>
     <!-- Descripciones de los widgets de pantalla de inicio. -->
-    <string name="widget_proximo_desc">Lo siguiente que toca en tu día.</string>
+    <string name="widget_proximo_desc">Lo que toca ahora, con cuenta regresiva, Hecho, Posponer y Siguiente.</string>
+    <string name="widget_calendario_desc">Tu mes con puntos por día y lo urgente con Hecho.</string>
     <string name="widget_anotar_desc">Anota una tarea, un gasto, agua o por voz en dos toques.</string>
     <string name="widget_plata_desc">Cuánto puedes gastar hoy y tu próximo pago.</string>
     <string name="widget_sueno_desc">Me voy a dormir y Ya estoy despierto en un toque.</string>

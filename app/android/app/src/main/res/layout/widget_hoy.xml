@@ -295,6 +295,34 @@
         android:layout_marginTop="2dp"
         android:visibility="gone"
         android:text="" />
+    <LinearLayout
+        android:id="@+id/hoy_deshacer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/w_fila_hi"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/hoy_deshacer_txt"
+            style="@style/WSub"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="" />
+        <TextView
+            android:id="@+id/hoy_deshacer_btn"
+            style="@style/WBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:minHeight="32dp"
+            android:background="@drawable/w_btn_suave"
+            android:textColor="@color/w_azul"
+            android:text="Deshacer" />
+    </LinearLayout>
     <TextView
         android:id="@+id/hoy_vacio"
         style="@style/WSub"

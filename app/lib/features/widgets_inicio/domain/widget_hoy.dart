@@ -21,6 +21,7 @@ DatosWidget construirDatosWidgetHoy({
   required DateTime ahora,
   bool datosListos = true,
   int maxHoy = 4,
+  int maxSiguientes = 8,
 }) {
   final fecha = fechaCorta(pared(ahora));
   final actualizado = horaCorta(ahora);
@@ -41,49 +42,63 @@ DatosWidget construirDatosWidgetHoy({
   final enAhora = tareaAhora(s, paraHoy);
 
   WidgetItem? proximo;
+  ItemSiguiente? sigProximo;
   var proximoRel = '';
   if (s != null) {
     proximo = s.tarea != null
         ? _itemTarea(s.tarea!, hora: horaCorta(s.inicio))
         : _itemEvento(s.evento!);
     proximoRel = s.enCurso(ahora) ? 'Ahora' : _mayuscula(s.cuanto(ahora));
+    sigProximo = ItemSiguiente(
+      item: proximo,
+      inicio: s.inicio,
+      fin: s.fin ?? s.tarea?.bloqueFin,
+    );
   } else if (enAhora != null) {
     proximo = _itemTarea(enAhora, hora: 'Hoy');
     proximoRel = 'Cuando puedas';
+    sigProximo = ItemSiguiente(item: proximo);
   }
 
   // LUEGO HOY: eventos que aún no terminan y tareas de hoy, sin lo de AHORA.
-  final conHora = <({DateTime inicio, WidgetItem item})>[];
-  final sinHora = <WidgetItem>[];
+  final conHora = <ItemSiguiente>[];
+  final sinHora = <ItemSiguiente>[];
   final hoyLima = pared(ahora);
   for (final e in eventosHoy) {
     if (s?.evento != null && _mismoEvento(e, s!.evento!)) continue;
     if (e.todoElDia) {
-      sinHora.add(_itemEvento(e, hora: 'Hoy'));
+      sinHora.add(ItemSiguiente(item: _itemEvento(e, hora: 'Hoy')));
       continue;
     }
     final fin = e.terminaEn;
     final terminado =
         fin != null ? !fin.isAfter(ahora) : e.iniciaEn.isBefore(ahora);
     if (terminado || !_mismoDia(pared(e.iniciaEn), hoyLima)) continue;
-    conHora.add((inicio: e.iniciaEn, item: _itemEvento(e)));
+    conHora.add(
+      ItemSiguiente(item: _itemEvento(e), inicio: e.iniciaEn, fin: fin),
+    );
   }
   for (final t in paraHoy) {
     if (t.id == enAhora?.id) continue;
     if (tareaTieneHora(t)) {
       final ini = t.bloqueInicio ?? t.plazoEfectivo!;
-      conHora.add((inicio: ini, item: _itemTarea(t, hora: horaCorta(ini))));
+      conHora.add(
+        ItemSiguiente(
+          item: _itemTarea(t, hora: horaCorta(ini)),
+          inicio: ini,
+          fin: t.bloqueInicio != null ? t.bloqueFin : null,
+        ),
+      );
     } else {
-      sinHora.add(_itemTarea(t, hora: 'Hoy'));
+      sinHora.add(ItemSiguiente(item: _itemTarea(t, hora: 'Hoy')));
     }
   }
-  conHora.sort((a, b) => a.inicio.compareTo(b.inicio));
+  conHora.sort((a, b) => a.inicio!.compareTo(b.inicio!));
 
   final atras = atrasadas(tareas, ahora).semana;
+  final siguientes = <ItemSiguiente>[?sigProximo, ...conHora, ...sinHora];
   final todos = <WidgetItem>[
-    ?proximo,
-    for (final c in conHora) c.item,
-    ...sinHora,
+    for (final x in siguientes) x.item,
     for (final t in atras) _itemAtrasada(t, ahora),
   ];
   final hoy = todos.take(maxHoy).toList();
@@ -96,6 +111,7 @@ DatosWidget construirDatosWidgetHoy({
     overflow: todos.length - hoy.length,
     actualizado: actualizado,
     atrasadas: atras.length,
+    siguientes: siguientes.take(maxSiguientes).toList(),
   );
 }
 

@@ -22,6 +22,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../../../core/plataforma.dart';
 import '../../../core/supabase/supabase_base.dart';
+import '../../eventos/domain/evento.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../../finanzas/application/avisos_hoy_finanzas.dart';
 import '../../finanzas/application/tipo_cambio.dart';
@@ -37,6 +38,7 @@ import '../../metas/providers/metas_providers.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../sueno/application/acciones_sueno.dart';
 import '../../sueno/providers/sueno_providers.dart';
+import '../../tareas/domain/mover_tareas.dart' show cambiosPosponer;
 import '../../tareas/providers/tareas_providers.dart';
 import '../data/widget_service.dart';
 import '../domain/cola_widgets.dart';
@@ -61,6 +63,8 @@ const kWidgetsIosKinds = [
   'SuenoWidget',
   'AguaWidget',
   'AnotarWidget',
+  'SiguienteWidget',
+  'CalendarioWidget',
 ];
 
 /// `ref.read` o `container.read`.
@@ -76,6 +80,7 @@ const kProveedoresWidgets = [
   'AguaWidgetProvider',
   'MetaWidgetProvider',
   'PreguntaWidgetProvider',
+  'CalendarioWidgetProvider',
 ];
 
 /// Tarea de WorkManager que reintenta subir la cola cuando vuelve la red.
@@ -187,6 +192,21 @@ Future<void> ejecutarAccionWidget(LeerProvider leer, AccionWidget a) async {
       await leer(accionesSuenoProvider).meVoyADormir(a.en);
     case TipoAccionWidget.despierto:
       await leer(accionesSuenoProvider).yaEstoyDespierto(a.en);
+    case TipoAccionWidget.posponer:
+      // La misma regla que el gesto de Tareas, con la hora real del toque.
+      final repo = leer(tareasRepositoryProvider);
+      final t = await repo.obtener(a.arg);
+      if (t.completada) return;
+      await repo.actualizar(t.id, cambiosPosponer(t, a.en));
+    case TipoAccionWidget.descompletar:
+      await leer(tareasRepositoryProvider)
+          .marcarCompletada(a.arg, completada: false);
+    case TipoAccionWidget.dormido:
+      final x = leerArgDormido(a.arg);
+      if (x == null) return;
+      final n = await leer(suenoRepositoryProvider).noche(x.noche);
+      if (n == null) return;
+      await leer(accionesSuenoProvider).confirmarDormido(n, x.en);
   }
 }
 
@@ -285,13 +305,29 @@ Future<Foto> _publicarHoy(LeerProvider leer, DateTime ahora) async {
     eventosHoy: eventosDelDia(eventos, DateTime(l.year, l.month, l.day)),
     ahora: ahora,
   );
+  // Calendario: los eventos de cada día de la cuadrícula del mes.
+  final ini = inicioCuadricula(ahora);
+  final eventosPorDia = <DateTime, List<Evento>>{
+    for (var i = 0; i < 42; i++)
+      ini.add(Duration(days: i)): eventosDelDia(
+        eventos,
+        DateTime(ini.year, ini.month, ini.day + i),
+      ),
+  };
   final avisos = await _o(leer(avisosHoyProvider.future)) ?? const [];
   // Las tareas ya salen en la lista: arriba solo lo de otras áreas o las
   // atrasadas (que no salen en la lista de hoy si son viejas).
-  return fotoImportante([
-    for (final a in avisos)
-      if (a.area != AreaAviso.agenda) a,
-  ]);
+  return {
+    ...fotoImportante([
+      for (final a in avisos)
+        if (a.area != AreaAviso.agenda) a,
+    ]),
+    ...fotoCalendario(
+      tareas: tareas,
+      eventosPorDia: eventosPorDia,
+      ahora: ahora,
+    ),
+  };
 }
 
 Future<Foto> _fotoPlata(LeerProvider leer, DateTime ahora) async {
@@ -331,6 +367,7 @@ Future<Foto> _fotoSueno(LeerProvider leer, DateTime ahora) async {
   return {
     ...fotoSueno(horario: h, noches: noches, ahora: ahora),
     ...fotoNocheMatix(horario: h, ahora: ahora),
+    ...fotoDormido(noches: noches, ahora: ahora),
   };
 }
 

@@ -367,4 +367,106 @@ Los hace Gian, o un agente con su OK. Publicar es a propósito.
     común, el receptor de acciones y la base de los widgets.
   - Un `*WidgetProvider.kt` por widget, cada uno con su layout
     `res/layout/widget_*.xml` y su ficha `res/xml/*_widget_info.xml`.
-- **iPhone:** `app/ios/MatixWidgets/`.
+- **iPhone:** `app/ios/MatixWidgets/` (`MatixWidgetsDinamicos.swift` tiene
+  Siguiente, Calendario, Deshacer y la pregunta de la hora de dormir).
+- **Poner desde la app:**
+  `app/lib/features/widgets_inicio/presentation/widgets_inicio_screen.dart`
+  (Ajustes > Widgets de inicio).
+
+## 6. Qué widgets sí o sí (análisis del 23-dic-2026)
+
+Uso real hoy: calendario y sueño todos los días, muchos eventos y unas 27
+tareas abiertas; plata, agua y metas casi nada todavía. El problema de fondo
+es olvidar cosas, así que lo imprescindible es lo que trae de vuelta lo que
+toca y deja cerrarlo sin abrir Matix.
+
+| Widget | Momento del día | Sin abrir la app | Veredicto | Qué le faltaba |
+|---|---|---|---|---|
+| Siguiente (antes Próximo) | Todo el día | Ve lo que toca ahora con cuenta regresiva; Hecho, Posponer y pasar al siguiente | Imprescindible | Solo mostraba una cosa sin botones; ahora trae la lista del día, cuenta regresiva y entra solo el que sigue |
+| Calendario + urgentes | Mañana y al planear | Ve el mes con puntos por día, lo atrasado, lo de hoy y lo próximo con Hecho; toca un día para verlo | Imprescindible | No existía |
+| Sueño | Noche y al despertar | Me voy a dormir o Ya estoy despierto según la hora; ¿a qué hora te dormiste? con horas de un toque | Imprescindible | La pregunta de la hora de dormir |
+| Hoy | Mañana | La lista del día con Hecho | Imprescindible si no pones Calendario; si no, útil | Deshacer después de un Hecho |
+| Anotar | Cuando se te ocurre algo | Abre la hoja ya puesta en tarea, gasto, agua o voz | Útil | Nada |
+| Pregúntale a Matix | Cuando quieres consultar | Abre el asistente o la voz | Útil | Nada (sin versión de iPhone) |
+| Plata | Al gastar | Cuánto puedes gastar hoy, Ya pagué | Útil cuando uses Plata | Nada por ahora |
+| Agua y comida | Comidas | +1 vaso | Sobra por ahora | Nada |
+| Meta | Mañana | Hoy sí en la meta más atrasada | Sobra por ahora | Nada |
+
+### Qué se hizo
+
+- **Siguiente.** Dart publica hasta 8 cosas del día en orden (`sig_json`):
+  lo que está en curso, lo que tiene hora y luego lo que no tiene. El widget
+  descarta lo que terminó, lo marcado o pospuesto que sigue en la cola y lo
+  que pasaste con "Siguiente" hoy. Tiene cuenta regresiva nativa
+  (`Chronometer` en Android, `Text(_, style: .timer)` en iPhone) cuando
+  faltan 3 h o menos: "Empieza en 12:04" o "Ahora · termina en 40:10".
+  Al marcar Hecho o Posponer el siguiente entra al instante, y "1 de 5"
+  dice cuántas quedan. Vacío: Matix, "Nada más por hoy", lo primero de
+  mañana y un botón Anotar.
+- **Calendario + urgentes.** El mes en 6 semanas (desde el lunes de la
+  semana del día 1) con un punto por día: rojo si hay algo atrasado, azul si
+  hay tareas y verde si solo hay eventos. Debajo va "Lo urgente": atrasado
+  de la semana, lo de hoy y los próximos 3 días, con Hecho en cada tarea. Al
+  tocar un día se ve ese día con sus horas; "Volver a hoy" o tocarlo otra vez
+  regresa. Es solo local, no sube nada. Con poco alto se ve solo la semana de
+  hoy. Tocar el mes abre el Calendario de la app.
+- **Sueño.** Si a la última noche le falta a qué hora te dormiste (no vino
+  de Salud y no la confirmaste), ya despierto el widget pregunta con 2 a 4
+  horas de un toque: la estimada primero y luego la de acostarte, +15, +30 y
+  +45 min. El toque se guarda en la cola (`dormido`) y Dart llama a
+  `confirmarDormido` de Sueño. Pasadas 14 h desde que te levantaste deja de
+  preguntar. En el tamaño 4x1 el botón abre Sueño.
+- **Deshacer.** Tras un Hecho en Hoy, Siguiente o Calendario aparece
+  "Hecho: X · Deshacer" durante 6 segundos. Deshacer saca el Hecho de la
+  cola si aún no subió y encola `descompletar`, así que el orden de la cola
+  deja la tarea bien aunque ya hubiera subido.
+- **Poner con un toque.** Ajustes > Widgets de inicio lista los widgets en
+  el orden recomendado. En Android, "Poner" le pide al launcher que lo
+  agregue (el teléfono muestra su propia ventana). Si el launcher no lo
+  permite, se explica cómo hacerlo a mano. En el iPhone se explica, porque
+  iOS no deja ponerlos desde la app.
+
+### Qué tan dinámico es (y qué no)
+
+- **Tras cada toque:** cambia al instante, porque se pinta desde la cola
+  local antes de subir nada.
+- **Según la hora:** un reloj propio (`RelojWidgetsReceiver`) programa una
+  alarma inexacta que no despierta el teléfono para el próximo borde: cuando
+  empieza o termina algo de Siguiente, el cambio de modo de Sueño, la noche
+  del horario y la medianoche de Lima. A medianoche también despierta a Dart
+  para rehacer la foto del día nuevo. En el iPhone la línea de tiempo trae
+  una entrada por cada inicio y fin de las próximas 12 h, más una cada 30 min.
+- **La cuenta regresiva** corre sola, sin gastar batería en repintar.
+- **Transiciones:** RemoteViews no tiene animaciones entre estados. Los
+  cambios son instantáneos y no se pueden animar sin Glance. En el iPhone,
+  WidgetKit anima solo los cambios de texto.
+- **Lo que Android no garantiza:** la alarma inexacta puede llegar unos
+  minutos tarde, sobre todo en ahorro de batería. En MagicOS puede llegar
+  más tarde si Matix no tiene permiso para correr en segundo plano. Lo que
+  pasa fuera del widget (una tarea nueva creada en la PC) se ve cuando abres
+  Matix o cuando corre el refresco de 30 min, no al instante.
+
+### Lo que no se pudo ver en un teléfono real
+
+No hay emulador ni Xcode en esta máquina. El CI compila el Kotlin, los
+layouts y el Swift, y los tests de Dart cubren qué se publica. Falta mirar en
+el teléfono:
+
+- cómo queda el calendario de 6 semanas en el 4x4 de tu launcher;
+- que la cuenta regresiva arranque a la hora correcta;
+- que la ventana de "Poner" aparezca en MagicOS;
+- que el repintado de medianoche llegue con el teléfono quieto.
+
+En el iPhone falta todo lo anterior y además el paso manual de la sección 3:
+crear el App Group y el bundle id de la extensión en el portal de Apple,
+poner `kWidgetsIos = true` y sacar una TestFlight.
+
+### Orden recomendado en tu pantalla de inicio
+
+1. **Siguiente** (4x2), arriba y a mano: lo que toca ahora.
+2. **Calendario + urgentes** (4x4): el mes y lo atrasado.
+3. **Sueño** (2x2): dormir, despertar y la hora en que te dormiste.
+4. **Hoy** (4x3), en la segunda pantalla si ya tienes Calendario.
+5. **Anotar** (4x1): capturar en dos toques.
+
+Plata, Agua, Meta y Pregúntale son opcionales, para cuando los uses.

@@ -107,7 +107,66 @@ class SuenoWidgetProvider : WidgetMatix() {
             }
         }
         if (bajo) v.setViewVisibility(R.id.sueno_sub, View.GONE)
+        preguntaDormido(ctx, v, p, id, modo == Modo.DESPIERTO, bajo, ancho)
         return v
+    }
+
+    /**
+     * "¿A qué hora te dormiste?" cuando a la última noche le falta esa hora
+     * (Dart arma la pregunta y las opciones con la regla de Sueño). Solo ya
+     * despierto, con la foto al día (sin un "despierto" en cola) y si no se
+     * contestó ya. En el ancho (4x1) no entra: el botón abre Sueño.
+     */
+    private fun preguntaDormido(
+        ctx: Context,
+        v: RemoteViews,
+        p: SharedPreferences,
+        id: Int,
+        despierto: Boolean,
+        bajo: Boolean,
+        ancho: Int,
+    ) {
+        val s = { k: String -> WidgetsMatix.s(p, k) }
+        val cola = WidgetsMatix.cola(p).map { it.optString("t") }
+        val preguntar = despierto && s("dormido_preg") == "1" &&
+            "despierto" !in cola && "dormido" !in cola
+        if (bajo) {
+            if (preguntar) {
+                v.setViewVisibility(R.id.sueno_btn, View.VISIBLE)
+                v.setTextViewText(R.id.sueno_btn, "¿A qué hora te dormiste?")
+                v.setInt(R.id.sueno_btn, "setBackgroundResource", R.drawable.w_btn_suave)
+                v.setTextColor(R.id.sueno_btn, ctx.getColor(R.color.w_texto))
+                v.setOnClickPendingIntent(R.id.sueno_btn, WidgetsMatix.abrir(ctx, "sueno", id * 16 + 2))
+            }
+            return
+        }
+        if (!preguntar) {
+            v.setViewVisibility(R.id.sueno_preg, View.GONE)
+            return
+        }
+        v.setViewVisibility(R.id.sueno_preg, View.VISIBLE)
+        v.setViewVisibility(R.id.sueno_sub, View.GONE)
+        v.setTextViewText(
+            R.id.sueno_preg_txt,
+            if (s("dormido_est") == "1") "¿Te dormiste a esta hora?" else "¿A qué hora te dormiste?",
+        )
+        val n = (s("dormido_n").toIntOrNull() ?: 0).coerceAtMost(
+            when {
+                ancho in 1..179 -> 2
+                ancho in 180..249 -> 3
+                else -> 4
+            },
+        )
+        val ops = intArrayOf(R.id.sueno_op_0, R.id.sueno_op_1, R.id.sueno_op_2, R.id.sueno_op_3)
+        ops.forEachIndexed { i, op ->
+            if (i >= n) {
+                v.setViewVisibility(op, View.GONE)
+                return@forEachIndexed
+            }
+            v.setViewVisibility(op, View.VISIBLE)
+            v.setTextViewText(op, s("dormido_hora_$i"))
+            v.setOnClickPendingIntent(op, WidgetsMatix.accion(ctx, "dormido", s("dormido_arg_$i")))
+        }
     }
 
     private fun boton(

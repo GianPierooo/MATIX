@@ -37,7 +37,18 @@ enum TipoAccionWidget {
   dormir('dormir'),
 
   /// Ya estoy despierto, con la hora real del toque.
-  despierto('despierto');
+  despierto('despierto'),
+
+  /// Posponer una tarea con la regla del gesto de Tareas (lo atrasado a
+  /// hoy, lo demás un día después). [AccionWidget.arg] = id de la tarea.
+  posponer('posponer'),
+
+  /// Deshacer un Hecho del widget. [AccionWidget.arg] = id de la tarea.
+  descompletar('descompletar'),
+
+  /// A qué hora se durmió. [AccionWidget.arg] = `yyyy-mm-dd|ms`: la noche
+  /// (fecha de Lima en que empezó) y el instante elegido en milisegundos.
+  dormido('dormido');
 
   const TipoAccionWidget(this.clave);
   final String clave;
@@ -134,3 +145,24 @@ List<AccionWidget> restar(List<AccionWidget> actual, Set<String> subidas) => [
   for (final a in actual)
     if (!subidas.contains(a.id)) a,
 ];
+
+/// Arg de [TipoAccionWidget.dormido]: la noche (fecha de Lima en que empezó,
+/// contenedor UTC sin hora) y la hora elegida.
+String argDormido(DateTime noche, DateTime en) {
+  final m = noche.month.toString().padLeft(2, '0');
+  final d = noche.day.toString().padLeft(2, '0');
+  return '${noche.year}-$m-$d|${en.millisecondsSinceEpoch}';
+}
+
+/// Lee el arg de [TipoAccionWidget.dormido]; `null` si viene mal.
+({DateTime noche, DateTime en})? leerArgDormido(String arg) {
+  final partes = arg.split('|');
+  if (partes.length != 2) return null;
+  final f = partes[0].split('-').map(int.tryParse).toList();
+  final ms = int.tryParse(partes[1]);
+  if (f.length != 3 || f.contains(null) || ms == null || ms <= 0) return null;
+  return (
+    noche: DateTime.utc(f[0]!, f[1]!, f[2]!),
+    en: DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+  );
+}

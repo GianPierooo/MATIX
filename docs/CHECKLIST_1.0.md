@@ -54,6 +54,10 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   Próximo, Plata, Sueño, Agua y comida, Metas y Pregúntale a Matix, con
   botones que actúan sin abrir la app (cola local + subida en segundo plano).
   Ver `docs/Widgets.md`.
+- ✅ Widgets dinámicos (23-dic-2026): Siguiente con cuenta regresiva y
+  Hecho/Posponer/Siguiente, Calendario + urgentes, Sueño con "¿a qué hora te
+  dormiste?", Deshacer de 6 s, repintado por hora y a medianoche, y poner
+  widgets desde Ajustes. Ver `docs/Widgets.md` §6.
 - ✅ Rendición de cuentas con botones de acción (app cerrada): tareas
   "¿Hiciste X?" (Sí / No, mañana / No, más tarde) + asistencia a eventos fuera
   de casa "¿Fuiste a X?" (Sí fui / No fui / Reprogramar). Alimentan el motor de
@@ -236,7 +240,10 @@ hay y qué falta.
   Honor los ocho widgets y probar claro/oscuro, tamaños, Hecho, Ya pagué,
   Hoy sí, +1 vaso, Me voy a dormir y Ya estoy despierto sin red y con la app
   cerrada (deben subirse al volver la red o al abrir), y que los atajos de
-  Anotar abran la hoja preseleccionada.
+  Anotar abran la hoja preseleccionada. Desde el 23-dic también: Calendario
+  en 4x4 y en 4x2, la cuenta regresiva de Siguiente, Deshacer, la pregunta
+  de la hora de dormir, el botón Poner de Ajustes en MagicOS y que a
+  medianoche cambie solo de día.
 - ⚠️ Vista «Hoy» (timeline): falta validación en device (lo apuntó el
   inventario · listada como "falta validación en device" en ESTADO §INVENTARIO).
 - ⚠️ Overlay flotante del wake (multi-window): la lógica Dart y el manifiesto

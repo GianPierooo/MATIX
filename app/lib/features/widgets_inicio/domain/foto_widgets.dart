@@ -7,13 +7,20 @@
 /// el widget cambie al instante aunque no haya red. Todo en hora de Lima. PURO.
 library;
 
+import 'dart:convert' show jsonEncode;
+
 import '../../finanzas/domain/disponible_hoy.dart';
 import '../../finanzas/domain/pagos.dart';
 import '../../hoy/domain/aviso_hoy.dart';
-import '../../hoy/domain/hoy.dart' show horaCorta, pared;
+import '../../eventos/domain/evento.dart';
+import '../../hoy/domain/hoy.dart'
+    show atrasadas, horaCorta, pared, tareaTieneHora, tareasParaHoy;
 import '../../metas/domain/resumen_meta.dart';
 import '../../sueno/domain/horario_sueno.dart';
 import '../../sueno/domain/registro_sueno.dart';
+import '../../tareas/domain/tarea.dart';
+import 'cola_widgets.dart' show argDormido;
+import 'widget_datos.dart' show colorWidget;
 
 typedef Foto = Map<String, String>;
 
@@ -243,3 +250,211 @@ Foto fotoImportante(List<AvisoHoy> avisos, {int max = 2}) {
 Foto fotoPregunta({required bool asistente}) => {
   'preg_asistente': _b(asistente),
 };
+
+// ── ¿A qué hora te dormiste? (widget Sueño) ──────────────────────────────
+
+/// La pregunta del widget Sueño cuando la última noche no tiene la hora en
+/// que se durmió (o tiene una estimada sin confirmar): hasta 14 h después de
+/// despertarse, como `proponerHoraDormido` de Sueño. Ofrece horas de un
+/// toque: la estimada (si hay), la de acostarse y +15, +30 y +45 min. Cada
+/// opción lleva el arg listo para la cola (`dormido`).
+Foto fotoDormido({
+  required List<NocheSueno> noches,
+  required DateTime ahora,
+  int max = 4,
+}) {
+  const no = {'dormido_preg': '0'};
+  NocheSueno? n;
+  for (final x in noches) {
+    if (x.completa && (n == null || x.noche.isAfter(n.noche))) n = x;
+  }
+  if (n == null || n.fuente == FuenteSueno.salud) return no;
+  if (n.dormidoEn != null && n.dormidoConfirmado) return no;
+  if (ahora.difference(n.despertado!) > const Duration(hours: 14)) return no;
+  final acostado = n.acostado!, desp = n.despertado!;
+  final opciones = <DateTime>[];
+  void sumar(DateTime t) {
+    if (!t.isBefore(desp) || t.isBefore(acostado)) return;
+    if (opciones.any((o) => o.difference(t).inMinutes.abs() < 5)) return;
+    opciones.add(t);
+  }
+
+  if (n.dormidoPorConfirmar) sumar(n.dormidoEn!);
+  for (final m in const [0, 15, 30, 45]) {
+    sumar(acostado.add(Duration(minutes: m)));
+  }
+  final l = opciones.take(max).toList();
+  if (l.isEmpty) return no;
+  final f = <String, String>{
+    'dormido_preg': '1',
+    'dormido_est': _b(n.dormidoPorConfirmar),
+    'dormido_n': '${l.length}',
+  };
+  for (var i = 0; i < l.length; i++) {
+    f['dormido_hora_$i'] = horaCorta(l[i]);
+    f['dormido_arg_$i'] = argDormido(n.noche, l[i]);
+  }
+  return f;
+}
+
+// ── Calendario + urgentes ────────────────────────────────────────────────
+
+const _diasSemana = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+const _mesesLargos = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
+  'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+DateTime _diaUtc(DateTime pared) =>
+    DateTime.utc(pared.year, pared.month, pared.day);
+
+String _iso(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';
+
+/// El primer día (lunes) de la cuadrícula de 6 semanas del mes de [ahora].
+DateTime inicioCuadricula(DateTime ahora) {
+  final h = pared(ahora);
+  final primero = DateTime.utc(h.year, h.month);
+  return primero.subtract(Duration(days: primero.weekday - 1));
+}
+
+/// "Hoy", "Mañana", "Ayer" o "jue 26".
+String _cuandoDia(DateTime dia, DateTime hoy) {
+  final dif = dia.difference(hoy).inDays;
+  if (dif == 0) return 'Hoy';
+  if (dif == 1) return 'Mañana';
+  if (dif == -1) return 'Ayer';
+  return '${_diasSemana[dia.weekday - 1]} ${dia.day}';
+}
+
+/// Calendario + urgentes: el mes en una cuadrícula de 6 semanas con lo que
+/// hay cada día (eventos y tareas pendientes, con punto rojo si quedó algo
+/// atrasado) y, al lado, lo urgente con Hecho: lo atrasado de la semana, lo
+/// de hoy y lo de los próximos [diasProximos] días. Usa la lógica de Hoy
+/// (`atrasadas`, `tareasParaHoy`); no calcula nada nuevo.
+///
+/// [eventosPorDia]: los eventos de cada día de la cuadrícula (con las
+/// ocurrencias de las series), con clave el día de Lima en UTC sin hora.
+/// También deja `manana_txt` (lo primero de mañana) para el estado vacío del
+/// widget Siguiente.
+Foto fotoCalendario({
+  required List<Tarea> tareas,
+  required Map<DateTime, List<Evento>> eventosPorDia,
+  required DateTime ahora,
+  int maxPorDia = 4,
+  int maxUrgentes = 6,
+  int diasProximos = 3,
+}) {
+  final hoy = _diaUtc(pared(ahora));
+  final ini = inicioCuadricula(ahora);
+  final pendientes = [
+    for (final t in tareas)
+      if (!t.completada && t.plazoEfectivo != null) t,
+  ];
+  final porDia = <DateTime, List<Tarea>>{};
+  for (final t in pendientes) {
+    porDia.putIfAbsent(_diaUtc(pared(t.plazoEfectivo!)), () => []).add(t);
+  }
+  final dias = <Map<String, Object>>[];
+  for (var i = 0; i < 42; i++) {
+    final d = ini.add(Duration(days: i));
+    final ev = eventosPorDia[d] ?? const <Evento>[];
+    final ts = [...?porDia[d]]
+      ..sort((a, b) => a.plazoEfectivo!.compareTo(b.plazoEfectivo!));
+    final vencida = ts.any(
+      (t) => d.isBefore(hoy) || (d == hoy && tareaTieneHora(t) &&
+          t.plazoEfectivo!.isBefore(ahora)),
+    );
+    final items = <Map<String, String>>[
+      for (final e in ev)
+        {
+          'h': e.todoElDia ? 'Todo el día' : horaCorta(e.iniciaEn),
+          't': e.titulo,
+          'c': colorWidget('evento', true),
+          'p': 'evento:${e.id}',
+        },
+      for (final t in ts)
+        {
+          'h': tareaTieneHora(t) ? horaCorta(t.plazoEfectivo!) : '',
+          't': t.titulo,
+          'c': colorWidget('tarea', false, vencido: d.isBefore(hoy)),
+          'p': 'tarea:${t.id}',
+        },
+    ];
+    dias.add({
+      'n': ts.length,
+      'e': ev.length,
+      'v': vencida ? 1 : 0,
+      'it': items.take(maxPorDia).toList(),
+      'mas': (items.length - maxPorDia).clamp(0, 99),
+    });
+  }
+
+  // Urgentes: atrasadas de la semana, luego hoy, luego los próximos días.
+  final urg = <Map<String, String>>[];
+  final atras = atrasadas(tareas, ahora);
+  for (final t in atras.semana) {
+    final d = _diaUtc(pared(t.plazoEfectivo!));
+    urg.add({
+      't': t.titulo,
+      's': 'Atrasada · ${_cuandoDia(d, hoy)}',
+      'k': 'v',
+      'p': 'tarea:${t.id}',
+    });
+  }
+  final deHoy = tareasParaHoy(tareas, ahora);
+  for (final t in deHoy) {
+    urg.add({
+      't': t.titulo,
+      's': tareaTieneHora(t) ? 'Hoy ${horaCorta(t.plazoEfectivo!)}' : 'Hoy',
+      'k': 'h',
+      'p': 'tarea:${t.id}',
+    });
+  }
+  final proximas = [
+    for (final t in pendientes)
+      if (() {
+        final d = _diaUtc(pared(t.plazoEfectivo!));
+        final dif = d.difference(hoy).inDays;
+        return dif >= 1 && dif <= diasProximos;
+      }())
+        t,
+  ]..sort((a, b) => a.plazoEfectivo!.compareTo(b.plazoEfectivo!));
+  for (final t in proximas) {
+    final d = _diaUtc(pared(t.plazoEfectivo!));
+    final h = tareaTieneHora(t) ? ' ${horaCorta(t.plazoEfectivo!)}' : '';
+    urg.add({
+      't': t.titulo,
+      's': '${_cuandoDia(d, hoy)}$h',
+      'k': 'p',
+      'p': 'tarea:${t.id}',
+    });
+  }
+
+  // Lo primero de mañana, para cuando ya no queda nada hoy.
+  final manana = hoy.add(const Duration(days: 1));
+  final idxManana = manana.difference(ini).inDays;
+  var mananaTxt = '';
+  if (idxManana >= 0 && idxManana < dias.length) {
+    final it = dias[idxManana]['it']! as List;
+    if (it.isNotEmpty) {
+      final x = it.first as Map<String, String>;
+      mananaTxt = 'Mañana: ${[x['h']!, x['t']!].where((s) => s.isNotEmpty).join(' ')}';
+    }
+  }
+
+  return {
+    'cal_json': jsonEncode({
+      'mes': '${_mesesLargos[pared(ahora).month - 1]} ${pared(ahora).year}',
+      'mesn': pared(ahora).month,
+      'hoy': _iso(hoy),
+      'ini': _iso(ini),
+      'd': dias,
+      'u': urg.take(maxUrgentes).toList(),
+      'um': (urg.length - maxUrgentes).clamp(0, 999),
+      'viejas': atras.viejas,
+    }),
+    'manana_txt': mananaTxt,
+  };
+}

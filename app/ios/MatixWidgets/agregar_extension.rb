@@ -36,7 +36,9 @@ else
   # SuenoActividad (compartido con Runner, que ya lo tiene en su pbxproj).
   ext.add_file_references([grupo.new_reference('MatixWidgets.swift'),
                            grupo.new_reference('SuenoExtras.swift'),
-                           grupo.new_reference('SuenoActividad.swift')])
+                           grupo.new_reference('SuenoActividad.swift'),
+                           # Siguiente, Calendario y Deshacer (WIDGETS).
+                           grupo.new_reference('MatixWidgetsDinamicos.swift')])
   grupo.new_reference('Info.plist')
   grupo.new_reference('MatixWidgets.entitlements')
   # Las poses de Matix (PNG chicos sacados de assets/mascota/).

@@ -45,6 +45,87 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="" />
+    <!-- ¿A qué hora te dormiste? Horas de un toque (la estimada primero). -->
+    <LinearLayout
+        android:id="@+id/sueno_preg"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/sueno_preg_txt"
+            style="@style/WTit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="¿A qué hora te dormiste?" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/sueno_op_0"
+                style="@style/WBtn"
+                android:layout_width="0dp"
+                android:layout_height="30dp"
+                android:minHeight="30dp"
+                android:layout_weight="1"
+                
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:textSize="12sp"
+                android:background="@drawable/w_btn_suave"
+                android:textColor="@color/w_texto"
+                android:visibility="gone"
+                android:text="" />
+            <TextView
+                android:id="@+id/sueno_op_1"
+                style="@style/WBtn"
+                android:layout_width="0dp"
+                android:layout_height="30dp"
+                android:minHeight="30dp"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:textSize="12sp"
+                android:background="@drawable/w_btn_suave"
+                android:textColor="@color/w_texto"
+                android:visibility="gone"
+                android:text="" />
+            <TextView
+                android:id="@+id/sueno_op_2"
+                style="@style/WBtn"
+                android:layout_width="0dp"
+                android:layout_height="30dp"
+                android:minHeight="30dp"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:textSize="12sp"
+                android:background="@drawable/w_btn_suave"
+                android:textColor="@color/w_texto"
+                android:visibility="gone"
+                android:text="" />
+            <TextView
+                android:id="@+id/sueno_op_3"
+                style="@style/WBtn"
+                android:layout_width="0dp"
+                android:layout_height="30dp"
+                android:minHeight="30dp"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:textSize="12sp"
+                android:background="@drawable/w_btn_suave"
+                android:textColor="@color/w_texto"
+                android:visibility="gone"
+                android:text="" />
+        </LinearLayout>
+    </LinearLayout>
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"

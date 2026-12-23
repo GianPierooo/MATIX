@@ -12,6 +12,7 @@ import 'config.dart';
 import 'core/notificaciones/acciones_notif.dart'
     show posponerAvisoA, tituloDeAviso;
 import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
+import 'features/eventos/presentation/calendario_screen.dart';
 import 'features/ejercicio/presentation/entreno_screen.dart';
 import 'features/sueno/application/acciones_sueno.dart';
 import 'features/sueno/presentation/sueno_screen.dart';
@@ -924,6 +925,11 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // pantalla, reusando la cadena probada de rendición de cuentas.
       final idc = tareaIdDeCompletar(payload);
       if (idc != null) unawaited(_completarDesdeWidget(idc));
+    } else if (payload == 'calendario') {
+      // Widget Calendario: el encabezado del mes abre el calendario.
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const CalendarioScreen()),
+      );
     } else if (payload == 'metas') {
       // Aviso de un proyecto en riesgo (Lo importante hoy): Mis metas.
       _navigatorKey.currentState?.push(

@@ -306,6 +306,8 @@ struct SuenoVista: View {
       }
       Text(m.med).font(.system(size: 16, weight: .bold)).foregroundStyle(Paleta.texto).lineLimit(2)
       if !m.sub.isEmpty { Sub(t: m.sub) }
+      // Ya despierto (sin botón): ¿a qué hora te dormiste?, si falta.
+      if m.eti == "Buenos días" && m.boton == nil { PreguntaDormido(d: d) }
       Spacer(minLength: 0)
       if let b = m.boton {
         Button(intent: AccionMatixIntent(tipo: b.accion, arg: "")) {
@@ -485,7 +487,7 @@ struct HoyVista: View {
         let pl = d.s("hoy_\(i)_payload")
         HStack(spacing: 8) {
           if pl.hasPrefix("tarea:") {
-            Button(intent: AccionMatixIntent(tipo: "completar", arg: String(pl.dropFirst(6)))) {
+            Button(intent: HechoIntent(tarea: String(pl.dropFirst(6)), nombre: d.s("hoy_\(i)_titulo"))) {
               Circle().stroke(d.s("hoy_\(i)_sub") == "Atrasada" ? Paleta.rojo : Paleta.suave, lineWidth: 2)
                 .frame(width: 20, height: 20)
             }.buttonStyle(.plain)
@@ -504,6 +506,7 @@ struct HoyVista: View {
         }
       }
       Spacer(minLength: 0)
+      FranjaDeshacer(d: d)
     }
     .widgetURL(enlace("hoy"))
     .containerBackground(for: .widget) { Paleta.fondo }
@@ -512,7 +515,7 @@ struct HoyVista: View {
 
 struct HoyWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "HoyWidget", provider: Proveedor()) { _ in HoyVista() }
+    StaticConfiguration(kind: "HoyWidget", provider: ProveedorDinamico()) { _ in HoyVista() }
       .configurationDisplayName("Hoy")
       .description("Tu día de un vistazo, con Hecho de un toque.")
       .supportedFamilies([.systemMedium, .systemLarge])
@@ -563,6 +566,9 @@ struct MatixWidgetsBundle: WidgetBundle {
     SuenoWidget()
     AguaWidget()
     AnotarWidget()
+    // Siguiente y Calendario (MatixWidgetsDinamicos.swift).
+    SiguienteWidget()
+    CalendarioWidget()
     // Sueño fuera de inicio (SuenoExtras.swift, sesión SUEÑO).
     SuenoBloqueoWidget()
     SuenoActividadWidget()

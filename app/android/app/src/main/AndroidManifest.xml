@@ -284,13 +284,24 @@
         <receiver
             android:name=".ProximoWidgetProvider"
             android:exported="true"
-            android:label="Matix · Próximo">
+            android:label="Matix · Siguiente">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/proximo_widget_info"/>
+        </receiver>
+        <receiver
+            android:name=".CalendarioWidgetProvider"
+            android:exported="true"
+            android:label="Matix · Calendario">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendario_widget_info"/>
         </receiver>
         <receiver
             android:name=".PlataWidgetProvider"
@@ -353,6 +364,12 @@
              nuestro propio PendingIntent: no exportado. -->
         <receiver
             android:name=".AccionWidgetReceiver"
+            android:exported="false" />
+        <!-- Repintado de los widgets a la hora (empieza o termina lo de
+             Siguiente, cambia el modo de Sueño, medianoche). Solo lo dispara
+             nuestra alarma: no exportado. -->
+        <receiver
+            android:name=".RelojWidgetsReceiver"
             android:exported="false" />
         <!-- SUEÑO: botón "Dormir" del panel de ajustes rápidos. Solo lo enlaza el
              sistema (BIND_QUICK_SETTINGS_TILE). Escribe en la misma cola. -->

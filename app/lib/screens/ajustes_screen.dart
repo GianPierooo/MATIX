@@ -10,6 +10,7 @@ import '../config.dart';
 import '../core/notificaciones_service.dart';
 import '../core/plataforma.dart';
 import '../core/providers.dart';
+import '../features/widgets_inicio/presentation/widgets_inicio_screen.dart';
 import '../features/avisos/presentation/notificaciones_screen.dart';
 import '../features/atajos/presentation/atajos_screen.dart';
 import '../features/autoupdate/data/update_service.dart';
@@ -407,6 +408,16 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           ],
           const _Seccion('Universidad'),
           const UniversidadSwitchTile(),
+          const _Seccion('Widgets de inicio'),
+          _Accion(
+            label: 'Poner widgets en tu inicio',
+            icon: Icons.widgets_outlined,
+            subtitle:
+                'Siguiente, Calendario, Sueño, Hoy y los demás, con un toque.',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const WidgetsInicioScreen()),
+            ),
+          ),
           const _Seccion('Diagnóstico de avisos'),
           _Accion(
             label: 'Diagnóstico de notificaciones',

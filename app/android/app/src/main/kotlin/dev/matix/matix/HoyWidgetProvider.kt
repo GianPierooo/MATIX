@@ -104,7 +104,10 @@ class HoyWidgetProvider : WidgetMatix() {
                     f.check,
                     if (sub == "Atrasada") R.drawable.w_check_rojo else R.drawable.w_check,
                 )
-                v.setOnClickPendingIntent(f.check, WidgetsMatix.accion(ctx, "completar", pl.removePrefix("tarea:")))
+                v.setOnClickPendingIntent(
+                    f.check,
+                    WidgetsMatix.accion(ctx, "completar", pl.removePrefix("tarea:"), s("hoy_${i}_titulo")),
+                )
             } else {
                 v.setViewVisibility(f.check, View.GONE)
                 v.setViewVisibility(f.bar, View.VISIBLE)
@@ -120,6 +123,8 @@ class HoyWidgetProvider : WidgetMatix() {
         } else {
             v.setViewVisibility(R.id.hoy_overflow, View.GONE)
         }
+
+        WidgetsMatix.pintarDeshacer(ctx, v, p, R.id.hoy_deshacer, R.id.hoy_deshacer_txt, R.id.hoy_deshacer_btn)
 
         val nada = mostradas == 0 && usadosImp == 0
         v.setViewVisibility(R.id.hoy_vacio, if (nada) View.VISIBLE else View.GONE)
