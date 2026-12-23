@@ -95,6 +95,24 @@ final List<(RegExp, String)> _dictado = [
     ),
     r'$1',
   ),
+  // Lo que se dice antes de contar algo ya hecho.
+  (
+    _re(
+      '^(?:listo|por fin|al fin|felizmente|menos mal(?: que)?|gracias a dios)$_f[,]?\\s+(?=(?:ya|me|nos|gast|pagu|cobr|vend|compr|termin|acab|llam)\\p{L}*)',
+    ),
+    '',
+  ),
+  (_re('$_i(almorc[eé]|desayun[eé]|cen[eé]|lonch[eé]) (?:tarde|temprano|rico)$_f(?= \\p{L})'), r'$1'),
+  // "le tengo que hacer el envío" → "tengo que hacerle el envío".
+  (_re('$_i(les?|l[oa]s?) (tengo|tenemos|hay) que (\\p{L}+[aei]r)$_f'), r'$2 que $3$1'),
+  // Pedidos educados: "¿puedes quitarme…?" → "quita…".
+  (
+    _re(
+      '^(?:me )?(?:puedes|podr[ií]as|quisiera|quiero) (quita|borra|cancela|elimina|marca|completa|posterga|atrasa|adelanta|tacha|anula|suspende)r(?:me)?$_f',
+    ),
+    r'$1',
+  ),
+  (_re('${_i}el otro (lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)$_f'), r'el próximo $1'),
   // Horas.
   (_re(r'(\d)\s*([ap])\s*\.?\s*m\b\.?'), r'$1$2m'),
   (_re('${_i}hoy d[ií]a$_f'), 'hoy'),
@@ -128,7 +146,43 @@ final List<(RegExp, String)> _dictado = [
   ),
   (_re('$_i(\\d+) con (\\d{2})$_f(?= de \\p{L})'), r'$1.$2 soles'),
   (_re('$_i(\\d+) c[eé]ntimos$_f'), r'0.$1 soles'),
+  (_re('$_i(\\d+) con (\\d{2})$_f(?=,? (?:y )?\\p{L}+ (?:por|a|en) \\d)'), r'$1.$2 soles'),
+  // Formas de decir que se gastó, entró o se movió plata.
+  (
+    _re('$_i(\\d+(?:[.,]\\d+)?)(?: soles)? se me (?:fueron|fue|han ido) (?=(?:en|por|con)$_f)'),
+    r'gasté $1 soles ',
+  ),
+  (
+    _re('${_i}me (?:baj[eé]|tir[eé]|vol[eé]|quem[eé]) (?=\\d+(?:[.,]\\d+)?(?: soles)? (?:en|por)$_f)'),
+    'gasté ',
+  ),
+  (
+    _re('$_i(?:tuve|tuvimos) que (?:soltar|pagar|poner|dar|desembolsar|gastar) (?=(?:como )?\\d)'),
+    'gasté ',
+  ),
+  (_re('${_i}se (?:vendieron|vendi[oó]) (?=\\d)'), 'vendí '),
+  (
+    _re('^este mes (?=(?:el|la|los|las) .*\\d)'),
+    '',
+  ),
+  (
+    _re('(?<=\\d)(?: soles)?,? (?:y )?ya est[aá]n? (?:cancelad|pagad)[oa]s?$_f'),
+    ' soles',
+  ),
+  (
+    _re(
+      '^(?:mueve|pasa|transfiere|manda) (?=\\d+(?:[.,]\\d+)?(?: soles)? (?:de|del|desde) .* (?:a|al) )',
+    ),
+    'pasé ',
+  ),
+  (
+    _re(
+      '^(?:cargu[eé]|recargu[eé]) (?:el |mi )?(yape|plin) con (\\d+(?:[.,]\\d+)?(?: soles)?) (?:desde|de|del)(?: el| la)? (.+)\$',
+    ),
+    r'pasé $2 de $3 a $1',
+  ),
   // Fechas.
+  (_re('${_i}del (\\d{1,2})(?= a las? \\d)'), r'el $1'),
   (_re('${_i}primero de$_f'), '1 de'),
   (
     _re('$_i(?:de aqu[ií] a|de ac[aá] a|dentro de)(?= (?:un|una|media|\\d+) )'),

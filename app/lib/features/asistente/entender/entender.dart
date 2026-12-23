@@ -11,6 +11,7 @@ library;
 
 import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../../core/comandos/fechas_es.dart' show normFecha;
+import '../nlu/tema_pregunta.dart' show esPreguntaSuelta;
 import 'cosa.dart';
 import 'dicho.dart';
 import 'separar.dart';
@@ -28,16 +29,84 @@ DateTime _soloDia(DateTime d) => DateTime.utc(d.year, d.month, d.day);
 
 String fechaDicha(DateTime d) => 'el ${d.day} de ${_mesNombre[d.month - 1]}';
 
+/// "…, eso fue ayer": el día vale para todo lo ya hecho.
+final _todoFue = RegExp(
+  r'[,\s]+(?:y\s+)?(?:todo\s+)?(?:eso|esto|todo)\s+(?:fue|paso|ha\s+sido)\s+((?:ayer|anteayer|anoche|el\s+(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo))(?:\s+pasado)?)$',
+);
+
 List<Cosa> entender(String texto, DateTime ahora) {
   final s = prepararDicho(texto, ahora);
   if (s.isEmpty) return const [];
+  final n = normFecha(s);
+  final fue = n.length == s.length ? _todoFue.firstMatch(n) : null;
+  if (fue != null && fue.start > 0) {
+    final dia = _diaPasado(fue[1]!, ahora);
+    return [
+      for (final c in _entenderPreparado(s.substring(0, fue.start), ahora))
+        c.tipo.esPasado && !tiemposDe(normFecha(c.texto)).any((t) => t.dia)
+            ? c.copyWith(texto: '${c.texto} ${fue[1]}', inicio: dia)
+            : c,
+    ];
+  }
+  return _entenderPreparado(s, ahora);
+}
+
+List<Cosa> _entenderPreparado(String s, DateTime ahora) {
   final trozos = _juntar(separarTrozos(s));
   final out = <Cosa>[];
   for (final t in trozos) {
-    final c = _leer(t.texto, ahora, out);
-    if (c != null) out.add(c);
+    final texto = _relativoAlAnterior(t.texto, out);
+    final c = _leer(texto, ahora, out);
+    if (c == null) continue;
+    // "nos tomamos unas chelas y puse 45": lo primero es la nota del gasto.
+    final antes = out.lastOrNull;
+    if (antes != null &&
+        (c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) &&
+        c.monto != null &&
+        !antes.segura &&
+        antes.tipo == TipoCosa.tarea &&
+        antes.monto == null &&
+        !suyosFuturos(normFecha(antes.texto)) &&
+        !reInfDebil.hasMatch(normFecha(antes.texto)) &&
+        _soloMontoPlata.hasMatch(normFecha(texto))) {
+      final nota = _quitarTiempoInicial(antes.texto);
+      final junto = _leer(
+        '$texto en ${nota.resto} ${nota.tiempo}'.trim(),
+        ahora,
+        const [],
+      );
+      if (junto != null && junto.tipo == c.tipo && junto.monto == c.monto) {
+        out.last = junto;
+        continue;
+      }
+    }
+    out.add(c);
   }
   return _heredarAtras(trozos, out, ahora);
+}
+
+final _soloMontoPlata = RegExp(
+  '^(?:(?:me|le|les|nos)\\s+)?[a-z]+\\s+$montoRe\$',
+);
+
+/// "el martes viene el pintor y tengo que mover los muebles un día antes": el
+/// día se cuenta desde lo anterior.
+String _relativoAlAnterior(String s, List<Cosa> previas) {
+  final d = previas.lastOrNull?.dia;
+  if (d == null) return s;
+  final n = normFecha(s);
+  final m = RegExp(
+    r'\b(?:(un|dos|tres|\d)\s+dias?\s+(antes|despues)|(?:el|al)\s+dia\s+(anterior|siguiente))$',
+  ).firstMatch(n);
+  if (m == null || n.length != s.length) return s;
+  final k = switch (m[1]) {
+    null || 'un' => 1,
+    'dos' => 2,
+    'tres' => 3,
+    final x => int.parse(x),
+  };
+  final atras = m[2] == 'antes' || m[3] == 'anterior';
+  return '${s.substring(0, m.start)}${fechaDicha(d.add(Duration(days: atras ? -k : k)))}';
 }
 
 /// Trozos que en realidad son de la misma cosa: "me acosté a las 12 y me
@@ -264,8 +333,14 @@ Cosa? _leer(String original, DateTime ahora, List<Cosa> previas) {
   final hayDia = tramos.any((t) => t.dia);
   final esVerbo =
       !reSustEvento.hasMatch(nc) &&
-      (reInfFuerte.hasMatch(nc) || reInfDebil.hasMatch(nc));
+      (reInfFuerte.hasMatch(nc) ||
+          reInfDebil.hasMatch(nc) ||
+          esImperativo(nc));
 
+  // "trotar no pude": lo que no hizo no es un pendiente seguro; se pregunta.
+  if (!pidioTarea && RegExp(r'\bno\s+(?:pude|alcance|llegue)$').hasMatch(nc)) {
+    return _tarea(completo, s, ahora, previas, segura: false);
+  }
   if (pidioTarea) return _tarea(completo, s, ahora, previas);
   if (pidioEvento) return _evento(completo, s, ahora, previas);
   if (esVerbo) {
@@ -355,6 +430,8 @@ Cosa? _fijo(String s, String n) {
       reOrdenAlFinal.hasMatch(n) &&
           !RegExp(r'^(?:recuerdame|tengo)').hasMatch(n)) {
     t = TipoCosa.orden;
+  } else if (esPreguntaSuelta(n)) {
+    t = TipoCosa.pregunta;
   } else if (reCharla.hasMatch(n) ||
       sinTiempo.isNotEmpty &&
           reCharla.hasMatch(sinTiempo) &&
@@ -424,6 +501,14 @@ Cosa? _pasado(
       ).hasMatch(n)) {
     return hecho(TipoCosa.ingreso, texto: 'me pagaron $todo', monto: monto);
   }
+  // "imprimir la tesis salió 34": lo que costó hacerlo.
+  if (monto != null &&
+      reInfDebil.hasMatch(n) &&
+      RegExp(
+        r'\s(?:me\s+|nos\s+)?(?:costo|costaron|salio|salieron)\s+(?:a\s+|en\s+)?\d+(?:[.,]\d+)?(?:\s+soles)?$',
+      ).hasMatch(n)) {
+    return hecho(TipoCosa.gasto, texto: 'gasté $todo', monto: monto);
+  }
   if (monto != null && _otroVerboPlata.hasMatch(n)) {
     final entro = RegExp(r'que\s+me\s').hasMatch(n);
     return hecho(
@@ -492,7 +577,7 @@ Cosa? _pasado(
         ? Cosa(tipo: TipoCosa.orden, texto: s, titulo: s)
         : Cosa(tipo: TipoCosa.apunte, texto: 'anota: $s', titulo: _mayus(s));
   }
-  if (reComida.hasMatch(n)) {
+  if (cocino(n) || reComida.hasMatch(n)) {
     final h = _horaDicha(normFecha(todo));
     final m = h == null ? null : _horaComida(h, n);
     return hecho(

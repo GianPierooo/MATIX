@@ -32,6 +32,11 @@ extension _Cosas on MatixChatLocal {
   void _recordarUltima(String frase, ChatTurno t, DateTime ahora) {
     _ultima = null;
     if (_guardador == null || t.deshacer == null) return;
+    _deshacible = (
+      deshacer: t.deshacer!,
+      tablas: t.tablasCambiadas,
+      cuando: ahora,
+    );
     final cs = entender(frase, ahora);
     if (cs.length != 1 || _conversa(cs.single)) return;
     _ultima = (
@@ -472,13 +477,44 @@ extension _Cosas on MatixChatLocal {
       registro.mejor(m, ahora)?.comando.nombre == 'tarea_dicha_hecha' &&
       leerOrdenDicha(c.texto) != null;
 
+  /// "deshaz lo que acabas de guardar".
+  static final _reDeshaz = RegExp(
+    r'^(?:no[,\s]+)?(?:deshaz(?:lo)?|deshacer|(?:borra|quita|elimina|cancela|olvida)\s+(?:eso(?:\s+ultimo)?|lo\s+que\s+(?:acabas|guardaste|anotaste)))(?:\s+(?:lo\s+(?:ultimo|que\b.*)|eso|la\s+ultima.*|el\s+ultimo.*|todo))?$',
+  );
+
+  Future<ChatTurno?> _deshacerDicho(String m, DateTime ahora) async {
+    final n = fechas.normFecha(m).replaceAll(RegExp(r'[.!]'), '').trim();
+    if (!_reDeshaz.hasMatch(n)) return null;
+    final u = _deshacible;
+    if (u == null || ahora.difference(u.cuando).inMinutes.abs() > 10) {
+      return _turno('No tengo nada recién guardado que deshacer.');
+    }
+    _deshacible = null;
+    _ultima = null;
+    return ChatTurno(
+      respuesta: await u.deshacer.ejecutar(),
+      toolsUsadas: const [],
+      tablasCambiadas: u.tablas,
+    );
+  }
+
   Future<ChatTurno?> _otraForma(Cosa c, DateTime ahora) async {
     if (c.tipo == TipoCosa.orden) return _ordenar2(c, ahora);
     if (c.tipo != TipoCosa.pregunta) return null;
     final otra =
         otraFormaDePreguntar(c.texto) ??
         otraFormaDePreguntar(prepararDicho(c.texto, ahora));
-    return otra == null ? null : _uno(prepararFrase(otra), ahora);
+    for (final f in [
+      ?otra,
+      ?preguntaPorTema(c.texto),
+      ?preguntaPorTema(prepararDicho(c.texto, ahora)),
+    ]) {
+      final p = prepararFrase(f);
+      if (_creaAlgo(p, ahora)) continue;
+      final t = await _uno(p, ahora);
+      if (t != null) return t;
+    }
+    return null;
   }
 
   Future<ChatTurno> _conversar(Cosa c, DateTime ahora) async {
@@ -533,9 +569,12 @@ extension _Cosas on MatixChatLocal {
         }
         if (desde == null)
           return _turno('No encontré «${o.que}» con fecha para correrlo.');
-        final d = desde.add(Duration(days: o.dias!));
+        final d = desde.add(o.por!);
+        final hora = o.por!.inHours % 24 == 0 && o.por!.inMinutes % 60 == 0
+            ? ''
+            : ' a las ${d.hour}:${d.minute.toString().padLeft(2, '0')}';
         frase =
-            'mueve ${esTarea ? 'la tarea' : 'el evento'} ${o.que} para ${de(d)}';
+            'mueve ${esTarea ? 'la tarea' : 'el evento'} ${o.que} para ${de(d)}$hora';
     }
     return _uno(prepararFrase(frase), ahora);
   }
@@ -544,12 +583,14 @@ extension _Cosas on MatixChatLocal {
   /// dónde, en vez de «no entendí».
   ChatTurno? _ordenSinComando(Cosa c) {
     final n = fechas.normFecha(c.texto);
-    if (n.contains('alarma')) {
+    if (RegExp(r'\b(?:alarma|despertador|suenes)\b').hasMatch(n)) {
       return _turno(
         'Las alarmas las apagas en el Reloj del teléfono o en Sueño: desde aquí solo puedo ponerlas.',
       );
     }
-    if (RegExp(r'\b(?:gasto|ingreso|movimiento)\b').hasMatch(n)) {
+    if (RegExp(
+      r'\b(?:gasto|ingreso|movimiento)\b|\bme\s+equivoque\b.*\d|\bno\s+(?:fue|fueron|era|eran)\s+\d',
+    ).hasMatch(n)) {
       return _turno(
         'Ese movimiento lo cambias o borras tocándolo en Plata. Si es el último que anotaste, dime «borra el último».',
       );

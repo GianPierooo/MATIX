@@ -141,6 +141,7 @@ class MundoVoz {
           noches: (d) async => [],
           sesiones: (d, h) async => [],
           metas: () async => [],
+          comidas: nutri.registrosEntre,
         ).comandos(),
         ...UtilidadesAsistente(obtener: (_) async => null).comandos(),
       ],

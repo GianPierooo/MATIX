@@ -59,9 +59,40 @@ void main() {
     test(f, () => expect(_leido(f), esperado));
   });
 
+  const nuevos = {
+    // Se perdían en silencio.
+    'ponme la alarma a las cinco y media y recuérdame llevar el cargador': [
+      'alarma 12-18T05:30', 'tarea', //
+    ],
+    'salí a montar bicicleta una hora y ahora voy por el segundo vaso de agua':
+        ['entreno 12-17', 'agua 12-17 250.0'],
+    'taxi 11 soles pan 3 soles': ['gasto 12-17 11.0', 'gasto 12-17 3.0'],
+    'compré verduras por 23 con 50 pollo por 19': [
+      'gasto 12-17 23.5', 'gasto 12-17 19.0', //
+    ],
+    // El día se hereda.
+    'ayer gasté 60 en gasolina y 7 en el peaje': [
+      'gasto 12-16 60.0', 'gasto 12-16 7.0', //
+    ],
+    'gasté 20 en recarga y 8 en un café, eso fue ayer': [
+      'gasto 12-16 20.0', 'gasto 12-16 8.0', //
+    ],
+    'el martes a las 4 viene el pintor y tengo que mover los muebles un día antes':
+        ['evento 12-22T16:00', 'tarea 12-21'],
+    // Preguntas sin forma de pregunta: nunca un gasto ni una tarea.
+    'gasté más este mes que el pasado': ['pregunta'],
+    'puedo darme el gusto de gastar 100': ['pregunta'],
+    'si divido 260 entre 4 a cuánto nos toca': ['pregunta'],
+    'dormí lo suficiente o no': ['pregunta'],
+    'pídele la factura a Ernesto y archiva los recibos': ['tarea', 'tarea'],
+  };
+  nuevos.forEach((f, esperado) {
+    test(f, () => expect(_leido(f), esperado));
+  });
+
   test('al separar no se pierde ninguna palabra con contenido', () {
     final union = RegExp(
-      r'^(?:y|e|ah|ay|uy|luego|despues|tambien|ademas|asi|que|entonces|pero|antes|primero|finalmente|por|ultimo|aparte|de|ahi|encima|otro|otra|otros|otras|como)$',
+      r'^(?:y|e|ah|ay|uy|luego|despues|tambien|ademas|asi|que|entonces|pero|antes|primero|finalmente|por|ultimo|aparte|de|ahi|encima|mejor|otro|otra|otros|otras|como)$',
     );
     Set<String> palabras(String s) => RegExp(r'[a-z0-9]+')
         .allMatches(normFecha(s))
@@ -69,7 +100,7 @@ void main() {
         .where((p) => !union.hasMatch(p))
         .toSet();
     final perdidas = <String>[];
-    for (final b in ['voz_es', 'voz_es_2a', 'voz_es_2b']) {
+    for (final b in ['voz_es', 'voz_es_2a', 'voz_es_2b', 'voz_es_2c']) {
       for (final f in leerBanco(b)) {
         final trozos = separarTrozos(f.frase).map((t) => t.texto).join(' ');
         final faltan = palabras(f.frase).difference(palabras(trozos));

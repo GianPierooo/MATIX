@@ -161,4 +161,38 @@ void main() {
       expect(w.movs.lista, isEmpty, reason: f);
     }
   });
+
+  test('"deshaz lo que acabas de guardar" quita todo lo último', () async {
+    final w = MundoVoz();
+    await w.correr(grave);
+    await w.chat.enviar(historial: const [], mensaje: 'deshaz lo que acabas de guardar');
+    expect(await w.eventos.listar(), isEmpty);
+    expect(w.movs.lista, isEmpty);
+    expect(await w.tareas.listar(), isEmpty);
+    // Sin nada reciente lo dice, no borra otra cosa.
+    final t = await w.chat.enviar(historial: const [], mensaje: 'deshaz lo que acabas de guardar');
+    expect(t.respuesta, contains('No tengo nada'));
+  });
+
+  test('"adelanta una hora…" corre el evento a esa hora', () async {
+    final w = MundoVoz();
+    await w.correr('clase de baile el sábado a las 6 de la tarde');
+    await w.chat.enviar(historial: const [], mensaje: 'adelanta una hora la clase de baile');
+    expect(w.eventos.lista, hasLength(1));
+    // 5 p. m. en Lima.
+    expect(w.eventos.lista.single.iniciaEn, DateTime.utc(2026, 12, 19, 22));
+  });
+
+  test('lo que comiste ayer y tus tareas vencidas tienen respuesta', () async {
+    final w = MundoVoz();
+    for (final f in [
+      'qué almorcé ayer',
+      'qué tareas se me pasaron',
+      'qué es lo siguiente que tengo',
+    ]) {
+      final t = await w.chat.enviar(historial: const [], mensaje: f);
+      expect(t.tablasCambiadas, isEmpty, reason: f);
+      expect(t.respuesta, isNot(contains('frases cortas como')), reason: f);
+    }
+  });
 }

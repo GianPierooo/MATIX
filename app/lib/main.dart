@@ -813,9 +813,10 @@ class _MatixAppState extends ConsumerState<MatixApp>
       return;
     }
     if (payload == 'asistente' || payload == 'asistente:voz') {
-      // Widget Pregúntale a Matix: el asistente (sin IA, detrás de su flag);
-      // apagado, la hoja de anotar (con el micrófono, escuchando).
-      if (ref.read(asistenteLocalProvider)) {
+      // Widget Pregúntale a Matix: el asistente (sin IA, detrás de su flag).
+      // Su micrófono abre la hoja ya escuchando, sin un toque más: si lo dicho
+      // es una pregunta, la hoja la pasa al chat.
+      if (payload == 'asistente' && ref.read(asistenteLocalProvider)) {
         ref.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.matix;
       } else {
         _abrirAnotar(payload == 'asistente:voz' ? 'voz' : '');

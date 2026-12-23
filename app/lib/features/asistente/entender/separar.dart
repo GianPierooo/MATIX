@@ -8,14 +8,15 @@ library;
 
 import '../../../core/comandos/fechas_es.dart' show normFecha;
 import 'tiempo.dart';
+import '../nlu/tema_pregunta.dart' show esPreguntaSuelta;
 import 'vocabulario.dart';
 
 /// Lo que une dos cosas y no es parte de ninguna.
 final _conector = RegExp(
-  r'^(?:[\s,;.]+|(?:y|e|ah|ay|uy|luego|despues|tambien|ademas|asi\s+que|entonces|pero|antes(?!\s+(?:del?|que)\b)|primero|finalmente|por\s+ultimo|aparte|de\s+ahi|encima)(?![a-z]))+',
+  r'^(?:[\s,;.]+|(?:y|e|ah|ay|uy|luego|despues|tambien|ademas|asi\s+que|entonces|pero|mejor(?=\s+(?:ponme|pon|recuerdame|anota|agenda))|antes(?!\s+(?:del?|que)\b)|primero|finalmente|por\s+ultimo|aparte|de\s+ahi|encima)(?![a-z]))+',
 );
 final _conectorFin = RegExp(
-  r'(?:(?:^|[\s,;.])(?:y|e|ah|ay|uy|luego|despues|tambien|ademas|asi\s+que|entonces|pero|antes|primero|finalmente|por\s+ultimo|aparte|de\s+ahi|encima)|[,;.])[\s,;.]*$',
+  r'(?:(?:^|[\s,;.])(?:y|e|ah|ay|uy|luego|despues|tambien|ademas|asi\s+que|entonces|pero|y\s+mejor|(?<!dias?\s)antes|primero|finalmente|por\s+ultimo|aparte|de\s+ahi|encima)|[,;.])[\s,;.]*$',
 );
 final _secuencia = RegExp(r'(?:^|\s)(?:luego|despues|por\s+ultimo)[\s,]*$');
 
@@ -50,13 +51,13 @@ final _apunteLibre = RegExp(
 const _tarea =
     r'(?:\s+(?:(?:la|una|mi|otra)\s+)?(?:nueva\s+)?(?:tarea|cita|clase|evento|recordatorio|pendiente))?(?:\s+(?:de|que|llamada))?';
 final _pedidoSinQue = RegExp(
-  '^(?:(?:por\\s+favor|porfa|oye|matix)\\s+)*(?:(?:crea|crear|agrega|agregar|anade|nueva|completa|completar|termina|marca|desmarca|tacha|borra|borrar|elimina|quita|cancela|mueve|mover|pasa|pasar|cambia|cambiar|posterga|pospon|aplaza|reprograma|reabre|restaura|recupera|adelanta|atrasa)(?:me|la|lo)?$_tarea|(?:saca|recupera)(?:\\s+de\\s+la\\s+papelera)?(?:\\s+la\\s+tarea)?)\$',
+  '^(?:(?:por\\s+favor|porfa|oye|matix)\\s+)*(?:(?:crea|crear|agrega|agregar|anade|nueva|completa|completar|termina|marca|desmarca|tacha|borra|borrar|elimina|quita|cancela|mueve|mover|pasa|pasar|cambia|cambiar|posterga|pospon|aplaza|reprograma|reabre|restaura|recupera|adelanta|atrasa)(?:me|la|lo)?$_tarea|(?:saca|recupera|quita)(?:\\s+de\\s+(?:la\\s+papelera|(?:mi|la)\\s+lista))?(?:\\s+la\\s+tarea)?)\$',
 );
 final _ordenDelante = RegExp(
-  r'^(?:completa|marca|desmarca|tacha|borra|elimina|quita|cancela|mueve|posterga|pospon|aplaza|reprograma|reabre|restaura|recupera|adelanta|atrasa|(?:pasa|cambia|termina)\s+la\s+(?:tarea|cita|reunion|clase)|saca\s+de\s+la\s+papelera)\s',
+  r'^(?:completa|marca|desmarca|tacha|borra|elimina|quita|cancela|mueve|posterga|pospon|aplaza|reprograma|reabre|restaura|recupera|adelanta|atrasa|(?:pasa|cambia|termina)\s+la\s+(?:tarea|cita|reunion|clase)|saca\s+de\s+la\s+papelera|(?:saca|quita|borra)\s+de\s+(?:mi|la)\s+lista)\s',
 );
 final _alarma = RegExp(
-  r'^(?:pasado\s+)?(?:manana\s+)?(?:despiertame|levantame)',
+  r'^(?:pasado\s+)?(?:manana\s+)?(?:despiertame|levantame|(?:(?:pon|ponme|activa|activame|programa|programame|prende|crea)\s+)?(?:(?:la|una|el|mi)\s+)?(?:alarma|despertador)\b)',
 );
 
 /// ¿Aquí empieza algo que ya pasó o un pedido claro?
@@ -70,6 +71,7 @@ bool _anclaFuerte(String d) {
       reComida.hasMatch(n) ||
       rePeso.hasMatch(n) ||
       reSueno.hasMatch(n) ||
+      cocino(n) ||
       reEntreno.hasMatch(n)) {
     return true;
   }
@@ -80,7 +82,7 @@ bool _anclaFuerte(String d) {
     return true;
   }
   return RegExp(
-    r'^(?:falta|faltan)\s|^toca\s+[a-z]+[aei]r\s|^(?:tengo|tenemos|hay)\s+(?:que|q)\s|^(?:tengo|tenemos)\s+[a-z]|^debo\s+[a-z]+[aei]r|^necesito\s|^hay\s+que\s|'
+    r'^(?:falta|faltan)\s|^(?:me|le|les|nos)\s+(?:deben?|debo|debemos)\s+(?:todavia\s+|aun\s+)?\d|^toca\s+[a-z]+[aei]r\s|^(?:tengo|tenemos|hay)\s+(?:que|q)\s|^(?:tengo|tenemos)\s+[a-z]|^debo\s+[a-z]+[aei]r|^necesito\s|^hay\s+que\s|'
     r'^me\s+(?:falta|faltan|quedan?|toca)\s|^(?:quede\s+con|quedamos|nos\s+(?:juntamos|vemos|reunimos)|viajo|empiezo)\s|^voy\s+a\s',
   ).hasMatch(n);
 }
@@ -135,7 +137,9 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
     ).hasMatch(der);
   }
   // "cuántas horas dormí anoche" es una sola pregunta.
-  if (!hayCon && rePregunta.hasMatch(limpio)) return false;
+  if (!hayCon && (rePregunta.hasMatch(limpio) || esPreguntaSuelta(limpio))) {
+    return false;
+  }
   // "el chicle me costó 1", "lo de la impresora comprarle tinta".
   if (!hayCon &&
       (RegExp(r'^(?:me\s+cost|costo|costaron|me\s+salio)').hasMatch(der) &&
@@ -158,6 +162,12 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
         ).hasMatch(der) &&
         !_anclaFuerte(limpio))
       return false;
+    // "imprimir la tesis | salió 34": es lo que costó hacerlo.
+    if ((reInfFuerte.hasMatch(limpio) || reInfDebil.hasMatch(limpio)) &&
+        !RegExp(r'\d').hasMatch(limpio) &&
+        _costoDe.hasMatch(der)) {
+      return false;
+    }
     if (sujeto &&
         RegExp(
           r'^(?:(?:me|nos)\s+)?(?:costo|costaron|salio|salieron|cobro|vino|estuvo)\s+(?:a\s+)?\d',
@@ -290,6 +300,30 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
   if (apunte) return false;
 
   // Con conector basta algo más débil.
+  if (esImperativo(der) && _pideAlgo(limpio)) return true;
+  // "me fui en bici y de regreso taxi 13 soles": algo con su precio.
+  if (RegExp(
+        r'^(?!con\s|de\s+\d)[a-z ]+\s\d+(?:[.,]\d+)?\s+soles$',
+      ).hasMatch(_hastaConector(der)) &&
+      !RegExp(r'\bsoles\b').hasMatch(limpio) &&
+      !_conPrecio(limpio)) {
+    return true;
+  }
+  if (RegExp(r'^pendientes?\s').hasMatch(der)) return true;
+  // "salí a montar bicicleta y voy por el segundo vaso de agua".
+  if (reAgua.hasMatch(_hastaConector(der)) &&
+      !reAgua.hasMatch(limpio) &&
+      !reComida.hasMatch(limpio) &&
+      !reGasto.hasMatch(limpio) &&
+      !reInfDebil.hasMatch(limpio)) {
+    return true;
+  }
+  if (RegExp(
+        r'^(?:el|ella|ellos|ellas)\s+(?:regresa|viene|llega|vuelve|pasa|sale)n?\s',
+      ).hasMatch(der) &&
+      tiemposDe(_hastaConector(der)).isNotEmpty) {
+    return true;
+  }
   if (RegExp(
     r'^(?:salgo|regreso|vuelvo|termino|termina|dura|acaba)\s',
   ).hasMatch(der))
@@ -359,6 +393,22 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
   if (reIngreso.hasMatch(der)) return true;
   return reOrdenAlFinal.matchAsPrefix(der) == null && reOrden.hasMatch(der);
 }
+
+final _costoDe = RegExp(
+  r'^(?:me\s+|nos\s+)?(?:costo|costaron|salio|salieron)\s+(?:a\s+|en\s+)?\d',
+);
+
+/// El trozo ya es un pedido: "pídele la factura", "tengo que lavar".
+bool _pideAlgo(String n) =>
+    esImperativo(n) ||
+    reInfFuerte.hasMatch(n) ||
+    reDeber.hasMatch(n) ||
+    reRecordar.hasMatch(n);
+
+/// Ya trae un precio sin "soles", tras un verbo de plata ("gasté 20 en…").
+bool _conPrecio(String n) =>
+    (reGasto.hasMatch(n) || reIngreso.hasMatch(n)) &&
+    RegExp(r'\d').hasMatch(n);
 
 bool suyosFuturos(String n) => tiemposDe(n).any(
   (t) =>
@@ -470,7 +520,7 @@ final _cabezaPlata = RegExp(
 
 final _monto = RegExp(
   r'(?<![a-z0-9.,:/])(?:s/\.?\s*)?\d+(?:[.,]\d{1,3})*(?![\d])(?:\s*(?:sol(?:es)?|dolares))?'
-  r'(?=\s*(?:$|,|y\s|mas\s+(?:de|en|por)\s|otro\s|otra\s|en\s|de\s+(?!la\s+(?:manana|tarde|noche)|enero|febrero|marzo|abril|mayo|junio|julio|agosto|se|octubre|noviembre|diciembre)|del\s|por\s|para\s|al?\s|con\s|el\s|la\s|los\s|las\s|hoy|ayer|\d))',
+  r'(?=\s*(?:$|,|y\s|mas\s+(?:de|en|por)\s|otro\s|otra\s|en\s|de\s+(?!la\s+(?:manana|tarde|noche)|enero|febrero|marzo|abril|mayo|junio|julio|agosto|se|octubre|noviembre|diciembre)|del\s|por\s|para\s|al?\s|con\s|el\s|la\s|los\s|las\s|hoy|ayer|\d|[a-z]+\s+(?:por|a|en)\s+\d))',
 );
 
 /// Varios precios sin un verbo claro delante: "cine 44 soles y canchita 19",
@@ -520,6 +570,11 @@ List<Trozo> _sinVerbo(Trozo t, String n) {
     } else if (RegExp(r'^\s+(?:el|la|los|las|mi)\s').hasMatch(medio)) {
       // "100 soles la consulta 46 las medicinas".
       cortes.add(ms[k].end + medio.length);
+    } else if (ms.every((m) => m[0]!.endsWith('soles')) &&
+        n.substring(0, ms.first.start).trim().isNotEmpty &&
+        n.substring(ms.last.end).trim().isEmpty) {
+      // "taxi 11 soles pan 3 soles".
+      cortes.add(ms[k].end);
     } else {
       return [t];
     }
@@ -581,6 +636,10 @@ List<Trozo> _montos(Trozo t) {
         '',
       )
       .replaceFirst(RegExp(r'\s+como$'), '');
+  // "ayer gasté 60 en gasolina y 7 en el peaje": los dos fueron ayer.
+  final deCabeza = RegExp(
+    r'\b(?:ayer|anteayer)\b',
+  ).firstMatch(n.substring(0, cab.end))?[0];
   final montoPrimero = n.substring(cab.end, ms.first.start).trim().isEmpty;
   final cortes = <int>[];
   if (montoPrimero) {
@@ -624,7 +683,12 @@ List<Trozo> _montos(Trozo t) {
       out.add(
         ini == 0
             ? Trozo(s, conector: t.conector)
-            : Trozo('$cabeza $s', conector: 'y'),
+            : Trozo(
+                deCabeza == null || tiemposDe(normFecha(s)).any((x) => x.dia)
+                    ? '$cabeza $s'
+                    : '${cabeza.replaceFirst(RegExp('^anteayer\\s+', caseSensitive: false), '')} $s $deCabeza',
+                conector: 'y',
+              ),
       );
     }
     ini = c;

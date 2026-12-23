@@ -12,7 +12,7 @@ const montoRe =
 final reGasto = RegExp(
   r'^(?:yo\s+)?(?:ya\s+)?(?:(?:me|le|les|nos|lo|la)\s+)?(?:gaste|gastamos|pague|pagamos|compre|'
   r'compramos|yapee|plinee|deposite|transferi|done|invite|abone|gastado|gastando|desembolse|invert[ií]|adquiri|aporte\s+\d|colabore\s+con|apoye\s+con|'
-  r'(?:puse|meti|eche|solte|bote|deje)\s+(?:unos\s+|como\s+)?(?:s/\s*)?\d+(?!.*(?:cuenta|ahorro|alcancia|bcp|bbva|interbank|yape|plin))|(?:me\s+)?(?:descontaron|desconto|quitaron|multaron|clavaron|robaron|sacaron)\s+(?:unos\s+)?\d|'
+  r'(?:puse|meti|eche|solte|bote|deje)\s+(?:unos\s+|como\s+)?(?:s/\s*)?\d+(?!.*(?:cuenta|ahorro|alcancia|bcp|bbva|interbank|yape|plin))|(?:me\s+)?(?:engancharon\s+con|sablearon|descontaron|desconto|quitaron|multaron|clavaron|robaron|sacaron)\s+(?:unos\s+)?\d|'
   r'(?:me\s+)?costo|costaron|salio\s+(?:a|en)?\s*\d+(?!.*kilos)|(?:(?:le|les)\s+)?di\s+\d+(?!\d|\s*(?:minutos?|min|horas?|vueltas))|(?:fueron|fue|son)\s+\d+(?:\s+soles)?(?=\s+(?:en|de|por)\s)|deje\s+en\s+.*\s\d+(?=\s*$)|'
   r'(?:se\s+)?me\s+(?:fueron|fue|cobraron|cobro|salio)|me\s+toco\s+pagar|'
   r'gasto\s+(?:de\s+)?(?:s/)?\s*\d)(?![a-z])',
@@ -67,7 +67,7 @@ final reEjercicio = RegExp('\\b(?:$_ejercicio)\\b');
 final reEntreno = RegExp(
   '^(?:hoy\\s+|ya\\s+|ayer\\s+|solo\\s+)*(?:corri|entrene|entrenamos|nade|trote|camine|caminamos|corrimos|pedalee|boxee|escale|baile\\s+\\d|patine|surfee|estire|ejercite|remé|reme|'
   'me\\s+fui\\s+(?:en\\s+bici|corriendo|caminando|a\\s+(?:correr|nadar|trotar|entrenar)|al\\s+(?:gym|gimnasio))|(?:subi|baje)\\s+(?:y\\s+baje\\s+)?(?:las\\s+)?(?:escaleras|gradas|cerro|el\\s+cerro|al\\s+cerro)|sali\\s+a\\s+(?:correr|trotar|caminar|nadar|montar|pedalear|manejar\\s+bici)|'
-  'fui\\s+(?:al?|a\\s+la)\\s+(?:gym|gimnasio|gimnacio|piscina|yoga|crossfit|nadar|correr|spinning|box|entrenar)|'
+  'fui\\s+(?:al?|a\\s+la)\\s+(?:gym|gimnasio|gimnacio|piscina|yoga|crossfit|nadar|correr|spinning|box|entrenar)|fui\\s+a(?:l|\\s+la|\\s+mi|\\s+clase\\s+de)?\\s+(?:$_ejercicio)|'
   '(?:jugue|jugamos)\\s+(?:un\\s+)?(?:partido|futbol|pichanga|fulbito|futsal|voley|basket|basquet|tenis|padel|fronton|pelota)|'
   '(?:monte|maneje|sali\\s+en)\\s+(?:en\\s+)?(?:la\\s+)?(?:bici|bicicleta)|'
   'levante\\s+(?:pesas|\\d)|'
@@ -121,7 +121,7 @@ final reApunte = RegExp(
 
 final reOrden = RegExp(
   r'^(?:'
-  r'(?:(?:suspender|suspende|anular|anula)\s+(?:la|el|mi)|corrige|corrigelo|corrigela|arregla\s+el\s+(?:gasto|monto)|(?:posterga|pospon|adelanta|mueve|cambia|pasa|completa|marca|corre)me(?!\s+\d)|modifica|edita|actualiza\s+(?:la|el)|apaga\s+(?:la\s+|mi\s+)?alarma|desactiva|(?:dale|dalo|doy|da)\s+por\s+(?:hech[oa]|terminad[oa])|ya\s+no\s+(?:va|voy|hay|vamos|sera|es)|olvida\s+(?:la|el|lo)|deshaz|descarta|borra|borrar|borrame|elimina|eliminar|cancela|cancelame|quita|quitame|tacha|completa|marca|desmarca|reabre|restaura|recupera|posterga|pospon|aplaza|reprograma|mueve|muevela|muevelo|muevelas|borralo|borrala|eliminalo|cancelalo|adelanta|atrasa)(?![a-z])'
+  r'(?:me\s+equivoque\b(?=.*\d)|no\s+suenes|(?:saca|quita|borra)\s+de\s+(?:mi|la)\s+lista|ya\s+quedo|ya\s+esta\s+(?:list[oa]|hech[oa])|deja(?=\s+(?:lo|la|el|mi)\s.*\s(?:para|a)\s)|(?:suspender|suspende|anular|anula)\s+(?:la|el|mi)|corrige|corrigelo|corrigela|arregla\s+el\s+(?:gasto|monto)|(?:posterga|pospon|adelanta|mueve|cambia|pasa|completa|marca|corre)me(?!\s+\d)|modifica|edita|actualiza\s+(?:la|el)|apaga\s+(?:la\s+|mi\s+)?alarma|desactiva|(?:dale|dalo|doy|da)\s+por\s+(?:hech[oa]|terminad[oa])|ya\s+no\s+(?:va|voy|hay|vamos|sera|es)|olvida\s+(?:la|el|lo)|deshaz|descarta|borra|borrar|borrame|elimina|eliminar|cancela|cancelame|quita|quitame|tacha|completa|marca|desmarca|reabre|restaura|recupera|posterga|pospon|aplaza|reprograma|mueve|muevela|muevelo|muevelas|borralo|borrala|eliminalo|cancelalo|adelanta|atrasa)(?![a-z])'
   r'|(?:saca|pasa|cambia|corre)\s+(?:lo|la|el|mi)\s'
   r'|(?:mover|pasar|cambiar|postergar|reprogramar|cancelar)\s+(?:la|el|mi)\s+(?:cita|reunion|clase|tarea|evento|recordatorio)\b'
   r'|ya\s+(?:complete|termine|acabe|hice|entregue|llame|mande|envie|lave|limpie|saque|recogi|revise|arregle|lei|estudie|reserve)\b'
@@ -130,7 +130,7 @@ final reOrden = RegExp(
 
 /// "ya pagué la luz, táchala", "la clase cámbiala a las 7".
 final reOrdenAlFinal = RegExp(
-  r'\b(?:tachala|tachalo|borrala|borralo|marcala|marcalo|eliminala|eliminalo|cambiala|cambialo|muevela|muevelo|pasala|pasalo|cancelala|cancelalo|sacala|sacalo|actualizala|actualizalo|corrigela|corrigelo|pasamela|pasamelo|se\s+(?:corrio|movio|paso|postergo|cancelo|suspendio|adelanto|reprogramo)\s+(?:para|al|a)|quitala|quitalo|reprogramala|reprogramalo|reabrela|reabrelo|posponla|posponlo)\b',
+  r'\b(?:tachala|tachalo|borrala|borralo|marcala|marcalo|eliminala|eliminalo|cambiala|cambialo|muevela|muevelo|pasala|pasalo|cancelala|cancelalo|sacala|sacalo|actualizala|actualizalo|corrigela|corrigelo|pasamela|pasamelo|se\s+(?:corrio|movio|paso|postergo|cancelo|suspendio|adelanto|reprogramo)\s+(?:para|al|a)|quitala|quitalo|reprogramala|reprogramalo|reabrela|reabrelo|posponla|posponlo|arreglalo|arreglala|(?:cambia|actualiza|corrige|mueve)le\s+la\s+(?:hora|fecha))\b',
 );
 
 final rePregunta = RegExp(
@@ -191,7 +191,7 @@ const _verbos =
     'tomar|comer|desayunar|almorzar|cenar|descansar|dormir|banar|pasear|alimentar|vacunar|entrenar|correr|nadar|caminar|meditar|practicar|ensayar|conseguir|averiguar|consultar|coordinar|organizar|planear|planificar|armar|desarmar|montar|'
     'empacar|desempacar|envolver|regalar|invitar|felicitar|saludar|contestar|responder|escuchar|ahorrar|depositar|transferir|yapear|plinear|retirar|calcular|contar|medir|pesar|cargar|prender|apagar|encender|cerrar|abrir|colgar|tender|doblar|secar|coser|'
     'tramitar|legalizar|solicitar|presentar|exponer|sustentar|investigar|resumir|resolver|completar|decidir|elegir|escoger|hablar|conversar|negociar|contratar|despedir|recordar|agradecer|disculpar|descongelar|congelar|hornear|desinfectar|fumigar|podar|sembrar|'
-    'mover|trasladar|recuperar|recibir|rendir|dar|marcar|postular|aplicar|bloquear|activar|desactivar|formatear|respaldar|lijar|taladrar|soldar|cambiar|cuidar|salir|volver|regresar|repartir|verificar|chequear|adelantar|empezar|iniciar|rellenar|llenar|vaciar|tapar|destapar|fotocopiar|sellar|notariar|reclamar|denunciar|quedar|anotar|agregar|juntar|reunir|aprender|crear|dibujar|maquetar|redactar|traducir|facturar|liquidar|declarar|conectar|sincronizar|limpiarle';
+    'mover|trasladar|recuperar|recibir|rendir|dar|marcar|postular|aplicar|bloquear|activar|desactivar|formatear|respaldar|lijar|taladrar|soldar|cambiar|cuidar|salir|volver|regresar|repartir|verificar|chequear|adelantar|empezar|iniciar|rellenar|llenar|vaciar|tapar|destapar|fotocopiar|sellar|notariar|reclamar|denunciar|quedar|anotar|agregar|juntar|reunir|aprender|crear|dibujar|maquetar|archivar|redactar|traducir|facturar|liquidar|declarar|conectar|sincronizar|limpiarle';
 
 final reInfFuerte = RegExp(
   '^(?:$_verbos)(?:me|lo|la|le|se|les|los|las|nos|selo|sela|melo|mela|selos|selas)?(?![a-z])',
@@ -200,6 +200,21 @@ final reInfFuerte = RegExp(
 const _noVerbos =
     'charla|carla|perla|burla|escuela|ayer|lugar|celular|hogar|taller|alquiler|mujer|azucar|familiar|escolar|particular|titular|popular|auxiliar|similar|solar|lunar|pilar|collar|placer|poder|deber|bar|par|mar|militar|regular|polar|dolar|'
     'cualquier|primer|tercer|super|uber|poder|cancer|lider|mayor|circular|tutelar|oscar|omar|baltazar|cesar|edgar|javier|walter|esther|ester|roger|peter|alexander|jennifer|heber|elmer|wilmer|vladimir|kadir|casir|elixir|souvenir|porvenir|cuter|scanner|sticker|router|poster|poker|twitter|flyer|trailer|sueter|dealer|counter|master|after|baby|dr';
+/// "archiva los recibos", "paga la luz": una acción mandada a uno mismo.
+bool esImperativo(String n) {
+  final m = RegExp(
+    r'^([a-z]+?)(?:(?:me|le|les|lo|la|los|las)(?=\s)|(?=\s+(?:el|la|los|las|a|al|mi|mis|un|una)\s))',
+  ).firstMatch(n);
+  if (m == null || reSustEvento.hasMatch(n)) return false;
+  final v = m[1]!;
+  return RegExp(r'[aei]$').hasMatch(v) &&
+          RegExp('^(?:$_verbos)\$').hasMatch('${v}r') ||
+      const {
+        'pide', 'consigue', 'devuelve', 'envuelve', 'recuerda', 'cuelga', //
+        'riega', 'cierra', 'enciende', 'mide', 'cuenta',
+      }.contains(v);
+}
+
 final reInfDebil = RegExp(
   '^(?!(?:$_noVerbos)(?![a-z]))[a-z]{2,}[aei]r(?:me|lo|la|le|se|les|los|las|nos|selo|sela|melo|mela)?(?![a-z])',
 );
@@ -221,6 +236,11 @@ final reAlimento = RegExp('\\b(?:$_alimentos)\\b');
 final _relleno = RegExp(
   '\\b(?:$_alimentos|un|una|unos|unas|dos|tres|cuatro|medio|media|cuarto|con|de|del|a|la|el|al|y|poco|poca|mucho|mucha|sin|solo|hoy|ayer|anoche|para|en|su|mi|mis|\\d+|porcion|plato|taza|vaso|tazon|pedazos?|trozos?|frit[oa]s?|sancochad[oa]s?|cocid[oa]s?|asad[oa]s?|integral(?:es)?|verde|negro|blanco|grande|chic[oa]|manana|tarde|noche|mediodia|desayuno|desayune|almuerzo|cena|lonche|comida)\\b',
 );
+
+/// "cociné un estofado", "preparé una ensalada".
+bool cocino(String n) =>
+    RegExp(r'^(?:cocine|prepare|me\s+prepare|me\s+hice)\s').hasMatch(n) &&
+    reAlimento.hasMatch(n);
 
 /// ¿Es solo una lista de comida? "lentejas con arroz y huevo frito".
 bool soloComida(String n) =>

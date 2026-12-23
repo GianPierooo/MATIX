@@ -3,6 +3,8 @@
 // Offline-first: sin red queda en cola. Datos inventados.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/asistente/aprendizaje/aprendizaje_repository.dart';
+import 'package:matix/features/asistente/entender/aprendido.dart';
+import 'package:matix/features/asistente/entender/entender.dart';
 import 'package:matix/features/asistente/registro/comando_matix.dart';
 import 'package:matix/features/atajos/data/atajos_repository.dart';
 import 'package:matix/features/matix/data/matix_chat_local.dart';
@@ -188,5 +190,28 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect((await di('zeta')).respuesta, 'hice dos');
     });
+  });
+
+  test('la hora que corriges en una tarjeta se aprende', () async {
+    const f = 'cita con Ana mañana a las 7';
+    final antes = entender(f, _ahora).single;
+    expect(antes.alternativa, isNotNull);
+    aprenderDe(antes, antes.conLaOtra(), repo);
+    await Future<void>.delayed(Duration.zero);
+    final luego = segunLoAprendido(
+      entender('cita con Luis mañana a las 7', _ahora),
+      repo,
+    ).single;
+    expect(luego.inicio, antes.alternativa);
+  });
+
+  test('el tipo que corriges se aprende, y solo para eso mismo', () async {
+    final antes = entender('recarga del celular', _ahora).single;
+    aprenderDe(antes, antes.copyWith(tipo: TipoCosa.gasto), repo);
+    await Future<void>.delayed(Duration.zero);
+    TipoCosa leer(String s) =>
+        segunLoAprendido(entender(s, _ahora), repo).single.tipo;
+    expect(leer('recarga del celular'), TipoCosa.gasto);
+    expect(leer('llamar a mi mamá'), TipoCosa.tarea);
   });
 }

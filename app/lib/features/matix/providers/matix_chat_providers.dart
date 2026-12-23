@@ -78,6 +78,8 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
           sesiones: (desde, hasta) =>
               ref.read(ejercicioRepoProvider).sesionesEntre(desde, hasta),
           metas: () => ref.read(resumenMetasGeneralesProvider.future),
+          comidas: (desde, hasta) =>
+              ref.read(nutricionRepoProvider).registrosEntre(desde, hasta),
         ).comandos(),
         // Utilidades (fase 5): hora, fecha, cuentas, conversiones, clima,
         // tipo de cambio y Wikipedia, con tiempo límite y aviso sin red.

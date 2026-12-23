@@ -19,6 +19,7 @@ import '../../matix/data/matix_chat_repository.dart';
 import '../../matix/domain/respuesta_asistente.dart';
 import '../../matix/providers/navegacion_matix_provider.dart';
 import '../../metas/domain/resumen_meta.dart';
+import '../../nutricion/domain/registro.dart';
 import '../../sueno/domain/registro_sueno.dart';
 import '../../tareas/domain/ordenes_tareas.dart' show fraseFecha, unirEs;
 import '../../tareas/domain/tarea.dart';
@@ -32,11 +33,14 @@ class ConsultasDatos {
     Future<List<NocheSueno>> Function(DateTime desde)? noches,
     Future<List<Sesion>> Function(DateTime desde, DateTime hasta)? sesiones,
     Future<List<ResumenMeta>> Function()? metas,
+    Future<List<RegistroComida>> Function(DateTime desde, DateTime hasta)?
+    comidas,
   }) : _tareas = tareas,
        _eventos = eventos,
        _noches = noches,
        _sesiones = sesiones,
-       _metas = metas;
+       _metas = metas,
+       _comidas = comidas;
 
   final Future<List<Tarea>> Function() _tareas;
   final Future<List<Evento>> Function()? _eventos;
@@ -44,6 +48,10 @@ class ConsultasDatos {
   final Future<List<Sesion>> Function(DateTime desde, DateTime hasta)?
   _sesiones;
   final Future<List<ResumenMeta>> Function()? _metas;
+
+  /// Lo comido entre dos instantes (UTC).
+  final Future<List<RegistroComida>> Function(DateTime desde, DateTime hasta)?
+  _comidas;
 
   /// Por encima de la Agenda (500): estas frases son preguntas, nunca
   /// órdenes, y la Agenda no las toma.
@@ -77,6 +85,41 @@ class ConsultasDatos {
         (r, c) => _libre(r.dato! as _Libre, c.ahora),
         ejemplos: const ['¿estoy libre el jueves a las 4?'],
       ),
+    if (_eventos != null)
+      _cmd(
+        'consultar_siguiente',
+        'Lo próximo que tienes, evento o tarea con hora.',
+        (m, a) => _reSigue.hasMatch(_norm(m))
+            ? const Reconocimiento('consultar_siguiente')
+            : null,
+        (r, c) => _sigue(c.ahora),
+        ejemplos: const ['qué sigue'],
+      ),
+    _cmd(
+      'consultar_vencidas',
+      'Las tareas que se te pasaron.',
+      (m, a) => _reVencidas.hasMatch(_norm(m))
+          ? const Reconocimiento('consultar_vencidas')
+          : null,
+      (r, c) => _vencidas(c.ahora),
+      ejemplos: const ['qué tareas tengo vencidas'],
+    ),
+    if (_comidas != null)
+      _cmd(
+        'consultar_comida_dia',
+        'Qué comiste un día o en una comida.',
+        _reconocerComido,
+        (r, c) => _comido(r.dato! as (Comida?, _Periodo), c.ahora),
+        ejemplos: const ['qué almorcé ayer'],
+      ),
+    if (_noches != null)
+      _cmd(
+        'consultar_sueno_dia',
+        'Cómo dormiste una noche.',
+        _reconocerNoche,
+        (r, c) => _nocheDe(r.dato! as _Periodo, c.ahora),
+        ejemplos: const ['a qué hora me acosté el martes'],
+      ),
     if (_noches != null)
       _cmd(
         'consultar_sueno',
@@ -97,6 +140,7 @@ class ConsultasDatos {
         (r, c) => _entreno(
           c.ahora,
           soloHoy: _reEntrenoHoy.hasMatch(_norm(c.mensaje)),
+          delMes: _norm(c.mensaje).contains('mes'),
         ),
         ejemplos: const ['cuánto entrené esta semana'],
       ),
@@ -245,6 +289,175 @@ class ConsultasDatos {
     final x = _reMetas.firstMatch(_norm(m));
     if (x == null) return null;
     return Reconocimiento('consultar_metas', dato: x.group(1)?.trim());
+  }
+
+  static final RegExp _reSigue = RegExp(
+    r'^(?:y\s+)?(?:que\s+(?:me\s+)?sigue|que\s+(?:me\s+)?viene\s+(?:ahora|despues|luego)|'
+    r'(?:que|cual)\s+es\s+(?:mi|lo|el|la)\s+(?:siguiente|proxim[oa])(?:\s+(?:evento|cita|reunion|compromiso|cosa|clase|que\s+tengo))?|'
+    r'que\s+es\s+lo\s+que\s+sigue|mi\s+(?:siguiente|proxim[oa])\s+(?:evento|cita|reunion|compromiso|clase))$',
+  );
+
+  static final RegExp _reComido = RegExp(
+    r'^(?:y\s+)?(?:que|q)\s+(?:es\s+lo\s+que\s+)?(?:he\s+)?'
+    r'(comi|comido|almorce|desayune|cene|lonche)(?:\s+(.+))?$',
+  );
+
+  Reconocimiento? _reconocerComido(String m, DateTime ahora) {
+    final x = _reComido.firstMatch(_norm(m));
+    if (x == null) return null;
+    final c = switch (x[1]) {
+      'almorce' => Comida.almuerzo,
+      'desayune' => Comida.desayuno,
+      'cene' => Comida.cena,
+      'lonche' => Comida.snack,
+      _ => null,
+    };
+    final p = _diaPasado(x[2] ?? '', ahora);
+    // "qué comí hoy" ya lo contesta Comida, con lo que falta.
+    if (p == null || c == null && p.esHoy(ahora)) return null;
+    return Reconocimiento('consultar_comida_dia', dato: (c, p));
+  }
+
+  static final RegExp _reNoche = RegExp(
+    r'^(?:y\s+)?(?:a\s+que\s+hora|como|cuanto|cuantas\s+horas)\s+(?:me\s+)?'
+    r'(?:dormi|acoste|desperte|levante|fui\s+a\s+dormir)\s+(.+)$',
+  );
+
+  Reconocimiento? _reconocerNoche(String m, DateTime ahora) {
+    final x = _reNoche.firstMatch(_norm(m));
+    if (x == null || RegExp(r'^(?:anoche|hoy|ayer)$').hasMatch(x[1]!)) {
+      return null;
+    }
+    final p = _diaPasado(x[1]!, ahora);
+    return p == null
+        ? null
+        : Reconocimiento('consultar_sueno_dia', dato: p);
+  }
+
+  /// "ayer", "anteayer", "el martes": hacia atrás.
+  static _Periodo? _diaPasado(String s, DateTime ahora) {
+    final r = s
+        .trim()
+        .replaceFirst(RegExp(r'^(?:el|este)\s+(?=[a-z])'), '')
+        .replaceFirst(RegExp(r'\s+pasado$'), '');
+    final hoy = _diaDe(ahora);
+    int? atras;
+    if (r.isEmpty || r == 'hoy') atras = 0;
+    if (r == 'ayer' || r == 'anoche') atras = 1;
+    if (RegExp(r'^(?:anteayer|antes\s+de\s+ayer|antier)$').hasMatch(r)) {
+      atras = 2;
+    }
+    final i = const [
+      'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', //
+      'domingo',
+    ].indexOf(r);
+    if (i >= 0) {
+      atras = (hoy.weekday - 1 - i) % 7;
+      if (atras == 0) atras = 7;
+    }
+    if (atras == null) return null;
+    final d = hoy.subtract(Duration(days: atras));
+    return _Periodo(d, d.add(const Duration(days: 1)), _dia(d, ahora));
+  }
+
+  static final RegExp _reVencidas = RegExp(
+    r'^(?:y\s+)?(?:(?:que|cuales|cuantas)\s+)?(?:son\s+)?(?:mis\s+)?(?:tareas|pendientes)\s+(?:tengo\s+)?(?:vencid|atrasad)[oa]s$',
+  );
+
+  Future<ChatTurno> _vencidas(DateTime ahora) async {
+    final hoy = _diaDe(ahora);
+    final ts = [
+      for (final t in await _tareas())
+        if (!t.completada &&
+            t.venceEn != null &&
+            _diaDe(fechas.ahoraLima(t.venceEn!)).isBefore(hoy))
+          t,
+    ]..sort((a, b) => a.venceEn!.compareTo(b.venceEn!));
+    if (ts.isEmpty) return _turno('No tienes tareas vencidas. Vas al día.');
+    return _turno(
+      'Se te pasaron ${_cuenta(ts.length, 'tarea', 'tareas')}: '
+      '${_corta([for (final t in ts) t.titulo])}.',
+      tarjetas: [
+        TarjetaLista(
+          titulo: 'Vencidas',
+          items: [
+            for (final t in ts.take(8))
+              ItemTarjeta(
+                texto: t.titulo,
+                detalle: _dia(fechas.ahoraLima(t.venceEn!), ahora),
+                atrasado: true,
+              ),
+          ],
+          total: ts.length > 8 ? ts.length : null,
+          destino: SeccionMatix.tareas,
+        ),
+      ],
+    );
+  }
+
+  Future<ChatTurno> _sigue(DateTime ahora) async {
+    final e = (await _ocurrencias(ahora))
+        .where((e) => !e.todoElDia && !fechas.ahoraLima(e.iniciaEn).isBefore(ahora))
+        .firstOrNull;
+    final t =
+        (await _tareas())
+            .where(
+              (t) =>
+                  !t.completada &&
+                  t.venceEn != null &&
+                  !fechas.ahoraLima(t.venceEn!).isBefore(ahora),
+            )
+            .toList()
+          ..sort((a, b) => a.venceEn!.compareTo(b.venceEn!));
+    if (e == null && t.isEmpty) {
+      return _turno('No tienes nada próximo: ni eventos ni tareas con fecha.');
+    }
+    final partes = [
+      if (e != null)
+        'Lo próximo es «${e.titulo}», ${fraseFecha(fechas.ahoraLima(e.iniciaEn), ahora)}.',
+      if (t.isNotEmpty)
+        '${e == null ? 'Lo próximo es la tarea' : 'Y la tarea que vence antes es'} «${t.first.titulo}», ${_dia(fechas.ahoraLima(t.first.venceEn!), ahora)}.',
+    ];
+    return _turno(
+      partes.join(' '),
+      tarjetas: [if (e != null) _tarjetaEvento(e)],
+    );
+  }
+
+  Future<ChatTurno> _comido((Comida?, _Periodo) q, DateTime ahora) async {
+    final (comida, p) = q;
+    final rs = [
+      for (final r in await _comidas!(
+        fechas.limaAInstante(p.desde),
+        fechas.limaAInstante(p.hasta),
+      ))
+        if (comida == null || r.comida == comida) r,
+    ];
+    final que = comida == null ? '' : ' de ${comida.etiqueta.toLowerCase()}';
+    if (rs.isEmpty) {
+      return _turno('No tengo nada anotado$que ${p.nombre}.');
+    }
+    final kcal = rs.fold<double>(0, (s, r) => s + r.macros.kcal).round();
+    return _turno(
+      '${_mayuscula(p.nombre)}$que comiste '
+      '${_corta([for (final r in rs) r.nombre])}: $kcal kcal.',
+    );
+  }
+
+  Future<ChatTurno> _nocheDe(_Periodo p, DateTime ahora) async {
+    final n = (await _noches!(p.desde))
+        .where((n) => _mismoDia(n.noche, p.desde))
+        .firstOrNull;
+    if (n == null || n.acostado == null && n.despertado == null) {
+      return _turno('No tengo registrada la noche del ${p.nombre.replaceFirst('el ', '')}.');
+    }
+    String h(DateTime d) => horaCorta(fechas.ahoraLima(d));
+    final partes = [
+      if (n.acostado != null) 'te acostaste a las ${h(n.acostado!)}',
+      if (n.despertado != null) 'te despertaste a las ${h(n.despertado!)}',
+      if (n.dormido != null) 'dormiste ${_duracion(n.dormido!.inMinutes)}',
+    ];
+    return _turno('${_mayuscula(p.nombre)} ${unirEs(partes)}.');
   }
 
   // ── Agenda ─────────────────────────────────────────────────────────────
@@ -568,9 +781,16 @@ class ConsultasDatos {
     return _turno(partes.join(' '));
   }
 
-  Future<ChatTurno> _entreno(DateTime ahora, {bool soloHoy = false}) async {
+  Future<ChatTurno> _entreno(
+    DateTime ahora, {
+    bool soloHoy = false,
+    bool delMes = false,
+  }) async {
     final hoy = _diaDe(ahora);
-    final desde = hoy.subtract(const Duration(days: 6));
+    final desde = delMes
+        ? DateTime.utc(hoy.year, hoy.month)
+        : hoy.subtract(const Duration(days: 6));
+    final lapso = delMes ? 'Este mes' : 'En los últimos 7 días';
     final sesiones = (await _sesiones!(desde, hoy.add(const Duration(days: 1))))
       ..sort((a, b) => a.dia.compareTo(b.dia));
     final deHoy = sesiones.where((s) => _mismoDia(s.dia, hoy)).toList();
@@ -587,8 +807,8 @@ class ConsultasDatos {
     if (sesiones.isEmpty) {
       return _turno(
         _una([
-          'En los últimos 7 días no registras entrenos. ¿Le damos hoy?',
-          'Esta semana todavía no hay entrenos registrados.',
+          '$lapso no registras entrenos. ¿Le damos hoy?',
+          '$lapso todavía no hay entrenos registrados.',
         ]),
       );
     }
@@ -601,7 +821,7 @@ class ConsultasDatos {
         : 'el ${_nombreDia[ultimo.dia.weekday - 1]}';
     final tiempo = minutos > 0 ? ', ${_duracion(minutos)} en total' : '';
     return _turno(
-      'En los últimos 7 días entrenaste '
+      '$lapso entrenaste '
       '${_cuenta(sesiones.length, 'vez', 'veces')}$tiempo. El último fue '
       '$cuando: ${_sesion(ultimo)}.',
     );

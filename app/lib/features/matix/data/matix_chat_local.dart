@@ -14,6 +14,7 @@ import '../../asistente/nlu/memoria.dart';
 import '../../asistente/nlu/normalizar.dart';
 import '../../asistente/nlu/ordenes.dart';
 import '../../asistente/nlu/preguntas.dart';
+import '../../asistente/nlu/tema_pregunta.dart';
 import '../../eventos/domain/evento.dart' show Evento;
 import '../../agenda/domain/orden_evento.dart' show OrdenAgendar;
 import '../../nutricion/domain/registro.dart' show Comida;
@@ -309,6 +310,10 @@ class MatixChatLocal implements MatixChatRepository {
   /// ("no, mejor a las 6", "eran 40").
   ({String frase, Cosa cosa, DeshacerAccion deshacer, DateTime cuando})? _ultima;
 
+  /// Lo último guardado, de una o de varias cosas, para "deshaz eso".
+  ({DeshacerAccion deshacer, List<String> tablas, DateTime cuando})?
+  _deshacible;
+
   static const String ayuda =
       'Por ahora entiendo frases cortas como: «crea tarea pagar la luz el '
       '15», «recuérdame llamar al banco mañana a las 3pm», «qué tareas tengo '
@@ -349,6 +354,9 @@ class MatixChatLocal implements MatixChatRepository {
       final t = await _usarAtajo(atajo, ahora);
       if (t != null) return t;
     }
+
+    final deshecho = await _deshacerDicho(limpio, ahora);
+    if (deshecho != null) return deshecho;
 
     final corregido = await _corregirUltima(mensaje, ahora);
     if (corregido != null) return corregido;

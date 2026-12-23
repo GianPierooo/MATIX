@@ -6,7 +6,7 @@ enum AccionDicha { completar, cancelar, mover, aplazar }
 /// lista", "la clase de inglés cámbiala a las 7"), que los comandos de tareas
 /// y agenda no reconocen porque esperan el verbo delante.
 class OrdenDicha {
-  const OrdenDicha(this.accion, this.que, {this.cuando, this.dias});
+  const OrdenDicha(this.accion, this.que, {this.cuando, this.por});
   final AccionDicha accion;
 
   /// El nombre de la cosa, sin artículo.
@@ -15,11 +15,14 @@ class OrdenDicha {
   /// Para mover: "las 7 de la noche", "el viernes".
   final String? cuando;
 
-  /// Para aplazar: cuántos días.
-  final int? dias;
+  /// Para aplazar: cuánto (negativo si se adelanta).
+  final Duration? por;
 }
 
 const _lo = r'(?:l[oa]s?)';
+const _tacha = r'(?:saca|quita|borra|cancela|elimina|anula|tacha)';
+const _corre = r'(?<v>adelanta|atrasa|retrasa|posterga|pospon|corre|aplaza)(?:me)?';
+const _rato = r'(?<n>\d+|media|una?|dos|tres)\s+(?<u>hora|minuto|min)s?';
 const _de = r'(?:\s+(?:de|del|como|en)\s+.*)?';
 
 OrdenDicha? leerOrdenDicha(String frase) {
@@ -34,7 +37,36 @@ OrdenDicha? leerOrdenDicha(String frase) {
       .replaceFirst(RegExp(r'\s+(?:porfa(?:vor)?|por\s+favor|pe|pues)$'), '');
   RegExpMatch? m(String re) => RegExp(re).firstMatch(n);
 
+  // "saca de mi lista regar las plantas, ya lo hizo mi hermana".
   var x = m(
+    r'^(?:saca|quita|borra)(?:me)?\s+de\s+(?:mi|la)\s+lista\s+(.+?)(?:\s+(?:que\s+|porque\s+)?ya\s.*)?$',
+  );
+  if (x != null) return OrdenDicha(AccionDicha.cancelar, _nombre(x[1]!));
+  // "ya no va la reunión de mañana".
+  x = m(
+    r'^ya\s+no\s+(?:va(?:\s+a\s+haber)?|hay|sera|es|habra|voy(?:\s+a\s+ir)?|vamos(?:\s+a\s+ir)?)\s+(?:al?\s+|a\s+)?(.+)$',
+  );
+  if (x != null && !RegExp('$_tacha$_lo').hasMatch(n)) {
+    return OrdenDicha(AccionDicha.cancelar, _nombre(x[1]!));
+  }
+  // "ya quedó lo del plomero", "ya está listo el informe".
+  x = m(r'^ya\s+(?:quedo|salio|esta)\s+(?:list[oa]\s+|hech[oa]\s+)?(.+)$');
+  if (x != null) return OrdenDicha(AccionDicha.completar, _nombre(x[1]!));
+  // "deja lo de ordenar el ropero para el próximo sábado".
+  x = m('^deja(?:me)?\\s+(.+?)\\s+para\\s+(.+)\$');
+  if (x != null) {
+    return OrdenDicha(AccionDicha.mover, _nombre(x[1]!), cuando: x[2]!);
+  }
+  // "el taller ahora es a las 6, cámbiale la hora"; "el vuelo lo
+  // reprogramaron para el 5 de enero, muévelo".
+  x = m(
+    '^(.+?)\\s+(?:ahora\\s+(?:es|sera|va)|$_lo\\s+(?:reprogramaron|cambiaron|movieron|pasaron|postergaron|adelantaron|corrieron|aplazaron))\\s+(?:para\\s+|a(?=\\s+las?\\s)\\s+|al\\s+(?=\\d|lunes|martes|miercoles|jueves|viernes|sabado|domingo))?(.+?)(?:\\s+(?:cambia|mueve|actualiza|corrige|pasa|anota)(?:$_lo|les?)(?:\\s+la\\s+(?:hora|fecha))?)?\$',
+  );
+  if (x != null) {
+    return OrdenDicha(AccionDicha.mover, _nombre(x[1]!), cuando: x[2]!);
+  }
+
+  x = m(
     '^(?:da|dale|marca|pon|dalo|marcalo)\\s+(?:por|como)\\s+hech[oa]\\s+(.+)\$',
   );
   if (x != null) return OrdenDicha(AccionDicha.completar, _nombre(x[1]!));
@@ -87,13 +119,36 @@ OrdenDicha? leerOrdenDicha(String frase) {
     return OrdenDicha(
       AccionDicha.aplazar,
       _nombre(x[1]!),
-      dias: x[3] == 'dia' ? k : 7 * k,
+      por: Duration(days: x[3] == 'dia' ? k : 7 * k),
+    );
+  }
+  // "adelanta una hora la clase de baile", "atrasa la cita media hora".
+  x =
+      m('^$_corre\\s+$_rato\\s+(?<q>.+)\$') ??
+      m('^$_corre\\s+(?<q>.+?)\\s+(?:por\\s+|en\\s+)?$_rato(?:\\s+mas)?\$');
+  if (x != null) {
+    final c = x.namedGroup('n')!;
+    final k = c == 'media'
+        ? .5
+        : int.tryParse(c) ?? const {'un': 1, 'una': 1, 'dos': 2, 'tres': 3}[c]!;
+    final min = (k * (x.namedGroup('u') == 'hora' ? 60 : 1)).round();
+    return OrdenDicha(
+      AccionDicha.aplazar,
+      _nombre(x.namedGroup('q')!),
+      por: Duration(
+        minutes: x.namedGroup('v')!.startsWith('adelanta') ? -min : min,
+      ),
     );
   }
   x = m(
     r'^(?:suspende|anula|cancela|borra|quita|elimina|saca)(?:r|me|rme)?\s+(.+)$',
   );
   if (x != null) return OrdenDicha(AccionDicha.cancelar, _nombre(x[1]!));
+  // "ya llamé a la aseguradora".
+  if (n.startsWith('ya ')) {
+    final hecho = _sinHecho(n);
+    if (hecho != n) return OrdenDicha(AccionDicha.completar, _nombre(hecho));
+  }
   return null;
 }
 
@@ -111,6 +166,10 @@ String _sinHecho(String s) => s.replaceFirst(
 String _nombre(String s) => s
     .trim()
     .replaceFirst(RegExp(r'^(?:lo\s+del?\s+)'), '')
+    .replaceFirst(
+      RegExp(r'^(?:el\s+|mi\s+)?(?:recordatorio|pendiente)\s+del?\s+'),
+      '',
+    )
     .replaceFirst(RegExp(r'^(?:el|la|los|las|mi|mis)\s+'), '')
     .replaceFirst(
       RegExp(
