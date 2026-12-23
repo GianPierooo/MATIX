@@ -16,7 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agenda/comandos_agenda_test.dart' show MemEventos;
 import '../asistente/fakes_asistente.dart';
-import '../asistente/voz_chat.dart' show CuentasVoz, MemPlan;
+import '../asistente/voz_chat.dart' show CuentasVoz;
 
 class _Mundo {
   final tareas = MemTareas();
