@@ -254,4 +254,10 @@ void main() {
     expect(poco.nota, contains('cuenta para tu semana'));
     expect(tituloResumen(14, 23).nota, 'Buen trabajo. Cuenta para tu semana.');
   });
+
+  test('el lastre del entreno en vivo va con punto, como en toda la app', () {
+    expect(textoLastre(72.5), '+72.5 kg de lastre');
+    expect(textoLastre(10), '+10 kg de lastre');
+    expect(textoLastre(0), 'Sin lastre');
+  });
 }

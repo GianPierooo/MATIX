@@ -86,7 +86,7 @@ void main() {
         contains('siguiente nivel'),
       );
     });
-    test('con lastre: +2,5 kg', () {
+    test('con lastre: +2.5 kg', () {
       const e = EjercicioRutina(
         nombre: 'Dominada',
         series: 2,

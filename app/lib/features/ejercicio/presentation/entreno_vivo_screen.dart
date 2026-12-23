@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/formatos.dart';
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
@@ -714,7 +715,7 @@ class _VistaSerie extends StatelessWidget {
                 icon: const Icon(Icons.remove_circle_outline),
               ),
               Text(
-                lastre == 0 ? 'Sin lastre' : '+${_kg(lastre)} kg de lastre',
+                textoLastre(lastre),
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
@@ -777,9 +778,12 @@ class _VistaSerie extends StatelessWidget {
   }
 }
 
-String _kg(double v) => v == v.roundToDouble()
-    ? v.toInt().toString()
-    : v.toStringAsFixed(1).replaceAll('.', ',');
+String _kg(double v) => numeroMatix(v, hastaDecimales: 1);
+
+/// Lo que se lee entre los botones de lastre: "Sin lastre" o
+/// "+72.5 kg de lastre" (decimales con punto, como en toda la app).
+String textoLastre(double kg) =>
+    kg == 0 ? 'Sin lastre' : '+${_kg(kg)} kg de lastre';
 
 class _BotonRedondo extends StatelessWidget {
   const _BotonRedondo({

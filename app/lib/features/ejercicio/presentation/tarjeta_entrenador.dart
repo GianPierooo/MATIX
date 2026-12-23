@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../../core/formatos.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../domain/entrenador.dart';
@@ -179,9 +180,7 @@ class _BarraMusculo extends StatelessWidget {
   Widget build(BuildContext context) {
     final max = rangoSeriesSemana.max.toDouble();
     final enRango = series >= rangoSeriesSemana.min;
-    final txt = series == series.roundToDouble()
-        ? series.toInt().toString()
-        : series.toStringAsFixed(1).replaceAll('.', ',');
+    final txt = numeroMatix(series, hastaDecimales: 1);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
