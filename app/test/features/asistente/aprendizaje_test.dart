@@ -152,15 +152,15 @@ void main() {
 
     test('corrigió «a las 5» a la mañana: la próxima ya la pone así', () async {
       final t = await di('recuérdame llamar a mamá mañana a las 5');
-      expect(t.respuesta, contains('5 p. m.'));
+      expect(t.respuesta, contains('5 pm'));
       await di('no, de la mañana');
       await Future<void>.delayed(Duration.zero);
       expect(await repo.alias(TipoAlias.hora, 'h5'), 'am');
 
       final otra = await di('recuérdame regar las plantas mañana a las 5');
-      expect(otra.respuesta, contains('5 a. m.'));
+      expect(otra.respuesta, contains('5 am'));
       // Y el chip ofrece la de la tarde.
-      expect(otra.correcciones.single.etiqueta, contains('p. m.'));
+      expect(otra.correcciones.single.etiqueta, contains('pm'));
     });
 
     test('tocar el chip de la otra hora también se aprende', () async {

@@ -77,7 +77,7 @@ void main() {
       final l = agruparAvisos([_r(30, a9, t: 'A'), _r(10, a9, t: 'B'), _r(20, a9, t: 'C'), _r(40, a9.add(const Duration(minutes: 1)), t: 'D')]);
       expect(l, hasLength(2));
       expect(l.first.id, 10);
-      expect(l.first.titulo, '3 cosas para las 9:00 a. m.');
+      expect(l.first.titulo, '3 cosas para las 9:00 am');
       expect(l.first.cuerpo, 'A, B y C.');
       expect(l.first.lineas, hasLength(3));
       expect(l.first.payload, 'hoy');

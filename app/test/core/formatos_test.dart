@@ -12,10 +12,10 @@ void main() {
   });
 
   test('hora: 12 horas con a. m. / p. m.', () {
-    expect(horaMatix(DateTime(2026, 12, 23, 23, 10)), '11:10 p. m.');
-    expect(horaMatix(DateTime(2026, 12, 23, 9, 5)), '9:05 a. m.');
-    expect(horaMatix(DateTime(2026, 12, 23, 12)), '12:00 p. m.');
-    expect(horaMatix(DateTime(2026, 12, 23)), '12:00 a. m.');
+    expect(horaMatix(DateTime(2026, 12, 23, 23, 10)), '11:10 pm');
+    expect(horaMatix(DateTime(2026, 12, 23, 9, 5)), '9:05 am');
+    expect(horaMatix(DateTime(2026, 12, 23, 12)), '12:00 pm');
+    expect(horaMatix(DateTime(2026, 12, 23)), '12:00 am');
     expect(horaCompactaMatix(DateTime(2026, 12, 23, 14, 30)), '14:30');
   });
 

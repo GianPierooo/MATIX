@@ -1645,6 +1645,13 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- Hora única y colores de marca (23-dic-2026): una sola forma corta de hora en
+  toda la app, "1:23 pm" (`horaMatix`/`sufijoMatix` en `core/formatos.dart`;
+  se acabó "p. m."), también en el chat y las notificaciones; las columnas de
+  hora de Agenda y Calendario usan `HoraEnUnaLinea` (`widgets/hora_en_una_linea.dart`)
+  y nunca se parten; el anillo de Sueño en Vida muestra la duración ("7 h 20 min");
+  el `ColorScheme` define todos los roles con la paleta (`esquemaMatix()`): se fue
+  el turquesa de fábrica de los segmentos elegidos, con prueba que lo vigila.
 - Detalles de Hoy tras la prueba web (23-dic-2026): el encabezado lleva el día y
   la hora en dos líneas (antes se cortaba la hora a 375 y 320 px); "Lo importante"
   pone solo el nombre del evento y la hora va abajo con lo que falta ("2:23 p. m. ·

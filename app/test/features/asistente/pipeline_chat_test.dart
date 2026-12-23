@@ -73,7 +73,7 @@ void main() {
       final t = await di(
         'recuérdame sacar la basura mañana a las ocho y media pm',
       );
-      expect(t.respuesta, contains('8:30 p. m.'));
+      expect(t.respuesta, contains('8:30 pm'));
     });
   });
 
@@ -106,11 +106,11 @@ void main() {
       await di('crea tarea revisar el informe');
       final t = await di('muévelo a las 6');
       expect(t.toolsUsadas, ['editar_tarea']);
-      expect(t.respuesta, contains('6 p. m.'));
-      expect(t.correcciones.single.etiqueta, contains('6 a. m.'));
+      expect(t.respuesta, contains('6 pm'));
+      expect(t.correcciones.single.etiqueta, contains('6 am'));
       final r = await di(t.correcciones.single.mensaje);
       expect(r.toolsUsadas, ['editar_tarea']);
-      expect(r.respuesta, contains('6 a. m.'));
+      expect(r.respuesta, contains('6 am'));
     });
 
     test('«complétalo» y «bórralo» con confirmación', () async {
@@ -225,10 +225,10 @@ void main() {
 
     test('«de la mañana» justo después corrige la hora supuesta', () async {
       final t = await di('recuérdame llamar a mamá mañana a las 5');
-      expect(t.respuesta, contains('5 p. m.'));
+      expect(t.respuesta, contains('5 pm'));
       final r = await di('no, de la mañana');
       expect(r.toolsUsadas, ['editar_tarea']);
-      expect(r.respuesta, contains('5 a. m.'));
+      expect(r.respuesta, contains('5 am'));
     });
 
     test('sin título no inventa una tarea', () async {

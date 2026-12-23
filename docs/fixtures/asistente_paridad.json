@@ -92,7 +92,7 @@
       "turnos": [
         {
           "mensaje": "crea tarea pagar el agua mañana",
-          "respuesta": "Listo, anoté «pagar el agua» para mañana a las 9 a. m.",
+          "respuesta": "Listo, anoté «pagar el agua» para mañana a las 9 am",
           "tools": [
             "crear_tarea"
           ],
@@ -107,7 +107,7 @@
       "turnos": [
         {
           "mensaje": "recuérdame llamar al banco mañana a las 3pm",
-          "respuesta": "Listo, anoté «llamar al banco» para mañana a las 3 p. m.",
+          "respuesta": "Listo, anoté «llamar al banco» para mañana a las 3 pm",
           "tools": [
             "crear_tarea"
           ],
@@ -122,7 +122,7 @@
       "turnos": [
         {
           "mensaje": "recuérdame sacar la basura a las 8 pm",
-          "respuesta": "Listo, anoté «sacar la basura» para hoy a las 8 p. m.",
+          "respuesta": "Listo, anoté «sacar la basura» para hoy a las 8 pm",
           "tools": [
             "crear_tarea"
           ],
@@ -137,7 +137,7 @@
       "turnos": [
         {
           "mensaje": "agrega tarea revisar el informe el viernes",
-          "respuesta": "Listo, anoté «revisar el informe» para mañana a las 9 a. m.",
+          "respuesta": "Listo, anoté «revisar el informe» para mañana a las 9 am",
           "tools": [
             "crear_tarea"
           ],
@@ -152,7 +152,7 @@
       "turnos": [
         {
           "mensaje": "pon tarea comprar regalo el 24 de diciembre",
-          "respuesta": "Listo, anoté «comprar regalo» para el jueves 24 de diciembre a las 9 a. m.",
+          "respuesta": "Listo, anoté «comprar regalo» para el jueves 24 de diciembre a las 9 am",
           "tools": [
             "crear_tarea"
           ],
@@ -182,7 +182,7 @@
       "turnos": [
         {
           "mensaje": "crea tarea comprar pilas el 15",
-          "respuesta": "Listo, anoté «comprar pilas» para el viernes 15 de enero de 2027 a las 9 a. m.",
+          "respuesta": "Listo, anoté «comprar pilas» para el viernes 15 de enero de 2027 a las 9 am",
           "tools": [
             "crear_tarea"
           ],
@@ -197,7 +197,7 @@
       "turnos": [
         {
           "mensaje": "recuerdame pagar el internet el lunes a las 9am",
-          "respuesta": "Listo, anoté «pagar el internet» para el lunes 21 de diciembre a las 9 a. m.",
+          "respuesta": "Listo, anoté «pagar el internet» para el lunes 21 de diciembre a las 9 am",
           "tools": [
             "crear_tarea"
           ],
@@ -439,7 +439,7 @@
       "turnos": [
         {
           "mensaje": "mueve la tarea dentista para el viernes",
-          "respuesta": "Moví «llamar al dentista» para mañana a las 9 a. m.",
+          "respuesta": "Moví «llamar al dentista» para mañana a las 9 am",
           "tools": [
             "editar_tarea"
           ],
@@ -454,7 +454,7 @@
       "turnos": [
         {
           "mensaje": "pasa comprar leche a mañana a las 6pm",
-          "respuesta": "Moví «comprar leche» para mañana a las 6 p. m.",
+          "respuesta": "Moví «comprar leche» para mañana a las 6 pm",
           "tools": [
             "editar_tarea"
           ],
@@ -974,7 +974,7 @@
       "turnos": [
         {
           "mensaje": "recuérdame llamar a mamá mañana a las 5",
-          "respuesta": "Listo, anoté «llamar a mamá» para mañana a las 5 p. m.",
+          "respuesta": "Listo, anoté «llamar a mamá» para mañana a las 5 pm",
           "tools": [
             "crear_tarea"
           ],
@@ -984,8 +984,8 @@
           "opciones": null
         },
         {
-          "mensaje": "5 p. m.",
-          "respuesta": "Sí, ya está a las 5 p. m.",
+          "mensaje": "5 pm",
+          "respuesta": "Sí, ya está a las 5 pm",
           "tools": [],
           "tablas": [],
           "opciones": null
@@ -996,7 +996,7 @@
       "turnos": [
         {
           "mensaje": "recuérdame llamar a mamá mañana a las 5",
-          "respuesta": "Listo, anoté «llamar a mamá» para mañana a las 5 p. m.",
+          "respuesta": "Listo, anoté «llamar a mamá» para mañana a las 5 pm",
           "tools": [
             "crear_tarea"
           ],
@@ -1007,7 +1007,7 @@
         },
         {
           "mensaje": "de la mañana",
-          "respuesta": "Moví «llamar a mamá» para mañana a las 5 a. m.",
+          "respuesta": "Moví «llamar a mamá» para mañana a las 5 am",
           "tools": [
             "editar_tarea"
           ],

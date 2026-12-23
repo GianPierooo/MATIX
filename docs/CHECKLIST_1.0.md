@@ -22,6 +22,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 ## ✅ Hecho (capacidades cerradas)
 
 - [x] Sin IA: nada pide claves ni llama al cerebro (`MatixConfig.cerebroActivo` apagado) y el chat local aprende atajos de Gian (0060, Ajustes > Lo que Matix aprendió).
+- [x] Hora única "1:23 pm" en toda la app, horas de Agenda en una línea, anillo de Sueño con duración y colores del tema sin los de fábrica (23-dic-2026).
 - [x] Detalles de Hoy tras la prueba web (23-dic-2026): fecha y hora enteras a 320 y 375 px, hora de los eventos abajo, horas en 12 h en toda la app (salvo columnas fijas y widgets), Agua sin cortar y Entreno "Elige tu plan" sin plan.
 - [x] Correcciones de la prueba completa (23-dic-2026): Deshacer que funciona tras cambiar de pantalla, avisos que se van solos y se leen en modo claro, espacio final sobre la barra, app en español de Perú (semana desde el lunes), Hoy sin repetidos y con hora viva, sueño en Tu semana, y formatos únicos (`core/formatos.dart`).
 - [x] Pregúntale a Matix, interfaz lista detrás del flag `asistenteLocal` (apagado): tarjetas, chips de corrección, Deshacer, voz y estados. Se enciende cuando el banco de frases de SIN-IA pase el 95 %.

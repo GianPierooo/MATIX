@@ -147,7 +147,7 @@ const _frases = [
 ];
 
 const _conversaciones = [
-  ['recuérdame llamar a mamá mañana a las 5', '5 p. m.'],
+  ['recuérdame llamar a mamá mañana a las 5', '5 pm'],
   ['recuérdame llamar a mamá mañana a las 5', 'de la mañana'],
   ['completa la tarea comprar', '2'],
   ['completa la tarea comprar', 'comprar leche'],

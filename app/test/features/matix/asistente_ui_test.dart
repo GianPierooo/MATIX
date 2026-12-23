@@ -164,7 +164,7 @@ void main() {
                   titulo: 'Mañana',
                   items: [
                     ItemTarjeta(texto: 'Pagar la luz', atrasado: true),
-                    ItemTarjeta(texto: 'Gym', detalle: '7 a. m.'),
+                    ItemTarjeta(texto: 'Gym', detalle: '7 am'),
                   ],
                   total: 4,
                 ),
@@ -181,7 +181,7 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.text('EVENTO · EN GOOGLE'), findsOneWidget);
-      expect(find.textContaining('hasta las 11:30 a. m.'), findsOneWidget);
+      expect(find.textContaining('hasta las 11:30 am'), findsOneWidget);
       expect(find.text('Miraflores'), findsOneWidget);
       expect(find.text('Atrasada'), findsOneWidget);
       expect(find.text('y 2 más'), findsOneWidget);
@@ -215,7 +215,7 @@ void main() {
       _app(
         ChipsCorreccion(
           chips: const [
-            ChipCorreccion(etiqueta: '5 a. m.', mensaje: 'mejor a las 5 am'),
+            ChipCorreccion(etiqueta: '5 am', mensaje: 'mejor a las 5 am'),
             ChipCorreccion(etiqueta: 'Cambiar día', mensaje: 'cambia el día'),
           ],
           onTocar: mandados.add,
@@ -223,7 +223,7 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await t.tap(find.text('5 a. m.'));
+    await t.tap(find.text('5 am'));
     expect(mandados, ['mejor a las 5 am']);
   });
 
@@ -341,7 +341,7 @@ void main() {
               TarjetaEvento(titulo: 'Dentista', inicio: DateTime(2030)),
             ],
             correcciones: const [
-              ChipCorreccion(etiqueta: '5 a. m.', mensaje: 'a las 5 am'),
+              ChipCorreccion(etiqueta: '5 am', mensaje: 'a las 5 am'),
             ],
             deshacer: deshacer,
             noEntendido: true,
@@ -351,7 +351,7 @@ void main() {
         await c.read(chatMatixProvider.notifier).enviar('agenda dentista');
         final m = c.read(chatMatixProvider).mensajes.last;
         expect(m.tarjetas.single, isA<TarjetaEvento>());
-        expect(m.correcciones.single.etiqueta, '5 a. m.');
+        expect(m.correcciones.single.etiqueta, '5 am');
         expect(m.deshacer, same(deshacer));
         expect(m.noEntendido, isTrue);
       },

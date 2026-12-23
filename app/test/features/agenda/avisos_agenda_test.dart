@@ -36,7 +36,7 @@ void main() {
     expect(p.area, AreaAviso.agenda);
     expect(p.prioridad, greaterThanOrEqualTo(PrioridadAviso.urgente));
     expect(p.titulo, 'Dentista');
-    expect(p.detalle, '10:45 a. m. · En 45 min · Miraflores');
+    expect(p.detalle, '10:45 am · En 45 min · Miraflores');
     expect(p.accion, 'Ver');
     expect(a[1].detalle, endsWith(' · En 2 h'));
   });

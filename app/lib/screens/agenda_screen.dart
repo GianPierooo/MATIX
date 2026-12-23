@@ -29,6 +29,7 @@ import '../theme/area_colors.dart';
 import '../theme/matix_colors.dart';
 import '../theme/matix_spacing.dart';
 import '../widgets/estados.dart';
+import '../widgets/hora_en_una_linea.dart';
 import '../widgets/refresco_matix.dart';
 import '../widgets/tarjeta_matix.dart';
 
@@ -385,8 +386,8 @@ class _LineaAhora extends ConsumerWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 48,
-            child: Text(
+            width: anchoColumnaHora,
+            child: HoraEnUnaLinea(
               horaCorta(ahora),
               style: TextStyle(
                 fontSize: 12,
@@ -458,10 +459,10 @@ class _FilaHora extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 48,
+            width: anchoColumnaHora,
             child: Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(
+              child: HoraEnUnaLinea(
                 horaCorta(it.cuando),
                 style: TextStyle(
                   fontSize: 13,
@@ -624,8 +625,8 @@ class _FilaHueco extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 48,
-            child: Text(
+            width: anchoColumnaHora,
+            child: HoraEnUnaLinea(
               _hm(h.inicio),
               style: TextStyle(fontSize: 13, color: MatixColors.muted),
             ),
@@ -892,8 +893,8 @@ class _LineaCompacta extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(
-              width: 44,
-              child: Text(
+              width: anchoColumnaHora,
+              child: HoraEnUnaLinea(
                 hora,
                 style: TextStyle(fontSize: 12, color: MatixColors.muted),
               ),

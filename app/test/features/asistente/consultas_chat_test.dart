@@ -62,7 +62,7 @@ void main() {
     final a = await di('agéndame dentista mañana a las 4pm');
     expect(a.tablasCambiadas, ['eventos']);
     final q = await di('qué tengo mañana');
-    expect(q.respuesta, contains('Dentista a las 4 p. m.'));
+    expect(q.respuesta, contains('Dentista a las 4 pm'));
     expect(q.respuesta, contains('pagar la luz'));
     expect(
       (await di('estoy libre mañana a las 4pm')).respuesta,
@@ -70,7 +70,7 @@ void main() {
     );
     expect(
       (await di('cuándo es el dentista')).respuesta,
-      '«Dentista» es mañana a las 4 p. m.',
+      '«Dentista» es mañana a las 4 pm.',
     );
   });
 
@@ -95,7 +95,7 @@ void main() {
       (await di('a cuánto está el dólar')).respuesta,
       startsWith('El dólar está en S/ 3.750.'),
     );
-    expect((await di('qué hora es')).respuesta, contains('10 a. m.'));
+    expect((await di('qué hora es')).respuesta, contains('10 am'));
     // Lo de siempre gana a Wikipedia.
     expect(
       (await di('qué tengo mañana')).respuesta,

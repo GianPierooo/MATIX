@@ -4,7 +4,8 @@
 ///
 /// Convención de Perú (la de la plata, que es lo que más se lee):
 /// - Miles con coma y decimales con punto: 2,147 · 2,147.50 · 72.5.
-/// - Hora de 12 horas con "a. m." / "p. m.": 9:05 a. m. · 11:10 p. m.
+/// - Hora de 12 horas con "am" / "pm" (la forma corta de Sueño, la única de
+///   la app; "p. m." partía en dos líneas las columnas): 9:05 am · 11:10 pm.
 /// - Duraciones en horas y minutos: 7 h 20 min · 45 min · 8 h.
 library;
 
@@ -26,22 +27,25 @@ String numeroMatix(num n, {int decimales = 0, int? hastaDecimales}) {
   return NumberFormat('#,##0.${'0' * decimales}', 'en_US').format(n);
 }
 
-/// Hora de reloj (ya en hora de Lima): "9:05 a. m.", "11:10 p. m.",
-/// "12:00 p. m." (mediodía), "12:00 a. m." (medianoche).
+/// "am" o "pm" para una hora de 0 a 23: el sufijo único de la app.
+String sufijoMatix(int hora) => hora % 24 < 12 ? 'am' : 'pm';
+
+/// Hora de reloj (ya en hora de Lima): "9:05 am", "11:10 pm",
+/// "12:00 pm" (mediodía), "12:00 am" (medianoche).
 String horaMatix(DateTime pared) {
   final h12 = pared.hour % 12 == 0 ? 12 : pared.hour % 12;
   final mm = pared.minute.toString().padLeft(2, '0');
-  return '$h12:$mm ${pared.hour < 12 ? 'a. m.' : 'p. m.'}';
+  return '$h12:$mm ${sufijoMatix(pared.hour)}';
 }
 
-/// Hora corta de 24 horas ("14:30") SOLO para huecos fijos donde "2:30 p. m."
+/// Hora corta de 24 horas ("14:30") SOLO para huecos fijos donde "2:30 pm"
 /// no cabe: la columna de 40 dp de los widgets de inicio. En pantallas, usa
 /// [horaMatix].
 String horaCompactaMatix(DateTime pared) =>
     '${pared.hour.toString().padLeft(2, '0')}:'
     '${pared.minute.toString().padLeft(2, '0')}';
 
-/// Fecha + hora: `fechaYHoraMatix(p, 'EEE d MMM')` → "mié 23 dic 2:30 p. m.".
+/// Fecha + hora: `fechaYHoraMatix(p, 'EEE d MMM')` → "mié 23 dic 2:30 pm".
 /// [patronFecha] es un patrón de intl en español; [union] va entre las dos
 /// ("' a las '", "' · '").
 String fechaYHoraMatix(

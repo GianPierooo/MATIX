@@ -127,6 +127,6 @@ void main() {
     expect(d('standup de lunes a viernes'), 'de lunes a viernes');
     expect(d('pastilla todos los días'), 'todos los días');
     expect(d('alquiler cada 15'), 'cada mes, el 15');
-    expect(horaCorta(DateTime.utc(2026, 7, 2, 17, 30)), '5:30 p. m.');
+    expect(horaCorta(DateTime.utc(2026, 7, 2, 17, 30)), '5:30 pm');
   });
 }

@@ -122,9 +122,9 @@ void main() {
     test('qué tengo mañana: eventos y tareas', () async {
       final t = await di('¿qué tengo mañana?');
       expect(t.respuesta, contains('2 eventos'));
-      expect(t.respuesta, contains('Reunión con Ana a las 3 p. m.'));
-      expect(t.respuesta, contains('Gym a las 7 p. m.'));
-      expect(t.respuesta, contains('pagar la luz (9 a. m.)'));
+      expect(t.respuesta, contains('Reunión con Ana a las 3 pm'));
+      expect(t.respuesta, contains('Gym a las 7 pm'));
+      expect(t.respuesta, contains('pagar la luz (9 am)'));
       final lista = t.tarjetas.single as TarjetaLista;
       expect(lista.items.length, 3);
     });
@@ -137,7 +137,7 @@ void main() {
 
     test('un día de la semana y la serie que se repite', () async {
       final t = await di('mi agenda del martes');
-      expect(t.respuesta, contains('Clase de inglés a las 6 p. m.'));
+      expect(t.respuesta, contains('Clase de inglés a las 6 pm'));
     });
 
     test('cómo viene mi semana', () async {
@@ -162,7 +162,7 @@ void main() {
   group('cuándo es', () {
     test('un evento', () async {
       final t = await di('¿cuándo es la reunión con Ana?');
-      expect(t.respuesta, '«Reunión con Ana» es mañana a las 3 p. m.');
+      expect(t.respuesta, '«Reunión con Ana» es mañana a las 3 pm.');
       final card = t.tarjetas.single as TarjetaEvento;
       expect(card.titulo, 'Reunión con Ana');
       expect(card.inicio.hour, 15);
@@ -171,7 +171,7 @@ void main() {
     test('una tarea que vence y otra atrasada', () async {
       expect(
         (await di('cuándo vence pagar la luz')).respuesta,
-        '«pagar la luz» vence mañana a las 9 a. m.',
+        '«pagar la luz» vence mañana a las 9 am.',
       );
       final dni = await di('cuando vence el dni');
       expect(dni.respuesta, contains('atrasada'));
@@ -202,11 +202,11 @@ void main() {
   group('estoy libre', () {
     test('a una hora ocupada y a una libre', () async {
       final o = await di('¿estoy libre mañana a las 3?');
-      expect(o.respuesta, startsWith('No, mañana a las 3 p. m. tienes'));
-      expect(o.respuesta, contains('«Reunión con Ana» de 3 p. m. a 4 p. m.'));
+      expect(o.respuesta, startsWith('No, mañana a las 3 pm tienes'));
+      expect(o.respuesta, contains('«Reunión con Ana» de 3 pm a 4 pm'));
       expect((o.tarjetas.single as TarjetaEvento).titulo, 'Reunión con Ana');
       final l = await di('estoy libre mañana a las 5pm');
-      expect(l.respuesta, 'Sí, mañana a las 5 p. m. estás libre.');
+      expect(l.respuesta, 'Sí, mañana a las 5 pm estás libre.');
     });
 
     test('una franja y un día entero', () async {

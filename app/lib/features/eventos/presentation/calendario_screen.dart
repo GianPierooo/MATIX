@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../widgets/hora_en_una_linea.dart';
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/estados.dart';
@@ -602,14 +603,15 @@ class _ListaDelDia extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 52,
+                    width: anchoColumnaHora,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(
+                        HoraEnUnaLinea(
+                          alinear: AlignmentDirectional.centerEnd,
                           f.todoElDia
                               ? 'Todo el día'
-                              : horaCompactaMatix(f.inicio),
+                              : horaMatix(f.inicio),
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -617,8 +619,9 @@ class _ListaDelDia extends StatelessWidget {
                           ),
                         ),
                         if (f.fin != null && !f.todoElDia)
-                          Text(
-                            horaCompactaMatix(f.fin!),
+                          HoraEnUnaLinea(
+                            alinear: AlignmentDirectional.centerEnd,
+                            horaMatix(f.fin!),
                             style: TextStyle(
                               fontSize: 11,
                               color: MatixColors.muted,
@@ -1051,9 +1054,9 @@ class _ItemSemanaTile extends StatelessWidget {
         children: [
           const SizedBox(width: 40),
           SizedBox(
-            width: 44,
-            child: Text(
-              item.todoElDia ? 'Todo' : horaCompactaMatix(item.inicio),
+            width: anchoColumnaHora,
+            child: HoraEnUnaLinea(
+              item.todoElDia ? 'Todo' : horaMatix(item.inicio),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -1228,8 +1231,8 @@ class _LineaAhora extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text(
-            horaCompactaMatix(ahora),
+          HoraEnUnaLinea(
+            horaMatix(ahora),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,

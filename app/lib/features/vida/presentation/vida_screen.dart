@@ -1,3 +1,4 @@
+import 'package:matix/core/formatos.dart';
 import '../../semana/presentation/tu_semana_screen.dart';
 import '../../../widgets/estados.dart' show Esqueleto;
 import 'package:flutter/material.dart';
@@ -321,9 +322,10 @@ class _TarjetaCuerpo extends ConsumerWidget {
     } else {
       (entrenoTxt, entrenoFrac) = ('Libre', 1);
     }
+    // "7 h\n20 min" (antes "7:20", que parecía una hora).
     final suenoTxt = dormido == null
         ? '--'
-        : '${dormido.inHours}:${(dormido.inMinutes % 60).toString().padLeft(2, '0')}';
+        : duracionMatix(dormido).replaceFirst(' h ', ' h\n');
     final suenoFrac = dormido == null ? 0.0 : dormido.inMinutes / (8 * 60);
 
     return TarjetaVida(
@@ -383,12 +385,20 @@ class _AnilloVida extends StatelessWidget {
         color: color,
         size: 62,
         grosor: 7,
-        child: Text(
-          centro,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: MatixColors.text,
+        child: Padding(
+          padding: const EdgeInsets.all(9),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              centro,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.1,
+                fontWeight: FontWeight.w700,
+                color: MatixColors.text,
+              ),
+            ),
           ),
         ),
       ),

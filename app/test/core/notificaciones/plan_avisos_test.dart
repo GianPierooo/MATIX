@@ -330,7 +330,7 @@ void main() {
       expect(s.canal, CanalNotif.recordatorios);
       expect(s.acciones, AccionesAviso.tarea);
       expect(s.payload, 'tarea:a');
-      expect(s.cuerpo, 'Vence hoy a las 6:00 p. m.');
+      expect(s.cuerpo, 'Vence hoy a las 6:00 pm.');
     });
 
     test('no avisa tareas hechas ni recordatorios que ya pasaron', () {
@@ -343,7 +343,7 @@ void main() {
       final s = plan().firstWhere((x) => x.id == 777);
       expect(s.payload, 'evento:e');
       expect(s.acciones, AccionesAviso.posponer);
-      expect(s.cuerpo, 'Empieza en 15 min, a las 10:00 a. m., en Miraflores.');
+      expect(s.cuerpo, 'Empieza en 15 min, a las 10:00 am, en Miraflores.');
     });
 
     test('las atrasadas van en UNA notificación por día', () {
@@ -381,7 +381,7 @@ void main() {
       expect(m.first.cuando, lima(2026, 12, 15, 7));
       expect(
         m.first.cuerpo,
-        'Hoy tienes 1 evento. Lo primero: Dentista a las 10:00 a. m.',
+        'Hoy tienes 1 evento. Lo primero: Dentista a las 10:00 am.',
       );
       expect(
         m[1].cuerpo,

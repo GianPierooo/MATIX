@@ -4,6 +4,7 @@
 /// (`Aparecer`, `TarjetaMatix`, `Tacto`) y respetan "menos movimiento".
 library;
 
+import 'package:matix/core/formatos.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -117,7 +118,7 @@ class TarjetaEventoAsistente extends ConsumerWidget {
       final mm = fin.minute == 0
           ? ''
           : ':${fin.minute.toString().padLeft(2, '0')}';
-      s = '$s, hasta las $h12$mm ${fin.hour < 12 ? 'a. m.' : 'p. m.'}';
+      s = '$s, hasta las $h12$mm ${sufijoMatix(fin.hour)}';
     }
     return s;
   }

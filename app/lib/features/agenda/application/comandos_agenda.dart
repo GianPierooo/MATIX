@@ -12,6 +12,7 @@
 /// del siguiente turno. Cancelar es consecuente: siempre pide confirmación.
 library;
 
+import 'package:matix/core/formatos.dart';
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../asistente/nlu/difuso.dart';
 import '../../asistente/nlu/memoria.dart';
@@ -749,7 +750,7 @@ String _conPunto(String s) => '$s${_punto(s)}';
 String _hora(DateTime p) {
   final h12 = p.hour % 12 == 0 ? 12 : p.hour % 12;
   final mm = p.minute == 0 ? '' : ':${p.minute.toString().padLeft(2, '0')}';
-  return '$h12$mm ${p.hour < 12 ? 'a. m.' : 'p. m.'}';
+  return '$h12$mm ${sufijoMatix(p.hour)}';
 }
 
 String _dia(DateTime p, DateTime ahora) => fraseFecha(

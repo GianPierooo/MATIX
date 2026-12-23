@@ -20,6 +20,7 @@
 /// no corre; este módulo es solo de la app).
 library;
 
+import 'package:matix/core/formatos.dart';
 import 'fechas_es.dart';
 
 enum FrecuenciaLeida { diaria, semanal, mensual }
@@ -122,13 +123,13 @@ class LecturaFecha {
   };
 }
 
-/// "5 a. m.", "8:30 p. m.", "12 p. m.".
+/// "5 am", "8:30 pm", "12 pm".
 String horaCorta(DateTime pared) {
   final h12 = pared.hour % 12 == 0 ? 12 : pared.hour % 12;
   final mm = pared.minute == 0
       ? ''
       : ':${pared.minute.toString().padLeft(2, '0')}';
-  return '$h12$mm ${pared.hour < 12 ? 'a. m.' : 'p. m.'}';
+  return '$h12$mm ${sufijoMatix(pared.hour)}';
 }
 
 const List<String> _nombreDia = [

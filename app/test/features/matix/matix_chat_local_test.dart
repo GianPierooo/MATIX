@@ -115,7 +115,7 @@ void main() {
 
   test('crea una tarea con fecha y la confirma en hora de Lima', () async {
     final r = await decir('recuérdame llamar al banco mañana a las 3pm');
-    expect(r, 'Listo, anoté «llamar al banco» para mañana a las 3 p. m.');
+    expect(r, 'Listo, anoté «llamar al banco» para mañana a las 3 pm');
     final t = mem.filas.values.single;
     expect(t.titulo, 'llamar al banco');
     // 15:00 en Lima = 20:00 UTC
@@ -130,7 +130,7 @@ void main() {
     final g = turno.guardado!;
     expect(g.tipo, 'tarea');
     expect(g.id, mem.filas.values.single.id);
-    expect(g.resumen, 'llamar al banco · mañana a las 3 p. m.');
+    expect(g.resumen, 'llamar al banco · mañana a las 3 pm');
   });
 
   test(
@@ -142,12 +142,12 @@ void main() {
       );
       expect(
         turno.respuesta,
-        'Listo, anoté «estudiar cálculo» para mañana a las 5 p. m.',
+        'Listo, anoté «estudiar cálculo» para mañana a las 5 pm',
       );
       expect(mem.filas['t1']!.venceEn!.toUtc(), DateTime.utc(2026, 7, 3, 22));
       final chip = turno.correcciones.single;
-      expect(chip.etiqueta, '5 a. m.');
-      // Tocar el chip manda su frase: la tarea pasa a las 5 a. m.
+      expect(chip.etiqueta, '5 am');
+      // Tocar el chip manda su frase: la tarea pasa a las 5 am
       expect(await decir(chip.mensaje), startsWith('Moví «estudiar cálculo»'));
       expect(mem.filas['t1']!.venceEn!.toUtc(), DateTime.utc(2026, 7, 3, 10));
     },
@@ -190,7 +190,7 @@ void main() {
     mem._nueva('Dentista');
     expect(
       await decir('mueve la tarea dentista para el viernes a las 4pm'),
-      'Moví «Dentista» para mañana a las 4 p. m.',
+      'Moví «Dentista» para mañana a las 4 pm',
     );
     expect(mem.filas['t1']!.venceEn!.toUtc(), DateTime.utc(2026, 7, 3, 21));
     // Borrar es consecuente: primero confirma y no toca nada.
@@ -244,7 +244,7 @@ void main() {
       ]);
       expect(lista.items.first.atrasado, isTrue);
       expect(lista.items.last.atrasado, isFalse);
-      expect(lista.items.last.detalle, 'hoy a las 6 p. m.');
+      expect(lista.items.last.detalle, 'hoy a las 6 pm');
       expect(lista.resto, 0);
       expect(turno.noEntendido, isFalse);
     },
@@ -295,11 +295,11 @@ void main() {
     test('fraseFecha en peruano', () {
       expect(
         fraseFecha(DateTime.utc(2026, 7, 2, 13), ahora),
-        'hoy a la 1 p. m.',
+        'hoy a la 1 pm',
       );
       expect(
         fraseFecha(DateTime.utc(2026, 7, 10, 9, 30), ahora),
-        'el viernes 10 de julio a las 9:30 a. m.',
+        'el viernes 10 de julio a las 9:30 am',
       );
     });
   });

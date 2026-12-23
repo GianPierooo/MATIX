@@ -8,6 +8,7 @@
 /// Igual que la ruta rápida: ante la duda, `null` (nunca adivina).
 library;
 
+import 'package:matix/core/formatos.dart';
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../../core/comandos/ruta_rapida.dart' show normRuta;
 import 'tarea.dart';
@@ -191,7 +192,7 @@ String fraseFecha(DateTime pared, DateTime ahora) {
   final mm = pared.minute == 0
       ? ''
       : ':${pared.minute.toString().padLeft(2, '0')}';
-  final suf = pared.hour < 12 ? 'a. m.' : 'p. m.';
+  final suf = sufijoMatix(pared.hour);
   final art = h12 == 1 ? 'a la' : 'a las';
   return '$cuando $art $h12$mm $suf';
 }

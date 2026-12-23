@@ -86,9 +86,9 @@ void main() {
       final hora = find.byKey(const ValueKey('hoy-hora'));
       expect(fecha, findsOneWidget);
       expect(hora, findsOneWidget);
-      // La hora en 12 h ("1:28 p. m."), en su propia línea, sin "…".
+      // La hora en 12 h ("1:28 pm"), en su propia línea, sin "…".
       final texto = tester.widget<Text>(hora).data!;
-      expect(texto, matches(RegExp(r'^\d{1,2}:\d{2} (a|p)\. m\.$')));
+      expect(texto, matches(RegExp(r'^\d{1,2}:\d{2} (a|p)m$')));
       expect(tester.widget<Text>(fecha).data, isNot(contains('…')));
       expect(tester.getRect(fecha).right, lessThanOrEqualTo(ancho));
       expect(tester.getRect(hora).right, lessThanOrEqualTo(ancho));

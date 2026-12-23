@@ -87,7 +87,7 @@ void main() {
 
   group('hora y fecha', () {
     test('la hora en Lima', () async {
-      expect(await di('¿qué hora es?'), contains('10:05 a. m.'));
+      expect(await di('¿qué hora es?'), contains('10:05 am'));
     });
     test('la fecha', () async {
       expect(

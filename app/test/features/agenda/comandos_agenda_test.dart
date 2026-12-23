@@ -141,7 +141,7 @@ void main() {
     final t = await di('agéndame dentista mañana a las 4pm en Miraflores');
     expect(
       t.respuesta,
-      'Listo, agendé «Dentista» mañana a las 4 p. m. en Miraflores.',
+      'Listo, agendé «Dentista» mañana a las 4 pm en Miraflores.',
     );
     expect(t.tablasCambiadas, ['eventos']);
     final e = eventos.lista.single;
@@ -159,11 +159,11 @@ void main() {
     final t = await di('agenda cita mañana a las 5');
     expect(t.respuesta, contains('¿Era otra hora?'));
     final chip = (t.correcciones as List<ChipCorreccion>).single;
-    expect(chip.etiqueta, '5 a. m.');
+    expect(chip.etiqueta, '5 am');
     final c = await di(chip.mensaje);
     expect(
       c.respuesta,
-      'Listo, moví «Cita» para mañana a las 5 a. m..'.replaceAll('..', '.'),
+      'Listo, moví «Cita» para mañana a las 5 am.'.replaceAll('..', '.'),
     );
     expect(eventos.lista.single.iniciaEn, inst(p(17, 5)));
   });
@@ -180,7 +180,7 @@ void main() {
     final t = await di('agenda yoga todos los lunes a las 7am');
     expect(
       t.respuesta,
-      'Listo, agendé «Yoga» cada lunes a las 7 a. m..'.replaceAll('..', '.'),
+      'Listo, agendé «Yoga» cada lunes a las 7 am.'.replaceAll('..', '.'),
     );
     expect(eventos.lista.single.regla!.diasSemana, {1});
   });
@@ -213,14 +213,14 @@ void main() {
   test('cambiar duración', () async {
     await sembrar(eventos, 'Reunión de equipo', p(17, 15));
     final t = await di('que la reunión dure 2 horas');
-    expect(t.respuesta, contains('ahora dura 2 horas: de 3 p. m. a 5 p. m.'));
+    expect(t.respuesta, contains('ahora dura 2 horas: de 3 pm a 5 pm'));
     expect(eventos.lista.single.terminaEn, inst(p(17, 17)));
   });
 
   test('cancelar pide confirmación; «no» lo deja', () async {
     await sembrar(eventos, 'Dentista', p(17, 16));
     final t = await di('cancela lo de mañana');
-    expect(t.respuesta, '¿Cancelo «Dentista» de mañana a las 4 p. m.?');
+    expect(t.respuesta, '¿Cancelo «Dentista» de mañana a las 4 pm?');
     expect(t.opciones!.opciones, ['Sí', 'No']);
     expect(eventos.papelera, isEmpty);
     final n = await di('No');
