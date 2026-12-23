@@ -671,11 +671,20 @@ String _nota(List<_Tok> toks) {
   ];
   const sobran = {
     'como', 'unos', 'unas', 'puse', 'eche', 'deje', 'llego', 'entro', 'cayo', //
+    'llegaron', 'ya', 'me',
   };
   while (libres.length > 1 && sobran.contains(libres.first.norm)) {
     libres.removeAt(0);
   }
-  // "llegó el sueldo": el verbo solo no dice nada.
+  // "llegó el sueldo": el verbo solo no dice nada. El sueldo sí, aunque se
+  // haya usado para elegir la cuenta o la categoría.
+  if (libres.every((t) => sobran.contains(t.norm) || _conectores.contains(t.norm) || t.norm == 'mi')) {
+    for (final t in toks) {
+      if (const {'sueldo', 'quincena', 'gratificacion', 'cts'}.contains(t.norm)) {
+        return t.orig[0].toUpperCase() + t.orig.substring(1);
+      }
+    }
+  }
   if (libres.length == 1 && sobran.contains(libres.first.norm)) return '';
   while (libres.isNotEmpty && _conectores.contains(libres.first.norm)) {
     libres.removeAt(0);

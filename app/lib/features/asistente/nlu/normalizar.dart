@@ -32,9 +32,60 @@ String prepararFrase(String texto, {bool sinonimos = true}) {
   // "18 por ciento" antes de pasar números: si no, "ciento" se vuelve 100.
   s = s.replaceAll(RegExp(r'\s*por\s+ciento\b', caseSensitive: false), '%');
   s = numerosEnPalabras(s);
+  s = _quitarEntrada(s);
   if (sinonimos) s = _sinonimosPedido(s);
   s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
   return s.isEmpty ? original : s;
+}
+
+// ── Cómo empieza ───────────────────────────────────────────────────────────
+
+const _finT = r'(?![\p{L}\d])';
+RegExp _reU(String s) => RegExp(s, caseSensitive: false, unicode: true);
+
+/// "ah y también ...", "se me olvidó anotar que ...": no dicen nada de la
+/// cosa, y con ellas delante se perdía el día.
+final _ahY = _reU('^(?!ay (?:que|una?|algo) )(?:(?:ah|ay|uy|oh|eh)$_finT[\\s,]*)+(?:y$_finT\\s*)?(?:tambi[eé]n$_finT\\s*)?(?=\\p{L})');
+final _olvidoAnotar = _reU(
+  '^(?:(?:casi|ya)\\s+)?(?:(?:se\\s+me|me)\\s+(?:olvid[oóeé]|pas[oó]|estaba\\s+olvidando|hab[ií]a\\s+olvidado)|olvid[eé]|(?:me\\s+)?falt[oóa])\\s+(?:de\\s+)?'
+  '(?:anotar|apuntar|registrar|decir|contar|avisar|poner|agregar|guardar)(?:te|lo|me)?$_finT[\\s,:]*(?:que$_finT\\s*)?(?=\\p{L}|\\d)',
+);
+
+/// "anota que ayer gasté 35": lo que manda es lo que sigue.
+final _anotaPasado = _reU(
+  '^(?:an[oó]ta(?:me|lo)?|ap[uú]nta(?:me|lo)?|registra(?:me)?|agrega(?:me)?|guarda(?:me)?|pon(?:me)?)\\s+(?:de\\s+)?que\\s+'
+  '(?=(?:(?:ayer|anteayer|antier|anoche|hoy|antes\\s+de\\s+ayer|el\\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?:\\s+pasado)?|en\\s+la\\s+(?:ma[ñn]ana|tarde|noche)|esta\\s+(?:ma[ñn]ana|tarde|noche))\\s+)+'
+  '(?:ya\\s+)?(?:(?:me|le|les|nos)\\s+)?(?:gast|pag|compr|com[ií]|almor|desayun|cen[eéa]|corr[ií]|entren|cobr|dorm|tom[eé]|yape|pline|prest|deposit|dieron|gan[eé]|vend[ií]|camin|nad[eé]|hice|fui|pes[eé]))',
+);
+
+/// "compra pan", "cómprame leche": un pedido, no algo ya comprado. "Compra
+/// de útiles 80" y "compra 20 en el mercado" sí son plata.
+final _mandaComprar = _reU(
+  '(^(?:(?:hoy|pasado\\s+ma[ñn]ana|ma[ñn]ana|(?:el|este)\\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))\\s+)?|[,.;]\\s*|\\s(?:y|que)\\s+)(compra|c[oó]mpra(?:me|nos|te|le|les)|tr[aá]e(?:me|nos|te|le)?|cons[ií]gue(?:me|nos|te|le)?)'
+  '(?=\\s+(?!(?:de|del|en|por|con|a|al|online|total|fue)$_finT|\\d+(?:[.,]\\d+)?\\s*(?:soles?|en|de|por|\$))\\p{L}|\\s+\\d+\\s+(?!soles?$_finT|en$_finT|de$_finT|por$_finT)\\p{L})',
+);
+
+String _quitarEntrada(String s) {
+  final r = s
+      .replaceFirst(_ahY, '')
+      .replaceFirst(_olvidoAnotar, '')
+      .replaceFirst(_anotaPasado, '');
+  // Con precio al final ("compra pan 5 soles") es una compra hecha.
+  if (_reU('\\d+(?:[.,]\\d+)?\\s*(?:soles?)?\\s*\$').hasMatch(r) &&
+      _reU('^compra$_finT').hasMatch(r)) {
+    return r;
+  }
+  return r.replaceAllMapped(_mandaComprar, (m) {
+    final v = m[2]!.toLowerCase();
+    // "si Ana compra pan", "que trae torta" no son pedidos.
+    if (m[1]!.trim() == 'que') return m[0]!;
+    final inf = v.startsWith('c') && v.contains('mpra')
+        ? 'comprar'
+        : v.startsWith('t')
+        ? 'traer'
+        : 'conseguir';
+    return '${m[1]}$inf';
+  });
 }
 
 // ── Sinónimos de pedido ────────────────────────────────────────────────────
@@ -51,6 +102,7 @@ final List<(RegExp, String)> _sinonimos = [
     ),
     'anota: ',
   ),
+  (RegExp(r'^anota:\s+que\s+(?=(?:mi|mis|el|la|los|las|tu|su|en|no|hay|tengo)\s)|^an[oó]ta\s+que\s+', caseSensitive: false), 'anota: '),
   // Ver tareas.
   (
     RegExp(

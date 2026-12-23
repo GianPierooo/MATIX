@@ -228,4 +228,43 @@ void main() {
     expect(find.byType(TarjetaCosa), findsOneWidget);
     await t.pump(const Duration(seconds: 8));
   });
+
+  testWidgets('compra y cada fin de mes: tareas, con el día y la repetición', (
+    t,
+  ) async {
+    final m = _Mundo();
+    await m.abrir(t);
+    await m.escribir(
+      t,
+      'compra huevos leche y pan\ncada fin de mes pagar el alquiler 800\n'
+      'se me olvido anotar que ayer gaste 35 en gasolina',
+    );
+    expect(find.byType(TarjetaCosa), findsNWidgets(3));
+    await m.tocar(t, 'Guardar 3 cosas');
+    final tareas = await m.tareas.listar();
+    expect(tareas.map((x) => x.titulo).toSet(), {
+      'Comprar huevos leche y pan',
+      'Pagar el alquiler 800',
+    });
+    expect(
+      tareas.firstWhere((x) => x.titulo.startsWith('Pagar')).repeticion?.name,
+      'mensual',
+    );
+    final hoy = DateTime.now().toUtc().subtract(const Duration(hours: 5));
+    final ayer = hoy.subtract(const Duration(days: 1));
+    expect(m.movs.lista.single.monto, 35);
+    expect(m.movs.lista.single.fecha.day, ayer.day);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('devolver sin deuda anotada se queda en la hoja', (t) async {
+    final m = _Mundo();
+    await m.abrir(t);
+    await m.escribir(t, 'comprar pan y le devolvi 50 a mi primo');
+    expect(find.textContaining('No tengo una deuda con'), findsOneWidget);
+    await m.tocar(t, 'Guardar');
+    expect(find.byType(TarjetaCosa), findsOneWidget);
+    expect(m.deudas.lista, isEmpty);
+    await t.pump(const Duration(seconds: 8));
+  });
 }

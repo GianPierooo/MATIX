@@ -33,12 +33,16 @@ class RecurrenciaLeida {
     this.intervalo = 1,
     this.diasSemana = const {},
     this.diaMes,
+    this.quincena = false,
   });
 
   final FrecuenciaLeida frecuencia;
   final int intervalo;
   final Set<int> diasSemana;
   final int? diaMes;
+
+  /// "Cada quincena": empieza el 15 o el último día del mes que venga.
+  final bool quincena;
 
   /// "cada lunes y jueves", "todos los días", "cada 15 del mes"...
   String describir() {
@@ -60,7 +64,11 @@ class RecurrenciaLeida {
             : 'cada $intervalo semanas, el $lista';
       case FrecuenciaLeida.mensual:
         final cada = intervalo == 1 ? 'cada mes' : 'cada $intervalo meses';
-        return diaMes == null ? cada : '$cada, el $diaMes';
+        return diaMes == null
+            ? cada
+            : diaMes == 31
+            ? '$cada, el último día'
+            : '$cada, el $diaMes';
     }
   }
 
@@ -242,6 +250,17 @@ final RegExp _reDiaMes = RegExp(
   r'\b(?:cada|todos\s+los)\s+(\d{1,2})(?:\s+(?:de\s+cada\s+mes|del\s+mes|de\s+mes))?\b'
   r'(?!\s*(?:dias|semanas|meses|horas|minutos|:))',
 );
+
+/// "cada fin de mes", "el último día de cada mes".
+final RegExp _reCadaFinMes = RegExp(
+  r'\b(?:(?:a\s+|el\s+|al\s+)?(?:cada|todos\s+los)\s+fin(?:es)?\s+de\s+mes|(?:a\s+|al\s+|el\s+)?(?:fin|final|ultimo\s+dia)\s+de\s+(?:cada\s+mes|todos\s+los\s+meses)|(?:cada|todos\s+los)\s+ultimos?\s+dias?\s+del?\s+mes)\b',
+);
+final RegExp _reCadaFinde = RegExp(
+  r'\b(?:cada|todos\s+los)\s+(?:fin(?:es)?\s+de\s+semana|findes?)\b',
+);
+final RegExp _reQuincenal = RegExp(
+  r'\b(?:cada\s+quincena|todas\s+las\s+quincenas|quincenal(?:mente)?)\b',
+);
 final RegExp _reCadaSemana = RegExp(
   r'\b(?:cada\s+semana|todas\s+las\s+semanas|semanal(?:mente)?)\b',
 );
@@ -377,10 +396,17 @@ DateTime? _primerDia(RecurrenciaLeida r, DateTime desde) {
   for (var i = 0; i < 400; i++) {
     final d = desde.add(Duration(days: i));
     final ok = switch (r.frecuencia) {
-      FrecuenciaLeida.diaria => true,
+      FrecuenciaLeida.diaria =>
+        !r.quincena ||
+            d.day == 15 ||
+            d.add(const Duration(days: 1)).day == 1,
       FrecuenciaLeida.semanal =>
         r.diasSemana.isEmpty || r.diasSemana.contains(d.weekday),
-      FrecuenciaLeida.mensual => r.diaMes == null || d.day == r.diaMes,
+      // "Cada 31" y "cada fin de mes" caen el último día si el mes es corto.
+      FrecuenciaLeida.mensual =>
+        r.diaMes == null ||
+            d.day == r.diaMes ||
+            d.day < r.diaMes! && d.add(const Duration(days: 1)).day == 1,
     };
     if (ok) return d;
   }
@@ -393,6 +419,19 @@ RecurrenciaLeida? _leerRecurrencia(_Frase f, DateTime ahora) {
     return const RecurrenciaLeida(
       FrecuenciaLeida.semanal,
       diasSemana: {1, 2, 3, 4, 5},
+    );
+  }
+  if (f.cortar(_reCadaFinMes) != null) {
+    return const RecurrenciaLeida(FrecuenciaLeida.mensual, diaMes: 31);
+  }
+  if (f.cortar(_reCadaFinde) != null) {
+    return const RecurrenciaLeida(FrecuenciaLeida.semanal, diasSemana: {6});
+  }
+  if (f.cortar(_reQuincenal) != null) {
+    return const RecurrenciaLeida(
+      FrecuenciaLeida.diaria,
+      intervalo: 15,
+      quincena: true,
     );
   }
   m = f.cortar(_reCadaN);

@@ -449,4 +449,79 @@ void main() {
       }
     });
   });
+
+  group('compras, días dichos y lo que se repite', () {
+    test('mandar a comprar es una tarea, nunca comida', () async {
+      for (final f in [
+        'compra huevos leche y pan',
+        'cómprame huevos, leche y pan',
+        'hay que comprar huevos y pan',
+        'falta comprar pan',
+      ]) {
+        final w = MundoVoz();
+        await w.correr(f);
+        expect(await w.tareas.listar(), isNotEmpty, reason: f);
+        expect(w.movs.lista, isEmpty, reason: f);
+        expect(w.ultimo.toolsUsadas, everyElement(isNot(contains('comida'))));
+      }
+    });
+
+    test('la entrada no se come el día', () async {
+      for (final f in [
+        'se me olvidó anotar que ayer gasté 35 en gasolina',
+        'se me olvido anotar que ayer gaste 35 en gasolina',
+        'me olvidé de apuntar que ayer gasté 35 en gasolina',
+        'anota que ayer gasté 35 en gasolina',
+        'ah y ayer gasté 35 en gasolina',
+      ]) {
+        final w = MundoVoz();
+        await w.correr(f);
+        final m = w.movs.lista.single;
+        expect((m.monto, m.fecha.day, m.nota), (35.0, 16, 'Gasolina'), reason: f);
+      }
+    });
+
+    test('cada fin de mes es una sola tarea que se repite', () async {
+      for (final f in [
+        'cada fin de mes pagar el alquiler 800',
+        'todos los fines de mes pagar el alquiler 800',
+        'pagar el alquiler 800 el último día de cada mes',
+      ]) {
+        final w = MundoVoz();
+        await w.correr(f);
+        final t = (await w.tareas.listar()).single;
+        expect(t.titulo, 'Pagar el alquiler 800', reason: f);
+        expect(t.repeticion?.name, 'mensual', reason: f);
+        expect(w.ultimo.respuesta, contains('el último día'));
+      }
+      // En un mes corto cae el último día que haya.
+      final c = entender('cada fin de mes pagar la luz', DateTime.utc(2027, 2, 3, 10));
+      expect(c.single.inicio?.day, 28);
+    });
+
+    test('pagos sin deuda anotada: lo dicho no se pierde', () async {
+      final w = MundoVoz();
+      await w.correr('le devolví 50 a mi primo');
+      expect(w.ultimo.respuesta, contains('No tengo anotado que le debas'));
+      await w.correr(w.ultimo.correcciones.single.mensaje);
+      expect(w.movs.lista.single.monto, 50);
+
+      final x = MundoVoz();
+      await x.correr('Luis me pagó');
+      expect(x.ultimo.respuesta, contains('¿Cuánto fue?'));
+      await x.correr('50');
+      expect((x.movs.lista.single.monto, x.movs.lista.single.nota), (50.0, 'Luis'));
+    });
+
+    test('apunte sin "que" y sueldo con su nombre', () async {
+      final w = MundoVoz();
+      await w.correr('anota que mi talla de zapato es 41');
+      expect(w.ultimo.respuesta, contains('«mi talla de zapato es 41»'));
+      for (final f in ['me llegó el sueldo 1800', 'ya llegó mi sueldo 1800', 'me llego 1800 de sueldo']) {
+        final x = MundoVoz();
+        await x.correr(f);
+        expect((x.movs.lista.single.nota, x.movs.lista.single.monto), ('Sueldo', 1800.0), reason: f);
+      }
+    });
+  });
 }

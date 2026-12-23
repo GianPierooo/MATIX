@@ -67,6 +67,12 @@ bool _anclaFuerte(String d) {
   final h = _alInicioHoy.firstMatch(n);
   if (h != null) n = n.substring(h.end);
   if (_empiezaDeuda.hasMatch(n)) return true;
+  // "comprar pan y Luis me pagó": sin monto, pero es otra cosa.
+  if (RegExp(
+    r'^(?:(?:mi|el|la|don|dona)\s+)?(?!y\s|que\s|si\s|no\s|cuando\s|ya\s)[a-z]+\s+(?:ya\s+)?me\s+(?:pago|yapeo|plineo|deposito|devolvio)(?:\s+(?:hoy|ayer|la\s+plata))?$',
+  ).hasMatch(n)) {
+    return true;
+  }
   if (reGasto.hasMatch(n) ||
       reIngreso.hasMatch(n) ||
       reTransfer.hasMatch(n) ||

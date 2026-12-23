@@ -351,7 +351,7 @@ class LectorCosas {
     if (m == null) {
       // "menú 12", "la quincena mil seiscientos": la palabra que queda.
       final x = RegExp(
-        r'\b(?!(?:soles|sol|hoy|ayer|anoche|yape|plin|efectivo|con|los|las|una|llego|cayo|entro|gaste|pague|pagaron|pago|como|unos|ya)\b)[a-z]{3,}\b',
+        r'\b(?!(?:soles|sol|hoy|ayer|anoche|anteayer|lunes|martes|miercoles|jueves|viernes|sabado|domingo|pasado|pagaron|yapearon|yapeo|depositaron|dieron|cobre|recibi|yape|plin|efectivo|con|los|las|una|llego|cayo|entro|gaste|pague|pagaron|pago|como|unos|ya)\b)[a-z]{3,}\b',
       ).firstMatch(n);
       if (x == null) return '';
       final w = c.titulo.substring(x.start, x.end);

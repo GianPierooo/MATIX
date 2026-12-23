@@ -360,6 +360,15 @@ hermano 100» la luz va por su monto fijo y el resto se muestra sin guardar. Una
 oración que no se entiende («y se rompió el foco») va aparte, no al título ni a
 la nota de lo anterior.
 
+«Compra pan», «cómprame», «hay que comprar» y «falta comprar» son tareas; «compré»
+y «compra de útiles 80» son gastos. Lo que va delante («ah y», «se me olvidó
+anotar que», «anota que ayer…») se quita sin perder el día (`normalizar.dart`).
+
+«Cada fin de mes» y «el último día de cada mes» son una sola tarea mensual.
+«Cada 15» es el 15 de cada mes. «Quincenal» va al calendario cada 15 días, desde
+el próximo 15 o fin de mes. Límite: la base avanza desde la última fecha, así que
+una tarea del 31 que pasa por un mes corto se queda en ese día (28 o 30).
+
 «Del 10 al 14 de enero» es un evento de todo el día con fin. Lo que no se vuelve
 una hora exacta («a primera hora», «en la tarde») se queda en el título. «Mañana
 no hay clase» ofrece cancelar la clase de ese día si está en el calendario; si
@@ -374,7 +383,7 @@ hora y monto. «A ciegas» es la primera vez que el motor vio esas frases:
 | final_a (60, todas de varias cosas) | 0 % | 66,7 % | 93,3 % |
 | final_b (80) | 11,3 % | 82,5 % | 97,5 % |
 | final_c (120, escrito después de corregir) | 16,7 % | 87,5 % | 94,2 % |
-| ronda2 (82, préstamos, días seguidos y títulos) | no medido | no se midió a ciegas | 100 % |
+| ronda2 (115, préstamos, días seguidos, títulos, compras y repetidos) | no medido | no se midió a ciegas | 100 % |
 
 El número honesto es el de «a ciegas»: 78,1 % en los tres primeros y 87,5 % en
 el último. La meta del 95 % no se alcanzó. Para volver a medir hace falta un

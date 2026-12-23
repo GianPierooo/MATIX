@@ -36,6 +36,10 @@ final List<(RegExp, String)> _dictado = [
     ),
     r'a $1',
   ),
+  // "compra de útiles 80", "el gasto de 20 en taxi": plata que ya salió.
+  (_re('^compra (?:del? )(?=.*\\d)'), 'gasté en '),
+  (_re('^compra (?=(?:s/ ?)?\\d+(?:[.,]\\d+)? (?:soles )?(?:en|de|por)$_f)'), 'gasté '),
+  (_re('^(?:el |un )?gasto de (?=(?:s/ ?)?\\d)'), 'gasté '),
   (_re('${_i}a la noche$_f'), 'en la noche'),
   (_re('(?<=\\p{L}) (?:pe|pes|pues),'), ','),
   // Plata dicha de otra forma.

@@ -53,7 +53,8 @@ final _dia = RegExp(
   '${reRangoDias.pattern}|$_previo(?:'
   '(?:el\\s+)?(?:dia\\s+)?\\d{1,2}\\s+de\\s+cada\\s+mes|'
   // Repetidos y listas de días.
-  '(?:todos\\s+los|todas\\s+las|cada)\\s+(?:dias?|semanas?|mes(?:es)?|mananas?|tardes?|noches?|'
+  '(?:a\\s+|al\\s+|el\\s+)?(?:fin|final|ultimo\\s+dia)\\s+de\\s+(?:cada\\s+mes|todos\\s+los\\s+meses)|quincenal(?:mente)?|'
+  '(?:todos\\s+los|todas\\s+las|cada)\\s+(?:fin(?:es)?\\s+de\\s+(?:mes|semana)|findes?|quincenas?|ultimos?\\s+dias?\\s+del?\\s+mes|dias?|semanas?|mes(?:es)?|mananas?|tardes?|noches?|'
   '\\d{1,2}\\s+(?:dias|semanas|meses)|\\d{1,2}(?:\\s+de\\s+cada\\s+mes|\\s+del\\s+mes)?|'
   '$_d(?:(?:\\s*,\\s*|\\s+y\\s+|\\s+)(?:los\\s+)?$_d)*)'
   '|de\\s+lunes\\s+a\\s+(?:viernes|sabado|domingo)|entre\\s+semana|diario|a\\s+diario'

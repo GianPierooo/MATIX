@@ -1290,6 +1290,476 @@
      "monto": 15
     }
    ]
+  },
+  {
+   "area": "varias",
+   "frase": "compra huevos leche y pan",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "huevos",
+      "leche",
+      "pan"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "comprame leche y pan",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "leche",
+      "pan"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "cómprame pan",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "pan"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "hay que comprar huevos y leche",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "huevos",
+      "leche"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "falta comprar arroz",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "arroz"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "trae pan y leche",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "traer",
+      "pan",
+      "leche"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "compra 2 panes",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "2",
+      "panes"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "mañana compra leche y huevos",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "leche",
+      "huevos"
+     ],
+     "dia": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "gasté 20 en taxi y compra pan",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "taxi"
+     ],
+     "monto": 20
+    },
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "pan"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "compré huevos leche y pan por 20",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "huevos",
+      "leche",
+      "pan"
+     ],
+     "monto": 20
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "compra de útiles 80",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "útiles"
+     ],
+     "monto": 80
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "comí huevos y pan",
+   "cosas": [
+    {
+     "tipo": "comida",
+     "clave": [
+      "huevos",
+      "pan"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "se me olvidó anotar que ayer gasté 35 en gasolina",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "gasolina"
+     ],
+     "dia": "2026-12-16",
+     "monto": 35
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "se me olvido anotar que ayer gaste 35 en gasolina",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "gasolina"
+     ],
+     "dia": "2026-12-16",
+     "monto": 35
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "anota que ayer gasté 35 en gasolina",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "gasolina"
+     ],
+     "dia": "2026-12-16",
+     "monto": 35
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "ah y ayer gasté 35 en gasolina",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "gasolina"
+     ],
+     "dia": "2026-12-16",
+     "monto": 35
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "me olvidé de anotar que el lunes gasté 20 en taxi",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "taxi"
+     ],
+     "dia": "2026-12-14",
+     "monto": 20
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "ah y también ayer gasté 10 en pan",
+   "cosas": [
+    {
+     "tipo": "gasto",
+     "clave": [
+      "pan"
+     ],
+     "dia": "2026-12-16",
+     "monto": 10
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "olvidé registrar que ayer me pagaron 200",
+   "cosas": [
+    {
+     "tipo": "ingreso",
+     "clave": [
+      ""
+     ],
+     "dia": "2026-12-16",
+     "monto": 200
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "se me olvidó decirte que ayer corrí 5 km",
+   "cosas": [
+    {
+     "tipo": "entreno",
+     "clave": [
+      "corr"
+     ],
+     "dia": "2026-12-16"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "cada fin de mes pagar el alquiler 800",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "pagar",
+      "alquiler"
+     ],
+     "dia": "2026-12-31"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "todos los fines de mes pagar el alquiler",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "pagar",
+      "alquiler"
+     ],
+     "dia": "2026-12-31"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "pagar el alquiler cada fin de mes",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "pagar",
+      "alquiler"
+     ],
+     "dia": "2026-12-31"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "el último día de cada mes pagar la luz",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "pagar",
+      "luz"
+     ],
+     "dia": "2026-12-31"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "cada 15 pagar la tarjeta",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "pagar",
+      "tarjeta"
+     ],
+     "dia": "2027-01-15"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "todos los 15 pagar el internet",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "pagar",
+      "internet"
+     ],
+     "dia": "2027-01-15"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "cada fin de semana lavar el carro",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "lavar",
+      "carro"
+     ],
+     "dia": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "cada quincena pagar la junta",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "pagar",
+      "junta"
+     ],
+     "dia": "2026-12-31"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "pagar la junta quincenal",
+   "cosas": [
+    {
+     "tipo": "evento",
+     "clave": [
+      "pagar",
+      "junta"
+     ],
+     "dia": "2026-12-31"
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "comprar pan y luis me pago 50",
+   "cosas": [
+    {
+     "tipo": "tarea",
+     "clave": [
+      "comprar",
+      "pan"
+     ]
+    },
+    {
+     "tipo": "ingreso",
+     "clave": [
+      "luis"
+     ],
+     "monto": 50
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "anota que mi talla de zapato es 41",
+   "cosas": [
+    {
+     "tipo": "apunte",
+     "clave": [
+      "talla",
+      "zapato",
+      "41"
+     ]
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "me llegó el sueldo 1800",
+   "cosas": [
+    {
+     "tipo": "ingreso",
+     "clave": [
+      "sueldo"
+     ],
+     "monto": 1800
+    }
+   ]
+  },
+  {
+   "area": "varias",
+   "frase": "me llegó 1800 de sueldo",
+   "cosas": [
+    {
+     "tipo": "ingreso",
+     "clave": [
+      "sueldo"
+     ],
+     "monto": 1800
+    }
+   ]
   }
  ]
 }

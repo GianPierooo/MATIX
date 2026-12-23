@@ -21,7 +21,7 @@ final reGasto = RegExp(
 /// Le entró plata.
 final reIngreso = RegExp(
   r'^(?:ya\s+)?(?:(?:me|nos)\s+(?:pagaron|pago|yapearon|yapeo|plinearon|plineo|'
-  r'depositaron|deposito|transfirieron|transfirio|dieron\s+\d|dio\s+\d|entro\s+\d|entraron\s+\d|ingreso\s+\d|llegaron\s+\d|devolvieron|'
+  r'depositaron|deposito|transfirieron|transfirio|dieron\s+\d|dio\s+\d|entro\s+\d|llego\s+\d|entraron\s+\d|ingreso\s+\d|llegaron\s+\d|devolvieron|'
   r'devolvio|mandaron\s+\d|mando\s+\d|enviaron\s+\d|envio\s+\d|regalaron\s+\d|regalo\s+\d|'
   r'cayeron|cayo|(?:llego|llegaron|entro|entraron|salio|toco|dieron|pagaron|dio)\s+(?:(?:el|la|los|las|mi|un|una)\s+)?(?:sueldo|pago|bono|quincena|gratificacion|grati|aguinaldo|cts|utilidades|deposito|reembolso|devolucion|premio|comision|adelanto|liquidacion|propina)|reembolsaron|ingresaron|ingreso\s+\d|reembolso|reintegraron|giraron|giro\s+\d|yapio|yapiaron|prestaron\s+\d|dejaron\s+\d+\s+de\s+propina|abonaron|abono|gane\s+\d)|cobre|(?:(?:le|lo|la|les|los|las)\s+)?vendi|vendimos|gane|ganamos|recibi|recibimos|facture|facturamos|recaude|junte\s+\d|(?:cayo|entro|llego|ingreso|salio)\s+(?:(?:el|la|los|las|mi|un|una)\s+)?(?:sueldo|pago|plata|dinero|bono|quincena|gratificacion|grati|aguinaldo|cts|utilidades|deposito|reembolso|devolucion|comision|adelanto|liquidacion)|'
   r'saque\s+\d+(?:\s+soles)?\s+(?:vendiendo|en\s+total|limpios?|de\s+ganancia)|ingreso\s+(?:de\s+)?(?:s/)?\s*\d)(?![a-z])|^(?:ya\s+)?hice\s+(?:unos\s+|como\s+)?(?:s/\s*)?\d+(?:[.,]\d+)?(?!\d|\s*(?:minutos?|min|horas?|km|kilometros?|series|repeticiones|reps|abdominales|flexiones|sentadillas|planchas|burpees|largos|vueltas|[a-z]+\s+de\s+(?:pecho|pierna|ejercicio)))\s*(?:soles\s+)?(?=$|en\s|con\s|de\s|haciendo\s|manejando\s|y\s|,)',

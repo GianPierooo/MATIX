@@ -267,7 +267,7 @@
       "turnos": [
         {
           "mensaje": "anota que el wifi de la casa cambió",
-          "respuesta": "Guardé el apunte «que el wifi de la casa cambió».",
+          "respuesta": "Guardé el apunte «el wifi de la casa cambió».",
           "tools": [
             "crear_apunte"
           ],
