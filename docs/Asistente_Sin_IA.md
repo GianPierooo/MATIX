@@ -380,9 +380,9 @@ hora y monto. «A ciegas» es la primera vez que el motor vio esas frases:
 | Banco (frases) | Chat anterior | A ciegas | Tras corregir |
 |---|---|---|---|
 | reservado (130) | 15,4 % | 80,8 % | 91,5 % |
-| final_a (60, todas de varias cosas) | 0 % | 66,7 % | 93,3 % |
+| final_a (60, todas de varias cosas) | 0 % | 66,7 % | 95,0 % |
 | final_b (80) | 11,3 % | 82,5 % | 97,5 % |
-| final_c (120, escrito después de corregir) | 16,7 % | 87,5 % | 94,2 % |
+| final_c (120, escrito después de corregir) | 16,7 % | 87,5 % | 95,0 % |
 | ronda2 (115, préstamos, días seguidos, títulos, compras y repetidos) | no medido | no se midió a ciegas | 100 % |
 
 El número honesto es el de «a ciegas»: 78,1 % en los tres primeros y 87,5 % en
