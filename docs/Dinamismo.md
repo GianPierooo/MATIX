@@ -30,6 +30,9 @@ Todo respeta "reducir movimiento" (`menosMovimiento` / `duracionMov`).
 | Nutrición (día completo) | Cuatro "Nada registrado." con la mascota dormida | "Anotar desayuno / almuerzo / cena / entre comidas" en un toque |
 | Ejercicio, Historial | Vacío sin acción | "Entrenar o anotar uno" (empezar lo de hoy o anotar uno ya hecho) |
 
+| Hoy | Orden fijo todo el día; "Luego hoy" y lo atrasado quedaban con la hora de apertura | El orden cambia en mañana, tarde y noche (`ordenHoy`): "Lo importante" siempre arriba (la pregunta de Sueño incluida); de mañana la motivación y lo que toca; de tarde lo que toca; de noche el cierre del día con borde morado y luego tus números. Nada se esconde, solo cambia de lugar. Con el dedo en pantalla o 20 s después de soltarla, el orden espera (`tramoSinSaltos`). "Luego hoy", las tareas pasadas y los avisos de "en 20 min" avanzan con el reloj |
+| Kilos y dólares | Cada pantalla con su formato (72,5 / 72.5) | `numeroMatix` en Historial y récords de Ejercicio, Peso y montos en dólares de Plata |
+
 ## Ya estaba bien (no se tocó)
 
 | Qué | Dónde |
@@ -45,6 +48,6 @@ Todo respeta "reducir movimiento" (`menosMovimiento` / `duracionMov`).
 
 ## Pendiente
 
-- **Hoy**: el orden y la acción principal según mañana, tarde y noche, y
-  "Ahora" que avanza solo. Se hace cuando APP publique sus cambios en
-  `hoy_screen.dart` y `home_shell.dart`, para no chocar.
+- El entreno en vivo (`entreno_vivo_screen.dart`) y las respuestas del
+  chat de Nutrición siguen con coma decimal ("12,5 kg"); son de EJERCICIO y
+  de VOZ.

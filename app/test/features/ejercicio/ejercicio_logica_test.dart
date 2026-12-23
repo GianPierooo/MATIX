@@ -291,13 +291,13 @@ void main() {
       ]);
       final rs = recordsNuevos(antes, nueva);
       expect(rs, contains('Dominada: 12 reps (antes 10)'));
-      expect(rs, contains('Fondo lastrado: +12,5 kg (antes 10)'));
+      expect(rs, contains('Fondo lastrado: +12.5 kg (antes 10)'));
       expect(rs.any((r) => r.startsWith('L-sit')), isFalse);
       expect(rs.any((r) => r.startsWith('Pistol')), isFalse); // estreno
       final rec = records([...antes, nueva]);
       expect(rec['Dominada']!.maxReps, 12);
       expect(rec['Dominada']!.mejorSesionReps, 18);
-      expect(rec['Fondo lastrado']!.texto, '+12,5 kg · 6 reps');
+      expect(rec['Fondo lastrado']!.texto, '+12.5 kg · 6 reps');
       final vol = volumenSemanal(
         [...antes, nueva],
         d(2026, 12, 15),

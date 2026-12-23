@@ -20,6 +20,7 @@ import '../domain/peso.dart';
 import '../domain/registro.dart';
 import '../providers/nutricion_providers.dart';
 import 'widgets_nutricion.dart';
+import '../../../core/formatos.dart';
 
 /// Peso: registrar con un toque (prellenado con el último) y ver la
 /// tendencia suavizada.
@@ -142,7 +143,7 @@ Future<void> registrarPeso(BuildContext context, WidgetRef ref) async {
     if (!context.mounted) return;
     mostrarSnackbarDeshacer(
       context,
-      mensaje: 'Peso guardado: ${kg.toStringAsFixed(1)} kg',
+      mensaje: 'Peso guardado: ${numeroMatix(kg, hastaDecimales: 1)} kg',
       onUndo: (app) async {
         if (anterior != null) {
           await repo.guardarPeso(hoy, anterior.kg);
@@ -178,7 +179,7 @@ String textoProyeccion({
   if (pesoMeta == null) {
     return 'Pon tu peso meta en Perfil y metas y te digo cuándo llegas.';
   }
-  final meta = 'Meta ${pesoMeta.toStringAsFixed(1).replaceAll('.', ',')} kg';
+  final meta = 'Meta ${numeroMatix(pesoMeta, hastaDecimales: 1)} kg';
   if ((pesoMeta - tendencia).abs() < 0.5) return '$meta · ya estás ahí.';
   if (ritmo == null) {
     return '$meta · con una semana más de pesos te digo cuándo llegas.';
@@ -230,7 +231,7 @@ class _ConPesos extends ConsumerWidget {
                       style: TextStyle(fontSize: 12, color: MatixColors.muted),
                     ),
                     Text(
-                      '${tendencia.last.kg.toStringAsFixed(1)} kg',
+                      '${numeroMatix(tendencia.last.kg, hastaDecimales: 1)} kg',
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
@@ -249,7 +250,7 @@ class _ConPesos extends ConsumerWidget {
                   Text(
                     ritmo == null
                         ? 'Falta una semana de datos'
-                        : '${ritmo >= 0 ? '+' : ''}${ritmo.toStringAsFixed(2)} kg/sem',
+                        : '${ritmo >= 0 ? '+' : ''}${numeroMatix(ritmo, hastaDecimales: 2)} kg/sem',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: ritmo == null
@@ -308,7 +309,7 @@ class _ConPesos extends ConsumerWidget {
         for (final p in pesos.take(30))
           ListTile(
             dense: true,
-            title: Text('${p.kg.toStringAsFixed(1)} kg'),
+            title: Text('${numeroMatix(p.kg, hastaDecimales: 1)} kg'),
             trailing: Text(
               p.fecha == ultimo.fecha && p.fecha == hoyLima()
                   ? 'Hoy'

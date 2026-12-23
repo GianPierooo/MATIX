@@ -113,7 +113,7 @@ String? consejoProximaVez(EjercicioRutina e, List<SerieRegistrada> hoy) {
   if (todasAlTecho) {
     if (e.progresion != null)
       return '${e.nombre}: listo para el siguiente nivel.';
-    if (e.lastre) return '${e.nombre}: súmale 2,5 kg de lastre.';
+    if (e.lastre) return '${e.nombre}: súmale 2.5 kg de lastre.';
     return '${e.nombre}: llegaste al techo; súbele dificultad o una serie.';
   }
   if (sobraba) return '${e.nombre}: te sobraban; la próxima ve por 2 más.';

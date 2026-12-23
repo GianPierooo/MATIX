@@ -9,6 +9,7 @@ import 'moneda.dart';
 import 'pagos.dart';
 import 'planificacion.dart';
 import 'tarjetas.dart';
+import '../../../core/formatos.dart';
 
 /// Id estable del aviso de un pago (es también un payload que abre Pagos).
 String idAvisoPago(PagoPrevisto p) => 'pago:${clavePago(p)}';
@@ -79,7 +80,7 @@ List<AvisoHoy> avisosHoyPlata({
         prioridad: prioridad,
         titulo: titulo,
         detalle: t.cuenta.moneda.esDolar
-            ? 'US\$ ${t.aPagar.toStringAsFixed(2)}'
+            ? 'US\$ ${numeroMatix(t.aPagar, decimales: 2)}'
             : soles(t.aPagar),
         ruta: 'finanzas',
       ),

@@ -39,7 +39,7 @@ void main() {
     test('a tu ritmo actual llegas', () {
       expect(
         textoProyeccion(tendencia: 80, pesoMeta: 78, ritmo: -0.5, hoy: lunes),
-        'Meta 78,0 kg · a tu ritmo actual llegas hacia el 11 ene 2027.',
+        'Meta 78 kg · a tu ritmo actual llegas hacia el 11 ene 2027.',
       );
     });
     test('al revés: lo dice sin drama', () {

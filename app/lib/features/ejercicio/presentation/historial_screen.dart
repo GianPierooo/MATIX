@@ -11,6 +11,7 @@ import '../domain/sesion.dart';
 import '../providers/ejercicio_providers.dart';
 import 'entreno_rapido_sheet.dart' show mostrarEntrenoRapido;
 import 'widgets_entreno.dart';
+import '../../../core/formatos.dart';
 
 const _meses = [
   'enero',
@@ -251,7 +252,7 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  '${g.key}: ${g.value.map((x) => x.segundos != null ? '${x.segundos} s' : '${x.reps ?? 0}${x.lastreKg != null ? ' (+${x.lastreKg} kg)' : ''}').join(', ')}',
+                  '${g.key}: ${g.value.map((x) => x.segundos != null ? '${x.segundos} s' : '${x.reps ?? 0}${x.lastreKg != null ? ' (+${numeroMatix(x.lastreKg!, hastaDecimales: 1)} kg)' : ''}').join(', ')}',
                 ),
               ),
             if (s.series.isEmpty && s.box == null)

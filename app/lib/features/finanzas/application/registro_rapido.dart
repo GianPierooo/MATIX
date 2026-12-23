@@ -2,6 +2,7 @@ import '../data/movimientos_repository.dart';
 import '../domain/captura_rapida.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
+import '../../../core/formatos.dart';
 
 /// Lo que se guarda al final: el borrador con sus huecos rellenados.
 class MovimientoListo {
@@ -145,7 +146,7 @@ String describirListo(
 
   final moneda = monedaDeListo(l, cuentas);
   String dinero(double v) => moneda.esDolar
-      ? 'US\$ ${v.toStringAsFixed(2)}'
+      ? 'US\$ ${numeroMatix(v, decimales: 2)}'
       : soles(v);
   final b = StringBuffer();
   if (l.tipo.esTransferencia) {

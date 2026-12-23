@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import 'catalogo_finanzas.dart';
 import 'movimiento.dart';
+import '../../../core/formatos.dart';
 
 enum TipoConsulta { gasto, ingreso, mayoresGastos, saldo, balance }
 
@@ -227,7 +228,7 @@ String responderConsulta(
       String enSuMoneda(Cuenta x) {
         final v = saldos[x.id] ?? 0;
         if (!x.moneda.esDolar) return _solesConSigno(v);
-        return '${v < 0 ? '- ' : ''}US\$ ${v.abs().toStringAsFixed(2)}';
+        return '${v < 0 ? '- ' : ''}US\$ ${numeroMatix(v.abs(), decimales: 2)}';
       }
 
       final una = cuentaDeFiltro(c.filtro, activas);

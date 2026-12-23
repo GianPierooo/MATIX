@@ -5,6 +5,7 @@ library;
 import 'plan_semanal.dart';
 import 'progresiones.dart';
 import 'sesion.dart';
+import '../../../core/formatos.dart';
 
 /// Racha de entrenos según el plan: cuenta los días entrenados hacia atrás y
 /// solo se corta cuando un día PLANIFICADO quedó sin entreno. Descansar en un
@@ -126,9 +127,7 @@ class Record {
   }
 }
 
-String _kg(double v) => v == v.roundToDouble()
-    ? v.toInt().toString()
-    : v.toStringAsFixed(1).replaceAll('.', ',');
+String _kg(double v) => numeroMatix(v, hastaDecimales: 1);
 
 /// Récords por ejercicio (nombre tal cual se registró).
 Map<String, Record> records(List<Sesion> sesiones) {

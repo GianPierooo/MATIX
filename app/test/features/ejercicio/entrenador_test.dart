@@ -94,7 +94,7 @@ void main() {
         repsMax: 5,
         lastre: true,
       );
-      expect(consejoProximaVez(e, [s(5), s(5, serie: 2)]), contains('2,5 kg'));
+      expect(consejoProximaVez(e, [s(5), s(5, serie: 2)]), contains('2.5 kg'));
     });
     test('te sobraban en todas', () {
       expect(
