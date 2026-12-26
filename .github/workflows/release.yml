@@ -178,6 +178,8 @@ jobs:
           # integración hacen skip sin cerebro/.env.test.
           SUPABASE_URL: https://ci.invalid
         run: uv run pytest -q
+      - name: Pytest de los scripts del CI (versionCode de Android)
+        run: uv run --no-project --with pytest python -m pytest -q -p no:cacheprovider .github/scripts
 
   # ── GATE 3: tests del agente local de la PC (Python + uv) ────────────────
   # Rails de seguridad (allowlist/denylist), registry y acción listar_carpeta.
@@ -468,9 +470,15 @@ jobs:
           fi
           echo "modo=$MODO" >> "$GITHUB_OUTPUT"
           if [ "$MODO" = "release" ]; then
+            # versionCode = 10000 + build: los APK viejos de --split-per-abi
+            # llevaban 2000 + build y Android rechaza un versionCode menor
+            # ("el paquete no es válido"). El build lógico sigue siendo
+            # BUILD_NUMBER (dart-define, app_versions, nombre del APK).
+            VC=$(python3 ../.github/scripts/version_android.py codigo "$BUILD_NUMBER")
+            echo "versionCode del APK: $VC (build $BUILD_NUMBER)"
             shorebird release android --artifact apk --target-platform android-arm64 \
               --flutter-version=3.44.1 \
-              --build-number=$BUILD_NUMBER \
+              --build-number=$VC \
               --dart-define=MATIX_API_URL="$MATIX_API_URL" \
               --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
               --dart-define=MATIX_ENV=prod \
@@ -480,10 +488,18 @@ jobs:
               -- --no-tree-shake-icons
             APK=$(ls build/app/outputs/flutter-apk/*.apk | grep -v debug | head -1)
             ls -la "$APK"
+            # Control: el versionCode del APK compilado debe superar 2999 y ser
+            # el esperado; si no, no se sube (Android no lo instalaría).
+            AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+            VC_APK=$("$AAPT2" dump badging "$APK" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+            python3 ../.github/scripts/version_android.py verificar "${VC_APK:-0}" "$BUILD_NUMBER"
             echo "apk=app/$APK" >> "$GITHUB_OUTPUT"
           else
-            N="${BASE##*+}"
-            echo "Patch contra el release $BASE"
+            # El release base puede llevar el desfase del versionCode
+            # (1.0.0+10466 -> 466) o ser viejo sin él (1.0.0+465 -> 465): los
+            # dart-define deben ser idénticos a los del release.
+            N=$(python3 ../.github/scripts/version_android.py build "$BASE")
+            echo "Patch contra el release $BASE (build $N)"
             shorebird patch android --release-version="$BASE" --track=stable \
               --dart-define=MATIX_API_URL="$MATIX_API_URL" \
               --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \

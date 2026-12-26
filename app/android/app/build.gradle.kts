@@ -65,9 +65,11 @@ android {
                 // `storeFile` en key.properties es relativa a android/.
                 storeFile = rootProject.file(keystoreProperties["storeFile"] as String)
                 storePassword = keystoreProperties["storePassword"] as String
-                // Con minSdk 26 el build firma solo con v2, y el instalador del
-                // Honor rechazó ese APK ("el paquete no es válido"). Forzamos
-                // también la firma v1 (JAR), como tenían los builds anteriores.
+                // Firmamos v1 (JAR) y v2, como los builds anteriores. El rechazo
+                // del Honor ("el paquete no es válido") NO era por la firma: la
+                // causa probable (sin confirmar hasta que Gian instale) es el
+                // downgrade de versionCode, que AOSP reporta como
+                // STATUS_FAILURE_INVALID. Ver .github/scripts/version_android.py.
                 enableV1Signing = true
                 enableV2Signing = true
             }
