@@ -21,10 +21,11 @@ final AudioContext contextoEfectos = AudioContext(
     usageType: AndroidUsageType.assistanceSonification,
     audioFocus: AndroidAudioFocus.none,
   ),
-  iOS: AudioContextIOS(
-    category: AVAudioSessionCategory.ambient,
-    options: const {AVAudioSessionOptions.mixWithOthers},
-  ),
+  // "ambient" ya se mezcla con la música de otras apps y calla con el
+  // interruptor de silencio. iOS no acepta la opción mixWithOthers con esta
+  // categoría (audioplayers lo afirma; en release la sesión podía quedar en
+  // la categoría por defecto, que corta Spotify).
+  iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
 );
 
 class MotorAudioplayers implements MotorSonido {

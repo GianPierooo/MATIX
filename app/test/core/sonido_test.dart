@@ -1,11 +1,13 @@
 import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/core/movimiento.dart';
 import 'package:matix/core/sonido/ambientes.dart';
+import 'package:matix/core/sonido/motor_audioplayers.dart';
 import 'package:matix/core/sonido/motor_sonido.dart';
 import 'package:matix/core/sonido/efectos.dart';
 import 'package:matix/core/sonido/reglas_sonido.dart';
@@ -297,6 +299,13 @@ void main() {
           .toList();
       expect(fuera, isEmpty);
     });
+  });
+
+  test('sesión de los efectos válida: ambient, sin pedir foco', () {
+    // Construirla corre las validaciones de audioplayers.
+    expect(contextoEfectos.iOS.category, AVAudioSessionCategory.ambient);
+    expect(contextoEfectos.iOS.options, isEmpty);
+    expect(contextoEfectos.android.audioFocus, AndroidAudioFocus.none);
   });
 
   group('enganches', () {
