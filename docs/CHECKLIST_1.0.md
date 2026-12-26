@@ -21,7 +21,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 
 ## ✅ Hecho (capacidades cerradas)
 
-- [x] Sin IA de verdad (26-dic-2026): se borró el código viejo de IA (cerebro, chat con modelo, Whisper, voz en la nube, wake word, manos libres, cámara en vivo, proactividad, nudges, modos); todo va directo a Supabase y la voz es la del teléfono. `test/core/sin_ia_test.dart` impide que vuelva un proveedor de IA o un host no permitido. El chat local aprende atajos de Gian (0060, Ajustes > Lo que Matix aprendió).
+- [x] Sin IA de verdad (26-dic-2026): se borró el código viejo de IA (cerebro, chat con modelo, Whisper, voz en la nube, wake word, manos libres, cámara en vivo, proactividad, nudges, modos); todo va directo a Supabase y la voz es la del teléfono. En Android también salieron el servicio de accesibilidad (leer pantalla y WhatsApp automático), las burbujas flotantes y los permisos de overlay, micrófono en segundo plano y galería; el canal nativo que queda se llama `dev.matix.matix/permisos`. `test/core/sin_ia_test.dart` impide que vuelva un proveedor de IA o un host no permitido. El chat local aprende atajos de Gian (0060, Ajustes > Lo que Matix aprendió).
 - [x] Hora única "1:23 pm" en toda la app, horas de Agenda en una línea, anillo de Sueño con duración y colores del tema sin los de fábrica (23-dic-2026).
 - [x] Detalles de Hoy tras la prueba web (23-dic-2026): fecha y hora enteras a 320 y 375 px, hora de los eventos abajo, horas en 12 h en toda la app (salvo columnas fijas y widgets), Agua sin cortar y Entreno "Elige tu plan" sin plan.
 - [x] Correcciones de la prueba completa (23-dic-2026): Deshacer que funciona tras cambiar de pantalla, avisos que se van solos y se leen en modo claro, espacio final sobre la barra, app en español de Perú (semana desde el lunes), Hoy sin repetidos y con hora viva, sueño en Tu semana, y formatos únicos (`core/formatos.dart`).
@@ -279,18 +279,20 @@ hay y qué falta.
 - ⚠️ Tabla `tracks` legacy (código retirado en 2026-06-04 pero la migración
   con 1 fila de Calistenia quedó sin uso). Decidir si se DROPea con migración
   destructiva o se ignora; documentarlo.
-- ⚠️ Tablas que la app ya no usa tras quitar la IA (26-dic-2026; solo las usa
-  `cerebro/`): apunte_chunks, auditoria_cambios, automatizaciones,
-  chat_operaciones, config_costos, config_horario, config_matix,
-  config_planificacion, config_proactividad, conversaciones, costos_api,
-  cuadernos, despertar_dia, entrevistas_perfil, latido, material_chunks,
+- ⚠️ Tablas que nadie usa tras quitar la IA (26-dic-2026). Revisadas contra
+  la app, las Edge Functions, las funciones y triggers de la base, el cron y
+  los scripts de `tools/`; solo las usaba `cerebro/`: apunte_chunks,
+  automatizaciones, chat_operaciones, config_costos, config_horario,
+  config_matix, config_planificacion, config_proactividad, conversaciones,
+  costos_api, cuadernos, despertar_dia, entrevistas_perfil, material_chunks,
   memoria_conversacional, mensajes_chat, pings_rendicion_cuentas,
   planificacion_enviados, proactividad_enviados, profile, proyecto_detalles,
-  recuerdos, secretos_runtime, tracks. Borrarlas pierde datos: lo decide Gian.
-- ⚠️ Quedan por quitar fuera de `app/lib`: el canal nativo del wake word en
-  `MainActivity.kt` (métodos `iniciar`, `detener`, overlay, DiagLog; los
-  permisos de alarmas y pantalla completa se quedan) y las dart-define
-  `MATIX_API_URL`, `MATIX_API_KEY` y `MATIX_ENV` del CI.
+  secretos_runtime, tracks. Varias tienen el trigger `auditar_cambio` o el de
+  `actualizado_en`, que solo corren si alguien escribe. Siguen vivas y NO van
+  en la lista: auditoria_cambios (triggers y cron `auditoria-retencion`),
+  asistente_no_entendido (RPC `anotar_no_entendido` de la app), latido (RPC
+  `latir` del keepalive) y recuerdos (el trigger `trg_tareas_olvidar` de tareas
+  borra ahí). Borrarlas pierde datos: lo decide Gian.
 
 ---
 

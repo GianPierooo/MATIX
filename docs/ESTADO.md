@@ -28,6 +28,10 @@
 > Supabase. Fuera del pubspec: `record`, `audioplayers` y `path_provider`.
 > `test/core/sin_ia_test.dart` falla si `app/lib` o `supabase/functions`
 > nombran a un proveedor de IA o llaman a un host fuera de los permitidos.
+> En Android (27f1a98) salieron el servicio de accesibilidad, las burbujas
+> flotantes, el canal de acciones de teléfono y los permisos SYSTEM_ALERT_WINDOW,
+> FOREGROUND_SERVICE_MICROPHONE y READ_MEDIA_*; READ_CONTACTS se queda por el
+> adjunto Contacto del chat.
 > La carpeta `cerebro/` y las tablas de la base se quedan (borrarlas lo decide
 > Gian).
 >
