@@ -276,19 +276,123 @@ Está en `app/lib/core/sonido/` y funciona con cualquier motor. Hoy el motor es
 - **hoy/, sueno/, avisos/ y agenda** usan `Tacto.exito/fuerte` y ya suenan
   sin cambios. Si alguna no debe sonar, que esa sesión use `Tacto.ligero`.
 
-### Ambientes (`ambientes.dart`)
-- Están en Ajustes > Sonidos > Ambientes: lluvia, mar y fondo suave. Solo
-  suenan si Gian los inicia.
-- **Sesión:** *playback* con *mixWithOthers*, así que suenan con el modo
-  silencio y no cortan otra música.
-- **Bucle:** se cruzan dos reproductores 2.5 s antes del final, con fundido
-  de potencia constante. No depende de que el códec repita sin hueco: AAC
-  mete relleno y audioplayers en iOS corta al repetir.
-- Mientras dictas, el ambiente se calla y vuelve solo.
-- **No comprobado en iPhone:** que el cruce no se note y que no haya cortes.
-  Hay que probarlo en el teléfono de Gian.
-- **Con la pantalla bloqueada se detienen en iPhone,** porque no se agregó
-  el modo de audio en segundo plano. Agregarlo es una decisión aparte.
+### Ambientes v2 (vuelta 2, en la rama `claude/matix-app-ac7897`; entra después de la próxima versión)
+Se sintetizan con `tools/sonido/ambientes_v2.py` y el motor está en
+`ambientes.dart`.
+
+**Cómo se evita que se note el bucle.**
+- Cada ambiente tiene 1 a 3 capas de largos distintos.
+- Cada vuelta de cada capa arranca en un punto al azar de su archivo. Cada
+  capa es un ciclo: lo que se pasa del final entra por el principio, así que
+  sirve cualquier punto.
+- Cada vuelta se funde 1.5 s con la anterior, en potencia constante y con
+  dos reproductores.
+- El volumen de cada capa se mueve despacio entre -4 y 0 dB, cada 15 a 40 s.
+
+**Cómo se hizo más natural.**
+- **Lluvia:** miles de impactos chicos por segundo en vez de ruido filtrado.
+  Las gotas son burbujas que suben de tono (Minnaert) o golpes en hojas,
+  cerca y lejos.
+- **Mar:** olas sueltas de 7 a 12 s. Cada una sube, rompe (el filtro se
+  abre) y se lava, con espuma que llega después. Debajo hay resaca y un rumor
+  de fondo.
+- **Noche:** grillos con su propio ritmo y pausas, tres cerca y 18 lejos,
+  más una brisa que se mueve despacio.
+- **Ruido marrón:** grave y parejo, en dos capas, con un aire leve.
+- **Concentración:** pocas notas cálidas por capa, en capas de 19, 23 y
+  29 s que se desfasan (como los bucles de música ambiental), así que no
+  coinciden igual en horas.
+- **Fondo suave:** el pad de acordes, más voces altas lentas de la
+  pentatónica y aire.
+- **Estéreo** en todo: canales decorrelacionados y paneo por evento.
+
+**Medido** (`salida/ambientes_v2.json`). Mezcla de 60 s armada como la app.
+Repetición en 8 h con el mismo programador: cuántos tramos de 10 s seguidos
+ya habían sonado igual, contando todas las capas a la vez.
+
+| Ambiente | Capas | LUFS | Pico dBTP | Peso | Tramos de 10 s repetidos (v2) | Igual en v1 |
+|---|---|---|---|---|---|---|
+| Lluvia | 19 s, 31 s, 43 s | -27.2 | -3.0 | 715 KB | 22 de 28791 | 28736 |
+| Mar | 37 s, 23 s, 41 s | -26.0 | -9.8 | 780 KB | 32 de 28791 | 28736 |
+| Ruido marrón | 23 s, 17 s | -28.0 | -13.8 | 227 KB | 2777 de 28791 | 28736 |
+| Noche tranquila | 29 s, 37 s, 47 s | -28.0 | -10.2 | 820 KB | 37 de 28791 | 28736 |
+| Concentración | 19 s, 23 s, 29 s | -27.0 | -14.2 | 531 KB | 23 de 28791 | 28736 |
+| Fondo suave | 30 s, 41 s, 17 s | -27.0 | -17.3 | 569 KB | 20 de 28791 | 28736 |
+
+- v1 repetía el 99.8 % de los tramos.
+- Con tres capas, lo que queda (menos del 0.2 %) son coincidencias de un
+  segundo por redondeo, no un tramo reconocible.
+- El marrón repite más porque son dos capas de ruido sin rasgos: ahí el oído
+  no tiene nada que reconocer.
+- Ambientes: 3.6 MB. Todo el sonido: 4.8 MB (tope de 6 MB, con prueba).
+
+**Solo de oído, sin juzgar todavía.** Si suenan premium, sobre todo la
+noche y la concentración, y si el cruce se nota. Si alguno no llega, se
+saca: no es caro quitarlo.
+
+**Apagado.**
+- Temporizador de 15, 30 o 60 min, o toda la noche (se corta a las 10 h).
+- Al final baja suave durante 90 s, con prueba.
+- Sigue con la pantalla bloqueada:
+  - iOS: `UIBackgroundModes audio`, agregado en Info.plist.
+  - Android: `stayAwake`, con el permiso WAKE_LOCK que ya existía.
+- **No está:** un servicio en primer plano de Android. Algunos Android (como
+  Honor) pueden cortar el audio tras mucho rato con la pantalla apagada.
+  Agregarlo pide un servicio nuevo y su notificación, y queda como decisión
+  aparte.
+- **La alarma:** SUEÑO le pasa un temporizador que termina antes, o lo
+  detiene con fundido. En Android la alarma va por el canal de alarma; en
+  iPhone, AlarmKit suena por encima.
+
+**Convivencia (qué pasa en cada caso).**
+
+| Caso | Efectos | Ambiente | Cómo se comprobó |
+|---|---|---|---|
+| Spotify o YouTube sonando | No lo cortan ni lo pausan. iOS: *ambient*. Android: sin pedir foco. | Al iniciarlo pausa la otra música: es lo que Gian puso. | Prueba de la configuración y lectura del código nativo de audioplayers (FocusManager) |
+| Llamada | El sistema los calla. | Se pausa y sigue al colgar. | Prueba con una sesión falsa. Falta el teléfono. |
+| Audífonos o bluetooth que se desconectan | No aplica. | Se detiene: no salta al parlante de noche. | Prueba con una sesión falsa. Falta el teléfono. |
+| Interruptor de silencio del iPhone | Callan. | Suena, porque lo pidió Gian. | Prueba de la configuración. Falta el teléfono. |
+| No molestar | Suenan: no silencia el audio de las apps. En Android, "silencio total" calla todo. | Suena. | Comportamiento del sistema, sin prueba propia |
+| Dictado | Callan (regla de la capa). | Se pausa y vuelve solo. | Pruebas |
+| Matix hablando | Callan. | Baja a un tercio. | Pruebas |
+| Volver de segundo plano | La sesión de efectos se reafirma al soltar la voz y al terminar un ambiente. | Siguió sonando. | Prueba de reafirmar |
+
+audio_session 0.2.4 (versión exacta) manda el foco, las llamadas y los
+audífonos. No pide permisos nuevos.
+
+**Efectos: menos es más.** Un día normal (estimado, no medido en el
+teléfono) son unos 30 a 40 sonidos:
+- completar tareas y vasos de agua: 10 a 20 "completado";
+- guardar o crear: unos 10 "guardado";
+- borrar: 1 a 3;
+- celebrar: 1 a 3 "meta".
+
+Los días de entreno se suman unos 15 "fin del descanso".
+
+Se quitaron estos (siguen vibrando):
+- empezar el box: la campana del round ya avisa;
+- registrar una serie: el fin del descanso ya avisa;
+- mantener presionado un día en el calendario: abría un evento con el
+  sonido de "borrar".
+
+Mantener presionado el botón central ahora suena "aparece Matix", porque
+abre el chat.
+
+**Para otras zonas (no se tocaron):**
+- **HOY:** el "Hecho" y el completar del resumen deberían pasar
+  `Tacto.exito(EfectoMatix.completado)`; hoy suenan "guardado".
+- **SUEÑO:** agregar el atajo al panel rápido (`FichaPanel.agregada`) podría
+  ir sin sonido, con `Tacto.exito(null)`.
+- **Chat (matix/):** queda igual; "guardado" al guardar algo desde el chat
+  calza.
+
+**Página para escuchar.** `tools/sonido/pagina_v2.py` genera
+`tools/sonido/salida/escuchar_v2.html`: un archivo de 8 MB que funciona sin
+internet.
+- Trae los efectos en Mixto, Cálido y Cristal.
+- Cada ambiente tiene un botón "antes" y otro "después" (el nuevo), con
+  temporizador. El "después" corre en el navegador el mismo programador
+  que la app.
 
 ### Peso del APK
 - `arranque-android.yml` escribe el peso del APK release x64 en el resumen

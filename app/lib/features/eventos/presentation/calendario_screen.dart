@@ -169,7 +169,8 @@ class _CalendarioScreenState extends ConsumerState<CalendarioScreen> {
             setState(() => _dia = d);
           },
           onLongPress: (d) {
-            Tacto.fuerte();
+            // Abre un evento nuevo: vibra sin sonar (no se borra nada).
+            Tacto.fuerte(null);
             setState(() => _dia = d);
             abrirEventoRapido(context, dia: d);
           },

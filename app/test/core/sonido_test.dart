@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:fake_async/fake_async.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -361,61 +363,270 @@ void main() {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       expect(pubspec, contains('- assets/sonido/ambientes/'));
       for (final a in AmbienteMatix.values) {
-        expect(File(a.ruta).existsSync(), isTrue, reason: a.ruta);
+        for (final c in a.capas) {
+          final f = File(a.ruta(c));
+          expect(f.existsSync(), isTrue, reason: a.ruta(c));
+          // El largo que usa el motor es el del archivo (cabecera mvhd).
+          expect(segundosM4a(f), closeTo(c.segundos, 0.1), reason: a.ruta(c));
+        }
       }
+    });
+
+    test('todo el sonido pesa menos de 6 MB', () {
+      final bytes = Directory('assets/sonido')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .fold<int>(0, (s, f) => s + f.lengthSync());
+      expect(bytes, lessThan(6 * 1024 * 1024));
     });
   });
 
-  group('bucle de ambiente', () {
-    test('cruza dos pistas antes del final, en potencia constante', () {
-      fakeAsync((f) {
-        final pistas = [PistaGrabadora(), PistaGrabadora()];
-        final b = BucleAmbiente(crearPista: (i) => pistas[i]);
-        b.iniciar(AmbienteMatix.lluvia, 0.5);
-        f.flushMicrotasks();
-        expect(pistas[0].ruta, 'assets/sonido/ambientes/lluvia.m4a');
-        expect(pistas[0].inicios, 1);
-        expect(pistas[1].inicios, 0);
-        f.elapse(const Duration(seconds: 3));
-        expect(pistas[0].vol, closeTo(0.5, 1e-9), reason: 'entró del todo');
-
-        // 2.5 s antes del final de la vuelta arranca la otra.
-        f.elapse(const Duration(milliseconds: 24400));
-        expect(pistas[1].inicios, 0);
-        f.elapse(const Duration(milliseconds: 200));
-        expect(pistas[1].inicios, 1);
-        // A mitad del cruce la suma de potencias se mantiene.
-        f.elapse(const Duration(milliseconds: 1250));
-        final p = pistas[0].vol * pistas[0].vol + pistas[1].vol * pistas[1].vol;
-        expect(p, closeTo(0.25, 0.02));
-        f.elapse(const Duration(seconds: 2));
-        // 1 al arrancar (detener previo) y 1 al salir del cruce.
-        expect(pistas[0].paradas, 2, reason: 'la que sale se detiene');
-        expect(pistas[1].vol, closeTo(0.5, 1e-9));
-
-        // Y vuelve a la primera en la siguiente vuelta.
-        f.elapse(const Duration(seconds: 27));
-        expect(pistas[0].inicios, 2);
-
-        b.detener();
-        f.flushMicrotasks();
-        expect(b.sonando, isFalse);
-        f.elapse(const Duration(minutes: 2));
-        expect(
-          pistas[0].inicios + pistas[1].inicios,
-          3,
-          reason: 'ya no vuelve',
-        );
-      });
+  group('motor de ambientes', () {
+    late Duration ahora;
+    late Map<String, PistaGrabadora> pistas;
+    ReproductorAmbiente motor() => ReproductorAmbiente(
+      crearPista: (id) => pistas[id] = PistaGrabadora(),
+      reloj: () => ahora,
+      azar: math.Random(3),
+    );
+    setUp(() {
+      ahora = Duration.zero;
+      pistas = {};
     });
+
+    Future<void> correr(ReproductorAmbiente r, Duration d) async {
+      final fin = ahora + d;
+      while (ahora < fin) {
+        ahora += const Duration(milliseconds: 100);
+        await r.tic();
+      }
+    }
+
+    test('arranca cada capa en un punto al azar y con fundido', () async {
+      final r = motor()..usuario = 0.5;
+      await r.iniciar(AmbienteMatix.lluvia);
+      expect(pistas.length, 6, reason: 'dos pistas por capa');
+      final activas = pistas.values.where((p) => p.posiciones.isNotEmpty);
+      expect(activas.length, 3);
+      for (final p in activas) {
+        final capa = AmbienteMatix.lluvia.capas.firstWhere(
+          (c) => p.ruta!.endsWith('_${c.clave}.m4a'),
+        );
+        expect(
+          p.posiciones.single.inMilliseconds,
+          lessThanOrEqualTo((capa.segundos - 1.5 - 8) * 1000),
+        );
+        expect(p.vol, lessThan(0.05), reason: 'entra desde casi cero');
+      }
+      await correr(r, const Duration(seconds: 2));
+      for (final p in activas) {
+        expect(p.vol, inInclusiveRange(0.5 * desdeDb(-4) - 1e-6, 0.5));
+      }
+      await r.detener();
+    });
+
+    test('no repite: las vueltas empiezan en puntos distintos', () async {
+      final r = motor();
+      await r.iniciar(AmbienteMatix.marron);
+      await correr(r, const Duration(minutes: 10));
+      final todas = pistas.values.expand((p) => p.posiciones).toList();
+      expect(todas.length, greaterThan(40));
+      expect(todas.toSet().length, todas.length, reason: 'puntos distintos');
+      // Nunca hay más de dos pistas sonando por capa ni ninguna se queda
+      // corriendo pasado su final.
+      for (final p in pistas.values) {
+        expect(p.sonando, isNot(greaterThan(1)));
+      }
+      await r.detener();
+    });
+
+    test('el cruce mantiene la potencia y suelta la que sale', () async {
+      final r = motor()..usuario = 1;
+      await r.iniciar(AmbienteMatix.marron);
+      final hondo = [pistas['c1-0']!, pistas['c1-1']!];
+      // Esperar al primer cruce de la capa de 17 s.
+      var visto = false;
+      for (var k = 0; k < 200 && !visto; k++) {
+        await correr(r, const Duration(milliseconds: 100));
+        visto = hondo.every((p) => p.sonando == 1);
+      }
+      expect(visto, isTrue);
+      await correr(r, const Duration(milliseconds: 700));
+      final potencia = hondo.fold<double>(0, (s, p) => s + p.vol * p.vol);
+      // Vaivén entre -4 y 0 dB: la potencia queda entre 0.4 y 1.
+      expect(potencia, inInclusiveRange(0.38, 1.02));
+      await correr(r, const Duration(seconds: 1));
+      expect(hondo.where((p) => p.sonando == 1).length, 1);
+      await r.detener();
+    });
+
+    test('el temporizador baja suave y apaga a su hora', () async {
+      final r = motor()..usuario = 0.6;
+      var termino = 0;
+      r.alTerminar = () => termino++;
+      await r.iniciar(AmbienteMatix.noche, temporizador: Temporizador.min15);
+      await correr(r, const Duration(minutes: 14));
+      final antes = pistas.values.map((p) => p.vol).reduce(math.max);
+      await correr(r, const Duration(seconds: 45));
+      final medio = pistas.values.map((p) => p.vol).reduce(math.max);
+      expect(medio, lessThan(antes * 0.85), reason: 'ya va bajando');
+      await correr(r, const Duration(seconds: 20));
+      expect(r.sonando, isFalse);
+      expect(termino, 1);
+      expect(pistas.values.every((p) => p.sonando == 0), isTrue);
+    });
+
+    test('pausa (llamada): congela tiempos y retoma donde iba', () async {
+      final r = motor();
+      await r.iniciar(AmbienteMatix.mar, temporizador: Temporizador.min15);
+      await correr(r, const Duration(seconds: 5));
+      final falta = r.falta!;
+      await r.pausar();
+      expect(pistas.values.where((p) => p.pausas > 0).length, 3);
+      final lanzadas = pistas.values.fold<int>(
+        0,
+        (s, p) => s + p.posiciones.length,
+      );
+      await correr(r, const Duration(minutes: 20));
+      expect(r.sonando, isTrue, reason: 'el tiempo en pausa no cuenta');
+      expect(
+        pistas.values.fold<int>(0, (s, p) => s + p.posiciones.length),
+        lanzadas,
+      );
+      await r.reanudar();
+      expect(r.falta, falta);
+      await r.detener();
+    });
+
+    test('detener con fundido baja y luego para', () async {
+      final r = motor()..usuario = 1;
+      await r.iniciar(AmbienteMatix.concentracion);
+      await correr(r, const Duration(seconds: 3));
+      await r.detener(fundido: const Duration(seconds: 2));
+      await correr(r, const Duration(seconds: 1));
+      expect(r.sonando, isTrue);
+      expect(pistas.values.map((p) => p.vol).reduce(math.max), lessThan(0.75));
+      await correr(r, const Duration(milliseconds: 1200));
+      expect(r.sonando, isFalse);
+    });
+
+    test('atenuar para la voz o el modo cama', () async {
+      final r = motor()..usuario = 1;
+      await r.iniciar(AmbienteMatix.fondo);
+      await correr(r, const Duration(seconds: 3));
+      r.atenuar(0.35, const Duration(milliseconds: 300));
+      await correr(r, const Duration(milliseconds: 400));
+      expect(
+        pistas.values.map((p) => p.vol).reduce(math.max),
+        lessThanOrEqualTo(0.36),
+      );
+      r.atenuar(1, const Duration(milliseconds: 300));
+      await correr(r, const Duration(milliseconds: 400));
+      expect(
+        pistas.values.map((p) => p.vol).reduce(math.max),
+        greaterThan(0.6),
+      );
+      await r.detener();
+    });
+  });
+
+  group('sesiones de audio (convivencia)', () {
+    test('efectos: no cortan la música y respetan el silencio', () {
+      final a = contextoEfectos.android;
+      expect(a.audioFocus, AndroidAudioFocus.none, reason: 'Spotify sigue');
+      expect(a.usageType, AndroidUsageType.assistanceSonification);
+      final i = contextoEfectos.iOS;
+      expect(
+        i.category,
+        AVAudioSessionCategory.ambient,
+        reason: 'calla con el interruptor',
+      );
+      expect(
+        i.options,
+        isEmpty,
+        reason: 'ambient ya mezcla; iOS no acepta mixWithOthers aquí',
+      );
+    });
+
+    test(
+      'ambientes: siguen con la pantalla bloqueada y el foco lo pide la sesión',
+      () {
+        final a = contextoAmbiente.android;
+        expect(a.stayAwake, isTrue);
+        expect(
+          a.audioFocus,
+          AndroidAudioFocus.none,
+          reason: 'una sola petición, de audio_session',
+        );
+        expect(contextoAmbiente.iOS.category, AVAudioSessionCategory.playback);
+        final plist = File('ios/Runner/Info.plist').readAsStringSync();
+        expect(plist, contains('<string>audio</string>'));
+      },
+    );
+  });
+
+  group('convivencia del ambiente', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    ProviderContainer contenedor(SesionFalsa s) {
+      final c = ProviderContainer(
+        overrides: [sesionAmbienteProvider.overrideWithValue(s)],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('llamada: pausa y sigue; audífonos fuera: se detiene', () async {
+      final s = SesionFalsa();
+      final c = contenedor(s);
+      final n = c.read(ambienteProvider.notifier);
+      await n.iniciar(AmbienteMatix.lluvia);
+      expect(s.activa, isTrue);
+      s.interrupcion.add(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.read(ambienteProvider).enPausa, isTrue);
+      s.interrupcion.add(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.read(ambienteProvider).enPausa, isFalse);
+      s.audifonos.add(null);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.read(ambienteProvider).sonando, isFalse);
+      expect(s.activa, isFalse, reason: 'suelta el foco');
+    });
+
+    test(
+      'dictado pausa; al terminar vuelve; la voz de Matix lo baja',
+      () async {
+        final s = SesionFalsa();
+        final c = contenedor(s);
+        final n = c.read(ambienteProvider.notifier);
+        final capa = c.read(sonidoMatixProvider);
+        await n.iniciar(AmbienteMatix.mar);
+        final r = c.read(reproductorAmbienteProvider);
+        await capa.cambiarVoz(EstadoVoz.dictando);
+        expect(r.enPausa, isTrue);
+        await capa.cambiarVoz(EstadoVoz.libre);
+        expect(r.enPausa, isFalse);
+        await n.detener();
+      },
+    );
   });
 
   group('pantalla Sonidos', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
     testWidgets('muestra estilo mixto y guarda el que elijas', (t) async {
+      final cero = t.binding.clock.now();
+      final r = ReproductorAmbiente(
+        crearPista: (_) => const PistaMuda(),
+        reloj: () => t.binding.clock.now().difference(cero),
+      );
       await t.pumpWidget(
-        const ProviderScope(child: MaterialApp(home: SonidosScreen())),
+        ProviderScope(
+          overrides: [reproductorAmbienteProvider.overrideWithValue(r)],
+          child: const MaterialApp(home: SonidosScreen()),
+        ),
       );
       await t.pumpAndSettle();
       expect(find.text('Mixto'), findsOneWidget);
@@ -432,6 +643,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byTooltip('Detener Lluvia'), findsOneWidget);
       await t.tap(find.byTooltip('Detener Lluvia'));
+      await t.pump(const Duration(seconds: 3));
       await t.pumpAndSettle();
       expect(find.byTooltip('Iniciar Lluvia'), findsOneWidget);
     });
@@ -441,16 +653,63 @@ void main() {
 class PistaGrabadora implements PistaAmbiente {
   String? ruta;
   double vol = 0;
-  int inicios = 0;
+  final posiciones = <Duration>[];
+  int pausas = 0;
   int paradas = 0;
+  int sonando = 0;
   @override
   Future<void> cargar(String r) async => ruta = r;
   @override
   Future<void> volumen(double v) async => vol = v;
   @override
-  Future<void> desdeElInicio() async => inicios++;
+  Future<void> desde(Duration p) async {
+    posiciones.add(p);
+    sonando = 1;
+  }
+
   @override
-  Future<void> parar() async => paradas++;
+  Future<void> pausar() async => pausas++;
+  @override
+  Future<void> reanudar() async {}
+  @override
+  Future<void> parar() async {
+    paradas++;
+    sonando = 0;
+  }
+
   @override
   Future<void> soltar() async {}
+}
+
+class SesionFalsa implements SesionAmbiente {
+  final interrupcion = StreamController<bool>.broadcast();
+  final audifonos = StreamController<void>.broadcast();
+  bool activa = false;
+  @override
+  Future<void> activar() async => activa = true;
+  @override
+  Future<void> soltar() async => activa = false;
+  @override
+  Stream<bool> get interrupciones => interrupcion.stream;
+  @override
+  Stream<void> get audifonosFuera => audifonos.stream;
+}
+
+/// Duración de un .m4a leyendo su cabecera `mvhd` (sin decodificar).
+double segundosM4a(File f) {
+  final b = f.readAsBytesSync();
+  for (var i = 0; i < b.length - 24; i++) {
+    if (b[i] == 0x6d &&
+        b[i + 1] == 0x76 &&
+        b[i + 2] == 0x68 &&
+        b[i + 3] == 0x64) {
+      final d = ByteData.sublistView(b, i + 4);
+      final version = d.getUint8(0);
+      if (version == 1) {
+        return d.getUint64(24) / d.getUint32(20);
+      }
+      return d.getUint32(16) / d.getUint32(12);
+    }
+  }
+  throw StateError('sin mvhd: ${f.path}');
 }
