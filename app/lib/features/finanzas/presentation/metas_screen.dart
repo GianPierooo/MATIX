@@ -324,7 +324,9 @@ class MetaDetalleScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              child: DefaultTextStyle(
+              // merge: hereda la letra de la app (un DefaultTextStyle con un
+              // TextStyle suelto la reemplaza por la del sistema).
+              child: DefaultTextStyle.merge(
                 style: const TextStyle(color: Colors.white),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
