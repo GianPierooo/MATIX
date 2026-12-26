@@ -894,6 +894,10 @@
 > quita lo último dictado en esa charla; aviso sin internet según el teléfono.
 > Bancos sellados (agentes sin ver el código, una medida): 27/40 y 32/40,
 > ninguna alarma con hora equivocada.
+> Rutina de la noche programada 4 noches adelante (antes 2): si no abre la
+> app, igual le llega "Hora de ir a la cama"; 8 avisos dentro del tope de
+> iPhone, la de esta noche primero. La meta del plan va en la noche de hoy;
+> las siguientes con la hora guardada hasta que la app recalcule.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

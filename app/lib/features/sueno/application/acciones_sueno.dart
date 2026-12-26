@@ -71,7 +71,7 @@ Future<void> _programarRutina(
   DateTime ahora,
 ) async {
   final n = ref.read(notificacionesServiceProvider);
-  for (var i = 0; i < 4; i++) {
+  for (var i = 0; i < kNochesRutina * 2; i++) {
     await n.cancelar(idRutina(i ~/ 2, i % 2));
   }
   final prefs = await SharedPreferences.getInstance();
@@ -123,7 +123,7 @@ List<NocheProgramada> nochesDeRutina(
   HorarioSueno h,
   AjusteSueno? plan,
   DateTime ahora, {
-  int n = 2,
+  int n = kNochesRutina,
 }) {
   var noche = h.proximaHoraDeDormir(ahora);
   final enCurso = nocheConMeta(h.proximaNoche(ahora), plan);
@@ -138,6 +138,14 @@ List<NocheProgramada> nochesDeRutina(
   }
   return out;
 }
+
+/// Cuántas noches adelante se programa la rutina: si no abre la app en unos
+/// días, igual le llega "Hora de ir a la cama". Son 2 avisos por noche (8 en
+/// total), dentro del tope de iPhone ([kTopeIos]), que deja primero los más
+/// cercanos. El plan gradual fija la meta de esta noche; las siguientes van
+/// con la hora guardada (más temprano que la meta) hasta que la app abra y
+/// recalcule.
+const kNochesRutina = 4;
 
 /// Noches de la rutina programada (`escribirNochesRutina`).
 const kRutinaNoches = 'sueno_rutina_noches';

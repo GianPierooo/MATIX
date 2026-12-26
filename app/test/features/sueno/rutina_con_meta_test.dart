@@ -20,11 +20,13 @@ AjusteSueno plan(DateTime meta) => AjusteSueno(
 void main() {
   final h = HorarioSueno({});
 
-  test('sin plan: las dos próximas noches a las 10 pm', () {
+  test('sin plan: las 4 próximas noches a las 10 pm', () {
     final n = nochesDeRutina(h, null, lima(2026, 12, 22, 18));
     expect(n.map((e) => e.inicio), [
       lima(2026, 12, 22, 22),
       lima(2026, 12, 23, 22),
+      lima(2026, 12, 24, 22),
+      lima(2026, 12, 25, 22),
     ]);
     final r = rutinaNoche(n.first, lima(2026, 12, 22, 18));
     expect(r.map((a) => a.cuando), [
@@ -33,13 +35,21 @@ void main() {
     ]);
   });
 
-  test('con plan: esa noche según la meta; la siguiente, la guardada', () {
+  test('con plan: esa noche según la meta; las siguientes, la guardada', () {
     final ahora = lima(2026, 12, 22, 18);
     final n = nochesDeRutina(h, plan(lima(2026, 12, 22, 23, 30)), ahora);
     expect(n.map((e) => e.inicio), [
       lima(2026, 12, 22, 23, 30),
       lima(2026, 12, 23, 22),
+      lima(2026, 12, 24, 22),
+      lima(2026, 12, 25, 22),
     ]);
+    // Cada noche con sus dos avisos, todos distintos y en orden.
+    final avisos = [for (final x in n) ...rutinaNoche(x, ahora)];
+    expect(avisos, hasLength(8));
+    for (var i = 1; i < avisos.length; i++) {
+      expect(avisos[i].cuando.isAfter(avisos[i - 1].cuando), isTrue);
+    }
     final r = rutinaNoche(n.first, ahora);
     expect(r.map((a) => a.cuando), [
       lima(2026, 12, 22, 22, 30),
@@ -52,7 +62,7 @@ void main() {
     final ahora = lima(2026, 12, 22, 22, 50);
     final n = nochesDeRutina(h, plan(lima(2026, 12, 22, 23, 30)), ahora);
     expect(n.first.inicio, lima(2026, 12, 22, 23, 30));
-    expect(n.last.inicio, lima(2026, 12, 23, 22));
+    expect(n[1].inicio, lima(2026, 12, 23, 22));
     // Solo queda "Hora de ir a la cama".
     expect(
       rutinaNoche(n.first, ahora).single.cuando,
