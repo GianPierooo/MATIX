@@ -503,6 +503,8 @@ String? _sospecha(String n, List<Cosa> cosas, DateTime ahora) {
   }
   // "44 90", "2 50": una cifra partida que nadie juntó.
   if (hayMonto && RegExp(r'(?<![\d.,:/]|las |el |del )\d{1,3} \d{2,3}(?![\d:.,/]| ?(?:de\s|ml|gr?\b|kilo|min|soles de))').hasMatch(n)) return 'cifra';
+  // "5000 1200", "1000 5", "1000 y 200 en el cable": no se sabe si es uno o dos.
+  if (hayMonto && RegExp(r'(?<![\d.,:/])(?:\d{4,6} \d{1,4}|\d{1,3}000 y \d{2,3})(?![\d:.,/]| ?(?:de\s|ml\b|gr?\b|kilo|min|veces|cuotas?|mes|semana|dias?|horas?|por\s+ciento))').hasMatch(n)) return 'cifra';
   // Se corrigió y no se supo qué: "ya no es el 9, la pasaron para el 16".
   if (guarda.isNotEmpty && _cambioDicho.hasMatch(n)) return 'cambio';
   for (final c in guarda) {

@@ -730,5 +730,9 @@ más bajó los relatos fue no marcar una cosa que se quedó con la siguiente (`_
 En el banco de relatos anterior eso bajó de 16 a 14 en silencio y costó uno de los 14 que
 quedaban bien enteros. Con 60 frases, la diferencia de las cortas (2 a 1) es muy chica para sacar conclusiones.
 
-**Sigue flojo:** «mil 200» se guarda como 200; en relatos, dos cosas en un mismo trozo y
+**Arreglado después de esa medición:** «mil 200» se guardaba como 200. `milesDichos` junta
+palabra y cifra («dos mil 300», «mil 200 con 50», «1,200»); «mil 5» o «mil y 200 en el
+cable» muestran la tarjeta. Pruebas en `mil_y_cifra_test.dart`.
+
+**Sigue flojo:** en relatos, dos cosas en un mismo trozo y
 deudas entre varios. Falta probarlo en el teléfono.

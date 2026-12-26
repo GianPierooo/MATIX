@@ -413,17 +413,58 @@ class _Tok {
 
 final RegExp _tokenRe = RegExp(r'[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+|\d+(?:[.,:]\d+)?|\S');
 
+/// Tras esto el número cuenta otra cosa: «mil 3 veces», «mil 15 de enero».
+const _noEsResto =
+    r'mil|veces|cuotas?|meses|mes|semanas?|d[ií]as?|horas?|minutos?|min|am|pm|por ciento|'
+    r'de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre)';
+
+final _palabraNumero = [
+  ..._unidades.keys,
+  ..._decenas.keys,
+  ..._centenas.keys,
+  'dieciséis', 'veintidós', 'veintitrés', 'veintiséis', 'veintiún',
+].where((w) => w != 'cero' && w != 'uno').join('|');
+
+final _comaDeMiles = RegExp(r'(?<![\d.,:/])[1-9]\d{0,2}(?:,\d{3})+(?![\d,]\d|\d)');
+
+/// «mil 200», «dos mil 300», «treinta y cinco mil 50»: el dictado mezcla
+/// palabra y cifra.
+final _milYCifra = RegExp(
+  '(?<![\\p{L}\\d.,:/])(?<!\\d )(?:((?:(?:$_palabraNumero) (?:y )?)+))?mil (?=\\d{2,3}(?!\\d))',
+  caseSensitive: false,
+  unicode: true,
+);
+
 final _miles = RegExp(
-  r'(?<![\p{L}\d.,:/])(\d{1,3}) mil(?: (\d{3})(?![\d.,:]\d|\d| (?:mil|veces)(?!\p{L}))| ((?:cien(?:to)?|\p{L}+cientos|quinientos)(?: \p{L}+(?: y \p{L}+)?)?)(?!\p{L}))?(?!\p{L})',
+  '(?<![\\p{L}\\d.,:/])(\\d{1,3}) mil(?: (\\d{2,3}(?:[.,]\\d{1,2})?)(?![\\d.,:]\\d|\\d|%| (?:$_noEsResto)(?!\\p{L}))| ((?:cien(?:to)?|\\p{L}+cientos|quinientos)(?: \\p{L}+(?: y \\p{L}+)?)?)(?!\\p{L}))?(?!\\p{L})',
   caseSensitive: false,
   unicode: true,
 );
 
 /// «10 mil», «2 mil 500», «3 mil quinientos» → 10000, 2500, 3500. Con dígitos
 /// delante, "mil" solo valía mil: «gasté 2 mil» se anotaba como S/ 1000.
-String milesDichos(String s) => s.replaceAllMapped(_miles, (m) {
-  var resto = int.tryParse(m[2] ?? '') ?? 0;
-  var cola = '';
+String milesDichos(String dicho) {
+  final s = dicho.replaceAllMapped(_milYCifra, (m) {
+    final w = m[1]?.trim();
+    if (w == null) return '1 mil ';
+    // «el quince mil 200»: el 15 es el día.
+    if (RegExp(r'(?:^|\s)(?:el|d[ií]a|las?)\s$', caseSensitive: false)
+        .hasMatch(dicho.substring(0, m.start))) {
+      return '$w, 1 mil ';
+    }
+    final n = int.tryParse(_numerosEnPalabras(w));
+    return n == null || n > 999 ? m[0]! : '$n mil ';
+  });
+  // «1,200»: la coma es de miles, no separa dos cosas.
+  return _juntarMiles(
+    s.replaceAllMapped(_comaDeMiles, (m) => m[0]!.replaceAll(',', '')),
+  );
+}
+
+String _juntarMiles(String s) => s.replaceAllMapped(_miles, (m) {
+  final cifras = (m[2] ?? '').split(RegExp('[.,]'));
+  var resto = int.tryParse(cifras.first) ?? 0;
+  var cola = cifras.length > 1 ? '.${cifras[1]}' : '';
   if (m[3] != null) {
     final x = _numerosEnPalabras(m[3]!);
     final d = RegExp(r'^\d+').firstMatch(x);

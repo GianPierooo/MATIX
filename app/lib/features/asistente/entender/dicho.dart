@@ -225,6 +225,7 @@ final List<(RegExp, String)> _dictado = [
     r'$1.$2 soles',
   ),
   (_re('$_i(\\d+) con (\\d{2})$_f(?= de \\p{L})'), r'$1.$2 soles'),
+  (_re('$_i(\\d{3,}) con (\\d{2}) soles$_f'), r'$1.$2 soles'),
   (_re('$_i(\\d+) c[eé]ntimos$_f'), r'0.$1 soles'),
   (_re('$_i(\\d+) con (\\d{2})$_f(?=,? (?:y )?\\p{L}+ (?:por|a|en) \\d)'), r'$1.$2 soles'),
   // Formas de decir que se gastó, entró o se movió plata.

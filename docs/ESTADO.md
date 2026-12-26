@@ -65,7 +65,7 @@
 > entiende lo deja en Apuntes como «Por revisar». Lo largo sale en una lista
 > para marcar. Errores en silencio a ciegas, por cada 60: cortas de 2 a 1,
 > relatos de 17 a 3. «Me levanto a las 5» pone la alarma y un trámite a las
-> nueve es de la mañana. `speech_to_text` sigue en la versión estable. Detalle en
+> nueve es de la mañana. «Mil 200» ya se guarda como 1200. `speech_to_text` sigue en la versión estable. Detalle en
 > `docs/Asistente_Sin_IA.md`, sección 16. Sin probar en el teléfono.
 >
 > **APRENDE LO QUE OYE MAL (26-dic-2026):** al corregir una palabra la recuerda: con
