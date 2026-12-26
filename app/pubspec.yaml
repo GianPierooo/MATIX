@@ -191,6 +191,9 @@ flutter:
     - assets/sonido/mixto/
     - assets/sonido/ambientes/
     - shorebird.yaml
+    # Inter (SIL OFL 1.1) dentro de la app: google_fonts la toma de aquí por
+    # el nombre del archivo y no la baja (allowRuntimeFetching = false).
+    - assets/fuentes/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

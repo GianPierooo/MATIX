@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/error_api.dart';
+import 'theme/matix_typography.dart';
 import 'core/notificaciones/acciones_notif.dart'
     show atenderAccionNotif, posponerAvisoA, tituloDeAviso;
 import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
@@ -90,6 +91,8 @@ import 'features/metas/presentation/mis_metas_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Inter va dentro de la app; nunca se baja de internet.
+  prepararLetraMatix();
   // Sin esto, `DateFormat('...', 'es')` lanza LocaleDataException en
   // dispositivos que no traen pre-cargado el locale español.
   await initializeDateFormatting('es', null);
