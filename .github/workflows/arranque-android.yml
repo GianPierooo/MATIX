@@ -39,7 +39,7 @@ jobs:
         run: |
           flutter pub get
           flutter build apk --release --target-platform android-x64 --no-tree-shake-icons \
-            --dart-define=MATIX_ENV=prod --dart-define=MATIX_BUILD_NUMBER=99999 \
+            --dart-define=MATIX_BUILD_NUMBER=99999 \
             --dart-define=SUPABASE_URL=https://ci.invalid --dart-define=SUPABASE_ANON_KEY=ci
       - name: Preparar el emulador (Android 16)
         run: |

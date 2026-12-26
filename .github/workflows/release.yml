@@ -22,8 +22,6 @@
 #   GOOGLE_SERVICES_JSON_B64         → Firebase Android.
 #   ANDROID_KEYSTORE_B64, ANDROID_STORE_PASSWORD, ANDROID_KEY_PASSWORD,
 #   ANDROID_KEY_ALIAS                → firma estable del APK.
-#   MATIX_API_URL, MATIX_API_KEY     → cerebro (retirado; se pasan mientras haya
-#                                      secciones sin migrar, que degradan solas).
 #   iOS (si falta alguno, el job de iOS se salta sin romper el CI):
 #   APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_IDENTIFIER,
 #   APP_STORE_CONNECT_PRIVATE_KEY (.p8), IOS_CERTIFICATE_PRIVATE_KEY (RSA PEM),
@@ -469,8 +467,6 @@ jobs:
         env:
           MODO: ${{ needs.changes.outputs.modo }}
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
-          MATIX_API_URL: ${{ secrets.MATIX_API_URL }}
-          MATIX_API_KEY: ${{ secrets.MATIX_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           BUILD_NUMBER: ${{ github.run_number }}
@@ -497,9 +493,6 @@ jobs:
             shorebird release android --artifact apk --target-platform android-arm64 \
               --flutter-version=3.44.1 \
               --build-number=$VC \
-              --dart-define=MATIX_API_URL="$MATIX_API_URL" \
-              --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
-              --dart-define=MATIX_ENV=prod \
               --dart-define=MATIX_BUILD_NUMBER=$BUILD_NUMBER \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
               --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
@@ -519,9 +512,6 @@ jobs:
             N=$(python3 ../.github/scripts/version_android.py build "$BASE")
             echo "Patch contra el release $BASE (build $N)"
             shorebird patch android --release-version="$BASE" --track=stable \
-              --dart-define=MATIX_API_URL="$MATIX_API_URL" \
-              --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
-              --dart-define=MATIX_ENV=prod \
               --dart-define=MATIX_BUILD_NUMBER=$N \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
               --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
@@ -826,8 +816,6 @@ jobs:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          MATIX_API_URL: ${{ secrets.MATIX_API_URL }}
-          MATIX_API_KEY: ${{ secrets.MATIX_API_KEY }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
@@ -836,9 +824,6 @@ jobs:
             shorebird release ios --flutter-version=3.44.1 \
               --build-number=$N \
               --export-options-plist=$HOME/export_options.plist \
-              --dart-define=MATIX_API_URL="$MATIX_API_URL" \
-              --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
-              --dart-define=MATIX_ENV=prod \
               --dart-define=MATIX_BUILD_NUMBER=$N \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
               --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
@@ -849,9 +834,6 @@ jobs:
             echo "Patch contra el release $BASE"
             shorebird patch ios --release-version="$BASE" --track=stable \
               --export-options-plist=$HOME/export_options.plist \
-              --dart-define=MATIX_API_URL="$MATIX_API_URL" \
-              --dart-define=MATIX_API_KEY="$MATIX_API_KEY" \
-              --dart-define=MATIX_ENV=prod \
               --dart-define=MATIX_BUILD_NUMBER=$N \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
               --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
@@ -919,7 +901,6 @@ jobs:
           set -euo pipefail
           flutter pub get
           flutter build web --release --no-wasm-dry-run \
-            --dart-define=MATIX_ENV=prod \
             --dart-define=MATIX_BUILD_NUMBER=$BUILD_NUMBER \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
