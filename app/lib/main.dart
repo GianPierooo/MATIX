@@ -44,7 +44,6 @@ import 'features/matix/providers/captura_apunte_providers.dart';
 import 'features/matix/providers/navegacion_matix_provider.dart';
 import 'features/proyectos/presentation/detalle_proyecto_screen.dart';
 import 'features/push/application/push_service.dart';
-import 'features/wakeword/providers/wakeword_providers.dart';
 import 'features/tareas/presentation/nueva_tarea_screen.dart';
 import 'features/tareas/providers/tareas_providers.dart';
 import 'features/tareas/presentation/revision_vencidas_screen.dart';
@@ -271,8 +270,6 @@ class _MatixAppState extends ConsumerState<MatixApp>
     unawaited(_capturarCompartidoInicial(share));
 
     WidgetsBinding.instance.addObserver(this);
-    // El wake word se quitó con la IA: si quedó prendido, se apaga una vez.
-    unawaited(apagarWakeWordViejo(ref.read(wakeWordBgServiceProvider)));
   }
 
   @override

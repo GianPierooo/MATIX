@@ -16,6 +16,21 @@
 > `.github/workflows/arranque-android.yml` abre el APK release en un emulador
 > (Android 16) y bloquea la publicación completa si la app se cierra.
 >
+> **SIN IA DE VERDAD, LIMPIEZA (26-dic-2026):** se borró el código viejo de IA
+> que estaba apagado (unas 21 000 líneas): `cerebroActivo`, `chatIaActivo` y el
+> interruptor por sección ya no existen; `MatixClient` y los repositorios HTTP
+> del cerebro tampoco, todo va directo a Supabase. Fuera briefing y cierre
+> viejos, cámara en vivo, modos, nudges (queda `kMaxNudges`), proactividad,
+> Spotify, mascota, modelo, Sobre mí, manos libres, wake word, voz en la nube,
+> Whisper, adjuntar documento o audio en el chat, acción en la PC, notis
+> proactivas, rollover y pendientes de confirmar. La voz es solo la del
+> teléfono (dictado y TTS). Los botones de la notificación usan las RPC de
+> Supabase. Fuera del pubspec: `record`, `audioplayers` y `path_provider`.
+> `test/core/sin_ia_test.dart` falla si `app/lib` o `supabase/functions`
+> nombran a un proveedor de IA o llaman a un host fuera de los permitidos.
+> La carpeta `cerebro/` y las tablas de la base se quedan (borrarlas lo decide
+> Gian).
+>
 > **VOZ SIN IA (23-dic-2026):** motor nuevo en `features/asistente/entender/`.
 > Dictas varias cosas de un tiro y cada una sale en su tarjeta con tipo, día,
 > hora y monto; se corrige, se quita o se guarda todo con un toque, con
@@ -795,7 +810,7 @@
 | Capa | Estado | Evidencia |
 |---|---|---|
 | 1 — Armazón del hub | HECHA | migr. 0001+, `home_shell`, CRUD completo, notis locales |
-| 2 — Chat/voz | HECHA | `matix/chat.py`, 128 tools, Whisper, manos libres, wake word |
+| 2 — Chat/voz | HECHA, sin IA desde dic-2026 | chat local determinista (`features/asistente`, `MatixChatLocal`), dictado y voz del teléfono; Whisper, manos libres y wake word retirados |
 | 3 — Memoria/RAG | HECHA | migr. 0048 `recuerdos` (RAG unificado auto-recuperado), tutor |
 | 4 — Google | PARCIAL | OAuth (0007), `routers/google.py`, Calendar con sync manual |
 | 5 — Casa (Home Assistant) | Fuera del repo | stack Docker local (homeassistant/whisper/piper) |
