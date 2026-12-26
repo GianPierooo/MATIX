@@ -18,6 +18,7 @@ import '../../asistente/entender/tiempo.dart' show tiemposDe;
 import '../../asistente/entender/confirmar.dart';
 import '../../asistente/entender/guardar_cosas.dart';
 import '../../asistente/entender/plata_dicha.dart' show porRevisar;
+import '../../asistente/entender/ruido.dart';
 import '../../asistente/entender/plata_y_metas.dart';
 import '../../asistente/entender/por_confirmar.dart';
 import '../../asistente/entender/vocabulario.dart' show reConQue;
@@ -37,7 +38,7 @@ import '../../atajos/domain/atajo.dart';
 import '../../finanzas/application/finanzas_chat.dart';
 import '../../finanzas/domain/captura_rapida.dart' show parsearMovimiento;
 import '../../finanzas/domain/catalogo_finanzas.dart' show ArbolCategorias;
-import '../../finanzas/domain/deudas.dart' show AccionDeuda, OrdenDeuda, detectarDeuda;
+import '../../finanzas/domain/deudas.dart' show AccionDeuda, DireccionDeuda, OrdenDeuda, detectarDeuda;
 import '../../finanzas/domain/movimiento.dart' show TipoMovimiento;
 import '../../finanzas/domain/pagos.dart' show fechaDePago;
 import '../../finanzas/domain/planificacion.dart' show Frecuencia;
@@ -440,7 +441,7 @@ class MatixChatLocal implements MatixChatRepository {
     final ahora = _reloj();
     _dicho = mensaje;
     // Paso 1 del pipeline: sin llamado, muletillas ni números en palabras.
-    final limpio = prepararFrase(mensaje);
+    final limpio = prepararFrase(quitarRuido(mensaje));
     await _porConfirmar.cargar();
     if (_porConfirmar.actual != null &&
         (mensaje == guardarTarjeta || mensaje == cancelarTarjeta)) {
@@ -540,7 +541,7 @@ class MatixChatLocal implements MatixChatRepository {
 
   Future<ChatTurno> _otraCosa(String mensaje, DateTime ahora) async {
     final m = sinEntrada(mensaje);
-    final limpio = prepararFrase(m);
+    final limpio = prepararFrase(quitarRuido(m));
     final t = await _porCosas(m, limpio, ahora) ?? await _entender(limpio, ahora);
     if (t == null) return _preguntarQueQuiso(m);
     _recordarUltima(m, t, ahora);

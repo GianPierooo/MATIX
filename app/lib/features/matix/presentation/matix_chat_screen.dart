@@ -280,7 +280,8 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     if (!mounted || texto == null) return;
     // Pregúntale a Matix: lo dictado se manda solo (todo se puede deshacer o
     // corregir con los chips). En el chat con IA, el usuario revisa y envía.
-    if (_esAsistente) {
+    // Si se cortó a la mitad, queda en el campo para revisarlo.
+    if (_esAsistente && !notifier.seCorto) {
       _controller.text = texto;
       await _enviar();
       return;
@@ -361,8 +362,10 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
 
     // Errores de voz: mostramos snackbar y limpiamos el flag.
     ref.listen<EstadoVoz>(vozNotifierProvider, (prev, next) {
+      // Se calló: el dictado termina solo, sin tener que tocar parar.
+      if (next.termino && !(prev?.termino ?? false)) _detenerYTranscribir();
       if (next.fase == FaseVoz.error && next.error != null) {
-        final permanente = next.error!.contains('ajustes del sistema');
+        final permanente = next.error!.contains('permiso del micrófono');
         _mostrarErrorVoz(next.error!, permisoPermanente: permanente);
       }
     });

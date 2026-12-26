@@ -214,6 +214,8 @@ bool _hizo(String esperado, ChatTurno t) => esperado
         'crear_tarea_fecha_ampliada' => 'crear_tarea',
         'plata_registrar' => 'crear_movimiento',
         'comida_registrar' => 'registrar_comida',
+        'comida_agua' => 'registrar_agua',
+        'comida_peso' => 'registrar_peso',
         'crear_evento' || 'agendar_evento' => 'crear_evento',
         _ => e,
       }),

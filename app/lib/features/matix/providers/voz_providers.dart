@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/dictado_nativo_service.dart';
+import 'asistente_providers.dart';
 
 /// Estado de la cápsula de dictado del composer del chat. Dicta el
 /// reconocedor del TELÉFONO: el audio no sale a ningún lado.
@@ -24,22 +25,29 @@ class EstadoVoz {
     this.fase = FaseVoz.idle,
     this.error,
     this.duracion = Duration.zero,
+    this.termino = false,
   });
 
   final FaseVoz fase;
   final String? error;
   final Duration duracion;
 
+  /// El dictado se acabó solo (silencio, tope, salió de la app): falta
+  /// recoger el texto.
+  final bool termino;
+
   EstadoVoz copyWith({
     FaseVoz? fase,
     Object? error = _kSentinel,
     Duration? duracion,
+    bool? termino,
   }) {
     return EstadoVoz(
       fase: fase ?? this.fase,
       error:
           identical(error, _kSentinel) ? this.error : error as String?,
       duracion: duracion ?? this.duracion,
+      termino: termino ?? this.termino,
     );
   }
 
@@ -62,28 +70,55 @@ class VozNotifier extends AutoDisposeNotifier<EstadoVoz> {
   ValueListenable<String> get oido => _nativo.enVivo;
 
   @override
-  EstadoVoz build() => const EstadoVoz();
+  EstadoVoz build() {
+    final nativo = _nativo;
+    // Salió de la pantalla escuchando: el micrófono no se queda abierto.
+    ref.onDispose(() {
+      if (_sesionNativa) nativo.cancelarSesion().ignore();
+      _sesionNativa = false;
+    });
+    return const EstadoVoz();
+  }
 
   bool _sesionNativa = false;
+  bool _abriendo = false;
+
+  /// Se cortó o llegó al tope: conviene revisar antes de mandarlo.
+  bool get seCorto => _nativo.fin != null;
 
   /// Empieza a escuchar con el dictado del teléfono. Si no se puede (sin
   /// permiso o sin reconocedor), el estado pasa a `error` con un mensaje claro.
   Future<void> iniciar() async {
-    if (state.fase == FaseVoz.grabando ||
+    if (_abriendo ||
+        state.fase == FaseVoz.grabando ||
         state.fase == FaseVoz.transcribiendo) {
       return;
     }
-    final ok = await _nativo.iniciarSesion();
+    _abriendo = true;
+    // Matix no se escucha a sí mismo.
+    try {
+      await ref.read(ttsAsistenteProvider).detener();
+    } catch (_) {}
+    var vive = true;
+    ref.onDispose(() => vive = false);
+    final nativo = _nativo;
+    final ok = await nativo.iniciarSesion();
+    _abriendo = false;
+    if (!vive) return nativo.cancelarSesion();
     if (!ok) {
-      state = const EstadoVoz(
+      state = EstadoVoz(
         fase: FaseVoz.error,
-        error: 'No pude usar el reconocimiento de voz del teléfono. Revisa '
-            'el permiso del micrófono y que tengas el dictado de Google.',
+        error: nativo.fin?.aviso ?? FinDictado.sinReconocedor.aviso,
       );
       return;
     }
     _sesionNativa = true;
     state = const EstadoVoz(fase: FaseVoz.grabando);
+    nativo.alTerminar?.then((_) {
+      if (vive && _sesionNativa && state.fase == FaseVoz.grabando) {
+        state = state.copyWith(termino: true);
+      }
+    }).ignore();
   }
 
   /// Llamado por un `Ticker` o `Timer.periodic` en la UI para
@@ -104,10 +139,13 @@ class VozNotifier extends AutoDisposeNotifier<EstadoVoz> {
     _sesionNativa = false;
     final texto = await _nativo.terminarSesion();
     if (texto.isEmpty) {
-      state = const EstadoVoz(
+      final por = _nativo.fin?.aviso ?? '';
+      state = EstadoVoz(
         fase: FaseVoz.error,
-        error: 'No te escuché bien. Vuelve a intentar, más cerca del '
-            'teléfono.',
+        error: por.isNotEmpty
+            ? por
+            : 'No te escuché bien. Vuelve a intentar, más cerca del '
+                'teléfono.',
       );
       return null;
     }

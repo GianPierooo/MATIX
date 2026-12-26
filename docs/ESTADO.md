@@ -49,6 +49,15 @@
 > el chat y en la hoja. Sin contestar, la tarjeta espera en Matix y sale en Hoy. Se
 > apaga en Atajos, "Confirmar pagos y deudas antes de guardar". Sin probar en teléfono.
 >
+> **DICTADO A FONDO (26-dic-2026):** limpia lo que ensucia el dictado (cifras
+> partidas, repeticiones, muletillas), corrige lo mal oído con los nombres que ya hay
+> en el teléfono y muestra la tarjeta cuando algo no cuadra. El micrófono dice por qué
+> se detuvo y no pierde lo dicho. Comida, agua, peso, sueño, entreno y apuntes se
+> corrigen o deshacen desde el chat. Medido a ciegas en tres bancos de 120 frases:
+> 74,2, 46,7 y 77,5 %, con 11, 35 y 9 errores en silencio (tras corregir, 3, 7 y 5).
+> Falla sobre todo al contar una historia. Sin probar en teléfono. Detalle en
+> `docs/Asistente_Sin_IA.md`, 15.
+>
 > **VOZ SIN IA (23-dic-2026):** motor nuevo en `features/asistente/entender/`.
 > Dictas varias cosas de un tiro y cada una sale en su tarjeta con tipo, día,
 > hora y monto; se corrige, se quita o se guarda todo con un toque, con

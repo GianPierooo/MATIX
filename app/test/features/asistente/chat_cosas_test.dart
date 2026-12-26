@@ -420,6 +420,8 @@ void main() {
       ]) {
         final w = MundoVoz();
         await w.correr(f);
+        // Con un monto suelto primero lo muestra.
+        if (w.tarjeta.actual != null) await w.correr('sí');
         final luz = w.movs.lista.where((m) => m.nota.startsWith('Luz'));
         expect(luz.single.monto, 80, reason: f);
       }
@@ -521,7 +523,7 @@ void main() {
     test('apunte sin "que" y sueldo con su nombre', () async {
       final w = MundoVoz();
       await w.correr('anota que mi talla de zapato es 41');
-      expect(w.ultimo.respuesta, contains('«mi talla de zapato es 41»'));
+      expect(w.ultimo.respuesta, contains('Mi talla de zapato es 41'));
       for (final f in ['me llegó el sueldo 1800', 'ya llegó mi sueldo 1800', 'me llego 1800 de sueldo']) {
         final x = MundoVoz();
         await x.correr(f);

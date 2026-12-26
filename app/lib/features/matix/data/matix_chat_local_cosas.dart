@@ -29,6 +29,11 @@ extension _Cosas on MatixChatLocal {
     r'^(?:(?:no|ay|uy|perdon|espera|digo|miento|me\s+equivoque)[,\s]+)*(?:mejor|digo|perdon|era|eran|fue|fueron|en\s+realidad|que\s+sea|ponl[oa]|cambial[oa]|no)(?![a-z])',
   );
 
+  /// "no a las 7", "no 40", "eran tres": solo un dato, nada nuevo.
+  static final _soloUnDato = RegExp(
+    r'^no,?\s+(?:(?:eran?|fue|fueron|son)\s+)?(?:a\s+las?\s+)?[\w:.]+(?:\s+(?:minutos|horas|vasos|soles|kilos|[ap]m|de\s+la\s+(?:manana|tarde|noche)))?$',
+  );
+
   void _recordarUltima(String frase, ChatTurno t, DateTime ahora) {
     _ultima = null;
     if (_guardador == null || t.deshacer == null) return;
@@ -67,22 +72,51 @@ extension _Cosas on MatixChatLocal {
         !RegExp(r'\d').hasMatch(prepararDicho(resto, ahora)) &&
             fechas.normFecha(resto).split(' ').length > 5)
       return null;
-    final frase = '${u.frase}, no, mejor $resto';
+    // "no, a las 7" tras "dormí de 11 a 6": la hora a la que despertó.
+    final horaSola = RegExp(
+      r'^(?:me\s+desperte\s+)?a\s+las?\s+(\d{1,2}(?::\d\d)?)$',
+    ).firstMatch(fechas.normFecha(prepararDicho(resto, ahora)).trim());
+    final horas = u.cosa.tipo != TipoCosa.sueno || horaSola == null
+        ? const <RegExpMatch>[]
+        : RegExp(r'\d{1,2}(?::\d\d)?').allMatches(u.frase).toList();
+    final frase = horas.length < 2
+        ? '${u.frase}, no, mejor $resto'
+        : u.frase.replaceRange(horas.last.start, horas.last.end, horaSola![1]!);
     final cs = entender(frase, ahora);
-    if (cs.length != 1) return null;
+    // "no a las 7" no es un evento llamado «No».
+    final ChatTurno? nada = _soloUnDato.hasMatch(n)
+        ? _turno(
+            'No supe qué corregir de «${_corto(u.frase)}». Tócalo en su '
+            'pantalla o dímelo completo.',
+          )
+        : null;
+    if (cs.length != 1) return nada;
     final c = cs.single;
-    if (c.tipo != u.cosa.tipo ||
+    // Lo que cambia no siempre es el monto o la hora de inicio.
+    final porTexto =
+        c.segura &&
+        c.tipo == u.cosa.tipo &&
+        const {
+          TipoCosa.agua,
+          TipoCosa.sueno,
+          TipoCosa.entreno,
+          TipoCosa.peso,
+        }.contains(c.tipo) &&
+        (c.texto != u.cosa.texto || c.fin != u.cosa.fin);
+    if (porTexto) {
+      // sigue
+    } else if (c.tipo != u.cosa.tipo ||
         !c.segura ||
         c.inicio == u.cosa.inicio &&
             c.monto == u.cosa.monto &&
             c.conHora == u.cosa.conHora ||
         c.titulo != u.cosa.titulo && c.monto == u.cosa.monto) {
-      return null;
+      return nada;
     }
     final d = await _leerDatos();
-    if (g.leer(c, d).falta != null) return null;
+    if (g.leer(c, d).falta != null) return nada;
     await u.deshacer.ejecutar();
-    final t = await _guardarCosa(g, c, d, ahora);
+    final t = await _conLoDeHoy(c, await _guardarCosa(g, c, d, ahora), ahora);
     _ultima = t.deshacer == null
         ? null
         : (frase: frase, cosa: c, deshacer: t.deshacer!, cuando: ahora);
@@ -97,13 +131,15 @@ extension _Cosas on MatixChatLocal {
 
   /// null = que siga el camino de siempre.
   Future<ChatTurno?> _porCosas(
-    String original,
+    String dicho,
     String limpio,
     DateTime ahora,
   ) async {
     final g = _guardador;
     if (g == null || _hayPreguntaAbierta(limpio, ahora)) return null;
     await _aprendizaje?.preparar().catchError((_) {});
+    // "tanbora" es su proyecto Tambora: se corrige con lo que ya tiene.
+    final original = corregirNombres(dicho, (await _leerDatos()).propios);
     final cosas = segunLoAprendido(entender(original, ahora), _aprendizaje);
     if (cosas.isEmpty) return null;
     final revisar = porRevisar(original, cosas, ahora) != null;
@@ -179,7 +215,7 @@ extension _Cosas on MatixChatLocal {
         // "tareas de hoy", "100 dólares a soles": preguntas sin forma de
         // pregunta. Contestar nunca guarda nada que él no pidió.
         return null;
-      } else if (_loHaceBien(c, gana, limpio, ahora) &&
+      } else if (_loHaceBien(c, gana, limpio, ahora, await _leerDatos()) &&
           // "Luis me pagó 50" con deuda: baja la deuda.
           !g.leer(c, await _leerDatos()).abono &&
           c.noVa == null &&
@@ -212,7 +248,40 @@ extension _Cosas on MatixChatLocal {
       if (t != null) return t;
     }
     if (l.elegirComida) return _elegirComida(c, l, ahora);
-    return _guardarCosa(g, c, d, ahora);
+    return _conLoDeHoy(c, await _guardarCosa(g, c, d, ahora), ahora);
+  }
+
+  /// "Hoy vas 662 de 2400 kcal", "Hoy llevas 500 de 2200 ml": como siempre.
+  Future<ChatTurno> _conLoDeHoy(Cosa c, ChatTurno t, DateTime ahora) async {
+    final agua = c.tipo == TipoCosa.agua;
+    if (t.deshacer == null ||
+        !agua && c.tipo != TipoCosa.comida ||
+        c.dia != null && !_mismoDia(c.dia!, ahora)) {
+      return t;
+    }
+    String? hoy;
+    try {
+      var r = '';
+      for (final e in _extensiones) {
+        r = (await e.intentar('cuánto llevo hoy'))?.respuesta ?? '';
+        if (r.startsWith('Hoy ')) break;
+      }
+      final i = r.indexOf(' Agua: ');
+      final ml = i < 0 ? null : r.substring(i + 7);
+      hoy = agua
+          ? (ml == null ? null : 'Hoy llevas $ml')
+          : r.startsWith('Hoy vas')
+          ? r.substring(0, i < 0 ? r.length : i)
+          : null;
+    } catch (_) {}
+    if (hoy == null) return t;
+    return ChatTurno(
+      respuesta: '${t.respuesta} $hoy',
+      toolsUsadas: t.toolsUsadas,
+      tablasCambiadas: t.tablasCambiadas,
+      correcciones: t.correcciones,
+      deshacer: t.deshacer,
+    );
   }
 
   /// Se ve antes de guardar: lo de plata y lo que no cuadra. Lo que ya
@@ -298,8 +367,25 @@ extension _Cosas on MatixChatLocal {
         return _preguntarTarjeta('Lo cambié, falta guardarlo.');
       }
     }
+    // Quiso corregir algo y no se entendió qué: se dice corto, sin perderlo.
+    if (_rePideCambio.hasMatch(n) && n.split(RegExp(r'\s+')).length <= 5) {
+      return _preguntarTarjeta(
+        'No supe qué cambiar. Dime el monto, el día o a quién, o toca la '
+        'tarjeta.',
+      );
+    }
     return null;
   }
+
+  static final _rePideCambio = RegExp(r'^(?:no|mejor|era|eran|es|son|fue|fueron)\s');
+
+  /// "no, a Marco", "era con Ana": otra persona. "al revés", "yo le debo":
+  /// el otro sentido.
+  static final _reOtraPersona = RegExp(
+    r'^(?:(?:es|era|fue)\s+)?(?:a|al|con|de|para)\s+((?:(?:mi|el|la|don|do[ñn]a)\s+)?(?!las?\b|los\b|fin\b|una?\b)\p{L}+(?:\s+\p{L}+)?)$',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   /// "no, son 60", "para el sábado": el monto o el día de lo que se ve.
   Cosa? _corregidaDicha(Cosa c, String respuesta, DateTime ahora) {
@@ -313,6 +399,42 @@ extension _Cosas on MatixChatLocal {
     final o = c.orden();
     if (c.tipo != TipoCosa.deuda || o == null) return null;
     final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+    Cosa otra({DireccionDeuda? direccion, String? persona}) => c.copyWith(
+      deuda: o.corregida(
+        direccion: direccion ?? o.direccion!,
+        persona: persona ?? o.persona,
+        monto: o.monto,
+        vence: o.vence(hoy),
+      ),
+    );
+    final ns = fechas.normFecha(sin).trim();
+    if (o.accion == AccionDeuda.prestamo && o.direccion != null) {
+      final reves = RegExp(r'^(?:es\s+)?al\s+reves$').hasMatch(ns);
+      final yo = RegExp(r'^yo\s+(?:le|les)\s+debo').hasMatch(ns);
+      final aMi = RegExp(r'^(?:[a-z]+\s+){0,2}me\s+deben?$').hasMatch(ns);
+      if (reves || yo || aMi) {
+        return otra(
+          direccion: reves
+              ? (o.direccion == DireccionDeuda.debo
+                    ? DireccionDeuda.meDeben
+                    : DireccionDeuda.debo)
+              : yo
+              ? DireccionDeuda.debo
+              : DireccionDeuda.meDeben,
+        );
+      }
+      final p = _reOtraPersona.firstMatch(sin.trim())?[1];
+      if (p != null &&
+          tiemposDe(ns).isEmpty &&
+          !RegExp(r'\d').hasMatch(ns)) {
+        return otra(
+          persona: p
+              .split(' ')
+              .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
+              .join(' '),
+        );
+      }
+    }
     final como = completarDicho(
       Cosa(
         tipo: TipoCosa.pago,
@@ -398,7 +520,22 @@ extension _Cosas on MatixChatLocal {
 
   /// ¿El comando de siempre lee lo mismo que el motor? Entonces que lo haga
   /// él (trae lugar, persona, tarjetas y chips).
-  bool _loHaceBien(Cosa c, Candidato gana, String m, DateTime ahora) {
+  bool _loHaceBien(
+    Cosa c,
+    Candidato gana,
+    String m,
+    DateTime ahora,
+    DatosAreas datos,
+  ) {
+    // Estos los guarda el guardador, que sí sabe deshacerlos y corregirlos.
+    if (const {TipoCosa.agua, TipoCosa.peso, TipoCosa.apunte}
+        .contains(c.tipo)) {
+      return false;
+    }
+    if (c.tipo == TipoCosa.comida &&
+        _guardador!.leer(c, datos).falta == null) {
+      return false;
+    }
     if (!(_crean[c.tipo]?.contains(gana.comando.nombre) ?? false)) return false;
     // Ya contestó qué es "a las 7" para este tipo de asunto: manda eso.
     if (c.alternativa != null &&

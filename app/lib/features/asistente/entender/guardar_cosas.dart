@@ -42,6 +42,7 @@ import '../../tareas/domain/ordenes_tareas.dart' show fraseFecha, unirEs;
 import '../../tareas/domain/tarea.dart';
 import 'cosa.dart';
 import 'plata_y_metas.dart';
+import 'ruido.dart' show NombresPropios;
 import 'tiempo.dart' show tiemposDe;
 import 'vocabulario.dart' show reEjercicio;
 
@@ -57,7 +58,24 @@ class DatosAreas {
     this.tipoCambio,
     this.noches = const [],
     this.deudas = const [],
+    this.nombres = const [],
   });
+
+  /// Sus proyectos y metas, para reconocerlos aunque el dictado los oiga mal.
+  final List<String> nombres;
+
+  NombresPropios get propios => NombresPropios(
+    personas: [for (final d in deudas) d.persona],
+    cosas: [
+      ...nombres,
+      for (final c in cuentas) c.nombre,
+    ],
+    comunes: [
+      for (final t in const [TipoMovimiento.gasto, TipoMovimiento.ingreso])
+        for (final c in arbol?.principales(t) ?? const <CategoriaFin>[])
+          c.nombre,
+    ],
+  );
 
   /// Para saber si "Luis me pagó 50" es de lo que te debía.
   final List<Deuda> deudas;
@@ -985,7 +1003,7 @@ class GuardadorCosas extends LectorCosas {
             ),
         ]);
         return CosaGuardada(
-          'Anotado en ${l.comida!.etiqueta.toLowerCase()}: ${l.items!.map((i) => i.alimento.nombre).join(', ')}'
+          'Anotado en ${l.comida!.etiqueta.toLowerCase()}: ${l.items!.map((i) => i.alimento.nombre).join(', ')}, ${rs.fold<double>(0, (a, r) => a + r.macros.kcal).round()} kcal'
           '${l.sinCatalogo.isEmpty ? '' : '. No encontré ${l.sinCatalogo.map((x) => '«$x»').join(' ni ')}: búscalo en Registrar'}',
           tablas: const ['nutri_registros'],
           herramienta: 'registrar_comida',
@@ -1082,7 +1100,7 @@ class GuardadorCosas extends LectorCosas {
         );
         final id = s.id;
         return CosaGuardada(
-          'Entreno anotado: ${s.titulo}',
+          'Entreno anotado: ${s.titulo}${s.minutos == null ? '' : ', ${s.minutos} min'}',
           tablas: const ['entrenos'],
           herramienta: 'registrar_entreno',
           deshacer: id == null ? null : () => repo.borrarSesion(id),

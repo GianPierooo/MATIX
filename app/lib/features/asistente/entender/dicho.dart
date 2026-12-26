@@ -5,6 +5,7 @@ library;
 
 import '../../../core/comandos/fechas_es.dart' show normFecha;
 import '../nlu/normalizar.dart';
+import 'ruido.dart';
 import 'tiempo.dart';
 import 'vocabulario.dart';
 
@@ -57,7 +58,7 @@ final List<(RegExp, String)> _dictado = [
     _re('$_i(\\d+) sol(?:es)? con (\\d{2})(?: c[eé]ntimos)?$_f(?! sol)'),
     r'$1.$2 soles',
   ),
-  (_re('${_i}se (?:fueron|fue) (?=\\d+(?:[.,]\\d+)?(?: soles)? en$_f)'), 'gasté '),
+  (_re('${_i}se (?:(?:me|nos) )?(?:fueron|fue) (?=\\d+(?:[.,]\\d+)?(?: soles)? en$_f)'), 'gasté '),
   (
     _re('${_i}me cobr(?:aron|[oó]) (?=\\d+(?:[.,]\\d+)?(?: soles)? (?:en|por)$_f)'),
     'gasté ',
@@ -679,7 +680,9 @@ String? _reemplazar(
     final previos = tiemposDe(normFecha(antes));
     for (final p in previos.reversed) {
       final mismo =
-          (t.hora && p.hora && !(t.dia && !p.dia)) || (t.dia && p.dia);
+          (t.hora &&
+              p.hora &&
+              (!(t.dia && !p.dia) || exigirPegado == false && t.partes.first.hora)) || (t.dia && p.dia);
       if (!mismo) continue;
       if (exigirPegado && normFecha(antes).substring(p.fin).trim().isNotEmpty) {
         return null;
@@ -724,7 +727,27 @@ String? _reemplazar(
     if (v.length != 1) return null;
     return '${antes.substring(0, v.single.start)}${eco[1]}${antes.substring(v.single.end)}';
   }
-  if (exigirPegado) return null;
+  // "vendí en 70 no en 65", "tres vasos no cuatro de agua": pegado al dato.
+  if (exigirPegado) {
+    final va = _re(
+      '^(?:(?:a|en|por|son|de) )?(?:s/\\s*)?(\\d+(?:[.,]\\d{1,2})?)$_f(?! *(?:[ap]m|:))',
+    ).firstMatch(despues);
+    final vino = _re(
+      '(?<![\\d:/])\\d+(?:[.,]\\d{1,2})?(?= *((?:sol(?:es)?|d[oó]lares|vasos?|minutos?|horas?|kil[oó]metros?|km|kilos?|libros?|veces)?(?: de agua)?)\\s*\$)',
+    ).firstMatch(antes);
+    if (va != null && vino != null) {
+      final cola = despues.substring(va.end);
+      final unidad = vino[1]!;
+      final sigue = unidad.isEmpty || cola.trimLeft().startsWith(unidad);
+      return '${antes.substring(0, vino.start)}${va[1]}${sigue ? '' : ' $unidad'}$cola';
+    }
+    // "le debo 80 a Luis no a Marco": vale el último.
+    final a = _re('^(a|con|de|para) (\\p{L}{2,})$_f').firstMatch(despues);
+    final b = a == null
+        ? null
+        : _re('$_i${a[1]} (?:(?:mi|el|la) )?\\p{L}{2,}\\s*\$').firstMatch(antes);
+    return b == null ? null : '${antes.substring(0, b.start)}$despues';
+  }
   // "llamar a Marcos, no, mejor escribirle": cambia la acción entera.
   if (reInfFuerte.hasMatch(n) || reInfDebil.hasMatch(n)) {
     final v = [
@@ -733,7 +756,8 @@ String? _reemplazar(
     ];
     return v.isEmpty ? null : '${antes.substring(0, v.last)}$despues';
   }
-  final m = _montoIni.firstMatch(despues);
+  final conA = despues.replaceFirst(_re('^(?:a|en|por|son) (?=\\d)'), '');
+  final m = _montoIni.firstMatch(conA);
   if (m == null) return null;
   final viejos = _re('(?<![\\d:/])(\\d+(?:[.,]\\d{1,2})?)(?![\\d:]|[ap]m)')
       .allMatches(antes)
@@ -746,7 +770,7 @@ String? _reemplazar(
   if (viejos.isEmpty) return null;
   final v = viejos.last;
   return '${antes.substring(0, v.start)}${m[1]}${antes.substring(v.end)}'
-      '${despues.substring(m.end)}';
+      '${conA.substring(m.end)}';
 }
 
 bool _conFranja(String s) => RegExp(
@@ -766,7 +790,7 @@ final _antesDeNumeros = [
 ];
 
 String prepararDicho(String texto, DateTime ahora) {
-  var s = texto.trim().replaceAll(RegExp(r'\s*\n+\s*'), ', ');
+  var s = quitarRuido(texto.trim().replaceAll(RegExp(r'\s*\n+\s*'), ', '));
   // "el 5 mil quinientos": el día y después el monto.
   s = s.replaceAllMapped(
     _re('$_i(el|día|dia) (\\d{1,2}|cinco|diez|quince|veinte|treinta) (?=(?:mil|cien|ciento|doscientos|trescientos|cuatrocientos|quinientos|seiscientos|setecientos|ochocientos|novecientos)$_f)'),

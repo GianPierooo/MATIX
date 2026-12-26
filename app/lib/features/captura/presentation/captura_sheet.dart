@@ -23,9 +23,11 @@ import '../../asistente/entender/confirmar.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/entender_providers.dart';
 import '../../asistente/entender/guardar_cosas.dart';
+import '../../asistente/entender/plata_dicha.dart' show porRevisar;
 import '../../asistente/entender/plata_y_metas.dart' show conTipo;
 import '../../asistente/entender/por_confirmar.dart';
 import '../../asistente/entender/refrescar.dart';
+import '../../asistente/entender/ruido.dart';
 import '../../asistente/entender/tarjeta_confirmar.dart';
 import '../../atajos/domain/atajo.dart';
 import '../../atajos/providers/atajos_providers.dart';
@@ -301,8 +303,13 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   }
 
   /// ¿Algo de esto pide verse antes de guardar?
+  /// Si algo no cuadra se ve aunque haya apagado la tarjeta, como en el chat.
   bool _pide(List<_Tarjeta> ts, {required bool confirma}) =>
-      confirma && ts.any((t) => pideTarjeta(t.cosa, t.lectura, ahoraLima()));
+      confirma && ts.any((t) => pideTarjeta(t.cosa, t.lectura, ahoraLima())) ||
+      _cambios.isEmpty &&
+          _forzado == null &&
+          _atajo == null &&
+          porRevisar(_texto, [for (final t in ts) t.cosa], ahoraLima()) != null;
 
   /// Las tarjetas tal como se guardarán: lo que se ve es lo que se escribe.
   List<_Tarjeta> _comoSeGuardan(List<_Tarjeta> ts, DatosAreas d) => [
@@ -435,6 +442,9 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
 
   /// El texto que se interpreta: el de la caja, o la frase del atajo
   /// aprendido si la caja calza con uno.
+  /// Cómo se llaman sus proyectos, cuentas y personas (solo en memoria).
+  NombresPropios _propios = const NombresPropios();
+
   String get _texto {
     final a = _atajo;
     if (a != null && a.comando != Atajo.cmdCrearApunte) {
@@ -446,8 +456,9 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   }
 
   /// Lo que se entendió, cada cosa por su lado, antes de las correcciones.
-  List<Cosa> _leer(String texto) {
-    if (texto.isEmpty) return const [];
+  List<Cosa> _leer(String crudo) {
+    if (crudo.isEmpty) return const [];
+    final texto = corregirNombres(crudo, _propios);
     final ahora = ahoraLima();
     final a = _atajo;
     if (_forzado == TipoCaptura.apunte ||
@@ -498,6 +509,8 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   /// Las tarjetas: lo leído con lo corregido a mano encima.
   List<_Tarjeta> _tarjetas(DatosAreas d) {
     final out = <_Tarjeta>[];
+    // Lo ya corregido a mano no cambia porque terminó de cargar algo.
+    if (_cambios.isEmpty && !d.propios.isEmpty) _propios = d.propios;
     for (final (i, c) in _leer(_texto).indexed) {
       final k = _cambios[i];
       final r = k != null && k.vale(c) ? k.sobre(c) : c;
@@ -900,6 +913,10 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
       _escuchando = true;
       _nota = null;
     });
+    // Matix no se escucha a sí mismo.
+    try {
+      ref.read(ttsAsistenteProvider).detener().ignore();
+    } catch (_) {}
     final f = _escuchar();
     _dictando = f;
     await f;
@@ -914,7 +931,10 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     }
     setState(() {
       _escuchando = false;
-      if (t.trim().isEmpty) {
+      final por = _dictado.fin?.aviso ?? '';
+      if (por.isNotEmpty) {
+        _nota = por;
+      } else if (t.trim().isEmpty && _dictado.fin == null) {
         _nota = 'No te escuché. Prueba otra vez o escríbelo.';
       }
     });

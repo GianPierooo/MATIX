@@ -78,6 +78,8 @@ String aclararPlata(String dicho) {
 }
 
 void _verbos(_T f) {
+  // "almorcé menú de 12 soles": comió y gastó.
+  f.cambia(r'^((?:hoy\s+|ayer\s+)?(?:almorce|desayune|cene|comi)\s+[^\d]+?)\s+(?:de|a|por)\s+(\d+(?:[.,]\d{1,2})?)\s+soles$', (m, g) => '${g(1)} y gasté ${g(2)} soles en comida');
   // Mandarle plata a alguien es pagarle; a una cuenta propia, no.
   const quien = r'(?:al|a\s+(?:la|mi|mis|don|dona)\s+(?!cuenta|ahorro|tarjeta|billetera)[a-z]+|a\s+(?:mi\s+)?[a-z]+$)';
   f.cambia('^((?:$plazoRe\\s+)?)(?:le\\s+)?(?:deposito|transfiero|giro)\\s+(?=$_num\\s+$quien)', (m, g) => '${g(1)}le pago ');
@@ -85,6 +87,18 @@ void _verbos(_T f) {
   // Darle plata a quien trabaja para él es pagarle.
   f.cambia('\\bdarle(?=\\s+$_num\\s+(?:al|a\\s+la)\\s+(?:pintor|gasfitero|electricista|carpintero|albanil|maestro|mecanico|tecnico|jardinero|caser[oa]|profesora?|profe|contador|abogad[oa]|nana|ninera|enfermera|costurera|chofer|cerrajero)\\b)', (m, g) => 'pagarle');
   f.cambia(r'\bquede\s+en\s+(?=pagar)', (m, g) => 'tengo que ');
+  // "el dentista me cobra 180 el miércoles": hay que pagarle.
+  if (f.hay('$plazoRe') || f.hay(r'\bmanana\b')) {
+    f.cambia('^(?:(el|la|mi)\\s+)?(?!no\\b|si\\b|que\\b|cuanto\\b)([a-z]+)\\s+me\\s+cobran?\\s+($_num)(?!\\s*%)', (m, g) => 'tengo que pagar ${g(3)} ${m[1] == 'el' ? 'al' : m[1] == null ? 'a' : 'a ${m[1]}'} ${g(2)}');
+  }
+  // "150 dólares no no soles": lo último es la moneda.
+  f.cambia('($_num)\\s+dolares\\s+(?:no\\s+)+(?:eran?\\s+|son\\s+)?soles\\b', (m, g) => '${g(1)} soles');
+  f.cambia('($_num)\\s+soles\\s+(?:no\\s+)+(?:eran?\\s+|son\\s+)?dolares\\b', (m, g) => '${g(1)} dólares');
+  // "pagar el uniforme que son 110", "pagar la pensión, que son 350".
+  f.cambia('\\b(pag(?:ar|o))\\s+((?:el|la|los|las|mi)\\s+[^\\d]+?)\\s*,?\\s+que\\s+(?:son|es|esta|cuesta)\\s+(?:en\\s+)?($_num)(?=\\s*(?:soles)?\\s*\$)', (m, g) => '${g(1)} ${g(3)} soles de ${g(2)}');
+  // Juntar plata, dicho de otras formas.
+  f.cambia(r'\b(?:tengo|hay)\s+que\s+(?:ir\s+)?(?:ahorrar|juntar|guardar)(?:\s+unos)?(?=\s+\d)', (m, g) => 'quiero ahorrar');
+  f.cambia(r'\bvoy\s+a\s+ver\s+si\s+(?:junto|ahorro)(?=\s+\d)', (m, g) => 'quiero ahorrar');
   f.cambia(r'\bme\s+van?\s+a\s+(?:cobrar|descontar|debitar|cargar)(?=\s)', (m, g) => 'me cobran');
   f.cambia('\\b(les?)\\s+regale(?=\\s+$_num)', (m, g) => '${g(1)} di');
   f.cambia(
@@ -117,6 +131,12 @@ void _deudas(_T f) {
   f.cambia('^$quien\\s+(?:puso|pago)\\s+por\\s+mi\\s+([^\\d]+?)\\s*,?\\s+(?:(?:son|fueron|eran)\\s+)?($_num)', (m, g) => 'le debo ${g(3)} a ${g(1)}');
   // "el tío me sacó 100 prestados".
   f.cambia('^$quien\\s+me\\s+saco\\s+($_num)\\s+(?:prestad|fiad)[oa]s?', (m, g) => '${g(1)} me debe ${g(2)}');
+  // "Maribel me tiene que dar 14", "Wilmer me sacó de un apuro con 200".
+  f.cambia('$quien\\s+me\\s+tiene\\s+que\\s+(?:dar|pagar|devolver)(?=\\s+$_num)', (m, g) => '${g(1)} me debe');
+  f.cambia('^$quien\\s+me\\s+(?:saco\\s+de\\s+un\\s+apuro|salvo|apoyo|ayudo)\\s+con\\s+(?=$_num)', (m, g) => '${g(1)} me prestó ');
+  // "a mi causa Jhonatan le solté 100", "el de la bodega me fio arroz, son 22".
+  f.cambia('\\ble\\s+(?:solte|avance|adelante)(?=\\s+$_num)', (m, g) => 'le presté');
+  f.cambia('^((?:(?:el|la)\\s+)?(?:senora?\\s+)?(?:de\\s+la\\s+)?[a-z]+)\\s+me\\s+fio\\s+[^\\d]+?\\s*(?:son|fueron|eran)\\s+($_num)', (m, g) => 'le debo ${g(2)} a ${g(1)}');
   // "le pedí 50 prestados a Nico", "me presté 50 de Ana".
   f.cambia('\\ble\\s+pedi\\s+(?:prestad[oa]s?\\s+)?($_num)(?:\\s+prestad[oa]s?)?(?=\\s+a(?:l)?\\s)', (m, g) => m[0]!.contains('prestad') ? 'le debo ${g(1)}' : f.t.substring(m.start, m.end));
   f.cambia('\\bme\\s+preste\\s+($_num)\\s+(?:de|del|con)\\s+(?=[a-z])', (m, g) => 'le debo ${g(1)} a ');
@@ -154,6 +174,17 @@ void _deudas(_T f) {
     '^(?:(?:anota|apunta|registra|agrega)(?:me)?\\s*(?:ahi\\s*)?,?\\s*)?(?:tengo\\s+)?(?:una\\s+)?deuda\\s+con\\s+((?:(?:el|la|mi|don|dona)\\s+)?[a-z]+(?:\\s+(?!de\\b)[a-z]+)?)\\s*,?\\s+(?:de\\s+|son\\s+)?($_num)\\s*,?',
     (m, g) => 'le debo ${g(2)} a ${g(1)}',
   );
+  // "le devolví 20 a Ana de los 60 que le debía": lo que cuenta es el 20.
+  f.cambia('((?:devolvi|devolvio|pague|pago|abone|abono|yapee|yapeo)\\b.*?$_num.*?)\\s+de\\s+(?:los|las|esos)\\s+$_num\\s+que\\s+(?:le|me)\\s+debia\\s*\$', (m, g) => '${g(1)} de lo que ${m[0]!.contains('me debia') ? 'me' : 'le'} debía');
+  // "puse yo la pizza 72 y Ana me debe la mitad".
+  final mitad = RegExp('^(?:yo\\s+)?(?:puse|pague|compre|gaste)\\s+(?:yo\\s+)?(?:(?:en|el|la|los|las|un|una)\\s+)*([^\\d]+?)\\s*,?\\s+(?:(?:de|a|por|en)\\s+)?($_num)\\s*,?\\s+y\\s+((?:(?:el|la|mi)\\s+)?[a-z]+)\\s+me\\s+debe\\s+la\\s+mitad\\s*\$').firstMatch(f.n);
+  if (mitad != null) {
+    final total = double.tryParse(RegExp(r'\d+(?:\.\d+)?').firstMatch(mitad[2]!)![0]!);
+    if (total != null) {
+      final parte = (total / 2).toStringAsFixed(2).replaceFirst(RegExp(r'\.00$'), '');
+      f.pon(mitad.start, mitad.end, 'pagué ${mitad[2]} en ${mitad[1]} y ${mitad[3]} me debe $parte de ${mitad[1]}');
+    }
+  }
   if (!f.hay(_hayDeuda)) return;
   // "me debe la mitad de la cena, 62.50, dice que me paga el viernes".
   f.cambia(
@@ -414,6 +445,108 @@ bool todaviaNo(String dicho) {
 
 Iterable<int> _cantidades(String n) => RegExp(r'(?<![\d.,])\d{1,2}(?![\d.,])').allMatches(n).map((m) => int.parse(m[0]!));
 
+/// Plata que ya se movió. "Pagarle 80 a Ana" como tarea dice lo mismo que él
+/// dijo; "pagué 80" como tarea, no.
+final _plataMovida = RegExp(
+  r'\b(?:pague|cancele|abone|yapee|plinee|transferi|deposite|gaste|cobre|preste|devolvi|compre|vendi|me\s+(?:pago|pagaron|yapeo|yapearon|plineo|deposito|depositaron|presto|prestaron|cobro|cobraron|debe|deben))\b',
+);
+final _loPide = RegExp(r'\b(?:recuerdame|avisame|tengo\s+que|hay\s+que|agendame)\b|^(?!ayer\b)[a-z]+[aei]r(?:l[eoa]s?|me)?\b');
+final _verboMeta = RegExp(
+  r'\b(?:mi\s+(?:meta|objetivo|proposito)|(?:objetivo|proposito)\s+(?:del?|para)|(?:quiero|quisiera|me\s+gustaria)\b.*\b(?:proximo\s+ano|este\s+ano|ano\s+que\s+viene|fin\s+de\s+ano))\b',
+);
+
+const _noGuarda = {TipoCosa.pregunta, TipoCosa.orden, TipoCosa.charla, TipoCosa.apunte};
+
+/// Está contando algo, no pidiendo un recordatorio.
+final _cuenta = RegExp(
+  r'\b(?:me\s+dijeron|me\s+dijo|dicen?\s+que|llego|calculo|porque|pero|quedamos|quedo|siempre\s+se\s+me|se\s+me\s+pasa|saco|fui|sali|son\s+\d|a\s?si\s+que|los\s+otros|ya\s+se\s+l[oa]s?|iba\s+a|faltan)\b',
+);
+final _quiere = RegExp(
+  r'\b(?:me\s+propongo|mi\s+(?:sueno|reto)\s+es|chanchito|alcancia|(?:ir|irme)\s+guardando|ir\s+(?:juntando|ahorrando)|poder\s+[a-z]+[aei]r|tengo\s+que\s+ahorrar|si\s+junto|quiero\s+(?:dejar\s+de|llegar\s+a|bajar|aprender))\b',
+);
+
+/// Un "gasto" que cuenta lo de otro, o algo que sigue debiéndose.
+final _deOtro = RegExp(
+  r'\b(?:pendientes?|me\s+tienen?\s+que|me\s+fio|me\s+fiaron|dicen?\s+que|esta\s+a|estan\s+a|cuesta|cuestan|ofrecieron|costaba|costaban|(?:yo\s+)?no\s+pague|pedian?|querian?)\b',
+);
+final _cambioDicho = RegExp(
+  r'\b(?:ya\s+no\s+(?:es|sera|va\s+a\s+ser)|la\s+pasaron\s+(?:para|al)|lo\s+pasaron\s+(?:para|al)|lo\s+movieron|la\s+movieron|se\s+paso\s+para)\b',
+);
+final _diaYaPasado = RegExp(
+  r'\b(?:ayer|anoche|anteayer|antier|(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\s+pasado|el\s+(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\s+(?:me|le|nos|fui|gaste|compre|pague|cobre|vendi|sali|almorce|cene|comi))\b',
+);
+
+/// Se entendió algo, pero hay señales de que era otra cosa: plata que quedó
+/// como una tarea, una meta que no se leyó como tal, o una corrección que
+/// terminó en dos gastos.
+String? _sospecha(String n, List<Cosa> cosas, DateTime ahora) {
+  final hayMonto = montosDichos(n).isNotEmpty;
+  final guarda = [
+    for (final c in cosas)
+      // Con día se guarda igual, aunque no esté segura de qué es.
+      if ((c.segura || c.inicio != null) && !_noGuarda.contains(c.tipo)) c,
+  ];
+  // Contó algo con plata y quedó un pedazo sin entender: que lo vea entero.
+  final restos = [
+    for (final c in cosas)
+      if (!c.segura && c.inicio == null && c.tipo == TipoCosa.tarea) normFecha(c.texto),
+  ];
+  if (hayMonto &&
+      restos.isNotEmpty &&
+      // "del yape pasé 25 a efectivo": lo suelto es la cuenta.
+      !guarda.any((c) => c.tipo == TipoCosa.transferencia) &&
+      guarda.any((c) => !const {TipoCosa.pago, TipoCosa.deuda, TipoCosa.meta}.contains(c.tipo)) &&
+      // "subió el pasaje, pagué 3.50": lo suelto solo da contexto.
+      (restos.any((r) => montosDichos(r).isNotEmpty) ||
+          guarda.any((c) => (c.tipo == TipoCosa.tarea || c.tipo == TipoCosa.evento) && montosDichos(c.titulo).isNotEmpty))) {
+    return 'resto';
+  }
+  // "44 90", "2 50": una cifra partida que nadie juntó.
+  if (hayMonto && RegExp(r'(?<![\d.,:/]|las |el |del )\d{1,3} \d{2,3}(?![\d:.,/]| ?(?:de\s|ml|gr?\b|kilo|min|soles de))').hasMatch(n)) return 'cifra';
+  // Se corrigió y no se supo qué: "ya no es el 9, la pasaron para el 16".
+  if (guarda.isNotEmpty && _cambioDicho.hasMatch(n)) return 'cambio';
+  for (final c in guarda) {
+    final t = normFecha(c.texto), q = normFecha(c.titulo).trim();
+    if (c.tipo == TipoCosa.tarea || c.tipo == TipoCosa.evento) {
+      if (q.isEmpty && cosas.length > 1 || RegExp(r'^[\d\s.,]+$').hasMatch(q)) return 'titulo';
+      final pide = _loPide.hasMatch(t);
+      if (RegExp(r'\d').hasMatch(q) && !pide && (_yaPaso.hasMatch(c.inicio == null ? q : q.replaceAll(RegExp(r'\b(?:pago|deposito)\b'), '')) || _cuenta.hasMatch(q))) return 'cuenta';
+      if (_quiere.hasMatch(t)) return 'meta';
+      if (!pide && q.split(' ').length > 9 && _cuenta.hasMatch(q)) return 'cuenta';
+    }
+    if ((c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) && c.monto != null) {
+      if (_deOtro.hasMatch(t)) return 'deuda';
+      // Dijo un día pasado y quedó como de hoy.
+      final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+      if ((c.dia == null || c.dia == hoy) &&
+          !guarda.any((x) => x.monto != null && x.dia != null && x.dia!.isBefore(hoy)) &&
+          _diaYaPasado.hasMatch(n) &&
+          !RegExp(r'\b(?:hoy|ahora|ahorita|recien)\b').hasMatch(n)) {
+        return 'fecha';
+      }
+    }
+  }
+  final sueltas = [
+    for (final c in cosas)
+      if (c.tipo == TipoCosa.tarea || c.tipo == TipoCosa.evento) c,
+  ];
+  for (final c in sueltas) {
+    final t = normFecha(c.texto);
+    if (montosDichos(t).isNotEmpty && _plataMovida.hasMatch(t) && !_loPide.hasMatch(t)) return 'plata';
+    if (_verboMeta.hasMatch(t)) return 'meta';
+  }
+  final gastos = [
+    for (final c in cosas)
+      if (c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) c,
+  ];
+  if (gastos.any((c) => RegExp(r'\b(?:digo|perdon|miento|corrijo)\b').hasMatch(normFecha(c.texto))) ||
+      gastos.length > 1 &&
+          RegExp(r'\d\S*(?:\s+[a-z]+){0,2}\s+(?:no|digo|perdon|mejor|miento)\s+(?:[a-z]+\s+){0,2}\d').hasMatch(n)) {
+    return 'correccion';
+  }
+  return null;
+}
+
 /// Por qué conviene ver lo entendido antes de guardarlo; null = está claro.
 String? porRevisar(String original, List<Cosa> cosas, DateTime ahora) {
   final plata = [
@@ -422,6 +555,8 @@ String? porRevisar(String original, List<Cosa> cosas, DateTime ahora) {
   ];
   final n = normFecha(prepararDicho(original, ahora));
   final montos = montosDichos(n);
+  final duda = _sospecha(n, cosas, ahora);
+  if (duda != null) return duda;
   if (plata.isEmpty) {
     // Dos montos dentro de una sola tarea: eran dos pagos.
     return cosas.length == 1 &&

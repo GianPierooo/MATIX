@@ -447,6 +447,17 @@ class MemNutricion implements NutricionRepository {
   }
 
   @override
+  Future<void> borrarRegistros(List<String> ids) async =>
+      registros.removeWhere((r) => ids.contains(r.id));
+
+  @override
+  Future<void> borrarAgua(String id) async =>
+      agua.removeWhere((a) => a.id == id);
+
+  @override
+  Future<void> borrarPeso(DateTime fecha) async => pesosG.remove(fecha);
+
+  @override
   Future<void> guardarPeso(DateTime fecha, double kg) async =>
       pesosG[fecha] = kg;
 
