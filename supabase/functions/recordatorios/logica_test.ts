@@ -15,8 +15,12 @@ import {
   nudgesDue,
   parse,
   permitidoAhora,
+  enumerar,
+  esDiaEspecial,
+  pendientesDeHoy,
   resumenCierre,
   ritualesDue,
+  textoBriefing,
   seleccionar,
   textoNudge,
 } from "./logica.ts";
@@ -139,4 +143,57 @@ test("ningún texto lleva emojis", () => {
     assert.ok(!emoji.test(textoNudge("x", 10 * HORA, n)[1]));
   }
   assert.ok(!emoji.test(resumenCierre(1, 2).join(" ")));
+});
+
+// AHORA = 15:00 del 10-dic-2026 en Lima. 23:59 de Lima del 10 = 04:59Z del 11.
+test("textoBriefing nombra hasta tres y luego 'y N más'", () => {
+  const tareas = ["a", "b", "c", "d"].map((x) => ({ titulo: `Tarea ${x}`, vence_en: "2026-12-11T04:59:00Z" }));
+  const eventos = [{ titulo: "Cumpleaños de Ana", inicia_en: "2026-12-10T05:00:00Z", todo_el_dia: true }];
+  assert.deepEqual(textoBriefing(tareas, eventos, AHORA), [
+    "Buenos días",
+    "Hoy: Cumpleaños de Ana, Tarea a, Tarea b y 2 más.",
+  ]);
+});
+
+test("textoBriefing: una tarea con nombre y el primer evento con hora", () => {
+  const r = textoBriefing(
+    [{ titulo: "Informe", vence_en: "2026-12-11T04:59:00Z" }],
+    [{ titulo: "Clase", inicia_en: "2026-12-10T14:00:00Z", todo_el_dia: false }],
+    AHORA,
+  );
+  assert.equal(r[1], "Hoy: Informe. Lo primero: Clase a las 09:00.");
+  assert.ok(!/1 tarea/.test(r[1]));
+});
+
+test("textoBriefing no nombra repetidos de Google, bloques ni descansos", () => {
+  const ev = (titulo: string, extra: Record<string, unknown> = {}) => ({
+    titulo, inicia_en: "2026-12-10T05:00:00Z", todo_el_dia: true, ...extra,
+  });
+  const r = textoBriefing([], [
+    ev("Gimnasio", { external_id: "abc_20261210" }),
+    ev("Viaje", { termina_en: "2026-12-12T05:00:00Z" }),
+    ev("DOMINGO descanso"),
+    ev("A DORMIR"),
+  ], AHORA);
+  assert.match(r[1], /nada agendado/);
+  assert.equal(esDiaEspecial(ev("Examen de cálculo")), true);
+});
+
+test("textoBriefing en el cruce de medianoche cuenta el día de Lima", () => {
+  // 23:30 del 10 en Lima (04:30Z del 11): la de 23:59 del 10 es de hoy.
+  const noche = new Date("2026-12-11T04:30:00Z");
+  const r = textoBriefing([{ titulo: "X", vence_en: "2026-12-11T04:59:00Z" }], [], noche);
+  assert.equal(r[1], "Hoy: X.");
+  const manana = new Date("2026-12-11T05:30:00Z"); // 00:30 del 11
+  assert.match(textoBriefing([{ titulo: "X", vence_en: "2026-12-11T04:59:00Z" }], [], manana)[1], /nada agendado/);
+});
+
+test("pendientesDeHoy: lo de hoy sin hora entra al cierre", () => {
+  const t = [
+    { titulo: "Llamar al banco", vence_en: "2026-12-11T04:59:00Z" }, // hoy sin hora
+    { titulo: "Con hora", vence_en: "2026-12-10T20:00:00Z" },
+  ];
+  assert.equal(pendientesDeHoy(t, AHORA), "Te quedó Llamar al banco: pásala a mañana o suéltala.");
+  assert.equal(pendientesDeHoy([], AHORA), "");
+  assert.equal(enumerar(["a", "b"]), "a y b");
 });

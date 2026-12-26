@@ -156,14 +156,87 @@ export function ritualesDue(configs: Fila[], enviados: Set<string>, ahora: Date)
   return out;
 }
 
-export function textoBriefing(nEventos: number, nTareas: number): [string, string] {
-  if (nEventos === 0 && nTareas === 0) {
-    return ["Buenos días", "Día despejado, nada agendado. Toca para ver tu resumen."];
+/** "A, B y C" o "A, B, C y 2 más" (igual que `enumerar` de la app). */
+export function enumerar(items: string[], max = 3): string {
+  if (!items.length) return "";
+  const vis = items.slice(0, max);
+  const resto = items.length - vis.length;
+  if (resto > 0) return `${vis.join(", ")} y ${resto} más`;
+  if (vis.length === 1) return vis[0];
+  return `${vis.slice(0, -1).join(", ")} y ${vis[vis.length - 1]}`;
+}
+
+/** Plazo "sin hora": 23:59 o 00:00 de Lima (igual que la app). */
+export function sinHora(d: Date): boolean {
+  const l = enLima(d);
+  return (l.hora === 23 && l.minuto === 59) || (l.hora === 0 && l.minuto === 0);
+}
+
+const DESCANSO = /vacaci|descanso|feriado|libre|despertar|dormir|franco/i;
+const INSTANCIA_GOOGLE = /_\d{8}(T\d{6}Z)?$/;
+
+/** Evento de día entero que vale nombrar: de un solo día, que no es una
+ *  instancia suelta de una serie de Google ni un descanso. */
+export function esDiaEspecial(e: Fila): boolean {
+  if (!e.todo_el_dia) return false;
+  const ini = parse(e.inicia_en);
+  const fin = parse(e.termina_en);
+  if (ini && fin && enLima(fin).fecha > enLima(ini).fecha) return false;
+  if (typeof e.external_id === "string" && INSTANCIA_GOOGLE.test(e.external_id)) return false;
+  return !DESCANSO.test(String(e.titulo ?? ""));
+}
+
+/** Briefing con nombres: hasta tres (eventos especiales de día entero y
+ *  tareas de hoy, con hora primero) y "y N más"; luego el primer evento con
+ *  hora. Mismo texto que el resumen local de la app. */
+export function textoBriefing(tareas: Fila[], eventos: Fila[], ahora: Date): [string, string] {
+  const hoy = enLima(ahora).fecha;
+  const deHoy = (v: unknown) => {
+    const d = parse(v);
+    return d !== null && enLima(d).fecha === hoy;
+  };
+  const ts = tareas
+    .filter((t) => deHoy(t.vence_en))
+    .map((t) => ({ titulo: String(t.titulo ?? "").trim(), v: parse(t.vence_en)! }))
+    .sort((a, b) => {
+      const sa = sinHora(a.v), sb = sinHora(b.v);
+      if (sa !== sb) return sa ? 1 : -1;
+      return a.v.getTime() - b.v.getTime();
+    });
+  const evs = eventos.filter((e) => deHoy(e.inicia_en));
+  const nombres = [
+    ...evs.filter(esDiaEspecial).map((e) => String(e.titulo ?? "").trim()),
+    ...ts.map((t) => t.titulo),
+  ].filter(Boolean);
+  const conHora = evs
+    .filter((e) => !e.todo_el_dia)
+    .sort((a, b) => parse(a.inicia_en)!.getTime() - parse(b.inicia_en)!.getTime());
+  const primero = conHora.length
+    ? `Lo primero: ${String(conHora[0].titulo ?? "").trim()} a las ${hhmm(parse(conHora[0].inicia_en)!)}.`
+    : "";
+  if (nombres.length) {
+    return ["Buenos días", `Hoy: ${enumerar(nombres)}.${primero ? " " + primero : ""}`];
   }
-  return [
-    "Buenos días",
-    `Hoy: ${nEventos} evento(s) y ${nTareas} tarea(s) que vencen. Toca para ver tu día.`,
-  ];
+  if (conHora.length) {
+    const n = conHora.length;
+    return ["Buenos días", `Hoy tienes ${n === 1 ? "1 evento" : `${n} eventos`}. ${primero}`];
+  }
+  return ["Buenos días", "Hoy no tienes nada agendado. Buen día para avanzar lo tuyo."];
+}
+
+/** Lo de hoy sin hora que sigue pendiente, para el cierre ("" si nada). */
+export function pendientesDeHoy(tareas: Fila[], ahora: Date): string {
+  const hoy = enLima(ahora).fecha;
+  const t = tareas
+    .filter((f) => {
+      const d = parse(f.vence_en);
+      return d !== null && sinHora(d) && enLima(d).fecha === hoy;
+    })
+    .map((f) => String(f.titulo ?? "").trim())
+    .filter(Boolean);
+  if (!t.length) return "";
+  const una = t.length === 1;
+  return `Te ${una ? "quedó" : "quedaron"} ${enumerar(t)}: pásal${una ? "a" : "as"} a mañana o suéltal${una ? "a" : "as"}.`;
 }
 
 export function resumenCierre(hechos: number, total: number): [string, string] {

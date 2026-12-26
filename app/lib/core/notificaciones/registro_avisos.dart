@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../comandos/fechas_es.dart' show ahoraLima;
 import 'plan_avisos.dart';
 import 'preferencias_notif.dart';
 
@@ -155,7 +156,10 @@ class RegistroAvisos {
   static Future<void> guardarPagos(List<PagoAviso> pagos) async {
     try {
       final p = await _p();
-      await p.setString(_kPagos, jsonEncode([for (final x in pagos) x.aFila()]));
+      await p.setString(
+        _kPagos,
+        jsonEncode([for (final x in pagos) x.aFila()]),
+      );
     } catch (_) {}
   }
 
@@ -177,7 +181,10 @@ class RegistroAvisos {
   static Future<void> guardarMetas(List<MetaAviso> metas) async {
     try {
       final p = await _p();
-      await p.setString(_kMetas, jsonEncode([for (final m in metas) m.toJson()]));
+      await p.setString(
+        _kMetas,
+        jsonEncode([for (final m in metas) m.toJson()]),
+      );
     } catch (_) {}
   }
 
@@ -203,7 +210,10 @@ class RegistroAvisos {
         _kSueno,
         jsonEncode([
           for (final f in franjas)
-            [f.inicio.toUtc().toIso8601String(), f.fin.toUtc().toIso8601String()],
+            [
+              f.inicio.toUtc().toIso8601String(),
+              f.fin.toUtc().toIso8601String(),
+            ],
         ]),
       );
     } catch (_) {}
@@ -245,6 +255,55 @@ class RegistroAvisos {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Rituales que el servidor todavía manda por push (los escribe el
+  /// sincronizador; los lee también el botón "Listo, hecho" en el fondo).
+  static const kRitualesPush = 'matix.notif.rituales_push';
+
+  static Future<Set<String>> ritualesPush() async {
+    try {
+      final p = await _p();
+      return (p.getStringList(kRitualesPush) ?? const <String>[]).toSet();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static const _kTarde = 'matix.notif.avisadas_tarde';
+
+  /// Lo de hoy sin hora que va en el aviso de la tarde de hoy (ver
+  /// `avisadasEnLaTardeDeHoy`). Se guarda mientras ese aviso no suena.
+  static Future<void> guardarAvisadasTarde(
+    DateTime ahora,
+    Set<String> ids,
+  ) async {
+    try {
+      final p = await _p();
+      await p.setString(
+        _kTarde,
+        jsonEncode({'d': _diaDe(ahora), 'i': ids.toList()}),
+      );
+    } catch (_) {}
+  }
+
+  /// Lo que iba en el aviso de la tarde de HOY; `null` si no se sabe.
+  static Future<Set<String>?> leerAvisadasTarde(DateTime ahora) async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kTarde);
+      if (raw == null) return null;
+      final j = (jsonDecode(raw) as Map).cast<String, dynamic>();
+      if (j['d'] != _diaDe(ahora)) return null;
+      return (j['i'] as List).cast<String>().toSet();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _diaDe(DateTime ahora) {
+    final d = ahoraLima(ahora);
+    return '${d.year}-${d.month}-${d.day}';
   }
 
   // ─── Bandeja ────────────────────────────────────────────────────────

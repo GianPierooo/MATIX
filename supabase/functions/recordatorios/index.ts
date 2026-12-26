@@ -2,8 +2,9 @@
 //
 // Port de cerebro/app/matix/recordatorios.py. pg_cron la llama cada minuto
 // (migración 0056_cron_recordatorios.sql) y en cada tick:
-//   1. recordatorios de tareas y eventos (`recordar_en`), con ventana de
-//      recuperación de 10 min y dedup en `recordatorios_enviados`;
+//   1. (APAGADO desde dic-2026) recordatorios de tareas y eventos
+//      (`recordar_en`): ahora los programa el teléfono, y por push llegaban
+//      dos veces. El código queda en `tickRecordatorios`;
 //   2. rituales: briefing, cierre (con el set del día) y repaso semanal, con
 //      catch-up de 2 h y dedup en `rituales_enviados`;
 //   3. nudges de tareas con plazo según la curva de intensidad, respetando
@@ -19,7 +20,6 @@ import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { enviarPush, FcmNoConfigurado, TokenInvalido } from "./fcm.ts";
 import {
   claveRecordatorio,
-  contarHoy,
   contarSet,
   enLima,
   fechaDedup,
@@ -30,6 +30,7 @@ import {
   momentoMinuto,
   nudgesDue,
   parse,
+  pendientesDeHoy,
   permitidoAhora,
   Push,
   resumenCierre,
@@ -82,7 +83,7 @@ async function tokens(base: Db): Promise<string[]> {
     .map((t) => String(t.token));
 }
 
-async function tickRecordatorios(base: Db, ahora: Date, toks: string[]) {
+export async function tickRecordatorios(base: Db, ahora: Date, toks: string[]) {
   const desde = isoZ(new Date(ahora.getTime() - LOOKBACK_MS));
   const [tareas, eventos, env] = await Promise.all([
     filas(base.from("tareas").select("id,titulo,recordar_en")
@@ -116,22 +117,31 @@ async function tickRecordatorios(base: Db, ahora: Date, toks: string[]) {
 
 async function contenidoRitual(base: Db, ritual: string, ahora: Date): Promise<[string, string]> {
   const hoy = enLima(ahora).fecha;
-  if (ritual === "cierre") {
-    const items = await filas(base.from("set_diario_items").select("estado").eq("fecha", hoy));
-    const [hechos, total] = contarSet(items);
-    return resumenCierre(hechos, total);
-  }
   if (ritual === "repaso") return TEXTO_REPASO;
-  // briefing: cuenta lo de hoy en Lima (ventana amplia y filtro exacto en logica.ts)
+  // Lo de hoy en Lima (ventana amplia y filtro exacto en logica.ts).
   const desde = isoZ(instanteLima(hoy, 0, 0));
   const hasta = isoZ(new Date(instanteLima(hoy, 0, 0).getTime() + 86_400_000));
+  const tareasHoy = () =>
+    filas(base.from("tareas").select("titulo,vence_en").gte("vence_en", desde)
+      .lt("vence_en", hasta).eq("completada", false).is("eliminado_en", null).is("archivada_en", null).limit(500));
+  if (ritual === "cierre") {
+    const [items, tareas] = await Promise.all([
+      filas(base.from("set_diario_items").select("estado").eq("fecha", hoy)),
+      tareasHoy(),
+    ]);
+    const [hechos, total] = contarSet(items);
+    const [titulo, cuerpo] = resumenCierre(hechos, total);
+    // Lo de hoy sin hora que se creó tarde no queda mudo: lo nombra el cierre.
+    const quedan = pendientesDeHoy(tareas, ahora);
+    return [titulo, quedan ? `${quedan} ${cuerpo}` : cuerpo];
+  }
+  // briefing: con nombres, igual que el resumen local de la app.
   const [eventos, tareas] = await Promise.all([
-    filas(base.from("eventos").select("inicia_en").gte("inicia_en", desde)
-      .lt("inicia_en", hasta).is("eliminado_en", null).limit(500)),
-    filas(base.from("tareas").select("vence_en").gte("vence_en", desde)
-      .lt("vence_en", hasta).eq("completada", false).is("eliminado_en", null).is("archivada_en", null).limit(500)),
+    filas(base.from("eventos").select("titulo,inicia_en,termina_en,todo_el_dia,external_id")
+      .gte("inicia_en", desde).lt("inicia_en", hasta).is("eliminado_en", null).limit(500)),
+    tareasHoy(),
   ]);
-  return textoBriefing(contarHoy(eventos, "inicia_en", ahora), contarHoy(tareas, "vence_en", ahora));
+  return textoBriefing(tareas, eventos, ahora);
 }
 
 async function tickRituales(base: Db, ahora: Date, toks: string[]) {
@@ -242,7 +252,11 @@ Deno.serve(async (req) => {
     const toks = await tokens(base);
     const resultado = {
       tokens: toks.length,
-      recordatorios: await paso("recordatorios", () => tickRecordatorios(base, ahora, toks)),
+      // Los recordatorios de tareas y eventos (`recordar_en`) ya NO van por
+      // push: el teléfono los programa solo, con Hecho y Posponer, respetando
+      // el silencio y el horario de Sueño. Mandarlos aquí los duplicaba.
+      // `tickRecordatorios` queda por si hubiera que volver a prenderlo.
+      recordatorios: { apagado: "los programa el telefono" },
       rituales: await paso("rituales", () => tickRituales(base, ahora, toks)),
       nudges: await paso("nudges", () => tickNudges(base, ahora, toks)),
     };

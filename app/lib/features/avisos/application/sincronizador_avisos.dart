@@ -67,6 +67,8 @@ List<OcurrenciaAviso> ocurrenciasAviso(
               : e.recordarEn,
           todoElDia: e.todoElDia,
           ubicacion: e.ubicacion,
+          variosDias: ocupaVariosDias(e),
+          repetido: esInstanciaDeGoogle(e.externalId),
         ),
       );
       continue;
@@ -89,12 +91,37 @@ List<OcurrenciaAviso> ocurrenciasAviso(
               : occ.subtract(Duration(minutes: offset)).toUtc(),
           todoElDia: e.todoElDia,
           ubicacion: e.ubicacion,
+          variosDias: ocupaVariosDias(e),
+          repetido: true,
         ),
       );
     }
   }
-  return fuera;
+  return marcarRepetidos(fuera);
 }
+
+/// ¿El evento ocupa más de un día? (vacaciones, viajes, bloques largos). Un
+/// día entero de varios días guarda como fin su último día (medianoche de
+/// Lima, ver la Edge Function `google-calendar`); uno de un solo día, nada
+/// o ese mismo día.
+bool ocupaVariosDias(Evento e) {
+  final fin = e.terminaEn;
+  if (fin == null) return false;
+  if (!e.todoElDia)
+    return fin.difference(e.iniciaEn) > const Duration(hours: 24);
+  final a = ahoraLima(e.iniciaEn);
+  final b = ahoraLima(fin);
+  return DateTime.utc(
+    b.year,
+    b.month,
+    b.day,
+  ).isAfter(DateTime.utc(a.year, a.month, a.day));
+}
+
+/// Las instancias sueltas de una serie de Google traen un id con la fecha
+/// al final ("abc_20261226" o "abc_20261226T130000Z").
+bool esInstanciaDeGoogle(String? externalId) =>
+    externalId != null && RegExp(r'_\d{8}(T\d{6}Z)?$').hasMatch(externalId);
 
 /// Lo que el resumen y el domingo necesitan de una meta de "Mis metas".
 /// El atraso sale del estado que calcula la sección Metas. Pura.
@@ -208,10 +235,12 @@ class SincronizadorAvisos {
     _ref.listen<AsyncValue<List<AvisoHoy>>>(avisosHoyProvider, (_, s) {
       final v = s.valueOrNull;
       if (v == null) return;
-      unawaited(actualizarLoImportante([
-        for (final a in v)
-          if (!a.soloHoy) a.titulo,
-      ]));
+      unawaited(
+        actualizarLoImportante([
+          for (final a in v)
+            if (!a.soloHoy) a.titulo,
+        ]),
+      );
     }, fireImmediately: true);
     // Deudas que vencen (Finanzas): sin red se queda lo último que se vio.
     _ref.listen<List<AvisoPago>>(avisosDeudasProvider, (_, v) {
@@ -263,6 +292,12 @@ class SincronizadorAvisos {
         // fecha en el plan (solo cuenta lo futuro).
       }
       final prefs = await RegistroAvisos.preferencias();
+      // Lo de hoy sin hora que va en el aviso de la tarde (mientras no
+      // suene); lo que llegue después va al de la noche.
+      final enLaTarde = avisadasEnLaTardeDeHoy(tareas, prefs, ahora);
+      if (enLaTarde != null) {
+        await RegistroAvisos.guardarAvisadasTarde(ahora, enLaTarde);
+      }
       final plan = planSincronizado(
         tareas: tareas,
         eventos: eventos,
@@ -274,6 +309,8 @@ class SincronizadorAvisos {
         loImportante: await RegistroAvisos.leerLoImportante(),
         // Motivación del día (Metas), solo si Gian la prendió.
         motivaciones: await motivacionesParaAvisos(_ref),
+        avisadasEnLaTarde:
+            enLaTarde ?? await RegistroAvisos.leerAvisadasTarde(ahora),
       );
       plan.addAll([for (final a in _avisosMetas) solicitudMeta(a, ahora)]);
       if (prefs.pagos) {
@@ -295,7 +332,7 @@ class SincronizadorAvisos {
   /// `planSincronizado`). Se leen de `config_rituales` y se guardan en el
   /// teléfono; sin red se usa lo último que se supo.
   Future<Set<String>> _ritualesPush() async {
-    const clave = 'matix.notif.rituales_push';
+    const clave = RegistroAvisos.kRitualesPush;
     final sp = await SharedPreferences.getInstance();
     try {
       final filas = await _ref

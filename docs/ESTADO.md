@@ -222,6 +222,28 @@
 > aviso que ya se eligieron. En el formulario, el contador de un evento va en
 > ámbar si falta menos de un día y en rojo solo si ya pasó o falta 1 h o menos.
 
+> **NOTIFICACIONES, nada con fecha queda mudo (26-dic-2026):** lo de hoy sin
+> hora (vence 23:59 o 00:00 de Lima) avisa el mismo día: a las 17:00 un solo
+> aviso con lo de hoy pendiente y lo atrasado juntos (antes salía recién al
+> día siguiente como atrasada); lo creado después de las 17:00 avisa a las
+> 20:00 (solo lo que no iba en el de la tarde, `avisadasEnLaTardeDeHoy`);
+> después, lo nombra el cierre del día (ahora uno por día, 7 días). El
+> resumen de la mañana nombra hasta tres cosas (eventos especiales de día
+> entero y tareas, "y 2 más") y dice qué evento con hora va primero. Víspera
+> a las 19:00 para cumpleaños, exámenes, entregas y citas de día entero; no
+> para series, instancias sueltas de Google, títulos que se repiten en varios
+> días, bloques de varios días ni descansos. Víspera y noche se saltan en
+> silencio o durmiendo (no se corren a la mañana). "Listo, hecho" desde la
+> notificación rehace la tarde, la noche y el cierre sin abrir la app. Lógica
+> en `avisosDeTareas` (`plan_avisos.dart`), pruebas en
+> `test/features/avisos/nada_mudo_test.dart`. Edge Function `recordatorios`
+> CAMBIADA EN EL REPO, SIN DESPLEGAR: deja de mandar por push los
+> recordatorios de tareas y eventos (los programa el teléfono; llegaban dos
+> veces), el briefing nombra las cosas como el resumen local y el cierre
+> nombra lo de hoy sin hora. Mientras `config_rituales` tenga activos
+> briefing, cierre y repaso, esos tres siguen llegando por push y el teléfono
+> no programa su copia.
+
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase
 > (flag `calendario`). Migración `0063_eventos_rpc`: `editar_evento` y

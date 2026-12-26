@@ -647,6 +647,8 @@ class OcurrenciaAviso {
     this.recordarEn,
     this.todoElDia = false,
     this.ubicacion,
+    this.variosDias = false,
+    this.repetido = false,
   });
   final String eventoId;
   final String titulo;
@@ -656,6 +658,25 @@ class OcurrenciaAviso {
   final bool todoElDia;
   final String? ubicacion;
 
+  /// Ocupa más de un día (vacaciones, un viaje, un bloque largo).
+  final bool variosDias;
+
+  /// Se repite (serie, instancia de una serie de Google o el mismo título en
+  /// varios días): Despertar, A DORMIR, DOMINGO descanso.
+  final bool repetido;
+
+  OcurrenciaAviso conRepetido(bool r) => OcurrenciaAviso(
+    eventoId: eventoId,
+    titulo: titulo,
+    inicio: inicio,
+    notifId: notifId,
+    recordarEn: recordarEn,
+    todoElDia: todoElDia,
+    ubicacion: ubicacion,
+    variosDias: variosDias,
+    repetido: r,
+  );
+
   Map<String, dynamic> toJson() => {
     'e': eventoId,
     't': titulo,
@@ -664,6 +685,8 @@ class OcurrenciaAviso {
     if (recordarEn != null) 'r': recordarEn!.toUtc().toIso8601String(),
     if (todoElDia) 'd': true,
     if (ubicacion != null) 'u': ubicacion,
+    if (variosDias) 'v': true,
+    if (repetido) 'x': true,
   };
 
   static OcurrenciaAviso fromJson(Map<String, dynamic> j) => OcurrenciaAviso(
@@ -674,19 +697,120 @@ class OcurrenciaAviso {
     recordarEn: j['r'] == null ? null : DateTime.parse(j['r'] as String),
     todoElDia: (j['d'] as bool?) ?? false,
     ubicacion: j['u'] as String?,
+    variosDias: (j['v'] as bool?) ?? false,
+    repetido: (j['x'] as bool?) ?? false,
   );
 }
 
+// ─── Cosas de un día sin hora (tareas y eventos de día entero) ───────────
+
+/// ¿Ese plazo es "sin hora"? Igual que Hoy y la Agenda: vence a las 23:59 o
+/// a medianoche de Lima.
+bool venceSinHora(DateTime v) {
+  final p = ahoraLima(v);
+  return (p.hour == 23 && p.minute == 59) || (p.hour == 0 && p.minute == 0);
+}
+
+/// Pendientes de [dia] (fecha de Lima a medianoche UTC) sin hora, en el
+/// orden en que vienen.
+List<TareaAviso> tareasSinHoraDelDia(List<TareaAviso> tareas, DateTime dia) => [
+  for (final t in tareas)
+    if (!t.completada &&
+        t.venceEn != null &&
+        venceSinHora(t.venceEn!) &&
+        _diaLima(t.venceEn!) == dia)
+      t,
+];
+
+/// Pendientes cuyo plazo ya pasó a las [h], sin contar las de ese mismo día
+/// sin hora (esas son "de hoy", no atrasadas). Las más viejas primero.
+List<TareaAviso> atrasadasA(List<TareaAviso> tareas, DateTime h) {
+  final dia = _diaLima(h);
+  return tareas
+      .where(
+        (t) =>
+            !t.completada &&
+            t.venceEn != null &&
+            t.venceEn!.isBefore(h) &&
+            !(venceSinHora(t.venceEn!) && _diaLima(t.venceEn!) == dia),
+      )
+      .toList()
+    ..sort((a, b) => a.venceEn!.compareTo(b.venceEn!));
+}
+
+final _pareceDescanso = RegExp(
+  r'vacaci|descanso|feriado|libre|despertar|dormir|franco',
+  caseSensitive: false,
+);
+
+/// ¿Un evento de día entero que vale avisar la víspera? Cumpleaños,
+/// exámenes, entregas, citas: de un solo día, que no se repite y que no es
+/// un descanso.
+bool esDiaEspecial(OcurrenciaAviso o) =>
+    o.todoElDia &&
+    !o.variosDias &&
+    !o.repetido &&
+    !_pareceDescanso.hasMatch(o.titulo);
+
+/// Marca como [OcurrenciaAviso.repetido] las que tienen el mismo título en
+/// otro día de la lista (los repetidos de Google que llegan sueltos).
+List<OcurrenciaAviso> marcarRepetidos(List<OcurrenciaAviso> occs) {
+  final dias = <String, Set<DateTime>>{};
+  String k(OcurrenciaAviso o) => o.titulo.trim().toLowerCase();
+  for (final o in occs) {
+    (dias[k(o)] ??= {}).add(_diaLima(o.inicio));
+  }
+  return [
+    for (final o in occs)
+      o.repetido || dias[k(o)]!.length < 2 ? o : o.conRepetido(true),
+  ];
+}
+
+/// Eventos especiales de [dia], en orden.
+List<OcurrenciaAviso> diasEspecialesDe(
+  List<OcurrenciaAviso> eventos,
+  DateTime dia,
+) => [
+  for (final o in eventos)
+    if (esDiaEspecial(o) && _diaLima(o.inicio) == dia) o,
+];
+
 /// Ids fijos de los avisos del sincronizador.
 int idResumenManana(int dia) => notifIdDeNudge('rediseno-manana', dia);
-final int idCierreDia = notifIdDeNudge('rediseno-cierre', 0);
+
+/// Cierre del día [dia] días adelante (el 0 es el id del cierre repetido de
+/// antes, así lo reemplaza).
+int idCierre(int dia) => notifIdDeNudge('rediseno-cierre', dia);
+final int idCierreDia = idCierre(0);
 final int idTuSemana = notifIdDeNudge('rediseno-semana', 0);
 int idVencidas(int dia) => notifIdDeNudge('vencidas-del-dia', dia);
+
+/// Aviso de las 8 de la noche con lo de hoy sin hora que llegó tarde.
+final int idNocheHoy = notifIdDeNudge('hoy-sin-hora-noche', 0);
+
+/// Víspera de los eventos de día entero de [dia] días adelante.
+int idVispera(int dia) => notifIdDeNudge('vispera-dia-entero', dia);
 
 /// Días hacia adelante que se dejan programados el resumen y las atrasadas.
 /// Cada vez que abres la app se rehacen con los datos frescos.
 const kDiasResumen = 7;
 const kDiasVencidas = 3;
+
+/// Lo de hoy sin hora que se creó después del aviso de la tarde: a esta
+/// hora. Más tarde ya entra al cierre del día.
+const kHoraNoche = HoraDia(20, 0);
+
+/// La víspera de un cumpleaños, examen o cita de día entero (Lima).
+const kHoraVispera = HoraDia(19, 0);
+
+/// Los avisos que salen de la lista de tareas del día: la tarde (lo de hoy
+/// sin hora y lo atrasado), la noche y el cierre. Se rehacen solos cuando
+/// marcas algo como hecho desde la notificación.
+Set<int> idsAvisosDeTareas() => {
+  for (var i = 0; i < kDiasVencidas; i++) idVencidas(i),
+  idNocheHoy,
+  for (var i = 0; i < kDiasResumen; i++) idCierre(i),
+};
 
 String _hhmm(DateTime instante) {
   return horaMatix(ahoraLima(instante));
@@ -753,42 +877,140 @@ String cuerpoRecordatorioEvento(OcurrenciaAviso o, DateTime cuando) {
       : 'Mañana a las ${_hhmm(o.inicio)}$lugar.';
 }
 
-/// Título y cuerpo del resumen de la mañana del día de [cuando].
+/// Lo que el resumen de la mañana nombra del día de [cuando]: los eventos
+/// especiales de día entero (cumpleaños, examen, cita) primero, luego las
+/// tareas con hora (por hora) y las sin hora.
+List<String> nombresDelDia(
+  DateTime cuando,
+  List<TareaAviso> tareas,
+  List<OcurrenciaAviso> eventos,
+) {
+  final dia = _diaLima(cuando);
+  final delDia =
+      tareas
+          .where(
+            (t) =>
+                !t.completada &&
+                t.venceEn != null &&
+                _diaLima(t.venceEn!) == dia,
+          )
+          .toList()
+        ..sort((a, b) {
+          final sa = venceSinHora(a.venceEn!), sb = venceSinHora(b.venceEn!);
+          if (sa != sb) return sa ? 1 : -1;
+          return a.venceEn!.compareTo(b.venceEn!);
+        });
+  return [
+    for (final e in diasEspecialesDe(eventos, dia)) e.titulo,
+    for (final t in delDia) t.titulo,
+  ];
+}
+
+/// Título y cuerpo del resumen de la mañana del día de [cuando]. Nombra
+/// hasta tres cosas ("y 2 más") y dice qué evento con hora va primero.
 (String, String) textoResumenManana(
   DateTime cuando,
   List<TareaAviso> tareas,
   List<OcurrenciaAviso> eventos,
 ) {
   final dia = _diaLima(cuando);
-  final delDia = tareas
-      .where(
-        (t) =>
-            !t.completada && t.venceEn != null && _diaLima(t.venceEn!) == dia,
-      )
-      .toList();
-  final evs = eventos.where((e) => _diaLima(e.inicio) == dia).toList()
-    ..sort((a, b) => a.inicio.compareTo(b.inicio));
-  if (delDia.isEmpty && evs.isEmpty) {
+  final nombres = nombresDelDia(cuando, tareas, eventos);
+  final conHora =
+      eventos.where((e) => !e.todoElDia && _diaLima(e.inicio) == dia).toList()
+        ..sort((a, b) => a.inicio.compareTo(b.inicio));
+  final primero = conHora.isEmpty
+      ? ''
+      : _conPunto(
+          'Lo primero: ${conHora.first.titulo} a las '
+          '${_hhmm(conHora.first.inicio)}',
+        );
+  if (nombres.isNotEmpty) {
     return (
       'Buenos días',
-      'Hoy no tienes nada agendado. Buen día para avanzar lo tuyo.',
+      'Hoy: ${enumerar(nombres)}.${primero.isEmpty ? '' : ' $primero'}',
     );
   }
-  final partes = <String>[];
-  if (evs.isNotEmpty) {
-    partes.add(evs.length == 1 ? '1 evento' : '${evs.length} eventos');
+  if (conHora.isNotEmpty) {
+    final n = conHora.length;
+    return (
+      'Buenos días',
+      'Hoy tienes ${n == 1 ? '1 evento' : '$n eventos'}. $primero',
+    );
   }
-  if (delDia.isNotEmpty) {
-    partes.add(delDia.length == 1 ? '1 tarea' : '${delDia.length} tareas');
+  return ('Buenos días', kNadaAgendado);
+}
+
+const kNadaAgendado =
+    'Hoy no tienes nada agendado. Buen día para avanzar lo tuyo.';
+
+/// Título y cuerpo del aviso de la tarde: lo de hoy sin hora que sigue
+/// pendiente y lo atrasado, juntos en uno solo.
+(String, String)? textoTarde(List<TareaAviso> hoy, List<TareaAviso> atrasadas) {
+  if (hoy.isEmpty) return textoVencidas(atrasadas);
+  final nombresHoy = enumerar([for (final t in hoy) t.titulo]);
+  if (atrasadas.isEmpty) {
+    return hoy.length == 1
+        ? (
+            'Para hoy te queda ${hoy.single.titulo}',
+            'No tiene hora. ¿La haces ahora o la pasas a mañana?',
+          )
+        : (
+            'Te quedan ${hoy.length} cosas para hoy',
+            '$nombresHoy. Elige una y arranca.',
+          );
   }
-  final conHora = evs.where((e) => !e.todoElDia).toList();
-  final primero = conHora.isNotEmpty
-      ? _conPunto(
-          ' Lo primero: ${conHora.first.titulo} a las '
-          '${_hhmm(conHora.first.inicio)}',
+  final m = atrasadas.length;
+  return (
+    'Te quedan ${hoy.length} para hoy y $m '
+        '${m == 1 ? 'atrasada' : 'atrasadas'}',
+    'Hoy: $nombresHoy. Atrasadas: '
+        '${enumerar([for (final t in atrasadas) t.titulo])}.',
+  );
+}
+
+/// Título y cuerpo del aviso de las 8 de la noche (lo de hoy sin hora que
+/// llegó después del aviso de la tarde).
+(String, String)? textoNoche(List<TareaAviso> hoy) {
+  if (hoy.isEmpty) return null;
+  return hoy.length == 1
+      ? (
+          'Aún te queda ${hoy.single.titulo}',
+          'Era para hoy. ¿La haces o la pasas a mañana?',
         )
-      : '';
-  return ('Buenos días', 'Hoy tienes ${partes.join(' y ')}.$primero');
+      : (
+          'Aún te quedan ${hoy.length} cosas de hoy',
+          '${enumerar([for (final t in hoy) t.titulo])}. Haz una o pásalas '
+              'a mañana.',
+        );
+}
+
+/// Cuerpo del cierre del día: si quedó algo de ese día sin hora, lo nombra.
+String cuerpoCierre(List<TareaAviso> pendientesDelDia) {
+  const base =
+      'Anota tres cosas que sí hiciste y suelta lo que traes en la '
+      'cabeza. Son dos minutos.';
+  if (pendientesDelDia.isEmpty) return base;
+  final n = pendientesDelDia.length;
+  return 'Te ${n == 1 ? 'quedó' : 'quedaron'} '
+      '${enumerar([for (final t in pendientesDelDia) t.titulo])}: '
+      'pásal${n == 1 ? 'a' : 'as'} a mañana o suéltal${n == 1 ? 'a' : 'as'}. '
+      'Luego anota tres cosas que sí hiciste.';
+}
+
+/// Título y cuerpo de la víspera de los eventos especiales de mañana.
+(String, String)? textoVispera(List<OcurrenciaAviso> manana) {
+  if (manana.isEmpty) return null;
+  if (manana.length == 1) {
+    final o = manana.single;
+    final lugar = (o.ubicacion == null || o.ubicacion!.trim().isEmpty)
+        ? ''
+        : ' En ${o.ubicacion!.trim()}.';
+    return ('Mañana: ${o.titulo}', 'Para que no te agarre de sorpresa.$lugar');
+  }
+  return (
+    'Mañana tienes ${manana.length} cosas',
+    '${enumerar([for (final o in manana) o.titulo])}. Déjalo listo desde hoy.',
+  );
 }
 
 /// Título y cuerpo del aviso de atrasadas (todas juntas en uno solo).
@@ -931,8 +1153,18 @@ String soles(double monto) {
 }
 
 const _meses = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
-  'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'setiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 
 /// Hora a la que avisan los pagos (Lima).
@@ -947,7 +1179,13 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
   final acciones = p.esIngreso ? AccionesAviso.cobro : AccionesAviso.pago;
   final boton = p.esIngreso ? 'Ya lo recibí' : 'Ya pagué';
   DateTime a9(DateTime dia) => limaAInstante(
-    DateTime.utc(dia.year, dia.month, dia.day, kHoraPagos.hora, kHoraPagos.minuto),
+    DateTime.utc(
+      dia.year,
+      dia.month,
+      dia.day,
+      kHoraPagos.hora,
+      kHoraPagos.minuto,
+    ),
   );
   SolicitudAviso sol(int id, String t, String c, DateTime cuando) =>
       SolicitudAviso(
@@ -1114,10 +1352,16 @@ List<PagoAviso> pagosDeLaSemana(List<PagoAviso> pagos, DateTime cuando) {
         (p) =>
             p.activo &&
             !p.esIngreso &&
-            !DateTime.utc(p.fecha.year, p.fecha.month, p.fecha.day)
-                .isBefore(d) &&
-            DateTime.utc(p.fecha.year, p.fecha.month, p.fecha.day)
-                .isBefore(hasta),
+            !DateTime.utc(
+              p.fecha.year,
+              p.fecha.month,
+              p.fecha.day,
+            ).isBefore(d) &&
+            DateTime.utc(
+              p.fecha.year,
+              p.fecha.month,
+              p.fecha.day,
+            ).isBefore(hasta),
       )
       .toList()
     ..sort((a, b) => a.fecha.compareTo(b.fecha));
@@ -1177,10 +1421,7 @@ class LoImportante {
         '${titulos.length > 3 ? ' Y ${titulos.length - 3} más en Hoy.' : ''}';
   }
 
-  Map<String, dynamic> toJson() => {
-    'd': dia.toIso8601String(),
-    't': titulos,
-  };
+  Map<String, dynamic> toJson() => {'d': dia.toIso8601String(), 't': titulos};
 
   static LoImportante? fromJson(Map<String, dynamic> j) {
     try {
@@ -1229,6 +1470,132 @@ String conMotivacion(
   return l == null ? cuerpo : '$cuerpo $l';
 }
 
+/// Instante de [hora] (Lima) del día de [ahora].
+DateTime _aLaHoraDeHoy(DateTime ahora, HoraDia hora) {
+  final d = _diaLima(ahora);
+  return limaAInstante(
+    DateTime.utc(d.year, d.month, d.day, hora.hora, hora.minuto),
+  );
+}
+
+/// Ids de lo de hoy sin hora que entra en el aviso de la tarde de hoy, si
+/// ese aviso todavía no sonó (`null` si ya pasó la hora o está apagado). El
+/// sincronizador los guarda: lo que llegue después va al aviso de la noche.
+Set<String>? avisadasEnLaTardeDeHoy(
+  List<TareaAviso> tareas,
+  PreferenciasNotif prefs,
+  DateTime ahora,
+) {
+  if (!prefs.recordatorios) return null;
+  if (!_aLaHoraDeHoy(ahora, prefs.horaVencidas).isAfter(ahora)) return null;
+  return {for (final t in tareasSinHoraDelDia(tareas, _diaLima(ahora))) t.id};
+}
+
+/// Los avisos que salen de la lista de tareas del día:
+///
+/// - La tarde (`prefs.horaVencidas`, 17:00): UN aviso con lo de ese día sin
+///   hora que sigue pendiente y lo atrasado, juntos (canal Atrasadas si hay
+///   algo atrasado; si no, Recordatorios).
+/// - La noche (20:00, solo hoy): lo de hoy sin hora que llegó después del
+///   aviso de la tarde ([avisadasEnLaTarde]: lo que ya iba en ese aviso;
+///   `null` = no se sabe, entra todo).
+/// - El cierre del día (uno por día, 7 días): nombra lo de ese día sin hora
+///   que sigue pendiente, así lo que se crea aún más tarde no queda mudo.
+///
+/// Pura: la usan el sincronizador y el botón "Listo, hecho" (para quitar la
+/// tarea de estos avisos sin abrir la app).
+List<SolicitudAviso> avisosDeTareas({
+  required List<TareaAviso> tareas,
+  required PreferenciasNotif prefs,
+  required DateTime ahora,
+  Set<String> ritualesPush = const {},
+  Set<String>? avisadasEnLaTarde,
+}) {
+  final fuera = <SolicitudAviso>[];
+
+  final horas = proximasHoras(ahora, prefs.horaVencidas, kDiasVencidas);
+  for (var i = 0; i < horas.length; i++) {
+    final h = horas[i];
+    final hoy = prefs.recordatorios
+        ? tareasSinHoraDelDia(tareas, _diaLima(h))
+        : const <TareaAviso>[];
+    final atrasadas = prefs.vencidas
+        ? atrasadasA(tareas, h)
+        : const <TareaAviso>[];
+    final texto = textoTarde(hoy, atrasadas);
+    if (texto == null) continue;
+    final hayAtrasadas = atrasadas.isNotEmpty;
+    fuera.add(
+      SolicitudAviso(
+        id: idVencidas(i),
+        canal: hayAtrasadas ? CanalNotif.vencidas : CanalNotif.recordatorios,
+        titulo: texto.$1,
+        cuerpo: texto.$2,
+        cuando: h,
+        payload: hayAtrasadas ? 'vencidas' : 'hoy',
+        acciones: hayAtrasadas ? AccionesAviso.vencidas : AccionesAviso.ninguna,
+        grupo: GrupoAviso.sync,
+        politica: PoliticaSilencio.mover,
+        exacto: false,
+        lineas: hoy.isNotEmpty && hayAtrasadas
+            ? [
+                for (final t in hoy) 'Hoy: ${t.titulo}',
+                for (final t in atrasadas.take(3)) 'Atrasada: ${t.titulo}',
+              ]
+            : null,
+      ),
+    );
+  }
+
+  final tarde = _aLaHoraDeHoy(ahora, prefs.horaVencidas);
+  final noche = _aLaHoraDeHoy(ahora, kHoraNoche);
+  if (prefs.recordatorios &&
+      noche.isAfter(tarde) &&
+      !ahora.isBefore(tarde) &&
+      ahora.isBefore(noche)) {
+    final ya = avisadasEnLaTarde ?? const <String>{};
+    final texto = textoNoche([
+      for (final t in tareasSinHoraDelDia(tareas, _diaLima(ahora)))
+        if (!ya.contains(t.id)) t,
+    ]);
+    if (texto != null) {
+      fuera.add(
+        SolicitudAviso(
+          id: idNocheHoy,
+          canal: CanalNotif.recordatorios,
+          titulo: texto.$1,
+          cuerpo: texto.$2,
+          cuando: noche,
+          payload: 'hoy',
+          grupo: GrupoAviso.sync,
+          // En silencio o durmiendo no se corre a mañana: lo nombra el
+          // cierre del día y, si no, sale como atrasada.
+          politica: PoliticaSilencio.omitir,
+          exacto: false,
+        ),
+      );
+    }
+  }
+
+  if (prefs.cierre && !ritualesPush.contains('cierre')) {
+    final horas = proximasHoras(ahora, prefs.horaCierre, kDiasResumen);
+    for (var i = 0; i < horas.length; i++) {
+      fuera.add(
+        SolicitudAviso(
+          id: idCierre(i),
+          canal: CanalNotif.resumen,
+          titulo: '¿Cerramos el día?',
+          cuerpo: cuerpoCierre(tareasSinHoraDelDia(tareas, _diaLima(horas[i]))),
+          cuando: horas[i],
+          payload: 'cierre_dia',
+          grupo: GrupoAviso.sync,
+        ),
+      );
+    }
+  }
+  return fuera;
+}
+
 /// Todo lo que el sincronizador deja programado. Lo que está apagado en las
 /// preferencias no se pide (las atrasadas y los recordatorios se filtran
 /// además al materializar, por si cambian sin datos nuevos).
@@ -1246,6 +1613,7 @@ List<SolicitudAviso> planSincronizado({
   List<MetaAviso> metas = const [],
   LoImportante? loImportante,
   Map<DateTime, String> motivaciones = const {},
+  Set<String>? avisadasEnLaTarde,
 }) {
   final fuera = <SolicitudAviso>[];
 
@@ -1280,107 +1648,98 @@ List<SolicitudAviso> planSincronizado({
     );
   }
 
-  // 3) Atrasadas: una sola notificación al día, con lo que esté vencido a
-  //    esa hora (si no hay nada, no se manda).
-  if (prefs.vencidas) {
-    final horas = proximasHoras(ahora, prefs.horaVencidas, kDiasVencidas);
+  // 3) La tarde, la noche y el cierre: lo de hoy sin hora y lo atrasado.
+  fuera.addAll(
+    avisosDeTareas(
+      tareas: tareas,
+      prefs: prefs,
+      ahora: ahora,
+      ritualesPush: ritualesPush,
+      avisadasEnLaTarde: avisadasEnLaTarde,
+    ),
+  );
+
+  // 3b) La víspera de un cumpleaños, examen o cita de día entero.
+  if (prefs.recordatorios) {
+    final horas = proximasHoras(ahora, kHoraVispera, kDiasResumen);
     for (var i = 0; i < horas.length; i++) {
-      final h = horas[i];
-      final atrasadas =
-          tareas
-              .where(
-                (t) =>
-                    !t.completada &&
-                    t.venceEn != null &&
-                    t.venceEn!.isBefore(h),
-              )
-              .toList()
-            ..sort((a, b) => a.venceEn!.compareTo(b.venceEn!));
-      final texto = textoVencidas(atrasadas);
+      final manana = _diaLima(horas[i]).add(const Duration(days: 1));
+      final especiales = diasEspecialesDe(eventos, manana);
+      final texto = textoVispera(especiales);
       if (texto == null) continue;
       fuera.add(
         SolicitudAviso(
-          id: idVencidas(i),
-          canal: CanalNotif.vencidas,
+          id: idVispera(i),
+          canal: CanalNotif.recordatorios,
           titulo: texto.$1,
           cuerpo: texto.$2,
-          cuando: h,
-          payload: 'vencidas',
-          acciones: AccionesAviso.vencidas,
+          cuando: horas[i],
+          payload: especiales.length == 1
+              ? 'evento:${especiales.single.eventoId}'
+              : 'calendario',
           grupo: GrupoAviso.sync,
+          // Si esa noche estás en silencio o durmiendo, no se corre a la
+          // mañana (ahí ya sería "hoy"): lo dice el resumen de la mañana.
+          politica: PoliticaSilencio.omitir,
           exacto: false,
         ),
       );
     }
   }
 
-  // 4) Resumen de la mañana con lo de ese día. Si el servidor todavía manda
-  //    el suyo por push, no se duplica: queda solo el del servidor.
+  // 4) Resumen de la mañana con lo de ese día, con nombres. Si el servidor
+  //    todavía manda el suyo por push, no se duplica: queda solo ese.
   if (prefs.manana && !ritualesPush.contains('briefing')) {
     final horas = proximasHoras(ahora, prefs.horaManana, kDiasResumen);
     for (var i = 0; i < horas.length; i++) {
-      final importante = loImportante?.paraElDia(horas[i]);
-      if (importante != null) {
-        // Lo mismo que muestra "Lo importante hoy" en Hoy.
-        fuera.add(
-          SolicitudAviso(
-            id: idResumenManana(i),
-            canal: CanalNotif.resumen,
-            titulo: 'Buenos días',
-            cuerpo: conMotivacion(importante, horas[i], motivaciones),
-            cuando: horas[i],
-            payload: 'manana',
-            grupo: GrupoAviso.sync,
-            lineas: loImportante!.titulos.length > 1
-                ? [
-                    ...loImportante.titulos.take(3),
-                    ?lineaMotivacion(horas[i], motivaciones),
-                  ]
-                : null,
-          ),
-        );
-        continue;
-      }
       final (t, c) = textoResumenManana(horas[i], tareas, eventos);
-      final extra = extraResumenManana(
-        horas[i],
-        prefs.pagos ? pagos : const [],
-        prefs.metas ? metas : const [],
-      );
+      final nombres = nombresDelDia(horas[i], tareas, eventos);
+      // "Lo importante hoy" de Hoy (pagos, metas, atrasadas…) suma lo que
+      // no se nombró ya.
+      final importante = loImportante?.paraElDia(horas[i]) == null
+          ? null
+          : [
+              for (final x in loImportante!.titulos)
+                if (!nombres.contains(x)) x,
+            ];
+      // Sin nada agendado, lo importante de Hoy va de frente.
+      final soloImportante =
+          c == kNadaAgendado && importante != null && importante.isNotEmpty;
+      final extra = soloImportante
+          ? ''
+          : importante != null
+          ? (importante.isEmpty
+                ? ''
+                : 'Además: ${enumerar(importante, max: 2)}.')
+          : extraResumenManana(
+              horas[i],
+              prefs.pagos ? pagos : const [],
+              prefs.metas ? metas : const [],
+            );
+      final lineas = [...nombres.take(3), ...?importante?.take(2)];
       fuera.add(
         SolicitudAviso(
           id: idResumenManana(i),
           canal: CanalNotif.resumen,
           titulo: t,
           cuerpo: conMotivacion(
-            extra.isEmpty ? c : '$c $extra',
+            soloImportante
+                ? loImportante!.paraElDia(horas[i])!
+                : extra.isEmpty
+                ? c
+                : '$c $extra',
             horas[i],
             motivaciones,
           ),
           cuando: horas[i],
           payload: 'manana',
           grupo: GrupoAviso.sync,
+          lineas: lineas.length > 1
+              ? [...lineas, ?lineaMotivacion(horas[i], motivaciones)]
+              : null,
         ),
       );
     }
-  }
-
-  // 5) Cierre del día: suave, todos los días (lo repite el sistema).
-  if (prefs.cierre && !ritualesPush.contains('cierre')) {
-    fuera.add(
-      SolicitudAviso(
-        id: idCierreDia,
-        canal: CanalNotif.resumen,
-        titulo: '¿Cerramos el día?',
-        cuerpo:
-            'Anota tres cosas que sí hiciste y suelta lo que traes en la '
-            'cabeza. Son dos minutos.',
-        cuando: proximasHoras(ahora, prefs.horaCierre, 1).first,
-        repite: RepiteAviso.diaria,
-        payload: 'cierre_dia',
-        grupo: GrupoAviso.sync,
-      ),
-    );
   }
 
   // 6) Tu semana: domingo 19:00.
@@ -1413,6 +1772,21 @@ Set<String> idsTareasPendientes(List<TareaAviso> tareas) => {
   for (final t in tareas)
     if (!t.completada) t.id,
 };
+
+/// La foto de tareas con [tareaId] ya hecha (para rehacer los avisos del
+/// día sin abrir la app).
+List<TareaAviso> conTareaHecha(List<TareaAviso> tareas, String tareaId) => [
+  for (final t in tareas)
+    t.id == tareaId
+        ? TareaAviso(
+            id: t.id,
+            titulo: t.titulo,
+            venceEn: t.venceEn,
+            recordarEn: t.recordarEn,
+            completada: true,
+          )
+        : t,
+];
 
 /// ¿Este pospuesto sigue teniendo sentido? Si es de una tarea que ya no está
 /// pendiente, no.

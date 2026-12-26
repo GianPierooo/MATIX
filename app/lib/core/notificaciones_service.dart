@@ -535,6 +535,24 @@ class NotificacionesService {
     await _aplicar(reg);
   }
 
+  /// Reemplaza solo los avisos del sincronizador con ids en [quitar] por
+  /// [nuevos] (sin tocar el resto del plan). Lo usa "Listo, hecho" en el
+  /// fondo para sacar la tarea del aviso de la tarde, la noche y el cierre.
+  Future<void> reemplazarAvisos(
+    Set<int> quitar,
+    List<SolicitudAviso> nuevos,
+  ) async {
+    if (kIsWeb) return;
+    if (!_inicializado) await inicializar();
+    final reg = await RegistroAvisos.leer();
+    for (final id in quitar) {
+      if (reg.remove(id) != null) await _cancelarEnSistema(id);
+    }
+    reg.addAll({for (final s in nuevos) s.id: s});
+    await RegistroAvisos.guardar(reg);
+    await _aplicar(reg);
+  }
+
   /// Vuelve a entregar todo según las preferencias de ahora (al cambiar un
   /// interruptor, las horas de silencio, o al abrir la app).
   Future<void> reaplicar() async {

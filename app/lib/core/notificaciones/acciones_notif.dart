@@ -97,6 +97,7 @@ Future<void> atenderAccionNotif({
         final base = notifIdDe(tareaId);
         await svc.cancelar(base);
         await svc.cancelar(idPospuesto(base));
+        await _sacarDeLosAvisosDelDia(svc, tareaId);
       } else {
         await svc.mostrarAhora(
           id: notifIdDe(tareaId),
@@ -137,6 +138,33 @@ Future<void> atenderAccionNotif({
     );
   } catch (e) {
     debugPrint('Notif: no pude atender el botón $accion ($e).');
+  }
+}
+
+/// Saca la tarea hecha del aviso de la tarde, el de la noche y el cierre
+/// (rehechos con la última foto), sin esperar a que abras la app.
+Future<void> _sacarDeLosAvisosDelDia(
+  NotificacionesService svc,
+  String tareaId,
+) async {
+  try {
+    final foto = await RegistroAvisos.leerFoto();
+    if (foto == null) return;
+    final tareas = conTareaHecha(foto.$1, tareaId);
+    await RegistroAvisos.guardarFoto(tareas, foto.$2);
+    final ahora = DateTime.now();
+    await svc.reemplazarAvisos(
+      idsAvisosDeTareas(),
+      avisosDeTareas(
+        tareas: tareas,
+        prefs: await RegistroAvisos.preferencias(),
+        ahora: ahora,
+        ritualesPush: await RegistroAvisos.ritualesPush(),
+        avisadasEnLaTarde: await RegistroAvisos.leerAvisadasTarde(ahora),
+      ),
+    );
+  } catch (e) {
+    debugPrint('Notif: no pude rehacer los avisos del día ($e).');
   }
 }
 

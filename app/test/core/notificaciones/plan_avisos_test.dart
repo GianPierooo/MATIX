@@ -389,11 +389,15 @@ void main() {
       );
     });
 
-    test('cierre del día diario y Tu semana el domingo', () {
-      final c = plan().firstWhere((s) => s.payload == 'cierre_dia');
-      expect(c.repite, RepiteAviso.diaria);
+    test('cierre del día, uno por día, y Tu semana el domingo', () {
+      final cs = plan().where((s) => s.payload == 'cierre_dia').toList();
+      expect(cs, hasLength(kDiasResumen));
+      final c = cs.first;
+      expect(c.id, idCierreDia);
+      expect(c.repite, RepiteAviso.ninguna);
       expect(c.cuando, lima(2026, 12, 14, 22));
       expect(c.canal, CanalNotif.resumen);
+      expect(cs[1].cuando, lima(2026, 12, 15, 22));
       final w = plan().firstWhere((s) => s.payload == 'semana');
       expect(w.repite, RepiteAviso.semanal);
       expect(w.cuando, lima(2026, 12, 20, 19));

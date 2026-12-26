@@ -347,8 +347,9 @@ void main() {
         await m.eventos.listar(),
         fechas.limaAInstante(ahoraBanco),
       );
-      expect(r[18], contains('1 tarea'));
-      expect(r[19], isNot(contains('1 tarea')));
+      // El resumen la nombra (ya no dice "1 tarea" sin decir cuál).
+      expect(r[18]!.toLowerCase(), contains('llamar al banco'));
+      expect(r[19]!.toLowerCase(), isNot(contains('llamar al banco')));
       // Para hoy, dicho después de las 7 am, ya no queda resumen.
       expect(r.keys, isNot(contains(17)));
     });
