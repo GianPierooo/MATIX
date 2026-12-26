@@ -61,6 +61,11 @@ NocheProgramada? _noche(WidgetRef ref, DateTime d) => ref
     .valueOrNull
     ?.nocheDe(DateTime.utc(d.year, d.month, d.day));
 
+/// La noche de SUEÑO, o null si ese día ya hay un evento para dormir (no
+/// se muestran dos "dormir").
+NocheProgramada? _sinDormirRepetido(NocheProgramada? n, DiaAgenda d) =>
+    n == null || hayEventoDeDormir(d.conHora, n.inicio) ? null : n;
+
 /// Entreno que el plan de EJERCICIO pone el día [d], o null.
 ({String texto, DateTime? inicio, int minutos})? _entreno(
   WidgetRef ref,
@@ -359,7 +364,9 @@ class _VistaHoy extends ConsumerWidget {
               ],
               if (iAhora == d.conHora.length) const _LineaAhora(),
               for (; h < huecos.length; h++) _FilaHueco(huecos[h]),
-              if (noche != null) _FilaDormir(noche),
+              // Si ya hay un evento para dormir, no se repite.
+              if (noche != null && !hayEventoDeDormir(d.conHora, noche.inicio))
+                _FilaDormir(noche),
             ],
           ),
         ),
@@ -937,7 +944,7 @@ class _VistaSemana extends ConsumerWidget {
           _ResumenDia(
             _dia(ref, dias[i]),
             conAgregar: true,
-            noche: _noche(ref, dias[i]),
+            noche: _sinDormirRepetido(_noche(ref, dias[i]), _dia(ref, dias[i])),
             entreno: _entreno(ref, dias[i])?.texto,
             titulo: i == 0
                 ? 'Hoy · ${_fechaLarga(dias[i])}'

@@ -211,6 +211,32 @@ String rangoDormir(DateTime inicio, DateTime fin) =>
 /// Hora en que dejan de contarse huecos libres el día [dia] (pared de Lima):
 /// la de acostarse si cae ese mismo día y antes de [hastaHora]; si no,
 /// [hastaHora]. Pura.
+/// Hay un evento propio para dormir ("A DORMIR — directo a la cama",
+/// "Acostarme") cerca de la hora de dormir de SUEÑO: entonces Agenda no
+/// muestra además el bloque "Dormir", que repetía lo mismo.
+bool hayEventoDeDormir(List<ItemAgenda> conHora, DateTime? inicioSueno) {
+  for (final it in conHora) {
+    if (!it.esEvento) continue;
+    final t = it.titulo
+        .toLowerCase()
+        .replaceAll('á', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ú', 'u');
+    final esDormir =
+        t.contains('dormir') ||
+        t.contains('a la cama') ||
+        t.contains('acostar');
+    if (!esDormir) continue;
+    if (inicioSueno == null ||
+        it.cuando.difference(inicioSueno).abs() <= const Duration(hours: 3)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 int topeHuecos(DateTime dia, DateTime? inicioSueno, {int hastaHora = 22}) {
   if (inicioSueno == null) return hastaHora;
   final p = pared(inicioSueno);

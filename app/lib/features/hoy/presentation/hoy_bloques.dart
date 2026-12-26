@@ -520,20 +520,26 @@ class _Cajita extends StatelessWidget {
       fontWeight: FontWeight.w700,
       color: color,
     );
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: _cajaSuave().copyWith(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            stops: const [0, 0.7],
-            colors: [
-              color.withValues(alpha: MatixColors.esOscuro ? 0.16 : 0.10),
-              MatixColors.card,
-            ],
-          ),
+    // Colores OPACOS: con el tono translúcido la sombra se veía a través
+    // (degradado oscuro cortado en diagonal en el iPhone). El fondo va en un
+    // DecoratedBox con esquinas redondas y el toque se recorta igual.
+    final tono = Color.alphaBlend(
+      color.withValues(alpha: MatixColors.esOscuro ? 0.16 : 0.10),
+      MatixColors.card,
+    );
+    return DecoratedBox(
+      decoration: _cajaSuave().copyWith(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          stops: const [0, 0.7],
+          colors: [tono, MatixColors.card],
         ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,

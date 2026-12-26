@@ -135,6 +135,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   NO al horario de silencio de pings.
 - ✅ Pool de mensajes ambiental con rotación, opciones tocables, captura
   rápida desde la burbuja, dosificado y minimizable.
+- ✅ Arreglos visuales del iPhone (25-dic-2026): barra de abajo con el alto real, hoja de anotar sin teclado al abrir y con Guardar a la vista, Tu día en números opaco, Agenda sin hora pegada ni Dormir repetido. Falta verlo en el iPhone.
 - ✅ Más dinámico, primera ronda (23-dic-2026): Ahora que avanza solo en Agenda, Esqueleto en las cargas que quedaban, vacíos de Agenda, Tareas, Ejercicio y Nutrición con acción, y lo que comiste hoy en la pestaña Comida. Recorrido en `docs/Dinamismo.md`. Hoy según mañana, tarde y noche hecho. Falta verlo en el teléfono.
 - ✅ Matix oficial (16-dic-2026): el mismo personaje de Logimatix, 7 poses
   (suma sorpresa y visor vacío) y 5 animaciones con transparencia
