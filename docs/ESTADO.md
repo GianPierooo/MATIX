@@ -812,6 +812,13 @@
 > está a más de 2 h), nunca antes del objetivo guardado, que no cambia; la
 > hora de levantarse queda fija; una noche mala no retrocede todo; barra de
 > avance.
+> Alarma reforzada (Sueño > Alarma y rutina > Para levantarte de verdad, todo
+> apagado por defecto y ajustable): veces de posponer de 0 a 3; en Android,
+> apagarla resolviendo una suma corta, con salida clara (mantener presionado
+> "Apagar sin la suma"); volver a sonar a los 5 min con "¿Sigues de pie?"
+> (Android hasta 3 veces si no responde; iPhone con iOS 26 una vez). En
+> iPhone no hay suma: el botón de apagar de AlarmKit es del sistema. Antes de
+> iOS 26 solo hay avisos, sin estas opciones. No probado en teléfono.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

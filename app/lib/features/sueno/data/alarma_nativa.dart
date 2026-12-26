@@ -115,11 +115,17 @@ class AlarmaNativa {
     required String titulo,
     required int posponerMax,
     required int posponerMin,
+    bool reto = false,
+    bool comprobar = false,
+    int comprobarMin = 5,
   }) async {
     final n = await _llamar<int>('programar', {
       'titulo': titulo,
       'posponerMax': posponerMax,
       'posponerMin': posponerMin,
+      'reto': reto,
+      'comprobar': comprobar,
+      'comprobarMin': comprobarMin,
       'alarmas': [
         for (var i = 0; i < alarmas.length; i++)
           {'id': i + 1, 'en': alarmas[i].millisecondsSinceEpoch},
@@ -175,7 +181,8 @@ class AlarmaNativa {
 
   /// Solo iPhone: los ids de los avisos de rutina por noche ("yyyy-MM-dd"),
   /// para que "Me voy a dormir" desde Siri o Atajos los quite sin abrir Matix.
-  Future<void> rutina(Map<String, List<int>> noches) => _llamar<bool>('rutina', {
+  Future<void> rutina(Map<String, List<int>> noches) =>
+      _llamar<bool>('rutina', {
         'noches': [
           for (final e in noches.entries) {'noche': e.key, 'ids': e.value},
         ],

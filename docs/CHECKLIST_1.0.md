@@ -256,6 +256,9 @@ hay y qué falta.
   de Flambo, agendarla (avisos de acostarse y despertar), probar Otra hora y
   Hoy no (docs/Sueno_Recuperar.md). Elegir corta o larga con la tarde libre;
   en Sueño ver TU PLAN PARA DORMIR MÁS TEMPRANO con la meta de esta noche.
+- [ ] Probar en teléfono la alarma reforzada: la suma y "Apagar sin la suma"
+  en Android; "¿Sigues de pie?" a los 5 min en Android y en iPhone con iOS 26;
+  posponer 0 a 3 veces.
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos

@@ -41,8 +41,11 @@ Future<void> sincronizarSueno(Ref ref) async {
       await nativa.programar(
         h.proximasAlarmas(ahora, n: 7),
         titulo: 'Ya tienes que levantarte',
-        posponerMax: kPosponerMaximo,
+        posponerMax: prefs.posponerMax,
         posponerMin: kPosponer.inMinutes,
+        reto: prefs.reto,
+        comprobar: prefs.comprobar,
+        comprobarMin: kComprobarDePie.inMinutes,
       );
     } else {
       await nativa.cancelar();

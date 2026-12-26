@@ -29,10 +29,16 @@ enum AlarmaStore {
   static let kMax = "matix_alarma_posponer_max"
   static let kMin = "matix_alarma_posponer_min"
   static let kTitulo = "matix_alarma_titulo"
+  /// Volver a sonar a los N min de apagarla para ver si sigue de pie.
+  static let kComprobar = "matix_alarma_comprobar"
+  static let kComprobarMin = "matix_alarma_comprobar_min"
+  static let kModoComprobar = "matix_alarma_modo_comprobar"
 
   static var titulo: String { d.string(forKey: kTitulo) ?? "Ya tienes que levantarte" }
   static var posponerMax: Int { d.object(forKey: kMax) as? Int ?? 2 }
   static var posponerMin: Int { d.object(forKey: kMin) as? Int ?? 5 }
+  static var comprobar: Bool { d.bool(forKey: kComprobar) }
+  static var comprobarMin: Int { d.object(forKey: kComprobarMin) as? Int ?? 5 }
 
   static func agregarEvento(_ tipo: String, _ en: Date = Date()) {
     var arr = d.array(forKey: kEventos) as? [[String: Any]] ?? []
@@ -54,8 +60,8 @@ struct MatixAlarmaMeta: AlarmMetadata {}
 
 @available(iOS 26.0, *)
 enum AlarmaKit {
-  static func alerta(conPosponer: Bool) -> AlarmPresentation.Alert {
-    let titulo = LocalizedStringResource(String.LocalizationValue(AlarmaStore.titulo))
+  static func alerta(conPosponer: Bool, texto: String? = nil) -> AlarmPresentation.Alert {
+    let titulo = LocalizedStringResource(String.LocalizationValue(texto ?? AlarmaStore.titulo))
     let posponer = AlarmButton(
       text: LocalizedStringResource(String.LocalizationValue("\(AlarmaStore.posponerMin) min más")),
       textColor: .white,
@@ -75,10 +81,10 @@ enum AlarmaKit {
   }
 
   @discardableResult
-  static func programar(en fecha: Date, conPosponer: Bool) async throws -> UUID {
+  static func programar(en fecha: Date, conPosponer: Bool, texto: String? = nil) async throws -> UUID {
     let id = UUID()
     let attrs = AlarmAttributes<MatixAlarmaMeta>(
-      presentation: AlarmPresentation(alert: alerta(conPosponer: conPosponer)),
+      presentation: AlarmPresentation(alert: alerta(conPosponer: conPosponer, texto: texto)),
       metadata: MatixAlarmaMeta(),
       tintColor: Color.orange)
     let config = AlarmManager.AlarmConfiguration<MatixAlarmaMeta>(
@@ -119,8 +125,19 @@ struct DespiertoIntent: LiveActivityIntent {
 
   func perform() async throws -> some IntentResult {
     if let id = UUID(uuidString: alarmID) { try? AlarmManager.shared.stop(id: id) }
-    AlarmaStore.agregarEvento("despierto")
     AlarmaStore.d.set(0, forKey: AlarmaStore.kPospuso)
+    if AlarmaStore.d.bool(forKey: AlarmaStore.kModoComprobar) {
+      // "¿Sigues de pie?" apagada: listo, no vuelve a sonar.
+      AlarmaStore.d.set(false, forKey: AlarmaStore.kModoComprobar)
+      return .result()
+    }
+    AlarmaStore.agregarEvento("despierto")
+    if AlarmaStore.comprobar {
+      // Vuelve a sonar en unos minutos, sin posponer, para ver si sigue de pie.
+      AlarmaStore.d.set(true, forKey: AlarmaStore.kModoComprobar)
+      let en = Date().addingTimeInterval(TimeInterval(AlarmaStore.comprobarMin * 60))
+      _ = try? await AlarmaKit.programar(en: en, conPosponer: false, texto: "¿Sigues de pie?")
+    }
     return .result()
   }
 }
@@ -210,6 +227,8 @@ final class AlarmaSuenoPlugin: NSObject, FlutterPlugin {
       if let t = args["titulo"] as? String { AlarmaStore.d.set(t, forKey: AlarmaStore.kTitulo) }
       if let m = args["posponerMax"] as? Int { AlarmaStore.d.set(m, forKey: AlarmaStore.kMax) }
       if let m = args["posponerMin"] as? Int { AlarmaStore.d.set(m, forKey: AlarmaStore.kMin) }
+      AlarmaStore.d.set(args["comprobar"] as? Bool ?? false, forKey: AlarmaStore.kComprobar)
+      if let m = args["comprobarMin"] as? Int { AlarmaStore.d.set(m, forKey: AlarmaStore.kComprobarMin) }
       let lista = (args["alarmas"] as? [[String: Any]] ?? []).compactMap { m -> (Int, Date)? in
         guard let id = (m["id"] as? NSNumber)?.intValue,
               let en = (m["en"] as? NSNumber)?.doubleValue else { return nil }

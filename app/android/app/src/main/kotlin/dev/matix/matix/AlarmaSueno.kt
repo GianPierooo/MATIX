@@ -32,7 +32,9 @@ import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.WindowManager
+import android.text.InputType
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
@@ -46,6 +48,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.random.Random
 
 /**
  * Alarma de despertar de Sueño (sesión SUEÑO).
@@ -85,6 +88,28 @@ object AlarmaStore {
             .putInt("posponer_max", posponerMax)
             .putInt("posponer_min", posponerMin)
             .apply()
+
+    /** Refuerzo: suma para apagar y volver a sonar para ver si sigue de pie. */
+    fun guardarRefuerzo(ctx: Context, reto: Boolean, comprobar: Boolean, comprobarMin: Int) =
+        p(ctx).edit()
+            .putBoolean("reto", reto)
+            .putBoolean("comprobar", comprobar)
+            .putInt("comprobar_min", comprobarMin)
+            .apply()
+
+    fun reto(ctx: Context) = p(ctx).getBoolean("reto", false)
+    fun comprobar(ctx: Context) = p(ctx).getBoolean("comprobar", false)
+    fun comprobarMin(ctx: Context) = p(ctx).getInt("comprobar_min", 5)
+
+    /** La próxima vez que suene es para ver si sigue de pie. */
+    fun modoComprobar(ctx: Context) = p(ctx).getBoolean("modo_comprobar", false)
+    fun ponerModoComprobar(ctx: Context, v: Boolean) =
+        p(ctx).edit().putBoolean("modo_comprobar", v).apply()
+
+    /** Cuántas veces sonó "¿Sigues de pie?" sin respuesta (tope 3). */
+    fun comprobaciones(ctx: Context) = p(ctx).getInt("comprobaciones", 0)
+    fun ponerComprobaciones(ctx: Context, n: Int) =
+        p(ctx).edit().putInt("comprobaciones", n).apply()
 
     fun posponerMax(ctx: Context) = p(ctx).getInt("posponer_max", 2)
     fun posponerMin(ctx: Context) = p(ctx).getInt("posponer_min", 5)
@@ -166,8 +191,12 @@ object AlarmaProgramador {
 
     /** Reemplaza todas las alarmas. Devuelve cuántas quedaron programadas. */
     fun programar(ctx: Context, nuevas: JSONArray): Int {
+        // Lo pospuesto o el "¿Sigues de pie?" pendiente no se pierde porque la
+        // app reprograme al abrirse.
+        val pendiente = AlarmaStore.pospuestaEn(ctx)
         cancelarTodas(ctx)
         AlarmaStore.guardarAlarmas(ctx, nuevas)
+        if (pendiente > System.currentTimeMillis()) AlarmaStore.ponerPospuestaEn(ctx, pendiente)
         return reprogramar(ctx)
     }
 
@@ -204,8 +233,13 @@ class AlarmaReceiver : BroadcastReceiver() {
         if (intent.action != AlarmaProgramador.ACCION_SUENA) return
         val id = intent.getIntExtra("id", 0)
         // Una alarma nueva (no la pospuesta) reinicia el contador de "5 min más".
-        if (id != AlarmaStore.ID_POSPUESTA) AlarmaStore.ponerPospuso(ctx, 0)
-        else AlarmaStore.ponerPospuestaEn(ctx, 0L)
+        if (id != AlarmaStore.ID_POSPUESTA) {
+            AlarmaStore.ponerPospuso(ctx, 0)
+            AlarmaStore.ponerModoComprobar(ctx, false)
+            AlarmaStore.ponerComprobaciones(ctx, 0)
+        } else {
+            AlarmaStore.ponerPospuestaEn(ctx, 0L)
+        }
         AlarmaStore.agregarEvento(ctx, "sono")
         val s = Intent(ctx, AlarmaService::class.java).setAction(AlarmaService.ACCION_SONAR)
         try {
@@ -241,18 +275,42 @@ class AlarmaService : Service() {
     private var reproductor: MediaPlayer? = null
     private var wake: PowerManager.WakeLock? = null
     private val handler = Handler(Looper.getMainLooper())
-    private val cortar = Runnable { terminar() }
+    private val cortar = Runnable {
+        // "¿Sigues de pie?" sin respuesta: vuelve en unos minutos (hasta 3).
+        if (AlarmaStore.modoComprobar(this)) {
+            val n = AlarmaStore.comprobaciones(this) + 1
+            AlarmaStore.ponerComprobaciones(this, n)
+            if (n < 3) {
+                AlarmaProgramador.posponer(this, AlarmaStore.comprobarMin(this))
+            } else {
+                AlarmaStore.ponerModoComprobar(this, false)
+                AlarmaStore.ponerComprobaciones(this, 0)
+            }
+        }
+        terminar()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACCION_DESPIERTO -> {
-                AlarmaStore.agregarEvento(this, "despierto")
                 AlarmaProgramador.cancelarPospuesta(this)
+                if (AlarmaStore.modoComprobar(this)) {
+                    // "Sí, estoy de pie": listo, no vuelve a sonar.
+                    AlarmaStore.ponerModoComprobar(this, false)
+                    AlarmaStore.ponerComprobaciones(this, 0)
+                } else {
+                    AlarmaStore.agregarEvento(this, "despierto")
+                    if (AlarmaStore.comprobar(this)) {
+                        AlarmaStore.ponerModoComprobar(this, true)
+                        AlarmaProgramador.posponer(this, AlarmaStore.comprobarMin(this))
+                    }
+                }
                 terminar()
             }
             ACCION_POSPONER -> {
+                if (AlarmaStore.modoComprobar(this)) return START_NOT_STICKY
                 val n = AlarmaStore.pospuso(this)
                 if (n < AlarmaStore.posponerMax(this)) {
                     AlarmaStore.ponerPospuso(this, n + 1)
@@ -381,10 +439,11 @@ class AlarmaService : Service() {
             flags,
         )
         val despierto = PendingIntent.getService(this, 7102, intent(this, ACCION_DESPIERTO), flags)
+        val comprobando = AlarmaStore.modoComprobar(this)
         val b = NotificationCompat.Builder(this, CANAL)
             .setSmallIcon(R.drawable.ic_stat_matix)
             .setColor(0xFF7C3AED.toInt())
-            .setContentTitle(AlarmaStore.titulo(this))
+            .setContentTitle(if (comprobando) "¿Sigues de pie?" else AlarmaStore.titulo(this))
             .setContentText(horaAhora())
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -393,10 +452,12 @@ class AlarmaService : Service() {
             .setAutoCancel(false)
             .setContentIntent(pantalla)
             .setFullScreenIntent(pantalla, true)
-            .addAction(0, "Ya estoy despierto", despierto)
+        // Con la suma, se apaga en la pantalla de la alarma (no desde aquí).
+        if (comprobando) b.addAction(0, "Sí, estoy de pie", despierto)
+        else if (!AlarmaStore.reto(this)) b.addAction(0, "Ya estoy despierto", despierto)
         val n = AlarmaStore.pospuso(this)
         val max = AlarmaStore.posponerMax(this)
-        if (n < max) {
+        if (!comprobando && n < max) {
             val posponer = PendingIntent.getService(this, 7103, intent(this, ACCION_POSPONER), flags)
             b.addAction(0, "${AlarmaStore.posponerMin(this)} min más", posponer)
         }
@@ -496,8 +557,9 @@ class AlarmaActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         })
+        val comprobando = AlarmaStore.modoComprobar(this)
         raiz.addView(TextView(this).apply {
-            text = AlarmaStore.titulo(this@AlarmaActivity)
+            text = if (comprobando) "¿Sigues de pie?" else AlarmaStore.titulo(this@AlarmaActivity)
             setTextColor(Color.parseColor("#141722"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             typeface = Typeface.DEFAULT_BOLD
@@ -505,14 +567,20 @@ class AlarmaActivity : Activity() {
             setPadding(0, dp(8), 0, dp(4))
         })
         raiz.addView(TextView(this).apply {
-            text = "Toca una vez y dejo de sonar."
+            text = when {
+                comprobando -> "Toca para confirmar que ya te levantaste."
+                AlarmaStore.reto(this@AlarmaActivity) -> "Resuelve la suma para apagarla."
+                else -> "Toca una vez y dejo de sonar."
+            }
             setTextColor(Color.parseColor("#3A2A0A"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(48))
         })
-        raiz.addView(Button(this).apply {
-            text = "Ya estoy despierto"
+        if (!comprobando && AlarmaStore.reto(this)) {
+            agregarReto(raiz)
+        } else raiz.addView(Button(this).apply {
+            text = if (comprobando) "Sí, estoy de pie" else "Ya estoy despierto"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             setTextColor(Color.WHITE)
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -528,7 +596,7 @@ class AlarmaActivity : Activity() {
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         val usadas = AlarmaStore.pospuso(this)
         val max = AlarmaStore.posponerMax(this)
-        if (usadas < max) {
+        if (!comprobando && usadas < max) {
             val quedan = max - usadas
             raiz.addView(Button(this).apply {
                 text = "${AlarmaStore.posponerMin(this@AlarmaActivity)} min más (te queda${if (quedan == 1) "" else "n"} $quedan)"
@@ -545,6 +613,76 @@ class AlarmaActivity : Activity() {
             })
         }
         return raiz
+    }
+
+    /**
+     * La suma para apagar: dos números fáciles. Si se equivoca, otra. Salida
+     * clara: mantener presionado "Apagar sin la suma" la apaga igual.
+     */
+    private fun agregarReto(raiz: LinearLayout) {
+        var a = 0
+        var b = 0
+        val pregunta = TextView(this).apply {
+            setTextColor(Color.parseColor("#141722"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        }
+        val nueva = {
+            a = Random.nextInt(12, 50)
+            b = Random.nextInt(3, 10)
+            pregunta.text = "$a + $b"
+        }
+        nueva()
+        val respuesta = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            hint = "Tu respuesta"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+        }
+        val aviso = TextView(this).apply {
+            setTextColor(Color.parseColor("#3A2A0A"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            gravity = Gravity.CENTER
+        }
+        raiz.addView(pregunta)
+        raiz.addView(respuesta, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        raiz.addView(aviso)
+        raiz.addView(Button(this).apply {
+            text = "Listo"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setTextColor(Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.parseColor("#141722"))
+                cornerRadius = dp(20).toFloat()
+            }
+            isAllCaps = false
+            minHeight = dp(72)
+            setOnClickListener {
+                if (respuesta.text.toString().trim().toIntOrNull() == a + b) {
+                    startService(AlarmaService.intent(this@AlarmaActivity, AlarmaService.ACCION_DESPIERTO))
+                    finish()
+                } else {
+                    aviso.text = "Casi. Prueba esta otra."
+                    respuesta.setText("")
+                    nueva()
+                }
+            }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(12)
+        })
+        raiz.addView(Button(this).apply {
+            text = "Apagar sin la suma (mantén presionado)"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(Color.parseColor("#3A2A0A"))
+            setBackgroundColor(Color.TRANSPARENT)
+            isAllCaps = false
+            setOnLongClickListener {
+                startService(AlarmaService.intent(this@AlarmaActivity, AlarmaService.ACCION_DESPIERTO))
+                finish()
+                true
+            }
+        })
     }
 
     @Deprecated("Atrás no apaga la alarma: hay que tocar un botón.")
@@ -568,6 +706,12 @@ object AlarmaCanal {
                                 call.argument<String>("titulo") ?: "Ya tienes que levantarte",
                                 call.argument<Int>("posponerMax") ?: 2,
                                 call.argument<Int>("posponerMin") ?: 5,
+                            )
+                            AlarmaStore.guardarRefuerzo(
+                                ctx,
+                                call.argument<Boolean>("reto") ?: false,
+                                call.argument<Boolean>("comprobar") ?: false,
+                                call.argument<Int>("comprobarMin") ?: 5,
                             )
                             val arr = JSONArray()
                             for (m in lista) {

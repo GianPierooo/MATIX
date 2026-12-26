@@ -60,6 +60,9 @@ class PrefsSueno {
     this.rutina = true,
     this.salud = false,
     this.estimar = false,
+    this.reto = false,
+    this.comprobar = false,
+    this.posponerMax = kPosponerMaximo,
   });
 
   /// La alarma de despertar está prendida en este teléfono.
@@ -75,16 +78,34 @@ class PrefsSueno {
   /// permiso de Acceso al uso). Apagado hasta que lo active.
   final bool estimar;
 
+  /// Android: para apagar la alarma hay que resolver una suma corta (con
+  /// salida: mantener presionado "Apagar sin la suma"). En iPhone no se puede:
+  /// el botón de apagar es del sistema.
+  final bool reto;
+
+  /// Al apagarla, vuelve a sonar a los [kComprobarDePie] para ver si sigue de
+  /// pie (un toque la calla). Android y iPhone con iOS 26.
+  final bool comprobar;
+
+  /// Cuántas veces puede posponer (0 a 3).
+  final int posponerMax;
+
   PrefsSueno copyWith({
     bool? alarma,
     bool? rutina,
     bool? salud,
     bool? estimar,
+    bool? reto,
+    bool? comprobar,
+    int? posponerMax,
   }) => PrefsSueno(
     alarma: alarma ?? this.alarma,
     rutina: rutina ?? this.rutina,
     salud: salud ?? this.salud,
     estimar: estimar ?? this.estimar,
+    reto: reto ?? this.reto,
+    comprobar: comprobar ?? this.comprobar,
+    posponerMax: posponerMax ?? this.posponerMax,
   );
 }
 
@@ -93,6 +114,9 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
   static const _kRutina = 'sueno_rutina';
   static const _kSalud = 'sueno_salud';
   static const _kEstimar = 'sueno_estimar';
+  static const _kReto = 'sueno_alarma_reto';
+  static const _kComprobar = 'sueno_alarma_comprobar';
+  static const _kPosponerMax = 'sueno_alarma_posponer_max';
 
   @override
   Future<PrefsSueno> build() async {
@@ -103,6 +127,9 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
         rutina: p.getBool(_kRutina) ?? true,
         salud: p.getBool(_kSalud) ?? false,
         estimar: p.getBool(_kEstimar) ?? false,
+        reto: p.getBool(_kReto) ?? false,
+        comprobar: p.getBool(_kComprobar) ?? false,
+        posponerMax: (p.getInt(_kPosponerMax) ?? kPosponerMaximo).clamp(0, 3),
       );
     } catch (_) {
       return const PrefsSueno();
@@ -117,6 +144,9 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
       await p.setBool(_kRutina, n.rutina);
       await p.setBool(_kSalud, n.salud);
       await p.setBool(_kEstimar, n.estimar);
+      await p.setBool(_kReto, n.reto);
+      await p.setBool(_kComprobar, n.comprobar);
+      await p.setInt(_kPosponerMax, n.posponerMax);
     } catch (_) {}
   }
 }

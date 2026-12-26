@@ -53,6 +53,17 @@ dormirse a su hora. Ya hecha la siesta, la tarjeta da el total del día
   tarde de hace una semana.
 - Con un plan en curso, "acuéstate antes" usa esa meta.
 
+## Alarma reforzada (lo que permite cada sistema)
+
+| | Android | iPhone iOS 26 (AlarmKit) | iPhone antes de iOS 26 |
+|---|---|---|---|
+| Posponer de 0 a 3 veces | Sí | Sí | No (son avisos) |
+| Apagar con una suma | Sí, con "Apagar sin la suma" manteniendo presionado | No: el botón de apagar es del sistema | No |
+| Volver a sonar a los 5 min ("¿Sigues de pie?") | Sí, hasta 3 veces si no responde | Sí, una vez | No |
+
+Todo viene apagado. No se usa contar pasos ni escanear algo: pedirían
+permisos de sensores o de cámara para algo que la suma ya cubre.
+
 ## Botones
 
 - **Agendar siesta.** Guarda la siesta de hoy en el teléfono y programa dos

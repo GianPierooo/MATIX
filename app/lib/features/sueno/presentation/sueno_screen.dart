@@ -670,10 +670,10 @@ class _AlarmaCard extends ConsumerWidget {
     final tipoTexto = switch (estado?.tipo) {
       TipoAlarma.android =>
         'Alarma de Matix: suena aunque el teléfono esté en silencio o '
-            'bloqueado. "Ya estoy despierto" la apaga de un toque.',
+            'bloqueado.',
       TipoAlarma.alarmKit =>
         'Alarma del iPhone (AlarmKit): suena en silencio y con Concentración. '
-            'El botón grande la apaga; "5 min más" te da hasta 2 prórrogas.',
+            'El botón grande la apaga.',
       TipoAlarma.avisos =>
         'Tu iPhone tiene una versión anterior a iOS 26: te aviso 3 veces '
             'seguidas, pero no suena con el modo silencio.',
@@ -708,6 +708,10 @@ class _AlarmaCard extends ConsumerWidget {
             value: prefs.rutina,
             onChanged: (v) => guardar(prefs.copyWith(rutina: v)),
           ),
+          if (prefs.alarma &&
+              (estado?.tipo == TipoAlarma.android ||
+                  estado?.tipo == TipoAlarma.alarmKit))
+            _ParaLevantarte(prefs: prefs, estado: estado!, guardar: guardar),
           if (prefs.alarma && falta != null) ...[
             const SizedBox(height: 6),
             Row(
@@ -771,6 +775,79 @@ class _AlarmaCard extends ConsumerWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Lo que la hace más difícil de ignorar, ajustable. Solo lo que el sistema
+/// deja: en iPhone el botón de apagar es de Apple, así que no hay suma.
+class _ParaLevantarte extends StatelessWidget {
+  const _ParaLevantarte({
+    required this.prefs,
+    required this.estado,
+    required this.guardar,
+  });
+
+  final PrefsSueno prefs;
+  final EstadoAlarma estado;
+  final Future<void> Function(PrefsSueno) guardar;
+
+  @override
+  Widget build(BuildContext context) {
+    final android = estado.tipo == TipoAlarma.android;
+    final min = kComprobarDePie.inMinutes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 4),
+        Text(
+          'Para levantarte de verdad',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        if (android)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Apagarla resolviendo una suma'),
+            subtitle: const Text(
+              'Una suma corta para que no la apagues dormido. Si no '
+              'puedes, mantén presionado "Apagar sin la suma".',
+            ),
+            value: prefs.reto,
+            onChanged: (v) => guardar(prefs.copyWith(reto: v)),
+          ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Volver a sonar a los $min min'),
+          subtitle: Text(
+            'Después de apagarla suena otra vez para ver si sigues de pie; '
+            'un toque en "Sí, estoy de pie" la calla.',
+          ),
+          value: prefs.comprobar,
+          onChanged: (v) => guardar(prefs.copyWith(comprobar: v)),
+        ),
+        const SizedBox(height: 4),
+        Text('Veces que puedes posponer ($min min cada una)'),
+        const SizedBox(height: 6),
+        SegmentedButton<int>(
+          segments: [
+            for (final n in const [0, 1, 2, 3])
+              ButtonSegment(value: n, label: Text(n == 0 ? 'Ninguna' : '$n')),
+          ],
+          selected: {prefs.posponerMax},
+          onSelectionChanged: (s) =>
+              guardar(prefs.copyWith(posponerMax: s.first)),
+          showSelectedIcon: false,
+        ),
+        if (!android) ...[
+          const SizedBox(height: 6),
+          Text(
+            'En iPhone el botón de apagar es del sistema: no puedo pedirte '
+            'una suma, pero sí limitar el posponer y volver a sonar.',
+            style: TextStyle(color: MatixColors.muted, fontSize: 12),
+          ),
+        ],
+        const SizedBox(height: 4),
+      ],
     );
   }
 }

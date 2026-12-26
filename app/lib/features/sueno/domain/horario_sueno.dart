@@ -68,6 +68,9 @@ const Duration kAvisoACama = Duration(minutes: 15);
 const Duration kPosponer = Duration(minutes: 5);
 const int kPosponerMaximo = 2;
 
+/// Con "comprobar que sigue de pie": a cuánto de apagarla vuelve a sonar.
+const Duration kComprobarDePie = Duration(minutes: 5);
+
 class DiaSueno {
   const DiaSueno({
     required this.dormir,
