@@ -26,8 +26,8 @@ class TareaVencidaRepaso {
       );
 }
 
-/// Repaso semanal sintetizado por Matix (`GET /briefing/repaso-semanal`).
-/// `resumen` y `focos` los redacta el LLM; el resto son datos del hub.
+/// Repaso semanal: lo que se hizo, lo que quedó y en qué enfocarse, armado
+/// con los datos del hub.
 class RepasoSemanal {
   const RepasoSemanal({
     required this.semanaDesde,

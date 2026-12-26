@@ -30,8 +30,8 @@ final _reUrl = RegExp(r'https?://[^\s<>()\]]+');
 const _colaPuntuacion = '.,;:!?)]}»';
 
 /// Parte `texto` en segmentos planos y de enlace. Reconoce:
-/// - Enlaces markdown: `[Binance](https://binance.com)` → muestra "Binance".
-/// - URLs sueltas: `https://binance.com` → muestra la URL.
+/// - Enlaces markdown: `[Ejemplo](https://example.com)` → muestra "Ejemplo".
+/// - URLs sueltas: `https://example.com` → muestra la URL.
 ///
 /// Función PURA (sin Flutter) para poder testearla. La puntuación final pegada
 /// a una URL suelta se devuelve como texto plano, no como parte del enlace.

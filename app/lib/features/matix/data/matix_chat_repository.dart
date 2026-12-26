@@ -14,8 +14,8 @@ import 'accion_dispositivo.dart';
 /// calls (p.ej. `["tareas"]` si creó una tarea). La capa de
 /// providers la usa para invalidar lo justo y refrescar el hub al
 /// instante.
-/// Bloque interactivo de opciones tocables (estilo Claude). Matix lo emite
-/// con `preguntar_con_opciones`; la app lo pinta debajo del mensaje.
+/// Bloque interactivo de opciones tocables. Matix lo emite al preguntar con
+/// opciones; la app lo pinta debajo del mensaje.
 class BloqueOpciones {
   const BloqueOpciones({
     required this.pregunta,
@@ -110,8 +110,8 @@ class ChatTurno {
   /// etiqueta del modelo usado sobre todo en este caso.
   final bool auto;
 
-  /// `true` si el proveedor primario cayó y se respondió con el otro (failover).
-  /// La app muestra una nota honesta ("respondiendo con Claude…").
+  /// Resto del chat viejo con servidor; el chat local siempre lo deja en
+  /// `false`.
   final bool failover;
 
   bool get huboCambios => tablasCambiadas.isNotEmpty;

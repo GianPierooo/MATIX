@@ -2,7 +2,7 @@
 //
 // Sin red ni base: recibe filas crudas y `ahora`, devuelve qué push mandar.
 // Se prueba con `node --test` (ver logica_test.ts) y la usa index.ts en la
-// Edge Function. Textos en tú peruano, sin emojis ni markdown (CLAUDE.md §0).
+// Edge Function. Textos en tú peruano, sin emojis ni markdown (reglas del proyecto, §0).
 
 // America/Lima es UTC-5 todo el año (sin horario de verano desde 1994).
 // Offset fijo = determinista y sin depender de la base de zonas del runtime.

@@ -59,24 +59,11 @@ dependencies:
   # hora local correcta (no hardcodear America/Lima).
   flutter_timezone: ^3.0.1
 
-  # Voz de entrada para Matix (Capa 2 Paso 3): grabar audio AAC/m4a
-  # y pedir permiso de micrófono en runtime.
-  record: ^5.2.1
+  # Permisos en runtime (micrófono para el dictado, cámara, contactos).
   permission_handler: ^11.3.1
-  path_provider: ^2.1.5
 
-  # Voz de salida (Capa 2 Paso 4 → 5.1): pasamos de `flutter_tts`
-  # (motor del teléfono, voces robóticas o solo femeninas en el
-  # Huawei del usuario) a la TTS de OpenAI vía el cerebro. Voz
-  # masculina `onyx`. `audioplayers` reproduce los mp3 que devuelve
-  # el endpoint `/api/v1/matix/voz`.
-  audioplayers: ^6.1.0
-
-  # Respaldos NATIVOS de voz (Capa de resiliencia multi-proveedor): si la TTS
-  # en la nube (OpenAI/ElevenLabs vía cerebro) no está disponible, hablamos con
-  # la voz del dispositivo (flutter_tts) como piso siempre disponible. Y si
-  # Whisper no responde, dictamos con el reconocimiento de voz nativo de Android
-  # (speech_to_text). Así voz y dictado no mueren por falta de OpenAI.
+  # Voz del teléfono, sin red: lee las respuestas (flutter_tts) y dicta con
+  # el reconocimiento de voz nativo (speech_to_text).
   flutter_tts: ^4.2.0
   speech_to_text: ^7.0.0
 
@@ -146,15 +133,6 @@ dependencies:
   wakelock_plus: ^1.3.3
 
 dependency_overrides:
-  # `record 5.2.1` resuelve `record_linux 0.7.2`, que está fuera de
-  # sync con el `record_platform_interface 1.6.0` que pide el resto
-  # del paquete (le falta `startStream`, `hasPermission` con la
-  # firma nueva). Aunque solo construyamos Android, Dart compila
-  # todos los plugins, así que el desfasaje rompe el build.
-  # Forzamos `record_linux 1.3.1` que sí está alineado contra el
-  # platform_interface ≥ 1.5. Quitar cuando `record` actualice su
-  # resolución.
-  record_linux: 1.3.1
   # flutter_contacts 1.1.9+2 parchado (copia MIT en third_party/): en iOS, con
   # el ciclo de vida UIScene, su register() desenvolvía a la fuerza la window
   # del AppDelegate (nil) y la app crasheaba al abrir (build 228, TestFlight).

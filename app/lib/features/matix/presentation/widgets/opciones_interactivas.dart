@@ -5,7 +5,7 @@ import '../../../../theme/matix_spacing.dart';
 import '../../../../theme/matix_typography.dart';
 import '../../data/matix_chat_repository.dart';
 
-/// Bloque interactivo de opciones tocables (elicitación, estilo Claude) que va
+/// Bloque interactivo de opciones tocables (elicitación) que va
 /// debajo del último mensaje de Matix:
 /// - `seleccion_unica`: chips; tocar uno responde.
 /// - `seleccion_multiple`: chips toggle + botón Enviar (responde la lista).
