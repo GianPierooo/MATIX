@@ -265,6 +265,13 @@ Está en `app/lib/core/sonido/` y funciona con cualquier motor. Hoy el motor es
   sistema de antes.
 - `SonidoMatix.global` se pone en `main.dart`. Así Tacto y celebrar no
   necesitan `ref`.
+- **Micrófono:** `main.dart` escucha `DictadoNativoService.microfonoAbierto`
+  y llama a `SonidoMatix.marcarMicrofono`. Mientras esté abierto nada suena y
+  el ambiente se pausa. Dictando gana sobre hablando, así que un "libre"
+  tardío no lo pisa. Al soltarlo se reafirma la sesión y hay 300 ms de margen
+  antes del primer efecto (estimado de VOZ, sin medir).
+- **Dictado sin sonidos de empezar ni terminar:** basta la vibración
+  (pedido de VOZ: no se pierde la primera palabra).
 
 ### Pendiente de otras zonas (no se tocaron)
 - **asistente/ y captura/:**

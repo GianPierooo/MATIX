@@ -178,8 +178,9 @@ void main() {
       expect(await s.tocar(EfectoMatix.guardado), MotivoSilencio.voz);
       await s.cambiarVoz(EstadoVoz.libre);
       expect(m.reafirmadas, 1, reason: 'vuelve a la sesión de los efectos');
-      // Al soltar la voz no ocupa nada lo que se cortó.
-      expect(await s.tocar(EfectoMatix.dictadoFin), isNull);
+      // Pasado el margen de 300 ms, no ocupa nada lo que se cortó.
+      ahora = ms(400);
+      expect(await s.tocar(EfectoMatix.guardado), isNull);
     });
 
     test('con el motor caído la app sigue, en silencio', () async {
@@ -306,6 +307,39 @@ void main() {
     expect(contextoEfectos.iOS.category, AVAudioSessionCategory.ambient);
     expect(contextoEfectos.iOS.options, isEmpty);
     expect(contextoEfectos.android.audioFocus, AndroidAudioFocus.none);
+  });
+
+  group('voz y micrófono', () {
+    test('dictando gana: un libre tardío de la voz no lo pisa', () async {
+      final m = MotorGrabador();
+      var t = DateTime(2026, 12, 26, 10);
+      final s = SonidoMatix(m, reloj: () => t);
+      await s.marcarHabla(true);
+      expect(s.voz, EstadoVoz.hablando);
+      await s.marcarMicrofono(true);
+      expect(s.voz, EstadoVoz.dictando);
+      await s.marcarHabla(false); // llega tarde
+      expect(s.voz, EstadoVoz.dictando);
+      expect(await s.tocar(EfectoMatix.guardado), MotivoSilencio.voz);
+      await s.marcarMicrofono(false);
+      expect(s.voz, EstadoVoz.libre);
+      expect(m.reafirmadas, 1);
+      // Margen de 300 ms antes del primer efecto.
+      t = t.add(const Duration(milliseconds: 200));
+      expect(await s.tocar(EfectoMatix.guardado), MotivoSilencio.voz);
+      t = t.add(const Duration(milliseconds: 150));
+      expect(await s.tocar(EfectoMatix.guardado), isNull);
+    });
+
+    test('otra pantalla avisa directo y se combina con el micrófono', () async {
+      final s = SonidoMatix(MotorGrabador(), reloj: () => DateTime(2026));
+      await s.cambiarVoz(EstadoVoz.dictando);
+      await s.marcarMicrofono(true);
+      await s.cambiarVoz(EstadoVoz.libre);
+      expect(s.voz, EstadoVoz.dictando, reason: 'el micrófono sigue abierto');
+      await s.marcarMicrofono(false);
+      expect(s.voz, EstadoVoz.libre);
+    });
   });
 
   group('enganches', () {

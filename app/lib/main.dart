@@ -1,3 +1,4 @@
+import 'package:matix/features/matix/data/dictado_nativo_service.dart';
 import 'package:matix/core/sonido/sonido_matix.dart';
 import 'dart:async';
 
@@ -143,6 +144,10 @@ class _MatixAppState extends ConsumerState<MatixApp>
 
   Timer? _precargaSonido;
 
+  void _alMicrofono() => SonidoMatix.global?.marcarMicrofono(
+    DictadoNativoService.microfonoAbierto.value,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -150,6 +155,10 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // y precarga los efectos del estilo sin demorar el arranque.
     final sonido = ref.read(sonidoMatixProvider);
     SonidoMatix.global = sonido;
+    // Mientras el micrófono esté abierto en cualquier pantalla, nada suena
+    // (el teléfono se oiría a sí mismo) y los ambientes se callan.
+    DictadoNativoService.microfonoAbierto.addListener(_alMicrofono);
+    if (DictadoNativoService.microfonoAbierto.value) _alMicrofono();
     _precargaSonido = Timer(const Duration(seconds: 2), sonido.preparar);
     // Registrar el handler de tap de notificaciones: si el payload
     // es 'briefing', abrimos la pantalla del briefing. Capa 8
@@ -295,6 +304,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
   @override
   void dispose() {
     _precargaSonido?.cancel();
+    DictadoNativoService.microfonoAbierto.removeListener(_alMicrofono);
     _widgetMedianoche?.cancel();
     _publicarWidgets?.cancel();
     WidgetsBinding.instance.removeObserver(this);
