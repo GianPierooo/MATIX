@@ -15,6 +15,8 @@ import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.Typeface
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -24,6 +26,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -90,12 +93,22 @@ object AlarmaStore {
             .apply()
 
     /** Refuerzo: suma para apagar y volver a sonar para ver si sigue de pie. */
-    fun guardarRefuerzo(ctx: Context, reto: Boolean, comprobar: Boolean, comprobarMin: Int) =
+    fun guardarRefuerzo(
+        ctx: Context,
+        reto: Boolean,
+        comprobar: Boolean,
+        comprobarMin: Int,
+        suave: Boolean,
+    ) =
         p(ctx).edit()
             .putBoolean("reto", reto)
             .putBoolean("comprobar", comprobar)
             .putInt("comprobar_min", comprobarMin)
+            .putBoolean("suave", suave)
             .apply()
+
+    /** Despertar suave (apagado de fábrica): solo el primer sonar de la mañana. */
+    fun suave(ctx: Context) = p(ctx).getBoolean("suave", false)
 
     fun reto(ctx: Context) = p(ctx).getBoolean("reto", false)
     fun comprobar(ctx: Context) = p(ctx).getBoolean("comprobar", false)
@@ -265,6 +278,24 @@ class AlarmaService : Service() {
         const val NOTIF_ID = 47_001
         private const val MAX_SONANDO_MS = 10 * 60_000L
 
+        /** Despertar suave: sube de -30 dB a 0 en este rato y luego la alarma normal. */
+        const val SUAVE_MS = 60_000L
+        const val SUAVE_DB_INICIAL = -30f
+        /** Sonido suave: el pad de los sonidos para dormir de la app. */
+        const val SUAVE_ASSET = "flutter_assets/assets/sonido/ambientes/pad.m4a"
+
+        /** Volumen (0..1) a [t] (0..1) de la subida: lineal en decibeles. */
+        fun volumenSuave(t: Float): Float {
+            val db = SUAVE_DB_INICIAL * (1f - t.coerceIn(0f, 1f))
+            return Math.pow(10.0, db / 20.0).toFloat()
+        }
+
+        fun atributosAlarma(): AudioAttributes =
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+
         @Volatile var sonando = false
             private set
 
@@ -275,6 +306,27 @@ class AlarmaService : Service() {
     private var reproductor: MediaPlayer? = null
     private var wake: PowerManager.WakeLock? = null
     private val handler = Handler(Looper.getMainLooper())
+
+    /** El audio que pidió mientras suena (para soltarlo al terminar). */
+    private var foco: Any? = null
+    /** La alarma no se calla porque otra app pida el audio. */
+    private val oyenteFoco = AudioManager.OnAudioFocusChangeListener { }
+
+    private var inicioSuave = 0L
+    private val subirSuave = object : Runnable {
+        override fun run() {
+            val t = (SystemClock.elapsedRealtime() - inicioSuave) / SUAVE_MS.toFloat()
+            val v = volumenSuave(t)
+            try { reproductor?.setVolume(v, v) } catch (_: Exception) {}
+            if (t < 1f) handler.postDelayed(this, 1_000L)
+        }
+    }
+    /** A los 60 s sin apagarla: la alarma de siempre, con vibración. */
+    private val pasarANormal = Runnable {
+        handler.removeCallbacks(subirSuave)
+        tocarSonido()
+        vibrar()
+    }
     private val cortar = Runnable {
         // "¿Sigues de pie?" sin respuesta: vuelve en unos minutos (hasta 3).
         if (AlarmaStore.modoComprobar(this)) {
@@ -337,8 +389,15 @@ class AlarmaService : Service() {
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "matix:alarma").also {
             it.acquire(MAX_SONANDO_MS + 5_000L)
         }
-        tocarSonido()
-        vibrar()
+        // El despertar suave solo en el primer sonar: lo pospuesto y el
+        // "¿Sigues de pie?" suenan firmes, para no debilitar el refuerzo.
+        val suave = AlarmaStore.suave(this) &&
+            AlarmaStore.pospuso(this) == 0 &&
+            !AlarmaStore.modoComprobar(this)
+        if (!suave || !tocarSuave()) {
+            tocarSonido()
+            vibrar()
+        }
         // Si no hay pantalla completa (permiso apagado), al menos se abre la
         // pantalla de alarma cuando el teléfono está desbloqueado.
         handler.removeCallbacks(cortar)
@@ -353,12 +412,7 @@ class AlarmaService : Service() {
         if (uri == null) return
         try {
             reproductor = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build(),
-                )
+                setAudioAttributes(atributosAlarma())
                 setDataSource(this@AlarmaService, uri)
                 isLooping = true
                 prepare()
@@ -367,6 +421,88 @@ class AlarmaService : Service() {
         } catch (e: Exception) {
             DiagLog.log(this@AlarmaService, "Alarma: no pude reproducir el tono ($e)")
         }
+        // Después de empezar a sonar: pedir el audio nunca la retrasa.
+        pedirFoco()
+    }
+
+    /**
+     * Despertar suave: el sonido suave sube de -30 dB a 0 en 60 s y luego
+     * entra la alarma normal. Si algo falla devuelve false y suena la normal.
+     */
+    private fun tocarSuave(): Boolean {
+        detenerSonido()
+        return try {
+            val fd = assets.openFd(SUAVE_ASSET)
+            reproductor = MediaPlayer().apply {
+                setAudioAttributes(atributosAlarma())
+                setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                isLooping = true
+                val v = volumenSuave(0f)
+                setVolume(v, v)
+                prepare()
+                start()
+            }
+            try { fd.close() } catch (_: Exception) {}
+            pedirFoco()
+            inicioSuave = SystemClock.elapsedRealtime()
+            handler.removeCallbacks(subirSuave)
+            handler.removeCallbacks(pasarANormal)
+            handler.post(subirSuave)
+            handler.postDelayed(pasarANormal, SUAVE_MS)
+            true
+        } catch (e: Exception) {
+            DiagLog.log(this, "Alarma: sin sonido suave, uso el tono ($e)")
+            detenerSonido()
+            false
+        }
+    }
+
+    /**
+     * Pide el audio mientras suena (Spotify y otras se pausan). Si el sistema
+     * no lo da (por ejemplo, en una llamada) la alarma suena igual.
+     */
+    private fun pedirFoco() {
+        if (foco != null) return
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val res = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(atributosAlarma())
+                    .setAcceptsDelayedFocusGain(false)
+                    .setWillPauseWhenDucked(false)
+                    .setOnAudioFocusChangeListener(oyenteFoco, handler)
+                    .build()
+                foco = r
+                am.requestAudioFocus(r)
+            } else {
+                foco = oyenteFoco
+                @Suppress("DEPRECATION")
+                am.requestAudioFocus(
+                    oyenteFoco,
+                    AudioManager.STREAM_ALARM,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+                )
+            }
+            if (res != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                DiagLog.log(this, "Alarma: el sistema no dio el audio ($res); suena igual")
+            }
+        } catch (e: Exception) {
+            DiagLog.log(this, "Alarma: no pude pedir el audio ($e); suena igual")
+        }
+    }
+
+    private fun soltarFoco() {
+        val f = foco ?: return
+        foco = null
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && f is AudioFocusRequest) {
+                am.abandonAudioFocusRequest(f)
+            } else {
+                @Suppress("DEPRECATION")
+                am.abandonAudioFocus(oyenteFoco)
+            }
+        } catch (_: Exception) {}
     }
 
     @Suppress("DEPRECATION")
@@ -406,7 +542,10 @@ class AlarmaService : Service() {
 
     private fun terminar() {
         handler.removeCallbacks(cortar)
+        handler.removeCallbacks(subirSuave)
+        handler.removeCallbacks(pasarANormal)
         detenerSonido()
+        soltarFoco()
         detenerVibracion()
         sonando = false
         try { wake?.release() } catch (_: Exception) {}
@@ -423,7 +562,10 @@ class AlarmaService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(cortar)
+        handler.removeCallbacks(subirSuave)
+        handler.removeCallbacks(pasarANormal)
         detenerSonido()
+        soltarFoco()
         detenerVibracion()
         sonando = false
         try { wake?.release() } catch (_: Exception) {}
@@ -691,6 +833,58 @@ class AlarmaActivity : Activity() {
     }
 }
 
+/**
+ * Muestra del despertar suave, para escucharla antes de prenderlo: la misma
+ * subida que la alarma (de -30 dB a 0) pero en 12 s, por el canal de alarma.
+ */
+object MuestraSuave {
+    private const val DURA_MS = 12_000L
+    private val handler = Handler(Looper.getMainLooper())
+    private var reproductor: MediaPlayer? = null
+    private var inicio = 0L
+    private val subir = object : Runnable {
+        override fun run() {
+            val t = (SystemClock.elapsedRealtime() - inicio) / DURA_MS.toFloat()
+            val v = AlarmaService.volumenSuave(t)
+            try { reproductor?.setVolume(v, v) } catch (_: Exception) {}
+            if (t < 1f) handler.postDelayed(this, 250L) else handler.postDelayed(fin, 2_000L)
+        }
+    }
+    private val fin = Runnable { parar() }
+
+    fun tocar(ctx: Context): Boolean {
+        parar()
+        return try {
+            val fd = ctx.assets.openFd(AlarmaService.SUAVE_ASSET)
+            reproductor = MediaPlayer().apply {
+                setAudioAttributes(AlarmaService.atributosAlarma())
+                setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                isLooping = true
+                val v = AlarmaService.volumenSuave(0f)
+                setVolume(v, v)
+                prepare()
+                start()
+            }
+            try { fd.close() } catch (_: Exception) {}
+            inicio = SystemClock.elapsedRealtime()
+            handler.post(subir)
+            true
+        } catch (e: Exception) {
+            DiagLog.log(ctx, "Alarma: no pude tocar la muestra suave ($e)")
+            parar()
+            false
+        }
+    }
+
+    fun parar() {
+        handler.removeCallbacks(subir)
+        handler.removeCallbacks(fin)
+        try { reproductor?.stop() } catch (_: Exception) {}
+        try { reproductor?.release() } catch (_: Exception) {}
+        reproductor = null
+    }
+}
+
 /** Puente con Flutter: `dev.matix.matix/alarma`. */
 object AlarmaCanal {
     fun registrar(act: Activity, engine: FlutterEngine) {
@@ -712,6 +906,7 @@ object AlarmaCanal {
                                 call.argument<Boolean>("reto") ?: false,
                                 call.argument<Boolean>("comprobar") ?: false,
                                 call.argument<Int>("comprobarMin") ?: 5,
+                                call.argument<Boolean>("suave") ?: false,
                             )
                             val arr = JSONArray()
                             for (m in lista) {
@@ -767,6 +962,13 @@ object AlarmaCanal {
                             result.success(true)
                         }
                         "eventos" -> result.success(AlarmaStore.consumirEventos(ctx))
+                        "muestraSuave" -> {
+                            result.success(MuestraSuave.tocar(ctx))
+                        }
+                        "detenerMuestra" -> {
+                            MuestraSuave.parar()
+                            result.success(true)
+                        }
                         "detener" -> {
                             if (AlarmaService.sonando) {
                                 ctx.startService(AlarmaService.intent(ctx, AlarmaService.ACCION_DESPIERTO))

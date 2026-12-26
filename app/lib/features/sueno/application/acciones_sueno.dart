@@ -49,6 +49,7 @@ Future<void> sincronizarSueno(Ref ref) async {
         reto: prefs.reto,
         comprobar: prefs.comprobar,
         comprobarMin: kComprobarDePie.inMinutes,
+        suave: prefs.suave,
       );
     } else {
       await nativa.cancelar();

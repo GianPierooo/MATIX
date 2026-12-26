@@ -58,7 +58,8 @@ class EstadoAlarma {
           return 'Falta permitir la pantalla completa para que la alarma se '
               'vea con el teléfono bloqueado.';
         }
-        if (!notificaciones) return 'Las notificaciones de Matix están apagadas.';
+        if (!notificaciones)
+          return 'Las notificaciones de Matix están apagadas.';
         return null;
       case TipoAlarma.alarmKit:
         if (permiso == 'denegada') {
@@ -118,6 +119,7 @@ class AlarmaNativa {
     bool reto = false,
     bool comprobar = false,
     int comprobarMin = 5,
+    bool suave = false,
   }) async {
     final n = await _llamar<int>('programar', {
       'titulo': titulo,
@@ -126,6 +128,7 @@ class AlarmaNativa {
       'reto': reto,
       'comprobar': comprobar,
       'comprobarMin': comprobarMin,
+      'suave': suave,
       'alarmas': [
         for (var i = 0; i < alarmas.length; i++)
           {'id': i + 1, 'en': alarmas[i].millisecondsSinceEpoch},
@@ -135,6 +138,12 @@ class AlarmaNativa {
   }
 
   Future<void> cancelar() => _llamar<bool>('cancelar');
+
+  /// Toca 12 s del despertar suave (Android). false si no se pudo.
+  Future<bool> muestraSuave() async =>
+      await _llamar<bool>('muestraSuave') ?? false;
+
+  Future<void> detenerMuestra() => _llamar<bool>('detenerMuestra');
 
   Future<void> detener() => _llamar<bool>('detener');
 

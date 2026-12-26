@@ -15,7 +15,9 @@ class SuenoRepository {
   }
 
   Future<void> guardarHorario(HorarioSueno h) async {
-    await _db.from('sueno_horario').upsert(h.aFilas(), onConflict: 'dia_semana');
+    await _db
+        .from('sueno_horario')
+        .upsert(h.aFilas(), onConflict: 'dia_semana');
   }
 
   /// Noches desde [desde] (día de Lima), la más nueva primero.

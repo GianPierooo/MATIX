@@ -713,7 +713,12 @@ class _AlarmaCard extends ConsumerWidget {
           if (prefs.alarma &&
               (estado?.tipo == TipoAlarma.android ||
                   estado?.tipo == TipoAlarma.alarmKit))
-            _ParaLevantarte(prefs: prefs, estado: estado!, guardar: guardar),
+            _ParaLevantarte(
+              prefs: prefs,
+              estado: estado!,
+              guardar: guardar,
+              muestra: () => ref.read(alarmaNativaProvider).muestraSuave(),
+            ),
           if (prefs.alarma && falta != null) ...[
             const SizedBox(height: 6),
             Row(
@@ -788,11 +793,28 @@ class _ParaLevantarte extends StatelessWidget {
     required this.prefs,
     required this.estado,
     required this.guardar,
+    required this.muestra,
   });
 
   final PrefsSueno prefs;
   final EstadoAlarma estado;
   final Future<void> Function(PrefsSueno) guardar;
+
+  /// Toca la muestra del despertar suave; false si no se pudo.
+  final Future<bool> Function() muestra;
+
+  Future<void> _escuchar(BuildContext context) async {
+    final ok = await muestra();
+    if (!ok) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No pude tocar la muestra.')),
+        );
+      }
+      return;
+    }
+    if (!prefs.muestraSuave) await guardar(prefs.copyWith(muestraSuave: true));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -827,6 +849,33 @@ class _ParaLevantarte extends StatelessWidget {
           value: prefs.comprobar,
           onChanged: (v) => guardar(prefs.copyWith(comprobar: v)),
         ),
+        if (android) ...[
+          SwitchListTile(
+            key: const ValueKey('despertar-suave'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Despertar suave'),
+            subtitle: Text(
+              prefs.muestraSuave
+                  ? 'El primer minuto sube despacio un sonido suave. Si no la '
+                        'apagas en 60 s, suena la alarma de siempre con '
+                        'vibración. Al posponer y al volver a sonar suena '
+                        'firme.'
+                  : 'Primero escucha cómo suena; después lo puedes prender.',
+            ),
+            value: prefs.suave,
+            onChanged: prefs.muestraSuave || prefs.suave
+                ? (v) => guardar(prefs.copyWith(suave: v))
+                : null,
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _escuchar(context),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Escuchar muestra'),
+            ),
+          ),
+        ],
         const SizedBox(height: 4),
         Text('Veces que puedes posponer ($min min cada una)'),
         const SizedBox(height: 6),

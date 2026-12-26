@@ -275,6 +275,9 @@ hay y qué falta.
   de Flambo, agendarla (avisos de acostarse y despertar), probar Otra hora y
   Hoy no (docs/Sueno_Recuperar.md). Elegir corta o larga con la tarde libre;
   en Sueño ver TU PLAN PARA DORMIR MÁS TEMPRANO con la meta de esta noche.
+- [ ] Probar en el Honor que la alarma calle Spotify y el ambiente de Matix,
+  que suene en una llamada y con audífonos, y el despertar suave (muestra,
+  subida de 60 s y paso al tono normal). Rama sueno/modo-cama.
 - [ ] Probar en teléfono la alarma reforzada: la suma y "Apagar sin la suma"
   en Android; "¿Sigues de pie?" a los 5 min en Android y en iPhone con iOS 26;
   posponer 0 a 3 veces.

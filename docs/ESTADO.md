@@ -873,6 +873,10 @@
 > (Android hasta 3 veces si no responde; iPhone con iOS 26 una vez). En
 > iPhone no hay suma: el botón de apagar de AlarmKit es del sistema. Antes de
 > iOS 26 solo hay avisos, sin estas opciones. No probado en teléfono.
+> Rama sueno/modo-cama (para la versión siguiente): en Android la alarma toma
+> el audio mientras suena (sin poder retrasarse) y hay despertar suave
+> apagado de fábrica (sube 60 s y pasa al tono normal; se prende tras
+> escuchar la muestra). docs/Sueno_Recuperar.md.
 > Modo cama (prueba, rama sueno/modo-cama): pantalla negra con la hora, lo de
 > mañana y Matix tenue, espejo y girar 180°, atenuar y mover contra el
 > quemado; conversación por turnos con el asistente de siempre (nunca escucha
