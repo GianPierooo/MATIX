@@ -67,7 +67,7 @@ android {
                 storePassword = keystoreProperties["storePassword"] as String
                 // Firmamos v1 (JAR) y v2, como los builds anteriores. El rechazo
                 // del Honor ("el paquete no es válido") NO era por la firma: la
-                // causa probable (sin confirmar hasta que Gian instale) es el
+                // causa (confirmada: la 488 ya instaló) fue el
                 // downgrade de versionCode, que AOSP reporta como
                 // STATUS_FAILURE_INVALID. Ver .github/scripts/version_android.py.
                 enableV1Signing = true
@@ -114,6 +114,18 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            // `--target-platform android-arm64` solo filtra lo de Flutter: los
+            // plugins (ML Kit, cámara) metían también sus .so de 32 bits y x86,
+            // ~8 MB que ningún teléfono arm64 usa. Fuera las otras ABI.
+            val abis = mapOf(
+                "android-arm" to "armeabi-v7a", "android-arm64" to "arm64-v8a",
+                "android-x64" to "x86_64", "android-x86" to "x86",
+            )
+            val pedidas = (findProperty("target-platform") as String?)
+                ?.split(",")?.mapNotNull { abis[it.trim()] }.orEmpty()
+            if (pedidas.isNotEmpty()) {
+                excludes += abis.values.filter { it !in pedidas }.map { "lib/$it/**" }
+            }
         }
     }
 }
