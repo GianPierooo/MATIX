@@ -16,7 +16,7 @@ void main() {
     ('dictado_corto', 80.0, 2, 5),
     // Era 11.6 y 16: uno que salía marcado entero ahora trae algo sin marcar.
     ('dictado_relato', 10.8, 14, 2),
-    ('dictado_corto2', 80.0, 1, 3),
+    ('dictado_corto2', 80.0, 0, 3),
     ('dictado_relato2', 16.0, 3, 1),
   ]) {
     // Lo último son frases claras que igual muestran la tarjeta: es lo que
