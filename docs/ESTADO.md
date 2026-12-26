@@ -241,8 +241,9 @@
 > avisos en Notificaciones. Textos con la acción primero y sin culpa. En
 > iPhone (tope de 64) entra todo lo de 24 h y luego lo Urgente e Importante de
 > 3 días. Si sigues el plan de dormir más temprano, el silencio de esa noche
-> empieza en la meta (la rutina de Sueño necesita un parche de dos líneas en
-> `acciones_sueno.dart`, pendiente de SUEÑO).
+> empieza en la meta y la rutina de la noche también ("En una hora a dormir"
+> y "Hora de ir a la cama" según la meta; si abres la app entre tu hora
+> guardada y la meta, esa noche no se pierde).
 > En la rama `avisos-menos-y-mejor` (falta decidir): lo Normal automático
 > cercano va junto ("2 cosas para esta tarde"), tope de 4 al día, en la oficina
 > lo Normal espera a que termines, lo Urgente nunca se junta e insiste una vez

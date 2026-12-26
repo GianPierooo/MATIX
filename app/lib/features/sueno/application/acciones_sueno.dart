@@ -12,6 +12,7 @@ import '../../../core/notificaciones/plan_avisos.dart'
     show AccionesAviso, CanalNotif, FranjaSueno;
 import '../../../core/notificaciones_service.dart';
 import '../../avisos/application/sincronizador_avisos.dart';
+import '../../avisos/domain/sueno_meta.dart' show nocheConMeta;
 import '../data/salud_nativa.dart';
 import '../data/sueno_rapido_nativo.dart';
 import '../domain/horario_sueno.dart';
@@ -20,7 +21,9 @@ import '../domain/completar_noche.dart';
 import '../domain/estimar_dormido.dart';
 import '../domain/rutina_sueno.dart';
 import '../domain/salud_sueno.dart';
+import '../domain/ajuste_sueno.dart' show AjusteSueno;
 import '../providers/sueno_providers.dart';
+import 'recuperar_sueno.dart' show ajusteSuenoProvider;
 
 /// Ids fijos de la rutina: 2 avisos por noche, para las próximas 2 noches.
 int idRutina(int noche, int aviso) =>
@@ -79,10 +82,16 @@ Future<void> _programarRutina(
   // Ya marcó "Me voy a dormir" esa noche (widget, panel, atajo, Siri): sus
   // avisos sobran aunque al volver a la app se reprograme todo.
   final yaDurmio = prefs.getString(kMarcoDormir);
-  var noche = h.proximaHoraDeDormir(ahora);
+  // El plan gradual (si hay): la rutina de esa noche va según su meta.
+  AjusteSueno? plan;
+  try {
+    plan = await ref.read(ajusteSuenoProvider.future);
+  } catch (_) {}
+  final noches = nochesDeRutina(h, plan, ahora);
   final dias = <DateTime>[];
   final ids = <String, List<int>>{};
-  for (var k = 0; k < 2; k++) {
+  for (var k = 0; k < noches.length; k++) {
+    final noche = noches[k];
     dias.add(noche.diaLima);
     ids[diaIso(noche.diaLima)] = [idRutina(k, 0), idRutina(k, 1)];
     final avisos = diaIso(noche.diaLima) == yaDurmio
@@ -100,10 +109,33 @@ Future<void> _programarRutina(
         acciones: a.conBoton ? AccionesAviso.dormir : AccionesAviso.ninguna,
       );
     }
-    noche = h.nocheDe(noche.diaLima.add(const Duration(days: 1)));
   }
   await prefs.setString(kRutinaNoches, escribirNochesRutina(dias));
   await ref.read(alarmaNativaProvider).rutina(ids);
+}
+
+/// Las [n] noches de la rutina desde [ahora], la del plan gradual con la
+/// hora de su meta (`nocheConMeta`). Si ya pasó la hora guardada pero no la
+/// meta (10:15 pm con meta 11:30 pm), esa noche sigue siendo la primera: su
+/// "Hora de ir a la cama" todavía no sonó. Puro.
+List<NocheProgramada> nochesDeRutina(
+  HorarioSueno h,
+  AjusteSueno? plan,
+  DateTime ahora, {
+  int n = 2,
+}) {
+  var noche = h.proximaHoraDeDormir(ahora);
+  final enCurso = nocheConMeta(h.proximaNoche(ahora), plan);
+  if (enCurso.inicio.isAfter(ahora) &&
+      enCurso.diaLima.isBefore(noche.diaLima)) {
+    noche = enCurso;
+  }
+  final out = <NocheProgramada>[];
+  for (var k = 0; k < n; k++) {
+    out.add(nocheConMeta(noche, plan));
+    noche = h.nocheDe(noche.diaLima.add(const Duration(days: 1)));
+  }
+  return out;
 }
 
 /// Noches de la rutina programada (`escribirNochesRutina`).
