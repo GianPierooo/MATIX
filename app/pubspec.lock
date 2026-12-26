@@ -1005,10 +1005,10 @@ packages:
     dependency: "direct main"
     description:
       name: speech_to_text
-      sha256: "40f351250864993d93519960d601eb1b1bf20305c5def4666012e0c9d5849435"
+      sha256: "75587f7400f485fdf166beacd471549d98fe5d58e634f708916bb65dec05d6a4"
       url: "https://pub.dev"
     source: hosted
-    version: "7.6.0-beta.4"
+    version: "7.4.0"
   speech_to_text_platform_interface:
     dependency: "direct main"
     description:

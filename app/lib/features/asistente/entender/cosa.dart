@@ -145,6 +145,7 @@ class Cosa {
     PagoDicho? pago,
     RecurrenciaLeida? recurrencia,
     OrdenDeuda? deuda,
+    bool? heredado,
   }) => Cosa(
     deuda: deuda ?? this.deuda,
     tipo: tipo ?? this.tipo,
@@ -156,7 +157,7 @@ class Cosa {
     alternativa: sinAlternativa ? null : alternativa,
     recurrencia: sinRecurrencia ? null : recurrencia ?? this.recurrencia,
     monto: monto ?? this.monto,
-    heredado: heredado,
+    heredado: heredado ?? this.heredado,
     segura: segura ?? this.segura,
     anual: anual,
     noVa: noVa,

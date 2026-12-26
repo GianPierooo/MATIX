@@ -1,0 +1,247 @@
+/// Cuando cuenta algo largo no se adivina todo: se parte donde empieza cada
+/// acción, se lee cada trozo solo y se saca lo seguro.
+///
+/// Puro.
+library;
+
+import '../../../core/comandos/fechas_es.dart' show normFecha;
+import 'confianza.dart';
+import 'cosa.dart';
+import 'dicho.dart' show prepararDicho;
+import 'entender.dart' show entender;
+import 'tiempo.dart';
+import 'vocabulario.dart';
+
+/// Lo que se sacó de un relato: lo seguro va marcado, lo dudoso sin marcar y
+/// lo que no se entendió se señala con sus propias palabras.
+class Relato {
+  const Relato(this.cosas, this.fuera, this.sueltos);
+  final List<Cosa> cosas;
+
+  /// Las de [cosas] que empiezan sin marcar.
+  final Set<int> fuera;
+  final List<String> sueltos;
+}
+
+final _empiezan = [
+  reGasto, reIngreso, reTransfer, reComida, reSueno, reEntreno, reAlarma, //
+  reRecordar, reDeber, reAgendar, reAnotar,
+];
+
+/// Deudas, citas y pedidos que no están en [_empiezan].
+final _otros = RegExp(
+  r'^(?:debo\s+\d|'
+  r'(?:tengo|hay|tenemos)\s+(?:(?:un|una|el|la|mi|otra?)\s+)?(?:cita|reunion|examen|parcial|clase|control|turno|vuelo|viaje|partido|concierto|fiesta|cumpleanos|matrimonio|boda|entrega|exposicion|sustentacion|entrevista|ensayo|misa|almuerzo|cena|pichanga|consulta|terapia|taller|charla)|'
+  r'dime\s|cuanto\s+(?:he|gaste|tengo|debo)|se\s+me\s+(?:ocurrio|fue|fueron))(?![a-z])',
+);
+
+/// Lo que uno hizo, en primera persona, con o sin "me", "le", "se los".
+final _hice = RegExp(
+  r'^(?:(?:me|le|les|lo|la|los|las|se|nos|te)\s+){0,2}(?:fui|fuimos|vi|vine|llegue|llegamos|tuve|hice|hicimos|estuve|sali|entre|pase|llene|lleve|llame|saque|puse|deje|quede|quedamos|devolvi|di|pedi|recogi|tome|sente|subi|subimos|baje|regrese|volvi|acorde|acompane|encontre|encontramos|perdi|gane|empece|termine|avance|estudie|lei|camine|corri|nade|dormi|desperte|levante|acoste|comi|almorce|almorzamos|cene|desayune|gaste|pague|pagamos|compre|compramos|yapee|plinee|vendi|cobre|preste|debo|invite|cancele|abone|recargue|guarde|junte|ahorre|separe|encargue|prometi)(?![a-z])',
+);
+
+/// Lo que hizo otro o le pasa a algo: va con su sujeto, que está antes.
+final _aMi = RegExp(
+  r'^(?:me\s+(?:debe[n]?|quedo\s+debiendo|presto|prestaron|pago|pagaron|devolvio|devolvieron|yapeo|yapearon|plineo|deposito|depositaron|dio|dieron|fio|fiaron|tiene[n]?\s+que|cobro|cobraron|sacaron|saco|costo|costaron|salio|salieron|escribio|llamo|dijo|pidio|pide|ayudo|trajo|invito|regalo|cayo|llego|adelantaron|conto|encargo)|'
+  r'(?:le\s+|se\s+)?(?:gasto|gana|pago|compro|puso|pone|queria[n]?|dice|dijo|vino|necesita(?:ba)?|cuesta[n]?|costo|costaron|costaba|vence[n]?|cobra[n]?|invito|malogro|rompio)|'
+  r'(?:es|era|son|seria)\s+(?:el|la|mi|hoy|manana|a\s+las|\d))(?![a-z])',
+);
+final _infinitivo = RegExp(r'^[a-z]{2,}[aei]r(?:l[eoa]s?|me|se)?(?![a-z])');
+
+/// Tras esto el verbo sigue la misma idea: "que me costó 30", "para comprar".
+const _pegan = {
+  'que', 'para', 'por', 'de', 'a', 'al', 'si', 'como', 'cuando', 'porque', //
+  'sin', 'donde', 'quien', 'del', 'en', 'con', 'casi', 'ni', 'el', 'la', 'lo',
+  'los', 'las', 'un', 'una', 'mi', 'su', 'nunca', 'no', 'me', 'le', 'se', 'cuanto',
+  'les', 'nos', 'te', 'tengo', 'hay', 'quiero', 'voy', 'debo', 'necesito', 'puedo',
+  'cual', 'he', 'ha', 'mucho',
+};
+const _unen = {
+  'y', 'e', 'pero', 'entonces', 'luego', 'despues', 'ademas', 'tambien', 'ya', //
+  'ah', 'ahora', 'bueno', 'asi', 'aparte', 'encima', 'solo', 'recien',
+  'yo', 'ahi', 'todavia',
+};
+
+/// Si va antes del día, el día es de lo anterior: "vence el 29", "para el lunes".
+const _conDia = {
+  'vence', 'vencen', 'es', 'era', 'son', 'para', 'hasta', 'desde', 'del', 'de', 'la', //
+  'el', 'antes', 'que', 'seria', 'sera', 'fue', 'cae', 'queda', 'al', 'toda', 'a', 'por', 'este', 'esta', 'cada', 'todos',
+};
+final _llevaDia = RegExp(
+  r'(?<![a-z])(?:vence[n]?|cumpleanos|cita|reunion|examen|parcial|entrega|clase|fiesta)(?:\s+[a-z]+){0,4}\s*$',
+);
+
+bool _esQue(List<Match> ps, int k) =>
+    ps[k][0] == 'que' && k > 0 && const {'asi', 'sea'}.contains(ps[k - 1][0]);
+
+/// Dónde empieza cada acción.
+List<String> partirRelato(String dicho, DateTime ahora) {
+  final s = prepararDicho(dicho, ahora);
+  final n = normFecha(s);
+  if (n.length != s.length) return [s];
+  final ps = [for (final m in RegExp(r'[^\s,.;]+').allMatches(n)) m];
+  final tiempos = tiemposDe(n);
+  bool enTiempo(int p) => tiempos.any((t) => p >= t.ini && p < t.fin);
+  final cortes = <int>{0};
+  for (var k = 1; k < ps.length; k++) {
+    final i = ps[k].start;
+    if (enTiempo(i) && tiempos.any((t) => i > t.ini && i < t.fin)) continue;
+    final r = n.substring(i);
+    final antes = ps[k - 1][0]!;
+    final aMi = _aMi.hasMatch(r);
+    final otro = _otros.hasMatch(r) || _hice.hasMatch(r);
+    final fuerte = _empiezan.any((re) => re.hasMatch(r)) && !r.startsWith('a ');
+    final inf =
+        const {'y', 'e', 'tambien', 'luego', 'despues'}.contains(antes) &&
+        _infinitivo.hasMatch(r);
+    if (!fuerte && !aMi && !otro && !inf) continue;
+    // "así que tengo que…" sí es otra idea; "me dijo que compré", no.
+    if (!aMi && _pegan.contains(antes) && !_esQue(ps, k - 1)) continue;
+    var j = k;
+    if (aMi && (!fuerte || !_unen.contains(antes))) {
+      // El sujeto: hasta cuatro palabras hacia atrás.
+      var tope = 4;
+      while (j > 0 && tope-- > 0) {
+        final w = ps[j - 1][0]!;
+        if (_unen.contains(w) ||
+            enTiempo(ps[j - 1].start) ||
+            RegExp(r'^\d|^(?:que|soles|porque|no|cuando|si)$').hasMatch(w)) {
+          break;
+        }
+        j--;
+        if (const {'mi', 'el', 'la', 'los', 'las', 'don', 'dona', 'ella'}.contains(w)) break;
+      }
+      // "un taxi que me cobró 18": sigue siendo el taxi.
+      final w = j == 0 ? '' : ps[j - 1][0]!;
+      if (_pegan.contains(w) && !_esQue(ps, j - 1)) continue;
+    }
+    // "y ayer compré", "pero mañana tengo que": el día va con lo que sigue.
+    var cruzo = false;
+    while (j > 0) {
+      final p = ps[j - 1];
+      final t = tiempos.where((t) => p.start >= t.ini && p.start < t.fin).firstOrNull;
+      if (t != null) {
+        final ini = ps.indexWhere((x) => x.start >= t.ini);
+        final w = ini <= 0 ? '' : ps[ini - 1][0]!;
+        // "el sábado pruebo el sonido a las 3 y…", "el martes a las 8, después
+        // pagué": eso es de lo anterior.
+        if (cruzo || !t.dia && !_unen.contains(w)) break;
+        if (_conDia.contains(w) || _llevaDia.hasMatch(n.substring(0, t.ini))) break;
+        j = ini;
+      } else if (_unen.contains(p[0]) || _esQue(ps, j - 1)) {
+        cruzo = cruzo || const {'y', 'e', 'luego', 'despues', 'pero', 'entonces'}.contains(p[0]);
+        j--;
+      } else {
+        break;
+      }
+    }
+    cortes.add(ps[j].start);
+  }
+  final orden = cortes.toList()..sort();
+  return [
+    for (final (k, i) in orden.indexed)
+      s.substring(i, k + 1 < orden.length ? orden[k + 1] : s.length)
+          .replaceFirst(RegExp(r'^[\s,.;]+'), '')
+          .replaceFirst(_entrada, '')
+          .replaceFirst(_salida, ''),
+  ].where((x) => x.isNotEmpty).toList();
+}
+
+final _entrada = RegExp(
+  r'^(?:(?:y|e|pero|entonces|luego|despu[eé]s|adem[aá]s|ah|bueno|as[ií] que|o sea que|aparte|encima)\s+)+',
+  caseSensitive: false,
+);
+final _salida = RegExp(
+  r'(?:[\s,.;]+|\s+(?:y|e|pero|entonces|as[ií] que))+$',
+  caseSensitive: false,
+);
+
+final _pasado = RegExp(
+  r'(?<![a-z])(?:ayer|anoche|anteayer|el\s+(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\s+pasado)(?![a-z])',
+);
+
+Relato leerRelato(String dicho, DateTime ahora) {
+  final dentro = <Cosa>[], fuera = <int>{}, sueltos = <String>[];
+  final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+  DateTime? contando;
+  final trozos = partirRelato(dicho, ahora);
+  // Larga pero ordenada, todo cuadra leída de una vez: va marcado completo.
+  final todo = [
+    for (final c in entender(dicho, ahora))
+      if (!const {TipoCosa.pregunta, TipoCosa.orden, TipoCosa.charla}.contains(c.tipo)) c,
+  ];
+  if (todo.length > 1 &&
+      todo.length >= trozos.length &&
+      todo.every((c) => c.segura || c.inicio != null) &&
+      confianzaDe(dicho, todo, ahora).alta) {
+    return Relato(todo, const {}, const []);
+  }
+  for (final trozo in trozos) {
+    final n = normFecha(trozo);
+    final dijo = tiemposDe(n).any((t) => t.dia);
+    if (dijo) contando = null;
+    final cs = [
+      for (final c in entender(trozo, ahora))
+        if (!const {TipoCosa.pregunta, TipoCosa.orden, TipoCosa.charla}.contains(c.tipo)) c,
+    ];
+    // Si el trozo entero no cuadra, algo quedó fuera: se ve tal cual.
+    // Un trozo largo con una sola cosa casi siempre traía otra.
+    final largo = cs.length == 1 &&
+        trozo.split(' ').length - cs.single.titulo.split(' ').length > 7;
+    final claras = cs.where((c) => c.segura || c.inicio != null).length;
+    final cuadra = cs.isNotEmpty && !largo && confianzaDe(trozo, cs, ahora).duda < _topeTrozo;
+    var falta = cs.isEmpty;
+    for (var c in cs) {
+      if (dijo && _pasado.hasMatch(n) && c.dia != null && c.dia!.isBefore(hoy)) contando = c.dia;
+      // "ayer fui a la clínica y llevé flores de 38": también fue ayer.
+      if (!dijo && contando != null && c.tipo.esPasado && (c.dia == null || c.dia == hoy)) {
+        c = c.copyWith(inicio: contando);
+      }
+      if (!c.segura && c.monto == null && c.inicio == null) {
+        falta = true;
+        continue;
+      }
+      // Cada cosa, contra lo suyo: lo de al lado no es una duda de esta.
+      final duda = confianzaDe(claras < 2 ? trozo : c.texto, [c], ahora).duda;
+      if (duda >= 1.6) {
+        falta = true;
+        continue;
+      }
+      if (duda >= Confianza.tope || !cuadra) fuera.add(dentro.length);
+      dentro.add(c);
+    }
+    if ((!cuadra || falta) && traeAlgo(trozo, ahora)) sueltos.add(trozo.trim());
+  }
+  // La frase entera leída de una vez: lo que ahí sale y en los trozos no, se
+  // ofrece sin marcar.
+  for (final c in todo) {
+    if (!c.segura ||
+        dentro.any((x) => _misma(x, c)) ||
+        confianzaDe(c.texto, [c], ahora).duda >= Confianza.tope) {
+      continue;
+    }
+    fuera.add(dentro.length);
+    dentro.add(c);
+  }
+  return Relato(dentro, fuera, sueltos);
+}
+
+bool _misma(Cosa a, Cosa b) {
+  if (a.monto != null && a.monto == b.monto) return true;
+  Set<String> w(Cosa c) => {
+    for (final m in RegExp('[a-z]{4,}').allMatches(normFecha(c.titulo))) m[0]!,
+  };
+  final x = w(a), y = w(b);
+  if (x.isEmpty || y.isEmpty) return a.tipo == b.tipo;
+  return x.intersection(y).length * 2 >= (x.length < y.length ? x : y).length;
+}
+
+/// Entre [Confianza.tope] y esto se ofrece sin marcar, pero se entiende.
+const _topeTrozo = 1.0;
+
+/// Lo que trae algo pero no se entiende: tal cual, para verlo después.
+Cosa cosaPorRevisar(String dicho) => Cosa(
+  tipo: TipoCosa.apunte,
+  texto: dicho.trim(),
+  titulo: 'Por revisar: ${dicho.trim()}',
+);

@@ -133,6 +133,24 @@ List<Cosa> _entreSi(List<Cosa> cs, DateTime ahora) {
       }
     }
   }
+  // "despiértame mañana a las 6 y recuérdame llevar el paraguas", "partido el
+  // viernes y hay que pagar la cancha": lo segundo es para ese día.
+  if (out.length == 2 &&
+      (out[0].tipo == TipoCosa.alarma || out[0].tipo == TipoCosa.evento) &&
+      out[0].dia != null &&
+      out[0].dia!.isAfter(hoy) &&
+      diceDia(out[0]) &&
+      out[0].recurrencia == null &&
+      out[1].tipo == TipoCosa.tarea &&
+      out[1].inicio == null &&
+      out[1].recurrencia == null &&
+      RegExp(r'^(?:y\s+)?(?:recuerdame|acuerdame|hay\s+que|tengo\s+que|(?:ahi|alla)\s)')
+          .hasMatch(normFecha(out[1].texto))) {
+    final antes = out[0].conHora && out[0].inicio!.hour < 9
+        ? out[0].inicio!
+        : out[0].dia!.add(const Duration(hours: 9));
+    out[1] = out[1].copyWith(inicio: antes, heredado: true);
+  }
   // "el vuelo sale a las 6 de la mañana, hay que estar a las 4": antes.
   for (var i = 1; i < out.length; i++) {
     final a = out[i - 1];
@@ -2056,14 +2074,22 @@ Cosa _alarma(String s, DateTime ahora, List<Cosa> previas) {
 
 /// "recuérdame llamar a mi mamá y pagar el internet mañana": un solo
 /// "recuérdame" (o "tengo que") con el día al final vale para todo.
-List<Cosa> _heredarAtras(List<Trozo> ts, List<Cosa> cs, DateTime ahora) {
+List<Cosa> _heredarAtras(List<Trozo> trozos, List<Cosa> cs, DateTime ahora) {
   if (cs.length < 2) return cs;
   final primera = normFecha(cs.first.texto);
   if (!RegExp(
-    r'^(?:recuerdame|tengo\s+que|hay\s+que|necesito|debo)\b',
+    r'^(?:recuerdame|tengo\s+que|hay\s+que|necesito|debo|[a-z]{2,}[aei]r(?:me|l[aeo]s?)?)\b',
   ).hasMatch(primera))
     return cs;
   final u = cs.last;
+  // "limpiar el cuarto y lavar ropa el domingo": unidas por "y", comparten.
+  // "comprar pan, ver a Gonzalo el sábado" son dos, y el pan no tiene día.
+  if (RegExp(r'^[a-z]{2,}[aei]r(?:me|l[aeo]s?)?\b').hasMatch(primera) &&
+      !RegExp(r'^(?:tengo|hay)\b').hasMatch(primera) &&
+      primera.trim().contains(' ') &&
+      !(cs.length == 2 && trozos.length == 2 && trozos.last.conector.trim() == 'y')) {
+    return cs;
+  }
   if (!cs.every((c) => c.tipo == TipoCosa.tarea) ||
       u.dia == null ||
       u.heredado ||

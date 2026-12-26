@@ -296,8 +296,12 @@ class MundoVoz {
   static final _arbol = ArbolCategorias(CuentasVoz.categorias);
 
   /// Lo que quedó guardado o contestado tras [frase].
-  Future<List<Obtenida>> correr(String frase) async {
+  /// [acepta]: si sale la tarjeta, la guarda tal cual.
+  Future<List<Obtenida>> correr(String frase, {bool acepta = false}) async {
     ultimo = await chat.enviar(historial: const [], mensaje: frase);
+    if (acepta && (tarjeta.actual?.marcadas.isNotEmpty ?? false)) {
+      await chat.enviar(historial: const [], mensaje: MatixChatLocal.guardarTarjeta);
+    }
     final out = <Obtenida>[];
     for (final t in await tareas.listar()) {
       final p = t.venceEn == null ? null : fechas.ahoraLima(t.venceEn!);

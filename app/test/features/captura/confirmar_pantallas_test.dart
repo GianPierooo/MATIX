@@ -21,6 +21,7 @@ import 'package:matix/features/matix/providers/matix_chat_providers.dart';
 import 'package:matix/theme/matix_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../asistente/confianza_test.dart' show historia;
 import '../asistente/voz_chat.dart';
 import 'captura_varias_test.dart' show MundoHoja;
 
@@ -259,6 +260,43 @@ void main() {
         expect(h.m.metasCompra.filas, hasLength(1));
         await t.pump(const Duration(seconds: 8));
       });
+
+      testWidgets('una historia: lista para marcar, ${brillo.name}', (t) async {
+        final h = _Hoja();
+        await h.abrir(t, letra: 1.8, brillo: brillo);
+        await h.m.escribir(t, historia);
+        expect(t.takeException(), isNull);
+        expect(find.text('Lo que dijiste'), findsOneWidget);
+        expect(find.textContaining('Esto no lo entendí'), findsOneWidget);
+        expect(find.byType(Checkbox), findsWidgets);
+        await _foto(t, 'relato_hoja_${brillo.name}');
+        // El gasto se desmarca: no se guarda.
+        final gasto = find.descendant(
+          of: find.ancestor(
+            of: find.text('S/ 35.00'),
+            matching: find.byType(FilaConfirmar),
+          ),
+          matching: find.byType(Checkbox),
+        );
+        expect(t.widget<Checkbox>(gasto).value, isTrue);
+        await t.ensureVisible(gasto);
+        await t.pump();
+        await t.tap(gasto);
+        await _pausa(t);
+        expect(t.widget<Checkbox>(gasto).value, isFalse);
+        await _foto(t, 'relato_hoja_desmarcada_${brillo.name}');
+        for (var i = 0; i < 3 && find.byType(CapturaSheet).evaluate().isNotEmpty; i++) {
+          final b = find.textContaining(RegExp(r'^Guardar')).last;
+          await t.ensureVisible(b);
+          await t.pump();
+          await t.tap(b);
+          await _pausa(t);
+        }
+        expect(t.takeException(), isNull);
+        expect(h.m.movs.lista, isEmpty);
+        expect((await h.m.tareas.listar()).single.titulo, contains('gasfitero'));
+        await t.pump(const Duration(seconds: 8));
+      });
     }
   });
 
@@ -347,6 +385,23 @@ void main() {
     });
 
     for (final brillo in Brightness.values) {
+      testWidgets('una historia en el chat, ${brillo.name}', (t) async {
+        await abrir(t, letra: 1.8, brillo: brillo);
+        await decir(t, historia);
+        expect(t.takeException(), isNull);
+        expect(find.text('Lo que dijiste'), findsOneWidget);
+        await _foto(t, 'relato_chat_${brillo.name}');
+        await t.ensureVisible(find.text('Guardar'));
+        await t.pump();
+        await _foto(t, 'relato_chat_abajo_${brillo.name}');
+        await t.tap(find.text('Guardar'));
+        await _pausa(t);
+        expect(t.takeException(), isNull);
+        expect(m.movs.lista.single.monto, 35);
+        expect(m.apuntes.single, startsWith('Por revisar: '));
+        await t.pump(const Duration(seconds: 8));
+      });
+
       testWidgets('teclado y texto grande, ${brillo.name}', (t) async {
         await abrir(t, teclado: 260, letra: 1.8, brillo: brillo);
         await decir(t, 'mañana pago 80 de internet y Ana me debe 30');

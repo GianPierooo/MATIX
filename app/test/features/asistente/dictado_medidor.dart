@@ -5,6 +5,7 @@
 // - DE MÁS: molestó con una tarjeta o una pregunta en algo que estaba claro.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show min;
 
 import 'package:matix/core/comandos/fechas_es.dart' as fechas;
 import 'package:matix/features/asistente/aprendizaje/aprendizaje_repository.dart';
@@ -101,7 +102,21 @@ Future<List<Hecho>> _todo(MundoVoz m) async => [
 }
 
 class FilaDictado {
-  FilaDictado(this.frase, this.nota, this.por, this.tipo);
+  FilaDictado(
+    this.frase,
+    this.nota,
+    this.por,
+    this.tipo, {
+    this.tarjeta = false,
+    this.clara = false,
+    this.cuenta = const {},
+  });
+
+  /// Qué pasó con cada cosa pedida: bien, sin marcar, mal, señalada, callada.
+  final Map<String, int> cuenta;
+
+  /// Salió la tarjeta, y si el banco dice que la frase estaba clara.
+  final bool tarjeta, clara;
   final String frase, por, tipo;
   final NotaDictado nota;
 }
@@ -110,17 +125,25 @@ Future<FilaDictado> revisarDictado(
   Map<String, dynamic> f, {
   AprendizajeRepository? aprendizaje,
   NombresPropios suyos = const NombresPropios(),
+  bool confirma = true,
 }) async {
   final m = MundoVoz(
     conversa: true,
     conFijos: false,
-    confirma: true,
+    confirma: confirma,
     aprende: aprendizaje,
     suyos: suyos,
   );
   final t = await m.chat.enviar(historial: const [], mensaje: f['frase'] as String);
   final antes = await _todo(m);
-  final enTarjeta = [...?m.tarjeta.actual?.cosas];
+  final enTarjeta = [...?m.tarjeta.actual?.marcadas];
+  final sinMarcar = [
+    for (final i in m.tarjeta.actual?.fuera ?? const <int>{})
+      m.tarjeta.actual!.cosas[i],
+  ];
+  final huboTarjeta = m.tarjeta.actual != null;
+  final cuenta = <String, int>{};
+  void cuento(String k) => cuenta[k] = (cuenta[k] ?? 0) + 1;
   final hoy = DateTime.utc(2026, 12, 17);
   // Un abono se juzga por lo que dice la tarjeta: aquí no hay deuda previa.
   final abonos = <Hecho>[
@@ -135,10 +158,17 @@ Future<FilaDictado> revisarDictado(
           'persona': c.orden()!.persona,
         },
   ];
+  var alGuardar = '';
   if (enTarjeta.isNotEmpty) {
-    await m.chat.enviar(historial: const [], mensaje: MatixChatLocal.guardarTarjeta);
+    final g = await m.chat.enviar(historial: const [], mensaje: MatixChatLocal.guardarTarjeta);
+    alGuardar = g.respuesta;
   }
-  final hechos = await _todo(m);
+  final hechos = [
+    for (final h in await _todo(m))
+      if (!'${h['texto']}'.startsWith('por revisar')) h,
+  ];
+  // Baja: quedó tal cual en Apuntes y lo dijo.
+  final porRevisar = antes.any((h) => '${h['texto']}'.startsWith('por revisar'));
   bool directo(Hecho h) => antes.any((a) => '$a' == '$h');
   if (abonos.isNotEmpty) {
     // Lo que el abono escribió al confirmar no es "de más".
@@ -147,9 +177,40 @@ Future<FilaDictado> revisarDictado(
   }
   final pregunta = t.respuesta.contains('¿') || t.noEntendido;
   final aviso = RegExp(
-    r'no lo anoté|No guardé|No encontré|Por ahora entiendo',
-  ).hasMatch(t.respuesta);
-  final visible = pregunta || aviso || enTarjeta.isNotEmpty;
+    r'no lo anoté|todavía no anoté nada|No anoté «|No guardé|No encontré|Por ahora entiendo',
+  ).hasMatch(t.respuesta) || porRevisar;
+  final visible = pregunta || aviso || huboTarjeta;
+  // Lo que dice que no supo guardar, con sus palabras.
+  final senalado = fechas.normFecha([
+    for (final x in RegExp('«([^»]+)»').allMatches(t.respuesta)) x[1]!,
+    // "Un café, dime cuánto fue": está en la lista y dice qué le falta.
+    for (final x in t.respuesta.split('\n'))
+      if (x.contains('Dime ') || x.contains('eliges en')) x,
+    // Al tocar Guardar dice qué no pudo.
+    for (final x in RegExp('No (?:guardé|encontré) «([^»]+)»').allMatches(alGuardar)) x[1]!,
+  ].join(' | '));
+  bool dicho(Map<String, dynamic> e) {
+    final k = e['clave'] == null ? null : fechas.normFecha('${e['clave']}');
+    final n = (e['monto'] as num?)?.toDouble();
+    if (e['tipo'] == 'sueno' && senalado.contains('dormi') ||
+        e['tipo'] == 'agua' && senalado.contains(' agua') ||
+        e['tipo'] == 'alarma' && senalado.contains('alarma')) {
+      return true;
+    }
+    return k != null && senalado.contains(k) ||
+        n != null && RegExp('(?<!\\d)${n == n.roundToDouble() ? n.round() : n}(?!\\d)').hasMatch(senalado);
+  }
+
+  /// Está en la lista, bien leída, pero hay que marcarla.
+  bool porMarcar(Map<String, dynamic> e) => sinMarcar.any((c) {
+    final k = e['clave'] == null ? null : fechas.normFecha('${e['clave']}');
+    final n = (e['monto'] as num?)?.toDouble();
+    if (k == null && n == null) return c.tipo.name == e['tipo'];
+    return k != null && fechas.normFecha(c.texto).contains(k) ||
+        n != null &&
+            (((c.orden()?.monto ?? c.monto ?? -1) - n).abs() < .01 ||
+                e['tipo'] == 'entreno' && c.tipo == TipoCosa.entreno);
+  });
   var nota = NotaDictado.bien;
   final por = <String>[];
   void pon(NotaDictado n, String s) {
@@ -159,7 +220,25 @@ Future<FilaDictado> revisarDictado(
 
   final cosas = (f['cosas'] as List).cast<Map<String, dynamic>>();
   final dudosa = f['dudosa'] == true;
-  for (final e in cosas) {
+  // Primero lo que calza entero: con dos gastos, cada uno con el suyo.
+  int mejor(Map<String, dynamic> e) {
+    final tipos = {e['tipo'], ...(e['tambien'] as List)};
+    var m = 999;
+    for (final h in hechos) {
+      if (!tipos.contains(h['tipo'])) continue;
+      final (g, l) = _mal(e, h);
+      m = min(m, g.length * 10 + l.length);
+    }
+    return m;
+  }
+
+  final faltan = [...cosas];
+  while (faltan.isNotEmpty) {
+    var e = faltan.first;
+    for (final x in faltan) {
+      if (mejor(x) < mejor(e)) e = x;
+    }
+    faltan.remove(e);
     if (e['tipo'] == 'pregunta' || e['tipo'] == 'nada') continue;
     final tipos = {e['tipo'], ...(e['tambien'] as List)};
     // Un abono sin deuda anotada queda como gasto o ingreso: el dato es el mismo.
@@ -177,13 +256,20 @@ Future<FilaDictado> revisarDictado(
       final otro =
           hechos.where((h) => k != null && '${h['texto']}'.contains(k)).firstOrNull ??
           hechos
-              .where((h) => cosas.length == 1 || h['monto'] == (e['monto'] as num?)?.toDouble() && h['monto'] != null)
+              .where((h) => cosas.length == 1 ||
+                  e['monto'] != null && h['tipo'] == 'tarea' && RegExp('(?<!\\d)${(e['monto'] as num).toString().replaceFirst(RegExp(r'\.0$'), '')}(?!\\d)').hasMatch('${h['texto']}') || h['monto'] == (e['monto'] as num?)?.toDouble() && h['monto'] != null)
               .firstOrNull;
       if (otro == null) {
         if (dudosa && visible) continue;
         final falta = (e['falta'] as List).isNotEmpty;
+        final marcar = porMarcar(e), dice = dicho(e);
+        cuento(marcar ? 'sin marcar' : dice || porRevisar ? 'señalada' : 'callada');
         pon(
-          !visible
+          porRevisar
+              ? NotaDictado.aviso
+              : marcar || dice && huboTarjeta
+              ? NotaDictado.visto
+              : !visible
               ? NotaDictado.silencio
               : pregunta && falta
               ? NotaDictado.bien
@@ -197,6 +283,7 @@ Future<FilaDictado> revisarDictado(
         continue;
       }
       hechos.remove(otro);
+      cuento('mal');
       // Como tarea con el mismo día y el monto en el título no engaña.
       final (g, _) = _mal({...e, 'monto': null}, otro);
       final grave = _plata.contains(otro['tipo']) || g.isNotEmpty || _plata.contains(e['tipo']);
@@ -215,6 +302,7 @@ Future<FilaDictado> revisarDictado(
     final (g, l) = _mal(e, h);
     // La hora que falta se está preguntando.
     if (pregunta) g.removeWhere((x) => x.startsWith('HORA'));
+    cuento(g.isEmpty ? 'bien' : 'mal');
     if (g.isNotEmpty) {
       pon(directo(h) ? NotaDictado.silencio : NotaDictado.visto, '${h['tipo']}: ${g.join(', ')}');
     }
@@ -225,6 +313,7 @@ Future<FilaDictado> revisarDictado(
     hechos.removeWhere((h) => h['tipo'] == 'comida');
   }
   for (final h in hechos) {
+    cuento('de más');
     final malo =
         _plata.contains(h['tipo']) || cosas.any((c) => c['tipo'] == 'pregunta');
     pon(
@@ -248,6 +337,9 @@ Future<FilaDictado> revisarDictado(
     nota,
     '${por.join(' | ')}\n      M: ${r.length > 260 ? r.substring(0, 260) : r}',
     f['trampa'] == true ? 'trampa' : '${cosas.first['tipo']}',
+    tarjeta: huboTarjeta,
+    cuenta: cuenta,
+    clara: f['clara'] == true,
   );
 }
 
@@ -256,12 +348,29 @@ class MedidaDictado {
   int cuantas(NotaDictado n) => filas.where((f) => f.nota == n).length;
   int get enSilencio => cuantas(NotaDictado.silencio);
   int get deMas => cuantas(NotaDictado.deMas);
+  int get conTarjeta => filas.where((f) => f.tarjeta).length;
+  int get claras => filas.where((f) => f.clara).length;
+  int get clarasConTarjeta =>
+      filas.where((f) => f.clara && f.tarjeta).length;
+  Map<String, int> get cosas {
+    final r = <String, int>{};
+    for (final f in filas) {
+      f.cuenta.forEach((k, v) => r[k] = (r[k] ?? 0) + v);
+    }
+    return r;
+  }
+
+  /// Quedó todo como lo dijo, haya salido o no la tarjeta.
+  double get entendido =>
+      100 * (cuantas(NotaDictado.bien) + deMas) / filas.length;
   double get pct => 100 * cuantas(NotaDictado.bien) / filas.length;
   String get resumen =>
       '${pct.toStringAsFixed(1)} % (${cuantas(NotaDictado.bien)} de ${filas.length}); '
       'errores en silencio $enSilencio, vistos en la tarjeta ${cuantas(NotaDictado.visto)}, '
       'dijo que no pudo ${cuantas(NotaDictado.aviso)}, '
-      'leves ${cuantas(NotaDictado.suave)}, molestó de más $deMas';
+      'leves ${cuantas(NotaDictado.suave)}, molestó de más $deMas; '
+      'con tarjeta $conTarjeta, claras con tarjeta $clarasConTarjeta de $claras; '
+      'cosas $cosas';
   String get fallas => [
     for (final n in NotaDictado.values.reversed)
       if (n != NotaDictado.bien)
@@ -270,11 +379,14 @@ class MedidaDictado {
   ].join('\n');
 }
 
-Future<MedidaDictado> medirDictado(String ruta) async {
+Future<MedidaDictado> medirDictado(
+  String ruta, {
+  bool confirma = true,
+}) async {
   final r = MedidaDictado();
   for (final f in (jsonDecode(File(ruta).readAsStringSync()) as List)
       .cast<Map<String, dynamic>>()) {
-    r.filas.add(await revisarDictado(f));
+    r.filas.add(await revisarDictado(f, confirma: confirma));
   }
   return r;
 }

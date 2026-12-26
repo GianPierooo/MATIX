@@ -18,7 +18,9 @@ import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/tiempo.dart' show tiemposDe;
 import '../../asistente/entender/confirmar.dart';
 import '../../asistente/entender/guardar_cosas.dart';
-import '../../asistente/entender/plata_dicha.dart' show porRevisar;
+import '../../asistente/entender/confianza.dart';
+import '../../asistente/entender/plata_dicha.dart' show montosDichos;
+import '../../asistente/entender/relato.dart';
 import '../../asistente/entender/ruido.dart';
 import '../../asistente/entender/plata_y_metas.dart';
 import '../../asistente/entender/por_confirmar.dart';
@@ -519,7 +521,9 @@ class MatixChatLocal implements MatixChatRepository {
 
     final entendido =
         await _porCosas(mensaje, limpio, ahora) ??
-        await _entender(limpio, ahora);
+        (soloMencionaPlata(mensaje, ahora)
+            ? null
+            : await _entender(limpio, ahora));
     if (entendido != null) {
       if (_espera == null) await _esperarQuien(limpio, entendido);
       _recordarUltima(mensaje, entendido, ahora);
@@ -534,7 +538,16 @@ class MatixChatLocal implements MatixChatRepository {
         'Dímela así: «mañana a las 5pm», «el viernes» o «el 15 de agosto».',
       );
     }
-    return _preguntarQueQuiso(mensaje);
+    return _sinEntender(mensaje, ahora);
+  }
+
+  /// Baja: si trae algo se guarda tal cual por revisar; si no, se pregunta.
+  Future<ChatTurno> _sinEntender(String mensaje, DateTime ahora) async {
+    if (_guardador?.crearApunte == null || !traeAlgo(mensaje, ahora)) {
+      return _preguntarQueQuiso(mensaje);
+    }
+    _aprendizaje?.anotarNoEntendido(mensaje).catchError((_) {});
+    return _porRevisarLuego(mensaje);
   }
 
   static final _tengoCosas = RegExp(
@@ -555,7 +568,7 @@ class MatixChatLocal implements MatixChatRepository {
     final m = sinEntrada(mensaje);
     final limpio = prepararFrase(quitarRuido(m));
     final t = await _porCosas(m, limpio, ahora) ?? await _entender(limpio, ahora);
-    if (t == null) return _preguntarQueQuiso(m);
+    if (t == null) return _sinEntender(m, ahora);
     _recordarUltima(m, t, ahora);
     _ultima = null; // "mejor el viernes" es de la charla, no de esto
     return t;

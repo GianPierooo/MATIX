@@ -148,8 +148,30 @@ extension _Cosas on MatixChatLocal {
     );
     final cosas = segunLoAprendido(entender(original, ahora), _aprendizaje);
     if (cosas.isEmpty) return null;
+    final suelta = cosas.every((c) => !_conversa(c) && !c.segura && c.inicio == null);
+    if (esRelato(original) && !cosas.every(_conversa)) {
+      return _contado(original, cosas, ahora);
+    }
+    // Un resto sin plata ya se dice ("no supe qué hacer con…"): la duda es
+    // sobre lo demás.
+    final sinResto = [
+      for (final c in cosas)
+        if (c.segura || c.inicio != null || montosDichos(c.texto).isNotEmpty) c,
+    ];
+    final entera = confianzaDe(original, cosas, ahora);
+    final duda = sinResto.isEmpty || sinResto.length == cosas.length
+        ? entera
+        : entera.sin(const {'pedazo', 'sin clasificar'}).peor(confianzaDe(original, sinResto, ahora));
+    // "estoy libre el lunes": un comando lo contesta o actúa, no guarda nada.
+    final gana = cosas.length == 1 ? registro.mejor(limpio, ahora) : null;
+    final atiende =
+        gana != null &&
+        duda.pesos.keys.every(const {'sin cubrir', 'pedazo', 'sin clasificar'}.contains) &&
+        (_soloLee(gana.comando.nombre) ||
+            _actuaSobreAlgo.contains(gana.comando.nombre));
     final revisar =
-        porRevisar(original, cosas, ahora) != null ||
+        // Lo que no se sabe qué es ya se pregunta o queda por revisar.
+        !suelta && !atiende && !duda.alta ||
         _palabrasCambiadas &&
             cosas.any(
               (c) => const {
@@ -166,7 +188,9 @@ extension _Cosas on MatixChatLocal {
         for (final c in suyas) (g.segunTusDeudas(c, d), g.leer(c, d)),
       ];
       final sola = suyas.length == 1;
-      if (revisar ||
+      // A lo único que dijo le falta algo: primero se pregunta.
+      final pregunta = sola && ls.single.$2.falta != null;
+      if (revisar && !pregunta ||
           ls.any(
             (x) =>
                 pideTarjeta(x.$1, x.$2, ahora) &&
@@ -210,7 +234,6 @@ extension _Cosas on MatixChatLocal {
     }
     // Sin fecha y sin saber qué es: se pregunta qué quiso decir.
     if (!c.segura && c.inicio == null || c.titulo.trim().isEmpty) return null;
-    final gana = registro.mejor(limpio, ahora);
     if (gana != null) {
       if (_actuaSobreAlgo.contains(gana.comando.nombre) ||
           gana.comando.nombre == 'mover_tarea' &&
@@ -230,7 +253,8 @@ extension _Cosas on MatixChatLocal {
         // "tareas de hoy", "100 dólares a soles": preguntas sin forma de
         // pregunta. Contestar nunca guarda nada que él no pidió.
         return null;
-      } else if (_loHaceBien(c, gana, limpio, ahora, await _leerDatos()) &&
+      } else if (!soloMencionaPlata(original, ahora) &&
+          _loHaceBien(c, gana, limpio, ahora, await _leerDatos()) &&
           // "Luis me pagó 50" con deuda: baja la deuda.
           !g.leer(c, await _leerDatos()).abono &&
           c.noVa == null &&
@@ -299,15 +323,81 @@ extension _Cosas on MatixChatLocal {
     );
   }
 
+  /// Contó algo largo: una lista corta con lo seguro ya marcado, lo dudoso sin
+  /// marcar y lo que no se entendió, señalado.
+  Future<ChatTurno> _contado(
+    String original,
+    List<Cosa> cosas,
+    DateTime ahora,
+  ) async {
+    final r = leerRelato(original, ahora);
+    if (r.cosas.isEmpty) return _porRevisarLuego(original);
+    final charla = [
+      for (final c in cosas)
+        if (c.tipo == TipoCosa.pregunta) await _conversar(c, ahora),
+    ];
+    return _unir([...charla, await _mostrarTarjeta(original, r.cosas, relato: r)]);
+  }
+
+  /// No se entendió, pero trae algo: queda tal cual en Apuntes y se dice.
+  Future<ChatTurno> _porRevisarLuego(String dicho) async {
+    final g = _guardador;
+    final s = dicho.trim();
+    try {
+      final r = await g!.guardar(
+        cosaPorRevisar(s),
+        const DatosAreas(),
+      );
+      return ChatTurno(
+        respuesta:
+            'Eso no lo entendí bien y prefiero no inventar. Lo guardé tal '
+            'cual en Apuntes, como «Por revisar».',
+        toolsUsadas: [r.herramienta],
+        tablasCambiadas: r.tablas,
+        correcciones: [
+          ChipCorreccion(
+            etiqueta: 'Tarea: ${_corto(s)}',
+            mensaje: 'crea tarea $s',
+          ),
+        ],
+        deshacer: r.deshacer == null
+            ? null
+            : DeshacerAccion(
+                etiqueta: 'Deshacer',
+                ejecutar: () async {
+                  await r.deshacer!();
+                  return 'Listo, quité ese apunte.';
+                },
+              ),
+      );
+    } catch (_) {
+      return _turno(
+        'Eso no lo entendí y tampoco pude guardarlo. Sigue escrito aquí: '
+        '«$s».',
+        noEntendido: true,
+      );
+    }
+  }
+
   /// Se ve antes de guardar: lo de plata y lo que no cuadra. Lo que ya
   /// esperaba y lo nuevo van en la misma tarjeta.
-  Future<ChatTurno> _mostrarTarjeta(String original, List<Cosa> cosas) async {
+  Future<ChatTurno> _mostrarTarjeta(
+    String original,
+    List<Cosa> cosas, {
+    Relato? relato,
+  }) async {
     final g = _guardador;
     if (g == null) return _turno('Todavía no puedo guardar eso desde aquí.');
     final d = await _leerDatos();
     final habia = _porConfirmar.actual != null;
     await _porConfirmar.sumar(
-      PorConfirmar(original, [for (final c in cosas) paraTarjeta(c, g, d)]),
+      PorConfirmar(
+        original,
+        [for (final c in cosas) paraTarjeta(c, g, d)],
+        fuera: relato?.fuera ?? const {},
+        sueltos: relato?.sueltos ?? const [],
+        relato: relato != null,
+      ),
     );
     _tarjetaRecordada = false;
     return _preguntarTarjeta(
@@ -319,12 +409,28 @@ extension _Cosas on MatixChatLocal {
     final g = _guardador!;
     final d = await _leerDatos();
     final ahora = _reloj();
-    final cosas = _porConfirmar.actual!.cosas;
-    final lineas = [for (final c in cosas) lineaDe(c, g.leer(c, d), ahora).dicha];
+    final p = _porConfirmar.actual!;
+    final cosas = p.cosas;
+    String linea(Cosa c) => lineaDe(c, g.leer(c, d), ahora).dicha;
+    final lineas = p.marcadas.map(linea);
+    final dudosas = [for (final i in p.fuera) linea(cosas[i])];
     final sola = cosas.length == 1;
-    final q = sola ? '¿Lo guardo así?' : '¿Guardo todo así?';
+    final q = p.marcadas.isEmpty
+        ? '¿Marcas lo que sí va?'
+        : sola
+        ? '¿Lo guardo así?'
+        : dudosas.isEmpty
+        ? '¿Guardo todo así?'
+        : '¿Guardo lo marcado?';
     return ChatTurno(
-      respuesta: '$entrada Entendí esto:\n${lineas.join('\n')}\n$q',
+      respuesta: [
+        if (lineas.isEmpty) entrada else '$entrada Entendí esto:',
+        ...lineas,
+        if (dudosas.isNotEmpty) 'Sin marcar, porque no estoy seguro:',
+        ...dudosas,
+        if (p.sueltos.isNotEmpty) 'No entendí: ${p.sueltos.map((s) => '«$s»').join(', ')}.',
+        q,
+      ].join('\n'),
       enPantalla: '$entrada $q',
       toolsUsadas: const [],
       tablasCambiadas: const [],
@@ -499,13 +605,37 @@ extension _Cosas on MatixChatLocal {
         'Si quieres, dímelo de otra forma.',
       );
     }
+    if (p.marcadas.isEmpty) {
+      return _preguntarTarjeta('No hay nada marcado, no guardé nada.');
+    }
     _fallidas.clear();
-    final t = await _variasCosas(_guardador!, p.cosas, ahora, confirmadas: true);
+    final t = await _variasCosas(_guardador!, p.marcadas, ahora, confirmadas: true);
     final quedan = [..._fallidas];
     await _porConfirmar.poner(
-      quedan.isEmpty ? null : PorConfirmar(p.original, quedan),
+      quedan.isEmpty
+          ? null
+          : PorConfirmar(
+              p.original,
+              quedan,
+              sueltos: p.sueltos,
+              relato: p.relato,
+            ),
     );
     _paraDeshacer(t, ahora);
+    if (quedan.isEmpty && p.sueltos.isNotEmpty) {
+      // Lo que no se entendió no se pierde al guardar lo demás.
+      final resto = await _porRevisarLuego(p.sueltos.join('. '));
+      if (resto.tablasCambiadas.isEmpty) return _unir([t, resto]);
+      return _unir([
+        t,
+        ChatTurno(
+          respuesta: 'Lo que no entendí quedó en Apuntes, como «Por revisar».',
+          toolsUsadas: resto.toolsUsadas,
+          tablasCambiadas: resto.tablasCambiadas,
+          deshacer: resto.deshacer,
+        ),
+      ]);
+    }
     if (quedan.isEmpty) return t;
     const q = 'Lo dejé en la tarjeta. ¿Pruebo otra vez?';
     return _unir([

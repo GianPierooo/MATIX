@@ -21,11 +21,12 @@ import '../../asistente/aprendizaje/palabras.dart';
 import '../../asistente/conversar/conversar_providers.dart';
 import '../../asistente/conversar/pregunta_sheet.dart';
 import '../../asistente/entender/aprendido.dart';
+import '../../asistente/entender/confianza.dart';
 import '../../asistente/entender/confirmar.dart';
+import '../../asistente/entender/relato.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/entender_providers.dart';
 import '../../asistente/entender/guardar_cosas.dart';
-import '../../asistente/entender/plata_dicha.dart' show porRevisar;
 import '../../asistente/entender/plata_y_metas.dart' show conTipo;
 import '../../asistente/entender/por_confirmar.dart';
 import '../../asistente/entender/refrescar.dart';
@@ -214,6 +215,15 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   final _cambios = <int, _Cambio>{};
   bool _aviso = true;
 
+  /// Contó algo largo: lo leído de esa frase. null = no es un relato.
+  (String, Relato)? _relato;
+
+  /// Lo que marcó o desmarcó a mano en la lista del relato.
+  final _marcas = <int, bool>{};
+
+  bool _marcada(int i) =>
+      _marcas[i] ?? !(_relato?.$2.fuera.contains(i) ?? false);
+
   /// Mensaje corto dentro de la hoja (los avisos de abajo quedan tapados).
   String? _nota;
 
@@ -309,11 +319,14 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   /// ¿Algo de esto pide verse antes de guardar?
   /// Si algo no cuadra se ve aunque haya apagado la tarjeta, como en el chat.
   bool _pide(List<_Tarjeta> ts, {required bool confirma}) =>
+      _relato != null ||
       confirma && ts.any((t) => pideTarjeta(t.cosa, t.lectura, ahoraLima())) ||
       _cambios.isEmpty &&
           _forzado == null &&
           _atajo == null &&
-          porRevisar(_texto, [for (final t in ts) t.cosa], ahoraLima()) != null;
+          // Lo que no se entendió ya se ve en la hoja: la duda es sobre lo demás.
+          ts.any((t) => t.cosa.segura) &&
+          !confianzaDe(_texto, [for (final t in ts) t.cosa], ahoraLima()).alta;
 
   /// Las tarjetas tal como se guardarán: lo que se ve es lo que se escribe.
   List<_Tarjeta> _comoSeGuardan(List<_Tarjeta> ts, DatosAreas d) => [
@@ -384,9 +397,15 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     }
   }
 
+  String _textoDeMarcas = '';
+
   void _alCambiar() {
     setState(() {
       if (_ctrl.text.trim().isEmpty) _cambios.clear();
+      if (_ctrl.text != _textoDeMarcas) {
+        _textoDeMarcas = _ctrl.text;
+        _marcas.clear();
+      }
       _nota = null;
     });
     _debounce?.cancel();
@@ -509,6 +528,17 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
         ),
       ];
     }
+    _relato = _forzado == null && a == null && esRelato(texto)
+        ? _relato?.$1 == texto
+              ? _relato
+              : (texto, leerRelato(texto, ahora))
+        : null;
+    final relato = _relato?.$2;
+    if (relato != null) {
+      return relato.cosas.isEmpty
+          ? [cosaPorRevisar(texto)]
+          : segunLoAprendido(relato.cosas, _aprendizaje);
+    }
     var cs = segunLoAprendido(entender(texto, ahora), _aprendizaje);
     if (cs.isEmpty) {
       cs = [
@@ -560,6 +590,8 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     setState(() {
       _nota = null;
       _cambios[t.i] = _Cambio(t.leida, corregida: nueva);
+      // Si la corrigió, la quiere.
+      if (_relato != null && nueva != null) _marcas[t.i] = true;
     });
     _buscarHoras().ignore();
   }
@@ -657,6 +689,18 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
         return;
       }
       _resuelta = true;
+    }
+    if (_relato?.$2 case final r?) {
+      ts = [
+        for (final t in ts)
+          if (_marcada(t.i)) t,
+        // Lo que no se entendió no se pierde.
+        if (r.sueltos.isNotEmpty)
+          () {
+            final c = cosaPorRevisar(r.sueltos.join('. '));
+            return _Tarjeta(-1, c, c, _lector.leer(c, d));
+          }(),
+      ];
     }
     // Una sola cosa sin entender: el botón ya dice "Guardar como tarea".
     if (ts.length == 1 && !ts.single.cosa.segura) {
@@ -1093,6 +1137,8 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
       cosa: t.cosa,
       linea: l,
       onTocar: () => _abrirCorregir(t),
+      marcada: _relato == null ? null : _marcada(t.i),
+      onMarcar: (v) => setState(() => _marcas[t.i] = v),
       acciones: [
         if (hora != null)
           Text(hora, style: TextStyle(fontSize: 14, color: MatixColors.muted)),
@@ -1159,14 +1205,25 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     _mostrado = lineas.map((l) => l.dicha).join('\n');
     _porGuardar = !revisar
         ? null
-        : PorConfirmar(_texto, [
-            for (final t in ts)
-              if (!t.paraMatix)
-                t.cosa.segura ? t.cosa : paraTarjeta(t.cosa, _lector, d),
-          ]);
+        : PorConfirmar(
+            _texto,
+            [
+              for (final t in ts)
+                if (!t.paraMatix)
+                  t.cosa.segura ? t.cosa : paraTarjeta(t.cosa, _lector, d),
+            ],
+            fuera: _relato == null
+                ? const {}
+                : {
+                    for (final (j, t) in ts.indexed)
+                      if (!_marcada(t.i)) j,
+                  },
+            sueltos: _relato?.$2.sueltos ?? const [],
+            relato: _relato != null,
+          );
     final sola = ts.length == 1 ? ts.single : null;
     final quitadas = _cambios.values.where((c) => c.corregida == null).length;
-    final listas = ts.where((t) => t.lista).length;
+    final listas = ts.where((t) => t.lista && _marcada(t.i)).length;
     final chat = ref.watch(chatDisponibleProvider);
     final String boton;
     var puede = true;
@@ -1350,6 +1407,8 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
                           if (revisar)
                             CajaConfirmar(
                               key: _caja,
+                              dicho: _relato == null ? null : _texto,
+                              sueltos: _relato?.$2.sueltos ?? const [],
                               filas: [
                                 for (final (i, t) in ts.indexed)
                                   _fila(t, lineas[i]),

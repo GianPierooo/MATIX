@@ -65,8 +65,9 @@ dependencies:
   # Voz del teléfono, sin red: lee las respuestas (flutter_tts) y dicta con
   # el reconocimiento de voz nativo (speech_to_text).
   flutter_tts: ^4.2.0
-  # Beta: la 7.5.0 aún no pasa contextualPhrases (sus nombres) al teléfono.
-  speech_to_text: 7.6.0-beta.4
+  # Versión estable: hasta la 7.5.0 no pasa sus nombres (contextualPhrases) al
+  # teléfono; la 7.6 sí, y al subirla el dictado los usa solo.
+  speech_to_text: ^7.0.0
   speech_to_text_platform_interface: ^2.5.0
 
   # Firebase: `core` + `messaging` (Push Capa 1). Los OEM (Honor/Huawei)

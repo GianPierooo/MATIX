@@ -20,7 +20,13 @@ class FilaConfirmar extends StatelessWidget {
     required this.linea,
     this.onTocar,
     this.acciones = const [],
+    this.marcada,
+    this.onMarcar,
   });
+
+  /// En la lista de un relato: si Guardar la guarda. null = no se elige.
+  final bool? marcada;
+  final ValueChanged<bool>? onMarcar;
 
   final Cosa cosa;
   final LineaConfirmar linea;
@@ -29,6 +35,33 @@ class FilaConfirmar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final si = marcada;
+    if (si == null) return _fila(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          label: 'Guardar ${linea.que}',
+          child: SizedBox.square(
+            dimension: 48,
+            child: Checkbox(
+              value: si,
+              activeColor: MatixColors.purple,
+              onChanged: onMarcar == null
+                  ? null
+                  : (v) {
+                      Tacto.ligero();
+                      onMarcar!(v ?? false);
+                    },
+            ),
+          ),
+        ),
+        Expanded(child: _fila(context)),
+      ],
+    );
+  }
+
+  Widget _fila(BuildContext context) {
     final a = aspectoDe(cosa.tipo);
     final l = linea;
     Text chico(String s, Color c, {FontWeight? peso}) => Text(
@@ -111,7 +144,19 @@ class FilaConfirmar extends StatelessWidget {
 
 /// La caja con todo lo que espera, una sola aunque sean varias cosas.
 class CajaConfirmar extends StatelessWidget {
-  const CajaConfirmar({super.key, required this.filas, this.pie});
+  const CajaConfirmar({
+    super.key,
+    required this.filas,
+    this.pie,
+    this.dicho,
+    this.sueltos = const [],
+  });
+
+  /// Lo que dijo, tal cual, cuando fue largo.
+  final String? dicho;
+
+  /// Las partes que no se entendieron.
+  final List<String> sueltos;
   final List<Widget> filas;
   final Widget? pie;
 
@@ -133,7 +178,9 @@ class CajaConfirmar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
-              'Sin guardar, revísalo',
+              dicho == null
+                  ? 'Sin guardar, revísalo'
+                  : 'Sin guardar, marca lo que va',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -145,12 +192,43 @@ class CajaConfirmar extends StatelessWidget {
             if (i > 0) Divider(height: 1, color: MatixColors.hairline),
             f,
           ],
+          if (sueltos.isNotEmpty) ...[
+            Divider(height: 1, color: MatixColors.hairline),
+            _parrafo(
+              'Esto no lo entendí. Al guardar queda en Apuntes, por revisar',
+              sueltos.map((s) => '«$s»').join('\n'),
+              MatixColors.amber,
+            ),
+          ],
+          if (dicho != null) ...[
+            Divider(height: 1, color: MatixColors.hairline),
+            _parrafo('Lo que dijiste', dicho!, MatixColors.muted),
+          ],
           if (pie != null) ...[const SizedBox(height: 8), pie!],
         ],
       ),
     ),
   );
 }
+
+Widget _parrafo(String titulo, String texto, Color color) => Padding(
+  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        titulo,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+      const SizedBox(height: 2),
+      Text(texto, style: TextStyle(fontSize: 14, color: MatixColors.text)),
+    ],
+  ),
+);
 
 /// Corregir y Cancelar, uno al lado del otro; Guardar arriba y ancho.
 class BotonesConfirmar extends StatelessWidget {
@@ -288,10 +366,14 @@ class TarjetaPendiente extends ConsumerWidget {
               cosa: p.cosas[i],
               linea: l,
               onTocar: enabled ? () => corregir(i) : null,
+              marcada: p.relato ? !p.fuera.contains(i) : null,
+              onMarcar: enabled ? (v) => s.marcar(i, v) : null,
             ),
         ],
+        dicho: p.relato ? p.original : null,
+        sueltos: p.sueltos,
         pie: BotonesConfirmar(
-          onGuardar: enabled ? onGuardar : null,
+          onGuardar: enabled && p.marcadas.isNotEmpty ? onGuardar : null,
           onCancelar: enabled ? onCancelar : null,
           onCorregir: !enabled
               ? null

@@ -484,10 +484,10 @@ const _unidades = {
 
 String _centimosDichos(String s) {
   final d = _decenas.keys.join('|'), u = _unidades.keys.join('|');
-  // Solo como precio: "a", "costó", "de", "son" delante y nada que se cuente
-  // después ("treinta y nueve noventa y uno" se deja como está).
+  // Nadie cuenta "treinta y cuatro noventa" si no es un precio; sin nada que
+  // siga ("treinta y nueve noventa y uno" se deja como está).
   s = s.replaceAllMapped(
-    _re('(?<=$_i(?:a|en|costó|costo|son|de|salió|salio|sale|cuesta|gasté|gaste|pagué|pague) )($d) y ($u) ($d)$_f(?! y )'),
+    _re('$_i(?<!las? )($d) y ($u) ($d)$_f(?! y )'),
     (m) => '${_decenas[m[1]!.toLowerCase()]! + _unidades[m[2]!.toLowerCase()]!}.${_decenas[m[3]!.toLowerCase()]}',
   );
   return s.replaceAllMapped(

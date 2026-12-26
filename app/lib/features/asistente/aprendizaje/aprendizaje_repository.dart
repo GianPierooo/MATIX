@@ -76,10 +76,19 @@ class AprendizajeRepository {
   AprendizajeRepository({
     required AprendizajeRemoto remoto,
     AtajosAlmacen? almacen,
+    this.enPausa = _nunca,
   }) : _remoto = remoto,
        _almacen = almacen ?? atajos.AtajosAlmacenPrefs();
 
   final AprendizajeRemoto _remoto;
+
+  /// Pausó que Matix aprenda de cómo habla: ni usa lo sabido ni aprende. Lo
+  /// que ya estaba no se borra. Al llegar core/aprender (rama de BASE) se
+  /// conecta en [aprendizajeRepoProvider] con
+  /// `estaPausada(AreaAprender.chat)`.
+  final bool Function() enPausa;
+  static bool _nunca() => false;
+
   final AtajosAlmacen _almacen;
 
   static const _kAlias = 'asistente_alias_v1';
@@ -146,7 +155,7 @@ class AprendizajeRepository {
       // ignore: unawaited_futures
       sincronizar().catchError((_) {});
     }
-    return local['${tipo.name}|${_clave(tipo, clave)}']?.valor;
+    return enPausa() ? null : local['${tipo.name}|${_clave(tipo, clave)}']?.valor;
   }
 
   /// Carga la copia local para poder usar [aliasYa] mientras se escribe.
@@ -154,10 +163,10 @@ class AprendizajeRepository {
 
   /// Como [alias] pero al instante; null si aún no se cargó ([preparar]).
   String? aliasYa(TipoAlias tipo, String clave) =>
-      _local?['${tipo.name}|${_clave(tipo, clave)}']?.valor;
+      yaAprendido(tipo, clave)?.valor;
 
   AliasAprendido? yaAprendido(TipoAlias tipo, String clave) =>
-      _local?['${tipo.name}|${_clave(tipo, clave)}'];
+      enPausa() ? null : _local?['${tipo.name}|${_clave(tipo, clave)}'];
 
   static String _clave(TipoAlias tipo, String clave) =>
       tipo == TipoAlias.hora ? clave : normalizarFrase(clave);
@@ -172,6 +181,8 @@ class AprendizajeRepository {
   }) => _enFila(() async {
         final k = _clave(tipo, clave);
         if (k.isEmpty || valor.trim().isEmpty) return;
+        // Enseñado a propósito sí se guarda, para cuando quite la pausa.
+        if (enPausa() && suma < 2) return;
         final local = await _cargar();
         final previo = local['${tipo.name}|$k'];
         final a = AliasAprendido(
@@ -192,7 +203,8 @@ class AprendizajeRepository {
   String? ultimaPalabra;
 
   /// Todo lo que ya está en la copia local, al instante.
-  Iterable<AliasAprendido> get yaTodo => _local?.values ?? const [];
+  Iterable<AliasAprendido> get yaTodo =>
+      enPausa() ? const [] : _local?.values ?? const [];
 
   /// Lo deshizo: pierde una vez, y sin ninguna se olvida.
   Future<void> bajar(AliasAprendido a) => a.usos <= 1

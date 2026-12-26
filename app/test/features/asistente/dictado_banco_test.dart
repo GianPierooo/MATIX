@@ -7,16 +7,18 @@ import 'dictado_medidor.dart';
 
 void main() {
   for (final (banco, minimo, silencio, deMas) in const [
-    ('dictado_a', 88.0, 3, 1),
+    ('dictado_a', 89.0, 2, 2),
     // Frases contadas como historia: acierta la mitad, pero casi todo se ve.
-    ('dictado_b', 54.0, 7, 2),
-    ('dictado_c', 78.0, 5, 2),
+    ('dictado_b', 54.0, 4, 10),
+    ('dictado_c', 79.0, 1, 4),
   ]) {
+    // Lo último son frases claras que igual muestran la tarjeta: es lo que
+    // cuesta que casi nada quede mal en silencio (Asistente_Sin_IA.md, 16).
     test('$banco: mínimo $minimo %, en silencio hasta $silencio', () async {
       final m = await medirDictado('../docs/fixtures/$banco.json');
       // ignore: avoid_print
       print('$banco ${m.resumen}');
-      expect(m.pct, greaterThanOrEqualTo(minimo), reason: m.fallas);
+      expect(m.entendido, greaterThanOrEqualTo(minimo), reason: m.fallas);
       expect(m.enSilencio, lessThanOrEqualTo(silencio), reason: m.fallas);
       expect(m.deMas, lessThanOrEqualTo(deMas), reason: m.fallas);
     });

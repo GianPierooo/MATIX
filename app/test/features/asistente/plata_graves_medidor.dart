@@ -180,7 +180,8 @@ Future<(Nota, String, Paso, bool)> _revisar(
   // Un pago, una deuda o una meta escritos sin pasar por la tarjeta.
   final sinVer = (await guardado(m)).any((h) => _confirmables.contains(h['tipo']));
   final paso = m.tarjeta.actual == null ? Paso.directo : Paso.tarjeta;
-  if (confirma && paso == Paso.tarjeta) {
+  // La tarjeta por duda sale aunque confirmar esté apagado: se acepta tal cual.
+  if (paso == Paso.tarjeta) {
     await m.chat.enviar(
       historial: const [],
       mensaje: MatixChatLocal.guardarTarjeta,

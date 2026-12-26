@@ -1097,11 +1097,14 @@ class _ChipPill extends StatelessWidget {
         children: [
           Icon(icono, size: 13, color: MatixColors.green),
           const SizedBox(width: MatixSpacing.s),
-          Text(
-            texto,
-            style: MatixText.caption.copyWith(
-              color: MatixColors.green,
-              fontSize: 11,
+          // Con letra grande baja de línea en vez de salirse.
+          Flexible(
+            child: Text(
+              texto,
+              style: MatixText.caption.copyWith(
+                color: MatixColors.green,
+                fontSize: 11,
+              ),
             ),
           ),
         ],

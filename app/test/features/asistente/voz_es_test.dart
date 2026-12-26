@@ -1,7 +1,9 @@
 // Cuánto entiende Matix de lo que se le dicta, con el chat completo y sin IA
 // (docs/fixtures/voz_es*.json, datos inventados). Una frase cuenta como buena
 // solo si TODO lo que dice queda guardado o contestado con su tipo, día, hora
-// y monto, y no se inventa nada de más. Si algo baja de su mínimo, se rompió.
+// y monto, y no se inventa nada de más. Lo que se dudó sale en la tarjeta: aquí
+// se acepta tal cual y se mide lo entendido; cuántas salen se cuenta aparte
+// (dictado_banco_test.dart). Si algo baja de su mínimo, se rompió.
 import 'package:flutter_test/flutter_test.dart';
 
 import 'voz_chat.dart';
@@ -27,7 +29,7 @@ void main() {
     test('$banco: al menos $minimo %', () async {
       final m = Medicion();
       for (final f in leerBanco(banco)) {
-        final o = await MundoVoz().correr(f.frase);
+        final o = await MundoVoz().correr(f.frase, acepta: true);
         m.sumar(f, evaluar(f.cosas, o), o);
       }
       // ignore: avoid_print

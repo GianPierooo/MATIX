@@ -18,30 +18,81 @@ import 'guardar_cosas.dart' show DatosAreas, LectorCosas;
 
 @immutable
 class PorConfirmar {
-  const PorConfirmar(this.original, this.cosas);
+  const PorConfirmar(
+    this.original,
+    this.cosas, {
+    this.fuera = const {},
+    this.sueltos = const [],
+    this.relato = false,
+  });
 
   /// Lo que se dijo.
   final String original;
   final List<Cosa> cosas;
 
+  /// Las que están sin marcar: se ven, pero Guardar no las guarda.
+  final Set<int> fuera;
+
+  /// Lo que no se entendió, con sus palabras.
+  final List<String> sueltos;
+
+  /// Contó algo largo: se muestra también lo que dijo.
+  final bool relato;
+
+  List<Cosa> get marcadas => [
+    for (final (i, c) in cosas.indexed)
+      if (!fuera.contains(i)) c,
+  ];
+
   PorConfirmar mas(PorConfirmar otro) {
     // Repetir la misma frase no la anota dos veces.
     final ya = {for (final c in cosas) jsonEncode(cosaAJson(c))};
-    return PorConfirmar('$original. ${otro.original}', [
-      ...cosas,
-      for (final c in otro.cosas)
-        if (!ya.contains(jsonEncode(cosaAJson(c)))) c,
-    ]);
+    final juntas = [...cosas], sin = {...fuera};
+    for (final (i, c) in otro.cosas.indexed) {
+      if (ya.contains(jsonEncode(cosaAJson(c)))) continue;
+      if (otro.fuera.contains(i)) sin.add(juntas.length);
+      juntas.add(c);
+    }
+    return PorConfirmar(
+      '$original. ${otro.original}',
+      juntas,
+      fuera: sin,
+      sueltos: {...sueltos, ...otro.sueltos}.toList(),
+      relato: relato || otro.relato,
+    );
+  }
+
+  /// Lo mismo con otras cosas; `null` en [nuevas] saca esa.
+  PorConfirmar con(List<Cosa?> nuevas) {
+    final quedan = <Cosa>[], sin = <int>{};
+    for (final (i, c) in nuevas.indexed) {
+      if (c == null) continue;
+      if (fuera.contains(i)) sin.add(quedan.length);
+      quedan.add(c);
+    }
+    return PorConfirmar(
+      original,
+      quedan,
+      fuera: sin,
+      sueltos: sueltos,
+      relato: relato,
+    );
   }
 
   Map<String, dynamic> toJson() => {
     'original': original,
     'cosas': [for (final c in cosas) cosaAJson(c)],
+    if (fuera.isNotEmpty) 'fuera': fuera.toList(),
+    if (sueltos.isNotEmpty) 'sueltos': sueltos,
+    if (relato) 'relato': true,
   };
 
   factory PorConfirmar.fromJson(Map<String, dynamic> j) => PorConfirmar(
     j['original'] as String,
     [for (final c in j['cosas'] as List) cosaDeJson(c as Map<String, dynamic>)],
+    fuera: {...?(j['fuera'] as List?)?.cast<int>()},
+    sueltos: [...?(j['sueltos'] as List?)?.cast<String>()],
+    relato: j['relato'] == true,
   );
 }
 
@@ -111,9 +162,8 @@ class ConfirmacionPendiente extends ChangeNotifier {
     final p = _actual;
     if (p == null) return;
     await poner(
-      PorConfirmar(p.original, [
-        for (final c in p.cosas)
-          if (!cosas.any((x) => identical(x, c))) c,
+      p.con([
+        for (final c in p.cosas) cosas.any((x) => identical(x, c)) ? null : c,
       ]),
     );
   }
@@ -122,11 +172,22 @@ class ConfirmacionPendiente extends ChangeNotifier {
   Future<void> cambiar(int i, Cosa? c) async {
     final p = _actual;
     if (p == null || i >= p.cosas.length) return;
+    await poner(p.con([for (final (j, x) in p.cosas.indexed) j == i ? c : x]));
+    // Si la corrigió, la quiere.
+    if (c != null && p.fuera.contains(i)) await marcar(i, true);
+  }
+
+  Future<void> marcar(int i, bool si) async {
+    final p = _actual;
+    if (p == null || i >= p.cosas.length) return;
     await poner(
-      PorConfirmar(p.original, [
-        for (final (j, x) in p.cosas.indexed)
-          if (j != i) x else ?c,
-      ]),
+      PorConfirmar(
+        p.original,
+        p.cosas,
+        fuera: si ? ({...p.fuera}..remove(i)) : {...p.fuera, i},
+        sueltos: p.sueltos,
+        relato: p.relato,
+      ),
     );
   }
 
