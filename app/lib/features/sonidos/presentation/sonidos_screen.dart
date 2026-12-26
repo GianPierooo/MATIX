@@ -135,6 +135,19 @@ class SonidosScreen extends ConsumerWidget {
                 ),
             ],
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Para dormir'),
+            subtitle: const Text(
+              'En la primera media hora se vuelve más oscuro y más bajo, '
+              'poco a poco.',
+            ),
+            value: amb.paraDormir,
+            onChanged: apagado
+                ? null
+                : (v) =>
+                      ref.read(ambienteProvider.notifier).cambiarParaDormir(v),
+          ),
           Slider(
             value: a.volumenAmbiente,
             divisions: 20,

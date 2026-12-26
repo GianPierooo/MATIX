@@ -327,9 +327,13 @@ hay y qué falta.
   asistente_no_entendido (RPC `anotar_no_entendido` de la app), latido (RPC
   `latir` del keepalive) y recuerdos (el trigger `trg_tareas_olvidar` de tareas
   borra ahí). Borrarlas pierde datos: lo decide Gian.
-- Sonidos por probar en el iPhone de Gian: que el bucle cruzado de los
-  ambientes no se note y que los efectos respeten el modo silencio. Pendiente
-  de otras zonas: aparece y error en el chat, dictado inicio y fin (VOZ).
+- Sonidos por probar en el telefono de Gian: que el cruce de las capas de los
+  ambientes no se note, que sigan con la pantalla apagada toda la noche (en
+  Android con el servicio y su notificacion), que la alarma los calle, que los
+  efectos respeten el modo silencio y no corten Spotify, y si la noche y la
+  concentracion suenan premium (rondas 2 y 3 en la rama, entran a main cuando
+  el DIRECTOR avise). Por decidir: sonido propio de avisos (3 candidatos) y
+  despertar con subida (de Sueño).
 
 ---
 

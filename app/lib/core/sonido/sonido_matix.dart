@@ -325,10 +325,15 @@ class EstadoAmbiente {
     this.ambiente,
     this.temporizador = Temporizador.min30,
     this.enPausa = false,
+    this.paraDormir = false,
   });
   final AmbienteMatix? ambiente;
   final Temporizador temporizador;
   final bool enPausa;
+
+  /// Versión para dormir: en la primera media hora se vuelve más oscuro y
+  /// más bajo, poco a poco.
+  final bool paraDormir;
   bool get sonando => ambiente != null;
 
   EstadoAmbiente copyWith({
@@ -336,10 +341,12 @@ class EstadoAmbiente {
     bool sinAmbiente = false,
     Temporizador? temporizador,
     bool? enPausa,
+    bool? paraDormir,
   }) => EstadoAmbiente(
     ambiente: sinAmbiente ? null : (ambiente ?? this.ambiente),
     temporizador: temporizador ?? this.temporizador,
     enPausa: enPausa ?? this.enPausa,
+    paraDormir: paraDormir ?? this.paraDormir,
   );
 }
 
@@ -347,6 +354,14 @@ final sesionAmbienteProvider = Provider<SesionAmbiente>((ref) {
   return ref.watch(motorSonidoProvider) is MotorAudioplayers
       ? SesionAudioSession()
       : const SesionMuda();
+});
+
+/// El servicio de Android mientras suena (las pruebas lo cambian).
+final servicioAmbienteProvider = Provider<ServicioAmbiente>((ref) {
+  final real = ref.watch(motorSonidoProvider) is MotorAudioplayers;
+  return real && Platform.isAndroid
+      ? ServicioAmbienteAndroid()
+      : const ServicioAmbienteMudo();
 });
 
 /// Fábrica del motor de ambientes (las pruebas la cambian).
@@ -362,7 +377,8 @@ final reproductorAmbienteProvider = Provider<ReproductorAmbiente>((ref) {
 /// El ambiente que suena. Solo cambia cuando Gian (o SUEÑO por él) lo pide.
 ///
 /// Interfaz para otras pantallas (por ejemplo el modo cama de SUEÑO):
-/// - `iniciar(AmbienteMatix.lluvia, temporizador: Temporizador.min30)`
+/// - `iniciar(AmbienteMatix.lluvia, temporizador: Temporizador.min30,
+///   paraDormir: true)`
 /// - `atenuar(0.4, en: Duration(seconds: 10))`: 0 a 1 sobre el volumen de
 ///   Gian; `atenuar(1, ...)` lo devuelve.
 /// - `detener(fundido: Duration(seconds: 20))`
@@ -370,20 +386,27 @@ final reproductorAmbienteProvider = Provider<ReproductorAmbiente>((ref) {
 class AmbienteNotifier extends Notifier<EstadoAmbiente> {
   late ReproductorAmbiente _r;
   late SesionAmbiente _sesion;
+  late ServicioAmbiente _servicio;
   final List<StreamSubscription<Object?>> _subs = [];
   bool _pausadoPorVoz = false;
   bool _pausadoPorSistema = false;
+  bool _pausadoPorUsuario = false;
+
+  bool get _algunaPausa =>
+      _pausadoPorVoz || _pausadoPorSistema || _pausadoPorUsuario;
 
   @override
   EstadoAmbiente build() {
     _r = ref.watch(reproductorAmbienteProvider);
     _sesion = ref.watch(sesionAmbienteProvider);
+    _servicio = ref.watch(servicioAmbienteProvider);
     _r.alTerminar = () => _alTerminar();
     final sonido = ref.watch(sonidoMatixProvider);
     sonido.alCambiarVoz = _alCambiarVoz;
     _subs
       ..add(_sesion.interrupciones.listen(_alInterrumpir))
-      ..add(_sesion.audifonosFuera.listen((_) => detener()));
+      ..add(_sesion.audifonosFuera.listen((_) => detener()))
+      ..add(_servicio.ordenes.listen(_alOrden));
     ref.listen<AjustesSonido>(ajustesSonidoProvider, (_, a) {
       _r.usuario = a.activo ? a.volumenAmbiente : 0;
     });
@@ -402,15 +425,22 @@ class AmbienteNotifier extends Notifier<EstadoAmbiente> {
     return m is MotorAudioplayers ? m : null;
   }
 
-  Future<void> iniciar(AmbienteMatix a, {Temporizador? temporizador}) async {
+  Future<void> iniciar(
+    AmbienteMatix a, {
+    Temporizador? temporizador,
+    bool? paraDormir,
+  }) async {
     final t = temporizador ?? state.temporizador;
+    final dormir = paraDormir ?? state.paraDormir;
     try {
       _motor?.ambienteSonando = true;
       await _sesion.activar();
       final aj = ref.read(ajustesSonidoProvider);
       _r.usuario = aj.activo ? aj.volumenAmbiente : 0;
-      await _r.iniciar(a, temporizador: t);
-      state = EstadoAmbiente(ambiente: a, temporizador: t);
+      await _r.iniciar(a, temporizador: t, paraDormir: dormir);
+      state = EstadoAmbiente(ambiente: a, temporizador: t, paraDormir: dormir);
+      _pausadoPorUsuario = false;
+      await _avisarServicio();
     } catch (_) {
       await _soltarTodo();
     }
@@ -423,8 +453,59 @@ class AmbienteNotifier extends Notifier<EstadoAmbiente> {
     if (a != null) await iniciar(a, temporizador: t);
   }
 
+  /// Prende o apaga la versión para dormir (si suena, vuelve a empezar).
+  Future<void> cambiarParaDormir(bool v) async {
+    final a = state.ambiente;
+    state = state.copyWith(paraDormir: v);
+    if (a != null) await iniciar(a, paraDormir: v);
+  }
+
   void atenuar(double nivel, {Duration en = const Duration(seconds: 2)}) =>
       _r.atenuar(nivel, en);
+
+  /// Pausa de Gian (botón o notificación). Solo él la levanta.
+  Future<void> pausar() async {
+    if (!state.sonando || _pausadoPorUsuario) return;
+    _pausadoPorUsuario = true;
+    await _r.pausar();
+    state = state.copyWith(enPausa: true);
+    await _avisarServicio();
+  }
+
+  Future<void> seguir() async {
+    if (!_pausadoPorUsuario) return;
+    _pausadoPorUsuario = false;
+    if (!_algunaPausa) {
+      await _r.reanudar();
+      state = state.copyWith(enPausa: false);
+    }
+    await _avisarServicio();
+  }
+
+  Future<void> _avisarServicio() async {
+    final a = state.ambiente;
+    if (a == null) return;
+    final falta = _r.falta;
+    await _servicio.mostrar(
+      a.titulo,
+      fin: falta == null ? null : DateTime.now().add(falta),
+      enPausa: state.enPausa,
+    );
+  }
+
+  Future<void> _alOrden(String orden) async {
+    switch (orden) {
+      case 'pausar':
+        await pausar();
+      case 'seguir':
+        await seguir();
+      case 'apagar':
+        await detener(fundido: const Duration(seconds: 2));
+      case 'alarma':
+        // La alarma gana: el ambiente se calla en un segundo y no vuelve.
+        await detener(fundido: const Duration(seconds: 1));
+    }
+  }
 
   Future<void> detener({Duration fundido = Duration.zero}) async {
     if (fundido > Duration.zero && state.sonando) {
@@ -437,6 +518,10 @@ class AmbienteNotifier extends Notifier<EstadoAmbiente> {
   Future<void> _soltarTodo() async {
     _pausadoPorVoz = false;
     _pausadoPorSistema = false;
+    _pausadoPorUsuario = false;
+    try {
+      await _servicio.ocultar();
+    } catch (_) {}
     try {
       await _r.detener();
     } catch (_) {}
@@ -463,7 +548,7 @@ class AmbienteNotifier extends Notifier<EstadoAmbiente> {
       state = state.copyWith(enPausa: true);
     } else if (_pausadoPorSistema) {
       _pausadoPorSistema = false;
-      if (_pausadoPorVoz) return;
+      if (_algunaPausa) return;
       await _r.reanudar();
       state = state.copyWith(enPausa: false);
     }
@@ -483,7 +568,7 @@ class AmbienteNotifier extends Notifier<EstadoAmbiente> {
         _r.atenuar(1, const Duration(milliseconds: 600));
         if (_pausadoPorVoz) {
           _pausadoPorVoz = false;
-          if (!_pausadoPorSistema) await _r.reanudar();
+          if (!_algunaPausa) await _r.reanudar();
         }
     }
   }

@@ -210,6 +210,12 @@
             android:name=".AlarmaService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback"/>
+        <!-- Sonidos: mantiene viva la app solo mientras suena un ambiente
+             (mismos permisos que la alarma; no pide nada nuevo). -->
+        <service
+            android:name=".AmbienteService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback"/>
         <activity
             android:name=".AlarmaActivity"
             android:exported="false"

@@ -1884,6 +1884,16 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- Sonidos, rondas 2 y 3 (26-dic-2026, en la rama `claude/matix-app-ac7897`,
+  entran a main cuando el DIRECTOR avise): seis ambientes por capas de largos
+  distintos que arrancan al azar (lluvia, mar, ruido marron, noche tranquila,
+  concentracion, fondo suave), medidos sin oido (aspereza, golpes, tonos fijos,
+  estereo, mono y parlante) y corregidos; version "Para dormir" que en 30 min
+  se vuelve mas oscura y baja; temporizador con bajada suave; llamadas,
+  audifonos, dictado y voz de Matix; en Android un servicio en primer plano
+  con notificacion (Pausar, Apagar, cuenta regresiva) solo mientras suena, y
+  la alarma de Sueño lo calla. Propuestas sin tocar otras zonas: despertar con
+  subida de 60 s y 3 sonidos propios para avisos. Detalle en docs/Sonidos.md.
 - Sonidos, etapa C (26-dic-2026): Matix suena (audioplayers 6.8.1, solo
   efectos con sesion ambiente). Estilo Mixto por defecto (calido el dia a dia,
   cristal nivelado para aparece y meta), cambiable en Ajustes > Sonidos con

@@ -275,9 +275,15 @@ def marron(seg: float) -> np.ndarray:
 
 # ---------------------------------------------------------------- noche
 
+# Ronda 3 la pone en 0.03: cada canto se corre hasta un 3 % de tono, para que
+# ningún grillo quede como un pito fijo. En 0 suena igual que la v2.
+DERIVA_GRILLO = 0.0
+
+
 def grillo(rng: np.random.Generator, seg: float, n: int, y: np.ndarray,
            v: float, pan: float, lejos: bool) -> None:
-    f = rng.uniform(3900, 4900)
+    f0 = rng.uniform(3900, 4900)
+    f = f0
     pulsos = int(rng.integers(2, 5))
     ancho = rng.uniform(0.012, 0.02)
     separa = ancho * rng.uniform(1.6, 2.2)
@@ -294,6 +300,13 @@ def grillo(rng: np.random.Generator, seg: float, n: int, y: np.ndarray,
         if rng.random() < 0.02:  # a veces se calla un rato
             canta = not canta
         if canta:
+            if DERIVA_GRILLO:
+                f = f0 * (1 + DERIVA_GRILLO * rng.uniform(-1, 1))
+                pulso = np.sin(2 * math.pi * f * tt) * np.sin(np.pi * tt / ancho) ** 2
+                pulso += 0.25 * np.sin(4 * math.pi * f * tt) * np.sin(np.pi * tt / ancho) ** 4
+                if lejos:
+                    pulso = signal.sosfilt(signal.butter(1, 3000, "lowpass", fs=SR,
+                                                         output="sos"), pulso)
             for k in range(pulsos):
                 poner(y, pulso * rng.uniform(0.85, 1.0), int((t + k * separa) * SR) % n, pan, v)
         t += periodo * rng.uniform(0.95, 1.05)
@@ -476,7 +489,7 @@ def mezcla_simulada(capas: dict[str, np.ndarray], seg: float,
                     rng: np.random.Generator, vaiven: bool = True) -> np.ndarray:
     """Lo que la app hace con las capas, en Python: cada vuelta arranca en un
     punto al azar, se funde 1.5 s con la anterior (potencia constante) y,
-    con `vaiven`, el volumen de cada capa se mueve despacio entre -4 y 0 dB."""
+    con `vaiven`, el volumen de cada capa se mueve despacio entre -3 y 0 dB (ronda 3; antes -4)."""
     n = int(seg * SR)
     out = np.zeros((n, 2))
     c = int(CRUCE_APP * SR)
@@ -499,7 +512,7 @@ def mezcla_simulada(capas: dict[str, np.ndarray], seg: float,
             t += len(tramo) - c
             primera = False
         if vaiven:
-            capa *= (10 ** ((-2 + 2 * curva_lenta(n, 25.0, rng)) / 20))[:, None]
+            capa *= (10 ** ((-1.5 + 1.5 * curva_lenta(n, 25.0, rng)) / 20))[:, None]
         out += capa
     return out
 

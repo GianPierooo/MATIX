@@ -9,7 +9,7 @@
 ///   ciclo: cualquier punto sirve);
 /// - se funde 1.5 s con la vuelta anterior en potencia constante, con dos
 ///   reproductores (no depende de que el códec repita sin hueco);
-/// - mueve su volumen despacio entre -4 y 0 dB.
+/// - mueve su volumen despacio entre -3 y 0 dB.
 /// Medido con el mismo programador: en 8 h la mezcla no repite un tramo de
 /// 10 s (v1 lo repetía cada 27.5 s).
 ///
@@ -22,44 +22,63 @@ import 'dart:math' as math;
 
 import 'package:audio_session/audio_session.dart' as sesion;
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/services.dart';
 
-/// Una capa: su archivo y lo que dura.
+/// Una capa: su archivo, lo que dura y cuánto baja en la versión para
+/// dormir (las capas claras bajan más que las oscuras: el ambiente se vuelve
+/// más oscuro además de más bajo).
 class CapaAmbiente {
-  const CapaAmbiente(this.clave, this.segundos);
+  const CapaAmbiente(this.clave, this.segundos, this.dormirDb);
   final String clave;
   final int segundos;
+  final double dormirDb;
+}
+
+/// La versión para dormir llega a su punto más bajo y oscuro en este tiempo.
+const bajadaParaDormir = Duration(minutes: 30);
+
+/// Curva de la bajada para dormir: 0 al empezar, 1 a la media hora, suave en
+/// los dos extremos (sin escalones que despierten).
+double curvaParaDormir(Duration desdeInicio) {
+  final x = (desdeInicio.inMilliseconds / bajadaParaDormir.inMilliseconds)
+      .clamp(0.0, 1.0);
+  return x * x * (3 - 2 * x);
 }
 
 enum AmbienteMatix {
   lluvia('lluvia', 'Lluvia', 'Lluvia fina con gotas cerca y lejos', [
-    CapaAmbiente('cortina', 19),
-    CapaAmbiente('gotas', 31),
-    CapaAmbiente('fondo', 43),
+    CapaAmbiente('cortina', 19, -10),
+    CapaAmbiente('gotas', 31, -14),
+    CapaAmbiente('fondo', 43, -4),
   ]),
   mar('mar', 'Mar', 'Olas que llegan sin apuro', [
-    CapaAmbiente('olas', 37),
-    CapaAmbiente('resaca', 23),
-    CapaAmbiente('fondo', 41),
+    CapaAmbiente('olas', 37, -8),
+    CapaAmbiente('resaca', 23, -14),
+    CapaAmbiente('fondo', 41, -4),
   ]),
   marron('marron', 'Ruido marrón', 'Grave y parejo, como un ventilador', [
-    CapaAmbiente('base', 23),
-    CapaAmbiente('hondo', 17),
+    CapaAmbiente('base', 23, -8),
+    CapaAmbiente('hondo', 17, -3),
   ]),
   noche('noche', 'Noche tranquila', 'Grillos y una brisa suave', [
-    CapaAmbiente('grillos', 29),
-    CapaAmbiente('coro', 37),
-    CapaAmbiente('viento', 47),
+    CapaAmbiente('grillos', 29, -14),
+    CapaAmbiente('coro', 37, -12),
+    CapaAmbiente('viento', 47, -5),
   ]),
   concentracion(
     'concentracion',
     'Concentración',
     'Notas sueltas que nunca se repiten igual',
-    [CapaAmbiente('a', 19), CapaAmbiente('b', 23), CapaAmbiente('c', 29)],
+    [
+      CapaAmbiente('a', 19, -6),
+      CapaAmbiente('b', 23, -9),
+      CapaAmbiente('c', 29, -12),
+    ],
   ),
   fondo('fondo', 'Fondo suave', 'Acordes lentos que respiran', [
-    CapaAmbiente('pad', 30),
-    CapaAmbiente('voces', 41),
-    CapaAmbiente('aire', 17),
+    CapaAmbiente('pad', 30, -5),
+    CapaAmbiente('voces', 41, -10),
+    CapaAmbiente('aire', 17, -14),
   ]);
 
   const AmbienteMatix(this.clave, this.titulo, this.detalle, this.capas);
@@ -107,6 +126,67 @@ abstract interface class SesionAmbiente {
 
   /// Se desconectaron los audífonos o el parlante bluetooth.
   Stream<void> get audifonosFuera;
+}
+
+/// El servicio del sistema mientras suena un ambiente (Android: servicio en
+/// primer plano con notificación; en iPhone no hace falta y es mudo). Desde
+/// la notificación llegan órdenes: "pausar", "seguir", "apagar", y "alarma"
+/// cuando empieza a sonar la alarma de Sueño (la alarma siempre gana).
+abstract interface class ServicioAmbiente {
+  Future<void> mostrar(String titulo, {DateTime? fin, bool enPausa = false});
+  Future<void> ocultar();
+  Stream<String> get ordenes;
+}
+
+class ServicioAmbienteAndroid implements ServicioAmbiente {
+  ServicioAmbienteAndroid() {
+    _canal.setMethodCallHandler((c) async => _ordenes.add(c.method));
+  }
+
+  static const _canal = MethodChannel('dev.matix.matix/ambiente');
+  final _ordenes = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get ordenes => _ordenes.stream;
+
+  @override
+  Future<void> mostrar(
+    String titulo, {
+    DateTime? fin,
+    bool enPausa = false,
+  }) async {
+    try {
+      await _canal.invokeMethod('mostrar', {
+        'titulo': titulo,
+        'finMs': fin?.millisecondsSinceEpoch ?? 0,
+        'enPausa': enPausa,
+      });
+    } catch (_) {
+      // Sin servicio el ambiente suena igual (solo puede cortarse si Android
+      // cierra la app con la pantalla apagada mucho rato).
+    }
+  }
+
+  @override
+  Future<void> ocultar() async {
+    try {
+      await _canal.invokeMethod('ocultar');
+    } catch (_) {}
+  }
+}
+
+class ServicioAmbienteMudo implements ServicioAmbiente {
+  const ServicioAmbienteMudo();
+  @override
+  Future<void> mostrar(
+    String titulo, {
+    DateTime? fin,
+    bool enPausa = false,
+  }) async {}
+  @override
+  Future<void> ocultar() async {}
+  @override
+  Stream<String> get ordenes => const Stream.empty();
 }
 
 // ---------------------------------------------------------------- motor
@@ -167,6 +247,7 @@ class ReproductorAmbiente {
   Timer? _tic;
   Duration? _apagaEn;
   Duration? _pausaDesde;
+  Duration? _dormirDesde;
   double usuario = 0.6;
 
   // Atenuación (0..1) que se mueve de [_atDesde] a [_atHacia].
@@ -180,6 +261,7 @@ class ReproductorAmbiente {
   AmbienteMatix? get actual => _actual;
   bool get sonando => _actual != null;
   bool get enPausa => _pausaDesde != null;
+  bool get paraDormir => _dormirDesde != null;
 
   /// Tiempo que falta para el apagado (null si no suena).
   Duration? get falta {
@@ -196,12 +278,14 @@ class ReproductorAmbiente {
   Future<void> iniciar(
     AmbienteMatix a, {
     Temporizador temporizador = Temporizador.nochEntera,
+    bool paraDormir = false,
   }) async {
     await detener();
     _actual = a;
     _parandoAlFinal = false;
     _atDesde = _atHacia = 1;
     final ahora = _reloj();
+    _dormirDesde = paraDormir ? ahora : null;
     _apagaEn = ahora + temporizador.dura;
     for (var i = 0; i < a.capas.length; i++) {
       final c = a.capas[i];
@@ -258,8 +342,10 @@ class ReproductorAmbiente {
       }
     }
     final aten = _atenuacion(ahora);
+    final d = _dormirDesde;
+    final dormir = d == null ? 0.0 : curvaParaDormir(ahora - d);
     for (final c in _capas) {
-      final vaiven = desdeDb(_vaiven(c, ahora));
+      final vaiven = desdeDb(_vaiven(c, ahora) + c.capa.dormirDb * dormir);
       for (final t in [...c.tramos]) {
         final e = ahora - t.inicio;
         if (e >= t.largo) {
@@ -294,7 +380,7 @@ class ReproductorAmbiente {
   double _vaiven(_Capa c, Duration ahora) {
     if (ahora >= c.t1) {
       c.desdeDb = c.haciaDb;
-      c.haciaDb = -4 * _azar.nextDouble();
+      c.haciaDb = -3 * _azar.nextDouble();
       c.t0 = ahora;
       c.t1 = ahora + Duration(seconds: 15 + _azar.nextInt(26));
     }
@@ -331,6 +417,7 @@ class ReproductorAmbiente {
     _actual = null;
     _apagaEn = null;
     _pausaDesde = null;
+    _dormirDesde = null;
     _parandoAlFinal = false;
     for (final c in _capas) {
       for (final t in c.tramos) {
@@ -357,6 +444,7 @@ class ReproductorAmbiente {
     final corrido = _reloj() - desde;
     _pausaDesde = null;
     if (_apagaEn != null) _apagaEn = _apagaEn! + corrido;
+    if (_dormirDesde != null) _dormirDesde = _dormirDesde! + corrido;
     _atT0 += corrido;
     _atT1 += corrido;
     for (final c in _capas) {

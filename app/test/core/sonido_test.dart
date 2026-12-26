@@ -436,6 +436,85 @@ void main() {
       }
     }
 
+    test(
+      'para dormir: cada capa baja lo suyo en 30 min (las claras más)',
+      () async {
+        // Dos motores con el mismo azar: solo cambia la versión para dormir.
+        final normal = <String, PistaGrabadora>{};
+        final dormir = <String, PistaGrabadora>{};
+        ReproductorAmbiente con(Map<String, PistaGrabadora> m) =>
+            ReproductorAmbiente(
+              crearPista: (id) => m[id] = PistaGrabadora(),
+              reloj: () => ahora,
+              azar: math.Random(5),
+            )..usuario = 0.5;
+        final a = con(normal), b = con(dormir);
+        await a.iniciar(AmbienteMatix.lluvia);
+        await b.iniciar(AmbienteMatix.lluvia, paraDormir: true);
+        expect(b.paraDormir, isTrue);
+        Future<void> hasta(Duration d) async {
+          while (ahora < d) {
+            ahora += const Duration(milliseconds: 100);
+            await a.tic();
+            await b.tic();
+          }
+        }
+
+        double razon(int capa) {
+          final x = normal['c$capa-0']!.vol + normal['c$capa-1']!.vol;
+          final y = dormir['c$capa-0']!.vol + dormir['c$capa-1']!.vol;
+          return y / x;
+        }
+
+        await hasta(const Duration(minutes: 15));
+        final capas = AmbienteMatix.lluvia.capas;
+        for (var i = 0; i < capas.length; i++) {
+          expect(
+            razon(i),
+            closeTo(desdeDb(capas[i].dormirDb * 0.5), 0.02),
+            reason: 'a la mitad, la mitad de la bajada (en dB)',
+          );
+        }
+        await hasta(const Duration(minutes: 40));
+        for (var i = 0; i < capas.length; i++) {
+          expect(razon(i), closeTo(desdeDb(capas[i].dormirDb), 0.02));
+        }
+        expect(curvaParaDormir(Duration.zero), 0);
+        expect(curvaParaDormir(const Duration(hours: 1)), 1);
+        for (final am in AmbienteMatix.values) {
+          final db = [for (final c in am.capas) c.dormirDb];
+          expect(db.every((d) => d < 0 && d >= -14), isTrue, reason: am.clave);
+        }
+      },
+    );
+
+    test(
+      '8 horas: nunca más de 2 pistas por capa y nada queda abierto',
+      () async {
+        final r = motor()..usuario = 0.5;
+        await r.iniciar(AmbienteMatix.noche);
+        var maxSonando = 0;
+        final fin = const Duration(hours: 8);
+        while (ahora < fin) {
+          ahora += const Duration(milliseconds: 100);
+          await r.tic();
+          final n = pistas.values.where((p) => p.sonando == 1).length;
+          if (n > maxSonando) maxSonando = n;
+        }
+        expect(r.sonando, isTrue);
+        expect(pistas.length, 6, reason: 'se reusan, no se crean nuevas');
+        expect(maxSonando, lessThanOrEqualTo(6));
+        final vueltas = pistas.values.fold(
+          0,
+          (s, p) => s + p.posiciones.length,
+        );
+        expect(vueltas, greaterThan(2000), reason: 'dio muchas vueltas');
+        await r.soltar();
+        expect(pistas.values.every((p) => p.sonando == 0), isTrue);
+        expect(pistas.values.every((p) => p.soltadas == 1), isTrue);
+      },
+    );
+
     test('arranca cada capa en un punto al azar y con fundido', () async {
       final r = motor()..usuario = 0.5;
       await r.iniciar(AmbienteMatix.lluvia);
@@ -454,7 +533,7 @@ void main() {
       }
       await correr(r, const Duration(seconds: 2));
       for (final p in activas) {
-        expect(p.vol, inInclusiveRange(0.5 * desdeDb(-4) - 1e-6, 0.5));
+        expect(p.vol, inInclusiveRange(0.5 * desdeDb(-3) - 1e-6, 0.5));
       }
       await r.detener();
     });
@@ -487,7 +566,7 @@ void main() {
       expect(visto, isTrue);
       await correr(r, const Duration(milliseconds: 700));
       final potencia = hondo.fold<double>(0, (s, p) => s + p.vol * p.vol);
-      // Vaivén entre -4 y 0 dB: la potencia queda entre 0.4 y 1.
+      // Vaivén entre -3 y 0 dB: la potencia queda entre 0.5 y 1.
       expect(potencia, inInclusiveRange(0.38, 1.02));
       await correr(r, const Duration(seconds: 1));
       expect(hondo.where((p) => p.sonando == 1).length, 1);
@@ -602,13 +681,59 @@ void main() {
   group('convivencia del ambiente', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    ProviderContainer contenedor(SesionFalsa s) {
+    ProviderContainer contenedor(
+      SesionFalsa s, {
+      ServicioFalso? servicio,
+      ReproductorAmbiente? r,
+    }) {
       final c = ProviderContainer(
-        overrides: [sesionAmbienteProvider.overrideWithValue(s)],
+        overrides: [
+          sesionAmbienteProvider.overrideWithValue(s),
+          if (servicio != null)
+            servicioAmbienteProvider.overrideWithValue(servicio),
+          if (r != null) reproductorAmbienteProvider.overrideWithValue(r),
+        ],
       );
       addTearDown(c.dispose);
       return c;
     }
+
+    test(
+      'notificación: muestra, Pausar y Seguir, y la alarma lo calla',
+      () async {
+        var ahora = Duration.zero;
+        final r = ReproductorAmbiente(
+          crearPista: (_) => const PistaMuda(),
+          reloj: () => ahora,
+        );
+        final sv = ServicioFalso();
+        final c = contenedor(SesionFalsa(), servicio: sv, r: r);
+        final n = c.read(ambienteProvider.notifier);
+        await n.iniciar(AmbienteMatix.lluvia, temporizador: Temporizador.min30);
+        expect(sv.mostrados.last, ('Lluvia', false));
+        expect(sv.fin, isNotNull);
+        sv.orden.add('pausar');
+        await Future<void>.delayed(Duration.zero);
+        expect(c.read(ambienteProvider).enPausa, isTrue);
+        expect(sv.mostrados.last, ('Lluvia', true));
+        // Una llamada que termina no levanta la pausa de Gian.
+        final s = c.read(sesionAmbienteProvider) as SesionFalsa;
+        s.interrupcion.add(true);
+        s.interrupcion.add(false);
+        await Future<void>.delayed(Duration.zero);
+        expect(c.read(ambienteProvider).enPausa, isTrue);
+        sv.orden.add('seguir');
+        await Future<void>.delayed(Duration.zero);
+        expect(c.read(ambienteProvider).enPausa, isFalse);
+        sv.orden.add('alarma');
+        await Future<void>.delayed(Duration.zero);
+        ahora += const Duration(milliseconds: 1200);
+        await r.tic();
+        await Future<void>.delayed(Duration.zero);
+        expect(c.read(ambienteProvider).sonando, isFalse);
+        expect(sv.ocultado, isTrue);
+      },
+    );
 
     test('llamada: pausa y sigue; audífonos fuera: se detiene', () async {
       final s = SesionFalsa();
@@ -711,8 +836,31 @@ class PistaGrabadora implements PistaAmbiente {
     sonando = 0;
   }
 
+  int soltadas = 0;
   @override
-  Future<void> soltar() async {}
+  Future<void> soltar() async => soltadas++;
+}
+
+class ServicioFalso implements ServicioAmbiente {
+  final orden = StreamController<String>.broadcast();
+  final mostrados = <(String, bool)>[];
+  DateTime? fin;
+  bool ocultado = false;
+  @override
+  Future<void> mostrar(
+    String titulo, {
+    DateTime? fin,
+    bool enPausa = false,
+  }) async {
+    mostrados.add((titulo, enPausa));
+    this.fin = fin;
+    ocultado = false;
+  }
+
+  @override
+  Future<void> ocultar() async => ocultado = true;
+  @override
+  Stream<String> get ordenes => orden.stream;
 }
 
 class SesionFalsa implements SesionAmbiente {
