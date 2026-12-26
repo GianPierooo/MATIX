@@ -1,0 +1,188 @@
+# Banco de la búsqueda global (escrito ANTES de programar el buscador).
+#
+# Datos inventados, nada personal. Formato:
+#   ahora AAAA-MM-DD HH:MM                     (hora de Lima)
+#   @ id | tipo | título | extras;separados | fecha Lima o - | monto o - | flags o -
+#   @serie prefijo | tipo | título | desde..hasta HH:MM   (una copia por día: prefijo-MMDD)
+#   ? consulta => top: ids        el primer resultado es uno de esos
+#   ? consulta => todos: ids      los resultados son exactamente esos
+#   ? consulta => serie: id       el primero es ese y es la única copia de su serie
+#   ? consulta => nada            sin resultados
+#   ? consulta => sugiere: texto  sin resultados y "¿Quisiste decir texto?"
+# Tipos: tarea evento movimiento proyecto apunte curso meta deuda pago porque comida entreno
+# Flags: hecho (tarea completada), ingreso (movimiento que no es gasto)
+
+ahora 2026-12-16 10:00
+
+@ t1 | tarea | Pagar la luz | - | 2026-12-18 09:00 | - | -
+@ t2 | tarea | Pagar el agua | - | 2026-12-10 09:00 | - | -
+@ t3 | tarea | Comprar regalos de Navidad | - | 2026-12-23 09:00 | - | -
+@ t4 | tarea | Llamar al dentista | - | 2026-12-15 09:00 | - | -
+@ t5 | tarea | Estudiar para el examen de cálculo | - | 2026-12-17 20:00 | - | -
+@ t6 | tarea | Enviar informe de laboratorio | - | 2026-12-05 09:00 | - | hecho
+@ t7 | tarea | Renovar el DNI | - | - | - | -
+@ t8 | tarea | Lavar la ropa | - | 2026-12-16 18:00 | - | -
+@ t9 | tarea | Comprar pilas | - | 2026-12-17 12:00 | - | -
+@ t10 | tarea | Revisar presupuesto del viaje a Cusco | - | 2026-12-28 09:00 | - | -
+@ t11 | tarea | Sacar cita en el banco | - | 2026-12-01 09:00 | - | -
+@ t12 | tarea | Pagar la tarjeta de crédito | - | 2026-12-02 09:00 | - | hecho
+
+@serie desp | evento | Despertar | 2026-12-10..2026-12-29 06:00
+@serie dorm | evento | A DORMIR | 2026-12-10..2026-12-29 23:00
+@ e1 | evento | Reunión con el equipo de tesis | Biblioteca | 2026-12-17 15:00 | - | -
+@ e2 | evento | Cumpleaños de mamá | - | 2026-12-20 12:00 | - | -
+@ e3 | evento | Clase de inglés | - | 2026-12-16 19:00 | - | -
+@ e4 | evento | Cena de Navidad | - | 2026-12-24 20:00 | - | -
+@ e5 | evento | Dentista | - | 2026-12-08 16:00 | - | -
+@ e6 | evento | Partido de fútbol | - | 2026-12-17 18:00 | - | -
+
+@ m1 | movimiento | Menú del día | Comida | 2026-12-14 12:00 | 15 | -
+@ m2 | movimiento | Uber al trabajo | Transporte | 2026-12-15 12:00 | 22 | -
+@ m3 | movimiento | Zapatillas | Ropa | 2026-12-12 12:00 | 260 | -
+@ m4 | movimiento | Recibo de luz | Servicios | 2026-12-11 12:00 | 85 | -
+@ m5 | movimiento | Supermercado Plaza Vea | Comida | 2026-12-13 12:00 | 180 | -
+@ m6 | movimiento | Sueldo diciembre | Sueldo | 2026-12-01 12:00 | 3500 | ingreso
+@ m7 | movimiento | Netflix | Suscripciones | 2026-11-20 12:00 | 45 | -
+@ m8 | movimiento | Regalo para Ana | Regalos | 2026-11-28 12:00 | 120 | -
+@ m9 | movimiento | Pasaje de bus a Cusco | Viajes | 2026-12-05 12:00 | 95 | -
+@ m10 | movimiento | Café | Comida | 2026-12-16 12:00 | 9 | -
+
+@ p1 | proyecto | App de recetas | Publicar en la tienda | - | - | -
+@ p2 | proyecto | Tesis de maestría | - | - | - | -
+@ p3 | proyecto | Canal de YouTube | - | - | - | -
+
+@ a1 | apunte | Vocabulario de inglés | ingles;phrasal verbs | - | - | -
+@ a2 | apunte | Resumen de cálculo integral | - | - | - | -
+@ a3 | apunte | Ideas para la tesis | entrevistas a usuarios | - | - | -
+@ a4 | apunte | Recetas fáciles | arroz chaufa | - | - | -
+@ a5 | apunte | Inglés: tiempos verbales | ingles | - | - | -
+
+@ c1 | curso | Cálculo II | Ramírez | - | - | -
+@ c2 | curso | Inglés intermedio | - | - | - | -
+@ c3 | curso | Física general | - | - | - | -
+
+@ g1 | meta | Correr 10K | - | - | - | -
+@ g2 | meta | Ahorrar para la laptop | - | - | - | -
+@ g3 | meta | Leer 12 libros | - | - | - | -
+@ d1 | deuda | Préstamo de Carlos | - | - | 300 | -
+@ pg1 | pago | Alquiler | - | 2027-01-01 09:00 | 1200 | -
+@ pg2 | pago | Internet | - | 2026-12-20 09:00 | 99 | -
+@ q1 | porque | Quiero sentirme con energía | Correr 10K | - | - | -
+@ f1 | comida | Lomo saltado | - | 2026-12-15 13:00 | - | -
+@ f2 | comida | Avena con plátano | - | 2026-12-16 08:00 | - | -
+@ s1 | entreno | Empuje | - | 2026-12-15 07:00 | - | -
+@ s2 | entreno | Piernas | - | 2026-12-13 07:00 | - | -
+
+# Palabras en cualquier orden, sin tildes, artículos, plural y errores
+? pagar luz => top: t1
+? luz pagar => top: t1
+? Pagar la Luz => top: t1
+? pagr luz => top: t1
+? lus => top: t1
+? dentista => top: t4
+? dentsta => top: t4
+? dentistaa => top: t4
+? regalo navidad => top: t3
+? regalos => top: t3
+? regalso navidad => top: t3
+? calculo => top: t5
+? cálculo => top: t5
+? examen => top: t5
+? examenes => top: t5
+? ingles => top: e3
+? reunion tesis => top: e1
+? biblioteca => top: e1
+? tesis => top: e1
+? maestria => top: p2
+? app recetas => top: p1
+? recetas => top: p1,a4
+? chaufa => top: a4
+? phrasal verbs => top: a1
+? zapatillas => top: m3
+? zapatilla => top: m3
+? uber => top: m2
+? netflix => top: m7
+? netflx => top: m7
+? supermercado => top: m5
+? plaza vea => top: m5
+? sueldo => top: m6
+? ramirez => top: c1
+? fisica => top: c3
+? correr => top: g1
+? laptop => top: g2
+? carlos => top: d1
+? prestamo => top: d1
+? alquiler => top: pg1
+? internet => top: pg2
+? energia => top: q1
+? lomo saltado => top: f1
+? avena => top: f2
+? empuje => top: s1
+? piernas => top: s2
+? cusco => top: t10
+? cuzco => top: t10
+? viaje cusco => top: t10
+? dni => top: t7
+? renovar dni => top: t7
+? pilas => top: t9
+? ropa => top: t8
+? lavar ropa => top: t8
+? cita banco => top: t11
+? tarjeta credito => top: t12
+? informe laboratorio => top: t6
+? cumpleaños mama => top: e2
+? cumple mama => top: e2
+? futbol => top: e6
+? fubtol => top: e6
+? cena navidad => top: e4
+? pagarr agua => top: t2
+? suscripciones => top: m7
+? transporte => top: m2
+? servicios => top: m4
+? presupuesto => top: t10
+
+# Eventos que se repiten: una sola vez, con la próxima fecha
+? despertar => serie: desp-1217
+? despertr => serie: desp-1217
+? a dormir => serie: dorm-1216
+? dormir => serie: dorm-1216
+
+# Filtros escritos normal
+? tareas vencidas => todos: t2,t4,t11
+? tareas atrasadas => todos: t2,t4,t11
+? vencidas => todos: t2,t4,t11
+? tareas de hoy => todos: t8
+? tareas de mañana => todos: t5,t9
+? tareas hechas => todos: t6,t12
+? tareas pendientes => todos: t1,t2,t3,t4,t5,t7,t8,t9,t10,t11
+? tareas de calculo => todos: t5
+? eventos de hoy => todos: e3,desp-1216,dorm-1216
+? eventos de mañana => todos: e1,e6,desp-1217,dorm-1217
+? eventos de esta semana => todos: e1,e2,e3,e6,desp-1217,dorm-1216
+? eventos de navidad => todos: e4
+? gastos de más de 50 en diciembre => todos: m3,m4,m5,m9
+? gastos de mas de 100 => todos: m3,m5,m8
+? gastos de menos de 20 => todos: m1,m10
+? gastos entre 50 y 100 => todos: m4,m9
+? gastos de diciembre => todos: m1,m2,m3,m4,m5,m9,m10
+? gastos de noviembre => todos: m7,m8
+? gastos del mes pasado => todos: m7,m8
+? gastos de la semana pasada => todos: m3,m4,m5
+? gastos de ayer => todos: m2
+? gastos de hoy => todos: m10
+? gastos en comida => todos: m1,m5,m10
+? gastos de comida de más de 100 => todos: m5
+? ingresos => todos: m6
+? apuntes de ingles => todos: a1,a5
+? apuntes de calculo => todos: a2
+? notas de ingles => todos: a1,a5
+? proyectos => todos: p1,p2,p3
+? cursos => todos: c1,c2,c3
+? metas => todos: g1,g2,g3
+
+# Sin resultados
+? zapatos => nada
+? piyama => nada
+? xyzzy => nada
+? plsas => sugiere: pilas
+? avnaa => sugiere: avena
