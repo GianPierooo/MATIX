@@ -22,11 +22,48 @@ class MemTareas implements TareasRepository {
   final Set<String> papelera = {};
   int _n = 0;
 
-  Tarea _nueva(String titulo, {DateTime? vence, Repeticion? rep, int? dia}) {
+  final subtareas = <String, Subtarea>{};
+
+  @override
+  Future<Tarea> obtener(String id) async => filas[id]!;
+
+  @override
+  Future<Subtarea> crearSubtarea({
+    required String tareaId,
+    required String titulo,
+    int orden = 0,
+  }) async {
+    final s = Subtarea(
+      id: 's${++_n}',
+      tareaId: tareaId,
+      titulo: titulo,
+      orden: orden,
+      creadaEn: DateTime.utc(2026),
+    );
+    return subtareas[s.id] = s;
+  }
+
+  @override
+  Future<void> borrarSubtarea(String id) async => subtareas.remove(id);
+
+  @override
+  Future<List<Subtarea>> listarSubtareasDe(String tareaId) async =>
+      subtareas.values.where((s) => s.tareaId == tareaId).toList();
+
+  Tarea _nueva(
+    String titulo, {
+    DateTime? vence,
+    Repeticion? rep,
+    int? dia,
+    String? nota,
+    String? cat,
+  }) {
     final id = 't${++_n}';
     final t = Tarea(
       id: id,
       titulo: titulo,
+      nota: nota,
+      categoriaId: cat,
       venceEn: vence,
       repeticion: rep,
       repeticionDia: dia,
@@ -57,7 +94,14 @@ class MemTareas implements TareasRepository {
     Repeticion? repeticion,
     int? repeticionDia,
     DateTime? recordarEn,
-  }) async => _nueva(titulo, vence: venceEn, rep: repeticion, dia: repeticionDia);
+  }) async => _nueva(
+    titulo,
+    vence: venceEn,
+    rep: repeticion,
+    dia: repeticionDia,
+    nota: nota,
+    cat: categoriaId,
+  );
 
   @override
   Future<Tarea> marcarCompletada(String id, {required bool completada}) async {
@@ -68,12 +112,31 @@ class MemTareas implements TareasRepository {
 
   @override
   Future<Tarea> actualizar(String id, Map<String, dynamic> cambios) async {
-    final v = cambios['vence_en'] as String?;
-    filas[id] = _conT(
-      filas[id]!,
-      venceEn: v == null ? null : DateTime.parse(v),
+    final t = filas[id]!;
+    DateTime? f(String k, DateTime? antes) => !cambios.containsKey(k)
+        ? antes
+        : cambios[k] == null
+        ? null
+        : DateTime.parse(cambios[k] as String);
+    T? v<T>(String k, T? antes) =>
+        cambios.containsKey(k) ? cambios[k] as T? : antes;
+    return filas[id] = Tarea(
+      id: t.id,
+      titulo: v<String>('titulo', t.titulo)!,
+      nota: v('nota', t.nota),
+      venceEn: f('vence_en', t.venceEn),
+      categoriaId: v('categoria_id', t.categoriaId),
+      repeticion: cambios.containsKey('repeticion')
+          ? Repeticion.fromJsonOrNull(cambios['repeticion'] as String?)
+          : t.repeticion,
+      repeticionDia: v('repeticion_dia', t.repeticionDia),
+      completada: t.completada,
+      completadaEn: t.completadaEn,
+      bloqueInicio: f('bloque_inicio', t.bloqueInicio),
+      bloqueFin: f('bloque_fin', t.bloqueFin),
+      creadaEn: t.creadaEn,
+      actualizadaEn: t.actualizadaEn,
     );
-    return filas[id]!;
   }
 
   @override
@@ -89,10 +152,14 @@ class MemTareas implements TareasRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Tarea _conT(Tarea t, {bool? completada, DateTime? venceEn}) => Tarea(
+Tarea _conT(Tarea t, {bool? completada}) => Tarea(
   id: t.id,
   titulo: t.titulo,
-  venceEn: venceEn ?? t.venceEn,
+  nota: t.nota,
+  categoriaId: t.categoriaId,
+  bloqueInicio: t.bloqueInicio,
+  bloqueFin: t.bloqueFin,
+  venceEn: t.venceEn,
   repeticion: t.repeticion,
   repeticionDia: t.repeticionDia,
   completada: completada ?? t.completada,

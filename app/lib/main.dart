@@ -18,6 +18,7 @@ import 'features/eventos/presentation/calendario_screen.dart';
 import 'features/ejercicio/presentation/entreno_screen.dart';
 import 'features/sueno/application/acciones_sueno.dart';
 import 'features/sueno/presentation/sueno_screen.dart';
+import 'features/asistente/conversar/como_te_fue_sheet.dart';
 import 'features/avisos/application/mover_vencidas_hoy.dart';
 import 'core/notificaciones_service.dart';
 import 'widgets/hoja_posponer.dart' show elegirPosponer;
@@ -905,6 +906,14 @@ class _MatixAppState extends ConsumerState<MatixApp>
       ref.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.inicio;
     } else if (payload != null && payload.startsWith('evento:')) {
       unawaited(_abrirEvento(payload.substring('evento:'.length)));
+    } else if (payload != null && payload.startsWith('como_te_fue:')) {
+      // La pregunta de Hoy sobre algo que ya pasó (nunca es notificación).
+      final ctx = _navigatorKey.currentState?.overlay?.context;
+      if (ctx != null) {
+        unawaited(
+          mostrarComoTeFue(ctx, payload.substring('como_te_fue:'.length)),
+        );
+      }
     } else if (payload != null && payload.startsWith('tarea:')) {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(

@@ -1,0 +1,1688 @@
+{
+ "ahora": "2026-12-17T10:00",
+ "frases": [
+  {
+   "frase": "tengo que sacar mi dni nuevo que ya se me venció",
+   "asunto": "tramite",
+   "clave": [
+    "dni"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "mañana en la mañana voy a la sunat a sacar la clave sol",
+   "asunto": "tramite",
+   "clave": [
+    "clave",
+    "sol"
+   ],
+   "dia": "2026-12-18",
+   "hora": null,
+   "franja": "manana",
+   "no_antes": null
+  },
+  {
+   "frase": "Necesito renovar el pasaporte para fin de mes",
+   "asunto": "tramite",
+   "clave": [
+    "pasaporte"
+   ],
+   "dia": "2026-12-31",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "hay que legalizar la copia de mi título en la notaría",
+   "asunto": "tramite",
+   "clave": [
+    "legalizar",
+    "titulo"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "sacar el brevete pues, ya me da roche seguir en taxi",
+   "asunto": "tramite",
+   "clave": [
+    "brevete"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "el martes tengo que ir a la muni por la licencia de funcionamiento",
+   "asunto": "tramite",
+   "clave": [
+    "licencia",
+    "funcionamiento"
+   ],
+   "dia": "2026-12-22",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "eh pedir mi constancia de estudios en la secretaría de la facu",
+   "asunto": "tramite",
+   "clave": [
+    "constancia",
+    "estudios"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "esta semana no puedo, pero tengo que tramitar mi carnet de sanidad",
+   "asunto": "tramite",
+   "clave": [
+    "carnet",
+    "sanidad"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": "2026-12-21"
+  },
+  {
+   "frase": "para marzo tengo que tener listo el certificado de antecedentes policiales",
+   "asunto": "tramite",
+   "clave": [
+    "antecedentes"
+   ],
+   "dia": "2027-03-31",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "registrar mi marca en Indecopi en enero",
+   "asunto": "tramite",
+   "clave": [
+    "marca",
+    "indecopi"
+   ],
+   "dia": "2027-01-31",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "actualizar mi direccion en reniec el lunes a las 9",
+   "asunto": "tramite",
+   "clave": [
+    "direccion",
+    "reniec"
+   ],
+   "dia": "2026-12-21",
+   "hora": "09:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "el miércoles entrego el informe de laboratorio de física",
+   "asunto": "entrega",
+   "clave": [
+    "informe",
+    "fisica"
+   ],
+   "dia": "2026-12-23",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "tengo examen final de estadistica mañana a las 8",
+   "asunto": "entrega",
+   "clave": [
+    "examen",
+    "estadistica"
+   ],
+   "dia": "2026-12-18",
+   "hora": "08:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "pucha, me falta entregar el ensayo de filosofía",
+   "asunto": "entrega",
+   "clave": [
+    "ensayo",
+    "filosofia"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "Exposición de marketing el lunes a las 11 am",
+   "asunto": "entrega",
+   "clave": [
+    "exposicion",
+    "marketing"
+   ],
+   "dia": "2026-12-21",
+   "hora": "11:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "el viernes en la tarde entrego la maqueta del taller",
+   "asunto": "entrega",
+   "clave": [
+    "maqueta"
+   ],
+   "dia": "2026-12-18",
+   "hora": null,
+   "franja": "tarde",
+   "no_antes": null
+  },
+  {
+   "frase": "subir el trabajo grupal al aula virtual hoy hasta las 11 de la noche",
+   "asunto": "entrega",
+   "clave": [
+    "trabajo",
+    "grupal"
+   ],
+   "dia": "2026-12-17",
+   "hora": "23:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "hacer las diapos pa la expo de costos",
+   "asunto": "entrega",
+   "clave": [
+    "diapos",
+    "costos"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "el 5 de enero vence la entrega del plan de negocio del curso",
+   "asunto": "entrega",
+   "clave": [
+    "plan",
+    "negocio"
+   ],
+   "dia": "2027-01-05",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "tengo parcial de cálculo y no he tocado ni un cuaderno",
+   "asunto": "entrega",
+   "clave": [
+    "parcial",
+    "calculo"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "debo mandar el reporte de ventas a mi jefa este 30",
+   "asunto": "entrega",
+   "clave": [
+    "reporte",
+    "ventas"
+   ],
+   "dia": "2026-12-30",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "me dejaron una monografia de historia, es para el 15",
+   "asunto": "entrega",
+   "clave": [
+    "monografia",
+    "historia"
+   ],
+   "dia": "2027-01-15",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "cita con el dentista el sábado a las 10",
+   "asunto": "reunion",
+   "clave": [
+    "dentista"
+   ],
+   "dia": "2026-12-19",
+   "hora": "10:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "me veo con mi asesor mañana a las 4",
+   "asunto": "reunion",
+   "clave": [
+    "asesor"
+   ],
+   "dia": "2026-12-18",
+   "hora": "16:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "reu con los de la chamba el lunes 3 y media",
+   "asunto": "reunion",
+   "clave": [
+    "chamba"
+   ],
+   "dia": "2026-12-21",
+   "hora": "15:30",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "quiero juntarme con mi socio para ver lo de los precios",
+   "asunto": "reunion",
+   "clave": [
+    "socio"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "hoy en la noche tengo zoom con mi grupo de la u",
+   "asunto": "reunion",
+   "clave": [
+    "zoom",
+    "grupo"
+   ],
+   "dia": "2026-12-17",
+   "hora": null,
+   "franja": "noche",
+   "no_antes": null
+  },
+  {
+   "frase": "entrevista de trabajo el martes a las 9 y 15 de la mañana",
+   "asunto": "reunion",
+   "clave": [
+    "entrevista"
+   ],
+   "dia": "2026-12-22",
+   "hora": "09:15",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "tomarme un cafecito con una amiga de la promo uno de estos días",
+   "asunto": "reunion",
+   "clave": [
+    "amiga"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "tengo que ir a que me vea el oftalmólogo, ya no leo ni la pizarra",
+   "asunto": "reunion",
+   "clave": [
+    "oftalmologo"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "almuerzo con un cliente el 22 a la 1 de la tarde",
+   "asunto": "reunion",
+   "clave": [
+    "almuerzo",
+    "cliente"
+   ],
+   "dia": "2026-12-22",
+   "hora": "13:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "el domingo a las 12 y 30 del día almuerzo con mis tíos",
+   "asunto": "reunion",
+   "clave": [
+    "almuerzo",
+    "tios"
+   ],
+   "dia": "2026-12-20",
+   "hora": "12:30",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "reunirme con la coordinadora de la carrera, pero recién puedo desde el martes",
+   "asunto": "reunion",
+   "clave": [
+    "coordinadora"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": "2026-12-22"
+  },
+  {
+   "frase": "comprar comida pal gato",
+   "asunto": "compra",
+   "clave": [
+    "comida",
+    "gato"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "necesito comprar un cargador pa la laptop, el mío ya fue",
+   "asunto": "compra",
+   "clave": [
+    "cargador",
+    "laptop"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "mañana en la tarde compro tinta para la impresora",
+   "asunto": "compra",
+   "clave": [
+    "tinta",
+    "impresora"
+   ],
+   "dia": "2026-12-18",
+   "hora": null,
+   "franja": "tarde",
+   "no_antes": null
+  },
+  {
+   "frase": "el sábado en la mañana voy al mercado a comprar fruta y verdura",
+   "asunto": "compra",
+   "clave": [
+    "fruta",
+    "verdura"
+   ],
+   "dia": "2026-12-19",
+   "hora": null,
+   "franja": "manana",
+   "no_antes": null
+  },
+  {
+   "frase": "comprarle un regalito a mi vieja",
+   "asunto": "compra",
+   "clave": [
+    "regalito",
+    "vieja"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "me tengo que comprar unas zapatillas para correr cuando haya plata",
+   "asunto": "compra",
+   "clave": [
+    "zapatillas"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "comprar pan y huevos hoy en la noche",
+   "asunto": "compra",
+   "clave": [
+    "pan",
+    "huevos"
+   ],
+   "dia": "2026-12-17",
+   "hora": null,
+   "franja": "noche",
+   "no_antes": null
+  },
+  {
+   "frase": "este fin de semana compro 50 cajitas para los pedidos",
+   "asunto": "compra",
+   "clave": [
+    "cajitas"
+   ],
+   "dia": "2026-12-19",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "comprar pilas para el control",
+   "asunto": "compra",
+   "clave": [
+    "pilas"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "Quiero comprarme un escritorio en enero",
+   "asunto": "compra",
+   "clave": [
+    "escritorio"
+   ],
+   "dia": "2027-01-31",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "ah y comprar protector solar y repelente",
+   "asunto": "compra",
+   "clave": [
+    "protector",
+    "repelente"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "pagar la luz",
+   "asunto": "pago",
+   "clave": [
+    "luz"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "mañana vence el recibo del internet, hay que pagarlo",
+   "asunto": "pago",
+   "clave": [
+    "internet"
+   ],
+   "dia": "2026-12-18",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "tengo que pagar la pensión de la u el 5",
+   "asunto": "pago",
+   "clave": [
+    "pension"
+   ],
+   "dia": "2027-01-05",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "depositarle el alquiler a la señora del depa a fin de mes",
+   "asunto": "pago",
+   "clave": [
+    "alquiler"
+   ],
+   "dia": "2026-12-31",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "devolverle los 80 soles a mi causa que me prestó",
+   "asunto": "pago",
+   "clave": [
+    "80",
+    "causa"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "pagar la cuota de la tarjeta el lunes",
+   "asunto": "pago",
+   "clave": [
+    "cuota",
+    "tarjeta"
+   ],
+   "dia": "2026-12-21",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "yapearle a mi primo lo de la pizza",
+   "asunto": "pago",
+   "clave": [
+    "primo",
+    "pizza"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "ya me llegó el recibo del agua, toca pagarlo",
+   "asunto": "pago",
+   "clave": [
+    "agua"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "pagar el gym, el 2 a más tardar",
+   "asunto": "pago",
+   "clave": [
+    "gym"
+   ],
+   "dia": "2027-01-02",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "hoy en la tarde le pago al contador",
+   "asunto": "pago",
+   "clave": [
+    "contador"
+   ],
+   "dia": "2026-12-17",
+   "hora": null,
+   "franja": "tarde",
+   "no_antes": null
+  },
+  {
+   "frase": "me falta pagar la matricula del curso de ingles",
+   "asunto": "pago",
+   "clave": [
+    "matricula",
+    "ingles"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "llamar a mi abuela",
+   "asunto": "llamada",
+   "clave": [
+    "abuela"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "escribirle al profe de redes por lo de mi nota",
+   "asunto": "llamada",
+   "clave": [
+    "profe",
+    "nota"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "el viernes a las 5 llamo al proveedor de telas",
+   "asunto": "llamada",
+   "clave": [
+    "proveedor"
+   ],
+   "dia": "2026-12-18",
+   "hora": "17:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "oye tengo que llamar al banco por un cobro raro que me salió",
+   "asunto": "llamada",
+   "clave": [
+    "banco",
+    "cobro"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "mandarle un whatsapp al gasfitero",
+   "asunto": "llamada",
+   "clave": [
+    "gasfitero"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "mañana en la mañana llamo a la clínica por mis resultados",
+   "asunto": "llamada",
+   "clave": [
+    "clinica",
+    "resultados"
+   ],
+   "dia": "2026-12-18",
+   "hora": null,
+   "franja": "manana",
+   "no_antes": null
+  },
+  {
+   "frase": "responderle el correo a la de recursos humanos",
+   "asunto": "llamada",
+   "clave": [
+    "correo",
+    "recursos",
+    "humanos"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "hoy en la noche llamo a mi mamá",
+   "asunto": "llamada",
+   "clave": [
+    "mama"
+   ],
+   "dia": "2026-12-17",
+   "hora": null,
+   "franja": "noche",
+   "no_antes": null
+  },
+  {
+   "frase": "la próxima semana llamar al casero",
+   "asunto": "llamada",
+   "clave": [
+    "casero"
+   ],
+   "dia": "2026-12-21",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "devolverle la llamada al señor del seguro, esta semana no voy a poder",
+   "asunto": "llamada",
+   "clave": [
+    "seguro"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": "2026-12-21"
+  },
+  {
+   "frase": "escribirle a mi ex jefe pa pedirle una recomendación",
+   "asunto": "llamada",
+   "clave": [
+    "jefe",
+    "recomendacion"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "viajo a Arequipa el 28",
+   "asunto": "viaje",
+   "clave": [
+    "arequipa"
+   ],
+   "dia": "2026-12-28",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "quiero irme a cusco en febrero",
+   "asunto": "viaje",
+   "clave": [
+    "cusco"
+   ],
+   "dia": "2027-02-28",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "me voy a Huaraz este fin de semana",
+   "asunto": "viaje",
+   "clave": [
+    "huaraz"
+   ],
+   "dia": "2026-12-19",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "armar el viaje a Máncora con la gente",
+   "asunto": "viaje",
+   "clave": [
+    "mancora"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "el jueves salgo de viaje a Trujillo a las 10 de la noche",
+   "asunto": "viaje",
+   "clave": [
+    "trujillo"
+   ],
+   "dia": "2026-12-24",
+   "hora": "22:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "en abril me voy a Colombia con mi flaca",
+   "asunto": "viaje",
+   "clave": [
+    "colombia"
+   ],
+   "dia": "2027-04-30",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "viajar a Piura a ver a la familia, antes del 4 de enero no puedo",
+   "asunto": "viaje",
+   "clave": [
+    "piura"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": "2027-01-04"
+  },
+  {
+   "frase": "me toca viajar a Ica por chamba la próxima semana",
+   "asunto": "viaje",
+   "clave": [
+    "ica"
+   ],
+   "dia": "2026-12-21",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "mi vuelo a Tarapoto sale el 26 a las 6 de la mañana",
+   "asunto": "viaje",
+   "clave": [
+    "tarapoto"
+   ],
+   "dia": "2026-12-26",
+   "hora": "06:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "tengo ganas de escaparme un par de dias a Paracas",
+   "asunto": "viaje",
+   "clave": [
+    "paracas"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "viajo en bus a Huancayo mañana en la noche",
+   "asunto": "viaje",
+   "clave": [
+    "huancayo"
+   ],
+   "dia": "2026-12-18",
+   "hora": null,
+   "franja": "noche",
+   "no_antes": null
+  },
+  {
+   "frase": "terminar mi tesis de una vez por todas",
+   "asunto": "grande",
+   "clave": [
+    "tesis"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "quiero lanzar mi marca de polos",
+   "asunto": "grande",
+   "clave": [
+    "marca",
+    "polos"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "en marzo es mi mudanza",
+   "asunto": "grande",
+   "clave": [
+    "mudanza"
+   ],
+   "dia": "2027-03-31",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "aprender a programar en python",
+   "asunto": "grande",
+   "clave": [
+    "python"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "tengo que organizar el matri de mi hermana para junio",
+   "asunto": "grande",
+   "clave": [
+    "matri",
+    "hermana"
+   ],
+   "dia": "2027-06-30",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "lanzar mi tienda online para julio",
+   "asunto": "grande",
+   "clave": [
+    "tienda",
+    "online"
+   ],
+   "dia": "2027-07-31",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "este... armar toda la página web de mi emprendimiento",
+   "asunto": "grande",
+   "clave": [
+    "web",
+    "emprendimiento"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "ponerme a aprender inglés en serio",
+   "asunto": "grande",
+   "clave": [
+    "ingles"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "prepararme para correr una media maratón en mayo",
+   "asunto": "grande",
+   "clave": [
+    "maraton"
+   ],
+   "dia": "2027-05-31",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "para agosto quiero abrir mi cafetería",
+   "asunto": "grande",
+   "clave": [
+    "cafeteria"
+   ],
+   "dia": "2027-08-31",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "organizar el reencuentro de la promo del cole",
+   "asunto": "grande",
+   "clave": [
+    "reencuentro",
+    "promo"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "arreglar el caño de la cocina que gotea",
+   "asunto": "general",
+   "clave": [
+    "cano"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "limpiar mi cuarto que está hecho un chiquero",
+   "asunto": "general",
+   "clave": [
+    "cuarto"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "el domingo en la mañana lavo el carro",
+   "asunto": "general",
+   "clave": [
+    "carro"
+   ],
+   "dia": "2026-12-20",
+   "hora": null,
+   "franja": "manana",
+   "no_antes": null
+  },
+  {
+   "frase": "ordenar el closet",
+   "asunto": "general",
+   "clave": [
+    "closet"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "hacer backup de las fotos del celu",
+   "asunto": "general",
+   "clave": [
+    "fotos"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "bañar al perro el sábado en la tarde",
+   "asunto": "general",
+   "clave": [
+    "perro"
+   ],
+   "dia": "2026-12-19",
+   "hora": null,
+   "franja": "tarde",
+   "no_antes": null
+  },
+  {
+   "frase": "cambiar el foco del baño",
+   "asunto": "general",
+   "clave": [
+    "foco",
+    "bano"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "regar las plantas hoy a las 6",
+   "asunto": "general",
+   "clave": [
+    "regar",
+    "plantas"
+   ],
+   "dia": "2026-12-17",
+   "hora": "18:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "vaciar el depósito, recién desde el 26 tengo tiempo",
+   "asunto": "general",
+   "clave": [
+    "deposito"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": "2026-12-26"
+  },
+  {
+   "frase": "botar las cajas viejas del garaje",
+   "asunto": "general",
+   "clave": [
+    "cajas"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "frase": "formatear mi compu, este finde no puedo, recién desde el lunes",
+   "asunto": "general",
+   "clave": [
+    "formatear",
+    "compu"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": "2026-12-21"
+  },
+  {
+   "frase": "coser el botón de mi camisa",
+   "asunto": "general",
+   "clave": [
+    "boton",
+    "camisa"
+   ],
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  }
+ ],
+ "respuestas": [
+  {
+   "pregunta": "cuando",
+   "respuesta": "mañana en la tarde",
+   "espera": "dato",
+   "dia": "2026-12-18",
+   "hora": null,
+   "franja": "tarde",
+   "no_antes": null
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "el sábado pues",
+   "espera": "dato",
+   "dia": "2026-12-19",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "uy, esta semana no puedo",
+   "espera": "dato",
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": "2026-12-21"
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "hoy mismo en la noche",
+   "espera": "dato",
+   "dia": "2026-12-17",
+   "hora": null,
+   "franja": "noche",
+   "no_antes": null
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "pasado mañana",
+   "espera": "dato",
+   "dia": "2026-12-19",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "el lunes a las 9 de la mañana",
+   "espera": "dato",
+   "dia": "2026-12-21",
+   "hora": "09:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "recién desde el miércoles puedo",
+   "espera": "dato",
+   "dia": null,
+   "hora": null,
+   "franja": null,
+   "no_antes": "2026-12-23"
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "ya este fin de semana me pongo",
+   "espera": "dato",
+   "dia": "2026-12-19",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "hoy a las 5 más o menos",
+   "espera": "dato",
+   "dia": "2026-12-17",
+   "hora": "17:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "la próxima semana nomás",
+   "espera": "dato",
+   "dia": "2026-12-21",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "para el viernes",
+   "espera": "dato",
+   "dia": "2026-12-18",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "fin de mes",
+   "espera": "dato",
+   "dia": "2026-12-31",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "creo que es para el 10",
+   "espera": "dato",
+   "dia": "2027-01-10",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "me dijeron que hasta el martes a las 11 de la noche",
+   "espera": "dato",
+   "dia": "2026-12-22",
+   "hora": "23:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "en febrero recién",
+   "espera": "dato",
+   "dia": "2027-02-28",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "el 20 de enero",
+   "espera": "dato",
+   "dia": "2027-01-20",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "es para mañana, estoy frito",
+   "espera": "dato",
+   "dia": "2026-12-18",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "el jueves",
+   "espera": "dato",
+   "dia": "2026-12-24",
+   "hora": null,
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "tengo hasta el 28 en la mañana",
+   "espera": "dato",
+   "dia": "2026-12-28",
+   "hora": null,
+   "franja": "manana",
+   "no_antes": null
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "el martes a las 4",
+   "espera": "dato",
+   "dia": "2026-12-22",
+   "hora": "16:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "mañana 10 y media",
+   "espera": "dato",
+   "dia": "2026-12-18",
+   "hora": "10:30",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "es el 23 a las 3 de la tarde",
+   "espera": "dato",
+   "dia": "2026-12-23",
+   "hora": "15:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "el viernes en la noche",
+   "espera": "dato",
+   "dia": "2026-12-18",
+   "hora": null,
+   "franja": "noche",
+   "no_antes": null
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "lunes 8 am",
+   "espera": "dato",
+   "dia": "2026-12-21",
+   "hora": "08:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "sábado siete y media de la noche",
+   "espera": "dato",
+   "dia": "2026-12-19",
+   "hora": "19:30",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "quedamos el 29 a las 11",
+   "espera": "dato",
+   "dia": "2026-12-29",
+   "hora": "11:00",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "hoy a las 6 y cuarto",
+   "espera": "dato",
+   "dia": "2026-12-17",
+   "hora": "18:15",
+   "franja": null,
+   "no_antes": null
+  },
+  {
+   "pregunta": "duracion",
+   "respuesta": "una horita",
+   "espera": "dato",
+   "minutos": 60
+  },
+  {
+   "pregunta": "duracion",
+   "respuesta": "media hora a lo mucho",
+   "espera": "dato",
+   "minutos": 30
+  },
+  {
+   "pregunta": "duracion",
+   "respuesta": "unas dos horas y media",
+   "espera": "dato",
+   "minutos": 150
+  },
+  {
+   "pregunta": "duracion",
+   "respuesta": "nada, 10 minutos",
+   "espera": "dato",
+   "minutos": 10
+  },
+  {
+   "pregunta": "papeles",
+   "respuesta": "sí, ya tengo todo",
+   "espera": "dato",
+   "si": true
+  },
+  {
+   "pregunta": "papeles",
+   "respuesta": "nop, me falta la foto",
+   "espera": "dato",
+   "si": false
+  },
+  {
+   "pregunta": "papeles",
+   "respuesta": "todavía no junto nada",
+   "espera": "dato",
+   "si": false
+  },
+  {
+   "pregunta": "repite",
+   "respuesta": "sí, todos los meses",
+   "espera": "dato",
+   "si": true
+  },
+  {
+   "pregunta": "repite",
+   "respuesta": "no, es solo esta vez",
+   "espera": "dato",
+   "si": false
+  },
+  {
+   "pregunta": "lista",
+   "respuesta": "ya, dale",
+   "espera": "dato",
+   "si": true
+  },
+  {
+   "pregunta": "lista",
+   "respuesta": "no hace falta, gracias",
+   "espera": "dato",
+   "si": false
+  },
+  {
+   "pregunta": "tope",
+   "respuesta": "unos 150 soles",
+   "espera": "dato",
+   "monto": 150
+  },
+  {
+   "pregunta": "tope",
+   "respuesta": "máximo 200 lucas",
+   "espera": "dato",
+   "monto": 200
+  },
+  {
+   "pregunta": "tope",
+   "respuesta": "que no pase de mil quinientos",
+   "espera": "dato",
+   "monto": 1500
+  },
+  {
+   "pregunta": "paso",
+   "respuesta": "primero busco la información en internet",
+   "espera": "dato",
+   "texto": [
+    "informacion"
+   ]
+  },
+  {
+   "pregunta": "paso",
+   "respuesta": "por hacer el índice",
+   "espera": "dato",
+   "texto": [
+    "indice"
+   ]
+  },
+  {
+   "pregunta": "lugar",
+   "respuesta": "en el Starbucks de Larco",
+   "espera": "dato",
+   "texto": [
+    "starbucks",
+    "larco"
+   ]
+  },
+  {
+   "pregunta": "lugar",
+   "respuesta": "es por zoom",
+   "espera": "dato",
+   "texto": [
+    "zoom"
+   ]
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "ni idea todavía",
+   "espera": "no_se"
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "no me han dicho la fecha",
+   "espera": "no_se"
+  },
+  {
+   "pregunta": "duracion",
+   "respuesta": "uf, no sabría decirte",
+   "espera": "no_se"
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "aún no quedamos en nada",
+   "espera": "no_se"
+  },
+  {
+   "pregunta": "paso",
+   "respuesta": "la verdad no sé por dónde arrancar",
+   "espera": "no_se"
+  },
+  {
+   "pregunta": "tope",
+   "respuesta": "no sé, tengo que ver precios",
+   "espera": "no_se"
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "ya, guárdalo así nomás",
+   "espera": "corte"
+  },
+  {
+   "pregunta": "papeles",
+   "respuesta": "déjalo ahí, ya está",
+   "espera": "corte"
+  },
+  {
+   "pregunta": "paso",
+   "respuesta": "listo, eso es todo",
+   "espera": "corte"
+  },
+  {
+   "pregunta": "lista",
+   "respuesta": "ya no me preguntes más, anótalo",
+   "espera": "corte"
+  },
+  {
+   "pregunta": "duracion",
+   "respuesta": "así está bien, guarda",
+   "espera": "corte"
+  },
+  {
+   "pregunta": "lugar",
+   "respuesta": "ya fue, con eso basta",
+   "espera": "corte"
+  },
+  {
+   "pregunta": "tope",
+   "respuesta": "esa pásala",
+   "espera": "salto"
+  },
+  {
+   "pregunta": "duracion",
+   "respuesta": "siguiente pregunta",
+   "espera": "salto"
+  },
+  {
+   "pregunta": "lugar",
+   "respuesta": "no aplica",
+   "espera": "salto"
+  },
+  {
+   "pregunta": "papeles",
+   "respuesta": "no piden papeles para eso",
+   "espera": "salto"
+  },
+  {
+   "pregunta": "paso",
+   "respuesta": "prefiero no responder esa",
+   "espera": "salto"
+  },
+  {
+   "pregunta": "repite",
+   "respuesta": "sáltate esa",
+   "espera": "salto"
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "sabes qué, mejor bórralo",
+   "espera": "cancelar"
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "ya no va, se canceló",
+   "espera": "cancelar"
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "olvídalo, ya no lo voy a hacer",
+   "espera": "cancelar"
+  },
+  {
+   "pregunta": "tope",
+   "respuesta": "nah, ya no quiero comprar nada, elimínalo",
+   "espera": "cancelar"
+  },
+  {
+   "pregunta": "lugar",
+   "respuesta": "cancela todo",
+   "espera": "cancelar"
+  },
+  {
+   "pregunta": "lista",
+   "respuesta": "no, ya no viajo, quítalo",
+   "espera": "cancelar"
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "oye, antes que me olvide, anota que tengo que comprar leche",
+   "espera": "otra_cosa"
+  },
+  {
+   "pregunta": "limite",
+   "respuesta": "ah, y también apúntame llamar a mi tía",
+   "espera": "otra_cosa"
+  },
+  {
+   "pregunta": "papeles",
+   "respuesta": "espera, recuérdame pagar el cable mañana",
+   "espera": "otra_cosa"
+  },
+  {
+   "pregunta": "duracion",
+   "respuesta": "uy, me acordé que tengo que recoger un paquete, anótalo",
+   "espera": "otra_cosa"
+  },
+  {
+   "pregunta": "lugar",
+   "respuesta": "apunta otra cosa: lavar las sábanas",
+   "espera": "otra_cosa"
+  },
+  {
+   "pregunta": "repite",
+   "respuesta": "ay verdad, también tengo que devolver un libro a la biblioteca",
+   "espera": "otra_cosa"
+  },
+  {
+   "pregunta": "cuando",
+   "respuesta": "azul con rayitas",
+   "espera": "no_entendi"
+  },
+  {
+   "pregunta": "tope",
+   "respuesta": "mi perro está ladrando",
+   "espera": "no_entendi"
+  },
+  {
+   "pregunta": "cita",
+   "respuesta": "jajaja qué fue",
+   "espera": "no_entendi"
+  },
+  {
+   "pregunta": "duracion",
+   "respuesta": "asdfgh",
+   "espera": "no_entendi"
+  },
+  {
+   "pregunta": "papeles",
+   "respuesta": "la cumbia está buenaza",
+   "espera": "no_entendi"
+  }
+ ]
+}

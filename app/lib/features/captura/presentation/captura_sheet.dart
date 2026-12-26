@@ -16,6 +16,8 @@ import '../../../widgets/chat_pronto.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../../asistente/aprendizaje/aprendizaje_providers.dart';
 import '../../asistente/aprendizaje/aprendizaje_repository.dart';
+import '../../asistente/conversar/conversar_providers.dart';
+import '../../asistente/conversar/pregunta_sheet.dart';
 import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/cosa.dart';
 import '../../asistente/entender/entender.dart';
@@ -28,6 +30,7 @@ import '../../cuerpo/presentation/cuerpo_screen.dart' show colorEntreno;
 import '../../ejercicio/presentation/entreno_rapido_sheet.dart';
 import '../../eventos/domain/borrador_evento.dart';
 import '../../matix/data/dictado_nativo_service.dart';
+import '../../matix/data/matix_chat_repository.dart' show ChatTurno;
 import '../../matix/domain/respuesta_asistente.dart' show DeshacerAccion;
 import '../../matix/presentation/widgets/respuesta_asistente_widgets.dart'
     show BotonesDeshacer;
@@ -491,8 +494,18 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
       Tacto.exito();
       final hechas = [..._hechas];
       final nav = Navigator.of(context);
-      nav.pop();
-      _avisar(widget.messenger, nav, hechas, cont);
+      final messenger = widget.messenger;
+      // Una sola cosa a la que le falta algo útil: ya está guardada, y se
+      // pregunta en una hoja corta.
+      final q = hechas.length == 1 && ts.length == 1
+          ? await primeraPregunta(cont, ts.single.cosa, hechas.single)
+          : null;
+      if (mounted) nav.pop();
+      if (q == null || !nav.mounted) {
+        _avisar(messenger, nav, hechas, cont);
+        return;
+      }
+      await _conversar(messenger, nav, hechas.single, q, cont);
       return;
     }
     // Algo quedó pendiente: la hoja sigue abierta solo con eso, tal como se
@@ -581,6 +594,31 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
               if (nav.mounted) _elegirDeshacer(nav.context, d);
             },
     );
+  }
+
+  /// Las preguntas y, al terminar, el aviso con Deshacer de siempre.
+  static Future<void> _conversar(
+    ScaffoldMessengerState messenger,
+    NavigatorState nav,
+    CosaGuardada g,
+    ChatTurno primero,
+    ProviderContainer cont,
+  ) async {
+    final fin = await mostrarPregunta(nav.context, primero);
+    final charla = cont.read(conversadorProvider);
+    // Si la borró en la conversación, Deshacer la trae de vuelta; si no,
+    // deshace todo lo anotado.
+    final borrada = fin != null && charla.charla == null;
+    if (fin == null) await charla.cerrar();
+    final u = borrada ? fin.deshacer : primero.deshacer;
+    _avisar(messenger, nav, [
+      CosaGuardada(
+        fin?.respuesta ?? g.mensaje,
+        tablas: const ['tareas', 'eventos'],
+        herramienta: g.herramienta,
+        deshacer: u == null ? null : () async => u.ejecutar(),
+      ),
+    ], cont);
   }
 
   /// Varias cosas guardadas: cuál se deshace.

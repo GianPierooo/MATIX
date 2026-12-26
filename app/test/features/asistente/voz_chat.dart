@@ -11,6 +11,12 @@ import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/matix/data/matix_chat_local.dart';
 import 'package:matix/features/nutricion/application/nutricion_chat.dart';
 import 'package:matix/features/nutricion/domain/comandos_nutricion.dart';
+import 'package:matix/features/asistente/conversar/conversador.dart';
+import 'package:matix/features/asistente/conversar/habitos.dart';
+import 'package:matix/features/asistente/conversar/habitos_repository.dart';
+import 'package:matix/features/atajos/data/atajos_repository.dart'
+    show AtajosAlmacen;
+import 'package:matix/features/planificador/domain/disponibilidad.dart';
 import 'package:matix/widgets/captura_linea.dart' show tieneHora;
 
 import 'package:matix/features/asistente/consultas/comandos_charla.dart';
@@ -72,9 +78,55 @@ class MemEjercicio extends Fake implements EjercicioRepository {
 
 final ahoraBanco = DateTime.utc(2026, 12, 17, 10);
 
+class MemAlmacen implements AtajosAlmacen {
+  final m = <String, String>{};
+  @override
+  Future<String?> leer(String clave) async => m[clave];
+  @override
+  Future<void> escribir(String clave, String valor) async => m[clave] = valor;
+}
+
+class MemHabitos implements HabitosRemoto {
+  final m = <String, Habito>{};
+  @override
+  Future<List<Habito>> listar(DateTime desde) async => m.values.toList();
+  @override
+  Future<void> subir(List<Habito> filas) async =>
+      m.addAll({for (final f in filas) f.id: f});
+  @override
+  Future<void> borrar(List<String> ids) async => ids.forEach(m.remove);
+}
+
 class MundoVoz {
   /// [nuevo] false mide el chat como era antes de separar por significado.
-  MundoVoz({List<ComandoMatix> extra = const [], bool nuevo = true}) {
+  /// [conversa] pregunta lo que falta tras guardar.
+  MundoVoz({
+    List<ComandoMatix> extra = const [],
+    bool nuevo = true,
+    bool conversa = false,
+    DateTime Function()? reloj,
+    AtajosAlmacen? almacen,
+  }) {
+    almacen ??= MemAlmacen();
+    habitos = HabitosRepository(
+      remoto: MemHabitos(),
+      almacen: almacen,
+      reloj: () => fechas.limaAInstante((reloj ?? () => ahoraBanco)()),
+    );
+    charla = !conversa
+        ? null
+        : Conversador(
+            tareas: tareas,
+            eventos: eventos,
+            habitos: habitos,
+            almacen: almacen,
+            categorias: () async => {'c1': 'Universidad', 'c2': 'Casa'},
+            agenda: () async => AgendaLibre(
+              disponibilidad: DisponibilidadSemanal.porDefecto,
+              eventos: await eventos.listar(),
+              tareas: await tareas.listar(),
+            ),
+          );
     final plata = FinanzasChat(
       movimientos: movs,
       catalogo: CuentasVoz(),
@@ -83,6 +135,7 @@ class MundoVoz {
       hoy: () => DateTime(2026, 12, 17),
     );
     chat = MatixChatLocal(
+      conversador: charla,
       guardador: !nuevo
           ? null
           : GuardadorCosas(
@@ -119,7 +172,7 @@ class MundoVoz {
         deudas: deudas.lista,
       ),
       tareas: tareas,
-      reloj: () => ahoraBanco,
+      reloj: reloj ?? () => ahoraBanco,
       crearApunte: (t) async {
         apuntes.add(t);
         return 'a1';
@@ -163,6 +216,8 @@ class MundoVoz {
   final ejercicio = MemEjercicio();
   final alarmas = <DateTime>[];
   late final MatixChatLocal chat;
+  late final Conversador? charla;
+  late final HabitosRepository habitos;
 
   late ChatTurno ultimo;
   static final _arbol = ArbolCategorias(CuentasVoz.categorias);

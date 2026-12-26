@@ -16,6 +16,7 @@ import '../../nutricion/application/nutricion_chat.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../asistente/consultas/comandos_charla.dart';
 import '../../asistente/consultas/consultas_datos.dart';
+import '../../asistente/conversar/conversar_providers.dart';
 import '../../asistente/entender/entender_providers.dart';
 import '../../asistente/entender/refrescar.dart';
 import '../../finanzas/providers/plata_providers.dart';
@@ -104,6 +105,8 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
       // Varias cosas en una frase, cada una a su área.
       guardador: ref.watch(guardadorCosasProvider),
       datosAreas: () => ref.read(leerDatosAreasProvider)(),
+      // Pregunta lo que falta después de guardar (sin IA).
+      conversador: ref.watch(conversadorProvider),
     );
   }
   return MatixChatRepository(ref.watch(matixClientProvider));
@@ -238,6 +241,21 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
         Mensaje(rol: RolMensaje.matix, contenido: t, enviadoEn: DateTime.now()),
       ],
     );
+  }
+
+  /// Al abrir el chat: si una charla quedó a medias hace menos de un día, la
+  /// pregunta vuelve con sus botones. Lo anotado ya estaba guardado.
+  Future<void> retomarCharla() async {
+    if (state.mensajes.isNotEmpty) return;
+    try {
+      final repo = ref.read(matixChatRepositoryProvider);
+      final t = repo is MatixChatLocal ? await repo.pendiente() : null;
+      if (t == null || state.mensajes.isNotEmpty) return;
+      agregarNotaMatix(t.respuesta);
+      state = state.copyWith(opcionesUltimoTurno: t.opciones);
+    } catch (_) {
+      // Retomar es un extra: sin él, el chat abre en blanco como siempre.
+    }
   }
 
   /// Envía `texto` al cerebro, agrega el mensaje del usuario al

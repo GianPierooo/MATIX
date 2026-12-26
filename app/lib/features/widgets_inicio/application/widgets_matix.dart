@@ -334,7 +334,7 @@ Future<Foto> _publicarHoy(LeerProvider leer, DateTime ahora) async {
   return {
     ...fotoImportante([
       for (final a in avisos)
-        if (a.area != AreaAviso.agenda) a,
+        if (a.area != AreaAviso.agenda && !a.soloHoy) a,
     ]),
     ...fotoCalendario(
       tareas: tareas,

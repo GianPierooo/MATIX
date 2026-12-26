@@ -1,0 +1,286 @@
+// La conversación después de guardar: qué pregunta, cuándo para y qué queda.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/core/comandos/fechas_es.dart' as fechas;
+import 'package:matix/features/asistente/conversar/asunto.dart';
+import 'package:matix/features/asistente/conversar/conversador.dart';
+import 'package:matix/features/asistente/conversar/habitos.dart';
+import 'package:matix/features/asistente/conversar/habitos_repository.dart';
+import 'package:matix/features/asistente/conversar/respuestas.dart';
+import 'package:matix/features/asistente/conversar/seguimiento.dart';
+import 'package:matix/features/asistente/entender/cosa.dart';
+import 'package:matix/features/matix/data/matix_chat_repository.dart';
+import 'package:matix/features/tareas/domain/tarea.dart';
+
+import 'voz_chat.dart';
+
+void main() {
+  late MundoVoz m;
+  setUp(() => m = MundoVoz(conversa: true));
+
+  Future<String> di(String t) async {
+    await m.correr(t);
+    return m.ultimo.respuesta;
+  }
+
+  List<String> botones() => m.ultimo.opciones?.opciones ?? const [];
+  Future<Tarea> unica() async => (await m.tareas.listar()).single;
+
+  group('preguntar', () {
+    test('guarda primero y siempre deja salir con Así está bien', () async {
+      await di('lavar la ropa');
+      expect((await unica()).titulo, 'Lavar la ropa');
+      expect(botones(), contains('Así está bien'));
+      expect(await di('Así está bien'), contains('Quedó así'));
+      expect(botones(), isEmpty);
+      expect(m.charla!.abierta, isFalse);
+    });
+
+    test('nunca más de tres preguntas por cosa', () async {
+      for (final f in [
+        'quiero lanzar mi negocio',
+        'preparar una presentación',
+        'tengo que renovar mi brevete',
+        'reunión con mi asesor',
+      ]) {
+        m = MundoVoz(conversa: true);
+        await di(f);
+        var n = 0;
+        while (botones().isNotEmpty && n < 9) {
+          n++;
+          await di('no sé');
+        }
+        expect(n, inInclusiveRange(1, 3), reason: f);
+      }
+    });
+
+    test('lo que ya viene completo no pregunta nada', () async {
+      await di('gasté 15 en taxi');
+      expect(m.charla!.abierta, isFalse);
+      await di('llamar al banco mañana en la tarde');
+      expect(botones(), isEmpty);
+      expect((await unica()).nota, contains('En la tarde'));
+    });
+
+    test('dos veces sin entender: cierra y lo anotado queda', () async {
+      await di('lavar la ropa');
+      await di('azul');
+      await di('pizza');
+      expect(m.charla!.abierta, isFalse);
+      expect((await unica()).titulo, 'Lavar la ropa');
+    });
+
+    test('otra cosa en medio se anota aparte y vuelve a la pregunta', () async {
+      await di('comprar un regalo para mi mamá');
+      final r = await di('ah y gasté 20 en taxi');
+      expect(m.movs.lista.single.monto, 20);
+      expect(r, contains('Volviendo a «Comprar un regalo para mi mamá»'));
+      await di('el sábado');
+      expect(fechas.ahoraLima((await unica()).venceEn!).day, 19);
+    });
+
+    test('una respuesta se deshace sin borrar la tarea', () async {
+      await di('lavar la ropa');
+      await di('el sábado');
+      await m.ultimo.deshacer!.ejecutar();
+      expect((await unica()).venceEn, isNull);
+    });
+  });
+
+  test('con el interruptor apagado solo guarda', () async {
+    final c = Conversador(
+      tareas: m.tareas,
+      eventos: m.eventos,
+      agenda: () async => throw StateError('no hace falta'),
+      almacen: MemAlmacen(),
+      encendida: () async => false,
+    );
+    const base = ChatTurno(
+      respuesta: 'Anoté.',
+      toolsUsadas: [],
+      tablasCambiadas: [],
+    );
+    final t = await c.empezar(
+      const Cosa(tipo: TipoCosa.tarea, titulo: 'Lavar', texto: 'lavar'),
+      esEvento: false,
+      id: 'x',
+      base: base,
+      ahora: ahoraBanco,
+    );
+    expect(identical(t, base), isTrue);
+    expect(c.abierta, isFalse);
+  });
+
+  test('cosa grande: pasos editables y un rato real en la agenda', () async {
+    await di('quiero lanzar mi negocio');
+    await di('en tres meses');
+    await di('quita el 2');
+    await di('sí');
+    final t = await unica();
+    final pasos = await m.tareas.listarSubtareasDe(t.id);
+    expect(pasos, hasLength(2));
+    await di(botones().first);
+    final b = await unica();
+    expect(b.bloqueInicio!.isAfter(fechas.limaAInstante(ahoraBanco)), isTrue);
+    expect(b.bloqueFin!.isAfter(b.bloqueInicio!), isTrue);
+  });
+
+  group('cerrar a mitad', () {
+    test('la pregunta vuelve al abrir, sin repetir la tarea', () async {
+      final a = MemAlmacen();
+      m = MundoVoz(conversa: true, almacen: a);
+      await di('lavar la ropa');
+      final otro = MundoVoz(conversa: true, almacen: a);
+      otro.tareas.filas.addAll(m.tareas.filas);
+      final p = await otro.chat.pendiente();
+      expect(p!.respuesta, contains('Lavar la ropa'));
+      expect(p.opciones!.opciones, contains('Así está bien'));
+      await otro.correr('mañana');
+      expect((await otro.tareas.listar()).single.venceEn, isNotNull);
+    });
+
+    test('al día siguiente ya no insiste', () async {
+      final a = MemAlmacen();
+      m = MundoVoz(conversa: true, almacen: a);
+      await di('lavar la ropa');
+      final otro = MundoVoz(
+        conversa: true,
+        almacen: a,
+        reloj: () => ahoraBanco.add(const Duration(days: 2)),
+      );
+      otro.tareas.filas.addAll(m.tareas.filas);
+      expect(await otro.chat.pendiente(), isNull);
+    });
+  });
+
+  group('lo aprendido', () {
+    final ahora = DateTime.utc(2026, 12, 17, 15);
+    var n = 0;
+    Habito h(String que, String como, {String? v, int hace = 1, String? t}) =>
+        Habito(
+          id: '${n++}',
+          asunto: Asunto.compra,
+          que: que,
+          como: como,
+          valor: v,
+          tareaId: t,
+          creado: ahora.subtract(Duration(days: hace, minutes: n)),
+        );
+
+    test('la duración espera cinco y usa la del medio', () {
+      final l = [
+        for (final x in ['30', '30', '45', '240']) h('minutos', 'dato', v: x),
+      ];
+      expect(Habitos(l, ahora).duracion(Asunto.compra), isNull);
+      expect(Habitos(l, ahora).lista().single.seguro, isFalse);
+      l.add(h('minutos', 'dato', v: '40'));
+      expect(Habitos(l, ahora).duracion(Asunto.compra), 40);
+    });
+
+    test('tres saltos seguidos callan la pregunta; olvidar la devuelve', () {
+      final l = [for (var i = 0; i < 3; i++) h('tope', 'salto')];
+      expect(Habitos(l, ahora).seSalta(Asunto.compra, Pregunta.tope), isTrue);
+      final a = Habitos(l, ahora).lista().single;
+      l.removeWhere(a.filas.contains);
+      expect(Habitos(l, ahora).seSalta(Asunto.compra, Pregunta.tope), isFalse);
+    });
+
+    test('lo de hace más de 90 días no cuenta', () {
+      final l = [
+        for (var i = 0; i < 5; i++) h('minutos', 'dato', v: '30', hace: 91),
+      ];
+      expect(Habitos(l, ahora).duracion(Asunto.compra), isNull);
+    });
+
+    test('sin red se cuenta igual y sube después', () async {
+      final r = _Remoto()..cae = true;
+      final repo = HabitosRepository(
+        remoto: r,
+        almacen: MemAlmacen(),
+        reloj: () => ahora,
+      );
+      await repo.anotar(Asunto.compra, 'tope', 'salto');
+      expect(await repo.listar(), hasLength(1));
+      r.cae = false;
+      await repo.sincronizar();
+      expect(r.m, hasLength(1));
+      await repo.olvidarTodo();
+      await repo.sincronizar();
+      expect(r.m, isEmpty);
+      expect(await repo.listar(), isEmpty);
+    });
+  });
+
+  group('cómo te fue', () {
+    final ahora = DateTime.utc(2026, 12, 17, 20);
+    Tarea t(String id, {DateTime? fin, bool hecha = false}) => Tarea(
+      id: id,
+      titulo: 'Tarea $id',
+      completada: hecha,
+      creadaEn: DateTime.utc(2026, 12),
+      actualizadaEn: DateTime.utc(2026, 12),
+      bloqueInicio: fin?.subtract(const Duration(hours: 1)),
+      bloqueFin: fin,
+    );
+    Habito seg(String id, String como, DateTime en) => Habito(
+      id: '$id$como$en',
+      asunto: Asunto.general,
+      que: 'seguimiento',
+      como: como,
+      tareaId: id,
+      creado: en,
+    );
+    final hace1 = ahora.subtract(const Duration(hours: 1));
+
+    test('solo de lo que tuvo un rato que ya pasó, y lo pendiente antes', () {
+      expect(paraPreguntar([t('a')], const [], ahora), isNull);
+      expect(
+        paraPreguntar(
+          [t('a', fin: ahora.add(const Duration(hours: 1)))],
+          const [],
+          ahora,
+        ),
+        isNull,
+      );
+      final s = paraPreguntar(
+        [t('a', fin: hace1, hecha: true), t('b', fin: hace1)],
+        const [],
+        ahora,
+      );
+      expect(s!.tarea.id, 'b');
+      expect(s.hecha, isFalse);
+    });
+
+    test('no repite, y para en dos al día', () {
+      final ya = ahora.subtract(const Duration(minutes: 5));
+      expect(
+        paraPreguntar([t('a', fin: hace1)], [seg('a', 'no_pude', ya)], ahora),
+        isNull,
+      );
+      expect(
+        paraPreguntar(
+          [t('c', fin: hace1)],
+          [seg('a', 'listo', ya), seg('b', 'listo', ya)],
+          ahora,
+        ),
+        isNull,
+      );
+    });
+
+    test('si depende de otro, vuelve a los tres días', () {
+      final x = t('a', fin: ahora.subtract(const Duration(days: 4)));
+      Habito e(int d) => seg('a', 'espera', ahora.subtract(Duration(days: d)));
+      expect(paraPreguntar([x], [e(2)], ahora), isNull);
+      expect(paraPreguntar([x], [e(3)], ahora)!.tarea.id, 'a');
+    });
+  });
+}
+
+class _Remoto extends MemHabitos {
+  bool cae = false;
+  @override
+  Future<List<Habito>> listar(DateTime d) =>
+      cae ? throw Exception() : super.listar(d);
+  @override
+  Future<void> subir(List<Habito> f) =>
+      cae ? throw Exception() : super.subir(f);
+}

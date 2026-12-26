@@ -403,3 +403,41 @@ detalle: «a dieta» junto a un peso.
 No hace sin IA: apagar alarmas (las maneja el Reloj), corregir por frase un
 movimiento viejo (se toca en Plata), adivinar comidas que no están en el catálogo
 ni conversar de temas libres. Cuando no puede, lo dice.
+
+## 15. Matix conversa (`asistente/conversar`, 25-dic-2026)
+
+Primero guarda y después pregunta. Hasta tres preguntas por cosa, de una en una,
+con botones, voz o texto, y siempre "Así está bien". Solo si dijo una sola cosa.
+Funciona en el chat y en la hoja de anotar (hoja corta tras guardar). Sin IA.
+
+- `asunto.dart`: de qué clase es (trámite, entrega, reunión, compra, pago,
+  llamada, viaje, grande, general). `charla.dart`: qué falta según la clase.
+- `respuestas.dart`: lee la respuesta (dato, "no sé", salto, corte, cancelar, otra
+  cosa). Si no entiende lo dice; a la segunda deja lo guardado y termina.
+- `conversador.dart`: el ir y venir. Otra cosa en medio se anota aparte y vuelve a
+  la pregunta. A medias queda en el teléfono: el chat la retoma hasta 24 horas.
+- `pasos.dart`: primeros pasos de algo grande, editables ("quita el 2", "agrega
+  buscar local"). El rato que ofrece sale de `siguienteHueco`, con la agenda real.
+- `habitos*.dart`: cuenta respuestas en `asistente_habitos` (0124), sin guardar lo
+  dicho. Duración: 5 respuestas, la del medio. Franja: 4 de las últimas 5. Tres
+  saltos seguidos callan una pregunta. Categoría: 5 tareas y 80 %; solo se
+  ofrece. Ventana de 90 días. Se ve y se olvida en Atajos, donde también está el
+  interruptor "Matix me pregunta lo que falta".
+- `seguimiento.dart`: "¿Cómo te fue?" en Hoy, de tareas con un rato separado que
+  ya pasó. Una a la vez, dos al día, nunca notificación (`AvisoHoy.soloHoy`).
+
+El motor también entiende "para febrero" (fin de ese mes), "no puedo esta semana"
+(no ofrece días antes) y "mañana en la tarde" (queda "En la tarde" en la nota).
+
+Bancos nuevos (100 frases y 80 respuestas cada uno), escritos sin mirar el código:
+
+| Banco | A ciegas | Tras corregir |
+|---|---|---|
+| conversa_reservado_1 | 73,9 % | 98,3 % |
+| conversa_reservado_2 | 66,1 % | 96,1 % |
+| conversa_reservado_3 | 78,3 % (frases 74 %, respuestas 83,8 %) | 85,6 % |
+
+El número honesto es 78,3 %. Casi todos los fallos en frases son de clase: se guarda bien
+pero pregunta algo menos útil. Los que sí estorban: "mañana temprano" pone las 7
+a. m. sin avisar, "antes que me la corten" y "crear un curso y venderlo" salen
+como dos cosas, y "a las 7" para juntarse queda de mañana (se corrige con un botón).

@@ -1,6 +1,8 @@
 # Matix conversa: te pregunta lo que falta y aprende de ti
 
-Análisis y plan, 25-dic-2026. Nada de esto está en la app todavía.
+Análisis y plan, 25-dic-2026. Las etapas 1 a 4 ya están en la app, sin IA; la 5
+(LLM) sigue sin decidir. Cómo quedó: `Asistente_Sin_IA.md`, sección 15. Lo que
+sigue es el plan original: donde difiera, manda esa sección.
 Maqueta para tocar: `docs/bocetos/matix_conversa.html` (se abre en cualquier
 navegador; datos inventados).
 
@@ -11,11 +13,10 @@ navegador; datos inventados).
   y a cada uno le falta casi siempre lo mismo.
 - **Etapa 1:** dices "tengo que renovar mi DNI", queda guardado al instante y
   Matix hace una sola pregunta, con ratos libres reales de tu agenda.
-- **Aprender necesita uso.** Hoy la base tiene menos de diez tareas terminadas,
-  ninguna en los últimos 30 días, y ningún alias aprendido. Por eso se cuenta
+- **Aprender necesita uso.** Todavía hay poco historial. Por eso se cuenta
   desde la etapa 1, pero no se afirma nada hasta tener datos suficientes.
 - **LLM: ahora no.** Si más adelante hace falta, la opción más sensata depende
-  de qué modelo exacto es tu Honor (sección 3). La decisión vigente (cero IA,
+  de qué modelo exacto es tu Android (sección 3). La decisión vigente (cero IA,
   gratis, sin servidor) sigue igual.
 
 ## 1. La conversación, sin IA
@@ -88,9 +89,8 @@ duración. Ofrece dos ratos, nunca uno que choque.
 | No dependía de mí | Te pregunta de nuevo en tres días, sin contarlo como postergado |
 | No tenía ganas | Deja un primer paso de 10 minutos |
 
-- Una tarjeta a la vez y como máximo un aviso al día, dentro de tus horas
-  despierto. Usa el plan de avisos que ya existe. "Ahora no" vale por todo el
-  día.
+- Una tarjeta a la vez, solo en Hoy y sin notificaciones. "Ahora no" vale por
+  todo el día.
 
 ## 2. Qué aprende y cómo
 
@@ -161,7 +161,7 @@ calculando las reglas, porque un modelo se equivoca con mucha seguridad.
 
 | | Requisitos | Tamaño | Español | Para ti |
 |---|---|---|---|---|
-| Gemini Nano (Android, ML Kit) | Solo modelos en lista. De Honor: 600 Pro, Magic 7, Magic 7 Pro, Magic 7 RSR, Magic 8 Pro, Magic V5, Magic V6, MagicPad 4 [1] | Lo descarga y maneja el sistema | La guía no publica una lista de idiomas para este uso; habría que medirlo | **Depende de tu modelo exacto**, que no está anotado en el repo. Un Honor 400 Pro no alcanza: solo está en la lista de resumir y corregir, no en la de instrucciones libres |
+| Gemini Nano (Android, ML Kit) | Solo modelos en lista. Por ejemplo, de Honor: 600 Pro, Magic 7, Magic 7 Pro, Magic 7 RSR, Magic 8 Pro, Magic V5, Magic V6, MagicPad 4 [1] | Lo descarga y maneja el sistema | La guía no publica una lista de idiomas para este uso; habría que medirlo | **Depende de tu modelo exacto**, que no está anotado en el repo. Un Honor 400 Pro no alcanza: solo está en la lista de resumir y corregir, no en la de instrucciones libres |
 | Gemma 4 E2B (Android o iPhone, LiteRT-LM) | Sin lista cerrada; en un Galaxy S26 Ultra usa de 0.7 a 1.7 GB de memoria [2] | 2.58 GB que se bajan aparte | Google anuncia más de 140 idiomas [3] | Posible en gama alta; en gama media, lento o se cierra |
 | Apple Foundation Models (iPhone) | iPhone 15 Pro en adelante, con Apple Intelligence encendido [4] | Hasta 8 GB del sistema, 14 GB en los más nuevos [5] | Sí, en la lista oficial [5] | Solo si el iPhone es de esos |
 
@@ -228,7 +228,7 @@ Las filas de calidad son mi criterio; no hay una medición propia.
 1. **Etapas 1 a 4 sin LLM.** Dan casi todo lo que pediste y crean el historial.
 2. **Decidir con números.** Tras un mes de uso, mirar cuántas respuestas no se
    entendieron. Si son menos de 1 de cada 10, un LLM no se va a notar.
-3. **Si hace falta:** primero el del teléfono si tu Honor está en la lista,
+3. **Si hace falta:** primero el del teléfono si tu Android está en la lista,
    porque es gratis, privado y sin internet. Si no está, uno de pago barato con
    tope de gasto. Nunca Gemini gratis.
 4. En cualquier caso: apagado de fábrica, un interruptor en Ajustes, y si falla
@@ -398,12 +398,11 @@ cambio de tema y el cierre a medias. Funciona en la hoja de anotar y en el chat.
 
 "¿Cómo te fue?", "¿cuánto te tomó?" y "¿qué te frenó?" en Hoy.
 
-- **Archivos:** `hoy/domain/seguimiento.dart` y su tarjeta; el plan de avisos
-  (`core/notificaciones/plan_avisos.dart`), coordinado con quien lo lleva.
+- **Archivos:** `asistente/conversar/seguimiento.dart` y su hoja. Sin avisos.
 - **Migración aditiva:** `tarea_seguimiento` (tarea, tipo, resultado, minutos,
   freno, hora real).
-- **Pruebas:** nunca dos tarjetas a la vez, nunca más de un aviso al día, nada en
-  horas de sueño, "Ahora no" dura todo el día.
+- **Pruebas:** nunca dos tarjetas a la vez, cero notificaciones, "Ahora no" dura
+  todo el día.
 - **Riesgo:** sentirse vigilado. El tono no reclama y se apaga en Ajustes.
 
 ### Etapa 3. Las otras preguntas y partir en pasos
@@ -458,7 +457,7 @@ que falta".
    Hoy? Recomendado: solo en Hoy al inicio.
 3. **LLM:** seguir sin IA y decidir en un mes con números (recomendado), o
    dejarlo cerrado del todo.
-4. **Dato que falta:** el modelo exacto de tu Honor (Ajustes, Acerca del
+4. **Dato que falta:** el modelo exacto de tu Android (Ajustes, Acerca del
    teléfono) y el de tu iPhone. Solo sirve para la decisión 3.
 
 ## Fuentes (25-dic-2026)

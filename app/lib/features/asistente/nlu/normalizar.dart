@@ -268,7 +268,16 @@ const Map<String, String> _jergaPalabras = {
 final RegExp _palabra = RegExp(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ']+");
 
 String _jerga(String s) {
-  var r = s.replaceAllMapped(_palabra, (m) {
+  // "la chamba" → "el trabajo", "de la chamba" → "del trabajo".
+  var r = s.replaceAllMapped(
+    RegExp(r'\b(?:(de|a)\s+)?la\s+chamba\b', caseSensitive: false),
+    (m) => switch (m[1]?.toLowerCase()) {
+      'de' => 'del trabajo',
+      'a' => 'al trabajo',
+      _ => 'el trabajo',
+    },
+  );
+  r = r.replaceAllMapped(_palabra, (m) {
     final w = m.group(0)!;
     final rep = _jergaPalabras[w.toLowerCase()];
     return rep ?? w;

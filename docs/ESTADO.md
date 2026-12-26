@@ -28,6 +28,13 @@
 > su deuda; "del 10 al 14 de enero" ocupa esos días; títulos sin restos ni
 > detalles perdidos; "mañana no hay clase" ofrece cancelarla en el chat.
 >
+> **MATIX CONVERSA (25-dic-2026), sin IA:** después de guardar pregunta lo que
+> falta (tres como mucho, con botones, voz o texto, y siempre "Así está bien"),
+> en el chat y en la hoja de anotar. Parte lo grande en pasos editables, ofrece
+> ratos libres reales, cuenta tus respuestas (0124, se ven y se olvidan en
+> Atajos) y pregunta "¿Cómo te fue?" solo en Hoy. A ciegas: 78,3 %. Falta
+> probarlo en el teléfono. Detalle: `docs/Asistente_Sin_IA.md`, sección 15.
+>
 > **REDISEÑO (11-dic-2026, 6 pasos hechos):** estructura nueva aprobada por Gian
 > (nota `Proyectos/Matix/Rediseno/Rediseno.md` de la biblioteca). Paso 1 HECHO:
 > barra fija Hoy · Agenda · [Matix] · Vida · Más (se retiró la barra

@@ -5,6 +5,8 @@ import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/estados.dart';
 import '../../asistente/aprendizaje/aprendizaje_providers.dart';
+import '../../asistente/conversar/conversar_providers.dart';
+import '../../asistente/conversar/lo_aprendido.dart';
 import '../domain/atajo.dart';
 import '../providers/atajos_providers.dart';
 import '../../../widgets/refresco_matix.dart';
@@ -43,6 +45,7 @@ class AtajosScreen extends ConsumerWidget {
           onRefresh: () async {
             ref.invalidate(atajosListProvider);
             ref.invalidate(aliasAprendidosProvider);
+            ref.invalidate(loAprendidoProvider);
           },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -86,6 +89,7 @@ class AtajosScreen extends ConsumerWidget {
                 for (final a in lista) _TarjetaAtajo(atajo: a),
               ],
               const _AliasAprendidos(),
+              const LoAprendido(),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: () => editarAtajo(context, ref),

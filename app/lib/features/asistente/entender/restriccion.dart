@@ -20,7 +20,18 @@ const _estoyLleno =
 final _formas = <(RegExp, bool)>[
   // (forma, el grupo 1 es el primer día que sí puede)
   (RegExp('$_noPuedo\\s+(?:sino\\s+)?hasta\\s+(?:despues\\s+del?\\s+)?($_dia)'), true),
+  (
+    RegExp(
+      '(?:recien|solo)\\s+(?:puedo|podria|podre|voy\\s+a\\s+poder)\\s+[a-z]+(?:\\s+[a-z]+)?\\s+(?:a\\s+partir\\s+del?|desde|despues\\s+del?)\\s+($_dia)',
+    ),
+    true,
+  ),
+  (RegExp('(?:(?<=,\\s?)|(?<=pero\\s)|^)no\\s+antes\\s+del?\\s+($_dia)'), true),
+  (RegExp('(?:antes\\s+no\\s*,?\\s*)?desde\\s+($_dia)\\s+(?:recien|nomas|si\\s+puedo)'), true),
+  (RegExp('($_tramo)\\s+no\\s+tengo\\s+(?:ni\\s+(?:un|1)\\s+(?:sol|centavo|mango)|plata|dinero|efectivo|carro|movilidad|internet)'), false),
+  (RegExp('($_dia)\\s+recien\\s+(?:puedo|podria|podre|tengo\\s+tiempo)'), true),
   (RegExp('$_noPuedo\\s+antes\\s+del?\\s+($_dia)'), true),
+  (RegExp('antes\\s+del?\\s+($_dia)\\s+(?:$_noPuedo|imposible)'), true),
   (
     RegExp(
       '(?:recien|solo|a\\s+partir\\s+del?|desde|despues\\s+del?)\\s+($_dia)\\s+(?:recien\\s+)?(?:l[oa]\\s+)?(?:puedo|podria|podre|voy\\s+a\\s+poder|estoy\\s+libre|estare\\s+libre|tengo\\s+tiempo|me\\s+desocupo|me\\s+libero)',
@@ -38,6 +49,10 @@ final _formas = <(RegExp, bool)>[
     true,
   ),
   (RegExp('(?:por\\s+|en\\s+)?($_tramo)\\s+(?:ya\\s+)?(?:$_noPuedo|$_estoyLleno|imposible|es\\s+imposible|nada)'), false),
+  (
+    RegExp('(?<=,\\s?)(?:pero\\s+)?recien\\s+(?:a\\s+partir\\s+del?|desde|para|despues\\s+del?)\\s+($_dia)(?:\\s+(?:me|l[oa]|estoy|tengo|hay|abren|atienden|puedo|voy|regreso|vuelvo|llego|cobro)(?:\\s+[a-z]+){0,5})?(?=\$|,)'),
+    true,
+  ),
   (RegExp('(?:$_noPuedo|$_estoyLleno|imposible)\\s+(?:en\\s+|por\\s+|para\\s+)?($_tramo)'), false),
 ];
 
@@ -61,7 +76,7 @@ Restriccion? leerRestriccion(
     ..._formas,
     if (respuesta) ...[
       ..._formasRespuesta,
-      (RegExp('^($_tramo)\\s+no(?:\\s+creo)?\$'), false),
+      (RegExp('^($_tramo)\\s+no(?:\\s+creo)?(?=\$|,|\\s+(?:porque|que|estoy|tengo|ando))'), false),
     ],
   ];
   for (final (re, si) in formas) {
@@ -77,6 +92,18 @@ Restriccion? leerRestriccion(
 
 /// La frase sin la restricción, o null si no hay ninguna o si no queda nada.
 ({String resto, DateTime desde})? quitarRestriccion(String s, DateTime ahora) {
+  final una = _quitarUna(s, ahora);
+  // "este finde no puedo, recién desde el lunes": se dice dos veces.
+  final dos = una == null ? null : _quitarUna(una.resto, ahora);
+  return dos == null
+      ? una
+      : (
+          resto: dos.resto,
+          desde: dos.desde.isAfter(una!.desde) ? dos.desde : una.desde,
+        );
+}
+
+({String resto, DateTime desde})? _quitarUna(String s, DateTime ahora) {
   final r = leerRestriccion(s, ahora);
   if (r == null) return null;
   var a = s

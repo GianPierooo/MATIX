@@ -208,7 +208,10 @@ class SincronizadorAvisos {
     _ref.listen<AsyncValue<List<AvisoHoy>>>(avisosHoyProvider, (_, s) {
       final v = s.valueOrNull;
       if (v == null) return;
-      unawaited(actualizarLoImportante([for (final a in v) a.titulo]));
+      unawaited(actualizarLoImportante([
+        for (final a in v)
+          if (!a.soloHoy) a.titulo,
+      ]));
     }, fireImmediately: true);
     // Deudas que vencen (Finanzas): sin red se queda lo último que se vio.
     _ref.listen<List<AvisoPago>>(avisosDeudasProvider, (_, v) {

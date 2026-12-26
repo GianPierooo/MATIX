@@ -294,6 +294,69 @@ List<Trozo> _juntar(List<Trozo> ts) {
         );
         continue;
       }
+      // "netflix, pagar netflix": lo primero solo anuncia lo segundo.
+      if (RegExp(r'^[a-zñ]+(?:\s[a-zñ]+)?$').hasMatch(a) &&
+          tiemposDe(a).isEmpty &&
+          reInfDebil.hasMatch(n.replaceFirst(RegExp(r'^(?:(?:hay|tengo)\s+que|debo|toca)\s+'), '')) &&
+          RegExp('\\s$a(?:\\s|\$)').hasMatch(n)) {
+        out
+          ..removeLast()
+          ..add(t);
+        continue;
+      }
+      // "ir a Puno por el velorio, hoy en la noche salgo": su fecha.
+      final sale = tiempoAl(n);
+      if (sale != null &&
+          !sale.pasado &&
+          n.length == t.texto.length &&
+          RegExp(r'^\s*(?:(?:salgo|salimos|viajo|viajamos|parto|voy|vamos|(?:l[oa]\s+)?(?:entrego|presento|empiezo|arranco|toca|vence|cierra|cierran)))\s*$')
+              .hasMatch(n.substring(sale.fin)) &&
+          tiemposDe(a).isEmpty &&
+          !reCharla.hasMatch(a) &&
+          !rePregunta.hasMatch(a)) {
+        out.add(
+          Trozo('${out.removeLast().texto} ${t.texto.substring(0, sale.fin)}'),
+        );
+        continue;
+      }
+      // "me dejaron una monografía, es para el 15": su fecha.
+      final para = RegExp(
+        r'^(?:y\s+)?(?:(?:es|era|seria|va|vence|se\s+entrega|la\s+entrega\s+es|toca|lo\s+(?:entrego|presento)|la\s+(?:entrego|presento))\s+)+(?=para\s|el\s|este\s|manana|hoy|pasado|la\s|a\s)',
+      ).firstMatch(n);
+      final suya = para == null ? null : tiempoAl(n, para.end);
+      if (suya != null &&
+          suya.fin == n.length &&
+          n.length == t.texto.length &&
+          tiemposDe(a).isEmpty &&
+          !reCharla.hasMatch(a) &&
+          !rePregunta.hasMatch(a)) {
+        out.add(
+          Trozo('${out.removeLast().texto} ${t.texto.substring(para!.end)}'),
+        );
+        continue;
+      }
+      // "mañana vence el recibo del internet, hay que pagarlo".
+      final eso = RegExp(
+        r'^(?:(?:hay|tengo)\s+que\s+|debo\s+|toca\s+|falta\s+|(?:lo\s+)?voy\s+a\s+)?(pagar|recoger|entregar|renovar|revisar|devolver|responder|firmar)l[oa]s?(\s+.+)?$',
+      ).firstMatch(n);
+      final llego = RegExp(
+        r'^(?:ya\s+)?(?:(?:me|nos)\s+)?(?:vencen?|llego|llegaron|vino|vinieron|toca|salio)\s+(?=(?:el|la|los|las|mi|mis|un|una)\s)',
+      );
+      if (eso != null && a.length == out.last.texto.length) {
+        final ini = _quitarTiempoInicial(out.last.texto);
+        final v = llego.firstMatch(normFecha(ini.resto));
+        if (v != null) {
+          out
+            ..removeLast()
+            ..add(
+              Trozo(
+                'tengo que ${eso[1]} ${ini.resto.substring(v.end)}${eso[2] ?? ''} ${ini.tiempo}'
+                    .trim(),
+              ),
+            );
+          continue;
+        }
+      }
       // "la luz vino 86 y ya la pagué": es lo mismo.
       if (RegExp(
             r'^(?:ya\s+)?(?:la|lo|las|los)\s+(?:pague|cancele|compre|anote)$',
@@ -1307,9 +1370,12 @@ _Cuando _cuando(
   final hayNumero = usados.any(
     (t) =>
         t.hora &&
-        RegExp(
-          r'\d|mediodia',
-        ).hasMatch(n.substring(t.ini, t.fin).replaceAll(reRangoDias, '')),
+        // Solo lo que es hora: "el 28 en la mañana" no trae ninguna.
+        t.partes.any(
+          (p) =>
+              p.hora &&
+              RegExp(r'\d|mediodia').hasMatch(n.substring(p.ini, p.fin)),
+        ),
   );
   // "mi sobrina que cumple el domingo": el día es parte de lo que dijo.
   final deOtro = dia == null
@@ -1367,8 +1433,9 @@ _Cuando _cuando(
   }
   final conHora = usados.any(
     (t) =>
-        t.hora &&
-        _numeroHora.hasMatch(n.substring(t.ini, t.fin)) &&
+        t.partes.any(
+          (p) => p.hora && _numeroHora.hasMatch(n.substring(p.ini, p.fin)),
+        ) &&
         !RegExp(r'^\s*(?:por|durante)\s').hasMatch(n.substring(t.ini, t.fin)),
   );
   var heredado = false;
@@ -1429,6 +1496,19 @@ _Cuando _cuando(
     if (previo.isAfter(ahora)) {
       l = LecturaFecha(inicio: previo, textoLimpio: l.textoLimpio);
     }
+  }
+  // "el jueves a las 7" dicho un jueves es el otro: para hoy diría "hoy".
+  if (l != null &&
+      l.recurrencia == null &&
+      _soloDia(l.inicio) == _soloDia(ahora) &&
+      RegExp(
+        '\\b${_semana.split('|')[ahora.weekday - 1]}\\b',
+      ).hasMatch(normFecha(dicha)) &&
+      !RegExp(r'\b(?:hoy|este|esta)\b|\d\s+de\s').hasMatch(normFecha(dicha))) {
+    l = LecturaFecha(
+      inicio: l.inicio.add(const Duration(days: 7)),
+      textoLimpio: l.textoLimpio,
+    );
   }
   return _Cuando(
     lectura: l,

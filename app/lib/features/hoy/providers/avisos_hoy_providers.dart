@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../agenda/providers/avisos_agenda_providers.dart';
+import '../../asistente/conversar/conversar_providers.dart';
 import '../../ejercicio/providers/ejercicio_providers.dart';
 import '../../finanzas/application/avisos_hoy_finanzas.dart';
 import '../../metas/providers/metas_providers.dart';
@@ -135,6 +136,7 @@ final List<FutureProvider<List<AvisoHoy>>> _fuentes = [
   avisosHoyMetasProvider,
   _avisosSuenoComoHoy,
   _avisosEjercicioComoHoy,
+  avisosSeguimientoProvider,
 ];
 
 /// Todos los avisos de hoy, sin descartados y ordenados por urgencia.

@@ -4,6 +4,9 @@ import '../../../core/comandos/ruta_rapida.dart' as ruta;
 import '../../asistente/aprendizaje/aprendizaje_repository.dart';
 import '../../asistente/entender/cosa.dart';
 import '../../asistente/consultas/comandos_charla.dart';
+import '../../asistente/conversar/asunto.dart';
+import '../../asistente/conversar/conversador.dart';
+import '../../asistente/conversar/respuestas.dart' show sinEntrada;
 import '../../asistente/entender/dicho.dart';
 import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
@@ -64,7 +67,9 @@ class MatixChatLocal implements MatixChatRepository {
     AprendizajeRepository? aprendizaje,
     GuardadorCosas? guardador,
     Future<DatosAreas> Function()? datosAreas,
+    Conversador? conversador,
   }) : _tareas = tareas,
+       _conversador = conversador,
        _guardador = guardador,
        _datosAreas = datosAreas,
        _atajos = atajos,
@@ -304,6 +309,9 @@ class MatixChatLocal implements MatixChatRepository {
   /// Lo que aprende de las correcciones (fase 6); null en tests viejos.
   final AprendizajeRepository? _aprendizaje;
 
+  /// Pregunta lo que falta después de guardar; null: no pregunta nada.
+  final Conversador? _conversador;
+
   /// Pregunta abierta del turno anterior (meridiano o elegir tarea).
   _Espera? _espera;
 
@@ -331,6 +339,20 @@ class MatixChatLocal implements MatixChatRepository {
     String? documentoTexto,
     String? idempotencyKey,
   }) async {
+    final t = await _enviar(mensaje, imagenes, documentoTexto);
+    _chips = {for (final c in t.correcciones) c.mensaje};
+    return t;
+  }
+
+  /// Lo que mandan los botones de corregir del último turno: es sobre lo
+  /// recién guardado, no una respuesta a la pregunta abierta.
+  Set<String> _chips = const {};
+
+  Future<ChatTurno> _enviar(
+    String mensaje,
+    List<String> imagenes,
+    String? documentoTexto,
+  ) async {
     if (imagenes.isNotEmpty || (documentoTexto?.isNotEmpty ?? false)) {
       _espera = null;
       return _turno(
@@ -346,6 +368,38 @@ class MatixChatLocal implements MatixChatRepository {
     if (espera != null) {
       final r = await _resolverEspera(espera, limpio, ahora);
       if (r != null) return r;
+    }
+
+    final charla = _conversador;
+    if (charla != null) {
+      if (charla.abierta) {
+        final d = await _deshacerDicho(limpio, ahora);
+        if (d != null) return d;
+      }
+      final paso =
+          charla.abierta &&
+              _chips.contains(mensaje) &&
+              !mensaje.startsWith('ponla en la categoría')
+          ? const PasoCharla.otraCosa()
+          : await charla.responder(mensaje, ahora, memoria: memoria);
+      if (paso != null && paso.otraCosa) {
+        // Algo distinto a mitad de la charla: se anota y se retoma.
+        return charla.volver(await _otraCosa(mensaje, ahora), ahora);
+      }
+      final t = paso?.turno;
+      if (t != null) {
+        _ultima = null;
+        final u = t.deshacer;
+        if (u != null) {
+          _deshacible = (deshacer: u, tablas: t.tablasCambiadas, cuando: ahora);
+        }
+        return t;
+      }
+      if (_tengoCosas.hasMatch(fechas.normFecha(limpio).trim())) {
+        return _turno(
+          'Cuéntame, ¿qué es? Dímelo con tus palabras, una cosa o varias.',
+        );
+      }
     }
 
     final atajo =
@@ -367,7 +421,9 @@ class MatixChatLocal implements MatixChatRepository {
         await _entender(limpio, ahora);
     if (entendido != null) {
       _recordarUltima(mensaje, entendido, ahora);
-      return entendido;
+      return charla == null
+          ? entendido
+          : _empezarCharla(charla, mensaje, entendido, ahora);
     }
 
     if (fechas.haySenalDeFecha(limpio) && _pareceCrear(limpio)) {
@@ -377,6 +433,63 @@ class MatixChatLocal implements MatixChatRepository {
       );
     }
     return _preguntarQueQuiso(mensaje);
+  }
+
+  static final _tengoCosas = RegExp(
+    r'^(?:hoy\s+)?(?:tengo|hay)\s+(?:algo|(?:una|muchas|varias|mil|unas|un\s+monton\s+de)?\s*cosas?)(?:\s+pendientes?)?\s+(?:que|por|para)\s+hacer(?:\s+hoy)?$',
+  );
+
+  /// Lo que quedó a medias, para retomarlo al abrir el chat.
+  Future<ChatTurno?> pendiente() async => _conversador?.pendiente(_reloj());
+
+  Future<ChatTurno> _otraCosa(String mensaje, DateTime ahora) async {
+    final m = sinEntrada(mensaje);
+    final limpio = prepararFrase(m);
+    final t = await _porCosas(m, limpio, ahora) ?? await _entender(limpio, ahora);
+    if (t == null) return _preguntarQueQuiso(m);
+    _recordarUltima(m, t, ahora);
+    _ultima = null; // "mejor el viernes" es de la charla, no de esto
+    return t;
+  }
+
+  /// Si se guardó UNA tarea o un plan, pregunta lo que falta.
+  Future<ChatTurno> _empezarCharla(
+    Conversador charla,
+    String mensaje,
+    ChatTurno t,
+    DateTime ahora,
+  ) async {
+    final r = memoria.ultimo(ahora: ahora);
+    // Los botones para cambiar la hora siguen abajo; una sola pregunta a la vez.
+    final base = ChatTurno(
+      respuesta: t.respuesta
+          .replaceFirst(' ¿Era otra hora? Toca la corrección de abajo.', ''),
+      toolsUsadas: t.toolsUsadas,
+      tablasCambiadas: t.tablasCambiadas,
+      opciones: t.opciones,
+      guardado: t.guardado,
+      tarjetas: t.tarjetas,
+      correcciones: t.correcciones,
+      deshacer: t.deshacer,
+    );
+    final cs = segunLoAprendido(entender(mensaje, ahora), _aprendizaje);
+    if (cs.length != 1 ||
+        cs.single.tipo != TipoCosa.tarea && cs.single.tipo != TipoCosa.evento ||
+        r == null ||
+        r.cuando != ahora ||
+        !t.toolsUsadas.any((x) => x == 'crear_tarea' || x == 'crear_evento') ||
+        t.opciones != null ||
+        base.respuesta.contains('¿')) {
+      if (t.tablasCambiadas.isNotEmpty) await charla.cerrar();
+      return t;
+    }
+    return charla.empezar(
+      cs.single,
+      esEvento: r.tipo == 'evento',
+      id: r.id,
+      base: base,
+      ahora: ahora,
+    );
   }
 
   /// El registro de comandos (con pedidos compuestos y empates). null si

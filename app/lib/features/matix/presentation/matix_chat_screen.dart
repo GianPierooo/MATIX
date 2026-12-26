@@ -99,6 +99,9 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(chatMatixProvider.notifier).retomarCharla();
+    });
   }
 
   @override

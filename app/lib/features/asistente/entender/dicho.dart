@@ -41,6 +41,15 @@ final List<(RegExp, String)> _dictado = [
   (_re('^compra (?=(?:s/ ?)?\\d+(?:[.,]\\d+)? (?:soles )?(?:en|de|por)$_f)'), 'gasté '),
   (_re('^(?:el |un )?gasto de (?=(?:s/ ?)?\\d)'), 'gasté '),
   (_re('${_i}a la noche$_f'), 'en la noche'),
+  // "este 30", "el 2 a más tardar".
+  (_re('${_i}(?:para )?este (\\d{1,2})(?=\$|,| (?:a|en|por|y|tengo|hay|vence)$_f)'), r'el $1'),
+  (_re('(?:^|,? )(?:a m[aá]s tardar|como m[aá]ximo|a lo mucho)$_f'), ''),
+  (_re('${_i}(?:bien )?tempranito$_f'), 'temprano'),
+  (_re('${_i}(?:en|por) la (ma[ñn]an|tard)it?a$_f'), r'en la $1a'),
+  (_re('${_i}(?:en|por) la (?:nochecita|nochesita)$_f'), 'en la noche'),
+  (_re('${_i}ahorita (?=(?:en|por) la (?:ma[ñn]ana|tarde|noche)$_f)'), 'hoy '),
+  (_re('^(?:tengo|me dieron|me muero de|ando con) ganas de (?=\\p{L}+[aei]r)'), 'quiero '),
+  (_re('^me (?=(?:tengo que|quiero|debo|voy a) \\p{L}+[aei]r(?:me|le|lo|la)?$_f)'), ''),
   (_re('(?<=\\p{L}) (?:pe|pes|pues),'), ','),
   // Plata dicha de otra forma.
   (_re('$_i(?:1 |un )?sol (?:con )?(?:50|cincuenta)$_f'), '1.50 soles'),
@@ -133,7 +142,7 @@ final List<(RegExp, String)> _dictado = [
   (_re('${_i}(?:lebant)(?=\\p{L})'), 'levant'),
   (
     _re(
-      '${_i}(?:oye|oe|hey|hola)?\\s*(?:causa|bro|pata|broder|hermano|amigo)$_f[,]?\\s+(?=(?:recu|haz|pon|an[oó]t|ag[eé]n|ap[uú]n|tengo|gast|pagu|que ))',
+      '$_i(?<!(?:mi|un|tu|su|al|el|otro) )(?:oye|oe|hey|hola)?\\s*(?<!(?:mi|un|tu|su|al|el|otro) )(?:causa|bro|pata|broder|hermano|amigo)$_f[,]?\\s+(?=(?:recu|haz|pon|an[oó]t|ag[eé]n|ap[uú]n|tengo|gast|pagu|que ))',
     ),
     '',
   ),
@@ -150,7 +159,7 @@ final List<(RegExp, String)> _dictado = [
   ),
   (
     _re(
-      '${_i}este$_f(?=[,\\s]*(?:eh|y|a ver|tambi[eé]n|\\d|que|tengo|hay|me|'
+      '${_i}este$_f(?=[,\\s]*(?:eh|y|a ver|tambi[eé]n|\\d|que|tengo|hay|me(?!s$_f)|'
       'gast|pagu|compr|recu|ag[eé]nd|anot|\\p{L}+(?:ar|er|ir)$_f))',
     ),
     ' ',

@@ -34,8 +34,12 @@ class BandejaAvisosScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(bandejaProvider);
-    final pendientes =
-        ref.watch(avisosHoyProvider).valueOrNull ?? const <AvisoHoy>[];
+    // Lo que es solo de Hoy (¿Cómo te fue?) no es un aviso.
+    final pendientes = [
+      for (final a
+          in ref.watch(avisosHoyProvider).valueOrNull ?? const <AvisoHoy>[])
+        if (!a.soloHoy) a,
+    ];
     return Scaffold(
       appBar: AppBar(
         title: const Text('Avisos'),

@@ -107,8 +107,16 @@ extension _Cosas on MatixChatLocal {
     final cosas = segunLoAprendido(entender(original, ahora), _aprendizaje);
     if (cosas.isEmpty) return null;
     if (cosas.length > 1) return _variasCosas(g, cosas, ahora);
-    final c = cosas.single;
+    var c = cosas.single;
     if (_conversa(c)) return _conversarSola(c, limpio, ahora);
+    // "reunión con mi asesor": se sabe qué es; el día se lo pregunta.
+    if (_conversador != null &&
+        !c.segura &&
+        c.tipo == TipoCosa.tarea &&
+        c.titulo.trim().split(' ').length <= 8 &&
+        asuntoDe(c.titulo, dicho: c.texto) != Asunto.general) {
+      c = c.copyWith(segura: true);
+    }
     // Sin fecha y sin saber qué es: se pregunta qué quiso decir.
     if (!c.segura && c.inicio == null || c.titulo.trim().isEmpty) return null;
     final gana = registro.mejor(limpio, ahora);

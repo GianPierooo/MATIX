@@ -77,7 +77,9 @@ class MemEventos extends Fake implements EventosRepository {
       iniciaEn: leer('inicia_en', e.iniciaEn)!,
       terminaEn: leer('termina_en', e.terminaEn),
       todoElDia: cambios['todo_el_dia'] as bool? ?? e.todoElDia,
-      ubicacion: e.ubicacion,
+      ubicacion: cambios.containsKey('ubicacion')
+          ? cambios['ubicacion'] as String?
+          : e.ubicacion,
       recordatorioOffsetMin: e.recordatorioOffsetMin,
       regla: e.regla,
       origen: e.origen,

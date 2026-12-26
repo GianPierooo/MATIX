@@ -41,7 +41,11 @@ class AvisoHoy {
     this.ruta,
     this.descartable = true,
     this.alAccionar,
+    this.soloHoy = false,
   });
+
+  /// Se ve en Hoy pero no va al resumen de la mañana ni a los widgets.
+  final bool soloHoy;
 
   /// Único y ESTABLE durante el día (p. ej. 'pago:<uuid>', 'sueno:dormir'):
   /// con él se recuerda "descartado por hoy".
@@ -88,6 +92,7 @@ class AvisoHoy {
     detalle: detalle ?? this.detalle,
     accion: accion,
     ruta: ruta,
+    soloHoy: soloHoy,
     descartable: descartable,
     alAccionar: alAccionar ?? this.alAccionar,
   );
