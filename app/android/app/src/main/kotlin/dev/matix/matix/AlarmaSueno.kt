@@ -282,7 +282,7 @@ class AlarmaService : Service() {
         const val SUAVE_MS = 60_000L
         const val SUAVE_DB_INICIAL = -30f
         /** Sonido suave: el pad de los sonidos para dormir de la app. */
-        const val SUAVE_ASSET = "flutter_assets/assets/sonido/ambientes/pad.m4a"
+        const val SUAVE_ASSET = "flutter_assets/assets/sonido/ambientes/fondo_pad.m4a"
 
         /** Volumen (0..1) a [t] (0..1) de la subida: lineal en decibeles. */
         fun volumenSuave(t: Float): Float {

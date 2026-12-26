@@ -35,7 +35,7 @@ final ambientesCamaProvider = Provider<List<AmbienteCama>>(
 
 /// El que suena (su clave) o null.
 final ambienteCamaSonandoProvider = Provider<String?>(
-  (ref) => ref.watch(ambienteProvider)?.clave,
+  (ref) => ref.watch(ambienteProvider).ambiente?.clave,
 );
 
 /// Apagar el ambiente.
@@ -44,8 +44,12 @@ final detenerAmbienteCamaProvider = Provider<Future<void> Function()>(
       () => ref.read(ambienteProvider.notifier).detener(),
 );
 
-/// Al decir buenas noches el sonido de fondo debe bajar poco a poco. El motor
-/// de main solo sabe iniciar y detener; bajar despacio llega con la ronda 2
-/// de sonidos de APP (`atenuar(nivel, en:)`). Hasta entonces no se toca: el
-/// sonido sigue igual (cortarlo de golpe despertaría).
-Future<void> bajarAmbienteCama(Ref ref) async {}
+/// Al decir buenas noches el sonido de fondo pasa a su versión para dormir:
+/// en 30 min se vuelve más oscuro y baja, poco a poco (cortarlo de golpe
+/// despertaría). Si no suena, no se prende: no lo pidió. Sin sumarle otra
+/// bajada encima.
+Future<void> bajarAmbienteCama(Ref ref) async {
+  final e = ref.read(ambienteProvider);
+  if (!e.sonando || e.paraDormir) return;
+  await ref.read(ambienteProvider.notifier).cambiarParaDormir(true);
+}

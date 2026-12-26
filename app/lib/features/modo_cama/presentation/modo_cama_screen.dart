@@ -585,7 +585,7 @@ class _Reloj extends StatelessWidget {
                 style: TextStyle(
                   color: _ambar,
                   fontSize: hora,
-                  fontWeight: FontWeight.w300,
+                  fontWeight: FontWeight.w400,
                   height: 1,
                 ),
               ),
@@ -652,12 +652,6 @@ class _Charla extends StatelessWidget {
     final e = estado;
     String plata(String t) => mostrarPlata ? t : ocultarPlata(t);
     final texto = aviso ?? plata(e.matix);
-    // Las respuestas largas bajan un poco la letra en vez de cortarse.
-    final tam = texto.length > 110
-        ? letra * 0.64
-        : texto.length > 70
-        ? letra * 0.78
-        : letra;
     final oido = e.dijiste.isNotEmpty && e.activa ? plata(e.dijiste) : '';
     return Column(
       children: [
@@ -681,13 +675,31 @@ class _Charla extends StatelessWidget {
               alignment: Alignment.topCenter,
               children: [...previos, ?actual],
             ),
-            child: Text(
-              texto,
+            child: LayoutBuilder(
               key: ValueKey(texto),
-              textAlign: TextAlign.center,
-              maxLines: 6,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: _ambarSuave, fontSize: tam, height: 1.2),
+              builder: (context, c) {
+                // Las respuestas largas bajan la letra hasta entrar enteras
+                // en vez de cortarse (medido, no por cantidad de letras).
+                final tam = letraQueEntra(
+                  texto,
+                  letra,
+                  c.maxWidth,
+                  c.maxHeight,
+                  MediaQuery.textScalerOf(context),
+                  DefaultTextStyle.of(context).style,
+                );
+                return Text(
+                  texto,
+                  textAlign: TextAlign.center,
+                  maxLines: 8,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _ambarSuave,
+                    fontSize: tam,
+                    height: 1.2,
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -849,4 +861,34 @@ class _AjustesCama extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// El tamaño de letra más grande (desde [letra], bajando de a 8 %, nunca menos
+/// de la mitad) con el que [texto] entra entero en [ancho] x [alto]. Puro.
+double letraQueEntra(
+  String texto,
+  double letra,
+  double ancho,
+  double alto,
+  TextScaler escala,
+  TextStyle base,
+) {
+  if (!ancho.isFinite || !alto.isFinite) return letra;
+  var tam = letra;
+  while (tam > letra * 0.5) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: texto,
+        style: base.copyWith(fontSize: tam, height: 1.2),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      textScaler: escala,
+    )..layout(maxWidth: ancho);
+    final entra = tp.height <= alto;
+    tp.dispose();
+    if (entra) break;
+    tam *= 0.92;
+  }
+  return tam;
 }
