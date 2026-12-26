@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'api/matix_client.dart';
-import 'config.dart';
 import 'core/notificaciones/acciones_notif.dart'
     show posponerAvisoA, tituloDeAviso;
 import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
@@ -32,9 +31,7 @@ import 'features/matix/providers/asistente_providers.dart'
     show asistenteLocalProvider;
 import 'features/apuntes/presentation/editor_apunte_screen.dart';
 import 'features/apuntes/providers/apuntes_providers.dart';
-import 'features/briefing/presentation/briefing_screen.dart';
 import 'features/cierre/presentation/cierre_dia_screen.dart';
-import 'features/cierre/presentation/cierre_screen.dart';
 import 'features/manana/presentation/resumen_manana_screen.dart';
 import 'features/semana/presentation/tu_semana_screen.dart';
 import 'features/repaso/presentation/repaso_semanal_screen.dart';
@@ -237,29 +234,21 @@ class _MatixAppState extends ConsumerState<MatixApp>
     //    replanificar, despertar, rollover invalidan `planDiaProvider` → al
     //    re-resolver, este listener empuja la versión fresca). Cubre también la
     //    primera carga. Fuente única: el plan determinista que ya calculamos.
-    if (MatixConfig.cerebroActivo) {
-      ref.listenManual<AsyncValue<dynamic>>(planDiaProvider, (_, next) {
-        next.whenData(
-          (plan) => unawaited(WidgetService.actualizar(plan, DateTime.now())),
-        );
-      }, fireImmediately: true);
-    } else {
-      // Sin cerebro el widget se arma en local con las tareas y los eventos
-      // de hoy (la misma lógica de la pantalla Hoy). Se re-empuja cuando
-      // cambian (crear, completar, mover: todo invalida esas listas), al
-      // volver a la app y a la medianoche de Lima.
-      ref.listenManual<AsyncValue<dynamic>>(
-        tareasProvider,
-        (_, _) => _empujarWidgetHoy(),
-        fireImmediately: true,
-      );
-      ref.listenManual<AsyncValue<dynamic>>(
-        eventosProvider,
-        (_, _) => _empujarWidgetHoy(),
-        fireImmediately: true,
-      );
-      _programarWidgetMedianoche();
-    }
+    // Sin cerebro el widget se arma en local con las tareas y los eventos
+    // de hoy (la misma lógica de la pantalla Hoy). Se re-empuja cuando
+    // cambian (crear, completar, mover: todo invalida esas listas), al
+    // volver a la app y a la medianoche de Lima.
+    ref.listenManual<AsyncValue<dynamic>>(
+      tareasProvider,
+      (_, _) => _empujarWidgetHoy(),
+      fireImmediately: true,
+    );
+    ref.listenManual<AsyncValue<dynamic>>(
+      eventosProvider,
+      (_, _) => _empujarWidgetHoy(),
+      fireImmediately: true,
+    );
+    _programarWidgetMedianoche();
     //  - Tap en un ítem del widget → deep link (abre Matix en la pantalla
     //    correspondiente). Reusa el mismo enrutado que las notificaciones.
     //    Android, y el iPhone solo con la extensión prendida (kWidgetsIos);
@@ -649,23 +638,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
   }
 
   void _refrescarWidgetEnResume() {
-    if (!MatixConfig.cerebroActivo) {
-      _empujarWidgetHoy();
-      _programarWidgetMedianoche();
-      return;
-    }
-    final plan = ref.read(planDiaProvider).valueOrNull;
-    final ahora = DateTime.now();
-    final hoyIso =
-        '${ahora.year.toString().padLeft(4, '0')}-'
-        '${ahora.month.toString().padLeft(2, '0')}-'
-        '${ahora.day.toString().padLeft(2, '0')}';
-    if (plan == null || plan.fecha != hoyIso) {
-      ref.invalidate(planDiaProvider);
-    }
-    if (plan != null) {
-      unawaited(WidgetService.actualizar(plan, ahora));
-    }
+    _empujarWidgetHoy();
+    _programarWidgetMedianoche();
   }
 
   /// Refresca las notis proactivas locales al volver al frente. Throttled por
@@ -827,9 +801,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
     if (payload == 'briefing') {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(
-          builder: (_) => MatixConfig.cerebroActivo
-              ? const BriefingScreen()
-              : const ResumenMananaScreen(),
+          builder: (_) => const ResumenMananaScreen(),
         ),
       );
     } else if (payload == 'cierre_dia') {
@@ -847,9 +819,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
     } else if (payload == 'cierre') {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(
-          builder: (_) => MatixConfig.cerebroActivo
-              ? const CierreScreen()
-              : const CierreDiaScreen(),
+          builder: (_) => const CierreDiaScreen(),
         ),
       );
     } else if (payload == 'repaso') {

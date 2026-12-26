@@ -11,10 +11,9 @@ final asistenteLocalProvider = Provider<bool>(
   (_) => MatixConfig.asistenteLocal,
 );
 
-/// ¿Se puede abrir el chat desde la app? Con el chat con IA o con el
-/// asistente local.
+/// ¿Se puede abrir el chat desde la app? Solo con el asistente local.
 final chatDisponibleProvider = Provider<bool>(
-  (ref) => MatixConfig.chatIaActivo || ref.watch(asistenteLocalProvider),
+  (ref) => ref.watch(asistenteLocalProvider),
 );
 
 /// Abre "Pregúntale a Matix" (la pestaña del centro) desde cualquier lado.

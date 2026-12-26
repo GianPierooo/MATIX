@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../config.dart';
 import '../../../core/areas_visibles.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/hub_refresh.dart';
@@ -19,7 +18,6 @@ import '../../asistente/aprendizaje/aprendizaje_repository.dart';
 import '../../asistente/conversar/conversar_providers.dart';
 import '../../asistente/conversar/pregunta_sheet.dart';
 import '../../asistente/entender/aprendido.dart';
-import '../../asistente/entender/cosa.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/entender_providers.dart';
 import '../../asistente/entender/guardar_cosas.dart';
@@ -1003,10 +1001,8 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                         ),
                       ),
                   ],
-                  if (!MatixConfig.chatIaActivo) ...[
-                    const SizedBox(height: 12),
-                    const FilaChatPronto(),
-                  ],
+                  const SizedBox(height: 12),
+                  const FilaChatPronto(),
                 ],
               ),
             ),

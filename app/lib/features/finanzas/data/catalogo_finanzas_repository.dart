@@ -1,7 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/catalogo_finanzas.dart';
-import '../domain/moneda.dart';
 import '../domain/movimiento.dart';
 
 /// Cuentas y categorías de Finanzas (tablas `fin_cuentas` y

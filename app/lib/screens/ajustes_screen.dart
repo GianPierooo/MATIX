@@ -9,35 +9,17 @@ import '../api/matix_client.dart';
 import '../config.dart';
 import '../core/notificaciones_service.dart';
 import '../core/plataforma.dart';
-import '../core/providers.dart';
 import '../features/widgets_inicio/presentation/widgets_inicio_screen.dart';
 import '../features/avisos/presentation/notificaciones_screen.dart';
 import '../features/atajos/presentation/atajos_screen.dart';
 import '../features/autoupdate/data/update_service.dart';
 import '../features/autoupdate/presentation/update_dialog.dart';
 import '../features/autoupdate/providers/update_providers.dart';
-import '../features/briefing/data/briefing_prefs.dart';
-import '../features/briefing/presentation/briefing_screen.dart';
-import '../features/briefing/providers/briefing_providers.dart';
-import '../features/cierre/data/cierre_prefs.dart';
-import '../features/cierre/presentation/cierre_dia_screen.dart';
-import '../features/cierre/presentation/cierre_screen.dart';
-import '../features/cierre/providers/cierre_providers.dart';
 import '../features/google/presentation/conexion_google_tile.dart';
-import '../features/spotify/presentation/conexion_spotify_tile.dart';
-import '../features/matix/presentation/accesibilidad_screen.dart';
 import '../features/matix/presentation/voz_matix_screen.dart';
-import '../features/memoria/presentation/sobre_mi_screen.dart';
-import '../features/modelos/presentation/modelo_screen.dart';
-import '../features/nudges/providers/nudges_providers.dart';
-import '../features/push/domain/intensidad_notif.dart';
 import '../features/push/presentation/diagnostico_notis_screen.dart';
-import '../features/mascota/domain/dosificacion.dart';
-import '../features/mascota/providers/mascota_providers.dart';
 import '../features/papelera/presentation/papelera_screen.dart';
 import '../features/perfil/presentation/perfil_screen.dart';
-import '../features/proactividad/domain/nivel_proactividad.dart';
-import '../features/proactividad/providers/proactividad_providers.dart';
 import '../features/planificador/application/plan_dia_controller.dart';
 import '../features/planificador/domain/disponibilidad.dart';
 import '../features/push/application/entrega_background_service.dart';
@@ -85,16 +67,8 @@ class AjustesScreen extends ConsumerStatefulWidget {
 }
 
 class _AjustesScreenState extends ConsumerState<AjustesScreen> {
-  String? _pingResultado;
-  bool _pingando = false;
 
-  // PC (agente local): estado LOCAL explícito (mismo patrón que el ping) para
-  // que "Recomprobar PC" SIEMPRE dé feedback. Antes dependía de
-  // `ref.invalidate` + un `.when` que en refresh NO muestra loading → el botón
-  // parecía muerto cuando el estado no cambiaba.
-  bool _comprobandoPc = false;
-  bool? _pcConectada; // null = aún sin datos, o no se pudo contactar al cerebro
-  String? _pcMotivo;
+// null = aún sin datos, o no se pudo contactar al cerebro
 
   int? _notifsPendientes;
   bool _consultandoNotifs = false;
@@ -107,9 +81,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
   void initState() {
     super.initState();
     _cargarZonaNotifs();
-    // Chequeo inicial de la PC (solo con cerebro).
-    if (MatixConfig.cerebroActivo) _recomprobarPc();
-  }
+}
 
   Future<void> _cargarZonaNotifs() async {
     final svc = ref.read(notificacionesServiceProvider);
@@ -117,46 +89,6 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
     // resuelta y la mostramos en el diagnóstico.
     await svc.pendientes();
     if (mounted) setState(() => _zonaNotifs = svc.zonaHoraria);
-  }
-
-  Future<void> _ping() async {
-    setState(() {
-      _pingando = true;
-      _pingResultado = null;
-    });
-    try {
-      final info = await ref.read(matixClientProvider).health();
-      _pingResultado = '${info["status"]} · env=${info["env"]}';
-    } on MatixApiException catch (e) {
-      _pingResultado = 'Error ${e.statusCode}: ${e.message}';
-    } catch (e) {
-      _pingResultado = 'Error. ${explicarError(e)}';
-    } finally {
-      if (mounted) setState(() => _pingando = false);
-    }
-  }
-
-  /// Recomprueba si la PC (agente local) está conectada. SIEMPRE da feedback:
-  /// pone "Comprobando…" mientras consulta y al terminar muestra conectada,
-  /// desconectada o el motivo real del fallo. Mismo patrón que `_ping` (estado
-  /// local + setState) — nunca silencio.
-  Future<void> _recomprobarPc() async {
-    setState(() {
-      _comprobandoPc = true;
-      _pcMotivo = null;
-    });
-    try {
-      final r = await ref.read(matixClientProvider).estadoPc();
-      if (!mounted) return;
-      _pcConectada = r.error == null ? r.conectada : null;
-      _pcMotivo =
-          r.error ??
-          (r.conectada
-              ? 'Conectada ahora mismo.'
-              : 'No está conectada. Asegúrate de que el agente corre en tu PC.');
-    } finally {
-      if (mounted) setState(() => _comprobandoPc = false);
-    }
   }
 
   Future<void> _contarNotifs() async {
@@ -311,11 +243,6 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
                 'están bien.',
           ),
 
-          // La intensidad solo la leía el cerebro: sin él, no hace nada.
-          if (MatixConfig.cerebroActivo) ...[
-            const _Seccion('Intensidad de los avisos'),
-            const _IntensidadAvisosTile(),
-          ],
 
           const _Seccion('Repaso semanal'),
           const _RepasoSemanalTile(),
@@ -330,82 +257,19 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
             ),
           ),
 
-          // Mascota, proactividad y nudges los calculaba el cerebro.
-          if (MatixConfig.cerebroActivo) ...[
-            const _Seccion('Matix, tu compañía'),
-            const _MascotaTile(),
-
-            const _Seccion('Proactividad'),
-            const _ProactividadTile(),
-
-            const _Seccion('Nudges de urgencia'),
-            const _NudgesTile(),
-          ],
 
           // Disponibilidad: la usa el planificador local (mover lo atrasado
           // al siguiente hueco libre), con o sin cerebro.
           const _Seccion('Disponibilidad'),
           const _DisponibilidadTile(),
 
-          // Rituales, briefing y cierre vivían en el cerebro.
-          if (MatixConfig.cerebroActivo) ...[
-            const _Seccion('Rituales'),
-            _Accion(
-              label: 'Hacer el cierre de hoy',
-              icon: Icons.nightlight_outlined,
-              subtitle: '3 cosas que sí hiciste + descarga mental.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CierreDiaScreen()),
-              ),
-            ),
 
-            const _Seccion('Briefing matutino'),
-            const _BriefingMatutinoTile(),
-            _Accion(
-              label: 'Ver briefing de hoy',
-              icon: Icons.wb_sunny_outlined,
-              subtitle: 'Resumen del día: eventos, tareas, alertas.',
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const BriefingScreen())),
-            ),
-
-            const _Seccion('Cierre del día'),
-            const _CierreDelDiaTile(),
-            _Accion(
-              label: 'Ver cierre de hoy',
-              icon: Icons.nightlight_outlined,
-              subtitle: 'Repaso: qué hiciste, qué queda, qué viene.',
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const CierreScreen())),
-            ),
-          ],
-
-          // Conexiones. Spotify (Capa 6) va con el cerebro; Google
-          // Calendar ya no lo necesita (Edge Function `google-calendar`)
-          // y sigue tras su flag hasta activarlo en el servidor.
-          if (MatixConfig.cerebroActivo) ...[
-            const _Seccion('Conexiones'),
-            const ConexionSpotifyTile(),
-          ],
 
           if (autoupdateDisponible) ...[
             const _Seccion('Versión'),
             _BuscarActualizacionTile(),
           ],
 
-          if (MatixConfig.cerebroActivo) ...[
-            const _Seccion('Memoria'),
-            _Accion(
-              label: 'Sobre mí',
-              icon: Icons.psychology_outlined,
-              subtitle: 'Lo que Matix sabe de ti. Míralo, edítalo o bórralo.',
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const SobreMiScreen())),
-            ),
-          ],
           const _Seccion('Universidad'),
           const UniversidadSwitchTile(),
           const _Seccion('Widgets de inicio'),
@@ -521,88 +385,7 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
                 'aunque el teléfono cierre la app.',
           ),
 
-          if (MatixConfig.cerebroActivo)
-            _Accion(
-              label: 'Modelo',
-              icon: Icons.memory_outlined,
-              subtitle: 'Qué modelo de IA usa Matix para conversar.',
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const ModeloScreen())),
-            ),
-          // Solo Android: el wake word en segundo plano y la lectura de
-          // pantalla viven en servicios nativos de Kotlin.
-          if (esAndroid && MatixConfig.cerebroActivo) const _WakeWordTile(),
-          if (esAndroid && MatixConfig.cerebroActivo)
-            _Accion(
-              label: 'Leer la pantalla',
-              icon: Icons.screen_search_desktop_outlined,
-              subtitle:
-                  'Permite que Matix lea la pantalla activa cuando se lo '
-                  'pides (solo lectura, bajo demanda).',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const AccesibilidadScreen()),
-              ),
-            ),
 
-          // Cerebro, claves y PC: solo si hay cerebro con IA (por defecto no).
-          if (MatixConfig.cerebroActivo) ...[
-            const _Seccion('Conexión'),
-            _Fila(
-              label: 'URL del cerebro',
-              value: MatixConfig.apiUrl,
-              mono: true,
-            ),
-            _Fila(label: 'Entorno', value: MatixConfig.env),
-            _Fila(
-              label: 'API key',
-              value: MatixConfig.hasApiKey
-                  ? '••• configurada'
-                  : 'sin configurar',
-              valueColor: MatixConfig.hasApiKey
-                  ? MatixColors.green
-                  : MatixColors.red,
-            ),
-            _Accion(
-              label: _pingando ? 'Pinging…' : 'Reintentar ping',
-              icon: Icons.wifi_find,
-              onTap: _pingando ? null : _ping,
-              subtitle: _pingResultado,
-            ),
-
-            const _Seccion('PC (agente local)'),
-            _Fila(
-              label: 'PC',
-              value: _comprobandoPc
-                  ? 'comprobando…'
-                  : _pcConectada == null
-                  ? 'sin datos'
-                  : _pcConectada!
-                  ? 'conectada'
-                  : 'desconectada',
-              valueColor: _comprobandoPc
-                  ? MatixColors.muted
-                  : _pcConectada == true
-                  ? MatixColors.green
-                  : _pcConectada == false
-                  ? MatixColors.red
-                  : MatixColors.muted,
-            ),
-            _Accion(
-              label: _comprobandoPc ? 'Comprobando…' : 'Recomprobar PC',
-              icon: Icons.computer,
-              onTap: _comprobandoPc ? null : _recomprobarPc,
-              subtitle:
-                  _pcMotivo ?? 'El agente debe estar corriendo en tu compu.',
-              subtitleColor: _comprobandoPc
-                  ? null
-                  : _pcConectada == true
-                  ? MatixColors.green
-                  : _pcMotivo != null
-                  ? MatixColors.red
-                  : null,
-            ),
-          ],
 
           const _Seccion('Información'),
           // Build del instalable base (los patches por aire de Shorebird
@@ -650,16 +433,9 @@ class _Seccion extends StatelessWidget {
 }
 
 class _Fila extends StatelessWidget {
-  const _Fila({
-    required this.label,
-    required this.value,
-    this.valueColor,
-    this.mono = false,
-  });
+  const _Fila({required this.label, required this.value});
   final String label;
   final String value;
-  final Color? valueColor;
-  final bool mono;
 
   @override
   Widget build(BuildContext context) {
@@ -686,9 +462,8 @@ class _Fila extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 13,
-              color: valueColor ?? MatixColors.text,
+              color: MatixColors.text,
               fontWeight: FontWeight.w600,
-              fontFamily: mono ? 'JetBrainsMono' : null,
             ),
           ),
         ],
@@ -770,188 +545,6 @@ class _Accion extends StatelessWidget {
 }
 
 // ─── Briefing matutino (Capa 8 reducida · Paso 1) ───────────────────
-
-class _BriefingMatutinoTile extends ConsumerWidget {
-  const _BriefingMatutinoTile();
-
-  Future<void> _elegirHora(
-    BuildContext context,
-    WidgetRef ref,
-    BriefingConfig actual,
-  ) async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: actual.hora, minute: actual.minuto),
-      helpText: 'Hora del briefing',
-    );
-    if (t == null) return;
-    await ref
-        .read(briefingConfigProvider.notifier)
-        .cambiarHora(t.hour, t.minute);
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cfg = ref.watch(briefingConfigProvider);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
-      decoration: BoxDecoration(
-        color: MatixColors.card,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(Icons.wb_twilight, color: MatixColors.accent, size: 22),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Activar briefing matutino',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: MatixColors.text,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Te aviso con el resumen del día.',
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-              Switch(
-                value: cfg.activo,
-                onChanged: (v) =>
-                    ref.read(briefingConfigProvider.notifier).activar(v),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(36, 4, 8, 8),
-            child: Row(
-              children: [
-                Icon(Icons.access_time, color: MatixColors.muted, size: 16),
-                const SizedBox(width: 8),
-                Text(
-                  'Hora: ${cfg.horaFormateada}',
-                  style: TextStyle(fontSize: 13, color: MatixColors.text),
-                ),
-                const SizedBox(width: 12),
-                TextButton(
-                  onPressed: () => _elegirHora(context, ref, cfg),
-                  style: TextButton.styleFrom(
-                    foregroundColor: MatixColors.accent,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    minimumSize: const Size(0, 32),
-                  ),
-                  child: const Text('Cambiar'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Ajuste del cierre del día (Capa 8 · Paso 2). Espejo del tile del
-/// briefing pero apuntando al `cierreConfigProvider`.
-class _CierreDelDiaTile extends ConsumerWidget {
-  const _CierreDelDiaTile();
-
-  Future<void> _elegirHora(
-    BuildContext context,
-    WidgetRef ref,
-    CierreConfig actual,
-  ) async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: actual.hora, minute: actual.minuto),
-      helpText: 'Hora del cierre',
-    );
-    if (t == null) return;
-    await ref.read(cierreConfigProvider.notifier).cambiarHora(t.hour, t.minute);
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cfg = ref.watch(cierreConfigProvider);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
-      decoration: BoxDecoration(
-        color: MatixColors.card,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(Icons.nightlight_round, color: MatixColors.accent, size: 22),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Activar cierre del día',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: MatixColors.text,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Repaso amable antes de dormir.',
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-              Switch(
-                value: cfg.activo,
-                onChanged: (v) =>
-                    ref.read(cierreConfigProvider.notifier).activar(v),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(36, 4, 8, 8),
-            child: Row(
-              children: [
-                Icon(Icons.access_time, color: MatixColors.muted, size: 16),
-                const SizedBox(width: 8),
-                Text(
-                  'Hora: ${cfg.horaFormateada}',
-                  style: TextStyle(fontSize: 13, color: MatixColors.text),
-                ),
-                const SizedBox(width: 12),
-                TextButton(
-                  onPressed: () => _elegirHora(context, ref, cfg),
-                  style: TextButton.styleFrom(
-                    foregroundColor: MatixColors.accent,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    minimumSize: const Size(0, 32),
-                  ),
-                  child: const Text('Cambiar'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Ajuste del repaso semanal (4º ritual, por push). Como briefing/cierre
 /// pero SEMANAL: además de on/off y hora, deja elegir el DÍA. Default ON,
@@ -1824,286 +1417,6 @@ class _FilaDisponibilidad extends ConsumerWidget {
   }
 }
 
-/// Mascota Matix: el robot que te saluda al entrar, se despide al salir y
-/// aparece de vez en cuando con un mensaje. On/off + frecuencia (normal o
-/// discreta). Dosificada: respeta el silencio y baja si la ignoras.
-class _MascotaTile extends ConsumerWidget {
-  const _MascotaTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cfg = ref.watch(mascotaConfigProvider);
-    final ctrl = ref.read(mascotaConfigProvider.notifier);
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-      decoration: BoxDecoration(
-        color: MatixColors.card,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Matix te acompaña',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: MatixColors.text,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Te saluda al entrar, se despide al salir y aparece de '
-                      'vez en cuando con un mensaje. Apágalo si prefieres.',
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Switch(value: cfg.habilitada, onChanged: ctrl.setHabilitada),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Opacity(
-            opacity: cfg.habilitada ? 1 : 0.4,
-            child: Row(
-              children: [
-                for (final f in FrecuenciaMascota.values) ...[
-                  Expanded(
-                    child: _NivelChip(
-                      label: f.etiqueta,
-                      activo: cfg.frecuencia == f,
-                      enabled: cfg.habilitada,
-                      onTap: () => ctrl.setFrecuencia(f),
-                    ),
-                  ),
-                  if (f != FrecuenciaMascota.values.last)
-                    const SizedBox(width: 8),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            cfg.frecuencia == FrecuenciaMascota.discreta
-                ? 'Discreta: aparece poco, solo cuando suma.'
-                : 'Normal: aparece de a ratos, sin fastidiar.',
-            style: TextStyle(fontSize: 12, color: MatixColors.muted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Dial del motor de proactividad (Capa 8): maestro on/off + nivel
-/// (suave/equilibrado/exigente). Vive en el cerebro; el scheduler lo respeta
-/// cada minuto. Arranca EXIGENTE (proactivo y encima), fácil de bajar si
-/// satura. Los frenos (tope diario, silencio, dedup, anti-fatiga) son firmes
-/// en el código: este dial sube/baja la intensidad, nunca apaga la contención.
-class _ProactividadTile extends ConsumerWidget {
-  const _ProactividadTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cfg = ref.watch(proactividadConfigProvider);
-    final ctrl = ref.read(proactividadConfigProvider.notifier);
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-      decoration: BoxDecoration(
-        color: MatixColors.card,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Matix se adelanta',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: MatixColors.text,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Te avisa por iniciativa propia: ratos libres, reposición '
-                      'de tareas y plazos que se vienen. Apágalo si no quieres '
-                      'ninguno.',
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Switch(value: cfg.activo, onChanged: ctrl.cambiarActivo),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Opacity(
-            opacity: cfg.activo ? 1 : 0.4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    for (final n in NivelProactividad.values) ...[
-                      Expanded(
-                        child: _NivelChip(
-                          label: n.etiqueta,
-                          activo: cfg.nivel == n,
-                          enabled: cfg.activo,
-                          onTap: () => ctrl.cambiarNivel(n),
-                        ),
-                      ),
-                      if (n != NivelProactividad.values.last)
-                        const SizedBox(width: 8),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  cfg.nivel.descripcion,
-                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Chip de selección de nivel (mismo lenguaje visual que las opciones de Matix).
-class _NivelChip extends StatelessWidget {
-  const _NivelChip({
-    required this.label,
-    required this.activo,
-    required this.enabled,
-    required this.onTap,
-  });
-  final String label;
-  final bool activo;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: activo
-          ? MatixColors.accent
-          : MatixColors.accent.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(99),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(99),
-        onTap: enabled ? onTap : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: activo ? Colors.white : MatixColors.accent,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Dial de INTENSIDAD de los avisos (rendición de cuentas + asistencia):
-/// suave / medio / intenso / máximo. Arranca en intenso (lo que el dueño
-/// quiere); se baja para calibrarlo viviéndolo. Vive en el cerebro
-/// (config_nudges) y viaja en cada push; la app la mapea al mecanismo Android.
-/// En 'máximo' guía honesto a conceder lo que el fabricante (Honor/MagicOS)
-/// exige para el full-screen — sin eso, el modo máximo no entrega.
-class _IntensidadAvisosTile extends ConsumerWidget {
-  const _IntensidadAvisosTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cfg = ref.watch(nudgesConfigProvider);
-    final ctrl = ref.read(nudgesConfigProvider.notifier);
-    final actual = cfg.intensidad;
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: MatixColors.card,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Qué tan fuerte te aviso',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: MatixColors.text,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'La fuerza está en la insistencia y la presencia, nunca en el tono: '
-            'siempre te pregunto directo, sin reproche.',
-            style: TextStyle(fontSize: 12, color: MatixColors.muted),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final i in IntensidadNotif.values)
-                _PildoraIntensidad(
-                  texto: i.etiqueta,
-                  activo: i == actual,
-                  onTap: () => ctrl.cambiarIntensidad(i),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            actual.descripcion,
-            style: TextStyle(
-              fontSize: 12,
-              color: MatixColors.text,
-              height: 1.35,
-            ),
-          ),
-          if (actual == IntensidadNotif.maximo) ...[
-            const SizedBox(height: 12),
-            const _GuiaMaximo(),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// Selector Claro / Oscuro / Sistema. Claro por defecto.
 class _AparienciaTile extends ConsumerWidget {
   const _AparienciaTile();
@@ -2187,235 +1500,6 @@ class _PildoraIntensidad extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Guía honesta para que el modo MÁXIMO entregue de verdad en Honor/MagicOS:
-/// batería sin restricciones + permiso de pantalla completa + autoarranque
-/// manual. Reusa los servicios que ya existen (no duplica).
-class _GuiaMaximo extends ConsumerWidget {
-  const _GuiaMaximo();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final exenta = ref.watch(exencionBateriaProvider).valueOrNull ?? false;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: MatixColors.amber.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: MatixColors.amber.withValues(alpha: 0.40)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.warning_amber_rounded,
-                size: 16,
-                color: MatixColors.amber,
-              ),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Para el modo máximo (alarma sobre la pantalla), el '
-                  'fabricante (Honor/MagicOS) exige unos permisos extra. Sin '
-                  'ellos, el sistema no deja abrirlo a pantalla completa.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: MatixColors.text,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          _PasoMaximo(
-            ok: exenta,
-            texto: exenta
-                ? 'Batería: sin restricciones (OK).'
-                : 'Batería: concédela arriba en "Entrega en segundo plano".',
-          ),
-          const SizedBox(height: 8),
-          _PasoMaximo(
-            ok: null,
-            texto: 'Pantalla completa: concédele el permiso a Matix.',
-            cta: 'Permitir',
-            onCta: () async {
-              await ref.read(wakeWordBgServiceProvider).pedirFullScreenIntent();
-            },
-          ),
-          const SizedBox(height: 8),
-          const _PasoMaximo(
-            ok: null,
-            texto:
-                'Honor/MagicOS: Ajustes > Batería > Lanzamiento de apps → '
-                'Matix en manual (Autoarranque + Ejecución en segundo plano). '
-                'Si no, el SO la frena.',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PasoMaximo extends StatelessWidget {
-  const _PasoMaximo({
-    required this.ok,
-    required this.texto,
-    this.cta,
-    this.onCta,
-  });
-  final bool? ok; // true=hecho, false=pendiente, null=manual (sin estado)
-  final String texto;
-  final String? cta;
-  final VoidCallback? onCta;
-
-  @override
-  Widget build(BuildContext context) {
-    final icono = ok == true
-        ? Icons.check_circle_outline
-        : (ok == false ? Icons.radio_button_unchecked : Icons.chevron_right);
-    final color = ok == true ? MatixColors.green : MatixColors.muted;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icono, size: 16, color: color),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            texto,
-            style: TextStyle(
-              fontSize: 12,
-              color: MatixColors.muted,
-              height: 1.35,
-            ),
-          ),
-        ),
-        if (cta != null && onCta != null)
-          TextButton(
-            onPressed: onCta,
-            style: TextButton.styleFrom(
-              foregroundColor: MatixColors.accent,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: const Size(0, 30),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(cta!),
-          ),
-      ],
-    );
-  }
-}
-
-/// Ajustes de los nudges intensos de tareas (Push Capa 3b): interruptor
-/// maestro + horas de silencio. Los manda el cerebro por push; son
-/// intensos por defecto (sin selector Suave/Normal/Fuerte). El apagado
-/// POR TAREA vive en el detalle de cada tarea, y la disponibilidad por
-/// día en su propia sección.
-class _NudgesTile extends ConsumerWidget {
-  const _NudgesTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cfg = ref.watch(nudgesConfigProvider);
-    final ctrl = ref.read(nudgesConfigProvider.notifier);
-
-    String dosDigitos(int h) => '${h.toString().padLeft(2, '0')}:00';
-
-    Future<void> elegirHora(bool inicio) async {
-      final actual = inicio ? cfg.silencioInicio : cfg.silencioFin;
-      final picked = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay(hour: actual, minute: 0),
-        helpText: inicio ? 'Silencio desde' : 'Silencio hasta',
-      );
-      if (picked == null) return;
-      if (inicio) {
-        await ctrl.cambiarSilencio(picked.hour, cfg.silencioFin);
-      } else {
-        await ctrl.cambiarSilencio(cfg.silencioInicio, picked.hour);
-      }
-    }
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-      decoration: BoxDecoration(
-        color: MatixColors.card,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Avisos de urgencia',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: MatixColors.text,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Te empujo más seguido al acercarse el plazo de tus '
-                      'tareas. Apágalo si no quieres ninguno.',
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Switch(value: cfg.activo, onChanged: ctrl.cambiarActivo),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Horas de silencio',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: MatixColors.text,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Acá no te aviso nunca. Un nudge que caiga adentro se '
-            'corre al fin del silencio.',
-            style: TextStyle(fontSize: 12, color: MatixColors.muted),
-          ),
-          const SizedBox(height: 10),
-          Opacity(
-            opacity: cfg.activo ? 1 : 0.4,
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: cfg.activo ? () => elegirHora(true) : null,
-                    child: Text('Desde ${dosDigitos(cfg.silencioInicio)}'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: cfg.activo ? () => elegirHora(false) : null,
-                    child: Text('Hasta ${dosDigitos(cfg.silencioFin)}'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../config.dart';
-import '../../../core/providers.dart';
 import '../data/clasificacion_repository.dart';
 import '../data/ocr_service.dart';
 import '../domain/destino_ocr.dart';
@@ -111,9 +109,7 @@ final ocrServiceProvider = Provider<OcrService>((ref) {
 /// Repo de clasificación de capturas (cámara inteligente). Lo
 /// sobreescriben los tests con un fake para no pegar al cerebro.
 final clasificacionRepositoryProvider = Provider<ClasificacionRepository>(
-  (ref) => MatixConfig.cerebroActivo
-      ? ClasificacionRepository(ref.watch(matixClientProvider))
-      : const ClasificacionLocal(),
+  (ref) => const ClasificacionLocal(),
 );
 
 final capturaControllerProvider =

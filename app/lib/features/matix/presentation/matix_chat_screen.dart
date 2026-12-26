@@ -25,26 +25,20 @@ import '../../../theme/matix_spacing.dart';
 import '../../../theme/matix_typography.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../modelos/providers/modelos_providers.dart';
-import '../../modos/providers/modos_providers.dart';
 import '../data/contacto_memoria.dart';
 import '../data/documento_repository.dart';
 import '../data/matix_transcribir_repository.dart';
-import '../data/uso_repository.dart';
 import '../domain/mensaje.dart';
 import '../domain/respuesta_asistente.dart';
 import '../data/matix_chat_local.dart';
 import '../providers/matix_chat_providers.dart';
-import '../providers/uso_providers.dart';
 import '../providers/voz_providers.dart';
 import '../providers/asistente_providers.dart';
 import 'widgets/respuesta_asistente_widgets.dart';
 import '../../../core/movimiento.dart';
-import '../../live_camara/presentation/live_camara_screen.dart';
-import 'manos_libres_screen.dart';
 import 'widgets/menu_adjuntar.dart';
 import 'widgets/opciones_interactivas.dart';
 import 'widgets/texto_con_enlaces.dart';
-import '../../../config.dart';
 import '../../../core/error_amable.dart';
 
 /// Pantalla principal de Matix (Capa 2 Paso 1): chat solo texto.
@@ -452,7 +446,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
 
   /// "Pregúntale a Matix" (asistente sin IA) en vez del chat con IA.
   bool get _esAsistente =>
-      ref.read(asistenteLocalProvider) && !MatixConfig.cerebroActivo;
+      ref.read(asistenteLocalProvider);
 
   /// Ejemplos de la bienvenida: los de los comandos registrados (cada área
   /// que conecta comandos aparece sola) o, si no hay registro, los de siempre.
@@ -552,97 +546,12 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     );
   }
 
-  /// Hoja para elegir/cambiar/salir del modo de Matix. La fuente de verdad
-  /// es el cerebro; al elegir, persistimos ahí y el indicador se actualiza.
-  void _mostrarModos(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: MatixColors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => Consumer(
-        builder: (ctx, ref2, _) {
-          final modos = ref2.watch(modosProvider);
-          return SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Modo de Matix',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: MatixColors.text,
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Ajusta el tono y el enfoque. Matix también puede '
-                      'cambiarlo solo, siempre avisándote.',
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                    ),
-                  ),
-                ),
-                ListTile(
-                  leading: Icon(
-                    Icons.chat_bubble_outline,
-                    color: MatixColors.muted,
-                  ),
-                  title: const Text('Modo normal'),
-                  subtitle: const Text('Matix general, sin enfoque especial'),
-                  trailing: modos.activo == null
-                      ? Icon(Icons.check, color: MatixColors.accent)
-                      : null,
-                  onTap: () {
-                    ref2.read(modosProvider.notifier).desactivar();
-                    Navigator.of(ctx).pop();
-                  },
-                ),
-                for (final m in modos.disponibles)
-                  ListTile(
-                    leading: Icon(
-                      Icons.auto_awesome,
-                      color: modos.activo == m.nombre
-                          ? MatixColors.accent
-                          : MatixColors.muted,
-                    ),
-                    title: Text(m.etiqueta),
-                    subtitle: m.descripcion.isEmpty
-                        ? null
-                        : Text(m.descripcion),
-                    trailing: modos.activo == m.nombre
-                        ? Icon(Icons.check, color: MatixColors.accent)
-                        : null,
-                    onTap: () {
-                      ref2.read(modosProvider.notifier).activar(m.nombre);
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final estado = ref.watch(chatMatixProvider);
     final voz = ref.watch(vozNotifierProvider);
     final asistente =
-        ref.watch(asistenteLocalProvider) && !MatixConfig.cerebroActivo;
+        ref.watch(asistenteLocalProvider);
     final leer = asistente && ref.watch(leerRespuestasProvider);
     final ocultas = ref.watch(areasOcultasProvider);
 
@@ -706,27 +615,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
           ],
         ),
         actions: [
-          if (MatixConfig.cerebroActivo) ...[
-            IconButton(
-              tooltip: 'Modo de Matix',
-              icon: const Icon(Icons.tune),
-              onPressed: () => _mostrarModos(context),
-            ),
-            IconButton(
-              tooltip: 'Modo manos libres',
-              icon: const Icon(Icons.headphones),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ManosLibresScreen()),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Cámara en vivo',
-              icon: const Icon(Icons.videocam_outlined),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const LiveCamaraScreen()),
-              ),
-            ),
-          ],
           if (asistente)
             IconButton(
               tooltip: leer
@@ -751,9 +639,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       body: SafeArea(
         child: Column(
           children: [
-            if (MatixConfig.cerebroActivo) const _MedidorBanner(),
-            if (MatixConfig.cerebroActivo)
-              _ModoIndicador(onTocar: () => _mostrarModos(context)),
             Expanded(
               child: vacio
                   ? (asistente
@@ -1759,16 +1644,6 @@ class _Composer extends StatelessWidget {
       children: [
         _MicButton(onTap: enabled ? onEmpezarVoz : null),
         const SizedBox(width: MatixSpacing.s),
-        // Adjuntar (documento, foto, audio, contacto) necesitaba el cerebro
-        // con IA; sin él se esconde.
-        if (MatixConfig.cerebroActivo) ...[
-          IconButton(
-            tooltip: 'Adjuntar',
-            onPressed: onAdjuntar,
-            icon: Icon(Icons.add, color: MatixColors.muted),
-          ),
-          const SizedBox(width: MatixSpacing.s),
-        ],
         Expanded(
           child: Container(
             decoration: BoxDecoration(
@@ -2024,158 +1899,6 @@ class _PuntoRojoPalpitanteState extends State<_PuntoRojoPalpitante>
 }
 
 // ─── Medidor de uso (Capa 2 Paso 5) ──────────────────────────────────────
-
-/// Franja discreta arriba del chat con el consumo acumulado de OpenAI:
-/// tokens y costo estimado en USD. Es consumo desde que arrancó el
-/// cerebro, no saldo restante. Se invalida tras cada turno del chat.
-///
-/// **Decisión de Capa 2 Paso 5.1**: el banner se muestra SIEMPRE,
-/// incluso en cero. Antes lo escondíamos cuando `vacio` para no
-/// "ensuciar" la UI, pero el efecto colateral fue que si el medidor
-/// fallaba (timeout, error de parseo, lo que sea), el silencio era
-/// imposible de distinguir del estado "sin datos todavía". Mejor
-/// hacer la franja visible siempre: estado de cero, de cargando y
-/// de error tienen cada uno su renderizado y son verificables a
-/// simple vista.
-/// Indicador del modo activo, justo bajo el medidor. Solo se muestra cuando
-/// hay un modo activo: una píldora "Modo X" con una ✕ para salir y tap para
-/// cambiarlo. Cuando es modo normal, no ocupa espacio.
-class _ModoIndicador extends ConsumerWidget {
-  const _ModoIndicador({required this.onTocar});
-  final VoidCallback onTocar;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final modo = ref.watch(modosProvider).modoActivo;
-    if (modo == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-      child: Material(
-        color: MatixColors.accent.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTocar,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                Icon(Icons.auto_awesome, size: 16, color: MatixColors.accent),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Modo ${modo.etiqueta}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: MatixColors.accent,
-                    ),
-                  ),
-                ),
-                InkWell(
-                  onTap: () => ref.read(modosProvider.notifier).desactivar(),
-                  borderRadius: BorderRadius.circular(99),
-                  child: Padding(
-                    padding: EdgeInsets.all(2),
-                    child: Icon(
-                      Icons.close,
-                      size: 16,
-                      color: MatixColors.accent,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MedidorBanner extends ConsumerWidget {
-  const _MedidorBanner();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final uso = ref.watch(usoSnapshotProvider);
-    return _MedidorMarco(
-      child: uso.when(
-        loading: () => Text(
-          'Uso: cargando…',
-          style: MatixText.micro.copyWith(color: MatixColors.muted),
-        ),
-        error: (e, _) => Text(
-          'Uso: no disponible',
-          style: MatixText.micro.copyWith(color: MatixColors.red),
-        ),
-        data: (s) => _MedidorContenido(uso: s),
-      ),
-    );
-  }
-}
-
-/// Contenedor visual común — el marco es estable aunque el contenido
-/// esté en distintos estados (loading, error, data).
-class _MedidorMarco extends StatelessWidget {
-  const _MedidorMarco({required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: MatixSpacing.xl,
-        vertical: MatixSpacing.s,
-      ),
-      decoration: BoxDecoration(
-        color: MatixColors.card,
-        border: Border(bottom: BorderSide(color: MatixColors.hairline)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.bolt, size: 13, color: MatixColors.muted),
-          const SizedBox(width: MatixSpacing.s),
-          Expanded(child: child),
-        ],
-      ),
-    );
-  }
-}
-
-class _MedidorContenido extends StatelessWidget {
-  const _MedidorContenido({required this.uso});
-  final UsoSnapshot uso;
-
-  @override
-  Widget build(BuildContext context) {
-    final costo = '\$${uso.costoUsd.toStringAsFixed(4)}';
-    final tokens = _formatoTokens(uso.totalTokens);
-    return Row(
-      children: [
-        Text(
-          'Uso: $tokens · $costo',
-          style: MatixText.micro.copyWith(color: MatixColors.muted),
-        ),
-        const Spacer(),
-        if (uso.cachedPromptTokens > 0)
-          Text(
-            '${_formatoTokens(uso.cachedPromptTokens)} cacheados',
-            style: MatixText.caption.copyWith(
-              color: MatixColors.green,
-              fontSize: 10,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-String _formatoTokens(int n) {
-  if (n < 1000) return '$n tk';
-  if (n < 1_000_000) return '${(n / 1000).toStringAsFixed(1)}k tk';
-  return '${(n / 1_000_000).toStringAsFixed(2)}M tk';
-}
 
 // ─── Lo guardé así ─────────────────────────────────────────────────────
 

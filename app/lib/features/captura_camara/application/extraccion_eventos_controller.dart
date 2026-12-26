@@ -2,8 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/matix_client.dart';
-import '../../../config.dart';
-import '../../../core/providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../data/extraccion_eventos_repository.dart';
 import '../domain/evento_propuesto.dart';
@@ -176,8 +174,7 @@ class ExtraccionEventosController extends Notifier<EstadoEventos> {
 
 final extraccionEventosRepositoryProvider =
     Provider<ExtraccionEventosRepository>((ref) {
-  if (!MatixConfig.cerebroActivo) return ExtraccionEventosLocal();
-  return ExtraccionEventosRepository(ref.watch(matixClientProvider));
+  return ExtraccionEventosLocal();
 });
 
 final extraccionEventosControllerProvider =

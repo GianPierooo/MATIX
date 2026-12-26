@@ -7,7 +7,6 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:matix/features/cursos/domain/sesion_clase.dart';
 import 'package:matix/features/eventos/domain/evento.dart';
 import 'package:matix/features/eventos/providers/eventos_providers.dart';
-import 'package:matix/features/nudges/data/nudges_repository.dart';
 import 'package:matix/features/planificador/application/plan_dia_controller.dart';
 import 'package:matix/features/planificador/data/planificador_prefs.dart';
 import 'package:matix/features/universidad/providers/universidad_providers.dart';
@@ -66,7 +65,6 @@ class _FakeTareas extends Fake implements TareasRepository {
   }
 }
 
-class _FakeNudges extends Fake implements NudgesRepository {}
 
 class _FakeArchivo extends Fake implements ArchivoTareasRepository {
   final archivadas = <String>{};
@@ -189,7 +187,7 @@ void main() {
           (ref) async => const <SesionClase>[],
         ),
         disponibilidadProvider.overrideWith(
-          (ref) => DisponibilidadController(PlanificadorPrefs(), _FakeNudges()),
+          (ref) => DisponibilidadController(PlanificadorPrefs()),
         ),
       ],
       child: const MaterialApp(home: RevisionVencidasScreen()),

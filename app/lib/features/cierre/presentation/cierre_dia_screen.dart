@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../api/matix_client.dart';
-import '../../../config.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
@@ -18,7 +17,6 @@ import '../../finanzas/presentation/plata_cierre.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../hoy/domain/hoy.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
-import '../../push/presentation/confirmar_pendientes_card.dart';
 import '../../tareas/domain/tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../domain/cierre_dia.dart';
@@ -247,8 +245,6 @@ class _CierreDiaScreenState extends ConsumerState<CierreDiaScreen> {
                       style: const TextStyle(fontSize: 14, color: _suave),
                     ),
                     const SizedBox(height: 16),
-                    if (MatixConfig.cerebroActivo)
-                      const ConfirmarPendientesCard(),
                     _Logros(dia: _hoy),
                     const PlataDelCierre(),
                     const SizedBox(height: 16),

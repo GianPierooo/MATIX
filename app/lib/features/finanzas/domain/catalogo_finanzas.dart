@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import 'moneda.dart';
 import 'movimiento.dart';
 
 /// Catálogo de Finanzas (bloque A, inspirado en Wallet): cuentas con su

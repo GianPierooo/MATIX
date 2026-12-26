@@ -7,13 +7,11 @@ import '../../cursos/domain/curso.dart';
 import '../../cursos/domain/sesion_clase.dart';
 import '../../evaluaciones/domain/evaluacion.dart';
 import '../domain/resumen_universidad.dart';
-import '../../matix/presentation/manos_libres_screen.dart';
 import '../providers/universidad_providers.dart';
 import 'detalle_curso_screen.dart';
 import 'evaluacion_acciones.dart';
 import 'horario_semanal_screen.dart';
 import 'nuevo_curso_screen.dart';
-import '../../../config.dart';
 import '../../../core/error_amable.dart';
 import '../../../widgets/refresco_matix.dart';
 import '../../../widgets/estados.dart' show Esqueleto;
@@ -29,23 +27,6 @@ class UniversidadScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Universidad'),
         actions: [
-          // Sesión de estudio por voz (Capa 3 Paso 3). Abre manos
-          // libres con un seed que pone a Matix en modo "tutor de
-          // sesión": empieza preguntando qué repasar.
-          if (MatixConfig.cerebroActivo)
-            IconButton(
-              tooltip: 'Repasar (sesión de estudio)',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ManosLibresScreen(
-                    seedMensaje:
-                        'Quiero una sesión de estudio. Pregúntame de qué '
-                        'apunte quieres tomarme examen.',
-                  ),
-                ),
-              ),
-              icon: const Icon(Icons.psychology_alt_outlined),
-            ),
           IconButton(
             tooltip: 'Horario de la semana',
             onPressed: () => Navigator.of(context).push(

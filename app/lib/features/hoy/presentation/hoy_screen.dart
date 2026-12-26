@@ -42,7 +42,6 @@ import '../providers/avisos_hoy_providers.dart';
 import '../../agenda/providers/avisos_agenda_providers.dart';
 import '../../tareas/providers/avisos_hoy_tareas.dart';
 import 'hoy_bloques.dart';
-import '../../../config.dart';
 import '../../../widgets/chat_pronto.dart';
 
 /// Hoy simple: ¿qué hago ahora? Saludo, la tarjeta AHORA con Hecho y
@@ -340,10 +339,8 @@ class _Cabecera extends ConsumerWidget {
         ).push(MaterialPageRoute(builder: (_) => const BandejaAvisosScreen())),
       ),
     ),
-    if (!MatixConfig.chatIaActivo) ...[
-      const SizedBox(width: 6),
-      const BotonChatPronto(),
-    ],
+    const SizedBox(width: 6),
+    const BotonChatPronto(),
   ];
 }
 

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/matix_client.dart';
 import '../config.dart';
-import '../core/undo_snackbar.dart';
 import '../features/sueno/application/acciones_sueno.dart';
 import '../features/avisos/avisos_locales.dart';
 import '../features/autoupdate/data/update_service.dart';
@@ -33,7 +32,6 @@ import 'pestana_provider.dart';
 import 'universidad_screen.dart';
 import '../core/universidad_activa.dart';
 import '../features/universidad/application/universidad_interruptor.dart';
-import '../core/error_amable.dart';
 import '../core/movimiento.dart';
 import '../widgets/animados.dart';
 
@@ -66,10 +64,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ref.read(avisosLocalesProvider.notifier).iniciar();
       ref.read(accionesSuenoProvider).alVolver();
     });
-    // Sin cerebro (Railway ya no existe) no hay nada que pinguear.
-    if (MatixConfig.cerebroActivo) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _pingCerebro());
-    }
   }
 
   /// Abre la sección que pidió Matix desde el chat. Si está en la barra
@@ -112,21 +106,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             ),
           );
         }
-    }
-  }
-
-  Future<void> _pingCerebro() async {
-    try {
-      final info = await widget.client.health();
-      debugPrint('Cerebro OK: $info');
-    } catch (e) {
-      if (!mounted) return;
-      mostrarAviso(
-        context,
-        'No se pudo contactar al cerebro. ${explicarError(e)}',
-        accion: 'Reintentar',
-        alTocar: _pingCerebro,
-      );
     }
   }
 

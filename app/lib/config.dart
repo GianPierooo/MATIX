@@ -114,22 +114,10 @@ class MatixConfig {
         : Backend.supabase;
   }
 
-  /// ¿Hay un cerebro con IA vivo? Railway ya no existe y Matix va SIN IA
-  /// (todo determinista y gratis), así que por defecto es `false`: se
-  /// esconde todo lo que dependía del cerebro (modelo, claves, briefing,
-  /// cierre, cámara con IA, desglose, consumo de OpenAI, etc.) y nada lo
-  /// llama. Solo para revivirlo: `--dart-define MATIX_CEREBRO=true`.
-  static const bool cerebroActivo = bool.fromEnvironment('MATIX_CEREBRO');
-
-  /// ¿El chat con IA está disponible? Por ahora no: el botón Matix del centro
-  /// solo anota y el chat aparece como "Conversar con Matix · Pronto",
-  /// deshabilitado (cabecera de Hoy y pie de la hoja de captura). El código
-  /// del chat se queda; para revivirlo: `--dart-define MATIX_CHAT_IA=true`.
-  static const bool chatIaActivo = bool.fromEnvironment('MATIX_CHAT_IA');
-
   /// ¿"Pregúntale a Matix" (el asistente SIN IA, docs/Asistente_Sin_IA.md)
-  /// está encendido? Separado de [chatIaActivo]: este es el chat local y
-  /// determinista. Apagado, nada cambia: el botón sigue "Conversar · Pronto".
+  /// está encendido? Es el chat local y
+  /// determinista (Matix no usa IA en ningún sentido desde el 26-dic-2026).
+  /// Apagado, el botón sigue "Conversar · Pronto".
   /// Encendido desde el 16-dic-2026 (banco de frases al 100 %). Se apaga con
   /// `--dart-define MATIX_ASISTENTE=false`. En la app se lee por
   /// `asistenteLocalProvider` (para poder probarlo en tests).
@@ -140,8 +128,7 @@ class MatixConfig {
   /// revivió el cerebro o alguna sección se mandó de vuelta a él. Si no, el
   /// cliente HTTP y las subidas directas fallan al instante con un mensaje
   /// claro, sin esperar un timeout contra un servidor que ya no existe.
-  static bool get servidorDisponible =>
-      cerebroActivo || cerebroSecciones.trim().isNotEmpty;
+  static bool get servidorDisponible => cerebroSecciones.trim().isNotEmpty;
 
   /// Mensaje para lo que dependía del servidor y ya no está.
   static const String sinServidorMensaje =

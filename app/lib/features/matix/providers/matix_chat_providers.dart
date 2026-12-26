@@ -11,7 +11,6 @@ import '../../../core/providers.dart';
 import '../../agenda/application/comandos_agenda.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
-import '../../modos/providers/modos_providers.dart';
 import '../../nutricion/application/nutricion_chat.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../asistente/consultas/comandos_charla.dart';
@@ -37,7 +36,6 @@ import '../domain/respuesta_asistente.dart';
 import 'asistente_providers.dart';
 import 'dispositivo_providers.dart';
 import 'navegacion_matix_provider.dart';
-import 'uso_providers.dart';
 import '../../../core/error_amable.dart';
 
 /// Sin cerebro (flag `matix`, por defecto): el chat local y determinista
@@ -398,12 +396,6 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
       if (turno.accionDispositivo != null) {
         ref.read(accionDispositivoProvider.notifier).state =
             turno.accionDispositivo;
-      }
-      // Modos y consumo viven en el cerebro: sin él, ni los tocamos (leer
-      // `modosProvider` crea su controlador, que pide el modo al servidor).
-      if (MatixConfig.cerebroActivo) {
-        ref.read(modosProvider.notifier).sincronizar(turno.modoActivo);
-        ref.invalidate(usoSnapshotProvider);
       }
     } catch (e) {
       if (_esTransitorio(e)) {

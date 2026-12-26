@@ -22,7 +22,6 @@ void main() {
   });
 
   test('sin IA: el cerebro está apagado por defecto (nada lo llama)', () {
-    expect(MatixConfig.cerebroActivo, isFalse);
     expect(MatixConfig.usaSupabase('nutricion'), isTrue);
     expect(MatixConfig.usaSupabase('finanzas'), isTrue);
     expect(MatixConfig.usaSupabase('tareas'), isTrue);

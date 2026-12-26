@@ -13,7 +13,6 @@
 library;
 
 import 'catalogo_finanzas.dart';
-import 'moneda.dart';
 import 'movimiento.dart';
 import 'pagos.dart';
 import 'planificacion.dart';
