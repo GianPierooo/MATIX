@@ -714,5 +714,21 @@ guardado, y esa pantalla ya las lista. `lo_aprendido.dart` se borró: la pantall
 verla. «Repite», «más bajo», «más despacio», «para», «sigue» y «ya me duermo» ya no son
 tareas (`controlDicho`). «Quiero juntar plata para unas zapatillas» es una meta y pregunta cuánto.
 
-**Sigue flojo:** en relatos, dos cosas en un mismo trozo y deudas entre varios. Falta
-probarlo en el teléfono.
+**Segunda medición a ciegas.** Bancos nuevos de 60 cortas y 60 relatos (`dictado_corto2`,
+`dictado_relato2`), sellados y medidos una vez con el motor en un commit. «Antes» es `main`
+en `f237cae1`. Pagos, deudas y metas llevan tarjeta siempre y se cuentan aparte.
+
+| Banco | Todo bien | En silencio | Vistos | Tarjeta en claras | Con pago, deuda o meta |
+|---|---|---|---|---|---|
+| Cortas, antes | 78,3 % | 2 | 5 | 0 de 31 | 11 de 12 |
+| Cortas, ahora | 75,0 % | 1 | 6 | 1 de 31 (3 %) | 10 de 12 |
+| Relatos, antes | 10,0 % | 17 | 23 | 15 de 34 | 17 de 20 |
+| Relatos, ahora | 15,0 % | 3 | 41 | 30 de 34 | 20 de 20 |
+
+Contado así, en el banco anterior de cortas la tarjeta sale en 5 de 62 claras (8 %). Lo que
+más bajó los relatos fue no marcar una cosa que se quedó con la siguiente (`_tragoOtra`).
+En el banco de relatos anterior eso bajó de 16 a 14 en silencio y costó uno de los 14 que
+quedaban bien enteros. Con 60 frases, la diferencia de las cortas (2 a 1) es muy chica para sacar conclusiones.
+
+**Sigue flojo:** «mil 200» se guarda como 200; en relatos, dos cosas en un mismo trozo y
+deudas entre varios. Falta probarlo en el teléfono.

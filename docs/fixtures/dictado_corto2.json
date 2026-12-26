@@ -1,0 +1,1525 @@
+[
+ {
+  "frase": "se me fueron veintidós soles en el menú de la esquina",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [
+     "comida"
+    ],
+    "monto": 22,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "menu",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "puse 45 soles de gasolina hace un ratito",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 45,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "gasolina",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "compre pilas para el control 8 soles con 50",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes",
+   "numero_partido"
+  ],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 8.5,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "pilas",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "ayer me cortaron el pelo 25 lucas",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "jerga"
+  ],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 25,
+    "moneda": "PEN",
+    "fecha": "2026-12-16",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "pelo",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "el taxi al terminal me salio 18 no perdon 28 soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes",
+   "autocorreccion"
+  ],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 28,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "taxi",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "gaste cuatro cincuenta en el paje del micro",
+  "clara": false,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes",
+   "mal_oida",
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 4.5,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "me compré unas zapatillas a 1 89 soles",
+  "clara": false,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_partido"
+  ],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 189,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "zapatillas",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "anota que el domingo gasté sesenta en la pollería",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [
+     "comida"
+    ],
+    "monto": 60,
+    "moneda": "PEN",
+    "fecha": "2026-12-13",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "polleria",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "almorce lomo saltado y me cobraron 19 soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes"
+  ],
+  "cosas": [
+   {
+    "tipo": "comida",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "lomo",
+    "falta": []
+   },
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 19,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "gaste en el mercado como",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes",
+   "cortada"
+  ],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "mercado",
+    "falta": [
+     "monto"
+    ]
+   }
+  ]
+ },
+ {
+  "frase": "treinta soles lo de ayer",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [
+     "pago",
+     "ingreso",
+     "deuda",
+     "abono",
+     "apunte"
+    ],
+    "monto": 30,
+    "moneda": "PEN",
+    "fecha": "2026-12-16",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "me iban a prestar 50 y al final pagué yo las dos entradas 36",
+  "clara": false,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 36,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "entradas",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "me cayeron mil 200 de la quincena",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_partido",
+   "jerga"
+  ],
+  "cosas": [
+   {
+    "tipo": "ingreso",
+    "tambien": [],
+    "monto": 1200,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "quincena",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "vendí la bici vieja en 350 soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "ingreso",
+    "tambien": [],
+    "monto": 350,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "bici",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "me depositaron 80 dolares por el lobo que hice",
+  "clara": false,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes",
+   "mal_oida"
+  ],
+  "cosas": [
+   {
+    "tipo": "ingreso",
+    "tambien": [],
+    "monto": 80,
+    "moneda": "USD",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "el 28 vence la luz son 96 soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "pago",
+    "tambien": [
+     "tarea"
+    ],
+    "monto": 96,
+    "moneda": "PEN",
+    "fecha": "2026-12-28",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "luz",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "tengo que pagar el internet cada 5 del mes 79 soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "pago",
+    "tambien": [
+     "tarea"
+    ],
+    "monto": 79,
+    "moneda": "PEN",
+    "fecha": "2027-01-05",
+    "hora": null,
+    "repite": "mensual",
+    "sentido": null,
+    "persona": null,
+    "clave": "internet",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "la cuota del terren vence el lunes seis cientos soles",
+  "clara": false,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "mal_oida",
+   "numero_partido"
+  ],
+  "cosas": [
+   {
+    "tipo": "pago",
+    "tambien": [
+     "tarea"
+    ],
+    "monto": 600,
+    "moneda": "PEN",
+    "fecha": "2026-12-21",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "cuota",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "falta cancelar el agua el agua antes del miércoles 41",
+  "clara": false,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "repeticion"
+  ],
+  "cosas": [
+   {
+    "tipo": "pago",
+    "tambien": [
+     "tarea"
+    ],
+    "monto": 41,
+    "moneda": "PEN",
+    "fecha": [
+     "2026-12-22",
+     "2026-12-23"
+    ],
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "agua",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "el alquiler es novecientos cada fin de mes",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "pago",
+    "tambien": [],
+    "monto": 900,
+    "moneda": "PEN",
+    "fecha": "2026-12-31",
+    "hora": null,
+    "repite": "mensual",
+    "sentido": null,
+    "persona": null,
+    "clave": "alquiler",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "pagar lo de la mama de",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes",
+   "cortada"
+  ],
+  "cosas": [
+   {
+    "tipo": "pago",
+    "tambien": [
+     "tarea",
+     "deuda"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": [
+     "monto",
+     "persona"
+    ]
+   }
+  ]
+ },
+ {
+  "frase": "le debo 110 soles a don ciro el del taller",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 110,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Ciro",
+    "clave": "ciro",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "wilmer me prestó cien soles hoy en la mañana",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 100,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Wilmer",
+    "clave": "wilmer",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "yo puse la entrada de yesenia 42 soles después me los da",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 42,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Yesenia",
+    "clave": "yesenia",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "fabricio me debe 60 y yo le debo 15 a nataly",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 60,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Fabricio",
+    "clave": "fabricio",
+    "falta": []
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 15,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Nataly",
+    "clave": "nataly",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "me debe plata el edgar",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Edgar",
+    "clave": "edgar",
+    "falta": [
+     "monto"
+    ]
+   }
+  ]
+ },
+ {
+  "frase": "le di veinte a mauricio",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [
+     "gasto",
+     "abono",
+     "transferencia"
+    ],
+    "monto": 20,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Mauricio",
+    "clave": "mauricio",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "ya me devolvio karina los 70 soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes"
+  ],
+  "cosas": [
+   {
+    "tipo": "abono",
+    "tambien": [],
+    "monto": 70,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Karina",
+    "clave": "karina",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "rubén me llapeó 25 a cuenta de lo que me debe",
+  "clara": false,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "mal_oida"
+  ],
+  "cosas": [
+   {
+    "tipo": "abono",
+    "tambien": [],
+    "monto": 25,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Rubén",
+    "clave": "ruben",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "a leonel ya no le debo nada le pague los 65",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [
+   "sin_tildes"
+  ],
+  "cosas": [
+   {
+    "tipo": "abono",
+    "tambien": [],
+    "monto": 65,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Leonel",
+    "clave": "leonel",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "pasé 200 de mi cuenta sueldo a la de ahorros",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "transferencia",
+    "tambien": [],
+    "monto": 200,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "mi meta es correr diez kilometros sin parar para marzo",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes",
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "meta",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2027-03-31",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "correr",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "quiero juntar 1 500 para una laptop",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_partido"
+  ],
+  "cosas": [
+   {
+    "tipo": "meta_ahorro",
+    "tambien": [],
+    "monto": 1500,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "laptop",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "me propongo ahorrar tres mil soles hasta julio para el viaje",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "meta_ahorro",
+    "tambien": [],
+    "monto": 3000,
+    "moneda": "PEN",
+    "fecha": "2027-07-31",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "viaje",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "acuerdame de recoger el terno de la lavanderia mañana",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes"
+  ],
+  "cosas": [
+   {
+    "tipo": "tarea",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-18",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "terno",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "mandarle el informe a la jefa el martes no el lunes",
+  "clara": false,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "autocorreccion"
+  ],
+  "cosas": [
+   {
+    "tipo": "tarea",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-21",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "informe",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "tengo pendiente renovar mi brevete antes de febrero",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "tarea",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": [
+     "2027-01-31",
+     "2027-02-01"
+    ],
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "brevete",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "este el sábado lavar el carro y comprar comida para el gato",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "muletilla"
+  ],
+  "cosas": [
+   {
+    "tipo": "tarea",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-19",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "carro",
+    "falta": []
+   },
+   {
+    "tipo": "tarea",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-19",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "gato",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "regar las plantas todos los domingos",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "tarea",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-20",
+    "hora": null,
+    "repite": "semanal",
+    "sentido": null,
+    "persona": null,
+    "clave": "plantas",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "averiguar cuanto cuesta el pasaje a tarma que decian 55 soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [
+   "sin_tildes"
+  ],
+  "cosas": [
+   {
+    "tipo": "tarea",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "tarma",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "llevarle a héctor el resivo de 90 soles que ya pagué",
+  "clara": false,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [
+   "mal_oida"
+  ],
+  "cosas": [
+   {
+    "tipo": "tarea",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "hector",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "tengo dentista el lunes a las cuatro y media",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "evento",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-21",
+    "hora": "16:30",
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "dentista",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "el sabado es el bautizo de mi sobrino a las 11",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes"
+  ],
+  "cosas": [
+   {
+    "tipo": "evento",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-19",
+    "hora": "11:00",
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "bautizo",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "el 24 de enero es el matrimonio de paola",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "evento",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2027-01-24",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "matrimonio",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "mañana tengo examen de ingles a las 8 y llevar el dni",
+  "clara": false,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes"
+  ],
+  "cosas": [
+   {
+    "tipo": "evento",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-18",
+    "hora": "08:00",
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "examen",
+    "falta": []
+   },
+   {
+    "tipo": "tarea",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-18",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "dni",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "cita con el oculista a las",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "cortada"
+  ],
+  "cosas": [
+   {
+    "tipo": "evento",
+    "tambien": [
+     "tarea"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "oculista",
+    "falta": [
+     "dia"
+    ]
+   }
+  ]
+ },
+ {
+  "frase": "el lunes cobran 15 soles la entrada a la charla de las 7",
+  "clara": false,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "evento",
+    "tambien": [
+     "pago"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-21",
+    "hora": [
+     "07:00",
+     "19:00"
+    ],
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "charla",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "me comí dos panes con palta en el desayuno",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "comida",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "palta",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "anoche cene sopa y tome un litro de agua",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes"
+  ],
+  "cosas": [
+   {
+    "tipo": "comida",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-16",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "sopa",
+    "falta": []
+   },
+   {
+    "tipo": "agua",
+    "tambien": [],
+    "monto": 1000,
+    "moneda": "PEN",
+    "fecha": "2026-12-16",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "acabo de tomar 2 basos de agua",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "mal_oida"
+  ],
+  "cosas": [
+   {
+    "tipo": "agua",
+    "tambien": [],
+    "monto": 500,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "dormi seis horas y media nomas",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes",
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "sueno",
+    "tambien": [],
+    "monto": 6.5,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "cuarenta minutos de bicicleta recién termino",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "entreno",
+    "tambien": [],
+    "monto": 40,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "bicicleta",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "hoy hice pesas una hora",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "entreno",
+    "tambien": [],
+    "monto": 60,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "pesas",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "anota que mi cochera es la número 14",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "apunte",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "cochera",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "apunta que el cuarto de la azotea lo alquilan a 450",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "apunte",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "azotea",
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "levántame mañana a las seis menos cuarto",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero_en_letras"
+  ],
+  "cosas": [
+   {
+    "tipo": "alarma",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-18",
+    "hora": "05:45",
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "que tengo pendiente para el sabado",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin_tildes"
+  ],
+  "cosas": [
+   {
+    "tipo": "pregunta",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "cuánto le debo a gladys",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "pregunta",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "casi me compro una casaca de 180 pero no",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "nada",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ },
+ {
+  "frase": "ya no voy a la cena del viernes la cancelaron",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "cosas": [
+   {
+    "tipo": "nada",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": []
+   }
+  ]
+ }
+]

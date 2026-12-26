@@ -14,7 +14,10 @@ void main() {
     // Cortas de diario y relatos, por separado: mezclados engañan. En un
     // relato casi nada sale perfecto; lo que cuenta es que se vea.
     ('dictado_corto', 80.0, 2, 5),
-    ('dictado_relato', 11.0, 16, 2),
+    // Era 11.6 y 16: uno que salía marcado entero ahora trae algo sin marcar.
+    ('dictado_relato', 10.8, 14, 2),
+    ('dictado_corto2', 80.0, 1, 3),
+    ('dictado_relato2', 16.0, 3, 1),
   ]) {
     // Lo último son frases claras que igual muestran la tarjeta: es lo que
     // cuesta que casi nada quede mal en silencio (Asistente_Sin_IA.md, 16).

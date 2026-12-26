@@ -63,8 +63,9 @@
 > **CONFIANZA Y RELATOS (26-dic-2026):** la voz mide cuánto de lo dicho quedó
 > explicado. Si cuadra guarda con Deshacer, si no lo muestra antes, y si no lo
 > entiende lo deja en Apuntes como «Por revisar». Lo largo sale en una lista
-> para marcar. Errores en silencio a ciegas, por cada 120: cortas de 8 a 6,
-> relatos de 46 a 20. `speech_to_text` sigue en la versión estable. Detalle en
+> para marcar. Errores en silencio a ciegas, por cada 60: cortas de 2 a 1,
+> relatos de 17 a 3. «Me levanto a las 5» pone la alarma y un trámite a las
+> nueve es de la mañana. `speech_to_text` sigue en la versión estable. Detalle en
 > `docs/Asistente_Sin_IA.md`, sección 16. Sin probar en el teléfono.
 >
 > **APRENDE LO QUE OYE MAL (26-dic-2026):** al corregir una palabra la recuerda: con
