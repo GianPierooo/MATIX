@@ -108,6 +108,8 @@ Sin servidor · Tareas (Fase 1):
 - ✅ Texto del aviso de atrasadas.
 - ✅ `avisosHoyTareasProvider` (atrasadas con Mover a hoy).
 - ✅ Entrada a Proyectos solo desde Mis metas; se crea desde Nueva meta.
+- ✅ Búsqueda global sin IA (palabras sueltas, tildes, plural, errores, filtros escritos normal, eventos repetidos una vez, más áreas, chips, recientes, ¿Quisiste decir?): banco 106/106, 5 ms con 3000.
+- ✅ Dividir en pasos sin servidor (plantillas de `pasosPara` o escritos a mano, quedan como subtareas); `features/desglose` borrado.
 - ⏳ 1.6 prueba en device y uso real 2-3 días.
 
 Sin servidor · Finanzas (Fase 3):

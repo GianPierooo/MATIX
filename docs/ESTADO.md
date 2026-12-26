@@ -377,6 +377,22 @@
 >
 > Matix oficial (16-dic-2026): el personaje de Logimatix entra a la app. 7 poses WebP (sorpresa y visor vacío nuevas) y 5 animaciones WebP con transparencia (el verde se quita al generar, con la fórmula de `matix.js`; `tools/mascota/generar_mascota.py`). `MatixAnimado` encadena entrada y saluda, pausa fuera de vista y cae a la pose fija con reducir movimiento o si mide menos de 64. Sale en la bienvenida, Pregúntale a Matix (saluda), la fiesta (celebra), los vacíos (explica) y Hoy (sorpresa si hay avisos). Unos 2 MB más en el APK. Plan en `docs/Mascota_Matix.md`. Falta verlo en el teléfono.
 >
+> Búsqueda y Dividir en pasos sin IA (26-dic-2026): la búsqueda global usa un
+> buscador puro (`features/busqueda/domain/`): palabras en cualquier orden, sin
+> tildes ni artículos, singular o plural y un error de tecleo (reusa
+> `distanciaEdicion` y `palabrasClave` del asistente); filtros escritos normal
+> ("tareas vencidas", "gastos de más de 50 en diciembre", "eventos de mañana",
+> "apuntes de inglés") con fechas en hora de Lima; orden por relevancia y lo
+> pendiente o próximo primero; los eventos repetidos salen una vez con su
+> próxima fecha. Suma metas, porqués, deudas, pagos programados, comidas y
+> entrenos respetando las áreas ocultas; chips por área, recientes solo en el
+> teléfono, "¿Quisiste decir…?" y crear tarea con lo escrito. Banco de 106
+> búsquedas escrito antes: 105/106 a ciegas, 106/106 tras arreglar un
+> desempate; 5 ms por búsqueda con 3000 cosas. "Dividir en pasos" vuelve a
+> Editar tarea sin servidor: plantilla según el tipo de tarea (`pasosPara`) o
+> pasos escritos a mano, se editan y quedan como subtareas; `features/desglose`
+> borrado. Falta verlo en el teléfono.
+>
 > Auditoría de Tareas, Proyectos, Apuntes, Búsqueda y Papelera (13-dic-2026):
 > tareas repetidas sin desfase (mensual/anual en hora de Lima: 31 ene, 28 feb,
 > 31 mar), la siguiente nace en el futuro aunque estuviera atrasada, deshacer

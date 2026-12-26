@@ -12,13 +12,12 @@ import '../../../widgets/estados.dart';
 import '../../../core/urgencia.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
-import '../../desglose/presentation/desglosar_screen.dart';
 import '../../eventos/presentation/nuevo_evento_screen.dart';
 import '../domain/cuando_tarea.dart';
 import '../domain/selectores.dart';
 import '../domain/tarea.dart';
 import '../providers/tareas_providers.dart';
-import '../../../config.dart';
+import 'dividir_en_pasos_sheet.dart';
 import 'widgets/mover_hueco.dart';
 import 'widgets/selector_tarea_evento.dart';
 
@@ -358,31 +357,25 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                           maxLines: 4,
                         ),
 
-                        // Desglose (Capa 7): partir una tarea grande o
-                        // vaga en pasos accionables. Solo al editar (la
-                        // tarea ya existe y conocemos su proyecto/curso).
-                        if (_esEdicion && MatixConfig.cerebroActivo) ...[
+                        // Dividir en pasos (sin IA): plantilla según el
+                        // tipo de tarea o pasos escritos a mano; quedan como
+                        // subtareas. Solo al editar (la tarea ya existe).
+                        if (_esEdicion) ...[
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
                             onPressed: _guardando
                                 ? null
-                                : () => Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => DesglosarScreen(
-                                        titulo: _tituloCtrl.text.trim(),
-                                        nota: _notaCtrl.text.trim().isEmpty
-                                            ? null
-                                            : _notaCtrl.text.trim(),
-                                        proyectoId: _proyectoId,
-                                        cursoId: _cursoId,
-                                      ),
-                                    ),
+                                : () => abrirDividirEnPasos(
+                                    context,
+                                    tareaId: widget.tareaId!,
+                                    titulo: _tituloCtrl.text.trim(),
+                                    nota: _notaCtrl.text.trim(),
                                   ),
                             icon: const Icon(
                               Icons.account_tree_outlined,
                               size: 18,
                             ),
-                            label: const Text('Desglosar con Matix'),
+                            label: const Text('Dividir en pasos'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: MatixColors.accent,
                               side: BorderSide(color: MatixColors.accent),
