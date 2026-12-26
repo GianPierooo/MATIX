@@ -59,9 +59,7 @@ List<Evento> _eventos() => [
     _ev('w$d', '☀️ Despertar', _lima(d, 7), 10),
     _ev('s$d', '🛌 A DORMIR', _lima(d, 23, 30), 30),
   ],
-  // A las 3 pm de Lima: no cruza la medianoche de UTC (el CI corre en UTC y
-  // los días se arman con la hora del teléfono).
-  _ev('x', 'Clase de inglés', _lima(2, 15), 90),
+  _ev('x', 'Clase de inglés', _lima(2, 18), 90),
 ];
 
 List<Tarea> _tareas() => [
@@ -80,9 +78,8 @@ Future<void> _fuentes() async {
   if (_capturas == null || dir == null) return;
   Future<ByteData> f(String n) async =>
       ByteData.sublistView(File('$dir/$n').readAsBytesSync());
-  await (FontLoader(
-    'MaterialIcons',
-  )..addFont(f('MaterialIcons-Regular.otf'))).load();
+  await (FontLoader('MaterialIcons')..addFont(f('MaterialIcons-Regular.otf')))
+      .load();
   await (FontLoader('Roboto')
         ..addFont(f('Roboto-Regular.ttf'))
         ..addFont(f('Roboto-Bold.ttf')))
@@ -177,15 +174,6 @@ void main() {
     // Mañana solo trae Despertar y A dormir: no sale como día aparte; el
     // de la clase sí, con las rutinas juntas en una línea.
     expect(find.textContaining('Clase de inglés'), findsOneWidget);
-    // El orden depende de la zona del teléfono (en UTC, A dormir cae pasada
-    // la medianoche): solo se mira que vayan juntas en una línea.
-    expect(
-      find.textContaining(
-        RegExp(
-          r'^Rutina · .*Despertar.*A DORMIR|^Rutina · .*A DORMIR.*Despertar',
-        ),
-      ),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Rutina · Despertar'), findsOneWidget);
   });
 }

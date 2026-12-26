@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/agenda/domain/agenda_viva.dart';
 import 'package:matix/features/agenda/domain/linea_tiempo.dart';
 import 'package:matix/features/eventos/domain/evento.dart';
+import 'package:matix/features/eventos/domain/recurrencia.dart';
+import 'package:matix/features/eventos/providers/eventos_providers.dart';
 import 'package:matix/features/eventos/domain/titulo_visible.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
 
@@ -198,6 +200,33 @@ void main() {
       expect(linea, startsWith('Despertar 8:00 '));
       expect(linea, contains(' · A DORMIR '));
       expect(linea, isNot(contains('☀')));
+    });
+  });
+
+  // El CI corre en UTC: estas pruebas fallaban si los días se armaban con la
+  // zona del teléfono en vez de la de Lima.
+  group('días en hora de Lima, en cualquier zona', () {
+    test('un evento de 6 a 7:30 pm solo cae en su día', () {
+      final e = evento('Clase', ini: lima(26, 18), min: 90);
+      expect(e.ocurreEn(DateTime(2026, 12, 26)), isTrue);
+      expect(e.ocurreEn(DateTime(2026, 12, 27)), isFalse);
+    });
+
+    test('una serie diaria a las 11:30 pm cae cada día a esa hora de Lima', () {
+      final serie = Evento(
+        id: 's',
+        titulo: 'A dormir',
+        iniciaEn: lima(20, 23, 30),
+        terminaEn: lima(21, 0),
+        regla: const ReglaRecurrencia(
+          frecuencia: FrecuenciaRecurrencia.diaria,
+        ),
+        creadoEn: base,
+        actualizadoEn: base,
+      );
+      final d = eventosDelDia([serie], DateTime(2026, 12, 26));
+      expect(d.map((e) => e.iniciaEn), [lima(26, 23, 30)]);
+      expect(eventosDelDia([serie], DateTime(2026, 12, 19)), isEmpty);
     });
   });
 }

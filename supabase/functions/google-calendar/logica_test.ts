@@ -20,6 +20,13 @@ import {
   LIMITE_BORRADO_GOOGLE,
   refreshPideReconectar,
   tieneEscritura,
+  todasLasPaginas,
+  planBorrado,
+  esLimiteGoogle,
+  borrarPorTandas,
+  clasificarRemotos,
+  LOTE_BORRADO_GOOGLE,
+  PAGINA_DB,
   ultimoDiaTodoElDia,
 } from "./logica.ts";
 
@@ -245,4 +252,122 @@ test("un borrado masivo en Matix no se manda a Google", () => {
   assert.equal(retenerBorradoGoogle(LIMITE_BORRADO_GOOGLE), false);
   assert.equal(retenerBorradoGoogle(LIMITE_BORRADO_GOOGLE + 1), true);
   assert.equal(retenerBorradoGoogle(717), true);
+});
+
+// ─── 26-dic: 678 rutinas a la Papelera (Despertar y A dormir de Google) ──
+
+// Una instancia de una serie de Google tal como la lista singleEvents.
+const instancia = (n: number) => ({
+  id: `rutina_2027${String(n).padStart(4, "0")}T130000Z`,
+  recurringEventId: "rutina",
+  status: "confirmed",
+  summary: "Despertar 8:00",
+  updated: "2026-12-27T09:00:00Z", // Google la tocó DESPUÉS del borrado
+  start: { dateTime: "2027-01-01T08:00:00-05:00" },
+  end: { dateTime: "2027-01-01T08:10:00-05:00" },
+});
+// La fila del hub que Gian mandó a la Papelera.
+const enPapelera = (n: number) => ({
+  id: `hub${n}`,
+  external_id: instancia(n).id,
+  eliminado_en: "2026-12-26T15:53:49Z",
+  actualizado_en: "2026-12-26T15:53:49Z",
+  sincronizado_en: "2026-12-17T10:00:00Z",
+});
+
+test("se leen todas las filas aunque pasen de 1000 (Supabase corta en 1000)", async () => {
+  const total = 2_345;
+  const pedidas: [number, number][] = [];
+  const filas = await todasLasPaginas(async (a, b) => {
+    pedidas.push([a, b]);
+    const hasta = Math.min(b, total - 1);
+    return Array.from({ length: Math.max(0, hasta - a + 1) }, (_, i) => a + i);
+  });
+  assert.equal(filas.length, total);
+  assert.deepEqual(pedidas, [[0, 999], [1000, 1999], [2000, 2999]]);
+  assert.equal(PAGINA_DB, 1000);
+  // Justo 1000: pide una página más (vacía) y para.
+  const justas = await todasLasPaginas(async (a) => (a === 0 ? Array(1000).fill(0) : []));
+  assert.equal(justas.length, 1000);
+});
+
+test("lo que queda en Google sin borrar no vuelve a Matix, en ninguna tanda", () => {
+  const N = 678;
+  const hub = new Map<string, Record<string, unknown>>();
+  for (let n = 0; n < N; n++) hub.set(instancia(n).id, enPapelera(n));
+  // Primera tanda: se borraron 250 en Google; las demás siguen allá.
+  const quedan = Array.from({ length: N - LOTE_BORRADO_GOOGLE }, (_, i) => instancia(LOTE_BORRADO_GOOGLE + i));
+  const r = clasificarRemotos(quedan, hub, new Set(), new Set(), "yo@x.com");
+  assert.equal(r.aInsertar.length, 0); // no se duplican
+  assert.equal(r.aActualizar.length, 0); // no se sacan de la Papelera
+  // Sin el freno: si la fila no se hubiera leído (corte de 1000), se
+  // intentaría insertar; el índice único (cuenta, id de Google) lo impide,
+  // pero ahora además se leen todas.
+  const sinLeer = clasificarRemotos([instancia(5)], new Map(), new Set(), new Set(), "yo@x.com");
+  assert.equal(sinLeer.aInsertar.length, 1);
+  // Borrado para siempre (lápida): tampoco vuelve.
+  const lapida = clasificarRemotos([instancia(1)], new Map(), new Set([instancia(1).id]), new Set(), "yo@x.com");
+  assert.equal(lapida.aInsertar.length + lapida.aActualizar.length, 0);
+  // Una nueva de Google sí entra, y una editada allá se actualiza.
+  const vivo = { id: "hubV", external_id: "v1", actualizado_en: "2026-12-20T10:00:00Z", sincronizado_en: "2026-12-20T10:00:00Z" };
+  const r2 = clasificarRemotos(
+    [{ ...instancia(1), id: "nuevo" }, { ...instancia(2), id: "v1" }],
+    new Map([["v1", vivo]]), new Set(), new Set(), "yo@x.com",
+  );
+  assert.equal(r2.aInsertar.length, 1);
+  assert.equal(r2.aActualizar.length, 1);
+});
+
+test("plan de borrado: sin confirmar se retiene; confirmado va por tandas", () => {
+  assert.deepEqual(planBorrado(0, false), { retener: false, lote: 0 });
+  assert.deepEqual(planBorrado(10, false), { retener: false, lote: 10 });
+  assert.deepEqual(planBorrado(678, false), { retener: true, lote: 0 });
+  assert.deepEqual(planBorrado(678, true), { retener: false, lote: LOTE_BORRADO_GOOGLE });
+  // 678 confirmados: 250 + 250 + 178, en tres llamadas.
+  let faltan = 678, llamadas = 0;
+  while (faltan > 0) {
+    faltan -= planBorrado(faltan, true).lote;
+    llamadas++;
+  }
+  assert.equal(llamadas, 3);
+});
+
+test("Google pide bajar el ritmo: 429 o 403 por límite, no un 403 de permiso", () => {
+  assert.equal(esLimiteGoogle(429), true);
+  assert.equal(esLimiteGoogle(403, "rateLimitExceeded"), true);
+  assert.equal(esLimiteGoogle(403, "userRateLimitExceeded"), true);
+  assert.equal(esLimiteGoogle(403, "forbidden"), false);
+  assert.equal(esLimiteGoogle(500), false);
+});
+
+test("borrar por tandas: a ritmo, y si Google frena, el resto queda pendiente", async () => {
+  const esperas: number[] = [];
+  const esperar = async (ms: number) => { esperas.push(ms); };
+  // Todo bien: borra los 250, de a 4 a la vez y esperando entre uno y otro.
+  let aLaVez = 0, maximo = 0;
+  const ok = await borrarPorTandas(Array.from({ length: 250 }, (_, i) => i), async () => {
+    aLaVez++; maximo = Math.max(maximo, aLaVez);
+    await new Promise((r) => setTimeout(r, 0));
+    aLaVez--;
+    return "ok";
+  }, { esperar });
+  assert.deepEqual(ok, { borrados: 250, fallidos: 0, frenado: false, pendientes: 0 });
+  assert.equal(maximo, 4);
+  assert.ok(esperas.length >= 240 && esperas.every((ms) => ms > 0 && ms <= 1000));
+  // Google frena en el 30: no se manda nada más; lo no borrado queda pendiente.
+  let llamadas = 0;
+  const frenado = await borrarPorTandas(Array.from({ length: 250 }, (_, i) => i), async (i) => {
+    llamadas++;
+    return i === 30 ? "limite" : "ok";
+  }, { esperar: async () => {}, aLaVez: 1 });
+  assert.equal(frenado.frenado, true);
+  assert.equal(frenado.borrados, 30);
+  assert.equal(frenado.pendientes, 220);
+  assert.equal(llamadas, 31);
+  // Un error suelto (p. ej. un evento de otra persona) no frena el resto.
+  const conError = await borrarPorTandas([1, 2, 3], async (i) => {
+    if (i === 2) throw new Error("x");
+    return "ok";
+  }, { esperar: async () => {} });
+  assert.deepEqual(conError, { borrados: 2, fallidos: 1, frenado: false, pendientes: 0 });
 });

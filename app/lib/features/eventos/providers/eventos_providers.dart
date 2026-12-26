@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/comandos/fechas_es.dart' show ahoraLima, limaAInstante;
 import '../../../core/notificaciones_service.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../../google/application/empuje_google.dart';
@@ -40,13 +41,14 @@ List<Evento> eventosDelDia(List<Evento> todos, DateTime dia) {
       if (e.ocurreEn(dia)) lista.add(e);
       continue;
     }
+    // En hora de Lima, aunque el teléfono esté en otra zona.
     final ocurrencias = ocurrenciasEnDia(
       regla: regla,
-      inicioSerie: e.iniciaEn.toLocal(),
+      inicioSerie: ahoraLima(e.iniciaEn),
       dia: dia,
     );
     for (final occ in ocurrencias) {
-      lista.add(e.copyConInicio(occ.toUtc()));
+      lista.add(e.copyConInicio(limaAInstante(occ)));
     }
   }
   lista.sort((a, b) => a.iniciaEn.compareTo(b.iniciaEn));
