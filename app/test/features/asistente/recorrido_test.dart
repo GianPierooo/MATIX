@@ -99,7 +99,7 @@ void main() {
     expect(await di('tomé dos vasos de agua'), contains('Hoy llevas'));
     await di('no fueron tres');
     expect(m.nutri.agua.single.ml, 750);
-    await deshaz();
+    await di('deshaz eso');
     expect(m.nutri.agua, isEmpty);
   });
 
@@ -125,7 +125,8 @@ void main() {
     await di('corrí 30 minutos');
     expect(await di('no 40'), contains('40 min'));
     expect(m.ejercicio.lista.single.minutos, 40);
-    await deshaz();
+    // Dicho también: quita el corregido, no el de antes.
+    await di('deshaz eso');
     expect(m.ejercicio.lista, isEmpty);
     await di('peso 72.5 kg');
     await di('no 73');

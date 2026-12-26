@@ -75,10 +75,11 @@ class MemSueno extends Fake implements SuenoRepository {
 
 class MemEjercicio extends Fake implements EjercicioRepository {
   final lista = <Sesion>[];
+  var _n = 0;
   @override
   Future<Sesion> guardarSesion(Sesion s) async {
     final con = Sesion(
-      id: 's${lista.length}',
+      id: 's${_n++}',
       titulo: s.titulo,
       dia: s.dia,
       minutos: s.minutos,

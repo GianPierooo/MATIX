@@ -117,6 +117,8 @@ extension _Cosas on MatixChatLocal {
     if (g.leer(c, d).falta != null) return nada;
     await u.deshacer.ejecutar();
     final t = await _conLoDeHoy(c, await _guardarCosa(g, c, d, ahora), ahora);
+    // "deshaz eso" quita lo corregido, no lo que ya se cambió.
+    _paraDeshacer(t, ahora);
     _ultima = t.deshacer == null
         ? null
         : (frase: frase, cosa: c, deshacer: t.deshacer!, cuando: ahora);
