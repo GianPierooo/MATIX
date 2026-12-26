@@ -55,6 +55,7 @@ class PreferenciasNotif {
     this.pesarte = false,
     this.ejercicio = true,
     this.sueno = true,
+    this.montosEnAvisos = false,
   });
 
   /// Resumen de la mañana.
@@ -113,6 +114,11 @@ class PreferenciasNotif {
   /// Hora de dormir y rutina de la noche (la alarma va aparte).
   final bool sueno;
 
+  /// Montos y a quién le debes en la notificación. Apagado (de fábrica), la
+  /// pantalla bloqueada dice "Paga Luz hoy" sin el monto, y las deudas sin
+  /// el nombre; dentro de Matix se ve todo.
+  final bool montosEnAvisos;
+
   HoraDia get horaManana => HoraDia(mananaHora, mananaMin);
   HoraDia get horaCierre => HoraDia(cierreHora, cierreMin);
   HoraDia get horaVencidas => HoraDia(vencidasHora, vencidasMin);
@@ -144,6 +150,7 @@ class PreferenciasNotif {
     bool? pesarte,
     bool? ejercicio,
     bool? sueno,
+    bool? montosEnAvisos,
   }) => PreferenciasNotif(
     manana: manana ?? this.manana,
     mananaHora: mananaHora ?? this.mananaHora,
@@ -169,6 +176,7 @@ class PreferenciasNotif {
     pesarte: pesarte ?? this.pesarte,
     ejercicio: ejercicio ?? this.ejercicio,
     sueno: sueno ?? this.sueno,
+    montosEnAvisos: montosEnAvisos ?? this.montosEnAvisos,
   );
 
   /// Serializa en el orden histórico (los 7 primeros son los de
@@ -200,6 +208,7 @@ class PreferenciasNotif {
       b(pesarte),
       b(ejercicio),
       b(sueno),
+      b(montosEnAvisos),
     ];
   }
 
@@ -236,6 +245,7 @@ class PreferenciasNotif {
         pesarte: b(21, f.pesarte),
         ejercicio: b(22, f.ejercicio),
         sueno: b(23, f.sueno),
+        montosEnAvisos: b(24, f.montosEnAvisos),
       );
     } catch (_) {
       return f;

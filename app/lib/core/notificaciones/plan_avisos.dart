@@ -207,6 +207,8 @@ class SolicitudAviso {
     this.lineas,
     this.prioridad = false,
     NivelAviso? nivel,
+    this.tituloPublico,
+    this.cuerpoPublico,
   }) : _politica = politica,
        _nivel = nivel;
 
@@ -243,6 +245,12 @@ class SolicitudAviso {
 
   final NivelAviso? _nivel;
 
+  /// Lo que se ve en la notificación si no quieres montos ni nombres de
+  /// deudas a la vista ([PreferenciasNotif.montosEnAvisos] apagado). `null` =
+  /// el mismo texto, con los montos tapados ([ocultarMontos]).
+  final String? tituloPublico;
+  final String? cuerpoPublico;
+
   /// Urgente, Importante o Normal. Lo pone quien arma el aviso; los
   /// guardados de antes (sin nivel) lo deducen del canal.
   NivelAviso get nivel => _nivel ?? canal.nivel;
@@ -271,6 +279,9 @@ class SolicitudAviso {
     lineas: lineas,
     prioridad: prioridad,
     nivel: nivel ?? _nivel,
+    tituloPublico: tituloPublico,
+    // Un cuerpo nuevo (rehecho) ya no trae datos privados.
+    cuerpoPublico: cuerpo != null ? null : cuerpoPublico,
   );
 
   Map<String, dynamic> toJson() => {
@@ -289,6 +300,8 @@ class SolicitudAviso {
     if (lineas != null) 'l': lineas,
     if (prioridad) 'u': true,
     if (_nivel != null) 'n': _nivel.name,
+    if (tituloPublico != null) 'tp': tituloPublico,
+    if (cuerpoPublico != null) 'bp': cuerpoPublico,
   };
 
   static SolicitudAviso? fromJson(Map<String, dynamic> j) {
@@ -311,11 +324,36 @@ class SolicitudAviso {
         lineas: (j['l'] as List?)?.cast<String>(),
         prioridad: (j['u'] as bool?) ?? false,
         nivel: NivelAviso.deNombre(j['n'] as String?),
+        tituloPublico: j['tp'] as String?,
+        cuerpoPublico: j['bp'] as String?,
       );
     } catch (_) {
       return null;
     }
   }
+}
+
+// ─── Pantalla bloqueada ──────────────────────────────────────────────────
+
+final _monto = RegExp(r'S/\s?\d[\d,]*(\.\d+)?');
+
+/// "S/ 120.00" → "S/ ***".
+String ocultarMontos(String texto) => texto.replaceAll(_monto, 'S/ ***');
+
+/// Título, cuerpo y líneas tal como van a la notificación del sistema.
+({String titulo, String cuerpo, List<String>? lineas}) textoNotificacion(
+  SolicitudAviso s, {
+  required bool montos,
+}) {
+  if (montos) return (titulo: s.titulo, cuerpo: s.cuerpo, lineas: s.lineas);
+  final privado = s.tituloPublico != null || s.cuerpoPublico != null;
+  return (
+    titulo: ocultarMontos(s.tituloPublico ?? s.titulo),
+    cuerpo: ocultarMontos(s.cuerpoPublico ?? s.cuerpo),
+    // Las líneas de un aviso con datos privados (pagos juntos) los traen:
+    // se muestra solo el cuerpo.
+    lineas: privado ? null : s.lineas?.map(ocultarMontos).toList(),
+  );
 }
 
 // ─── Horas de silencio ───────────────────────────────────────────────────
@@ -519,6 +557,10 @@ SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
     exacto: varios.any((s) => s.exacto),
     lineas: [for (final s in varios) '${s.titulo}: ${s.cuerpo}'],
     nivel: varios.map((s) => s.nivel).reduce((a, b) => a.max(b)),
+    cuerpoPublico:
+        varios.any((s) => s.tituloPublico != null || s.cuerpoPublico != null)
+        ? '${enumerar([for (final s in varios) s.tituloPublico ?? s.titulo])}.'
+        : null,
   );
 }
 
@@ -1038,19 +1080,19 @@ const kNadaAgendado =
   if (atrasadas.isEmpty) {
     return hoy.length == 1
         ? (
-            'Para hoy te queda ${hoy.single.titulo}',
-            'No tiene hora. ¿La haces ahora o la pasas a mañana?',
+            'Haz hoy ${hoy.single.titulo}',
+            'No tiene hora. ¿Ahora o la pasas a mañana?',
           )
         : (
-            'Te quedan ${hoy.length} cosas para hoy',
-            '$nombresHoy. Elige una y arranca.',
+            'Elige una de tus ${hoy.length} cosas de hoy',
+            '$nombresHoy. Con una que hagas ya avanzas.',
           );
   }
   final m = atrasadas.length;
   return (
-    'Te quedan ${hoy.length} para hoy y $m '
-        '${m == 1 ? 'atrasada' : 'atrasadas'}',
-    'Hoy: $nombresHoy. Atrasadas: '
+    'Elige qué va hoy: ${hoy.length} de hoy y $m '
+        '${m == 1 ? 'pasada' : 'pasadas'}',
+    'Hoy: $nombresHoy. Pasadas: '
         '${enumerar([for (final t in atrasadas) t.titulo])}.',
   );
 }
@@ -1061,13 +1103,12 @@ const kNadaAgendado =
   if (hoy.isEmpty) return null;
   return hoy.length == 1
       ? (
-          'Aún te queda ${hoy.single.titulo}',
-          'Era para hoy. ¿La haces o la pasas a mañana?',
+          'Haz ${hoy.single.titulo} o pásala a mañana',
+          'Era para hoy y sigue pendiente.',
         )
       : (
-          'Aún te quedan ${hoy.length} cosas de hoy',
-          '${enumerar([for (final t in hoy) t.titulo])}. Haz una o pásalas '
-              'a mañana.',
+          'Haz una o pasa a mañana tus ${hoy.length} cosas de hoy',
+          '${enumerar([for (final t in hoy) t.titulo])}.',
         );
 }
 
@@ -1105,14 +1146,14 @@ String cuerpoCierre(List<TareaAviso> pendientesDelDia) {
   if (atrasadas.isEmpty) return null;
   if (atrasadas.length == 1) {
     return (
-      'Se te quedó una tarea atrás',
-      '${atrasadas.first.titulo}. ¿La haces hoy o la mueves?',
+      'Decide qué haces con ${atrasadas.first.titulo}',
+      'Se pasó su fecha. Hazla hoy o muévela a otro día.',
     );
   }
   return (
-    'Tienes ${atrasadas.length} tareas atrasadas',
+    'Ordena ${atrasadas.length} tareas que se pasaron',
     '${enumerar(atrasadas.map((t) => t.titulo).toList())}. '
-        'Revísalas un momento y decide qué va hoy.',
+        'Elige cuál va hoy.',
   );
 }
 
@@ -1281,7 +1322,6 @@ const kHoraPagos = HoraDia(9, 0);
 /// se pasó sin marcarlo, uno al día siguiente. Todos con "Ya pagué".
 List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
   if (!p.activo) return const [];
-  final verbo = p.esIngreso ? 'recibir' : 'pagar';
   final monto = soles(p.monto);
   final acciones = p.esIngreso ? AccionesAviso.cobro : AccionesAviso.pago;
   final boton = p.esIngreso ? 'Ya lo recibí' : 'Ya pagué';
@@ -1294,38 +1334,46 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
       kHoraPagos.minuto,
     ),
   );
+  // El cuerpo lleva el monto; en la pantalla bloqueada va sin él.
   SolicitudAviso sol(
     int id,
     String t,
-    String c,
+    String resto,
     DateTime cuando, {
     NivelAviso nivel = NivelAviso.urgente,
+    String? antes,
   }) => SolicitudAviso(
     id: id,
     canal: CanalNotif.pagos,
     titulo: t,
-    cuerpo: c,
+    cuerpo: '$monto${antes ?? '.'} $resto',
     cuando: cuando,
     payload: p.payload,
     acciones: acciones,
     grupo: GrupoAviso.sync,
     exacto: false,
     nivel: nivel,
+    cuerpoPublico: resto,
+  );
+  String vencio(DateTime dia, int dias) =>
+      dias == 1 ? 'venció ayer' : 'venció el ${diaDeMes(dia)}';
+  SolicitudAviso atrasado(DateTime dia, int dias, DateTime cuando) => sol(
+    idPagoAtrasado(p.id),
+    p.esIngreso
+        ? '¿Te llegó ${p.nombre}? Era para el ${diaDeMes(dia)}'
+        : 'Paga ${p.nombre}, ${vencio(dia, dias)}',
+    'Si ya lo hiciste, toca $boton.',
+    cuando,
   );
   final fuera = <SolicitudAviso>[];
   final hoy = _diaLima(ahora);
   final dia = DateTime.utc(p.fecha.year, p.fecha.month, p.fecha.day);
   if (dia.isBefore(hoy)) {
     // Ya se pasó y sigue sin marcarse: un solo aviso, el próximo 9:00.
-    final dias = hoy.difference(dia).inDays;
     fuera.add(
-      sol(
-        idPagoAtrasado(p.id),
-        p.esIngreso
-            ? 'Aún no marcas que recibiste ${p.nombre}'
-            : 'Se te pasó ${p.nombre}',
-        '$monto, era para el ${dia.day} de ${_meses[dia.month - 1]}'
-        '${dias == 1 ? ' (ayer)' : ''}. Si ya lo hiciste, toca $boton.',
+      atrasado(
+        dia,
+        hoy.difference(dia).inDays,
         proximasHoras(ahora, kHoraPagos, 1).first,
       ),
     );
@@ -1334,12 +1382,15 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
   if (p.avisarDiasAntes > 0) {
     final n = p.avisarDiasAntes;
     final cuando = a9(dia.subtract(Duration(days: n)));
+    final cuandoTxt = n == 1 ? 'mañana' : 'en $n días';
     if (cuando.isAfter(ahora)) {
       fuera.add(
         sol(
           idPagoPrevio(p.id),
-          'Te toca $verbo ${p.nombre} ${n == 1 ? 'mañana' : 'en $n días'}',
-          '$monto. Cuando lo hagas, toca $boton y listo.',
+          p.esIngreso
+              ? 'Te llega ${p.nombre} $cuandoTxt'
+              : 'Paga ${p.nombre} $cuandoTxt',
+          'Cuando lo hagas, toca $boton y listo.',
           cuando,
           nivel: NivelAviso.importante,
         ),
@@ -1351,22 +1402,13 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
     fuera.add(
       sol(
         idPagoDia(p.id),
-        p.esIngreso ? 'Hoy recibes ${p.nombre}' : 'Hoy vence ${p.nombre}',
-        '$monto. Si ya lo hiciste, toca $boton.',
+        p.esIngreso ? 'Hoy te llega ${p.nombre}' : 'Paga ${p.nombre} hoy',
+        'Si ya lo hiciste, toca $boton.',
         enDia,
       ),
     );
   }
-  fuera.add(
-    sol(
-      idPagoAtrasado(p.id),
-      p.esIngreso
-          ? 'Aún no marcas que recibiste ${p.nombre}'
-          : 'Se te pasó ${p.nombre}',
-      '$monto, era para ayer. Si ya lo hiciste, toca $boton.',
-      a9(dia.add(const Duration(days: 1))),
-    ),
-  );
+  fuera.add(atrasado(dia, 1, a9(dia.add(const Duration(days: 1)))));
   return fuera;
 }
 
@@ -1913,4 +1955,16 @@ bool pospuestoVigente(SolicitudAviso s, Set<String> tareasPendientes) {
   final p = s.payload;
   if (p == null || !p.startsWith('tarea:')) return true;
   return tareasPendientes.contains(p.substring('tarea:'.length));
+}
+
+/// Título de una deuda sin el nombre de la persona (para la pantalla
+/// bloqueada): "Hoy vence lo de Carlos" → "Hoy vence una deuda". Pura.
+String tituloDeudaPublico(String titulo) {
+  final debo = RegExp(r'^(.*?)\s*vence lo de .+$').firstMatch(titulo);
+  if (debo != null) return '${debo.group(1)} vence una deuda'.trim();
+  final meDeben = RegExp(r'^(.*?)\s*te paga .+$').firstMatch(titulo);
+  if (meDeben != null) {
+    return '${meDeben.group(1)} te devuelven una plata'.trim();
+  }
+  return 'Tienes una deuda por revisar';
 }

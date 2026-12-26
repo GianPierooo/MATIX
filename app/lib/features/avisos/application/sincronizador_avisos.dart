@@ -176,6 +176,9 @@ SolicitudAviso solicitudDeuda(AvisoPago a) => SolicitudAviso(
   payload: 'pagos',
   grupo: GrupoAviso.sync,
   exacto: false,
+  // En la pantalla bloqueada, sin a quién ni cuánto.
+  tituloPublico: tituloDeudaPublico(a.titulo),
+  cuerpoPublico: 'Toca para ver el detalle en Matix.',
 );
 
 /// Los rituales activos de las filas de `config_rituales`. Pura.
