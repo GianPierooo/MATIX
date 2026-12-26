@@ -241,6 +241,10 @@ class MemCat extends Fake implements CatalogoFinanzasRepository {
 }
 
 class MemPlan extends Fake implements PlanificacionRepository {
+  MemPlan({this.conFijos = true});
+
+  /// Con Netflix, Luz y Alquiler ya anotados.
+  final bool conFijos;
   /// (programado, movimiento) enlazados y fechas devueltas al deshacer.
   final pagados = <(String, String)>[];
   final cambios = <String, Map<String, dynamic>>{};
@@ -296,7 +300,9 @@ class MemPlan extends Fake implements PlanificacionRepository {
       if (!_fijos.any((x) => x.id == p.id)) p,
   ];
 
-  static final _fijos = [
+  late final _fijos = conFijos ? _losFijos : const <Programado>[];
+
+  static final _losFijos = [
     Programado(
       id: 'a',
       nombre: 'Netflix',

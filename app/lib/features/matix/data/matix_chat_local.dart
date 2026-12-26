@@ -16,6 +16,7 @@ import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/tiempo.dart' show tiemposDe;
 import '../../asistente/entender/guardar_cosas.dart';
+import '../../asistente/entender/plata_dicha.dart' show porRevisar;
 import '../../asistente/entender/plata_y_metas.dart';
 import '../../asistente/entender/vocabulario.dart' show reConQue;
 import '../../asistente/nlu/compuestos.dart';
@@ -1119,6 +1120,21 @@ class MatixChatLocal implements MatixChatRepository {
         return charla != null && charla.abierta && _espera == null && t.opciones == null
             ? charla.volver(t, ahora)
             : t;
+      case _EsperaRevisar():
+        return _resolverRevisar(e, respuesta, ahora);
+      case _EsperaCuanto():
+        // "50", "son 50 soles": lo demás es otro tema.
+        final m = RegExp(
+          r'^(?:(?:son|como|unos|eran|fueron|le\s+debo|me\s+debe)\s+)*((?:s/\.?\s*)?\d[\d.,]*(?:\s*(?:soles|sol|lucas|dolares))?)[\s.]*$',
+        ).firstMatch(fechas.normFecha(prepararDicho(respuesta, ahora)));
+        if (m == null) return null;
+        final p = e.deuda.persona;
+        return enviar(
+          historial: const [],
+          mensaje: e.deuda.direccion?.name == 'debo'
+              ? 'le debo ${m[1]} a $p'
+              : '$p me debe ${m[1]}',
+        );
       case _EsperaQuien():
         // "Ana", "a mi primo": lo demás es otro tema.
         final quien = respuesta
@@ -1219,6 +1235,19 @@ class _EsperaCosas extends _Espera {
   const _EsperaCosas(this.cola, {this.yaRecordado = false});
   final List<Cosa> cola;
   final bool yaRecordado;
+}
+
+/// Lo entendido que se mostró antes de guardar, porque algo no cuadraba.
+class _EsperaRevisar extends _Espera {
+  const _EsperaRevisar(this.original, this.cosas);
+  final String original;
+  final List<Cosa> cosas;
+}
+
+/// Una deuda a la que solo le falta cuánto.
+class _EsperaCuanto extends _Espera {
+  const _EsperaCuanto(this.deuda);
+  final OrdenDeuda deuda;
 }
 
 /// Una deuda a la que solo le falta de quién es.

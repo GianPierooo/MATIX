@@ -653,7 +653,7 @@ const _nombresConS = {
 bool _esPersona(String p, AccionDeuda accion, DireccionDeuda dir) {
   if (p.isEmpty) return false;
   final w = p.split(' ');
-  if (w.length > 5) return false;
+  if (w.length > 7) return false;
   // «me pagaron 500 de sueldo»: de qué fue, no quién.
   if (const {'de', 'del'}.contains(w.first)) return false;
   // «le pagué 30 a la luz» no es una persona.
@@ -669,6 +669,6 @@ bool _esPersona(String p, AccionDeuda accion, DireccionDeuda dir) {
     return false;
   }
   return !RegExp(
-    r'\b(?:que|para|por|con|en|me|le|les|se|no|si|cuando|y|dolares|soles|sol|lucas|plata|dinero|todo|nada|dias?|horas?|minutos|libros?|veces|tarea|crea|gaste|pague|compre|tengo|hay|cuanto|cuota|quien|quienes|prestado|ayer|manana)\b',
+    r'\b(?:que|para|por|con|en|me|le|les|se|no|si|cuando|y|dolares|soles|sol|lucas|plata|dinero|todo|nada|dias?|horas?|minutos|libros?|veces|tarea|crea|gaste|pague|compre|tengo|hay|cuanto|cuota|quien|quienes|prestado|ayer|manana|desde|hasta|quedamos|quedo)\b',
   ).hasMatch(p);
 }

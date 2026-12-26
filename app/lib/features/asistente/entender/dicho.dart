@@ -98,6 +98,8 @@ final List<(RegExp, String)> _dictado = [
   (_re('${_i}aser$_f'), 'hacer'),
   (_re('${_i}asta$_f'), 'hasta'),
   (_re('${_i}boy a$_f'), 'voy a'),
+  // "Pepe me yapeo 35" sin tilde: se lo yapearon, no yapeó él.
+  (_re('$_i(me|nos) (?:yapeo|yapé)$_f(?=\\s+(?:s/|\\d))'), r'$1 yapeó'),
   (_re('${_i}(?:yapié|yapie|yapeo|yapé)$_f(?=\\s+(?:s/|\\d))'), 'yapeé'),
   (
     _re(
@@ -452,6 +454,12 @@ String _fechasExactas(String s, DateTime ahora) {
           _re('$_i(?:de|sobre|del) \$').hasMatch(r.substring(0, m.start)))
         continue;
       if (m == null) continue;
+      // "la navidad del otro año".
+      final otro = _re('\\s+del? (?:(?:otro|pr[oó]ximo) año|año que viene|${hoy.year + 1})$_f');
+      if (que != 'año nuevo' && otro.hasMatch(r)) {
+        r = '${r.replaceFirst(otro, '')} el $dia de ${hoy.year + 1}';
+        break;
+      }
       r = '$r el $dia';
       break;
     }
@@ -462,6 +470,33 @@ String _fechasExactas(String s, DateTime ahora) {
     return '$d de ${_mesesNombre[mes - 1]}';
   });
   return r;
+}
+
+const _decenas = {
+  'veinte': 20, 'treinta': 30, 'cuarenta': 40, 'cincuenta': 50, //
+  'sesenta': 60, 'setenta': 70, 'ochenta': 80, 'noventa': 90,
+};
+const _unidades = {
+  'uno': 1, 'un': 1, 'dos': 2, 'tres': 3, 'cuatro': 4, 'cinco': 5, //
+  'seis': 6, 'siete': 7, 'ocho': 8, 'nueve': 9, 'diez': 10,
+};
+
+String _centimosDichos(String s) {
+  final d = _decenas.keys.join('|'), u = _unidades.keys.join('|');
+  // Solo como precio: "a", "costó", "de", "son" delante y nada que se cuente
+  // después ("treinta y nueve noventa y uno" se deja como está).
+  s = s.replaceAllMapped(
+    _re('(?<=$_i(?:a|en|costó|costo|son|de|salió|salio|sale|cuesta|gasté|gaste|pagué|pague) )($d) y ($u) ($d)$_f(?! y )'),
+    (m) => '${_decenas[m[1]!.toLowerCase()]! + _unidades[m[2]!.toLowerCase()]!}.${_decenas[m[3]!.toLowerCase()]}',
+  );
+  return s.replaceAllMapped(
+    _re('$_i($u|\\d+) (soles|d[oó]lares) con ($d)(?: y ($u))?$_f(?: (?:c[eé]ntimos|centavos))?'),
+    (m) {
+      final n = _unidades[m[1]!.toLowerCase()] ?? int.parse(m[1]!);
+      final c = _decenas[m[3]!.toLowerCase()]! + (m[4] == null ? 0 : _unidades[m[4]!.toLowerCase()]!);
+      return '$n.$c ${m[2]}';
+    },
+  );
 }
 
 /// "tres cincuenta en una gaseosa" → "3.50 soles" (el lector de números
@@ -732,6 +767,13 @@ final _antesDeNumeros = [
 
 String prepararDicho(String texto, DateTime ahora) {
   var s = texto.trim().replaceAll(RegExp(r'\s*\n+\s*'), ', ');
+  // "el 5 mil quinientos": el día y después el monto.
+  s = s.replaceAllMapped(
+    _re('$_i(el|día|dia) (\\d{1,2}|cinco|diez|quince|veinte|treinta) (?=(?:mil|cien|ciento|doscientos|trescientos|cuatrocientos|quinientos|seiscientos|setecientos|ochocientos|novecientos)$_f)'),
+    (m) => '${m[1]} ${m[2]}, ',
+  );
+  // "treinta y nueve noventa" es 39.90; "tres dólares con noventa y nueve", 3.99.
+  s = _centimosDichos(s);
   s = milesDichos(s);
   for (final (re, por) in _antesDeNumeros) {
     s = s.replaceAllMapped(re, (m) => '$por${m[1]}');

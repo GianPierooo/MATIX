@@ -123,7 +123,8 @@ class MundoVoz {
     bool conversa = false,
     DateTime Function()? reloj,
     AtajosAlmacen? almacen,
-  }) {
+    bool conFijos = true,
+  }) : plan = MemPlan(conFijos: conFijos) {
     almacen ??= MemAlmacen();
     habitos = HabitosRepository(
       remoto: MemHabitos(),
@@ -247,7 +248,7 @@ class MundoVoz {
   final eventos = MemEventos();
   final apuntes = <String>[];
   final sueno = MemSueno();
-  final plan = MemPlan();
+  final MemPlan plan;
   final metasCompra = MemMetasCompra();
   final metas = MemMetas();
 

@@ -18,6 +18,7 @@ import 'dicho.dart';
 import 'hora_dudosa.dart';
 import 'restriccion.dart';
 import 'momentos.dart';
+import 'plata_dicha.dart' show aclararPlata, todaviaNo;
 import 'plata_y_metas.dart';
 import 'separar.dart';
 import 'tiempo.dart';
@@ -155,7 +156,8 @@ List<Cosa> _entenderLinea(String texto, DateTime ahora) {
   return _entenderPreparado(s, ahora);
 }
 
-List<Cosa> _entenderPreparado(String s, DateTime ahora) {
+List<Cosa> _entenderPreparado(String dicho, DateTime ahora) {
+  final s = aclararPlata(dicho);
   // "mi meta es leer 12 libros": el anuncio va con lo primero.
   final n = normFecha(s);
   final meta = n.length == s.length ? reMetaDicha.firstMatch(n) : null;
@@ -182,8 +184,11 @@ List<Cosa> _entenderPreparado(String s, DateTime ahora) {
       _relativoAlAnterior(t.texto, out),
       out,
     ).replaceFirstMapped(_diaSuelto, (m) => 'el ${m[0]}');
-    final c = _leer(texto, ahora, out);
+    var c = _leer(texto, ahora, out);
     if (c == null) continue;
+    if (c.tipo == TipoCosa.gasto && todaviaNo(texto)) {
+      c = _tarea(texto, texto, ahora, out);
+    }
     final antes = out.lastOrNull;
     // "invité el desayuno a mis practicantes, me salió 34": es su precio.
     if (antes != null &&
@@ -539,6 +544,13 @@ Cosa? _leer(String original, DateTime ahora, List<Cosa> previas) {
   // Pedidos sobre lo que ya existe, preguntas y charla: van enteros.
   if (reAlarma.hasMatch(_quitarTiempoInicial(n).resto))
     return _alarma(s, ahora, previas);
+  // "no quiero gastar más de 500 este mes": un propósito, no charla.
+  if (RegExp(r'^no\s+quiero\s+(?:volver\s+a\s+)?[a-z]+[aei]r(?:me)?\s').hasMatch(n)) {
+    final m = cosaDePlataOMeta('mi meta es no ${s.substring(n.indexOf('quiero') + 7)}', ahora);
+    if (m?.meta?.limite != null) {
+      return m!.copyWith(texto: s, meta: m.meta!.conDuda);
+    }
+  }
   final fijo = _fijo(s, n);
   if (fijo != null && fijo.tipo == TipoCosa.pregunta) return fijo;
 

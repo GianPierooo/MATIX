@@ -510,3 +510,28 @@ código. **A ciegas, sin tocar el motor: 72,2 % (65 de 90)**; tras corregir con 
 mismas frases, 98,9 %, que ya no mide lo que pasará con frases nuevas. La prueba
 exige 97 % para que no retroceda. En los bancos viejos, "pagar X cada mes" cuenta
 como bueno si queda como pago con su día y su repetición.
+
+### Plata dicha: tres rondas a ciegas (26-dic-2026)
+
+`entender/plata_dicha.dart`. `aclararPlata` completa lo sobreentendido antes de
+separar ("le presté 20 a Ana y 30 a Luis", "alquiler 900 el primero y el internet
+79 el 7", "me pidió prestado 250 y se los di"). `porRevisar` busca lo que no
+cuadra: un monto o un día que nadie usó, un gasto que todavía no hace, algo fiado
+leído como gasto, un pedazo suelto. Si hay algo, el chat muestra lo entendido con
+"¿Está bien así?" y no guarda hasta que diga que sí.
+
+Tres bancos de 120 frases (30 % trampas), cada uno de un agente que no vio el
+código. Grave: guardar con monto, fecha o sentido equivocados, o algo que no era.
+
+| Banco | A ciegas | Graves a ciegas | Tras corregir (ya no a ciegas) | Graves |
+|---|---|---|---|---|
+| plata_reservado_1 | 81,7 % | 6 | 95,0 % | 0 |
+| plata_reservado_2 | 76,7 % | 3 | 94,2 % | 1 |
+| plata_reservado_3 | 80,8 % | 4 | 95,8 % | 0 |
+
+El número honesto es el de a ciegas: cerca de 80 %, sin llegar al 90 % buscado.
+Falla la forma de decirlo que aún no tiene regla: contar la historia en vez del
+dato ("Fiorella puso por mí la entrada, son 160"), dos cosas en una frase con el
+segundo verbo callado, y verbos nuevos para juntar plata o fiarse. Lo que queda
+grave en el segundo banco es "sacar 200 del cajero más tarde": guarda la tarea sin
+día y pregunta cuándo.

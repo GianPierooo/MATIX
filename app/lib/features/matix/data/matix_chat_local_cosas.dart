@@ -106,6 +106,9 @@ extension _Cosas on MatixChatLocal {
     await _aprendizaje?.preparar().catchError((_) {});
     final cosas = segunLoAprendido(entender(original, ahora), _aprendizaje);
     if (cosas.isEmpty) return null;
+    if (porRevisar(original, cosas, ahora) != null) {
+      return _mostrarAntes(original, cosas);
+    }
     if (cosas.length > 1) return _variasCosas(g, cosas, ahora);
     var c = cosas.single;
     if (_conversa(c)) return _conversarSola(c, limpio, ahora);
@@ -176,6 +179,74 @@ extension _Cosas on MatixChatLocal {
     }
     if (l.elegirComida) return _elegirComida(c, l, ahora);
     return _guardarCosa(g, c, d, ahora);
+  }
+
+  /// Algo no cuadra (un monto que sobra, un día sin dueño): se ve antes de
+  /// guardar.
+  Future<ChatTurno> _mostrarAntes(String original, List<Cosa> cosas) async {
+    final g = _guardador!;
+    final d = await _leerDatos();
+    _espera = _EsperaRevisar(original, cosas);
+    String una(Cosa c) {
+      final l = g.leer(c, d);
+      final que = switch (c.tipo) {
+        TipoCosa.pago => 'Pago',
+        TipoCosa.gasto => 'Gasto',
+        TipoCosa.ingreso => 'Ingreso',
+        TipoCosa.deuda => 'Deuda',
+        TipoCosa.meta => 'Meta',
+        TipoCosa.evento => 'Evento',
+        TipoCosa.tarea => 'Tarea',
+        _ => 'Nota',
+      };
+      final det = l.falta ?? l.detalle;
+      return '$que: ${c.titulo}${det.isEmpty ? '' : ', $det'}';
+    }
+
+    return ChatTurno(
+      respuesta:
+          'Todavía no guardé nada, mejor confírmame. Entendí esto:\n'
+          '${[for (final c in cosas) una(c)].join('\n')}\n¿Está bien así?',
+      toolsUsadas: const [],
+      tablasCambiadas: const [],
+      correcciones: const [
+        ChipCorreccion(etiqueta: 'Sí, guárdalo', mensaje: 'sí'),
+        ChipCorreccion(etiqueta: 'Como tarea', mensaje: 'es una tarea'),
+        ChipCorreccion(etiqueta: 'No', mensaje: 'no'),
+      ],
+    );
+  }
+
+  /// null = habló de otra cosa: sigue su camino y lo dudoso no se guarda.
+  Future<ChatTurno?> _resolverRevisar(
+    _EsperaRevisar e,
+    String respuesta,
+    DateTime ahora,
+  ) async {
+    final g = _guardador!;
+    final n = fechas.normFecha(respuesta).trim();
+    if (_reNo.hasMatch(n)) {
+      return _turno('Listo, no guardé nada. Dímelo de otra forma y lo anoto.');
+    }
+    final ChatTurno t;
+    if (_reTarea.hasMatch(n)) {
+      final c = Cosa(
+        tipo: TipoCosa.tarea,
+        texto: e.original,
+        titulo: '${e.original[0].toUpperCase()}${e.original.substring(1)}',
+      );
+      t = await _guardarCosa(g, c, await _leerDatos(), ahora);
+    } else if (_reSi.hasMatch(n)) {
+      t = await _variasCosas(g, e.cosas, ahora);
+    } else {
+      return null;
+    }
+    final u = t.deshacer;
+    if (u != null) {
+      _ultima = null;
+      _deshacible = (deshacer: u, tablas: t.tablasCambiadas, cuando: ahora);
+    }
+    return t;
   }
 
   /// Plata y Comida dejan preguntas abiertas: la respuesta es para ellas.
@@ -473,6 +544,12 @@ extension _Cosas on MatixChatLocal {
           o.persona.isEmpty &&
           o.monto != null) {
         _espera = _EsperaQuien(o);
+      } else if (o != null &&
+          o.accion == AccionDeuda.prestamo &&
+          o.persona.isNotEmpty &&
+          o.monto == null &&
+          o.dolares == null) {
+        _espera = _EsperaCuanto(o);
       }
     }
   }
@@ -601,8 +678,8 @@ extension _Cosas on MatixChatLocal {
     if (c.tipo == TipoCosa.pago) {
       final rep = c.pago?.repite;
       final cada = rep == null ? '' : ' ${rep.dicho}';
-      final quien = c.titulo.startsWith('Pago a ')
-          ? 'le pagas a ${c.titulo.substring(7)}'
+      final quien = c.titulo.startsWith(RegExp('Pago al? '))
+          ? 'le pagas ${c.titulo.substring(5)}'
           : 'pagas de «${c.titulo}»';
       if (c.monto == null) {
         q = '¿Cuánto $quien${cuando.isEmpty ? cada : cuando}?';

@@ -122,6 +122,12 @@ RepitePago? _repite(_Frase f) {
     final d = int.tryParse(m[1]!) ?? (m[1]!.startsWith('primer') ? 1 : 31);
     return d < 1 || d > 31 ? null : RepitePago(Frecuencia.mensual, dia: d);
   }
+  // "debitan 35 de spotify los 15".
+  m = f.saca(RegExp(r'\blos\s+(?:dias\s+)?(\d{1,2}|primeros(?:\s+dias)?)\s*$'));
+  if (m != null) {
+    final d = int.tryParse(m[1]!) ?? 1;
+    if (d >= 1 && d <= 31) return RepitePago(Frecuencia.mensual, dia: d);
+  }
   m = f.saca(RegExp('\\b(?:cada|todos\\s+los|los)\\s+$_dSem\\b'));
   if (m != null) f.saca(RegExp(r'\b(?:todas\s+las\s+semanas|cada\s+semana|semanal(?:mente)?)\b'));
   if (m != null) return RepitePago(Frecuencia.semanal, semana: _semana(m[1]));
@@ -177,7 +183,7 @@ DateTime? _primera(RepitePago r, DateTime hoy) {
 /// Verbos con los que se dice que algo se va a pagar. Los del presente ya lo
 /// dicen solos; los otros ("pagar la luz") son un pendiente si no traen monto.
 final _pagoPresente = RegExp(
-  r'\b(?:(?:me|nos|le)\s+)?(?:toca(?:\s+(?:pagar|cancelar|abonar))?|se\s+(?:me\s+)?(?:van?|pagan?)|(?:van?|pagan?)(?=\s+\d)|yapeo|pago|pagamos|pagare|cancelo|cancelare|abono|abonare|cobran|cobraran|cobra|descuentan|debitan|descontaran|debitaran)\b(?:\s+(?:la\s+cuota|el\s+recibo|el\s+pago)\s+de(?=\s))?',
+  r'\b(?:(?:me|nos|le)\s+(?:l[oa]s?\s+)?)?(?:cargan|toca(?:\s+(?:pagar|cancelar|abonar))?|se\s+(?:me\s+)?(?:van?|pagan?)|(?:van?|pagan?)(?=\s+\d)|yapeo|pago|pagamos|pagare|cancelo|cancelare|abono|abonare|cobran|cobraran|cobra|descuentan|debitan|descontaran|debitaran)\b(?:\s+(?:la\s+cuota|el\s+recibo|el\s+pago)\s+de(?=\s))?',
 );
 final _pagoPorHacer = RegExp(
   r'\b(?:(?:tengo|tenemos|hay)\s+(?:que|q)\s+|debo\s+|deberia\s+|voy\s+a\s+|vamos\s+a\s+|van\s+a\s+|necesito\s+|falta\s+|me\s+van\s+a\s+)?(?:(?:me|nos|le)\s+)?(?:pagar|cancelar|abonar|yapear|plinear|cobrar(?:me|nos)|descontar(?:me)?|debitar(?:me)?)(?:le|les)?\b',
@@ -188,7 +194,7 @@ final _vence = RegExp(
 
 /// Ya pasó, entra plata o no habla de un pago.
 final _noEsPago = RegExp(
-  r'\b(?:pague|pagaron|pagado|pagaste|cancele|abone|gaste|cobre|cobro|me\s+(?:pagan|paga|pagaran|depositan|deposita|transfieren)|sueldo|ahorrar|ahorro|juntar|(?:tengo|hay|voy\s+a)\s+(?:(?:una?|mi|la)\s+)?(?:cita|reunion|clase|vuelo)|alarma|ayer|anoche|anteayer|pasaron|vencio|ya\s+pago|dejar\s+de|objetivo|proposito|meta|\d+\s+veces|(?:me|nos)\s+toco|se\s+cancelo|cancel(?:o|ar|are)\s+(?:(?:el|la|los|las|mi|mis|una?)\s+)?(?:reunion|cita|clase|evento|viaje|pedido|reserva|vuelo|salida|almuerzo|cena|entrenamiento|turno|alarma))\b'
+  r'\b(?:pague|pagaron|pagado|pagaste|cancele|abone|gaste|cobre|cobro|(?:me|nos)\s+(?:pagan|paga|pagaran|depositan|deposita|transfieren|van?\s+a\s+(?:pagar|depositar|transferir|yapear|dar|devolver))|sueldo|ahorrar|ahorro|juntar|(?:tengo|hay|voy\s+a)\s+(?:(?:una?|mi|la)\s+)?(?:cita|reunion|clase|vuelo)|alarma|ayer|anoche|anteayer|pasaron|vencio|ya\s+pago|dejar\s+de|objetivo|proposito|meta|\d+\s+veces|(?:me|nos)\s+toco|se\s+cancelo|cancel(?:o|ar|are)\s+(?:(?:el|la|los|las|mi|mis|una?)\s+)?(?:reunion|cita|clase|evento|viaje|pedido|reserva|vuelo|salida|almuerzo|cena|entrenamiento|turno|alarma))\b'
   r'|^(?:crea|crear|agrega|nueva|pon(?:me)?)\s+(?:(?:una?|la|mi)\s+)?(?:nueva\s+)?tarea|^(?:anota|apunta)(?:me)?\s*:|^(?:quien|cuanto|cuando|cuantos|que\s+(?:pago|me|tengo)|donde|como|cual)\b|\?',
 );
 
@@ -201,7 +207,7 @@ final _rellenoFin = RegExp(
 
 String _nombrePago(_Frase f) {
   f.saca(RegExp(r'^[\s,]+'), '');
-  f.saca(RegExp(r'\s*[,]?\s*\b(?:para\s+que|porque|si\s+no|sino|antes\s+de\s+que)\s.*$'), '');
+  f.saca(RegExp(r'\s*[,]?\s*\b(?:para\s+que|porque|si\s+no|sino|antes\s+de\s+que|cuando\s+(?:venga|llegue|termine|pase|acabe|me))(?:\s.*)?$'), '');
   f.saca(RegExp(r'\b(?:si\s+o\s+si|cae|de\s+todas\s+maneras|sin\s+falta)\b'));
   f.saca(RegExp(r'^[\s,]+'), '');
   final ini = _relleno.firstMatch(f.n);
@@ -222,7 +228,7 @@ String _nombrePago(_Frase f) {
 /// "mañana pago 80 de internet". null si no es algo por pagar, o si un
 /// recordatorio común lo dice mejor (sin monto, con hora, sin cuándo).
 /// [previo] es el pago dicho justo antes: "… y 45 de netflix".
-PagoDicho? leerPagoFuturo(String texto, DateTime ahora, {PagoDicho? previo}) {
+PagoDicho? leerPagoFuturo(String texto, DateTime ahora, {PagoDicho? previo, bool sola = false}) {
   final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
   final f = _Frase(texto);
   if (!f.pareja || _noEsPago.hasMatch(f.n)) return null;
@@ -238,7 +244,11 @@ PagoDicho? leerPagoFuturo(String texto, DateTime ahora, {PagoDicho? previo}) {
 
   double? monto;
   var dolares = false;
-  final ms = RegExp('(?<![a-z\\d.,:/])$_monto').allMatches(f.n).toList();
+  // "en 3 cuotas", "2 veces": cuántas, no cuánto.
+  final ms = [
+    for (final x in RegExp('(?<![a-z\\d.,:/])$_monto').allMatches(f.n))
+      if (x[3] != null || !RegExp(r'^\s*(?:cuotas?|partes|meses|veces|dias|semanas|anos|personas|recibos|facturas|entradas|kilos?|metros|horas|minutos)\b').hasMatch(f.n.substring(x.end))) x,
+  ];
   RegExpMatch? m;
   final conMoneda = ms.where((x) => x[3] != null || x[0]!.startsWith('s/')).toList();
   if (ms.length == 1) m = ms.single;
@@ -281,7 +291,12 @@ PagoDicho? leerPagoFuturo(String texto, DateTime ahora, {PagoDicho? previo}) {
             (repite != null || RegExp(r'\b(?:recibo|cuota|mensualidad)\b').hasMatch(f.n)))) {
       return null;
     }
-    if (fecha == null && repite == null) return null;
+    // "pagar el gimnasio 110 soles": falta el día, se pregunta.
+    if (fecha == null &&
+        repite == null &&
+        !(sola && m != null && porHacer != null && presente == null && RegExp(r'\b(?:el|la|los|las|mi)\s+[a-z]+(?:\s+[a-z]+)?\s*[,\s]*$').hasMatch(f.n) && porHacer.start == 0)) {
+      return null;
+    }
     // "hoy pago la tarjeta" sin monto: sirve más como tarea de hoy.
     if (monto == null && repite == null && fecha == hoy) return null;
     // "me toca exponer", "me toca turno": sin plata de por medio.
@@ -403,7 +418,11 @@ class MetaDicha {
   /// Puede ser una meta o una tarea suelta: se pregunta con dos botones.
   final bool duda;
 
-  MetaDicha get sinDuda => MetaDicha(
+  MetaDicha get sinDuda => _con(false);
+  MetaDicha get conDuda => _con(true);
+
+  MetaDicha _con(bool duda) => MetaDicha(
+    duda: duda,
     clase: clase,
     titulo: titulo,
     cantidad: cantidad,
@@ -417,12 +436,12 @@ class MetaDicha {
 
 /// Lo dicho como [Cosa], o null si no es ni un pago por hacer ni una meta.
 Cosa? cosaDePlataOMeta(String s, DateTime ahora, {Cosa? previa}) {
-  final p = leerPagoFuturo(s, ahora, previo: previa?.pago);
+  final p = leerPagoFuturo(s, ahora, previo: previa?.pago, sola: previa == null);
   if (p != null) {
     return Cosa(
       tipo: TipoCosa.pago,
       texto: s,
-      titulo: p.aPersona ? 'Pago a ${_aQuien(p.nombre)}' : p.nombre,
+      titulo: p.aPersona ? 'Pago a ${_aQuien(p.nombre)}'.replaceFirst('Pago a el ', 'Pago al ') : p.nombre,
       inicio: p.fecha,
       monto: p.monto,
       pago: p,
@@ -464,11 +483,11 @@ final _comprarCaro = RegExp(
 
 /// Lo que se cumple con el tiempo, no de una sentada.
 final _verboMeta = RegExp(
-  r'^(?:aprender|dominar|dejar\s+de|dejar\s+(?:el|la|los|las)\s|mejorar|titularme|graduarme|certificarme|sacar(?:me)?\s+(?:mi\s+|el\s+|la\s+|un\s+)?(?:titulo|brevete|licencia|bachiller|certificacion|maestria|cinturon)|bajar(?:\s+de)?\s+(?:peso|la\s+panza)|bajar\s+a\s+\d|subir\s+(?:de\s+)?(?:peso|masa)|ganar\s+(?:masa|musculo)|tonificar|marcar\s+(?:abdomen|abdominales)|emprender|abrir\s+mi\s+(?:propi[oa]\s+)?(?:negocio|empresa|tienda)|independizarme|conseguir\s+(?:trabajo|chamba|practicas)|hablar\s+(?:mejor\s+|bien\s+)?(?:ingles|portugues|frances|italiano|quechua|aleman)|viajar|conocer|correr\s+(?:una|la|mi)\s+(?:primera\s+)?(?:media\s+)?maraton|ser\s+(?:mas|mejor)|pesar|levantar\s+\d|tocar\s+(?:guitarra|piano|bateria|bajo)|terminar\s+(?:mi\s+|la\s+|el\s+)?(?:carrera|tesis|maestria|universidad|curso)|leer\s+mas|tener\s+(?:mejor|buenas?))',
+  r'^(?:aprender|dominar|dejar\s+de|dejar\s+(?:el|la|los|las)\s|mejorar|titularme|graduarme|certificarme|sacar(?:me)?\s+(?:mi\s+|el\s+|la\s+|un\s+)?(?:titulo|brevete|licencia|bachiller|certificacion|maestria|cinturon)|bajar(?:\s+de)?\s+(?:peso|la\s+panza)|bajar\s+a\s+\d|subir\s+(?:de\s+)?(?:peso|masa)|ganar\s+(?:masa|musculo)|tonificar|marcar\s+(?:abdomen|abdominales)|emprender|abrir\s+mi\s+(?:propi[oa]\s+)?(?:negocio|empresa|tienda)|independizarme|conseguir\s+(?:trabajo|chamba|practicas)|hablar\s+(?:mejor\s+|bien\s+)?(?:ingles|portugues|frances|italiano|quechua|aleman)|viajar|conocer|(?:correr|terminar|completar|hacer)\s+(?:una|la|mi)\s+(?:primera\s+)?(?:media\s+)?maraton|ser\s+(?:mas|mejor)|pesar|levantar\s+\d|tocar\s+(?:guitarra|piano|bateria|bajo)|terminar\s+(?:mi\s+|la\s+|el\s+)?(?:carrera|tesis|maestria|universidad|curso)|leer\s+mas|tener\s+(?:mejor|buenas?))',
 );
 
 final _numerica = RegExp(
-  r'^((?:me\s+)?[a-z]+[aei]r(?:me|se)?(?:\s+de\s+peso)?)\s+(?:unos\s+|unas\s+|al\s+menos\s+|minimo\s+|hasta\s+|por\s+lo\s+menos\s+)?(\d+(?:[.,]\d+)?)\s*(k|km|kms|kilos?|kg|[a-z]+)(?=\s|$|,)',
+  r'^((?:me\s+)?[a-z]+[aei]r(?:me|se)?(?:\s+de\s+peso)?)\s+(?:a\s+)?(?:unos\s+|unas\s+|al\s+menos\s+|minimo\s+|hasta\s+|por\s+lo\s+menos\s+)?(\d+(?:[.,]\d+)?)\s*(k|km|kms|kilos?|kg|[a-z]+)(?=\s|$|,)',
 );
 
 final _encargo = RegExp(
@@ -476,7 +495,7 @@ final _encargo = RegExp(
 );
 
 final _deAvance = RegExp(
-  r'^(?:me\s+)?(?:leer|correr|bajar|subir|ver|aprender|completar|terminar|caminar|nadar|escribir|visitar|conocer|ganar|vender|perder|adelgazar|pesar|estudiar|practicar|resolver|publicar|grabar|pedalear|entrenar|meditar|tomar)',
+  r'^(?:me\s+)?(?:llegar\s+a|alcanzar|lograr|leer|correr|bajar|subir|ver|aprender|completar|terminar|caminar|nadar|escribir|visitar|conocer|ganar|vender|perder|adelgazar|pesar|estudiar|practicar|resolver|publicar|grabar|pedalear|entrenar|meditar|tomar)',
 );
 
 const _nada = {
@@ -496,6 +515,8 @@ MetaDicha? leerMeta(String texto, DateTime ahora) {
       RegExp(r'^(?:crea|agrega|nueva|pon)\s.*\btarea\b|^(?:anota|apunta|recuerdame|agenda|avisame)').hasMatch(f.n)) {
     return null;
   }
+  // "la meta del equipo es vender": no es suya.
+  if (dicha && RegExp(r'^\s*del?\s+(?!aqui|ahora)').hasMatch(f.n)) return null;
   // El plazo puede ir delante: "para marzo quiero ahorrar 500".
   final sinTiempo = plazoDicho(f.texto, hoy);
   DateTime? limite;
@@ -552,7 +573,7 @@ MetaDicha? leerMeta(String texto, DateTime ahora) {
           para = para.replaceFirst(RegExp('\\s+(?:de|que\\s+(?:cuesta|vale))\\s+$_monto.*\$', caseSensitive: false), '');
         }
       }
-      para = _limpio((para ?? '').replaceFirst(RegExp(r'^(?:el|la|los|las|mi|mis|un|una|unos|unas)\s+', caseSensitive: false), ''));
+      para = _limpio((para ?? '').replaceFirst(RegExp('[,\\s]+$_monto\\s*\$'), '').replaceFirst(RegExp(r'^(?:el|la|los|las|mi|mis|un|una|unos|unas)\s+', caseSensitive: false), ''));
       return MetaDicha(
         clase: ClaseMeta.ahorro,
         titulo: para.isEmpty ? 'Ahorro' : _mayus(para),
@@ -618,6 +639,11 @@ MetaDicha? leerMeta(String texto, DateTime ahora) {
     }
   }
 
+  // "tomar 8 vasos de agua al día".
+  if (inf && RegExp(r'\d').hasMatch(f.n) && f.saca(RegExp(r'[,\s]*\b(?:al\s+dia|por\s+dia|diari[oa]s)\s*$')) != null) {
+    return MetaDicha(clase: ClaseMeta.habito, titulo: titulo(), vecesSemana: 7, cantidad: 7, limite: limite);
+  }
+
   // ── Con número ──
   final x = _numerica.firstMatch(f.n);
   // "cotizar 3 laptops antes de fin de mes" es un encargo con plazo.
@@ -644,9 +670,17 @@ MetaDicha? leerMeta(String texto, DateTime ahora) {
     }
   }
 
+  // "quiero leer un libro al mes".
+  if (quiero && inf && RegExp(r'\b(?:un|una|\d+)\s+[a-z]+(?:\s+[a-z]+)?\s+(?:al|por|cada)\s+(?:mes|semana|ano)\s*$').hasMatch(f.n)) {
+    return MetaDicha(clase: ClaseMeta.hito, titulo: titulo(), limite: limite);
+  }
+
   // ── De sí o no ──
   if (f.n.trim().isEmpty) return null;
   if (dicha) return MetaDicha(clase: ClaseMeta.hito, titulo: titulo(), limite: limite);
+  if (RegExp(r'^dejar\s+de\s+[a-z]+[aei]r\b').hasMatch(f.n)) {
+    return MetaDicha(clase: ClaseMeta.hito, titulo: titulo(), limite: limite, duda: !quiero);
+  }
   if (_verboMeta.hasMatch(f.n) && (quiero || lejos) && !cerca) {
     return MetaDicha(
       clase: ClaseMeta.hito,
@@ -664,7 +698,7 @@ String _aQuien(String nombre) {
   final n = normFecha(nombre);
   if (n.startsWith('mi ')) return 'mi${nombre.substring(2)}';
   final m = RegExp(
-    r'^(?:(senora|dona|vecina|profesora|doctora|chica|duena|casera)|(senor|vecino|profesor|doctor|contador|chico|dueno|casero|tecnico|gasfitero|electricista|abogado|dentista))\b',
+    r'^(?:(senora|dona|vecina|profesora|doctora|chica|duena|casera|nana|ninera|enfermera|costurera)|(senor|vecino|profesor|doctor|contador|chico|dueno|casero|tecnico|gasfitero|electricista|pintor|mecanico|carpintero|albanil|maestro|jardinero|taxista|cerrajero|chofer|abogado|dentista))\b',
   ).firstMatch(n);
   if (m == null) return nombre;
   return '${m[1] != null ? 'la' : 'el'} ${nombre[0].toLowerCase()}${nombre.substring(1)}';
@@ -711,8 +745,8 @@ Cosa comoTareaDicha(Cosa c) {
       : ' ${n == n.roundToDouble() ? n.toStringAsFixed(0) : n.toStringAsFixed(2)}'
             ' ${(p?.dolares ?? m?.dolares ?? false) ? 'dólares' : 'soles'}';
   final titulo = c.tipo == TipoCosa.pago
-      ? c.titulo.startsWith('Pago a ')
-            ? 'Pagarle$cuanto a ${c.titulo.substring(7)}'
+      ? c.titulo.startsWith(RegExp('Pago al? '))
+            ? 'Pagarle$cuanto ${c.titulo.substring(5)}'
             : 'Pagar$cuanto${cuanto.isEmpty ? ' ' : ' de '}${nombreEnFrase(c.titulo, c.texto)}'
       : m?.clase == ClaseMeta.ahorro
       ? 'Ahorrar$cuanto${c.titulo == 'Ahorro' ? '' : ' para ${nombreEnFrase(c.titulo, c.texto)}'}'

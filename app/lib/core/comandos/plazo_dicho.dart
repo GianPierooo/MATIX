@@ -29,23 +29,29 @@ const _n = '\\d{1,3}|un|una|dos|tres|cuatro|cinco|seis|medio';
 final _mesRe = '(?:${_meses.join('|')}|septiembre)';
 final _diaRe = '(?:${_dias.join('|')})';
 
+/// "le debo 50 a Julio", "don Julio", "Julio me debe 40": es alguien, no el
+/// mes. "De aquí a julio" y "en julio me pagan" sí lo son.
+const _noPersona =
+    '(?<!(?<!aqui\\s)\\ba\\s|\\b(?:don|tio|primo|hermano|amigo|profe|con|mi|causa|vecino|senor)\\s)'
+    '(?!(?<!\\b(?:en|para|hasta|de|a)\\s)(?:julio|abril)\\s+(?:me|le|ya|no|quedo|quiere|dice)\\b)';
+
 /// Cómo se dice un día o un plazo, sin conector delante.
 final plazoRe =
     '(?:pasado\\s+manana|hoy(?:\\s+dia)?|manana'
     '|(?:(?:el|este|la)\\s+)?(?:proximo\\s+)?$_diaRe(?:\\s+(?:que\\s+viene|proximo|que\\s+entra))?'
     '(?:\\s+(?:[12]\\d|3[01]|\\d)(?:\\s+de\\s+$_mesRe)?(?![\\d.,:/]|\\s*(?:de|del|por|en|soles|sol|lucas|[ap]m)\\b))?'
     '|(?:el\\s+|dia\\s+)*(?:\\d{1,2}|primero)\\s+(?:de|del)\\s+(?:$_mesRe(?:\\s+(?:de\\s+|del\\s+)?\\d{4})?|(?:proximo\\s+mes|mes\\s+que\\s+viene|este\\s+mes|mes\\b(?!\\s+que)))'
-    '|(?:el\\s+(?:dia\\s+)?|dia\\s+)(?:\\d{1,2}|primero)(?![\\d:.,/])(?!\\s*(?:soles|sol|lucas|%|kilos?|[ap]m))'
+    '|(?:el\\s+(?:dia\\s+)?|dia\\s+)(?:\\d{1,2}|primero)(?![\\d:/]|[.,]\\d)(?!\\s*(?:soles|sol|lucas|%|kilos?|[ap]m))'
     // "antes del 22", "hasta 22": el artículo va en el conector.
     '|(?<=(?:antes\\s+del|hasta(?:\\s+el)?|al)\\s)\\d{1,2}(?![\\d:.,/])(?!\\s*(?:soles|sol|lucas|%|kilos?|[ap]m))'
     '|(?:a\\s+)?(?:el\\s+)?fin(?:es|ales)?\\s+de(?:l|\\s+este|\\s+esta)?\\s+(?:mes|ano|semana)'
     '|(?:a\\s+)?mediados\\s+de(?:l)?\\s+(?:mes|ano|$_mesRe)|(?:a\\s+)?mitad\\s+de\\s+(?:mes|ano)'
     '|(?:a\\s+)?(?:fin(?:es|ales)?|inicios|comienzos|principios)\\s+de\\s+$_mesRe(?:\\s+(?:de\\s+|del\\s+)?\\d{4})?'
-    '|(?:la\\s+|esta\\s+)?quincena|la\\s+(?:proxima\\s+semana|semana\\s+que\\s+viene)|esta\\s+semana'
-    '|(?:el\\s+)?(?:proximo\\s+(?:mes|ano)|mes\\s+que\\s+viene|ano\\s+que\\s+viene)|este\\s+(?:mes|ano)'
+    '|(?:la\\s+|esta\\s+)?quincena|la\\s+(?:proxima\\s+semana|otra\\s+semana|semana\\s+que\\s+(?:viene|entra))|esta\\s+semana'
+    '|(?:el\\s+)?(?:(?:proximo|otro)\\s+(?:mes|ano)|mes\\s+que\\s+(?:viene|entra)|ano\\s+que\\s+viene)|este\\s+(?:mes|ano)'
     '|(?:en|dentro\\s+de)\\s+(?:$_n)\\s+(?:dias?|semanas?|mes(?:es)?|anos?)'
-    '|(?:la\\s+)?navidad|ano\\s+nuevo|(?:las\\s+)?fiestas\\s+patrias'
-    '|(?:el\\s+(?:ano\\s+)?)?20[2-9]\\d(?!\\d)|(?:el\\s+mes\\s+de\\s+)?$_mesRe(?:\\s+(?:de\\s+|del\\s+)?20\\d\\d)?)';
+    '|(?:la\\s+)?navidad(?:\\s+del\\s+(?:(?:otro|proximo)\\s+ano|ano\\s+que\\s+viene|20\\d\\d))?|ano\\s+nuevo|(?:las\\s+)?fiestas\\s+patrias'
+    '|(?:el\\s+(?:ano\\s+)?)?20[2-9]\\d(?!\\d)|(?:el\\s+mes\\s+de\\s+)?$_noPersona$_mesRe(?:\\s+(?:de\\s+|del\\s+)?20\\d\\d)?)';
 
 final _conConector = RegExp(
   '(?<![a-z0-9])(?:(antes\\s+de(?:l)?(?:\\s+que\\s+(?:acabe|termine))?|para|hasta|como\\s+maximo|maximo|a\\s+mas\\s+tardar|en|a|de\\s+aqui\\s+a|durante)\\s+)*'
@@ -135,6 +141,10 @@ DateTime? diaDePlazo(String dicho, DateTime ahora) {
     }
     return finDe(anio, mes);
   }
+  final otra = RegExp(r'proxim|que (?:viene|entra)|\botr[oa]\b').hasMatch(d);
+  if (d.contains('navidad') && (anioDicho != null || otra)) {
+    return DateTime.utc(anioDicho == null ? hoy.year + 1 : int.parse(anioDicho[1]!), 12, 25);
+  }
   if (anioDicho != null) return DateTime.utc(int.parse(anioDicho[1]!), 12, 31);
   if (d.contains('ano nuevo')) return DateTime.utc(hoy.year + 1, 1, 1);
   if (d.contains('navidad')) {
@@ -173,7 +183,7 @@ DateTime? diaDePlazo(String dicho, DateTime ahora) {
     final x = DateTime.utc(hoy.year, 6, 30);
     return x.isBefore(hoy) ? DateTime.utc(hoy.year + 1, 6, 30) : x;
   }
-  final viene = RegExp(r'proxim|que viene').hasMatch(d);
+  final viene = otra;
   if (RegExp(r'\bano\b').hasMatch(d)) {
     return DateTime.utc(hoy.year + (viene ? 1 : 0), 12, 31);
   }
