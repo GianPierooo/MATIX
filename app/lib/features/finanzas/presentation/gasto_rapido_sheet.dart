@@ -5,15 +5,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/movimiento.dart' show duracionMov;
 
 import '../../../theme/matix_colors.dart';
+import '../../../core/aprender/aprender_providers.dart';
+import '../application/registro_rapido.dart' show ultimaCuentaUsada;
+import '../domain/aprendido_plata.dart';
 import '../domain/captura_rapida.dart';
 import '../domain/catalogo_finanzas.dart';
 import '../domain/movimiento.dart';
+import '../providers/aprendido_plata_providers.dart';
 import '../providers/movimientos_providers.dart';
 import 'captura_rapida_finanzas.dart' show guardarRapido, hoyLima;
 import 'iconos_finanzas.dart';
 
 /// Abre «Anotar gasto»: escribes el monto y tocas la categoría. Dos toques y
-/// listo (la cuenta es la última que usaste). [masDetalles] abre el editor
+/// listo. La cuenta se ve abajo y se cambia de un toque: es la de siempre en
+/// ese comercio o, si no lo conoce, la última que usaste. [masDetalles] abre el editor
 /// completo para lo que no cabe aquí (otra fecha, ingreso, transferencia).
 Future<void> abrirGastoRapido(
   BuildContext context, {
@@ -45,6 +50,9 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
   bool _listo = false;
   bool _faltaMonto = false;
 
+  /// La cuenta que elegiste a mano; null: la que propone Matix.
+  String? _cuentaElegida;
+
   @override
   void dispose() {
     _monto.dispose();
@@ -52,7 +60,16 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
     super.dispose();
   }
 
-  Future<void> _elegir(String categoriaId) async {
+  AprendidoComercio _aprendido() => aprendidoDe(
+    _donde.text,
+    ref.read(senalesPlataProvider),
+    memoria: ref.read(memoriaAprenderProvider),
+    ahora: DateTime.now(),
+    arbol: ref.read(arbolCategoriasProvider),
+    cuentas: ref.read(cuentasFinProvider).valueOrNull ?? const <Cuenta>[],
+  );
+
+  Future<void> _elegir(String categoriaId, String? cuentaId) async {
     if (_guardando) return;
     final monto = montoDeCampo(_monto.text);
     if (monto == null) {
@@ -60,6 +77,8 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
       return;
     }
     setState(() => _guardando = true);
+    final sabia = _aprendido();
+    final memoria = ref.read(memoriaAprenderProvider.notifier);
     final ok = await guardarRapido(
       context,
       ref,
@@ -68,6 +87,7 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
         monto: double.parse(monto.toStringAsFixed(2)),
         fecha: hoyLima(),
         categoriaId: categoriaId,
+        cuentaId: cuentaId,
         nota: _donde.text.trim(),
         // El campo dice «S/»: aunque la cuenta sea en dólares, son soles.
         moneda: Moneda.pen,
@@ -77,6 +97,13 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
     if (!ok) {
       setState(() => _guardando = false);
       return;
+    }
+    // Si elegiste otra cosa que la que ofrecía, la próxima insiste menos.
+    if (sabia.categoria case final c? when c.valor != categoriaId) {
+      memoria.deshacer(c.tema, c.valor);
+    }
+    if (sabia.cuenta case final c? when c.valor != cuentaId) {
+      memoria.deshacer(c.tema, c.valor);
     }
     // Un momento para ver el check y se cierra solo.
     HapticFeedback.lightImpact();
@@ -90,13 +117,30 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
     final movs =
         ref.watch(movimientosListProvider).valueOrNull ?? const <Movimiento>[];
     final arbol = ref.watch(arbolCategoriasProvider);
-    final ids = categoriasSugeridas(
-      movs,
-      arbol,
-      comercio: _donde.text,
-      monto: montoDeCampo(_monto.text),
-      limite: 8,
-    );
+    ref.watch(senalesPlataProvider);
+    ref.watch(memoriaAprenderProvider);
+    final cuentas = [
+      for (final c
+          in ref.watch(cuentasFinProvider).valueOrNull ?? const <Cuenta>[])
+        if (!c.archivada) c,
+    ];
+    final sabe = _aprendido();
+    final catSabida = sabe.categoria?.valor;
+    final ids = [
+      ?catSabida,
+      for (final id in categoriasSugeridas(
+        movs,
+        arbol,
+        comercio: _donde.text,
+        monto: montoDeCampo(_monto.text),
+        limite: 8,
+      ))
+        if (id != catSabida) id,
+    ].take(8).toList();
+    final propuesta = sabe.cuenta?.valor ?? ultimaCuentaUsada(movs);
+    final cuentaId =
+        _cuentaElegida ??
+        (cuentas.any((c) => c.id == propuesta) ? propuesta : null);
     final abajo = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
@@ -159,7 +203,11 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Toca la categoría y queda anotado',
+                    sabe.categoria == null
+                        ? 'Toca la categoría y queda anotado'
+                        : 'Toca la categoría y queda anotado. La primera es '
+                              'la de siempre aquí: '
+                              '${_enFrase(sabe.categoria!.porque)}',
                     style: TextStyle(fontSize: 12, color: MatixColors.muted),
                   ),
                   const SizedBox(height: 8),
@@ -176,10 +224,23 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
                           ),
                           sugerida: i == 0,
                           activo: !_guardando,
-                          onTap: () => _elegir(id),
+                          onTap: () => _elegir(id, cuentaId),
                         ),
                     ],
                   ),
+                  if (cuentas.length > 1) ...[
+                    const SizedBox(height: 14),
+                    _SaleDe(
+                      cuentas: cuentas,
+                      actual: cuentaId,
+                      porque: _cuentaElegida == null && sabe.cuenta != null
+                          ? _enFrase(sabe.cuenta!.porque)
+                          : null,
+                      onElegir: _guardando
+                          ? null
+                          : (id) => setState(() => _cuentaElegida = id),
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   Align(
                     alignment: Alignment.centerRight,
@@ -192,6 +253,80 @@ class _GastoRapidoSheetState extends ConsumerState<GastoRapidoSheet> {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+String _enFrase(String porque) =>
+    porque[0].toLowerCase() + porque.substring(1);
+
+/// "Sale de Yape": la cuenta del gasto, a la vista y a un toque de cambiarla.
+class _SaleDe extends StatelessWidget {
+  const _SaleDe({
+    required this.cuentas,
+    required this.actual,
+    required this.porque,
+    required this.onElegir,
+  });
+
+  final List<Cuenta> cuentas;
+  final String? actual;
+  final String? porque;
+  final ValueChanged<String>? onElegir;
+
+  @override
+  Widget build(BuildContext context) {
+    final nombre = [
+      for (final c in cuentas)
+        if (c.id == actual) c.nombre,
+    ].firstOrNull;
+    return PopupMenuButton<String>(
+      key: const Key('gasto-rapido-cuenta'),
+      tooltip: 'Cambiar la cuenta',
+      enabled: onElegir != null,
+      onSelected: onElegir,
+      itemBuilder: (_) => [
+        for (final c in cuentas)
+          CheckedPopupMenuItem(
+            value: c.id,
+            checked: c.id == actual,
+            child: Text(c.nombre),
+          ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 18,
+              color: MatixColors.muted,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nombre == null ? 'Elige la cuenta' : 'Sale de $nombre',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: MatixColors.text,
+                    ),
+                  ),
+                  if (porque != null)
+                    Text(
+                      'La de siempre aquí: $porque',
+                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                    ),
+                ],
+              ),
+            ),
+            Icon(Icons.expand_more, color: MatixColors.muted),
+          ],
+        ),
       ),
     );
   }

@@ -193,6 +193,11 @@ su fase: o se reemplaza por reglas, o queda como botón opcional, o se retira.
     abierto** (`disable_signup = false`). Rotación de refresh token activa y
     sin caducidad por inactividad (bien para "una sola vez").
 
+- **Aprender sin IA** (26-dic-2026): Matix aprende contando lo que se repite y
+  pidiendo confirmación, nunca con modelos. Sin tablas nuevas: la evidencia sale
+  de los datos que ya existen y las decisiones se guardan en el teléfono. Ver
+  `docs/Aprender_Sin_IA.md`.
+
 - **Organización del trabajo** (10-dic-2026): una sesión por área, colgadas de
   "MATIX · DIRECTOR": BASE (Supabase y recordatorios), APP (Android + iPhone
   juntos), TAREAS, CALENDARIO, FINANZAS, UNIVERSIDAD y NUTRICIÓN (sección

@@ -16,6 +16,17 @@
 > `.github/workflows/arranque-android.yml` abre el APK release en un emulador
 > (Android 16) y bloquea la publicación completa si la app se cierra.
 >
+> **MATIX APRENDE, MOTOR COMÚN (26-dic-2026):** `core/aprender/` cuenta lo que
+> repites, sin IA: con dos veces lo ofrece y con tres lo deja puesto a la vista; si
+> lo cambias, baja. Plata nunca se decide sola. Dos primeros usos: Anotar gasto
+> ofrece la categoría y la cuenta de siempre de cada comercio (la cuenta ahora se
+> ve y se cambia ahí), y Nueva tarea pone la hora a la que de verdad terminas cosas
+> así en vez de las 9. "Lo que Matix sabe de ti" (se entra por Atajos) reúne lo
+> aprendido, con el porqué, corregir, olvidar una o todo y pausar. En una persona
+> inventada de 60 días acertó 93 % en categoría, 88 % en cuenta y 83 % en hora. Sin
+> migraciones. Sin probar en teléfono. Falta que Hoy muestre la frase de la semana.
+> Detalle y cómo se conecta otra área: `docs/Aprender_Sin_IA.md`.
+>
 > **SIN IA DE VERDAD, LIMPIEZA (26-dic-2026):** se borró el código viejo de IA
 > que estaba apagado (unas 21 000 líneas): `cerebroActivo`, `chatIaActivo` y el
 > interruptor por sección ya no existen; `MatixClient` y los repositorios HTTP
@@ -47,7 +58,7 @@
 > Tarjeta antes de guardar (26-dic): pagos, deudas y metas dichos se ven con monto,
 > fecha y sentido ("Tú le debes a Luis") y no se escriben hasta Guardar o "sí", en
 > el chat y en la hoja. Sin contestar, la tarjeta espera en Matix y sale en Hoy. Se
-> apaga en Atajos, "Confirmar pagos y deudas antes de guardar". Sin probar en teléfono.
+> apaga en Lo que Matix sabe de ti, "Confirmar pagos y deudas antes de guardar". Sin probar en teléfono.
 >
 > **DICTADO A FONDO (26-dic-2026):** limpia lo que ensucia el dictado (cifras
 > partidas, repeticiones, muletillas), corrige lo mal oído con los nombres que ya hay
