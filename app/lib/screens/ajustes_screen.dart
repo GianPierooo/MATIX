@@ -607,9 +607,14 @@ class _AjustesScreenState extends ConsumerState<AjustesScreen> {
           const _Seccion('Información'),
           // Build del instalable base (los patches por aire de Shorebird
           // conservan el número del release sobre el que se aplican).
-          const _Fila(
-            label: 'Versión',
-            value: 'versión ${MatixConfig.buildNumber}',
+          Consumer(
+            builder: (context, ref, _) => _Fila(
+              label: 'Versión',
+              value: textoVersion(
+                MatixConfig.buildNumber,
+                ref.watch(versionNativaProvider).valueOrNull,
+              ),
+            ),
           ),
           _Fila(label: 'Plataforma', value: esAndroid ? 'Android' : 'iPhone'),
         ]),
@@ -2600,11 +2605,13 @@ class MasPrincipal extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Text(
-                'Matix versión ${MatixConfig.buildNumber} · '
-                '${esAndroid ? 'Android' : 'iPhone'} · hora de Lima',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: MatixColors.muted),
+              Consumer(
+                builder: (context, ref, _) => Text(
+                  'Matix ${textoVersion(MatixConfig.buildNumber, ref.watch(versionNativaProvider).valueOrNull)} · '
+                  '${esAndroid ? 'Android' : 'iPhone'} · hora de Lima',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                ),
               ),
             ]),
           ),

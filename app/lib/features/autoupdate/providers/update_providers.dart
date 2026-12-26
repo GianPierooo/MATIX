@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../config.dart';
 import '../../../core/plataforma.dart';
@@ -32,3 +33,21 @@ final updateCheckProvider = FutureProvider<UpdateCheckResult>((ref) async {
   final svc = ref.watch(updateServiceProvider);
   return svc.chequear();
 });
+
+/// versionCode del instalable nativo (el APK de verdad). Un patch de
+/// Shorebird cambia el Dart pero no los recursos nativos (íconos), así que
+/// ver los dos números juntos dice qué APK hay en el teléfono.
+final versionNativaProvider = FutureProvider<String?>((ref) async {
+  try {
+    final p = await PackageInfo.fromPlatform();
+    return p.buildNumber.isEmpty ? null : p.buildNumber;
+  } catch (_) {
+    return null;
+  }
+});
+
+/// "versión 465", o "versión 465 · APK 448" si el instalable no coincide.
+String textoVersion(int dart, String? nativa) =>
+    nativa == null || nativa == '$dart'
+    ? 'versión $dart'
+    : 'versión $dart · APK $nativa';
