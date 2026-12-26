@@ -24,7 +24,7 @@ import '../../asistente/entender/relato.dart';
 import '../../asistente/entender/ruido.dart';
 import '../../asistente/entender/plata_y_metas.dart';
 import '../../asistente/entender/por_confirmar.dart';
-import '../../asistente/entender/vocabulario.dart' show reConQue;
+import '../../asistente/entender/vocabulario.dart' show Control, controlDicho, reConQue;
 import '../../asistente/nlu/compuestos.dart';
 import '../../asistente/nlu/difuso.dart';
 import '../../asistente/nlu/memoria.dart';
@@ -429,6 +429,7 @@ class MatixChatLocal implements MatixChatRepository {
       ]);
     }
     _preguntaTarjeta = t.conTarjeta;
+    _loQueDije = t.respuesta;
     _chips = {for (final c in t.correcciones) c.mensaje};
     return t;
   }
@@ -436,6 +437,9 @@ class MatixChatLocal implements MatixChatRepository {
   /// Lo que mandan los botones de corregir del último turno: es sobre lo
   /// recién guardado, no una respuesta a la pregunta abierta.
   Set<String> _chips = const {};
+
+  /// Lo último que contestó, para «repite».
+  String? _loQueDije;
 
   /// Lo que se está atendiendo, para saber si dijo una hora.
   String _dicho = '';

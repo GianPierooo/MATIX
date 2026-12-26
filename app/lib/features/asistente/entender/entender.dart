@@ -625,6 +625,12 @@ Cosa? _leer(String original, DateTime ahora, List<Cosa> previas) {
   if (s.isEmpty) return null;
   final n = normFecha(s);
 
+  if (controlDicho(n) != null) {
+    return Cosa(tipo: TipoCosa.charla, texto: s, titulo: s);
+  }
+  if (rePreguntaAlarma.hasMatch(n)) {
+    return Cosa(tipo: TipoCosa.pregunta, texto: s, titulo: s);
+  }
   // Pedidos sobre lo que ya existe, preguntas y charla: van enteros.
   if (reAlarma.hasMatch(_quitarTiempoInicial(n).resto))
     return _alarma(s, ahora, previas);

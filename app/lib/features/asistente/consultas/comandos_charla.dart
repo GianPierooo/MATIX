@@ -4,6 +4,7 @@ import '../../finanzas/domain/disponible_hoy.dart';
 import '../../finanzas/presentation/formato_finanzas.dart';
 import '../../matix/data/matix_chat_repository.dart';
 import '../../nutricion/domain/registro.dart' show RegistroPeso;
+import '../entender/vocabulario.dart' show rePreguntaAlarma;
 import '../registro/comando_matix.dart';
 
 /// Lo que se le dice a Matix y no es un registro: "cuánto puedo gastar hoy",
@@ -63,6 +64,14 @@ class ComandosCharla {
       _cmd('consultar_peso', 'Tu último peso.', _rePesos, _peso, const [
         'cuánto peso',
       ]),
+    _cmd(
+      'consultar_alarma',
+      'Dónde se ven tus alarmas.',
+      rePreguntaAlarma,
+      () async =>
+          'Eso no lo puedo ver desde aquí. Tus alarmas están en el Reloj del teléfono y en Sueño.',
+      const ['tengo alarma para mañana'],
+    ),
     _cmd(
       'decir_ayuda',
       'Qué cosas entiende Matix.',

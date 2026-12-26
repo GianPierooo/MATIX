@@ -543,7 +543,10 @@ MetaDicha? leerMeta(String texto, DateTime ahora) {
     // "guardar la ropa", "juntar a los amigos".
     final esPlata =
         m != null && (m[3] != null || !RegExp(r'^\s*[a-z]').hasMatch(f.n.substring(m.end)) || RegExp(r'^\s*(?:para|por|en|de|al|mensual|cada|y|a|hasta)\b').hasMatch(f.n.substring(m.end))) ||
-        m == null && RegExp(r'^(?:empezar\s+a\s+)?ahorr').hasMatch(f.n);
+        m == null &&
+            RegExp(
+              r'^(?:empezar\s+a\s+)?(?:ahorr|(?:juntar(?:me)?|junto|reunir|reuno|guardar|separar|apartar)\s+(?:(?:algo\s+de|un\s+poco\s+de|mas|la|mi)\s+)?(?:plata|platita|dinero|efectivo)\b)',
+            ).hasMatch(f.n);
     // "separar 120" a secas es algo por hacer, no un ahorro.
     final suelto =
         !dicha &&

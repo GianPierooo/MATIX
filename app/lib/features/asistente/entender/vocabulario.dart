@@ -84,8 +84,41 @@ final reSeries = RegExp(
 
 final reAlarma = RegExp(
   r'^(?:y\s+)?(?:despiertame|levantame|despertarme|despertame|(?:necesito\s+|quiero\s+)?que\s+me\s+(?:despiertes|levantes|despierte|levante)|que\s+(?:me\s+)?(?:suene|toque)\s+(?:la\s+|una\s+|mi\s+)?(?:alarma|despertador)|me\s+(?:despiertas|levantas)|necesito\s+(?:despertarme|levantarme|una\s+alarma)|(?:pon(?:me|er)?|activa(?:me)?|crea(?:me)?|programa(?:me)?|toca(?:me)?|prende(?:me)?|configura(?:me)?)\s+(?:el\s+|una\s+|la\s+|mi\s+)?(?:alarma|despertador)|'
-  r'alarma|despertador|quiero\s+(?:despertarme|levantarme))(?![a-z])',
+  r'alarma|despertador|quiero\s+(?:despertarme|levantarme)|'
+  // "mañana me levanto a las 5:30" pide la alarma; "siempre me levanto a las 7" no.
+  r'me\s+(?:despierto|levanto)(?=\s+a\s+las?\s+\d)(?!.*\b(?:siempre|normalmente|todos\s+los\s+dias)\b))(?![a-z])',
 );
+
+/// "tengo alarma para mañana": pregunta por la que hay, no pone otra.
+final rePreguntaAlarma = RegExp(
+  r'^(?:oye\s+|matix\s+|y\s+)*(?:(?:ya\s+)?tengo\s+(?:(?:una|alguna|la|mi)\s+)?(?:alarma|despertador)\b|a\s+que\s+hora\s+(?:suena|esta|es|puse|tengo)\s+(?:puesta\s+)?(?:(?:la|mi)\s+)?(?:alarma|despertador)\b)',
+);
+
+/// Lo que se le pide a la voz, no algo por anotar: tiene que ser toda la frase.
+enum Control { repetir, bajar, subir, despacio, parar, seguir, dormir }
+
+final _controles = {
+  Control.repetir: r'(?:repite(?:lo|melo)?|que\s+(?:me\s+)?dijiste|otra\s+vez)',
+  Control.bajar: r'(?:(?:habla(?:me)?\s+)?(?:un\s+poco\s+)?mas\s+(?:bajo|bajito|suave|suavecito)|baja\s+(?:la\s+voz|el\s+volumen))',
+  Control.subir: r'(?:(?:habla(?:me)?\s+)?(?:un\s+poco\s+)?mas\s+(?:alto|fuerte)|sube\s+(?:la\s+voz|el\s+volumen)|no\s+te\s+escucho)',
+  Control.despacio: r'(?:habla(?:me)?\s+)?(?:un\s+poco\s+)?mas\s+(?:despacio|lento)',
+  Control.parar: r'(?:para|parale|callate|silencio|(?:ya\s+)?basta)',
+  Control.seguir: r'(?:sigue|continua)',
+  Control.dormir: r'(?:me\s+duermo|me\s+voy\s+a\s+(?:dormir|acostar))',
+}.map(
+  (k, v) => MapEntry(
+    k,
+    RegExp('^(?:(?:oye|matix|ya|a\\s+ver|chau)[,\\s]+)*$v(?:[,\\s]+(?:eso|matix|porfa|por\\s+favor|pe|causa|nomas))*[.!?\\s]*\$'),
+  ),
+);
+
+Control? controlDicho(String n) {
+  final s = n.replaceAll(RegExp(r'[¿¡]'), '').trim();
+  for (final e in _controles.entries) {
+    if (e.value.hasMatch(s)) return e.key;
+  }
+  return null;
+}
 
 final reRecordar = RegExp(
   r'^(?:recuerdame|avisame|recuerda)(?:\s+(?:que|de|para))?(?![a-z])\s*',

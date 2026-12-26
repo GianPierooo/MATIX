@@ -1419,6 +1419,19 @@ extension _Cosas on MatixChatLocal {
 
   ChatTurno _charlar(Cosa c) {
     final n = fechas.normFecha(c.texto);
+    final control = controlDicho(n);
+    if (control != null) {
+      return _turno(switch (control) {
+        Control.repetir => _loQueDije ?? 'Todavía no te dije nada.',
+        Control.bajar ||
+        Control.subir => 'El volumen lo cambias con los botones del teléfono.',
+        Control.despacio =>
+          'La velocidad de mi voz la cambias en Ajustes, en la voz de Matix.',
+        Control.parar => 'Listo.',
+        Control.seguir => 'Te escucho.',
+        Control.dormir => 'Descansa.',
+      });
+    }
     if (RegExp(
       r'\b(?:gracias|genial|bacan|chevere|crack|maximo|perfecto|excelente|buenazo)\b',
     ).hasMatch(n)) {
