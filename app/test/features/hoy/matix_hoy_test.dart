@@ -12,7 +12,10 @@ import 'package:matix/features/hoy/presentation/matix_hoy.dart';
 import 'package:matix/features/hoy/providers/avisos_hoy_providers.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
 import 'package:matix/features/tareas/providers/tareas_providers.dart';
+import 'package:matix/features/sueno/application/recuperar_sueno.dart';
+import 'package:matix/features/sueno/domain/recuperar_sueno.dart';
 import 'package:matix/screens/home_shell.dart';
+import 'package:matix/widgets/matix_animado.dart';
 import 'package:matix/theme/matix_colors.dart';
 import 'package:matix/theme/matix_spacing.dart';
 import 'package:matix/widgets/matix_personaje.dart';
@@ -60,7 +63,9 @@ Future<void> _hoy(
   Size tam = const Size(390, 844),
   double abajo = 34,
   bool sinMovimiento = false,
+  SugerenciaSueno? sueno,
 }) async {
+  MatixHoy.reiniciarEntrada();
   SharedPreferences.setMockInitialValues({});
   t.view.physicalSize = tam;
   t.view.devicePixelRatio = 1;
@@ -79,6 +84,7 @@ Future<void> _hoy(
         tareasProvider.overrideWith((ref) async => tareas),
         eventosProvider.overrideWith((ref) async => const <Evento>[]),
         avisosHoyProvider.overrideWith((ref) async => const []),
+        recuperarSuenoProvider.overrideWith((ref) async => sueno),
       ],
       child: MaterialApp(
         home: Scaffold(
@@ -182,7 +188,7 @@ void main() {
         find.text('Hoy tienes 1 cosa. Empieza por la más corta.'),
         findsOneWidget,
       );
-      expect(t.getSize(find.byType(MatixHoy)).height, lessThan(150));
+      expect(t.getSize(find.byType(MatixHoy)).height, lessThan(190));
     });
 
     testWidgets('al tocarlo cambia la frase y vuelve a la primera', (t) async {
@@ -198,11 +204,18 @@ void main() {
       }
       expect(find.text('Llamar al banco, en 45 min.'), findsNothing);
       expect(find.textContaining('Hoy tienes 1 cosa'), findsOneWidget);
+      // De tarde, tu porqué del día va al final, con su acceso.
+      await t.tap(find.byType(MatixHoy));
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Mis porqués'), findsOneWidget);
       await t.tap(find.byType(MatixHoy));
       for (var i = 0; i < 10; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('Llamar al banco, en 45 min.'), findsOneWidget);
+      expect(find.text('Mis porqués'), findsNothing);
     });
 
     testWidgets('de noche duerme', (t) async {
@@ -285,5 +298,120 @@ void main() {
         },
       );
     }
+
+    testWidgets('un solo Matix en la pantalla, también de noche', (t) async {
+      for (final hora in [lima(8), lima(21)]) {
+        await _hoy(
+          t,
+          hora: hora,
+          tareas: [_t('a', 'Leer', vence: lima(23, 30))],
+        );
+        // En Hoy (la barra de abajo tiene su propio botón de Matix).
+        final personajes = find.descendant(
+          of: find.byType(HoyScreen),
+          matching: find.byWidgetPredicate(
+            (w) => w is MatixPersonaje || w is MatixAnimado,
+          ),
+        );
+        final fuera = personajes.evaluate().where(
+          (e) => find
+              .ancestor(
+                of: find.byElementPredicate((x) => x == e),
+                matching: find.byType(MatixHoy),
+              )
+              .evaluate()
+              .isEmpty,
+        );
+        // El de "jalar para recargar" está invisible hasta que jalas.
+        final visibles = fuera.where((e) {
+          final op = e.findAncestorWidgetOfExactType<AnimatedOpacity>();
+          return op == null || op.opacity > 0;
+        });
+        expect(visibles, isEmpty, reason: 'otro Matix fuera de la tarjeta');
+      }
+    });
+
+    testWidgets('cerrar todo: sin "Terminaste todo" aparte, lo dice Matix', (
+      t,
+    ) async {
+      await _hoy(
+        t,
+        hora: lima(16),
+        tareas: [
+          _t('a', 'Pagar', vence: lima(12), hecha: true, hechaEn: lima(11)),
+        ],
+      );
+      expect(find.textContaining('Terminaste todo'), findsNothing);
+      expect(find.textContaining('Cerraste lo de hoy'), findsOneWidget);
+    });
+
+    testWidgets('completar algo con la pantalla abierta: celebra al toque', (
+      t,
+    ) async {
+      final hoy = MatixHoy(
+        saludo: 'Hola',
+        estado: const EstadoMatixHoy(
+          animo: AnimoMatix.atento,
+          frases: ['Hoy tienes 2 cosas.'],
+        ),
+        hechasHoy: 0,
+      );
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: hoy)));
+      await t.pump(const Duration(seconds: 3));
+      expect(find.byType(MatixAnimado), findsNothing);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: MatixHoy(
+              saludo: 'Hola',
+              estado: EstadoMatixHoy(
+                animo: AnimoMatix.atento,
+                frases: ['Llevas 1 de 2 de hoy.'],
+              ),
+              hechasHoy: 1,
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      final anim = t.widget<MatixAnimado>(find.byType(MatixAnimado));
+      expect(anim.estado, EstadoMatix.celebra);
+    });
+
+    testWidgets('entra con intención una sola vez por apertura', (t) async {
+      MatixHoy.reiniciarEntrada();
+      const w = MatixHoy(
+        saludo: 'Hola',
+        estado: EstadoMatixHoy(animo: AnimoMatix.atento, frases: ['x']),
+      );
+      await t.pumpWidget(const MaterialApp(home: Scaffold(body: w)));
+      await t.pump();
+      expect(
+        t.widget<MatixAnimado>(find.byType(MatixAnimado)).estado,
+        EstadoMatix.entrada,
+      );
+      await t.pump(const Duration(seconds: 3));
+      await t.pumpWidget(const MaterialApp(home: SizedBox()));
+      await t.pumpWidget(const MaterialApp(home: Scaffold(body: w)));
+      await t.pump();
+      // La segunda vez ya no entra: pose tranquila.
+      expect(find.byType(MatixAnimado), findsNothing);
+    });
+
+    testWidgets('la tarjeta de recuperar sueño va debajo de AHORA', (t) async {
+      await _hoy(
+        t,
+        hora: lima(13),
+        tareas: [_t('a', 'Llamar al banco', vence: lima(13, 30))],
+        sueno: const SugerenciaSueno(
+          tipo: TipoSugerencia.acostarseAntes,
+          titulo: 'Hoy acuéstate antes',
+          detalle: 'Anoche dormiste poco.',
+        ),
+      );
+      final ahora = t.getRect(find.text('Llamar al banco').first);
+      final sueno = t.getRect(find.text('Hoy acuéstate antes'));
+      expect(sueno.top, greaterThan(ahora.bottom));
+    });
   });
 }

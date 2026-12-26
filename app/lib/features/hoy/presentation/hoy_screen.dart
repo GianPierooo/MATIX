@@ -16,7 +16,6 @@ import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../captura/presentation/captura_sheet.dart';
 import '../../../widgets/hoja_posponer.dart';
-import '../../../widgets/matix_personaje.dart';
 import '../../avisos/presentation/bandeja_screen.dart';
 import '../../busqueda/presentation/busqueda_screen.dart';
 import '../../cierre/presentation/cierre_dia_screen.dart';
@@ -36,7 +35,11 @@ import '../domain/hoy.dart';
 import '../../../widgets/refresco_matix.dart';
 import '../../../widgets/animados.dart';
 import '../../../widgets/tarjeta_matix.dart';
-import '../../metas/presentation/tarjeta_motivacion.dart';
+import '../../metas/presentation/mis_porques_screen.dart';
+import '../../metas/providers/porques_providers.dart';
+import '../../sueno/presentation/tarjeta_recuperar_sueno.dart';
+import '../../sueno/application/recuperar_sueno.dart'
+    show recuperarSuenoProvider;
 import '../../metas/presentation/tarjetas_metas.dart';
 import '../providers/avisos_hoy_providers.dart';
 import '../../agenda/providers/avisos_agenda_providers.dart';
@@ -111,8 +114,8 @@ class _HoyScreenState extends ConsumerState<HoyScreen> {
     final eventoAhora = _siguiente(ref, ahora)?.evento?.id;
     Widget bloque(BloqueHoy b) => switch (b) {
       BloqueHoy.importante => LoImportanteHoy(sinEvento: eventoAhora),
-      BloqueHoy.motivacion => const _Motivacion(),
       BloqueHoy.ahora => const _TarjetaAhora(),
+      BloqueHoy.sueno => const _RecuperarSueno(),
       BloqueHoy.tareas => const _TareasDeHoy(),
       BloqueHoy.numeros => const TuDiaEnNumeros(),
       BloqueHoy.metas => const Padding(
@@ -178,14 +181,21 @@ class _HoyScreenState extends ConsumerState<HoyScreen> {
   }
 }
 
-class _Motivacion extends StatelessWidget {
-  const _Motivacion();
+/// La tarjeta de SUEÑO para recuperar sueño, debajo de AHORA. Sin
+/// sugerencia no ocupa lugar (ni el espacio de abajo).
+class _RecuperarSueno extends ConsumerWidget {
+  const _RecuperarSueno();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.only(bottom: 16),
-    child: TarjetaMotivacion(),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(recuperarSuenoProvider).valueOrNull == null) {
+      return const SizedBox.shrink();
+    }
+    return const Padding(
+      padding: EdgeInsets.only(bottom: 16),
+      child: TarjetaRecuperarSueno(),
+    );
+  }
 }
 
 /// Lo que va en la tarjeta AHORA (evento o tarea con hora), o null.
@@ -225,7 +235,9 @@ class _Cabecera extends ConsumerWidget {
     });
     final hayAvisos =
         (ref.watch(avisosHoyProvider).valueOrNull ?? const []).isNotEmpty;
-    // Matix protagonista: su ánimo y sus frases salen de tu día.
+    // Matix protagonista: su ánimo y sus frases salen de tu día; tu porqué
+    // del día es una frase más (antes era la tarjeta "Para hoy").
+    final motivacion = ref.watch(motivacionHoyProvider);
     final todas = tareas ?? const <Tarea>[];
     final estado = estadoMatixHoy(
       ahora: ahora,
@@ -289,6 +301,18 @@ class _Cabecera extends ConsumerWidget {
         MatixHoy(
           saludo: nombre.isEmpty ? saludo(ahora) : '${saludo(ahora)}, $nombre',
           estado: estado,
+          hechasHoy: completadasHoy(todas, ahora),
+          // Se inclina hacia la tarjeta de AHORA si hay una.
+          miraAbajo:
+              tareaAhora(_siguiente(ref, ahora), tareasParaHoy(todas, ahora)) !=
+              null,
+          motivacion: FraseMotivacion(
+            etiqueta: motivacion.etiqueta,
+            texto: motivacion.texto,
+            alAbrir: () => Navigator.of(
+              context,
+            ).push(rutaDesdeTarjeta(context, const MisPorquesScreen())),
+          ),
         ),
       ],
     );
@@ -670,7 +694,10 @@ class _TareasDeHoy extends ConsumerWidget {
               ))
             e,
       ]..sort((a, b) => a.iniciaEn.compareTo(b.iniciaEn));
-      if (hoy.isEmpty && eventos.isEmpty && enAhora != null) {
+      final hechas = completadasHoy(todas, ahora);
+      // Nada más para luego, o ya cerraste todo (Matix lo celebra arriba):
+      // sin bloque.
+      if (hoy.isEmpty && eventos.isEmpty && (enAhora != null || hechas > 0)) {
         return const SizedBox.shrink();
       }
       final total = hoy.length + eventos.length;
@@ -688,13 +715,10 @@ class _TareasDeHoy extends ConsumerWidget {
             if (b.$1 == null) return -1;
             return a.$1!.compareTo(b.$1!);
           });
-      final hechas = completadasHoy(todas, ahora);
       cuerpo = Column(
         children: [
           if (hoy.isEmpty && eventos.isEmpty)
-            hechas > 0
-                ? const _TodoHecho()
-                : const _FilaMensaje(texto: 'Nada para hoy. Anota algo abajo.'),
+            const _FilaMensaje(texto: 'Nada para hoy. Anota algo abajo.'),
           for (final (i, (_, x)) in linea.indexed)
             if (x is Tarea)
               Aparecer(
@@ -971,36 +995,6 @@ class _FilaMensaje extends StatelessWidget {
   }
 }
 
-class _TodoHecho extends StatelessWidget {
-  const _TodoHecho();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: MatixColors.hairline)),
-      ),
-      child: Row(
-        children: [
-          const MatixPersonaje(gesto: GestoMatix.celebra, size: 44),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Terminaste todo lo de hoy. Bien ahí.',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: MatixColors.text,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CierreDelDia extends StatelessWidget {
   const _CierreDelDia();
 
@@ -1024,7 +1018,23 @@ class _CierreDelDia extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
             child: Row(
               children: [
-                const MatixPersonaje(gesto: GestoMatix.duerme, size: 48),
+                // Un solo Matix por pantalla: aquí, su ícono.
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color.alphaBlend(
+                      MatixColors.purple.withValues(alpha: 0.14),
+                      MatixColors.card,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.bedtime_rounded,
+                    color: MatixColors.purple,
+                    size: 22,
+                  ),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

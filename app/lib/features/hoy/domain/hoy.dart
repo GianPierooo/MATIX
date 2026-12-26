@@ -232,41 +232,33 @@ TramoDia tramoDe(DateTime ahora) {
   return TramoDia.noche;
 }
 
-/// Los bloques de Hoy. Cada uno aparece solo si tiene algo.
-enum BloqueHoy { importante, motivacion, ahora, tareas, numeros, metas, cierre }
+/// Los bloques de Hoy. Cada uno aparece solo si tiene algo. La motivación
+/// ya no es un bloque: es una de las frases de Matix, arriba.
+enum BloqueHoy { importante, ahora, sueno, tareas, numeros, metas, cierre }
 
 /// El orden de Hoy según el momento. Nada se esconde por la hora: solo
 /// cambia de lugar. "Lo importante" va siempre primero (ahí está la
-/// pregunta de Sueño de la mañana y lo que urge); la acción principal va
-/// justo debajo:
-/// - mañana: la motivación del día y lo que toca ahora;
-/// - tarde: lo que toca ahora y lo que queda;
+/// pregunta de Sueño de la mañana y lo que urge); lo que toca ahora va
+/// justo debajo, y luego la sugerencia para recuperar sueño (si la hay):
+/// - mañana y tarde: lo que toca ahora y lo que queda;
 /// - noche: el cierre del día, y después cómo te fue en números.
 List<BloqueHoy> ordenHoy(TramoDia t) => switch (t) {
-  TramoDia.manana => const [
+  TramoDia.manana || TramoDia.tarde => const [
     BloqueHoy.importante,
-    BloqueHoy.motivacion,
     BloqueHoy.ahora,
+    BloqueHoy.sueno,
     BloqueHoy.tareas,
     BloqueHoy.numeros,
     BloqueHoy.metas,
-  ],
-  TramoDia.tarde => const [
-    BloqueHoy.importante,
-    BloqueHoy.ahora,
-    BloqueHoy.tareas,
-    BloqueHoy.numeros,
-    BloqueHoy.metas,
-    BloqueHoy.motivacion,
   ],
   TramoDia.noche => const [
     BloqueHoy.importante,
     BloqueHoy.cierre,
     BloqueHoy.ahora,
+    BloqueHoy.sueno,
     BloqueHoy.numeros,
     BloqueHoy.tareas,
     BloqueHoy.metas,
-    BloqueHoy.motivacion,
   ],
 };
 

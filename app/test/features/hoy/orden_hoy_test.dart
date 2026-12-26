@@ -28,7 +28,8 @@ void main() {
   });
 
   test('la acción principal cambia con el momento', () {
-    expect(ordenHoy(TramoDia.manana)[1], BloqueHoy.motivacion);
+    expect(ordenHoy(TramoDia.manana)[1], BloqueHoy.ahora);
+    expect(ordenHoy(TramoDia.manana)[2], BloqueHoy.sueno);
     expect(ordenHoy(TramoDia.tarde)[1], BloqueHoy.ahora);
     expect(ordenHoy(TramoDia.noche)[1], BloqueHoy.cierre);
     expect(ordenHoy(TramoDia.manana), isNot(contains(BloqueHoy.cierre)));
