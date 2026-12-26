@@ -41,7 +41,9 @@ import '../../metas/presentation/tarjetas_metas.dart';
 import '../providers/avisos_hoy_providers.dart';
 import '../../agenda/providers/avisos_agenda_providers.dart';
 import '../../tareas/providers/avisos_hoy_tareas.dart';
+import '../domain/animo_matix.dart';
 import 'hoy_bloques.dart';
+import 'matix_hoy.dart';
 import '../../../widgets/chat_pronto.dart';
 
 /// Hoy simple: ¿qué hago ahora? Saludo, la tarjeta AHORA con Hecho y
@@ -209,10 +211,6 @@ class _Cabecera extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tareas = ref.watch(tareasProvider).valueOrNull;
     final nombre = ref.watch(nombrePerfilProvider).valueOrNull?.trim() ?? '';
-    final todoHecho =
-        tareas != null &&
-        tareasParaHoy(tareas, ahora).isEmpty &&
-        completadasHoy(tareas, ahora) > 0;
     // Cerraste lo último de hoy: fiesta (una vez, al pasar de 1 a 0).
     ref.listen(tareasProvider, (antes, ahoraT) {
       final a = antes?.valueOrNull;
@@ -227,13 +225,15 @@ class _Cabecera extends ConsumerWidget {
     });
     final hayAvisos =
         (ref.watch(avisosHoyProvider).valueOrNull ?? const []).isNotEmpty;
-    // Fiesta si cerraste todo, duerme de noche, sorpresa si hay algo que
-    // pide atención, feliz el resto.
-    final gesto = todoHecho
-        ? GestoMatix.celebra
-        : esHoraDeDormir(ahora)
-        ? GestoMatix.duerme
-        : (hayAvisos ? GestoMatix.sorpresa : GestoMatix.feliz);
+    // Matix protagonista: su ánimo y sus frases salen de tu día.
+    final todas = tareas ?? const <Tarea>[];
+    final estado = estadoMatixHoy(
+      ahora: ahora,
+      pendientesHoy: tareasParaHoy(todas, ahora),
+      hechasHoy: completadasHoy(todas, ahora),
+      atrasadas: atrasadas(todas, ahora),
+      siguiente: _siguiente(ref, ahora),
+    );
     // "Miércoles 23" y debajo "1:28 p. m." (hora de Lima). En una sola línea
     // junto a los botones se cortaba justo en la hora: "Miércoles 23 · 1:…".
     final dia = DateFormat("EEEE d", 'es').format(pared(ahora));
@@ -242,73 +242,53 @@ class _Cabecera extends ConsumerWidget {
       fontWeight: FontWeight.w500,
       color: MatixColors.muted,
     );
-    // Fecha y botones arriba; el saludo abajo, a todo el ancho y en UNA
-    // línea (antes compartía fila con los 3 botones y se partía: a 320 px
-    // salía "Buena / s").
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // Arriba la fecha y los botones; debajo, Matix grande con el saludo y
+    // una frase útil (antes era un ícono chico junto al saludo).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Rebote(
-          clave: gesto,
-          child: MatixPersonaje(gesto: gesto, size: 46),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            dia[0].toUpperCase() + dia.substring(1),
-                            key: const ValueKey('hoy-fecha'),
-                            maxLines: 1,
-                            softWrap: false,
-                            style: estiloFecha,
-                          ),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            horaCorta(ahora),
-                            key: const ValueKey('hoy-hora'),
-                            maxLines: 1,
-                            softWrap: false,
-                            style: estiloFecha,
-                          ),
-                        ),
-                      ],
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      dia[0].toUpperCase() + dia.substring(1),
+                      key: const ValueKey('hoy-fecha'),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: estiloFecha.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: MatixColors.text,
+                      ),
                     ),
                   ),
-                  ..._botones(context, hayAvisos),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      horaCorta(ahora),
+                      key: const ValueKey('hoy-hora'),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: estiloFecha,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  nombre.isEmpty ? saludo(ahora) : '${saludo(ahora)}, $nombre',
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    color: MatixColors.text,
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+            ..._botones(context, hayAvisos),
+          ],
+        ),
+        const SizedBox(height: 14),
+        MatixHoy(
+          saludo: nombre.isEmpty ? saludo(ahora) : '${saludo(ahora)}, $nombre',
+          estado: estado,
         ),
       ],
     );
