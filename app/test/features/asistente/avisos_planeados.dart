@@ -22,7 +22,9 @@ Map<String, DateTime> avisosPlaneados(
   );
   return {
     for (final s in materializar(plan, prefs, ahora))
-      if (RegExp('^(?:tarea|evento):').hasMatch(s.payload ?? ''))
+      // La primera vez que suena (no la insistencia de lo Urgente).
+      if (s.grupo != kGrupoInsiste &&
+          RegExp('^(?:tarea|evento):').hasMatch(s.payload ?? ''))
         s.payload!: s.cuando,
   };
 }

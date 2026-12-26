@@ -111,6 +111,7 @@ List<OcurrenciaAviso> eventosSemana() {
           notifId: 1000 + i,
           recordarEn: lima(d, 8, 45),
           repetido: true,
+          fin: lima(d, 13),
         ),
       );
     }
@@ -347,6 +348,7 @@ List<Disparo> semanaCompleta({
       prefsSemana,
       ahora,
       sueno: franjasSemana(),
+      ocupado: franjasOcupado(eventosSemana()),
     );
     if (ajustar != null) lista = ajustar(lista, ahora);
     for (final s in lista) {

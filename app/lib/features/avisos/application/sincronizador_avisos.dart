@@ -73,6 +73,7 @@ List<OcurrenciaAviso> ocurrenciasAviso(
           ubicacion: e.ubicacion,
           variosDias: ocupaVariosDias(e),
           repetido: esInstanciaDeGoogle(e.externalId),
+          fin: e.terminaEn,
         ),
       );
       continue;
@@ -97,6 +98,9 @@ List<OcurrenciaAviso> ocurrenciasAviso(
           ubicacion: e.ubicacion,
           variosDias: ocupaVariosDias(e),
           repetido: true,
+          fin: e.terminaEn == null
+              ? null
+              : occ.toUtc().add(e.terminaEn!.difference(e.iniciaEn)),
         ),
       );
     }
@@ -319,6 +323,8 @@ class SincronizadorAvisos {
         avisadasEnLaTarde:
             enLaTarde ?? await RegistroAvisos.leerAvisadasTarde(ahora),
       );
+      // La oficina (bloques de trabajo de la agenda): lo Normal espera.
+      await RegistroAvisos.guardarFranjasOcupado(franjasOcupado(eventos));
       plan.addAll([for (final a in _avisosMetas) solicitudMeta(a, ahora)]);
       if (prefs.pagos) {
         plan.addAll([

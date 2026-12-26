@@ -104,7 +104,7 @@ void main() {
         [sol(1, lima(2026, 12, 14, 23), canal: CanalNotif.vencidas)],
         prefs,
         ahora,
-      );
+      ).where((s) => s.grupo != kGrupoInsiste);
       expect(r.single.cuando, lima(2026, 12, 15, 7));
     });
 
@@ -142,11 +142,12 @@ void main() {
       ];
       final r = materializar(lista, prefs, ahora, tope: kTopeIos);
       expect(r, hasLength(kTopeIos));
-      expect(r.first.id, 1); // el repetido entra siempre
-      final unicos = r.skip(1).toList();
-      // Los 59 más cercanos, en orden.
-      expect(unicos.first.cuando, ahora.add(const Duration(hours: 1)));
-      expect(unicos.last.cuando, ahora.add(const Duration(hours: 59)));
+      // Lo más cercano entra (el repetido de esta noche, armado día por
+      // día, también), lo más lejano no.
+      final cuandos = r.map((s) => s.cuando).toList();
+      expect(cuandos, contains(lima(2026, 12, 14, 22)));
+      expect(cuandos, contains(ahora.add(const Duration(hours: 1))));
+      expect(cuandos, isNot(contains(ahora.add(const Duration(hours: 80)))));
     });
 
     test('un repetido se entrega en su próximo disparo', () {
@@ -155,7 +156,10 @@ void main() {
         prefs,
         ahora,
       );
-      expect(r.single.cuando, lima(2026, 12, 14, 22));
+      // Uno por día, los próximos días, desde el próximo disparo.
+      expect(r, hasLength(kDiasExpandir));
+      expect(r.first.cuando, lima(2026, 12, 14, 22));
+      expect(r.first.id, idRepetidoDia(1, 0));
     });
   });
 

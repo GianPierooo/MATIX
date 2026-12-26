@@ -10,7 +10,7 @@ void main() {
   final ahora = lima(diaN(0), 7, 15);
 
   test(
-    'la semana simulada cabe: solo quedan fuera cosas de la otra semana',
+    'iPhone con la semana simulada: lo de los próximos 3 días entra entero',
     () {
       final reg = registroSemana(ahora);
       final todo = materializar(
@@ -18,12 +18,14 @@ void main() {
         prefsSemana,
         ahora,
         sueno: franjasSemana(),
+        ocupado: franjasOcupado(eventosSemana()),
       );
       final ios = materializar(
         reg,
         prefsSemana,
         ahora,
         sueno: franjasSemana(),
+        ocupado: franjasOcupado(eventosSemana()),
         tope: kTopeIos,
       );
       expect(ios.length, lessThanOrEqualTo(kTopeIos));
@@ -31,7 +33,7 @@ void main() {
       for (final s in todo) {
         if (ids.contains(s.id)) continue;
         expect(
-          s.cuando.isAfter(lima(diaN(7), 0)),
+          s.cuando.isAfter(ahora.add(kHorizonteSinAbrir)),
           isTrue,
           reason: 'Se perdió ${s.titulo} (${ahoraLima(s.cuando)})',
         );
@@ -42,13 +44,14 @@ void main() {
   test(
     'semana llena: lo Urgente e Importante de 3 días entra antes que lo Normal',
     () {
-      // 80 avisos Normal, uno por hora, y 10 Urgentes repartidos en 3 días:
-    // solo por cercanía, los Urgentes del 3.er día quedarían fuera.
+      // 80 recordatorios Normal (los que pones tú no tienen tope diario), uno
+      // por hora, y 10 Urgentes repartidos en 3 días: solo por cercanía, los
+      // Urgentes del 3.er día quedarían fuera.
       final reg = <SolicitudAviso>[
         for (var i = 0; i < 80; i++)
           SolicitudAviso(
             id: 9000 + i,
-            canal: CanalNotif.ejercicio,
+            canal: CanalNotif.recordatorios,
             titulo: 'Normal $i',
             cuerpo: '.',
             cuando: ahora.add(Duration(minutes: 30 + i * 60)),

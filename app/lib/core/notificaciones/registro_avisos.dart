@@ -23,6 +23,7 @@ class RegistroAvisos {
   static const _kPagos = 'matix.notif.pagos';
   static const _kMetas = 'matix.notif.metas';
   static const _kSueno = 'matix.notif.sueno';
+  static const _kOcupado = 'matix.notif.ocupado';
   static const _kEntregados = 'matix.notif.entregados';
   static const _kImportante = 'matix.notif.lo_importante';
   static const _kBitacora = 'matix.notif.bitacora';
@@ -203,11 +204,25 @@ class RegistroAvisos {
   }
 
   /// Franjas de sueño de los próximos días (las manda la sección Sueño).
-  static Future<void> guardarFranjasSueno(List<FranjaSueno> franjas) async {
+  static Future<void> guardarFranjasSueno(List<FranjaSueno> franjas) =>
+      _guardarFranjas(_kSueno, franjas);
+
+  static Future<List<FranjaSueno>> franjasSueno() => _leerFranjas(_kSueno);
+
+  /// Bloques de trabajo de la agenda (lo Normal espera a que terminen).
+  static Future<void> guardarFranjasOcupado(List<FranjaSueno> franjas) =>
+      _guardarFranjas(_kOcupado, franjas);
+
+  static Future<List<FranjaSueno>> franjasOcupado() => _leerFranjas(_kOcupado);
+
+  static Future<void> _guardarFranjas(
+    String clave,
+    List<FranjaSueno> franjas,
+  ) async {
     try {
       final p = await _p();
       await p.setString(
-        _kSueno,
+        clave,
         jsonEncode([
           for (final f in franjas)
             [
@@ -219,10 +234,10 @@ class RegistroAvisos {
     } catch (_) {}
   }
 
-  static Future<List<FranjaSueno>> franjasSueno() async {
+  static Future<List<FranjaSueno>> _leerFranjas(String clave) async {
     try {
       final p = await _p();
-      final raw = p.getString(_kSueno);
+      final raw = p.getString(clave);
       if (raw == null) return const [];
       return [
         for (final f in jsonDecode(raw) as List)

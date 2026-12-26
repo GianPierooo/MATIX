@@ -118,7 +118,7 @@ void main() {
       );
     });
 
-    test('agrupar avisos se queda con el nivel más alto', () {
+    test('agrupar: lo Urgente sale solo, lo demás con el nivel más alto', () {
       final c = lima(2026, 12, 26, 15);
       SolicitudAviso a(int id, NivelAviso n) => SolicitudAviso(
         id: id,
@@ -133,8 +133,10 @@ void main() {
         a(2, NivelAviso.urgente),
         a(3, NivelAviso.importante),
       ]);
-      expect(g, hasLength(1));
-      expect(g.single.nivel, NivelAviso.urgente);
+      // Lo Urgente sale solo; lo demás se junta con el nivel más alto.
+      expect(g, hasLength(2));
+      expect(g.first.nivel, NivelAviso.importante);
+      expect(g.last.id, 2);
     });
 
     test('prioridad de Lo importante hoy a nivel', () {
@@ -235,7 +237,7 @@ void main() {
         plan(ahora, eventos: [dormir]),
         prefs,
         ahora,
-      ).where((s) => s.payload == 'evento:ev-7');
+      ).where((s) => s.payload == 'evento:ev-7' && s.grupo != kGrupoInsiste);
       expect(sinSueno.single.cuando, lima(2026, 12, 26, 23, 30));
       expect(
         m.where((s) => ahoraLimaHora(s.cuando) == 6 && s.titulo == 'A DORMIR'),
@@ -270,7 +272,7 @@ void main() {
         prefs,
         ahora,
         sueno: [(inicio: lima(2026, 12, 26, 23), fin: lima(2026, 12, 27, 6))],
-      ).where((s) => s.payload == 'evento:ev-8');
+      ).where((s) => s.payload == 'evento:ev-8' && s.grupo != kGrupoInsiste);
       expect(m.single.cuando, lima(2026, 12, 26, 18));
     });
   });
