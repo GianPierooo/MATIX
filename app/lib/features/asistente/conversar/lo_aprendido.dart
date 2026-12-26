@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/matix_colors.dart';
+import '../entender/por_confirmar.dart';
 import 'conversar_providers.dart';
 import 'habitos.dart';
 
@@ -117,6 +118,13 @@ class LoAprendido extends ConsumerWidget {
           subtitle: const Text('Hasta tres preguntas, después de guardar'),
           value: ref.watch(mePreguntaProvider).value ?? true,
           onChanged: ref.read(mePreguntaProvider.notifier).poner,
+        ),
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          title: const Text('Confirmar pagos y deudas antes de guardar'),
+          subtitle: const Text('También las metas, por voz o escritas'),
+          value: ref.watch(confirmarPagosProvider).value ?? true,
+          onChanged: ref.read(confirmarPagosProvider.notifier).poner,
         ),
         if (seguros.isNotEmpty) rotulo('DE TUS RESPUESTAS'),
         for (final a in seguros) fila(a),

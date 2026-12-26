@@ -19,7 +19,11 @@ import '../agenda/comandos_agenda_test.dart' show MemEventos;
 import '../asistente/fakes_asistente.dart';
 import '../asistente/voz_chat.dart' show CuentasVoz;
 
-class _Mundo {
+class MundoHoja {
+  MundoHoja({this.confirma = false});
+
+  /// "Confirmar pagos y deudas antes de guardar".
+  final bool confirma;
   final tareas = MemTareas();
   final eventos = MemEventos();
   final movs = MemMovs();
@@ -48,7 +52,7 @@ class _Mundo {
       catalogo: CuentasVoz(),
       planificacion: plan,
       deudas: deudas,
-    ).intentar,
+    ).anotarDeuda,
   );
   late final datos = DatosAreas(
     arbol: ArbolCategorias(CuentasVoz.categorias),
@@ -63,7 +67,9 @@ class _Mundo {
     double teclado = 0,
   }) async {
     programados = await plan.listarProgramados();
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      'matix_confirmar_pagos': confirma,
+    });
     await initializeDateFormatting('es');
     t.view.physicalSize = tam;
     if (tam.width < 1000) {
@@ -114,7 +120,7 @@ void main() {
       'gasté 25 en taxi, reunión con Rosa el viernes 4pm y comprar pan';
 
   testWidgets('tres cosas: tres tarjetas, se guardan y se deshacen', (t) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(t, tres);
     expect(find.byType(TarjetaCosa), findsNWidgets(3));
@@ -145,7 +151,7 @@ void main() {
   testWidgets('quitar una tarjeta no la guarda y se puede recuperar', (
     t,
   ) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(t, tres);
     await t.tap(find.byTooltip('Quitar').first);
@@ -164,7 +170,7 @@ void main() {
   testWidgets('lo que falta se queda en la hoja; lo demás se guarda', (
     t,
   ) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(t, 'comprar pan y pagué el taxi');
     expect(find.text('Dime cuánto fue'), findsOneWidget);
@@ -186,7 +192,7 @@ void main() {
   });
 
   testWidgets('corregir el tipo en una tarjeta manda', (t) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(t, 'comprar pan y llamar a Rosa');
     await t.tap(find.byType(TarjetaCosa).first);
@@ -207,7 +213,7 @@ void main() {
   testWidgets('un préstamo dicho con otra cosa es su propia tarjeta', (
     t,
   ) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(t, 'dentista manana 5pm y me presto 100 mi hermano');
     expect(find.byType(TarjetaCosa), findsNWidgets(2));
@@ -224,7 +230,7 @@ void main() {
   });
 
   testWidgets('cada línea es lo suyo y la luz no toma los 100', (t) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(
       t,
@@ -241,7 +247,7 @@ void main() {
   });
 
   testWidgets('sin saber quién prestó, se queda en la hoja', (t) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(t, 'comprar pan y me prestaron 100');
     expect(find.text('Dime a quién le debes'), findsOneWidget);
@@ -255,7 +261,7 @@ void main() {
   testWidgets('compra y cada fin de mes: tarea y pago, con el día y la repetición', (
     t,
   ) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(
       t,
@@ -277,7 +283,7 @@ void main() {
   });
 
   testWidgets('devolver sin deuda anotada se queda en la hoja', (t) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(t, 'comprar pan y le devolvi 50 a mi primo');
     expect(find.textContaining('No tengo una deuda con'), findsOneWidget);
@@ -290,7 +296,7 @@ void main() {
   testWidgets('un pago con su aviso: se guarda y Deshacer quita los dos', (
     t,
   ) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(t, 'mañana pago 60 de agua');
     expect(await m.tareas.listar(), isEmpty);
@@ -304,7 +310,7 @@ void main() {
   });
 
   testWidgets('la meta se ve antes de guardar', (t) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     await m.abrir(t);
     await m.escribir(t, 'quiero ahorrar 500 para marzo');
     expect(find.textContaining('marzo'), findsWidgets);
@@ -318,7 +324,7 @@ void main() {
 
   for (final (boton, esMeta) in [('Es una meta', true), ('Es una tarea', false)]) {
     testWidgets('si duda entre meta y tarea, dos botones: $boton', (t) async {
-      final m = _Mundo();
+      final m = MundoHoja();
       await m.abrir(t);
       await m.escribir(t, 'quiero aprender inglés');
       expect(find.text('Es una meta'), findsOneWidget);
@@ -335,7 +341,7 @@ void main() {
   testWidgets('la hora propuesta se ve antes de guardar y es la que queda', (
     t,
   ) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     m.proponer = (c) async => [c.dia!.add(const Duration(hours: 16))];
     await m.abrir(t);
     await m.escribir(t, 'lavar la ropa mañana en la tarde y comprar pan');
@@ -349,7 +355,7 @@ void main() {
   testWidgets('en pantalla chica con teclado, Guardar sigue a la vista', (
     t,
   ) async {
-    final m = _Mundo();
+    final m = MundoHoja();
     m.proponer = (c) async => [c.dia!.add(const Duration(hours: 16))];
     await m.abrir(t, tam: const Size(360, 640), teclado: 260);
     await m.escribir(

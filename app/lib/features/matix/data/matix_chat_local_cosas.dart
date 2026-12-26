@@ -106,8 +106,42 @@ extension _Cosas on MatixChatLocal {
     await _aprendizaje?.preparar().catchError((_) {});
     final cosas = segunLoAprendido(entender(original, ahora), _aprendizaje);
     if (cosas.isEmpty) return null;
-    if (porRevisar(original, cosas, ahora) != null) {
-      return _mostrarAntes(original, cosas);
+    final revisar = porRevisar(original, cosas, ahora) != null;
+    if (revisar || await _confirma()) {
+      final d = await _leerDatos();
+      // Una pregunta suelta se contesta ya; lo demás espera en la tarjeta.
+      final suyas = [for (final c in cosas) if (!_conversa(c)) c];
+      final ls = [
+        for (final c in suyas) (g.segunTusDeudas(c, d), g.leer(c, d)),
+      ];
+      final sola = suyas.length == 1;
+      if (revisar ||
+          ls.any(
+            (x) =>
+                pideTarjeta(x.$1, x.$2, ahora) &&
+                // A lo único que dijo le falta algo: primero se pregunta.
+                (!sola || x.$2.falta == null),
+          )) {
+        // Un resto que no se entendió se muestra y se ofrece, no se cuela en
+        // la tarjeta como una tarea más.
+        bool resto(Cosa c) => !c.segura && c.inicio == null;
+        final claras = [for (final c in suyas) if (!resto(c)) c];
+        return _unir([
+          for (final c in cosas)
+            if (_conversa(c))
+              await _conversar(c, ahora)
+            else if (claras.isNotEmpty && resto(c))
+              _noGuardada(c, 'No supe qué hacer con «${c.titulo}».'),
+          await _mostrarTarjeta(
+            original,
+            claras.isNotEmpty
+                ? claras
+                : suyas.isEmpty
+                ? cosas
+                : suyas,
+          ),
+        ]);
+      }
     }
     if (cosas.length > 1) return _variasCosas(g, cosas, ahora);
     var c = cosas.single;
@@ -181,72 +215,165 @@ extension _Cosas on MatixChatLocal {
     return _guardarCosa(g, c, d, ahora);
   }
 
-  /// Algo no cuadra (un monto que sobra, un día sin dueño): se ve antes de
-  /// guardar.
-  Future<ChatTurno> _mostrarAntes(String original, List<Cosa> cosas) async {
+  /// Se ve antes de guardar: lo de plata y lo que no cuadra. Lo que ya
+  /// esperaba y lo nuevo van en la misma tarjeta.
+  Future<ChatTurno> _mostrarTarjeta(String original, List<Cosa> cosas) async {
+    final g = _guardador;
+    if (g == null) return _turno('Todavía no puedo guardar eso desde aquí.');
+    final d = await _leerDatos();
+    final habia = _porConfirmar.actual != null;
+    await _porConfirmar.sumar(
+      PorConfirmar(original, [for (final c in cosas) paraTarjeta(c, g, d)]),
+    );
+    _tarjetaRecordada = false;
+    return _preguntarTarjeta(
+      habia ? 'Lo sumé a lo que faltaba guardar.' : 'Todavía no guardé nada.',
+    );
+  }
+
+  Future<ChatTurno> _preguntarTarjeta(String entrada) async {
     final g = _guardador!;
     final d = await _leerDatos();
-    _espera = _EsperaRevisar(original, cosas);
-    String una(Cosa c) {
-      final l = g.leer(c, d);
-      final que = switch (c.tipo) {
-        TipoCosa.pago => 'Pago',
-        TipoCosa.gasto => 'Gasto',
-        TipoCosa.ingreso => 'Ingreso',
-        TipoCosa.deuda => 'Deuda',
-        TipoCosa.meta => 'Meta',
-        TipoCosa.evento => 'Evento',
-        TipoCosa.tarea => 'Tarea',
-        _ => 'Nota',
-      };
-      final det = l.falta ?? l.detalle;
-      return '$que: ${c.titulo}${det.isEmpty ? '' : ', $det'}';
-    }
-
+    final ahora = _reloj();
+    final cosas = _porConfirmar.actual!.cosas;
+    final lineas = [for (final c in cosas) lineaDe(c, g.leer(c, d), ahora).dicha];
+    final sola = cosas.length == 1;
+    final q = sola ? '¿Lo guardo así?' : '¿Guardo todo así?';
     return ChatTurno(
-      respuesta:
-          'Todavía no guardé nada, mejor confírmame. Entendí esto:\n'
-          '${[for (final c in cosas) una(c)].join('\n')}\n¿Está bien así?',
+      respuesta: '$entrada Entendí esto:\n${lineas.join('\n')}\n$q',
+      enPantalla: '$entrada $q',
       toolsUsadas: const [],
       tablasCambiadas: const [],
-      correcciones: const [
-        ChipCorreccion(etiqueta: 'Sí, guárdalo', mensaje: 'sí'),
-        ChipCorreccion(etiqueta: 'Como tarea', mensaje: 'es una tarea'),
-        ChipCorreccion(etiqueta: 'No', mensaje: 'no'),
+      correcciones: [
+        if (sola &&
+            (cosas.single.tipo == TipoCosa.pago ||
+                cosas.single.tipo == TipoCosa.meta))
+          const ChipCorreccion(
+            etiqueta: 'Es una tarea',
+            mensaje: 'es una tarea',
+          ),
       ],
     );
   }
 
-  /// null = habló de otra cosa: sigue su camino y lo dudoso no se guarda.
-  Future<ChatTurno?> _resolverRevisar(
-    _EsperaRevisar e,
-    String respuesta,
-    DateTime ahora,
-  ) async {
-    final g = _guardador!;
+  /// "sí", "no", "es una tarea", "son 60", "es para el sábado". null = habló
+  /// de otra cosa: sigue su camino y la tarjeta queda donde está.
+  Future<ChatTurno?> _contestarTarjeta(String respuesta, DateTime ahora) async {
+    final p = _porConfirmar.actual!;
     final n = fechas.normFecha(respuesta).trim();
-    if (_reNo.hasMatch(n)) {
-      return _turno('Listo, no guardé nada. Dímelo de otra forma y lo anoto.');
+    if (!_preguntaTarjeta) {
+      // Un "ok" suelto más tarde no guarda plata sin volver a mostrarla.
+      return _reSi.hasMatch(n)
+          ? _preguntarTarjeta('Esto sigue sin guardar.')
+          : null;
     }
-    final ChatTurno t;
+    if (_reNo.hasMatch(n)) return _resolverTarjeta(guardar: false, ahora);
     if (_reTarea.hasMatch(n)) {
-      final c = Cosa(
-        tipo: TipoCosa.tarea,
-        texto: e.original,
-        titulo: '${e.original[0].toUpperCase()}${e.original.substring(1)}',
+      final g = _guardador!;
+      final c = p.cosas.length == 1 &&
+              (p.cosas.single.tipo == TipoCosa.pago ||
+                  p.cosas.single.tipo == TipoCosa.meta)
+          ? comoTareaDicha(p.cosas.single)
+          : Cosa(
+              tipo: TipoCosa.tarea,
+              texto: p.original,
+              titulo:
+                  '${p.original[0].toUpperCase()}${p.original.substring(1)}',
+            );
+      final t = await _guardarCosa(g, c, await _leerDatos(), ahora);
+      if (t.tablasCambiadas.isEmpty) return t;
+      await _porConfirmar.quitar();
+      _paraDeshacer(t, ahora);
+      final charla = _conversador;
+      final r = memoria.ultimo(ahora: ahora);
+      return charla == null || r == null || r.cuando != ahora
+          ? t
+          : charla.empezar(c, esEvento: false, id: r.id, base: t, ahora: ahora);
+    }
+    if (_reSi.hasMatch(n)) return _resolverTarjeta(guardar: true, ahora);
+    if (p.cosas.length == 1) {
+      final c = _corregidaDicha(p.cosas.single, respuesta, ahora);
+      if (c != null) {
+        await _porConfirmar.cambiar(0, c);
+        return _preguntarTarjeta('Lo cambié, falta guardarlo.');
+      }
+    }
+    return null;
+  }
+
+  /// "no, son 60", "para el sábado": el monto o el día de lo que se ve.
+  Cosa? _corregidaDicha(Cosa c, String respuesta, DateTime ahora) {
+    final sin = respuesta.replaceFirst(
+      RegExp(r'^\s*(?:no|mejor|perdón|perdon)[\s,]+', caseSensitive: false),
+      '',
+    );
+    if (c.tipo == TipoCosa.pago || c.tipo == TipoCosa.meta) {
+      return completarDicho(c, sin, ahora);
+    }
+    final o = c.orden();
+    if (c.tipo != TipoCosa.deuda || o == null) return null;
+    final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+    final como = completarDicho(
+      Cosa(
+        tipo: TipoCosa.pago,
+        texto: c.texto,
+        titulo: 'deuda',
+        monto: o.monto,
+        inicio: hoy,
+        pago: const PagoDicho(nombre: 'deuda'),
+      ),
+      sin,
+      ahora,
+    );
+    if (como == null) return null;
+    return c.copyWith(
+      deuda: o.corregida(
+        direccion: o.direccion!,
+        persona: o.persona,
+        monto: como.monto,
+        vence: como.inicio == hoy ? o.vence(hoy) : como.inicio,
+      ),
+    );
+  }
+
+  /// Guardar o Cancelar. Lo que no se pudo guardar sigue en la tarjeta.
+  Future<ChatTurno> _resolverTarjeta(
+    DateTime ahora, {
+    required bool guardar,
+  }) async {
+    final p = _porConfirmar.actual!;
+    if (!guardar) {
+      await _porConfirmar.quitar();
+      return _turno(
+        'Listo, no guardé ${p.cosas.length == 1 ? 'eso' : 'nada de eso'}. '
+        'Si quieres, dímelo de otra forma.',
       );
-      t = await _guardarCosa(g, c, await _leerDatos(), ahora);
-    } else if (_reSi.hasMatch(n)) {
-      t = await _variasCosas(g, e.cosas, ahora);
-    } else {
-      return null;
     }
+    _fallidas.clear();
+    final t = await _variasCosas(_guardador!, p.cosas, ahora, confirmadas: true);
+    final quedan = [..._fallidas];
+    await _porConfirmar.poner(
+      quedan.isEmpty ? null : PorConfirmar(p.original, quedan),
+    );
+    _paraDeshacer(t, ahora);
+    if (quedan.isEmpty) return t;
+    const q = 'Lo dejé en la tarjeta. ¿Pruebo otra vez?';
+    return _unir([
+      t,
+      const ChatTurno(
+        respuesta: q,
+        enPantalla: q,
+        toolsUsadas: [],
+        tablasCambiadas: [],
+      ),
+    ]);
+  }
+
+  void _paraDeshacer(ChatTurno t, DateTime ahora) {
     final u = t.deshacer;
-    if (u != null) {
-      _ultima = null;
-      _deshacible = (deshacer: u, tablas: t.tablasCambiadas, cuando: ahora);
-    }
-    return t;
+    if (u == null) return;
+    _ultima = null;
+    _deshacible = (deshacer: u, tablas: t.tablasCambiadas, cuando: ahora);
   }
 
   /// Plata y Comida dejan preguntas abiertas: la respuesta es para ellas.
@@ -448,6 +575,7 @@ extension _Cosas on MatixChatLocal {
       }
       return _noGuardada(c, 'No guardé «${c.titulo}». ${e.que}.');
     } catch (_) {
+      _fallidas.add(c);
       return _noGuardada(
         c,
         'No pude guardar «${c.titulo}» ahorita (¿sin internet?).',
@@ -520,13 +648,16 @@ extension _Cosas on MatixChatLocal {
   /// Prestado, fiado o devuelto. Si falta algo (quién, cuánto) lo pregunta y
   /// dice que aún no lo anotó.
   Future<ChatTurno> _anotarDeuda(Cosa c) async {
-    final t = await _guardador!.deudaPorFrase?.call(c.texto);
+    final t = await _guardador!.deudaPorFrase?.call(c.texto, orden: c.deuda);
     if (t == null) {
       return _noGuardada(
         c,
         'No anoté «${c.titulo}». Las deudas van en soles y con un nombre: '
         '«le presté 50 a Ana» o «Ana me prestó 50».',
       );
+    }
+    if (t.tablasCambiadas.isEmpty && t.respuesta.startsWith('No pude')) {
+      _fallidas.add(c);
     }
     await _esperarQuien(c.texto, t);
     return t;
@@ -578,8 +709,10 @@ extension _Cosas on MatixChatLocal {
   Future<ChatTurno> _variasCosas(
     GuardadorCosas g,
     List<Cosa> cosas,
-    DateTime ahora,
-  ) async {
+    DateTime ahora, {
+    bool confirmadas = false,
+  }) async {
+    final varias = cosas.length > 1;
     final d = await _leerDatos();
     final turnos = <ChatTurno>[];
     // Lo que Plata puede tener que preguntar (el monto, a quién).
@@ -599,8 +732,16 @@ extension _Cosas on MatixChatLocal {
       }
       final l = g.leer(c, d);
       if (c.tipo == TipoCosa.meta || c.tipo == TipoCosa.pago) {
-        if (c.tipo == TipoCosa.pago && l.falta == null) {
-          turnos.add(await _guardarCosa(g, c, d, ahora, varias: true));
+        if (l.falta == null && (confirmadas || c.tipo == TipoCosa.pago)) {
+          turnos.add(
+            await _guardarCosa(
+              g,
+              c.copyWith(meta: c.meta?.sinDuda),
+              d,
+              ahora,
+              varias: varias,
+            ),
+          );
         } else {
           cola.add(c);
         }
@@ -612,7 +753,7 @@ extension _Cosas on MatixChatLocal {
       } else if (l.elegirComida) {
         turnos.add(_faltaComida(c));
       } else {
-        turnos.add(await _guardarCosa(g, c, d, ahora, varias: true));
+        turnos.add(await _guardarCosa(g, c, d, ahora, varias: varias));
       }
     }
     // Una sola pregunta abierta, y al final: así no se cruza con lo demás.
@@ -650,6 +791,35 @@ extension _Cosas on MatixChatLocal {
     final g = _guardador!;
     final d = await _leerDatos();
     final turnos = <ChatTurno>[];
+    if (await _confirma()) {
+      // Primero lo que falta; con todo completo, una sola tarjeta.
+      bool lista(Cosa c) => g.leer(c, d).falta == null;
+      final falta = cola.where((c) => !lista(c)).firstOrNull;
+      if (falta == null) {
+        final pide = [
+          for (final c in cola)
+            if (pideTarjeta(g.segunTusDeudas(c, d), g.leer(c, d), ahora)) c,
+        ];
+        for (final c in cola) {
+          if (!pide.contains(c)) {
+            turnos.add(await _guardarCosa(g, c, d, ahora));
+          }
+        }
+        return _unir([
+          ...turnos,
+          if (pide.isNotEmpty)
+            await _mostrarTarjeta(pide.map((c) => c.texto).join('. '), pide),
+        ]);
+      }
+      if (falta.tipo == TipoCosa.pago || falta.tipo == TipoCosa.meta) {
+        _espera = _EsperaCosas([
+          falta,
+          for (final c in cola)
+            if (!identical(c, falta)) c,
+        ]);
+        return _preguntaDe(falta, g.leer(falta, d), ahora);
+      }
+    }
     for (final (i, dicha) in cola.indexed) {
       final c = g.segunTusDeudas(dicha, d);
       if (c.tipo == TipoCosa.deuda) {

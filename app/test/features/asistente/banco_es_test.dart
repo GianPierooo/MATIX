@@ -112,7 +112,7 @@ Future<MatixChatLocal> _mundo({bool motor = false}) async {
             sueno: MemSueno(),
             ejercicio: MemEjercicio(),
             ponerAlarma: (h, m) async => true,
-            deudaPorFrase: plata.intentar,
+            deudaPorFrase: plata.anotarDeuda,
           ),
     datosAreas: () async => DatosAreas(
       arbol: ArbolCategorias(await MemCat().listarCategorias()),

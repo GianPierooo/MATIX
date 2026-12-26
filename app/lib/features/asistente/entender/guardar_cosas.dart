@@ -203,7 +203,7 @@ class LectorCosas {
       case TipoCosa.gasto || TipoCosa.ingreso || TipoCosa.transferencia:
         return _leerAbono(c, d) ?? _leerPlata(c, d);
       case TipoCosa.deuda:
-        final o = detectarDeuda(c.texto);
+        final o = c.orden(d.tipoCambio);
         if (o == null) {
           return const LecturaCosa('', falta: 'Dímelo así: le presté 50 a Ana');
         }
@@ -220,7 +220,7 @@ class LectorCosas {
         return LecturaCosa(
           '${debo ? 'le debes ${montoSoles(o.monto!)} a ${o.persona}' : '${o.persona} te debe ${montoSoles(o.monto!)}'}'
           '${o.nota.isEmpty ? '' : ' (${o.nota})'}'
-          '${o.dia == null || o.dia == 'hoy' ? '' : ', ${diaRelativo(f, DateTime(_hoy.year, _hoy.month, _hoy.day))}'}'
+          '${!f.isBefore(DateTime(_hoy.year, _hoy.month, _hoy.day)) ? '' : ', ${diaRelativo(f, DateTime(_hoy.year, _hoy.month, _hoy.day))}'}'
           '${o.vence(_hoy) == null ? '' : ', para ${fechaDePago(o.vence(_hoy)!, _hoy)}'}',
         );
       case TipoCosa.pago:
@@ -458,7 +458,7 @@ class LectorCosas {
   /// "Luis me pagó 50" cuando Luis debía: baja su deuda.
   LecturaCosa? _leerAbono(Cosa c, DatosAreas d) {
     if (d.deudas.isEmpty) return null;
-    final o = detectarDeuda(c.texto);
+    final o = c.orden(d.tipoCambio);
     if (o == null || o.accion != AccionDeuda.abono) return null;
     final x = deudaAbiertaDe(d.deudas, o.persona, o.direccion!);
     if (x == null) return null;
@@ -764,7 +764,8 @@ class GuardadorCosas extends LectorCosas {
   final Future<bool> Function(int hora, int minuto)? ponerAlarma;
 
   /// Préstamos y devoluciones los lleva Plata con su propia lógica.
-  final Future<ChatTurno?> Function(String frase)? deudaPorFrase;
+  final Future<ChatTurno?> Function(String frase, {OrdenDeuda? orden})?
+  deudaPorFrase;
 
   /// Enlaza el gasto con su pago fijo para que no cuente dos veces. Si no se
   /// puede, el gasto ya quedó y Plata pregunta después si era ese pago.
@@ -950,7 +951,7 @@ class GuardadorCosas extends LectorCosas {
           },
         );
       case TipoCosa.deuda:
-        final t = await deudaPorFrase?.call(c.texto);
+        final t = await deudaPorFrase?.call(c.texto, orden: c.deuda);
         if (t == null) throw const FaltaDato('Dímelo así: le presté 50 a Ana');
         // Preguntó algo (¿cuál Ana?): todavía no guardó nada.
         if (t.tablasCambiadas.isEmpty) throw FaltaDato(t.respuesta);

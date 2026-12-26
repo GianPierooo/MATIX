@@ -101,6 +101,9 @@ extension _Asistente on MatixChatLocal {
     }
     return ChatTurno(
       respuesta: ts.map((t) => t.respuesta.trim()).join(' '),
+      enPantalla: !ts.last.conTarjeta
+          ? null
+          : ts.map((t) => (t.enPantalla ?? t.respuesta).trim()).join(' '),
       toolsUsadas: [for (final t in ts) ...t.toolsUsadas],
       tablasCambiadas: {for (final t in ts) ...t.tablasCambiadas}.toList(),
       opciones: opciones,

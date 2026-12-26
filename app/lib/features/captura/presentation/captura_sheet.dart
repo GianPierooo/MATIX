@@ -19,11 +19,14 @@ import '../../asistente/aprendizaje/aprendizaje_repository.dart';
 import '../../asistente/conversar/conversar_providers.dart';
 import '../../asistente/conversar/pregunta_sheet.dart';
 import '../../asistente/entender/aprendido.dart';
+import '../../asistente/entender/confirmar.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/entender_providers.dart';
 import '../../asistente/entender/guardar_cosas.dart';
 import '../../asistente/entender/plata_y_metas.dart' show conTipo;
+import '../../asistente/entender/por_confirmar.dart';
 import '../../asistente/entender/refrescar.dart';
+import '../../asistente/entender/tarjeta_confirmar.dart';
 import '../../atajos/domain/atajo.dart';
 import '../../atajos/providers/atajos_providers.dart';
 import '../../cuerpo/presentation/cuerpo_screen.dart' show colorEntreno;
@@ -117,6 +120,8 @@ class _Cambio {
 
   /// Lo corregido, sobre la lectura de ahora: si el texto trajo otra fecha u
   /// otro monto, manda el texto.
+  static String _orden(Cosa c) => '${c.orden()?.toJson()}';
+
   Cosa? sobre(Cosa ahora) {
     final c = corregida;
     if (c == null || ahora.texto == leida.texto) return c;
@@ -130,7 +135,11 @@ class _Cambio {
     );
     final i = c.inicio;
     if (i != null && i != leida.inicio && ahora.inicio == leida.inicio) {
-      r = r.moverA(i, conHora: c.conHora);
+      r = conDia(r, i);
+    }
+    // A quién, cuánto y en qué sentido, si la frase no trajo otra cosa.
+    if (c.deuda != null && _orden(ahora) == _orden(leida)) {
+      r = r.copyWith(deuda: c.deuda);
     }
     return r;
   }
@@ -180,7 +189,8 @@ class CapturaSheet extends ConsumerStatefulWidget {
   ConsumerState<CapturaSheet> createState() => _CapturaSheetState();
 }
 
-class _CapturaSheetState extends ConsumerState<CapturaSheet> {
+class _CapturaSheetState extends ConsumerState<CapturaSheet>
+    with WidgetsBindingObserver {
   final _ctrl = TextEditingController();
   final _dictado = DictadoNativoService();
   final _lector = LectorCosas();
@@ -204,9 +214,30 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
   /// Lo ya guardado si la hoja sigue abierta porque algo quedó pendiente.
   final _hechas = <CosaGuardada>[];
 
+  // ── Revisar antes de guardar ───────────────────────────────────────────
+  // Pagos, deudas y metas: se ven en una tarjeta y solo Guardar los escribe.
+
+  final _caja = GlobalKey();
+  late final ConfirmacionPendiente _pendiente;
+
+  /// Lo que está en la tarjeta ahora; null = nada que confirmar.
+  PorConfirmar? _porGuardar;
+
+  /// Lo que dice la tarjeta en pantalla.
+  String _mostrado = '';
+
+  /// Los datos con los que se releyó, si al guardar cambió lo que decía.
+  DatosAreas? _datos;
+
+  /// Ya se guardó o se canceló: cerrar la hoja no deja nada pendiente.
+  bool _resuelta = false;
+  bool _borrador = false;
+
   @override
   void initState() {
     super.initState();
+    _pendiente = ref.read(porConfirmarProvider);
+    WidgetsBinding.instance.addObserver(this);
     _forzado = widget.tipoInicial;
     _ctrl.addListener(_alCambiar);
     _dictado.enVivo.addListener(_alOir);
@@ -226,11 +257,112 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    final p = _porGuardar;
+    if (p != null && !_resuelta) _dejarPendiente(p);
+    if (_borrador) _pendiente.borradorHoja(null).ignore();
     _debounce?.cancel();
     _dictado.enVivo.removeListener(_alOir);
     _dictado.cancelarSesion().ignore();
     _ctrl.dispose();
     super.dispose();
+  }
+
+  /// Si el teléfono cierra la app con la tarjeta abierta, al volver sigue ahí.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState estado) {
+    if (estado == AppLifecycleState.paused ||
+        estado == AppLifecycleState.hidden) {
+      if (_porGuardar == null || _resuelta) return;
+      _borrador = true;
+      _pendiente.borradorHoja(_porGuardar).ignore();
+    } else if (estado == AppLifecycleState.resumed && _borrador) {
+      _borrador = false;
+      _pendiente.borradorHoja(null).ignore();
+    }
+  }
+
+  /// Cerró sin Guardar ni Cancelar: queda esperando en Matix, y se dice.
+  void _dejarPendiente(PorConfirmar p) {
+    final s = _pendiente;
+    final messenger = widget.messenger;
+    s.sumar(p).ignore();
+    Future<void>.delayed(Duration.zero, () {
+      if (!messenger.mounted) return;
+      mostrarAvisoEn(
+        messenger,
+        p.cosas.length == 1
+            ? 'No lo guardé. Te espera en Matix para que lo revises.'
+            : 'No guardé esas ${p.cosas.length} cosas. Te esperan en Matix.',
+        accion: 'Descartar',
+        alTocar: () => s.sacar(p.cosas).ignore(),
+      );
+    });
+  }
+
+  /// ¿Algo de esto pide verse antes de guardar?
+  bool _pide(List<_Tarjeta> ts, {required bool confirma}) =>
+      confirma && ts.any((t) => pideTarjeta(t.cosa, t.lectura, ahoraLima()));
+
+  /// Las tarjetas tal como se guardarán: lo que se ve es lo que se escribe.
+  List<_Tarjeta> _comoSeGuardan(List<_Tarjeta> ts, DatosAreas d) => [
+    for (final t in ts)
+      // Lo que no se entendió se queda en la hoja: no se cuela como tarea.
+      if (t.paraMatix || _resto(t, ts))
+        t
+      else
+        () {
+          final c = paraTarjeta(t.cosa, _lector, d);
+          final m = c.copyWith(meta: c.meta?.sinDuda);
+          return _Tarjeta(t.i, t.leida, m, _lector.leer(m, d));
+        }(),
+  ];
+
+  static bool _resto(_Tarjeta t, List<_Tarjeta> ts) =>
+      ts.length > 1 && !t.cosa.segura && t.cosa.inicio == null;
+
+  List<LineaConfirmar> _lineas(List<_Tarjeta> ts) => [
+    for (final t in ts)
+      if (_resto(t, ts))
+        LineaConfirmar(t.cosa.texto, falta: 'No entendí esto, tócalo')
+      else
+        lineaDe(t.cosa, t.lectura, ahoraLima()),
+  ];
+
+  /// ¿Se alcanza a ver la tarjeta hasta abajo?
+  bool get _seVeEntera {
+    final caja = _caja.currentContext?.findRenderObject() as RenderBox?;
+    final lista = _caja.currentContext == null
+        ? null
+        : Scrollable.maybeOf(_caja.currentContext!)?.context.findRenderObject()
+              as RenderBox?;
+    if (caja == null || lista == null) return false;
+    final fin = caja.localToGlobal(Offset(0, caja.size.height)).dy;
+    return fin <= lista.localToGlobal(Offset(0, lista.size.height)).dy + 8;
+  }
+
+  /// Cierra teclado y dictado y deja la tarjeta a la vista.
+  Future<void> _mostrarCaja() async {
+    FocusScope.of(context).unfocus();
+    if (_escuchando) {
+      await _dictado.detener();
+      await _dictando;
+    }
+    // El teclado tarda en bajar.
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    final c = _caja.currentContext;
+    if (c == null || !c.mounted) return;
+    await Scrollable.ensureVisible(
+      c,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      duration: duracionMov(c, MovMatix.corta),
+    );
+  }
+
+  void _cancelar() {
+    Tacto.ligero();
+    _resuelta = true;
+    Navigator.of(context).pop();
   }
 
   AprendizajeRepository? get _aprendizaje {
@@ -384,21 +516,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
   }
 
   Future<void> _abrirCorregir(_Tarjeta t) async {
-    final r = await corregirCosa(
-      context,
-      t.cosa,
-      releer: (frase, tipo) {
-        final cs = entender(frase, ahoraLima());
-        final c = cs.isEmpty
-            ? t.cosa.copyWith(texto: frase, titulo: frase)
-            : cs.first;
-        return conTipo(
-          c,
-          tipo,
-          ahoraLima(),
-        ).copyWith(texto: frase, segura: true);
-      },
-    );
+    final r = await corregirCosa(context, t.cosa, releer: releerCosa(t.cosa));
     if (r == null || !mounted) return;
     _corregir(t, r.quitar ? null : r.cosa);
   }
@@ -453,6 +571,8 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
 
   Future<void> _guardar() async {
     if (_guardando) return;
+    // Con el teclado encima o todavía hablando no se alcanza a leer todo.
+    final tapada = _escuchando || MediaQuery.viewInsetsOf(context).bottom > 0;
     setState(() => _guardando = true);
     // Si sigue escuchando, primero se cierra el dictado con lo último dicho.
     if (_escuchando) {
@@ -472,6 +592,23 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     if (ts.every((t) => t.paraMatix)) {
       return _preguntar(ts.map((t) => t.cosa.texto).join(' y '));
     }
+    final confirma = await ref.read(confirmarPagosProvider.future);
+    if (!mounted) return;
+    final revisada = _pide(ts, confirma: confirma);
+    if (revisada) {
+      ts = _comoSeGuardan(ts, d);
+      final dice = _lineas(ts).map((l) => l.dicha).join('\n');
+      final otra = dice != _mostrado;
+      if (tapada || otra || !_seVeEntera) {
+        setState(() {
+          _guardando = false;
+          if (otra) _datos = d;
+        });
+        await _mostrarCaja();
+        return;
+      }
+      _resuelta = true;
+    }
     // Una sola cosa sin entender: el botón ya dice "Guardar como tarea".
     if (ts.length == 1 && !ts.single.cosa.segura) {
       final t = ts.single;
@@ -484,7 +621,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     final quedan = <_Tarjeta>[];
     var fallo = false;
     String? falta;
-    for (final t in ts) {
+    for (final (n, t) in ts.indexed) {
       if (!t.lista) {
         quedan.add(t);
         continue;
@@ -533,8 +670,18 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
         quedan.add(t);
       }
       if (!mounted) {
-        // Cerró la hoja a medio guardar: lo guardado igual se refresca.
+        // Cerró la hoja a medio guardar: lo guardado igual se refresca, y lo
+        // confirmado que faltaba queda esperando.
         _refrescar(cont, _hechas);
+        final faltan = [
+          for (final x in [...quedan, ...ts.skip(n + 1)])
+            if (!x.paraMatix) x.cosa,
+        ];
+        if (revisada && faltan.isNotEmpty) {
+          _dejarPendiente(
+            PorConfirmar(faltan.map((c) => c.texto).join('. '), faltan),
+          );
+        }
         return;
       }
     }
@@ -572,6 +719,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     final ahora = _leer(_texto);
     setState(() {
       _guardando = false;
+      _resuelta = false;
       _atajo = null;
       _cambios.clear();
       if (ahora.length == quedan.length) {
@@ -846,6 +994,39 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     );
   }
 
+  /// Una fila de la tarjeta que se revisa antes de guardar.
+  Widget _fila(_Tarjeta t, LineaConfirmar l) {
+    final hora = _textoPropuesta(t.cosa, _propuesta(t.cosa));
+    return FilaConfirmar(
+      cosa: t.cosa,
+      linea: l,
+      onTocar: () => _abrirCorregir(t),
+      acciones: [
+        if (hora != null)
+          Text(hora, style: TextStyle(fontSize: 14, color: MatixColors.muted)),
+        if (t.cosa.tipo == TipoCosa.pago ||
+            t.cosa.tipo == TipoCosa.meta ||
+            !t.cosa.segura)
+          TextButton(
+            onPressed: () => _corregir(
+              t,
+              conTipo(
+                t.cosa,
+                TipoCosa.tarea,
+                ahoraLima(),
+              ).copyWith(segura: true),
+            ),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(48, 48),
+              alignment: Alignment.centerLeft,
+            ),
+            child: const Text('Es una tarea'),
+          ),
+      ],
+    );
+  }
+
   Widget _tarjeta(_Tarjeta t, {required bool sola}) => TarjetaCosa(
     cosa: t.cosa,
     lectura: t.lectura,
@@ -875,7 +1056,22 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ts = _tarjetas(ref.watch(datosAreasYaProvider));
+    final DatosAreas d = _datos ?? ref.watch(datosAreasYaProvider);
+    var ts = _tarjetas(d);
+    final revisar = _pide(
+      ts,
+      confirma: ref.watch(confirmarPagosProvider).value ?? true,
+    );
+    if (revisar) ts = _comoSeGuardan(ts, d);
+    final lineas = revisar ? _lineas(ts) : const <LineaConfirmar>[];
+    _mostrado = lineas.map((l) => l.dicha).join('\n');
+    _porGuardar = !revisar
+        ? null
+        : PorConfirmar(_texto, [
+            for (final t in ts)
+              if (!t.paraMatix)
+                t.cosa.segura ? t.cosa : paraTarjeta(t.cosa, _lector, d),
+          ]);
     final sola = ts.length == 1 ? ts.single : null;
     final quitadas = _cambios.values.where((c) => c.corregida == null).length;
     final listas = ts.where((t) => t.lista).length;
@@ -908,7 +1104,11 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
             child: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-              child: Column(
+              // Sin este Material, los fondos de las filas se pintan sobre la
+              // hoja y asoman detrás de los botones fijos.
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -977,7 +1177,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                       textCapitalization: TextCapitalization.sentences,
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) {
-                        if (puede && ts.isNotEmpty) _guardar();
+                        if ((puede || revisar) && ts.isNotEmpty) _guardar();
                       },
                       style: TextStyle(fontSize: 16, color: MatixColors.text),
                       decoration: InputDecoration(
@@ -1041,12 +1241,21 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                       alignment: Alignment.topCenter,
                       child: Column(
                         children: [
-                          for (final t in ts)
-                            Padding(
-                              key: ValueKey(t.i),
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: _tarjeta(t, sola: sola != null),
-                            ),
+                          if (revisar)
+                            CajaConfirmar(
+                              key: _caja,
+                              filas: [
+                                for (final (i, t) in ts.indexed)
+                                  _fila(t, lineas[i]),
+                              ],
+                            )
+                          else
+                            for (final t in ts)
+                              Padding(
+                                key: ValueKey(t.i),
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: _tarjeta(t, sola: sola != null),
+                              ),
                         ],
                       ),
                     ),
@@ -1086,6 +1295,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                   const FilaChatPronto(),
                 ],
               ),
+              ),
             ),
           ),
           Padding(
@@ -1095,37 +1305,55 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
               20,
               (teclado > 0 ? 0 : sistema) + 12,
             ),
-            child: SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: FilledButton(
-                onPressed: ts.isNotEmpty && puede && !_guardando
-                    ? _guardar
-                    : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: MatixColors.purple,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: _guardando
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        ts.isEmpty ? 'Guardar' : boton,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+            child: revisar && teclado == 0 && !_escuchando
+                ? BotonesConfirmar(
+                    onGuardar: listas > 0 && !_guardando ? _guardar : null,
+                    onCancelar: _guardando ? null : _cancelar,
+                    onCorregir: _guardando
+                        ? null
+                        : () async {
+                            final i = await elegirCual(context, lineas);
+                            if (i != null && mounted) {
+                              await _abrirCorregir(ts[i]);
+                            }
+                          },
+                  )
+                : SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: FilledButton(
+                      onPressed:
+                          ts.isNotEmpty && (puede || revisar) && !_guardando
+                          ? _guardar
+                          : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: MatixColors.purple,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-              ),
-            ),
+                      child: _guardando
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              ts.isEmpty
+                                  ? 'Guardar'
+                                  : revisar
+                                  ? 'Revisar'
+                                  : boton,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                    ),
+                  ),
           ),
         ],
       ),

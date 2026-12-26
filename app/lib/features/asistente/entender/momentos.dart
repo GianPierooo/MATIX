@@ -12,6 +12,7 @@ class Momento {
     this.hora,
     this.bloque,
     this.antes = false,
+    this.enRato = false,
   });
 
   final String patron;
@@ -24,6 +25,9 @@ class Momento {
 
   /// Qué buscar en la agenda (sobre el título sin tildes).
   final String? bloque;
+
+  /// "Más tarde": un par de horas después de ahora.
+  final bool enRato;
 
   /// Antes de eso, no después.
   final bool antes;
@@ -78,6 +82,14 @@ const momentos = [
     '(?:al\\s+(?:levantarme|despertar(?:me)?)|(?:apenas|cuando)\\s+me\\s+(?:levante|despierte))$_fin',
     franja: 'mañana',
     hora: 7 * 60,
+  ),
+  // "Una hora más tarde", "no más tarde de las 5" y "llegar más tarde" dicen
+  // otra cosa.
+  Momento(
+    '(?<!\\b(?:horas?|minutos?|min|dias?|semanas?|meses|anos?|no|a|llegar|llego|salir|salgo|dormir|dormirme|levantarme|despertarme|ir|irme|entrar|entro|volver)\\s)'
+    '(?:(?:un\\s+)?(?:poco|poquito|ratito)\\s+)?(?:hoy\\s+)?(?:mas\\s+(?:tarde|tardecito|rato)|al\\s+rato)(?!\\s+(?:de|que|a|las?)\\b)$_fin',
+    franja: 'tarde',
+    enRato: true,
   ),
 ];
 

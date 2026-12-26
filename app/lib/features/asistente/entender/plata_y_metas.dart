@@ -215,7 +215,8 @@ String _nombrePago(_Frase f) {
   // "el recibo de la luz" es la luz; "la cuota del celular" sí es la cuota.
   for (var i = 0; i < 2; i++) {
     final m = RegExp(
-      r'^\s*(?:(?:el|la|los|las|mi|mis|un|una)\s+)?(?:(?:recibo|pago|mensualidad|servicio|suscripcion|plan)\s+(?:de\s+(?:la\s+|los\s+|las\s+|mi\s+)?|del\s+|a\s+))?(?:(?:el|la|los|las|mi|mis)\s+)?',
+      // «los 50 de internet» sin el monto queda «los de internet».
+      r'^\s*(?:(?:el|la|los|las|mi|mis|un|una)\s+)?(?:de\s+)?(?:(?:recibo|pago|mensualidad|servicio|suscripcion|plan)\s+(?:de\s+(?:la\s+|los\s+|las\s+|mi\s+)?|del\s+|a\s+))?(?:(?:el|la|los|las|mi|mis)\s+)?',
     ).firstMatch(f.n);
     if (m != null && m.end < f.n.length) f.corta(0, m.end, '');
   }

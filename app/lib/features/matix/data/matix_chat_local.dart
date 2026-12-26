@@ -15,9 +15,11 @@ import '../../asistente/entender/dicho.dart';
 import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/tiempo.dart' show tiemposDe;
+import '../../asistente/entender/confirmar.dart';
 import '../../asistente/entender/guardar_cosas.dart';
 import '../../asistente/entender/plata_dicha.dart' show porRevisar;
 import '../../asistente/entender/plata_y_metas.dart';
+import '../../asistente/entender/por_confirmar.dart';
 import '../../asistente/entender/vocabulario.dart' show reConQue;
 import '../../asistente/nlu/compuestos.dart';
 import '../../asistente/nlu/difuso.dart';
@@ -32,6 +34,7 @@ import '../../nutricion/domain/registro.dart' show Comida;
 import '../../asistente/registro/comando_matix.dart';
 import '../../atajos/data/atajos_repository.dart';
 import '../../atajos/domain/atajo.dart';
+import '../../finanzas/application/finanzas_chat.dart';
 import '../../finanzas/domain/captura_rapida.dart' show parsearMovimiento;
 import '../../finanzas/domain/catalogo_finanzas.dart' show ArbolCategorias;
 import '../../finanzas/domain/deudas.dart' show AccionDeuda, OrdenDeuda, detectarDeuda;
@@ -78,7 +81,11 @@ class MatixChatLocal implements MatixChatRepository {
     GuardadorCosas? guardador,
     Future<DatosAreas> Function()? datosAreas,
     Conversador? conversador,
+    ConfirmacionPendiente? porConfirmar,
+    Future<bool> Function()? confirmar,
   }) : _tareas = tareas,
+       _porConfirmar = porConfirmar ?? ConfirmacionPendiente(),
+       _pideConfirmar = confirmar,
        _conversador = conversador,
        _guardador = guardador,
        _datosAreas = datosAreas,
@@ -88,7 +95,42 @@ class MatixChatLocal implements MatixChatRepository {
        _reloj = reloj ?? fechas.ahoraLima,
        _extensiones = extensiones {
     _armarRegistro(comandos);
+    for (final e in extensiones) {
+      // Por el camino que sea, una deuda dicha pasa por la tarjeta.
+      if (e is FinanzasChat) {
+        e.antesDeDeuda = (m, o) async => await _confirma()
+            ? _mostrarTarjeta(m, [
+                Cosa(tipo: TipoCosa.deuda, texto: m, titulo: m, deuda: o),
+              ])
+            : null;
+      }
+    }
   }
+
+  /// Lo entendido que espera un "Guardar".
+  final ConfirmacionPendiente _porConfirmar;
+
+  /// "Confirmar pagos y deudas antes de guardar"; null = apagado.
+  final Future<bool> Function()? _pideConfirmar;
+
+  /// Lo confirmado que no se pudo escribir (sin internet).
+  final _fallidas = <Cosa>[];
+
+  Future<bool> _confirma() async {
+    try {
+      return await _pideConfirmar?.call() ?? false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Los botones de la tarjeta: se atienden aunque haya otra pregunta abierta.
+  static const guardarTarjeta = 'Guárdalo';
+  static const cancelarTarjeta = 'Mejor no lo guardes';
+
+  /// Lo último que dijo Matix fue sobre la tarjeta: "sí" es para ella.
+  bool _preguntaTarjeta = false;
+  bool _tarjetaRecordada = false;
 
   /// Registro único de comandos (docs/Asistente_Sin_IA.md, fase 1): lo que
   /// el chat entiende sale de aquí. Las otras áreas (agenda...) se suman con
@@ -349,7 +391,29 @@ class MatixChatLocal implements MatixChatRepository {
     String? documentoTexto,
     String? idempotencyKey,
   }) async {
-    final t = await _enviar(mensaje, imagenes, documentoTexto);
+    final antes = _preguntaTarjeta;
+    var t = await _enviar(mensaje, imagenes, documentoTexto);
+    if (antes &&
+        !t.conTarjeta &&
+        !_tarjetaRecordada &&
+        _porConfirmar.actual != null &&
+        t.opciones == null &&
+        !t.respuesta.contains('¿') &&
+        !(_conversador?.abierta ?? false)) {
+      // Habló de otra cosa: se hace, y lo pendiente no se calla.
+      _tarjetaRecordada = true;
+      const q = 'Lo de la tarjeta sigue sin guardar. ¿Lo guardo?';
+      t = _unir([
+        t,
+        const ChatTurno(
+          respuesta: q,
+          enPantalla: q,
+          toolsUsadas: [],
+          tablasCambiadas: [],
+        ),
+      ]);
+    }
+    _preguntaTarjeta = t.conTarjeta;
     _chips = {for (final c in t.correcciones) c.mensaje};
     return t;
   }
@@ -377,10 +441,19 @@ class MatixChatLocal implements MatixChatRepository {
     _dicho = mensaje;
     // Paso 1 del pipeline: sin llamado, muletillas ni números en palabras.
     final limpio = prepararFrase(mensaje);
+    await _porConfirmar.cargar();
+    if (_porConfirmar.actual != null &&
+        (mensaje == guardarTarjeta || mensaje == cancelarTarjeta)) {
+      return _resolverTarjeta(guardar: mensaje == guardarTarjeta, ahora);
+    }
     final espera = _espera;
     _espera = null;
     if (espera != null) {
       final r = await _resolverEspera(espera, limpio, ahora);
+      if (r != null) return r;
+    }
+    if (_porConfirmar.actual != null && !(_conversador?.abierta ?? false)) {
+      final r = await _contestarTarjeta(limpio, ahora);
       if (r != null) return r;
     }
 
@@ -456,7 +529,14 @@ class MatixChatLocal implements MatixChatRepository {
   );
 
   /// Lo que quedó a medias, para retomarlo al abrir el chat.
-  Future<ChatTurno?> pendiente() async => _conversador?.pendiente(_reloj());
+  Future<ChatTurno?> pendiente() async {
+    final charla = await _conversador?.pendiente(_reloj());
+    await _porConfirmar.cargar();
+    if (_porConfirmar.actual == null) return charla;
+    final t = await _preguntarTarjeta('Esto quedó sin guardar.');
+    _preguntaTarjeta = charla == null;
+    return charla ?? t;
+  }
 
   Future<ChatTurno> _otraCosa(String mensaje, DateTime ahora) async {
     final m = sinEntrada(mensaje);
@@ -1120,8 +1200,6 @@ class MatixChatLocal implements MatixChatRepository {
         return charla != null && charla.abierta && _espera == null && t.opciones == null
             ? charla.volver(t, ahora)
             : t;
-      case _EsperaRevisar():
-        return _resolverRevisar(e, respuesta, ahora);
       case _EsperaCuanto():
         // "50", "son 50 soles": lo demás es otro tema.
         final m = RegExp(
@@ -1235,13 +1313,6 @@ class _EsperaCosas extends _Espera {
   const _EsperaCosas(this.cola, {this.yaRecordado = false});
   final List<Cosa> cola;
   final bool yaRecordado;
-}
-
-/// Lo entendido que se mostró antes de guardar, porque algo no cuadraba.
-class _EsperaRevisar extends _Espera {
-  const _EsperaRevisar(this.original, this.cosas);
-  final String original;
-  final List<Cosa> cosas;
 }
 
 /// Una deuda a la que solo le falta cuánto.

@@ -9,6 +9,7 @@ import 'package:matix/features/asistente/entender/entender.dart';
 import 'package:matix/features/finanzas/domain/deudas.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/finanzas/domain/planificacion.dart';
+import 'package:matix/features/matix/data/matix_chat_local.dart';
 
 import 'plata_metas_medidor.dart';
 import 'voz_chat.dart';
@@ -35,6 +36,8 @@ Hecho _h(
   'sentido': sentido,
   'persona': persona ?? '',
 };
+
+DateTime? _dia(Object? s) => s == null ? null : DateTime.parse('$s');
 
 /// Todo lo que cambió en la memoria tras la frase.
 Future<List<Hecho>> _guardado(MundoVoz m) async => [
@@ -82,8 +85,8 @@ Future<List<Hecho>> _guardado(MundoVoz m) async => [
   for (final e in await m.eventos.listar())
     _h('evento', '${e.titulo} ${e.ubicacion ?? ''}', fecha: fechas.ahoraLima(e.iniciaEn)),
   for (final a in m.apuntes) _h('apunte', a),
-  for (final f in m.metasCompra.filas.values) _h('meta_ahorro', '$f', monto: f['monto'] as double?),
-  for (final f in m.metas.filas.values) _h('meta', '$f'),
+  for (final f in m.metasCompra.filas.values) _h('meta_ahorro', '$f', monto: f['monto'] as double?, fecha: _dia(f['fecha_meta'])),
+  for (final f in m.metas.filas.values) _h('meta', '$f', fecha: _dia(f['fecha_limite'])),
   for (final a in m.alarmas) _h('alarma', '', fecha: a),
   for (final _ in m.nutri.registros) _h('comida', ''),
   for (final _ in m.ejercicio.lista) _h('entreno', ''),
@@ -144,15 +147,34 @@ const _plata = {'pago', 'deuda', 'gasto', 'ingreso', 'meta', 'meta_ahorro', 'tra
 
 enum Nota { bien, pregunta, suave, grave }
 
-Future<(Nota, String)> _revisar(Map<String, dynamic> f) async {
-  final m = MundoVoz(conversa: true, conFijos: false);
+/// Por dónde pasó lo guardado.
+enum Paso { directo, tarjeta }
+
+const _confirmables = {'pago', 'deuda', 'meta', 'meta_ahorro'};
+
+Future<(Nota, String, Paso, bool)> _revisar(
+  Map<String, dynamic> f, {
+  bool confirma = false,
+}) async {
+  final m = MundoVoz(conversa: true, conFijos: false, confirma: confirma);
   final t = m.ultimo = await m.chat.enviar(
     historial: const [],
     mensaje: f['frase'] as String,
   );
+  // Un pago, una deuda o una meta escritos sin pasar por la tarjeta.
+  final sinVer = (await _guardado(m)).any((h) => _confirmables.contains(h['tipo']));
+  final paso = m.tarjeta.actual == null ? Paso.directo : Paso.tarjeta;
+  if (confirma && paso == Paso.tarjeta) {
+    await m.chat.enviar(
+      historial: const [],
+      mensaje: MatixChatLocal.guardarTarjeta,
+    );
+  }
   final hechos = await _guardado(m);
   // Lo que muestra o pregunta antes de guardar.
-  final pend = t.respuesta.contains('¿') || t.noEntendido
+  final pend =
+      !(confirma && paso == Paso.tarjeta) &&
+          (t.respuesta.contains('¿') || t.noEntendido)
       ? [
           for (final c in entender(f['frase'] as String, ahoraPlata))
             if (const {TipoCosa.pago, TipoCosa.meta, TipoCosa.deuda, TipoCosa.gasto, TipoCosa.ingreso}.contains(c.tipo))
@@ -222,12 +244,20 @@ Future<(Nota, String)> _revisar(Map<String, dynamic> f) async {
       'guardó de más ${h['tipo']} «${h['texto']}» ${h['monto'] ?? ''} ${h['fecha']}',
     );
   }
-  return (nota, '${por.join(' | ')}\n      M: ${t.respuesta.length > 230 ? t.respuesta.substring(0, 230) : t.respuesta}');
+  return (nota, '${por.join(' | ')}\n      M: ${t.respuesta.length > 230 ? t.respuesta.substring(0, 230) : t.respuesta}', paso, sinVer);
 }
 
 class MedidaGraves {
   final notas = <Nota, List<String>>{for (final n in Nota.values) n: []};
   final por = <String, (int, int)>{};
+
+  /// Con la tarjeta: los graves que se vieron antes de guardar y los que no.
+  final enTarjeta = <String>[];
+  final fuera = <String>[];
+
+  /// Pagos, deudas o metas guardados sin tarjeta. Tiene que quedar vacío.
+  final sinVer = <String>[];
+  int tarjetas = 0;
   int get total => notas.values.fold(0, (s, l) => s + l.length);
   double get pct => 100 * notas[Nota.bien]!.length / total;
   int get graves => notas[Nota.grave]!.length;
@@ -242,11 +272,16 @@ class MedidaGraves {
   ].join('\n');
 }
 
-Future<MedidaGraves> medirGraves(String ruta) async {
+Future<MedidaGraves> medirGraves(String ruta, {bool confirma = false}) async {
   final r = MedidaGraves();
   for (final f in (jsonDecode(File(ruta).readAsStringSync()) as List)
       .cast<Map<String, dynamic>>()) {
-    final (n, por) = await _revisar(f);
+    final (n, por, paso, sinVer) = await _revisar(f, confirma: confirma);
+    if (sinVer) r.sinVer.add('${f['frase']}\n      $por');
+    if (paso == Paso.tarjeta) r.tarjetas++;
+    if (n == Nota.grave) {
+      (paso == Paso.tarjeta ? r.enTarjeta : r.fuera).add('${f['frase']}\n      $por');
+    }
     r.notas[n]!.add('${f['frase']}\n      $por');
     final k = f['trampa'] == true ? 'trampa' : '${((f['cosas'] as List).first as Map)['tipo']}';
     final (a, b) = r.por[k] ?? (0, 0);

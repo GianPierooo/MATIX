@@ -526,12 +526,39 @@ código. Grave: guardar con monto, fecha o sentido equivocados, o algo que no er
 | Banco | A ciegas | Graves a ciegas | Tras corregir (ya no a ciegas) | Graves |
 |---|---|---|---|---|
 | plata_reservado_1 | 81,7 % | 6 | 95,0 % | 0 |
-| plata_reservado_2 | 76,7 % | 3 | 94,2 % | 1 |
+| plata_reservado_2 | 76,7 % | 3 | 95,0 % | 0 |
 | plata_reservado_3 | 80,8 % | 4 | 95,8 % | 0 |
 
 El número honesto es el de a ciegas: cerca de 80 %, sin llegar al 90 % buscado.
 Falla la forma de decirlo que aún no tiene regla: contar la historia en vez del
 dato ("Fiorella puso por mí la entrada, son 160"), dos cosas en una frase con el
-segundo verbo callado, y verbos nuevos para juntar plata o fiarse. Lo que queda
-grave en el segundo banco es "sacar 200 del cajero más tarde": guarda la tarea sin
-día y pregunta cuándo.
+segundo verbo callado, y verbos nuevos para juntar plata o fiarse.
+
+### La tarjeta antes de guardar (26-dic-2026)
+
+Con reglas siempre va a fallar alguna frase; lo que se cuida es que el error se vea
+antes de guardarse.
+
+- **Qué la pide** (`entender/confirmar.dart`, `pideTarjeta`): pagos por hacer,
+  deudas en los dos sentidos, metas, y un gasto o ingreso que suene a deuda,
+  préstamo o futuro. Un gasto ya hecho se guarda al momento, con Deshacer.
+- **Una sola tarjeta** aunque sean varias cosas, con Guardar, Corregir y Cancelar.
+  "Sí" y "no" valen solo si lo último que dijo Matix fue sobre la tarjeta; si no,
+  la vuelve a mostrar. También se corrige hablando: "no, son 60", "para el sábado".
+- **Lo que se ve es lo que se escribe**: las fechas van resueltas y la deuda
+  corregida viaja como `OrdenDeuda` (`Cosa.deuda`), sin volver a leer la frase.
+- **No se pierde** (`por_confirmar.dart`): vive en el teléfono, fuera de las
+  pantallas. Cerrar la hoja sin guardar la deja en Matix y lo avisa; en Hoy sale
+  "Falta que confirmes algo". Si falla al guardar, lo que faltó sigue en la tarjeta.
+- **Hoja de anotar**: con teclado o dictando, el botón dice "Revisar" y muestra la
+  tarjeta; si no se ve hasta abajo, el primer Guardar solo la muestra.
+- **Interruptor** en Atajos, "Confirmar pagos y deudas antes de guardar", prendido.
+- **"Más tarde"** queda para hoy, dos horas después y con aviso; casi a medianoche,
+  mañana a las 9. "Una hora más tarde" y "no más tarde de" dicen otra cosa.
+
+Medido con los tres bancos: ningún pago, deuda o meta se escribe sin pasar por la
+tarjeta, y quedan 0 graves dentro y fuera de ella (frases ya usadas para corregir).
+De los 13 graves de cuando se midieron a ciegas, 7 habrían salido en la tarjeta y
+6 no: 5 se guardaban como tarea y 1 como gasto. En los diez bancos generales (1571
+frases) la tarjeta aparece en 16 gastos o ingresos ya hechos, todos con palabras de
+deuda o devolución.

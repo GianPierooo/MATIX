@@ -1,4 +1,5 @@
 import '../../../core/comandos/fechas_ampliadas.dart';
+import '../../finanzas/domain/deudas.dart' show OrdenDeuda, detectarDeuda;
 import 'momentos.dart';
 import 'plata_y_metas.dart' show MetaDicha, PagoDicho;
 
@@ -61,7 +62,14 @@ class Cosa {
     this.momento,
     this.pago,
     this.meta,
+    this.deuda,
   });
+
+  /// La deuda corregida a mano; null = la que dice [texto].
+  final OrdenDeuda? deuda;
+
+  OrdenDeuda? orden([double? tipoCambio]) =>
+      deuda ?? detectarDeuda(texto, tipoCambio: tipoCambio);
 
   /// Cómo se paga; el monto y el día que valen son los de la cosa.
   final PagoDicho? pago;
@@ -136,7 +144,9 @@ class Cosa {
     MetaDicha? meta,
     PagoDicho? pago,
     RecurrenciaLeida? recurrencia,
+    OrdenDeuda? deuda,
   }) => Cosa(
+    deuda: deuda ?? this.deuda,
     tipo: tipo ?? this.tipo,
     texto: texto ?? this.texto,
     titulo: titulo ?? this.titulo,
@@ -163,6 +173,7 @@ class Cosa {
   /// Cambia el día u hora a mano: el fin de un rango se corre igual y ya no
   /// hay otra lectura que ofrecer.
   Cosa moverA(DateTime nuevo, {required bool conHora}) => Cosa(
+    deuda: deuda,
     tipo: tipo,
     texto: texto,
     titulo: titulo,

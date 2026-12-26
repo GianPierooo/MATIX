@@ -253,6 +253,9 @@ class MemPlan extends Fake implements PlanificacionRepository {
   final nuevos = <String, Programado>{};
   int _n = 0;
 
+  /// Sin internet: no deja escribir.
+  bool caido = false;
+
   @override
   Future<bool> enlazarProgramado(
     Programado p,
@@ -268,6 +271,7 @@ class MemPlan extends Fake implements PlanificacionRepository {
     Map<String, dynamic> fila, {
     String? id,
   }) async {
+    if (caido) throw StateError('sin internet');
     final i = id ?? 'p${++_n}';
     if (id != null) cambios[i] = fila;
     final p = nuevos[i] ??

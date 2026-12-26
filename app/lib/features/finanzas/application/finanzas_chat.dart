@@ -225,6 +225,14 @@ class FinanzasChat implements ExtensionConComandos {
     ];
   }
 
+  /// Se llama antes de escribir una deuda dicha en el chat; si devuelve un
+  /// turno (la tarjeta para confirmar), todavía no se escribe nada.
+  Future<ChatTurno?> Function(String mensaje, OrdenDeuda orden)? antesDeDeuda;
+
+  /// Anota lo que ya se confirmó. [orden] manda sobre lo que dice la frase.
+  Future<ChatTurno?> anotarDeuda(String mensaje, {OrdenDeuda? orden}) =>
+      _intentarDeuda(mensaje, confirmada: true, orden: orden);
+
   @override
   Future<ChatTurno?> intentar(String mensaje) async {
     final p = _pendiente;
@@ -524,13 +532,17 @@ class FinanzasChat implements ExtensionConComandos {
 
   /// null si la frase no es de deudas (o es «le pagué X a Ana» sin deuda
   /// abierta con Ana: entonces es un gasto normal).
-  Future<ChatTurno?> _intentarDeuda(String mensaje) async {
+  Future<ChatTurno?> _intentarDeuda(
+    String mensaje, {
+    bool confirmada = false,
+    OrdenDeuda? orden,
+  }) async {
     final repo = _deudas;
     if (repo == null) return null;
     // Filtro barato antes de ir a la base: casi ningún mensaje es de deudas.
-    if (detectarDeuda(mensaje) == null) return null;
+    if (orden == null && detectarDeuda(mensaje) == null) return null;
     final ctx = await _contexto();
-    final o = detectarDeuda(
+    final o = orden ?? detectarDeuda(
       mensaje,
       tipoCambio: _tipoCambio?.call(),
       cuentasNombres: [
@@ -550,6 +562,8 @@ class FinanzasChat implements ExtensionConComandos {
       if (c.nombre == o.cuenta) cuentaId = c.id;
     }
     final hoy = _hoy();
+    Future<ChatTurno?> antes() async =>
+        confirmada ? null : await antesDeDeuda?.call(mensaje, o);
     switch (o.accion) {
       case AccionDeuda.consulta:
         return _turno(_textoDeudas(deudas, o));
@@ -609,6 +623,7 @@ class FinanzasChat implements ExtensionConComandos {
             r'\b(?:que\s+(?:me|le)\s+(?:debe|debo|preste|presto)|devolver(?:le)?)\b',
           ).hasMatch(normalizarTexto(mensaje));
           if (v != null && (habla || suya.vence == null)) {
+            if (await antes() case final t?) return t;
             final m = numeroMatix(o.monto!, hastaDecimales: 2);
             try {
               await repo.actualizar(suya.id, {'vence': fechaIso(v)});
@@ -646,6 +661,7 @@ class FinanzasChat implements ExtensionConComandos {
             );
           }
         }
+        if (await antes() case final t?) return t;
         final Deuda nueva;
         try {
           nueva = await repo.crear(
@@ -682,7 +698,7 @@ class FinanzasChat implements ExtensionConComandos {
                   ? ' Cuando te devuelvan, dime «${o.persona} me devolvieron 20».'
                   : ' Cuando te devuelva, dime «${o.persona} me devolvió 20».'
             : '';
-        final cuando = o.dia == null || o.dia == 'hoy'
+        final cuando = !o.fecha(hoy).isBefore(DateTime(hoy.year, hoy.month, hoy.day))
             ? ''
             : ', ${diaRelativo(o.fecha(hoy), hoy)}';
         final para = v == null
@@ -749,6 +765,7 @@ class FinanzasChat implements ExtensionConComandos {
             ],
           );
         }
+        if (await antes() case final t?) return t;
         // Se reparte entre sus deudas abiertas (la más vieja primero) y lo
         // que sobra no se anota, para no mover el saldo de más.
         final r = repartirAbono(deudas, o.persona, o.direccion!, monto);

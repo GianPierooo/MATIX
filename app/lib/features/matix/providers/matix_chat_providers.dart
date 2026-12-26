@@ -15,6 +15,7 @@ import '../../asistente/consultas/comandos_charla.dart';
 import '../../asistente/consultas/consultas_datos.dart';
 import '../../asistente/conversar/conversar_providers.dart';
 import '../../asistente/entender/entender_providers.dart';
+import '../../asistente/entender/por_confirmar.dart';
 import '../../asistente/entender/refrescar.dart';
 import '../../finanzas/providers/plata_providers.dart';
 import '../../metas/domain/motivacion.dart';
@@ -99,6 +100,9 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
     datosAreas: () => ref.read(leerDatosAreasProvider)(),
     // Pregunta lo que falta después de guardar (sin IA).
     conversador: ref.watch(conversadorProvider),
+    // Pagos, deudas y metas se ven en una tarjeta antes de guardar.
+    porConfirmar: ref.read(porConfirmarProvider),
+    confirmar: () => ref.read(confirmarPagosProvider.future),
   );
 });
 
@@ -241,7 +245,7 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
       final repo = ref.read(matixChatRepositoryProvider);
       final t = repo is MatixChatLocal ? await repo.pendiente() : null;
       if (t == null || state.mensajes.isNotEmpty) return;
-      agregarNotaMatix(t.respuesta);
+      agregarNotaMatix(t.enPantalla ?? t.respuesta);
       state = state.copyWith(opcionesUltimoTurno: t.opciones);
     } catch (_) {
       // Retomar es un extra: sin él, el chat abre en blanco como siempre.
@@ -359,7 +363,7 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
       _intentos = 0;
       final ans = Mensaje(
         rol: RolMensaje.matix,
-        contenido: turno.respuesta,
+        contenido: turno.enPantalla ?? turno.respuesta,
         enviadoEn: DateTime.now(),
         guardado: turno.guardado,
         tarjetas: turno.tarjetas,

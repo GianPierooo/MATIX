@@ -43,7 +43,11 @@
 > Segunda vuelta (26-dic): completa lo sobreentendido ("le presté 20 a Ana y 30 a
 > Luis") y, si un monto o un día no cuadra, muestra lo entendido y no guarda hasta
 > el sí. Medido a ciegas en tres bancos de 120 frases: 81,7, 76,7 y 80,8 %, con 6,
-> 3 y 4 errores graves; no llega al 90 % buscado. Ya corregidos: 95,0, 94,2 y 95,8 %.
+> 3 y 4 errores graves; no llega al 90 % buscado. Ya corregidos: 95,0, 95,0 y 95,8 %.
+> Tarjeta antes de guardar (26-dic): pagos, deudas y metas dichos se ven con monto,
+> fecha y sentido ("Tú le debes a Luis") y no se escriben hasta Guardar o "sí", en
+> el chat y en la hoja. Sin contestar, la tarjeta espera en Matix y sale en Hoy. Se
+> apaga en Atajos, "Confirmar pagos y deudas antes de guardar". Sin probar en teléfono.
 >
 > **VOZ SIN IA (23-dic-2026):** motor nuevo en `features/asistente/entender/`.
 > Dictas varias cosas de un tiro y cada una sale en su tarjeta con tipo, día,

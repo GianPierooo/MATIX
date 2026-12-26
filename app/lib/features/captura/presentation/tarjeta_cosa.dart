@@ -5,10 +5,14 @@ import '../../../core/movimiento.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/captura_linea.dart';
+import '../../asistente/entender/confirmar.dart' show cambiarTipo, conDia;
 import '../../asistente/entender/cosa.dart';
+import '../../asistente/entender/entender.dart' show entender;
 import '../../asistente/entender/guardar_cosas.dart';
 import '../../asistente/entender/plata_y_metas.dart' show ClaseMeta, conTipo;
 import '../../cuerpo/presentation/cuerpo_screen.dart' show colorEntreno;
+import '../../finanzas/domain/captura_rapida.dart' show montoDeTexto;
+import '../../finanzas/domain/deudas.dart';
 
 /// Nombre, ícono y color de cada tipo de cosa en las tarjetas.
 ({String nombre, IconData icono, Color color}) aspectoDe(TipoCosa t) =>
@@ -262,6 +266,13 @@ class CosaCorregida {
   final bool quitar;
 }
 
+/// Vuelve a leer la frase reescrita de [c], manteniendo el tipo elegido.
+Cosa Function(String, TipoCosa) releerCosa(Cosa c) => (frase, tipo) {
+  final cs = entender(frase, ahoraLima());
+  final n = cs.isEmpty ? c.copyWith(texto: frase, titulo: frase) : cs.first;
+  return conTipo(n, tipo, ahoraLima()).copyWith(texto: frase, segura: true);
+};
+
 /// Tocar una tarjeta: corregir qué es, el texto, el día, la hora o el monto.
 Future<CosaCorregida?> corregirCosa(
   BuildContext context,
@@ -293,6 +304,22 @@ class _CorregirCosaState extends State<_CorregirCosa> {
   late Cosa _c = widget.cosa;
   late final _texto = TextEditingController(text: _textoDe(_c));
   late final _monto = TextEditingController(text: _montoDe(_c));
+  late final _persona = TextEditingController(text: _c.orden()?.persona ?? '');
+  late var _sentido = _c.orden()?.direccion ?? DireccionDeuda.debo;
+  late DateTime? _vence = _venceDe(_c);
+  String? _errorMonto;
+
+  bool get _esDeuda => _c.tipo == TipoCosa.deuda;
+
+  /// Lo de plata se corrige sin buscar: monto y día primero.
+  bool get _plataPrimero =>
+      _esDeuda || _c.tipo == TipoCosa.pago || _c.tipo == TipoCosa.meta;
+
+  static DateTime? _venceDe(Cosa c) {
+    if (c.tipo != TipoCosa.deuda) return null;
+    final a = ahoraLima();
+    return c.orden()?.vence(DateTime.utc(a.year, a.month, a.day));
+  }
 
   static const _tipos = [
     TipoCosa.tarea, TipoCosa.evento, TipoCosa.gasto, TipoCosa.ingreso, //
@@ -316,7 +343,9 @@ class _CorregirCosaState extends State<_CorregirCosa> {
       c.tipo.esPlata ||
       c.tipo == TipoCosa.peso ||
       c.tipo == TipoCosa.pago ||
-      c.tipo == TipoCosa.meta && (c.meta?.clase ?? ClaseMeta.hito) != ClaseMeta.hito;
+      c.tipo == TipoCosa.deuda ||
+      c.tipo == TipoCosa.meta &&
+          (c.meta?.clase ?? ClaseMeta.hito) != ClaseMeta.hito;
 
   static String _nombreMonto(Cosa c) => c.tipo == TipoCosa.peso
       ? 'Kilos'
@@ -335,7 +364,7 @@ class _CorregirCosaState extends State<_CorregirCosa> {
       _porNombre(c.tipo) && c.titulo.isNotEmpty ? c.titulo : c.texto;
 
   static String _montoDe(Cosa c) {
-    final m = c.monto;
+    final m = c.tipo == TipoCosa.deuda ? c.orden()?.monto : c.monto;
     if (m == null) return '';
     return m == m.roundToDouble() ? m.toStringAsFixed(0) : m.toStringAsFixed(2);
   }
@@ -344,12 +373,27 @@ class _CorregirCosaState extends State<_CorregirCosa> {
   void dispose() {
     _texto.dispose();
     _monto.dispose();
+    _persona.dispose();
     super.dispose();
   }
 
   /// Lo escrito en las cajas, pasado a la cosa.
   Cosa _alDia() {
     var c = _c;
+    if (_esDeuda) {
+      final o =
+          c.orden() ??
+          const OrdenDeuda(AccionDeuda.prestamo, DireccionDeuda.debo, '', null);
+      return c.copyWith(
+        segura: true,
+        deuda: o.corregida(
+          direccion: _sentido,
+          persona: _persona.text,
+          monto: _leido ?? o.monto,
+          vence: _vence,
+        ),
+      );
+    }
     final t = _texto.text.trim();
     if (t.isNotEmpty && t != _textoDe(c)) {
       if (_porNombre(c.tipo)) {
@@ -363,10 +407,28 @@ class _CorregirCosaState extends State<_CorregirCosa> {
       }
     }
     if (_conMonto(c) && _monto.text.trim() != _montoDe(widget.cosa)) {
-      final m = double.tryParse(_monto.text.trim().replaceAll(',', '.'));
-      if (m != null && m > 0) c = c.copyWith(monto: m);
+      final m = _leido;
+      if (m != null) c = c.copyWith(monto: m);
     }
     return c.copyWith(segura: true);
+  }
+
+  /// Lo escrito en el monto; "1,500" son mil quinientos.
+  double? get _leido {
+    final s = _monto.text.trim();
+    final m = _c.tipo == TipoCosa.peso
+        ? double.tryParse(s.replaceAll(',', '.'))
+        : montoDeTexto(s);
+    return m != null && m > 0 ? m : null;
+  }
+
+  void _listo() {
+    // Borrar el monto no puede dejar el de antes sin decirlo.
+    if (_conMonto(_c) && _leido == null && _montoDe(_c).isNotEmpty) {
+      setState(() => _errorMonto = 'Escribe un número');
+      return;
+    }
+    Navigator.of(context).pop(CosaCorregida(_alDia()));
   }
 
   void _elegirTipo(TipoCosa t) {
@@ -374,20 +436,25 @@ class _CorregirCosaState extends State<_CorregirCosa> {
     Tacto.ligero();
     final c = _alDia();
     setState(() {
-      _c = conTipo(c, t, ahoraLima());
+      _c = cambiarTipo(c, t, ahoraLima());
       _texto.text = _textoDe(_c);
       _monto.text = _montoDe(_c);
+      _persona.text = _c.orden()?.persona ?? '';
+      _sentido = _c.orden()?.direccion ?? _sentido;
+      _vence = _venceDe(_c);
+      _errorMonto = null;
     });
   }
 
   DateTime get _base {
     final a = ahoraLima();
-    return _c.inicio ?? DateTime.utc(a.year, a.month, a.day);
+    return (_esDeuda ? _vence : _c.inicio) ??
+        DateTime.utc(a.year, a.month, a.day);
   }
 
   Future<void> _dia() async {
     final b = _base, a = ahoraLima();
-    final pasado = _c.tipo.esPasado;
+    final pasado = _c.tipo.esPasado && !_esDeuda;
     final hoy = DateTime(a.year, a.month, a.day);
     var ini = DateTime(b.year, b.month, b.day);
     final desde = pasado ? DateTime(a.year - 2) : hoy;
@@ -401,12 +468,13 @@ class _CorregirCosaState extends State<_CorregirCosa> {
       lastDate: hasta,
     );
     if (f == null || !mounted) return;
-    setState(
-      () => _c = _c.moverA(
-        DateTime.utc(f.year, f.month, f.day, b.hour, b.minute),
-        conHora: _c.conHora,
-      ),
-    );
+    setState(() {
+      if (_esDeuda) {
+        _vence = f;
+      } else {
+        _c = conDia(_c, DateTime.utc(f.year, f.month, f.day, b.hour, b.minute));
+      }
+    });
   }
 
   Future<void> _hora() async {
@@ -428,7 +496,25 @@ class _CorregirCosaState extends State<_CorregirCosa> {
 
   @override
   Widget build(BuildContext context) {
-    final i = _c.inicio;
+    final i = _esDeuda ? _vence : _c.inicio;
+    final tipos = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final t in _tipos)
+          ChoiceChip(
+            avatar: Icon(
+              aspectoDe(t).icono,
+              size: 16,
+              color: aspectoDe(t).color,
+            ),
+            showCheckmark: false,
+            label: Text(aspectoDe(t).nombre),
+            selected: _c.tipo == t,
+            onSelected: (_) => _elegirTipo(t),
+          ),
+      ],
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -446,34 +532,43 @@ class _CorregirCosaState extends State<_CorregirCosa> {
               ),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final t in _tipos)
-                  ChoiceChip(
-                    avatar: Icon(
-                      aspectoDe(t).icono,
-                      size: 16,
-                      color: aspectoDe(t).color,
+            if (!_plataPrimero) ...[tipos, const SizedBox(height: 14)],
+            if (_esDeuda) ...[
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (d, t) in const [
+                    (DireccionDeuda.debo, 'Yo debo'),
+                    (DireccionDeuda.meDeben, 'Me deben'),
+                  ])
+                    ChoiceChip(
+                      label: Text(t),
+                      selected: _sentido == d,
+                      onSelected: (_) => setState(() => _sentido = d),
                     ),
-                    showCheckmark: false,
-                    label: Text(aspectoDe(t).nombre),
-                    selected: _c.tipo == t,
-                    onSelected: (_) => _elegirTipo(t),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _texto,
-              minLines: 1,
-              maxLines: 3,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: _porNombre(_c.tipo) ? 'Nombre' : 'Lo que dijiste',
+                ],
               ),
-            ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _persona,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: _sentido == DireccionDeuda.debo
+                      ? '¿A quién le debes?'
+                      : '¿Quién te debe?',
+                ),
+              ),
+            ] else
+              TextField(
+                controller: _texto,
+                minLines: 1,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: _porNombre(_c.tipo) ? 'Nombre' : 'Lo que dijiste',
+                ),
+              ),
             if (_conMonto(_c)) ...[
               const SizedBox(height: 10),
               TextField(
@@ -481,8 +576,12 @@ class _CorregirCosaState extends State<_CorregirCosa> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                onChanged: (_) {
+                  if (_errorMonto != null) setState(() => _errorMonto = null);
+                },
                 decoration: InputDecoration(
                   labelText: _nombreMonto(_c),
+                  errorText: _errorMonto,
                 ),
               ),
             ],
@@ -494,12 +593,23 @@ class _CorregirCosaState extends State<_CorregirCosa> {
                 children: [
                   EtiquetaToque(
                     texto: i == null
-                        ? (_c.tipo.esPasado ? 'Hoy' : 'Ponle día')
+                        ? (_c.tipo.esPasado && !_esDeuda ? 'Hoy' : 'Ponle día')
                         : etiquetaDia(i, ahoraLima()),
                     fondo: MatixColors.green.withValues(alpha: 0.14),
                     color: MatixColors.green,
                     onTap: _dia,
                   ),
+                  // Una deuda o una meta pueden no tener día.
+                  if (i != null && (_esDeuda || _c.tipo == TipoCosa.meta))
+                    EtiquetaToque(
+                      texto: 'Sin día',
+                      fondo: MatixColors.card,
+                      color: MatixColors.muted,
+                      onTap: () => setState(() {
+                        _vence = null;
+                        if (!_esDeuda) _c = _c.copyWith(sinFecha: true);
+                      }),
+                    ),
                   if (_conHora(_c.tipo))
                     EtiquetaToque(
                       texto: i != null && _c.conHora
@@ -512,6 +622,15 @@ class _CorregirCosaState extends State<_CorregirCosa> {
                 ],
               ),
             ],
+            if (_plataPrimero) ...[
+              const SizedBox(height: 16),
+              Text(
+                '¿Era otra cosa?',
+                style: TextStyle(fontSize: 13, color: MatixColors.muted),
+              ),
+              const SizedBox(height: 8),
+              tipos,
+            ],
             const SizedBox(height: 18),
             Row(
               children: [
@@ -521,11 +640,7 @@ class _CorregirCosaState extends State<_CorregirCosa> {
                   child: const Text('Quitar'),
                 ),
                 const Spacer(),
-                FilledButton(
-                  onPressed: () =>
-                      Navigator.of(context).pop(CosaCorregida(_alDia())),
-                  child: const Text('Listo'),
-                ),
+                FilledButton(onPressed: _listo, child: const Text('Listo')),
               ],
             ),
           ],

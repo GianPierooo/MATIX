@@ -222,11 +222,66 @@ class OrdenDeuda {
   /// Para qué fue: «el taxi».
   final String nota;
 
-  /// El día pasado que se dijo, normalizado: «ayer», «lunes».
+  /// El día pasado que se dijo, normalizado: «ayer», «lunes», o su fecha.
   final String? dia;
 
   /// Para cuándo es, normalizado: «viernes», «fin de mes».
   final String? plazo;
+
+  /// Lo corregido a mano. Con otro monto, lo dicho en dólares ya no vale.
+  OrdenDeuda corregida({
+    required DireccionDeuda direccion,
+    required String persona,
+    required double? monto,
+    required DateTime? vence,
+    DateTime? desde,
+  }) {
+    final otro = monto != this.monto;
+    return OrdenDeuda(
+      accion == AccionDeuda.abono ? accion : AccionDeuda.prestamo,
+      direccion,
+      persona.trim(),
+      monto,
+      cuenta: cuenta,
+      nota: otro && dolares != null
+          ? nota.replaceFirst(RegExp(r'^US\$ [\d.,]+(?:, )?'), '')
+          : nota,
+      dia: desde == null ? dia : desde.toIso8601String().substring(0, 10),
+      plazo: vence == null
+          ? null
+          : '${vence.day} de ${_mesesPlazo[vence.month - 1]} de ${vence.year}',
+      todo: todo && !otro,
+      dolares: otro ? null : dolares,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'accion': accion.name,
+    'direccion': direccion?.name,
+    'persona': persona,
+    'monto': monto,
+    'cuenta': cuenta,
+    'nota': nota,
+    'dia': dia,
+    'plazo': plazo,
+    'todo': todo,
+    'dolares': dolares,
+  };
+
+  factory OrdenDeuda.fromJson(Map<String, dynamic> j) => OrdenDeuda(
+    AccionDeuda.values.byName(j['accion'] as String),
+    j['direccion'] == null
+        ? null
+        : DireccionDeuda.values.byName(j['direccion'] as String),
+    j['persona'] as String,
+    (j['monto'] as num?)?.toDouble(),
+    cuenta: j['cuenta'] as String?,
+    nota: j['nota'] as String? ?? '',
+    dia: j['dia'] as String?,
+    plazo: j['plazo'] as String?,
+    todo: j['todo'] == true,
+    dolares: (j['dolares'] as num?)?.toDouble(),
+  );
 
   /// La misma deuda dicha completa, ya con [quien]: sirve de ejemplo y para
   /// volver a leerla cuando contesta solo el nombre.
@@ -256,6 +311,8 @@ class OrdenDeuda {
     DateTime menos(int n) => DateTime(h.year, h.month, h.day - n);
     final d = dia;
     if (d == null) return h;
+    final fija = DateTime.tryParse(d);
+    if (fija != null) return fija;
     if (d == 'ayer' || d == 'anoche') return menos(1);
     if (d == 'anteayer') return menos(2);
     final s = _diasSemana.indexOf(d) + 1;
@@ -267,6 +324,11 @@ class OrdenDeuda {
   @override
   String toString() => 'OrdenDeuda($accion, $direccion, "$persona", $monto)';
 }
+
+const _mesesPlazo = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', //
+  'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
 
 const _diasSemana = [
   'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo', //

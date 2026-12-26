@@ -797,6 +797,21 @@ class Conversador {
     final re = m.bloque == null ? null : RegExp(m.bloque!);
     final desde = ahora.add(const Duration(minutes: kAvisoMinutos));
     final paso = m.antes ? -30 : 30;
+    if (m.enRato) {
+      // "Mañana más tarde" ya no es dentro de un rato: en la tarde.
+      if (dia != null && dia.isAfter(hoy)) {
+        return [for (final h in const [15, 17, 19]) dia.add(Duration(hours: h))];
+      }
+      final min = ahora.hour * 60 + ahora.minute + 120;
+      final base = hoy.add(Duration(minutes: (min / 30).ceil() * 30));
+      final l = [
+        for (var i = 0; i < 3; i++) base.add(Duration(hours: i)),
+      ].where((h) => h.day == hoy.day && h.hour < 23).toList();
+      if (l.isNotEmpty) return l;
+      // Casi medianoche: lo primero de mañana.
+      final manana = hoy.add(const Duration(days: 1));
+      return [for (final h in const [9, 10, 11]) manana.add(Duration(hours: h))];
+    }
     for (var k = 0; k < (dia == null ? 8 : 1); k++) {
       final x = dia ?? hoy.add(Duration(days: k));
       int? base = m.hora;

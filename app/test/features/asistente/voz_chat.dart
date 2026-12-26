@@ -26,6 +26,7 @@ import 'package:matix/widgets/captura_linea.dart' show tieneHora;
 
 import 'package:matix/features/asistente/consultas/comandos_charla.dart';
 import 'package:matix/features/asistente/entender/guardar_cosas.dart';
+import 'package:matix/features/asistente/entender/por_confirmar.dart';
 import 'package:matix/features/ejercicio/data/ejercicio_repository.dart';
 import 'package:matix/features/ejercicio/domain/sesion.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
@@ -124,6 +125,8 @@ class MundoVoz {
     DateTime Function()? reloj,
     AtajosAlmacen? almacen,
     bool conFijos = true,
+    this.confirma = false,
+    ConfirmacionPendiente? tarjeta,
   }) : plan = MemPlan(conFijos: conFijos) {
     almacen ??= MemAlmacen();
     habitos = HabitosRepository(
@@ -156,7 +159,11 @@ class MundoVoz {
       deudas: deudas,
       hoy: () => DateTime(2026, 12, 17),
     );
+    this.tarjeta =
+        tarjeta ?? ConfirmacionPendiente(almacen: almacen);
     chat = MatixChatLocal(
+      porConfirmar: this.tarjeta,
+      confirmar: () async => confirma,
       conversador: charla,
       aprendizaje: aprendizaje,
       guardador: !nuevo
@@ -186,7 +193,7 @@ class MundoVoz {
                 );
                 return true;
               },
-              deudaPorFrase: plata.intentar,
+              deudaPorFrase: plata.anotarDeuda,
               metasCompra: metasCompra,
               metas: () => metas,
               avisarPago: (p) async => avisosPago[p.id] = [
@@ -241,6 +248,9 @@ class MundoVoz {
     );
   }
 
+  /// Con la tarjeta antes de guardar, como viene de fábrica.
+  final bool confirma;
+  late final ConfirmacionPendiente tarjeta;
   final tareas = MemTareas();
   final movs = MemMovs();
   final deudas = MemDeudas();

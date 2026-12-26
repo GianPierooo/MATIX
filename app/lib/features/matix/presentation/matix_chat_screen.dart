@@ -28,6 +28,8 @@ import '../../captura_camara/presentation/captura_camara_screen.dart';
 import '../providers/matix_chat_providers.dart';
 import '../providers/voz_providers.dart';
 import '../providers/asistente_providers.dart';
+import '../../asistente/entender/por_confirmar.dart';
+import '../../asistente/entender/tarjeta_confirmar.dart';
 import 'widgets/respuesta_asistente_widgets.dart';
 import '../../../core/movimiento.dart';
 import 'widgets/menu_adjuntar.dart';
@@ -118,8 +120,19 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       _controller.text = texto;
       _controller.selection = TextSelection.collapsed(offset: texto.length);
     }
+    _trasResponder();
+  }
+
+  /// Listo para seguir escribiendo; con una tarjeta por confirmar, sin teclado
+  /// para que se lea entera.
+  void _trasResponder() {
+    if (!mounted) return;
+    if (ref.read(porConfirmarProvider).actual == null) {
+      _focusInput.requestFocus();
+    } else {
+      _focusInput.unfocus();
+    }
     _scrollAlFinal();
-    if (mounted) _focusInput.requestFocus();
   }
 
   void _mostrarAviso(String msg) {
@@ -134,8 +147,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     final t = texto.trim();
     if (t.isEmpty) return;
     await ref.read(chatMatixProvider.notifier).enviar(t);
-    _scrollAlFinal();
-    if (mounted) _focusInput.requestFocus();
+    _trasResponder();
   }
 
   // ─── Menú de adjuntar (tipo WhatsApp) ───────────────────────────────
@@ -350,7 +362,10 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       }
     });
 
-    final vacio = estado.mensajes.isEmpty && !estado.enviando;
+    // Lo que espera un "Guardar" se ve aunque no haya conversación.
+    final pendiente =
+        asistente && ref.watch(porConfirmarProvider).actual != null;
+    final vacio = estado.mensajes.isEmpty && !estado.enviando && !pendiente;
 
     return Scaffold(
       appBar: AppBar(
@@ -431,10 +446,27 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                       ),
                       itemCount:
                           estado.mensajes.length +
+                          (pendiente ? 1 : 0) +
                           (estado.enviando ? 1 : 0) +
                           (estado.reconectando ? 1 : 0) +
                           (estado.errorUltimoEnvio != null ? 1 : 0),
                       itemBuilder: (ctx, i) {
+                        // La tarjeta sin contestar va siempre al final de lo
+                        // conversado, diga lo que diga después.
+                        if (pendiente) {
+                          if (i == estado.mensajes.length) {
+                            return TarjetaPendiente(
+                              enabled: !estado.enviando,
+                              onGuardar: () => _responderOpcion(
+                                MatixChatLocal.guardarTarjeta,
+                              ),
+                              onCancelar: () => _responderOpcion(
+                                MatixChatLocal.cancelarTarjeta,
+                              ),
+                            );
+                          }
+                          if (i > estado.mensajes.length) i--;
+                        }
                         if (i < estado.mensajes.length) {
                           final m = estado.mensajes[i];
                           // Mostramos el chip de acciones SOLO bajo el

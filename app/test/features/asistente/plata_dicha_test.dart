@@ -20,8 +20,7 @@ void main() {
   // ciegas dieron 81,7, 76,7 y 80,8 %; estos mínimos son ya corregidos.
   for (final (n, minimo, graves) in const [
     (1, 94.5, 0),
-    // "sacar 200 del cajero más tarde": pregunta cuándo, no pone hoy.
-    (2, 94.0, 1),
+    (2, 94.0, 0),
     (3, 95.0, 0),
   ]) {
     test('plata_reservado_$n: mínimo $minimo %, graves hasta $graves', () async {
@@ -52,7 +51,8 @@ void main() {
       final m = await _di(['pagué 200 de los 500 que debo a Ana']);
       expect(m.movs.lista, isEmpty);
       expect(m.ultimo.respuesta, startsWith('Todavía no guardé nada'));
-      expect(m.ultimo.correcciones, hasLength(3));
+      expect(m.ultimo.conTarjeta, isTrue);
+      expect(m.tarjeta.actual!.cosas, hasLength(1));
     });
 
     test('sí guarda lo mostrado, con Deshacer', () async {

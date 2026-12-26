@@ -62,7 +62,14 @@ class ChatTurno {
     this.correcciones = const [],
     this.deshacer,
     this.noEntendido = false,
+    this.enPantalla,
   });
+
+  /// Lo que dice la burbuja cuando la tarjeta de confirmar ya muestra el
+  /// detalle ([respuesta] lo lleva completo, para leerlo en voz alta).
+  /// No null = este turno termina preguntando por la tarjeta.
+  final String? enPantalla;
+  bool get conTarjeta => enPantalla != null;
 
   /// Lo que se guardó este turno (chat sin cerebro), para "Lo guardé así".
   final GuardadoChat? guardado;
