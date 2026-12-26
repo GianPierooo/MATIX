@@ -770,172 +770,210 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
       boton = listas > 1 ? 'Guardar $listas cosas' : 'Guardar';
       puede = listas > 0;
     }
+    final teclado = MediaQuery.viewInsetsOf(context).bottom;
+    final sistema = MediaQuery.viewPaddingOf(context).bottom;
+    // Guardar va fijo abajo (encima del teclado si está abierto); lo demás
+    // se desplaza, y deslizarlo cierra el teclado.
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: MatixColors.hairline,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                const MatixPersonaje(gesto: GestoMatix.piensa, size: 44),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    _escuchando ? 'Te escucho…' : '¿Qué anotamos?',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: MatixColors.text,
+      padding: EdgeInsets.only(bottom: teclado),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: MatixColors.hairline,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
-                IconButton.filled(
-                  tooltip: _escuchando ? 'Dejar de escuchar' : 'Dictar',
-                  onPressed: _guardando ? null : _dictar,
-                  style: IconButton.styleFrom(
-                    fixedSize: const Size(52, 52),
-                    backgroundColor: _escuchando
-                        ? MatixColors.red
-                        : MatixColors.purple,
-                    foregroundColor: Colors.white,
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const MatixPersonaje(gesto: GestoMatix.piensa, size: 44),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _escuchando ? 'Te escucho…' : '¿Qué anotamos?',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: MatixColors.text,
+                          ),
+                        ),
+                      ),
+                      IconButton.filled(
+                        tooltip: _escuchando ? 'Dejar de escuchar' : 'Dictar',
+                        onPressed: _guardando ? null : _dictar,
+                        style: IconButton.styleFrom(
+                          fixedSize: const Size(52, 52),
+                          backgroundColor: _escuchando
+                              ? MatixColors.red
+                              : MatixColors.purple,
+                          foregroundColor: Colors.white,
+                        ),
+                        icon: Icon(
+                          _escuchando ? Icons.stop_rounded : Icons.mic_rounded,
+                          size: 26,
+                        ),
+                      ),
+                    ],
                   ),
-                  icon: Icon(
-                    _escuchando ? Icons.stop_rounded : Icons.mic_rounded,
-                    size: 26,
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: MatixColors.card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: _escuchando
+                            ? MatixColors.red
+                            : MatixColors.hairline,
+                      ),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+                    child: TextField(
+                      controller: _ctrl,
+                      // Nunca se abre solo: el teclado tapaba media hoja. Sale
+                      // al tocar el campo y se va al tocar fuera.
+                      autofocus: false,
+                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                      minLines: 1,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) {
+                        if (puede && ts.isNotEmpty) _guardar();
+                      },
+                      style: TextStyle(fontSize: 16, color: MatixColors.text),
+                      decoration: InputDecoration(
+                        hintText: _escuchando
+                            ? 'Di todo junto, yo lo separo'
+                            : 'Gasté 15 en almuerzo, dentista mañana 5pm…',
+                        hintStyle: TextStyle(color: MatixColors.muted),
+                        border: InputBorder.none,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              decoration: BoxDecoration(
-                color: MatixColors.card,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: _escuchando ? MatixColors.red : MatixColors.hairline,
-                ),
-              ),
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
-              child: TextField(
-                controller: _ctrl,
-                // Al abrir escuchando, el teclado taparía las tarjetas.
-                autofocus: !widget.dictarAlAbrir,
-                minLines: 1,
-                maxLines: 4,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) {
-                  if (puede && ts.isNotEmpty) _guardar();
-                },
-                style: TextStyle(fontSize: 16, color: MatixColors.text),
-                decoration: InputDecoration(
-                  hintText: _escuchando
-                      ? 'Di todo junto, yo lo separo'
-                      : 'Gasté 15 en almuerzo, dentista mañana 5pm…',
-                  hintStyle: TextStyle(color: MatixColors.muted),
-                  border: InputBorder.none,
-                ),
-              ),
-            ),
-            if (_nota != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _nota!,
-                  style: TextStyle(fontSize: 13, color: MatixColors.amber),
-                ),
-              ),
-            if (_hechas.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(
-                  children: [
-                    Expanded(
+                  if (_nota != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        _hechas.length == 1
-                            ? _hechas.single.mensaje
-                            : 'Ya guardé ${_hechas.length} cosas',
+                        _nota!,
                         style: TextStyle(
                           fontSize: 13,
-                          color: MatixColors.green,
+                          color: MatixColors.amber,
                         ),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () {
-                        final d = _deshacerDe(
-                          _hechas,
-                          ProviderScope.containerOf(context, listen: false),
-                        );
-                        if (d != null) _elegirDeshacer(context, d);
-                      },
-                      child: const Text('Deshacer'),
+                  if (_hechas.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _hechas.length == 1
+                                  ? _hechas.single.mensaje
+                                  : 'Ya guardé ${_hechas.length} cosas',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: MatixColors.green,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              final d = _deshacerDe(
+                                _hechas,
+                                ProviderScope.containerOf(
+                                  context,
+                                  listen: false,
+                                ),
+                              );
+                              if (d != null) _elegirDeshacer(context, d);
+                            },
+                            child: const Text('Deshacer'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 12),
-            if (ts.isEmpty && quitadas == 0)
-              _Ejemplos(onElegir: _usarEjemplo)
-            else
-              AnimatedSize(
-                duration: duracionMov(context, MovMatix.corta),
-                alignment: Alignment.topCenter,
-                child: Column(
-                  children: [
-                    for (final t in ts)
+                  const SizedBox(height: 12),
+                  if (ts.isEmpty && quitadas == 0)
+                    _Ejemplos(onElegir: _usarEjemplo)
+                  else
+                    AnimatedSize(
+                      duration: duracionMov(context, MovMatix.corta),
+                      alignment: Alignment.topCenter,
+                      child: Column(
+                        children: [
+                          for (final t in ts)
+                            Padding(
+                              key: ValueKey(t.i),
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _tarjeta(t, sola: sola != null),
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (quitadas > 0)
+                    TextButton(
+                      onPressed: () => setState(
+                        () =>
+                            _cambios.removeWhere((_, c) => c.corregida == null),
+                      ),
+                      child: Text(
+                        quitadas == 1
+                            ? 'Recuperar la que quité'
+                            : 'Recuperar las que quité',
+                      ),
+                    ),
+                  if (sola != null &&
+                      (sola.cosa.tipo == TipoCosa.tarea ||
+                          sola.cosa.tipo == TipoCosa.evento))
+                    _etiquetas(sola),
+                  // Con varias cosas cada tarjeta lleva su propio tipo.
+                  if (ts.length < 2) ...[
+                    const SizedBox(height: 12),
+                    _tipos(sola),
+                    if (_forzado != null)
                       Padding(
-                        key: ValueKey(t.i),
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _tarjeta(t, sola: sola != null),
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'Lo elegiste tú. Toca el chip otra vez para que Matix decida.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: MatixColors.muted,
+                          ),
+                        ),
                       ),
                   ],
-                ),
+                  if (!MatixConfig.chatIaActivo) ...[
+                    const SizedBox(height: 12),
+                    const FilaChatPronto(),
+                  ],
+                ],
               ),
-            if (quitadas > 0)
-              TextButton(
-                onPressed: () => setState(
-                  () => _cambios.removeWhere((_, c) => c.corregida == null),
-                ),
-                child: Text(
-                  quitadas == 1
-                      ? 'Recuperar la que quité'
-                      : 'Recuperar las que quité',
-                ),
-              ),
-            if (sola != null &&
-                (sola.cosa.tipo == TipoCosa.tarea ||
-                    sola.cosa.tipo == TipoCosa.evento))
-              _etiquetas(sola),
-            // Con varias cosas cada tarjeta lleva su propio tipo.
-            if (ts.length < 2) ...[
-              const SizedBox(height: 12),
-              _tipos(sola),
-              if (_forzado != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    'Lo elegiste tú. Toca el chip otra vez para que Matix decida.',
-                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                  ),
-                ),
-            ],
-            const SizedBox(height: 16),
-            SizedBox(
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              20,
+              (teclado > 0 ? 0 : sistema) + 12,
+            ),
+            child: SizedBox(
               width: double.infinity,
               height: 50,
               child: FilledButton(
@@ -966,12 +1004,8 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                       ),
               ),
             ),
-            if (!MatixConfig.chatIaActivo) ...[
-              const SizedBox(height: 10),
-              const FilaChatPronto(),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1024,13 +1058,11 @@ class _Ejemplos extends StatelessWidget {
   const _Ejemplos({required this.onElegir});
   final ValueChanged<String> onElegir;
 
+  // Tres y cortos: que entren en una o dos líneas sin cortarse.
   static const _lista = [
     'Pagar la luz mañana 5pm',
-    'Gasté 25 en taxi, reunión el viernes 4pm y comprar pan',
-    'Gasté 15 en almuerzo con yape',
-    'Dentista el lunes a las 10am',
+    'Gasté 15 en almuerzo',
     '2 vasos de agua',
-    'Idea: app de recetas',
   ];
 
   @override
@@ -1038,12 +1070,8 @@ class _Ejemplos extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Escribe como hablas. Matix entiende fechas, montos y comidas sin '
-          'internet; lo que reconoce lo puedes tocar para cambiarlo.',
-          style: TextStyle(fontSize: 13, color: MatixColors.muted, height: 1.4),
-        ),
-        const SizedBox(height: 10),
+        // Sin párrafo de explicación: el ejemplo del campo ya lo dice, y la
+        // hoja tiene que entrar sin desplazar.
         Text(
           'PRUEBA CON',
           style: TextStyle(
@@ -1059,7 +1087,11 @@ class _Ejemplos extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final e in _lista)
-              ActionChip(label: Text(e), onPressed: () => onElegir(e)),
+              ActionChip(
+                label: Text(e),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => onElegir(e),
+              ),
           ],
         ),
       ],
