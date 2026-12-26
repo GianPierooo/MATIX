@@ -63,12 +63,12 @@ Future<List<Hecho>> _todo(MundoVoz m) async => [
     }
   }
   final f = e['fecha'];
-  final valen = [if (f is List) ...f.cast<String>() else if (f != null) '$f'];
+  final valen = [if (f is List) for (final v in f) '$v' else if (f != null) '$f'];
   final hoy = '2026-12-17';
   final hf = o['fecha'] as String;
   if (tipo == 'deuda' || tipo == 'abono') {
     // La fecha guardada es cuándo se paga; "hoy" o antes es cuándo pasó.
-    final paga = [for (final v in valen) if (v.compareTo(hoy) > 0) v];
+    final paga = [for (final v in valen) if (v != 'null' && v.compareTo(hoy) > 0) v];
     if (hf == 'null' ? paga.isNotEmpty && paga.length == valen.length : !valen.contains(hf)) {
       g.add('FECHA $hf en vez de $f');
     }
@@ -78,8 +78,8 @@ Future<List<Hecho>> _todo(MundoVoz m) async => [
   }
   if (const {'tarea', 'evento', 'alarma'}.contains(tipo) && e['hora'] != null) {
     final h = e['hora'];
-    final vh = h is List ? h.cast<String>() : ['$h'];
-    if (!vh.contains(o['hora'])) g.add('HORA ${o['hora']} en vez de $h');
+    final vh = h is List ? [for (final v in h) '$v'] : ['$h'];
+    if (!vh.contains('${o['hora']}')) g.add('HORA ${o['hora']} en vez de $h');
   }
   if (const {'deuda', 'abono'}.contains(tipo)) {
     if (e['sentido'] != null && e['sentido'] != o['sentido']) {

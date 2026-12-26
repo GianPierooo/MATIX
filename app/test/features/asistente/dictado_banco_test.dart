@@ -11,6 +11,10 @@ void main() {
     // Frases contadas como historia: acierta la mitad, pero casi todo se ve.
     ('dictado_b', 54.0, 4, 10),
     ('dictado_c', 79.0, 1, 4),
+    // Cortas de diario y relatos, por separado: mezclados engañan. En un
+    // relato casi nada sale perfecto; lo que cuenta es que se vea.
+    ('dictado_corto', 80.0, 2, 5),
+    ('dictado_relato', 11.0, 16, 2),
   ]) {
     // Lo último son frases claras que igual muestran la tarjeta: es lo que
     // cuesta que casi nada quede mal en silencio (Asistente_Sin_IA.md, 16).

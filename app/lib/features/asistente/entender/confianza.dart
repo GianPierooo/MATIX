@@ -57,7 +57,7 @@ final _familias = <(String, RegExp, Set<TipoCosa>)>[
   (
     'meta',
     _w(
-      r'ahorrar(?:me)?|juntar(?:me)?|junt(?:o|ando)|chanchito|alcancia|mi\s+(?:meta|sueno|objetivo|reto|proposito)|me\s+propongo|proponerme',
+      r'ahorrar(?:me)?|juntar(?:me)?|junt(?:o|e|ando)|guarde\s+\d+|chanchito|alcancia|mi\s+(?:meta|sueno|objetivo|reto|proposito)|me\s+propongo|proponerme',
     ),
     {TipoCosa.meta, TipoCosa.transferencia},
   ),
@@ -95,6 +95,9 @@ final _salio = _w(
 final _entro = _w(
   r'cobre|vendi|gane|recibi|me\s+(?:pag(?:o|aron)|yape(?:o|aron)|pline(?:o|aron)|deposit(?:o|aron)|transfiri(?:o|eron)|cay(?:o|eron)|entr(?:o|aron)|lleg(?:o|aron)|di(?:o|eron)\s+\d|mand(?:o|aron)\s+\d|gire?aron)|(?:cayo|llego|entro)\s+(?:el|la|mi)\s+(?:sueldo|pago|quincena|gratificacion|grati|cts|bono)',
 );
+
+/// Un pasado cualquiera, con su tilde.
+final _otroVerbo = RegExp(r'[a-zñ]{2,}(?:ó|aron|ieron)(?![a-záéíóúñ])');
 
 /// No pasó, no es suyo o no es seguro.
 final _irreal = _w(
@@ -308,7 +311,12 @@ Confianza confianzaDe(String original, List<Cosa> cosas, DateTime ahora) {
     if (c.tipo.esPlata || c.tipo == TipoCosa.deuda || c.tipo == TipoCosa.pago && !_loPide.hasMatch(t)) {
       if (_irreal.hasMatch(g.length == 1 ? n : t)) pon('solo lo menciona', .8);
       if (_deTercero.hasMatch(g.length == 1 || unaPlata ? n : t)) pon('de otro', .8);
-      if (c.tipo == TipoCosa.gasto && !_salio.hasMatch(t)) pon('sin verbo de gasto', .2);
+      // Con una sola cosa se mira lo dicho: el motor pudo completar el verbo.
+      if (c.tipo == TipoCosa.gasto && !_salio.hasMatch(g.length == 1 ? n : t)) {
+        // "me pasó 20", "entraron 300": pasó algo, y no se sabe si es gasto.
+        final dicho = (g.length == 1 ? original : c.texto).toLowerCase();
+        pon('sin verbo de gasto', _otroVerbo.hasMatch(dicho) ? .6 : .2);
+      }
       if (c.tipo == TipoCosa.deuda && detectarDeuda(c.texto) == null && c.deuda == null) {
         pon('deuda dudosa', 1);
       }

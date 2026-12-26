@@ -636,6 +636,75 @@ frase juzgada lo notara. Ya está corregido. `lecciones_test.dart` comprueba que
 **Sus palabras para el reconocedor** (`palabras_para_oir.dart`): hasta 80, primero las
 que ya oyó mal, luego personas, proyectos, metas, cuentas, cursos, gastos recientes y
 tareas. Solo se mandan si el teléfono confirma que oye sin internet; si no, esos
-nombres saldrían a Apple o Google. Android las usa desde la versión 13. Pide
-`speech_to_text` 7.6.0-beta.4, porque la 7.5.0 estable no las pasa. Sin probar en un
-teléfono.
+nombres saldrían a Apple o Google. Android las usa desde la versión 13. **Hoy está
+dormido:** se usa la versión estable de `speech_to_text`, y hasta la 7.5.0 no las pasa.
+Al subir a la 7.6 estable se enciende solo.
+
+## 16. Cuánto confía en lo que entendió (26-dic-2026)
+
+Agregar una regla por frase ya no rendía: subía al corregir y con frases nuevas volvía
+a caer. La meta ahora es que nada quede mal guardado sin que se vea.
+
+**Error en silencio:** tras una frase queda guardado algo con tipo de plata, monto, día,
+hora, persona o sentido equivocado, sobra algo o falta algo pedido, y nada lo dijo: ni
+una tarjeta que lo muestre, ni una pregunta, ni un aviso sobre esa cosa. Lo que falta en
+una tarjeta visible también cuenta, salvo que esté señalado como no entendido o en la
+lista sin marcar. Lo mal leído pero mostrado se cuenta aparte («visto»).
+
+**Confianza por cobertura** (`entender/confianza.dart`). Cada monto, día, hora, verbo y
+palabra con contenido tiene que haber ido a parar a alguna cosa. Lo que sobra suma duda,
+igual que la plata ajena o que no pasó, un verbo que no se conoce o una frase cortada.
+
+- **Alta** (duda menor que 0,6): guarda, con Deshacer.
+- **Media:** muestra la tarjeta antes.
+- **Baja:** no inventa. Guarda el texto tal cual en Apuntes como «Por revisar: …» y lo dice.
+
+**Relatos** (`entender/relato.dart`): desde 25 palabras parte por verbos y conectores,
+marca solo lo seguro, deja lo dudoso sin marcar, señala lo que no entendió y muestra
+debajo lo que se dijo. Al guardar, lo no entendido queda en Apuntes. Igual en el chat y
+en la hoja de anotar.
+
+**Causas de los 55 errores en silencio anteriores:** un plan o un monto que terminaba como
+tarea o evento (unos 24), plata solo mencionada, ajena o fiada anotada como suya (unos
+12), y un día dicho que no llegaba a la cosa (unos 11).
+
+**A ciegas.** Dos bancos de 120 frases escritos por agentes que no vieron el código ni los
+bancos viejos, sellados con su hash y medidos una vez, con el código ya en un commit. El
+código anterior se midió con el mismo medidor. «Ya vistos» es después de corregir con
+ellos: no vale como a ciegas.
+
+| Banco (ajuste de confirmar prendido) | Todo bien | En silencio | Vistos | Tarjeta en claras |
+|---|---|---|---|---|
+| Cortas, antes | 77,5 % | 8 | 4 | 25 de 89 (28 %) |
+| Cortas, a ciegas | 75,8 % | 6 | 5 | 28 de 89 (31 %) |
+| Cortas, ya vistas | 76,7 % | 2 | 8 | 29 de 89 (33 %) |
+| Relatos, antes | 11,7 % | 46 | 33 | 59 de 94 |
+| Relatos, a ciegas | 10,8 % | 20 | 74 | 90 de 94 |
+| Relatos, ya vistos | 10,8 % | 16 | 78 | 90 de 94 |
+
+Con «Confirmar pagos y deudas» apagado, cortas a ciegas: de 11 a 7 en silencio y tarjeta
+en 8 de 89 claras (9 %); ya vistas, 3 y 9 de 89 (10 %).
+
+**La meta (2 en silencio y tarjeta en 15 % o menos) no se cumplió a ciegas.** El medidor de
+relatos se cortó la primera vez por el formato de una fecha; se corrigió el medidor, no el
+motor, y ahí se midió.
+
+**La curva**, en el banco de ensayo de 120 cortas (92 claras):
+
+| Umbral | Prendido: silencio / claras con tarjeta | Apagado: silencio / claras con tarjeta |
+|---|---|---|
+| 0,3 | 0 / 36 % | 0 / 23 % |
+| 0,45 | 0 / 36 % | 0 / 14 % |
+| **0,6** | 0 / 36 % | 0 / 13 % |
+| 0,8 | 0 / 35 % | 0 / 12 % |
+| 1,05 | 5 / 30 % | 8 / 4 % |
+| sin confianza | 6 / 29 % | 10 / 0 % |
+
+En las 1571 frases generales la tarjeta sale en 77 sin pago, deuda ni meta (antes 19).
+Lo que más tarjetas pone es el ajuste de confirmar, no la duda. Sigue prendido de fábrica.
+
+**Pausa del aprendizaje:** el repositorio tiene `enPausa`; en pausa no usa ni aprende, salvo
+lo que se le enseña a propósito. Falta conectarlo al motor común cuando llegue a `main`.
+
+**Sigue flojo:** en relatos, dos cosas en un mismo trozo y deudas entre varios. Falta
+probarlo en el teléfono.

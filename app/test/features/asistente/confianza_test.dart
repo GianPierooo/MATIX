@@ -31,7 +31,13 @@ void main() {
     ]) {
       test('alta: $s', () => expect(_de(s).alta, isTrue, reason: '${_de(s)}'));
     }
+    test('"siento ochenta y nueve" es 189', () {
+      expect(entender('me compré unas zapatillas a siento ochenta y nueve', ahoraBanco).single.orden()?.monto ?? entender('me compré unas zapatillas a siento ochenta y nueve', ahoraBanco).single.monto, 189);
+    });
     for (final s in const [
+      'entraron 300 dólares por las fotos',
+      'me pasó veinte soles Jimena',
+      'me pagaron 500 y guardé 100 para la moto',
       'mi primo gastó 300 en una bici',
       'casi compro un televisor de 900 pero no pagué',
       'me costó como ochenta y',

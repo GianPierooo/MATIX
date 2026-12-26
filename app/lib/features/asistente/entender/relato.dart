@@ -9,6 +9,7 @@ import 'confianza.dart';
 import 'cosa.dart';
 import 'dicho.dart' show prepararDicho;
 import 'entender.dart' show entender;
+import 'plata_dicha.dart' show montosDichos;
 import 'tiempo.dart';
 import 'vocabulario.dart';
 
@@ -207,7 +208,13 @@ Relato leerRelato(String dicho, DateTime ahora) {
         falta = true;
         continue;
       }
-      if (duda >= Confianza.tope || !cuadra) fuera.add(dentro.length);
+      // Dos montos o demasiadas palabras: esta se tragó a la que sigue. Se
+      // ofrece sin marcar y se señala el trozo.
+      final tragada = !c.tipo.esPlata && c.texto.split(' ').length > 16 ||
+          c.tipo.esPlata && c.texto.split(' ').length > 12 ||
+          montosDichos(normFecha(c.texto)).length > 1;
+      if (tragada) falta = true;
+      if (duda >= Confianza.tope || !cuadra || tragada) fuera.add(dentro.length);
       dentro.add(c);
     }
     if ((!cuadra || falta) && traeAlgo(trozo, ahora)) sueltos.add(trozo.trim());

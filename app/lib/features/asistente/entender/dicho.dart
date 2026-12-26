@@ -791,6 +791,11 @@ final _antesDeNumeros = [
 
 String prepararDicho(String texto, DateTime ahora) {
   var s = quitarRuido(texto.trim().replaceAll(RegExp(r'\s*\n+\s*'), ', '));
+  // "a siento ochenta": así escribe el dictado "ciento" (y se perdían 100).
+  s = s.replaceAllMapped(
+    _re('$_i(?:siento|sien) (?=(?:diez|once|doce|trece|catorce|quince|dieci[a-zé]+|veint[a-zéó]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)$_f)'),
+    (_) => 'ciento ',
+  );
   // "el 5 mil quinientos": el día y después el monto.
   s = s.replaceAllMapped(
     _re('$_i(el|día|dia) (\\d{1,2}|cinco|diez|quince|veinte|treinta) (?=(?:mil|cien|ciento|doscientos|trescientos|cuatrocientos|quinientos|seiscientos|setecientos|ochocientos|novecientos)$_f)'),
