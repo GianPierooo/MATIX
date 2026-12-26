@@ -1,3 +1,4 @@
+import 'package:matix/core/sonido/sonido_matix.dart';
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -54,7 +55,8 @@ import 'features/widgets_inicio/data/widget_service.dart';
 import 'features/widgets_inicio/application/widgets_matix.dart';
 import 'features/captura/domain/clasificar_captura.dart' show TipoCaptura;
 import 'features/captura/presentation/captura_sheet.dart' show abrirCaptura;
-import 'features/hoy/providers/avisos_hoy_providers.dart' show avisosHoyProvider;
+import 'features/hoy/providers/avisos_hoy_providers.dart'
+    show avisosHoyProvider;
 import 'features/sueno/providers/sueno_providers.dart'
     show horarioSuenoProvider, nochesSuenoProvider;
 import 'features/nutricion/providers/nutricion_providers.dart'
@@ -135,10 +137,16 @@ class _MatixAppState extends ConsumerState<MatixApp>
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
+  Timer? _precargaSonido;
 
   @override
   void initState() {
     super.initState();
+    // Sonido (docs/Sonidos.md): la capa queda a mano de Tacto y celebrar()
+    // y precarga los efectos del estilo sin demorar el arranque.
+    final sonido = ref.read(sonidoMatixProvider);
+    SonidoMatix.global = sonido;
+    _precargaSonido = Timer(const Duration(seconds: 2), sonido.preparar);
     // Registrar el handler de tap de notificaciones: si el payload
     // es 'briefing', abrimos la pantalla del briefing. Capa 8
     // reducida · Paso 1.
@@ -274,6 +282,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
 
   @override
   void dispose() {
+    _precargaSonido?.cancel();
     _widgetMedianoche?.cancel();
     _publicarWidgets?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -343,9 +352,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
       a.destinoLabel,
       accion: 'Abrir',
       alTocar: () => _navigatorKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (_) => EditorApunteScreen(apunteId: a.id),
-        ),
+        MaterialPageRoute(builder: (_) => EditorApunteScreen(apunteId: a.id)),
       ),
     );
   }
@@ -572,7 +579,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // Su micrófono abre la hoja ya escuchando, sin un toque más: si lo dicho
       // es una pregunta, la hoja la pasa al chat.
       if (payload == 'asistente' && ref.read(asistenteLocalProvider)) {
-        ref.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.matix;
+        ref.read(objetivoNavegacionProvider.notifier).state =
+            SeccionMatix.matix;
       } else {
         _abrirAnotar(payload == 'asistente:voz' ? 'voz' : '');
       }
@@ -580,9 +588,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
     }
     if (payload == 'briefing') {
       _navigatorKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (_) => const ResumenMananaScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => const ResumenMananaScreen()),
       );
     } else if (payload == 'cierre_dia') {
       _navigatorKey.currentState?.push(
@@ -598,9 +604,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
       );
     } else if (payload == 'cierre') {
       _navigatorKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (_) => const CierreDiaScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => const CierreDiaScreen()),
       );
     } else if (payload == 'repaso') {
       _navigatorKey.currentState?.push(

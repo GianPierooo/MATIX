@@ -59,8 +59,34 @@ enum EfectoMatix {
   };
 }
 
-/// Ruta del asset: `assets/sonido/cristal/completado_2.wav`.
-String rutaEfecto(String estilo, EfectoMatix e, int variante) {
+/// Los estilos de Ajustes > Sonidos (docs/Sonidos.md).
+enum EstiloSonido {
+  /// Por defecto: Cálido para el día a día y Cristal (nivelado) para
+  /// "aparece Matix" y la meta cumplida.
+  mixto('Mixto', 'Cálido para el día a día, cristal para lo especial'),
+  calido('Cálido', 'Madera suave, redondo y cercano'),
+  cristal('Cristal', 'Vidrio claro y brillante');
+
+  const EstiloSonido(this.titulo, this.detalle);
+  final String titulo;
+  final String detalle;
+
+  static EstiloSonido desde(String? nombre) => EstiloSonido.values.firstWhere(
+    (e) => e.name == nombre,
+    orElse: () => EstiloSonido.mixto,
+  );
+
+  /// Carpeta de assets de [e] en este estilo.
+  String carpeta(EfectoMatix e) => switch (this) {
+    EstiloSonido.calido => 'calido',
+    EstiloSonido.cristal => 'cristal',
+    EstiloSonido.mixto =>
+      e == EfectoMatix.aparicion || e == EfectoMatix.meta ? 'mixto' : 'calido',
+  };
+}
+
+/// Ruta del asset: `assets/sonido/calido/completado_2.wav`.
+String rutaEfecto(EstiloSonido estilo, EfectoMatix e, int variante) {
   final n = e.variantes == 1 ? '' : '_${variante + 1}';
-  return 'assets/sonido/$estilo/${e.clave}$n.wav';
+  return 'assets/sonido/${estilo.carpeta(e)}/${e.clave}$n.wav';
 }

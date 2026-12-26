@@ -1830,6 +1830,13 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- Sonidos, etapa C (26-dic-2026): Matix suena (audioplayers 6.8.1, solo
+  efectos con sesion ambiente). Estilo Mixto por defecto (calido el dia a dia,
+  cristal nivelado para aparece y meta), cambiable en Ajustes > Sonidos con
+  Escuchar por efecto, volumen propio e interruptores. Suenan Tacto.exito,
+  Tacto.fuerte, celebrar() y los avisos del entreno y el box; Tacto.ligero no.
+  Ambientes (lluvia, mar, fondo) en bucle cruzado, solo si Gian los inicia;
+  falta probar el bucle en iPhone. Cambia algo nativo: version completa.
 - Sonidos, etapa B (26-dic-2026): capa de sonido en `app/lib/core/sonido/`,
   separada del motor y sin dependencias nuevas, sin conectar a pantallas (motor
   mudo). Reglas: silencio con la voz, nunca dos encima, la meta va sola, tope al

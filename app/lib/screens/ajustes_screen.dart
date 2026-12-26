@@ -17,6 +17,7 @@ import '../features/autoupdate/presentation/update_dialog.dart';
 import '../features/autoupdate/providers/update_providers.dart';
 import '../features/google/presentation/conexion_google_tile.dart';
 import '../features/matix/presentation/voz_matix_screen.dart';
+import '../features/sonidos/presentation/sonidos_screen.dart';
 import '../features/push/presentation/diagnostico_notis_screen.dart';
 import '../features/papelera/presentation/papelera_screen.dart';
 import '../features/perfil/presentation/perfil_screen.dart';
@@ -1271,6 +1272,11 @@ class MasPrincipal extends ConsumerWidget {
                   titulo: 'Voz de Matix',
                   sub: 'Voz del teléfono, tono y velocidad',
                   onTap: () => _ir(context, const VozMatixScreen()),
+                ),
+                _FilaMas(
+                  titulo: 'Sonidos',
+                  sub: 'Efectos, volumen, estilo y ambientes',
+                  onTap: () => _ir(context, const SonidosScreen()),
                 ),
               ]),
               const _TituloMas('AVISOS'),

@@ -682,6 +682,81 @@ def a_ogg(wav: Path, ogg: Path, calidad: int = 4) -> bool:
     return True
 
 
+def centroide(x: np.ndarray) -> float:
+    """Brillo: centro de gravedad del espectro, en Hz."""
+    S = np.abs(np.fft.rfft(x * np.hanning(len(x))))
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    return float((S * f).sum() / S.sum())
+
+
+def leer_wav(ruta: Path) -> np.ndarray:
+    with wave.open(str(ruta)) as w:
+        return np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768.0
+
+
+def guardar_wav_sr(ruta: Path, x: np.ndarray, sr: int) -> None:
+    """WAV mono de 16 bits a [sr] (remuestreado desde 48 kHz)."""
+    g = math.gcd(sr, SR)
+    y = signal.resample_poly(x, sr // g, SR // g)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    datos = (np.clip(y, -1, 1) * 32767).round().astype("<i2")
+    with wave.open(str(ruta), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(datos.tobytes())
+
+
+# Frecuencia de muestreo de cada estilo en la app: Cálido no pasa de 7 kHz
+# (paso bajo) y va a 24 kHz; Cristal llega a 11 kHz y va a 32 kHz.
+SR_APP = {"calido": 24_000, "cristal": 32_000}
+APP_ASSETS = RAIZ.parent.parent / "app" / "assets" / "sonido"
+
+
+def exportar_app() -> dict:
+    """Copia los efectos a app/assets/sonido/: los dos estilos completos y,
+    en mixto/, "aparece" y "meta" de Cristal nivelados para convivir con
+    Cálido (menos brillo y un punto menos de volumen en "aparece")."""
+    info: dict = {}
+    for est in ("calido", "cristal"):
+        for wav in sorted((SALIDA / "efectos" / est).glob("*.wav")):
+            guardar_wav_sr(APP_ASSETS / est / wav.name, leer_wav(wav),
+                           SR_APP[est])
+    # Mixto: el resto lo pone Cálido (la capa elige la carpeta por efecto).
+    ref = np.mean([centroide(leer_wav(SALIDA / "efectos" / "calido" / f))
+                   for f in ("aparicion.wav", "meta.wav")])
+    for nombre, lufs in (("aparicion", -28.0), ("meta", -23.0)):
+        x = leer_wav(SALIDA / "efectos" / "cristal" / f"{nombre}.wav")
+        antes = centroide(x)
+        y = ajustar(paso_bajo(x, 5200, 2), lufs)
+        guardar_wav_sr(APP_ASSETS / "mixto" / f"{nombre}.wav", y,
+                       SR_APP["cristal"])
+        info[f"mixto/{nombre}"] = {
+            "brillo_hz_antes": round(antes), "brillo_hz": round(centroide(y)),
+            "brillo_calido_ref": round(float(ref)),
+            "lufs": round(sonoridad(y), 1), "pico_dbtp": round(pico_real(y), 1),
+        }
+    # Ambientes para la app: AAC (m4a) estéreo a 96 kbps, que leen Android e
+    # iOS. El relleno del códec al inicio no importa: la app no repite el
+    # archivo pegado, cruza dos reproductores (ver ambientes.dart).
+    ff = shutil.which("ffmpeg")
+    if ff:
+        for clave in ("lluvia", "mar", "pad"):
+            destino = APP_ASSETS / "ambientes" / f"{clave}.m4a"
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run([ff, "-y", "-loglevel", "error", "-i",
+                            str(SALIDA / "ambientes" / f"{clave}.wav"),
+                            "-c:a", "aac", "-b:a", "96k", "-ar", "44100",
+                            "-movflags", "+faststart", str(destino)],
+                           check=True)
+            info[f"kb_ambiente_{clave}"] = round(destino.stat().st_size / 1024, 1)
+    for carpeta in ("calido", "cristal", "mixto"):
+        kb = sum(f.stat().st_size for f in (APP_ASSETS / carpeta).glob("*.wav"))
+        info[f"kb_{carpeta}"] = round(kb / 1024, 1)
+    print("app:", info)
+    return info
+
+
 def main() -> int:
     SALIDA.mkdir(exist_ok=True)
     medidas: dict = {"sr": SR, "efectos": {}, "ambientes": {}}
@@ -743,6 +818,8 @@ def main() -> int:
         print(f"ambiente {amb.clave:8} {medidas['ambientes'][amb.clave]['lufs']}"
               f" LUFS  pico {medidas['ambientes'][amb.clave]['pico_dbtp']} dBTP"
               f"  union {union}")
+
+    medidas["app"] = exportar_app()
 
     (SALIDA / "medidas.json").write_text(
         json.dumps(medidas, ensure_ascii=False, indent=2), encoding="utf-8")

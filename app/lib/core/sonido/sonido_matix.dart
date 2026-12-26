@@ -7,10 +7,16 @@
 /// y se da por caído hasta reiniciar.
 library;
 
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show SystemSound, SystemSoundType;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ambientes.dart';
 import 'efectos.dart';
+import 'motor_audioplayers.dart';
 import 'motor_sonido.dart';
 import 'reglas_sonido.dart';
 
@@ -23,6 +29,7 @@ class AjustesSonido {
     this.activo = true,
     this.efectos = true,
     this.volumen = volumenInicial,
+    this.estilo = EstiloSonido.mixto,
   });
 
   static const volumenInicial = 0.35;
@@ -34,19 +41,28 @@ class AjustesSonido {
   /// Volumen propio de Matix, de 0 a 1 (sobre el del teléfono).
   final double volumen;
 
+  /// Mixto por defecto (Cálido el día a día, Cristal lo especial).
+  final EstiloSonido estilo;
+
   bool get suenanEfectos => activo && efectos && volumen > 0;
 
-  AjustesSonido copyWith({bool? activo, bool? efectos, double? volumen}) =>
-      AjustesSonido(
-        activo: activo ?? this.activo,
-        efectos: efectos ?? this.efectos,
-        volumen: (volumen ?? this.volumen).clamp(0.0, 1.0),
-      );
+  AjustesSonido copyWith({
+    bool? activo,
+    bool? efectos,
+    double? volumen,
+    EstiloSonido? estilo,
+  }) => AjustesSonido(
+    activo: activo ?? this.activo,
+    efectos: efectos ?? this.efectos,
+    volumen: (volumen ?? this.volumen).clamp(0.0, 1.0),
+    estilo: estilo ?? this.estilo,
+  );
 }
 
 const kSonidoActivo = 'matix.sonido.activo';
 const kSonidoEfectos = 'matix.sonido.efectos';
 const kSonidoVolumen = 'matix.sonido.volumen';
+const kSonidoEstilo = 'matix.sonido.estilo';
 
 class AjustesSonidoNotifier extends Notifier<AjustesSonido> {
   @override
@@ -63,6 +79,7 @@ class AjustesSonidoNotifier extends Notifier<AjustesSonido> {
         efectos: p.getBool(kSonidoEfectos) ?? true,
         volumen: (p.getDouble(kSonidoVolumen) ?? AjustesSonido.volumenInicial)
             .clamp(0.0, 1.0),
+        estilo: EstiloSonido.desde(p.getString(kSonidoEstilo)),
       );
     } catch (_) {
       // Sin preferencias: valen los de fábrica.
@@ -76,6 +93,7 @@ class AjustesSonidoNotifier extends Notifier<AjustesSonido> {
       await p.setBool(kSonidoActivo, a.activo);
       await p.setBool(kSonidoEfectos, a.efectos);
       await p.setDouble(kSonidoVolumen, a.volumen);
+      await p.setString(kSonidoEstilo, a.estilo.name);
     } catch (_) {
       // Si no se puede guardar, vale hasta cerrar la app.
     }
@@ -88,22 +106,23 @@ final ajustesSonidoProvider =
     );
 
 class SonidoMatix {
-  SonidoMatix(
-    this._motor, {
-    this.estilo = 'cristal',
-    DateTime Function()? reloj,
-    ReglasSonido? reglas,
-  }) : _reloj = reloj ?? DateTime.now,
-       _reglas = reglas ?? ReglasSonido();
+  SonidoMatix(this._motor, {DateTime Function()? reloj, ReglasSonido? reglas})
+    : _reloj = reloj ?? DateTime.now,
+      _reglas = reglas ?? ReglasSonido();
 
   final MotorSonido _motor;
   final DateTime Function() _reloj;
   final ReglasSonido _reglas;
 
-  /// Carpeta del estilo que eligió Gian ("cristal" o "calido").
-  final String estilo;
+  /// La capa de la app, para quien no tiene `ref` (Tacto y celebrar()).
+  /// null hasta que arranca la app (y en las pruebas): entonces no suena.
+  static SonidoMatix? global;
 
   AjustesSonido ajustes = const AjustesSonido();
+  EstiloSonido get estilo => ajustes.estilo;
+
+  /// Lo avisa la capa de ambientes, que se calla mientras dictas.
+  void Function(EstadoVoz)? alCambiarVoz;
   EstadoVoz _voz = EstadoVoz.libre;
   int _fallas = 0;
 
@@ -117,9 +136,14 @@ class SonidoMatix {
   Future<void> cambiarVoz(EstadoVoz v) async {
     if (v == _voz) return;
     _voz = v;
+    alCambiarVoz?.call(v);
     if (v != EstadoVoz.libre) {
       _reglas.olvidarLoQueSuena();
       await _seguro(_motor.detener);
+    } else {
+      // El dictado deja la sesión en grabación: los efectos vuelven a la
+      // suya recién ahora, con el micrófono ya cerrado.
+      await _seguro(_motor.reafirmarSesion);
     }
   }
 
@@ -173,13 +197,129 @@ class SonidoMatix {
   }
 }
 
-/// La capa, con el motor mudo hasta integrar el elegido (etapa C).
+/// El motor de verdad en el teléfono; mudo en las pruebas y en la web.
+final motorSonidoProvider = Provider<MotorSonido>((ref) {
+  if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) {
+    return const MotorMudo();
+  }
+  return MotorAudioplayers();
+});
+
 final sonidoMatixProvider = Provider<SonidoMatix>((ref) {
-  final s = SonidoMatix(const MotorMudo());
+  final s = SonidoMatix(ref.watch(motorSonidoProvider));
   s.ajustes = ref.read(ajustesSonidoProvider);
-  ref.listen<AjustesSonido>(
-    ajustesSonidoProvider,
-    (_, a) => s.ajustes = a,
-  );
+  ref.listen<AjustesSonido>(ajustesSonidoProvider, (antes, a) {
+    s.ajustes = a;
+    // Otro estilo: se precargan sus archivos.
+    if (antes?.estilo != a.estilo) s.preparar();
+  });
   return s;
 });
+
+/// Aviso de un temporizador (entreno, box): suena el efecto de Matix y, si
+/// la capa no está lista o el motor se cayó, el sonido del sistema de antes,
+/// para que el aviso nunca se pierda.
+Future<void> avisoSonoro(EfectoMatix e) async {
+  final s = SonidoMatix.global;
+  if (s == null || s.caido) {
+    SystemSound.play(SystemSoundType.alert);
+    return;
+  }
+  try {
+    await s.tocar(e);
+  } catch (_) {
+    SystemSound.play(SystemSoundType.alert);
+  }
+}
+
+/// Pista que no suena (pruebas y web).
+class PistaMuda implements PistaAmbiente {
+  const PistaMuda();
+  @override
+  Future<void> cargar(String ruta) async {}
+  @override
+  Future<void> volumen(double v) async {}
+  @override
+  Future<void> desdeElInicio() async {}
+  @override
+  Future<void> parar() async {}
+  @override
+  Future<void> soltar() async {}
+}
+
+/// El ambiente que suena (null: ninguno). Solo cambia cuando Gian lo pide.
+class AmbienteNotifier extends Notifier<AmbienteMatix?> {
+  late final BucleAmbiente _bucle;
+  bool _pausadoPorVoz = false;
+
+  @override
+  AmbienteMatix? build() {
+    final motor = ref.watch(motorSonidoProvider);
+    _bucle = BucleAmbiente(
+      crearPista: motor is MotorAudioplayers
+          ? (i) => PistaAudioplayers('matix-ambiente-$i')
+          : (_) => const PistaMuda(),
+    );
+    final sonido = ref.watch(sonidoMatixProvider);
+    sonido.alCambiarVoz = _alCambiarVoz;
+    ref.onDispose(() {
+      sonido.alCambiarVoz = null;
+      _bucle.soltar();
+    });
+    return null;
+  }
+
+  MotorAudioplayers? get _motor {
+    final m = ref.read(motorSonidoProvider);
+    return m is MotorAudioplayers ? m : null;
+  }
+
+  double get _volumen {
+    final a = ref.read(ajustesSonidoProvider);
+    return a.activo ? a.volumen : 0;
+  }
+
+  Future<void> iniciar(AmbienteMatix a) async {
+    try {
+      _motor?.ambienteSonando = true;
+      await _bucle.iniciar(a, _volumen);
+      state = a;
+    } catch (_) {
+      await detener();
+    }
+  }
+
+  Future<void> detener() async {
+    _pausadoPorVoz = false;
+    try {
+      await _bucle.detener();
+    } catch (_) {}
+    state = null;
+    final m = _motor;
+    if (m != null) {
+      m.ambienteSonando = false;
+      try {
+        await m.reafirmarSesion();
+      } catch (_) {}
+    }
+  }
+
+  Future<void> cambiarVolumen(double v) => _bucle.cambiarVolumen(v);
+
+  /// Mientras dictas, el ambiente se calla (el micrófono lo oiría) y vuelve
+  /// solo al terminar.
+  void _alCambiarVoz(EstadoVoz v) {
+    final a = state;
+    if (v == EstadoVoz.dictando && a != null) {
+      _pausadoPorVoz = true;
+      _bucle.detener();
+    } else if (v == EstadoVoz.libre && _pausadoPorVoz && a != null) {
+      _pausadoPorVoz = false;
+      _bucle.iniciar(a, _volumen);
+    }
+  }
+}
+
+final ambienteProvider = NotifierProvider<AmbienteNotifier, AmbienteMatix?>(
+  AmbienteNotifier.new,
+);

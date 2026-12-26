@@ -196,6 +196,10 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 - ✅ `docs/ESTADO.md` y `docs/CHECKLIST_1.0.md` inyectados como contexto fresco
   del chat cada turno (`system_prompt.py`).
 - ✅ Regla de auto-update en `CLAUDE.md` §0.9 (vive en §0, la enforza el flujo).
+- ✅ Sonidos de Matix (26-dic-2026, docs/Sonidos.md): efectos propios por
+  sintesis, estilo Mixto por defecto con Calido y Cristal a eleccion, reglas
+  (silencio con la voz, nunca dos encima, la meta sola, tope al repetir) y
+  Ajustes > Sonidos con Escuchar y ambientes.
 
 ---
 
@@ -305,6 +309,9 @@ hay y qué falta.
   asistente_no_entendido (RPC `anotar_no_entendido` de la app), latido (RPC
   `latir` del keepalive) y recuerdos (el trigger `trg_tareas_olvidar` de tareas
   borra ahí). Borrarlas pierde datos: lo decide Gian.
+- Sonidos por probar en el iPhone de Gian: que el bucle cruzado de los
+  ambientes no se note y que los efectos respeten el modo silencio. Pendiente
+  de otras zonas: aparece y error en el chat, dictado inicio y fin (VOZ).
 
 ---
 

@@ -1,3 +1,4 @@
+import 'package:matix/core/sonido/sonido_matix.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -198,7 +199,7 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
       if (!_avisoDescansoDado) {
         _avisoDescansoDado = true;
         HapticFeedback.heavyImpact();
-        SystemSound.play(SystemSoundType.alert);
+        unawaited(avisoSonoro(EfectoMatix.finDescanso));
       }
       setState(() => _v = _v.sinDescanso());
       _conteoDicho = null;
@@ -220,7 +221,7 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
       final pasado = ahora.difference(_cuentaInicio!).inSeconds;
       if (pasado >= e.segundos) {
         HapticFeedback.heavyImpact();
-        SystemSound.play(SystemSoundType.alert);
+        unawaited(avisoSonoro(EfectoMatix.finDescanso));
         setState(() {
           _valor = e.segundos;
           _cuentaInicio = null;
@@ -259,7 +260,7 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
   Future<void> _registrar() async {
     final e = _v.actual;
     if (e == null) return;
-    Tacto.exito();
+    Tacto.exito(EfectoMatix.completado);
     final ahora = DateTime.now();
     setState(() {
       _v = _v.registrar(

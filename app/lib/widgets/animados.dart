@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/movimiento.dart';
+import '../core/sonido/sonido_matix.dart' show EfectoMatix;
 import '../theme/matix_colors.dart';
 import 'matix_animado.dart';
 
@@ -358,7 +359,7 @@ class _ReboteState extends State<Rebote> with SingleTickerProviderStateMixin {
 void celebrar(BuildContext context, {String? texto}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
-  Tacto.exito();
+  Tacto.exito(EfectoMatix.meta);
   late final OverlayEntry entrada;
   entrada = OverlayEntry(
     builder: (_) => _Celebracion(

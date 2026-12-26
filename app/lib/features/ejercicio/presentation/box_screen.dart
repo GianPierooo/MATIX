@@ -1,3 +1,4 @@
+import 'package:matix/core/sonido/sonido_matix.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -105,7 +106,7 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
     if (_faseAnterior != null && fase != _faseAnterior) {
       // Campana: cambio de fase.
       HapticFeedback.heavyImpact();
-      SystemSound.play(SystemSoundType.alert);
+      unawaited(avisoSonoro(EfectoMatix.finDescanso));
       _avisoUltimos = false;
       _combo = null;
       switch (e.fase) {
@@ -122,7 +123,7 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
     if (e.ultimos(_c!.avisoFinalSeg) && !_avisoUltimos) {
       _avisoUltimos = true;
       HapticFeedback.mediumImpact();
-      SystemSound.play(SystemSoundType.click);
+      unawaited(avisoSonoro(EfectoMatix.conteo));
       _decir('Últimos ${_c!.avisoFinalSeg}. A tope.');
     }
     // Combos cantados (como las apps de combo callouts).

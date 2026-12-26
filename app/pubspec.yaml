@@ -131,6 +131,9 @@ dependencies:
   supabase_flutter: ^2.18.4
   # Entreno en vivo y box: la pantalla no se apaga mientras entrenas.
   wakelock_plus: ^1.3.3
+  # Efectos y ambientes (docs/Sonidos.md). Versión exacta: el motor nativo
+  # cambia la sesión de audio y se prueba en el teléfono antes de subirla.
+  audioplayers: 6.8.1
 
 dependency_overrides:
   # flutter_contacts 1.1.9+2 parchado (copia MIT en third_party/): en iOS, con
@@ -182,6 +185,11 @@ flutter:
   assets:
     - assets/mascota/
     - assets/mascota/anim/
+    # Sonidos de Matix (tools/sonido/sintetizar.py; docs/Sonidos.md).
+    - assets/sonido/calido/
+    - assets/sonido/cristal/
+    - assets/sonido/mixto/
+    - assets/sonido/ambientes/
     - shorebird.yaml
 
   # An image asset can refer to one or more resolution-specific "variants", see

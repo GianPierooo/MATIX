@@ -41,6 +41,11 @@ jobs:
           flutter build apk --release --target-platform android-x64 --no-tree-shake-icons \
             --dart-define=MATIX_BUILD_NUMBER=99999 \
             --dart-define=SUPABASE_URL=https://ci.invalid --dart-define=SUPABASE_ANON_KEY=ci
+      - name: Peso del APK (al resumen del run; no se guarda el APK)
+        working-directory: app
+        run: |
+          kb=$(du -k build/app/outputs/flutter-apk/app-release.apk | cut -f1)
+          echo "Peso del APK release x64: ${kb} KB" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Preparar el emulador (Android 16)
         run: |
           set -euo pipefail

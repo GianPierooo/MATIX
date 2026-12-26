@@ -14,6 +14,10 @@ abstract interface class MotorSonido {
 
   /// Corta todo lo que suene (llega la voz o algo más importante).
   Future<void> detener();
+
+  /// Vuelve a poner la sesión de los efectos ("ambiente"), por si el
+  /// dictado o un ambiente la cambiaron. Nunca se llama con la voz activa.
+  Future<void> reafirmarSesion();
 }
 
 /// Sin sonido: lo que usa la app hasta integrar el motor, y lo que queda
@@ -29,4 +33,7 @@ class MotorMudo implements MotorSonido {
 
   @override
   Future<void> detener() async {}
+
+  @override
+  Future<void> reafirmarSesion() async {}
 }

@@ -1,3 +1,4 @@
+import 'package:matix/core/sonido/sonido_matix.dart';
 import '../../../core/movimiento.dart';
 import 'dart:async';
 
@@ -31,7 +32,7 @@ Future<void> agregarVaso(
     final vaso = (await ref.read(perfilNutricionProvider.future)).vasoMl;
     final en = instanteParaRegistro(Comida.snack, dia, DateTime.now().toUtc());
     final a = await repo.agregarAgua(vaso, en);
-    Tacto.exito();
+    Tacto.exito(EfectoMatix.completado);
     refrescarDia(ref, dia);
     unawaited(avisarAguaHecha(ref.read(notificacionesServiceProvider), dia));
     if (!context.mounted) return;

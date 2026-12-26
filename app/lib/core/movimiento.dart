@@ -9,6 +9,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'sonido/sonido_matix.dart';
+
 /// `true` si el sistema pide quitar animaciones.
 bool menosMovimiento(BuildContext context) =>
     MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -39,15 +41,33 @@ abstract final class MovMatix {
 }
 
 /// Vibraciones ligeras. Best-effort: en web o sin motor no hacen nada.
+///
+/// También es el enganche del sonido (docs/Sonidos.md): `exito` y `fuerte`
+/// suenan según las reglas de la capa de sonido; `ligero` se queda solo en
+/// vibración (el silencio también se diseña).
 abstract final class Tacto {
-  /// Tocar algo que cambia estado (marcar, elegir).
+  /// Tocar algo que cambia estado (marcar, elegir). Sin sonido.
   static void ligero() => HapticFeedback.selectionClick();
 
-  /// Algo salió bien (completar, guardar, crear).
-  static void exito() => HapticFeedback.lightImpact();
+  /// Algo salió bien (completar, guardar, crear). Suena [efecto]: por
+  /// defecto "guardado"; al completar, `EfectoMatix.completado`.
+  static void exito([EfectoMatix efecto = EfectoMatix.guardado]) {
+    HapticFeedback.lightImpact();
+    _sonar(efecto);
+  }
 
-  /// Algo serio (borrar, vaciar).
-  static void fuerte() => HapticFeedback.mediumImpact();
+  /// Algo serio (borrar, vaciar). Suena "borrar".
+  static void fuerte() {
+    HapticFeedback.mediumImpact();
+    _sonar(EfectoMatix.borrar);
+  }
+
+  static void _sonar(EfectoMatix e) {
+    final s = SonidoMatix.global;
+    if (s == null) return;
+    // Sin esperar: el sonido nunca demora ni rompe un toque.
+    unawaited(s.tocar(e).catchError((_) => null));
+  }
 }
 
 /// Transición entre pantallas: la nueva entra con un fundido y un leve

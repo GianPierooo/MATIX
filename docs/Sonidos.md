@@ -1,8 +1,9 @@
 # Sonidos y música de Matix
 
-Estado: **etapa A** (muestras) y **etapa B** (capa de sonido sin conectar)
-hechas. La app aún no suena: el motor es mudo hasta que Gian elija el estilo
-de oído (etapa C).
+Estado: **etapas A, B y C hechas**. La app suena con audioplayers. El estilo
+por defecto es **Mixto**: Cálido para el día a día y Cristal (nivelado) para
+"aparece Matix" y la meta cumplida. Gian todavía no lo confirma de oído, así
+que se cambia en Ajustes > Sonidos > Estilo.
 
 ## Cómo escucharlas
 
@@ -207,7 +208,94 @@ Está en `app/lib/core/sonido/` y funciona con cualquier motor. Hoy el motor es
 - **Pruebas:** `test/core/sonido_test.dart` (14). Una de ellas impide que
   algo fuera de `core/sonido/` use el motor directo.
 
-### Para la etapa C (tras la elección)
+## Integración (etapa C)
+
+### Estilo y nivelación
+- Hay tres estilos: **Mixto** (por defecto), **Cálido** y **Cristal**. Están en
+  `EstiloSonido` (`efectos.dart`); `carpeta(efecto)` elige la carpeta de assets.
+- En Mixto, "aparece" y "meta" de Cristal se nivelan para convivir con Cálido.
+  Lo hace `exportar_app()` en `tools/sonido/sintetizar.py`:
+  - **Brillo** (centroide espectral) con paso bajo a 5.2 kHz:
+    - aparece: de 2753 a 2233 Hz;
+    - meta: de 3394 a 2493 Hz;
+    - las mismas piezas en Cálido rondan 2045 Hz.
+  - **Volumen:** aparece baja 1 LU (-28 LUFS) porque suena a menudo. Meta se
+    queda en -23 LUFS: es especial y debe destacar.
+- Peso en la app:
+
+  | Carpeta | Peso |
+  |---|---|
+  | `calido/` (24 kHz) | 367 KB |
+  | `cristal/` (32 kHz) | 585 KB |
+  | `mixto/` | 152 KB |
+  | `ambientes/` (3 m4a de 96 kbps) | 1.07 MB |
+
+- Mixto solo agrega 152 KB a Cálido. Ofrecer los tres estilos para elegir
+  suma unos 1.1 MB de efectos más 1.07 MB de ambientes, es decir, **unos
+  2.2 MB de assets**. El peso real del APK se mide en el CI (ver abajo).
+- Los WAV de la app se remuestrean: Cálido no pasa de 7 kHz y Cristal no pasa
+  de 11 kHz, así que no se pierde nada audible.
+
+### Motor (`motor_audioplayers.dart`), audioplayers 6.8.1 con versión exacta
+- **Sesión de los efectos:**
+  - iOS: categoría *ambient* con *mixWithOthers*. Respeta el modo silencio y
+    no corta Spotify.
+  - Android: uso *assistanceSonification*, sin pedir foco.
+- **Reproducción:**
+  - Android usa baja latencia (SoundPool).
+  - iOS usa un reproductor precargado por archivo.
+  - Todo se precarga 2 s después del arranque, sin demorar la app.
+- **Voz:** con la voz activa no se toca la sesión. Al volver a `libre` se
+  reafirma la sesión de efectos.
+- **Si el motor falla tres veces seguidas,** la capa se da por caída y la app
+  sigue en silencio.
+
+### Enganches
+- `Tacto.exito([efecto])` suena "guardado" por defecto. Pasan
+  `EfectoMatix.completado`:
+  - el check de tareas (`check_matix.dart`);
+  - registrar una serie en el entreno;
+  - sumar un vaso de agua.
+- `Tacto.fuerte` suena "borrar". `Tacto.ligero` no suena.
+- `celebrar()` toca la meta, y la regla de la capa calla el éxito que coincide.
+- En entreno y box, los avisos de fin de descanso y de cambio de fase suenan
+  con `avisoSonoro(finDescanso)`; los "últimos segundos" del box, con
+  `avisoSonoro(conteo)`. Si la capa no está o se cayó, suena el sonido del
+  sistema de antes.
+- `SonidoMatix.global` se pone en `main.dart`. Así Tacto y celebrar no
+  necesitan `ref`.
+
+### Pendiente de otras zonas (no se tocaron)
+- **asistente/ y captura/:**
+  - "aparece Matix" al abrir el chat;
+  - "error amable" en los fallos que se le muestran a Gian;
+  - "dictado inicio/fin" junto al micrófono.
+- **VOZ:** llamar a `SonidoMatix.global?.cambiarVoz(...)` desde el dictado y
+  el TTS.
+- **hoy/, sueno/, avisos/ y agenda** usan `Tacto.exito/fuerte` y ya suenan
+  sin cambios. Si alguna no debe sonar, que esa sesión use `Tacto.ligero`.
+
+### Ambientes (`ambientes.dart`)
+- Están en Ajustes > Sonidos > Ambientes: lluvia, mar y fondo suave. Solo
+  suenan si Gian los inicia.
+- **Sesión:** *playback* con *mixWithOthers*, así que suenan con el modo
+  silencio y no cortan otra música.
+- **Bucle:** se cruzan dos reproductores 2.5 s antes del final, con fundido
+  de potencia constante. No depende de que el códec repita sin hueco: AAC
+  mete relleno y audioplayers en iOS corta al repetir.
+- Mientras dictas, el ambiente se calla y vuelve solo.
+- **No comprobado en iPhone:** que el cruce no se note y que no haya cortes.
+  Hay que probarlo en el teléfono de Gian.
+- **Con la pantalla bloqueada se detienen en iPhone,** porque no se agregó
+  el modo de audio en segundo plano. Agregarlo es una decisión aparte.
+
+### Peso del APK
+- `arranque-android.yml` escribe el peso del APK release x64 en el resumen
+  del run.
+- Se compara una rama `prueba/` con main y otra con este cambio. Los números
+  se anotan aquí al terminar los dos runs.
+
+### Plan que tenía la etapa C (hecho; queda como registro)
 
 1. Agregar audioplayers con la versión exacta fijada. Escribir
    `MotorAudioplayers`:

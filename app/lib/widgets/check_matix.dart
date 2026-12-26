@@ -5,6 +5,7 @@
 /// Lo usan Tareas, Metas (pasos) y el árbol de proyectos.
 library;
 
+import 'package:matix/core/sonido/sonido_matix.dart';
 import 'package:flutter/material.dart';
 
 import '../core/movimiento.dart';
@@ -50,7 +51,7 @@ class CheckMatix extends StatelessWidget {
         onTap: toque == null
             ? null
             : () {
-                if (tacto) marcado ? Tacto.ligero() : Tacto.exito();
+                if (tacto) marcado ? Tacto.ligero() : Tacto.exito(EfectoMatix.completado);
                 toque(!marcado);
               },
         child: SizedBox(
