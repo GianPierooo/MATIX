@@ -1821,6 +1821,14 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- Sonidos, etapa A (26-dic-2026): muestras para elegir de oído, sin tocar la app.
+  `tools/sonido/sintetizar.py` crea por síntesis propia (sin bancos, sin IA, sin
+  licencias ajenas) dos estilos de efectos, Cristal y Cálido, con 10 sonidos
+  cada uno en Re mayor, y cuatro ambientes en bucle sin corte: lluvia, mar, pad
+  lento y despertar. `tools/sonido/pagina.py` arma `salida/escuchar.html`
+  (local, no va a git). Las medidas y la comparación de motores están en
+  `docs/Sonidos.md`. Pendiente: que Gian elija el estilo de oído; integrar
+  después.
 - Hora única y colores de marca (23-dic-2026): una sola forma corta de hora en
   toda la app, "1:23 pm" (`horaMatix`/`sufijoMatix` en `core/formatos.dart`;
   se acabó "p. m."), también en el chat y las notificaciones; las columnas de

@@ -109,3 +109,6 @@ agente_pc/agente_vigilante.log
 # del agente para evitar la denylist de AppData; se limpia al terminar, pero
 # si el script muere a mitad puede quedar — no la versionamos.
 agente_pc/.e2e_sandbox/
+
+# Sonidos: salida regenerable de tools/sonido/sintetizar.py
+tools/sonido/salida/

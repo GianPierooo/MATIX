@@ -1,0 +1,179 @@
+# Sonidos y música de Matix
+
+Estado: **etapa A, muestras para escuchar**. Todavía no hay sonido en la
+app. Gian elige el estilo de oído y después se integra (etapas B y C).
+
+## Cómo escucharlas
+
+```
+python tools/sonido/sintetizar.py   # crea tools/sonido/salida/ (no va a git)
+python tools/sonido/pagina.py       # crea tools/sonido/salida/escuchar.html
+```
+
+`escuchar.html` es un solo archivo, sin internet, con los audios dentro. Se
+abre en Chrome o Edge. Safari solo abre los ambientes .ogg desde iOS/macOS 17.4.
+
+## De dónde sale el audio
+
+Todo sale de `tools/sonido/sintetizar.py`, por síntesis propia con numpy y
+scipy, con semilla fija (repetible). No usa bancos de sonido, ni IA, ni
+licencias ajenas, y no descarga nada.
+
+## La familia
+
+- **Tonalidad:** Re mayor pentatónica (Re, Mi, Fa#, La, Si), entre La4 y Re7.
+- **Dos estilos con la misma partitura.** Cambia el timbre, no la idea:
+  - **Cristal:** copa de vidrio. Parciales inarmónicos (1, 2.32, 4.25,
+    6.63) con un "tic" de uña.
+  - **Cálido:** marimba con mazo de fieltro, una octava abajo. Parciales
+    1, 2, 3.99 y 9.9.
+- **Efectos:**
+  - aparece Matix, guardado, completado, meta cumplida, error amable y
+    borrar;
+  - empieza y termina el dictado;
+  - conteo y fin del descanso.
+- **Variantes:** guardado y completado tienen 3 cada uno (±9 cents y otra
+  nota), para que no cansen.
+- **Ambientes:**
+  - lluvia, mar y pad lento: bucles de 30 s, estéreo;
+  - despertar (opcional): una frase de 8 s que se repite.
+
+### Reglas que el script cumple
+
+- **Graves:** paso alto a 250 Hz en efectos y a 90 Hz en ambientes. El
+  parlante del celular no da esos graves y solo suman pico.
+- **Sin clics:** ataque de 2 a 5 ms y fundido de coseno al final.
+- **Volumen parejo por grupo:**
+  - efectos frecuentes a -27 LUFS;
+  - especiales (meta y fin del descanso) a -23 LUFS;
+  - ambientes a -26 LUFS;
+  - despertar a -20 LUFS.
+- **Pico real:** a lo más -3 dBTP, medido con sobremuestreo x4.
+- **Bucles:** se renderizan 3 s de más y la cola se funde sobre la cabeza
+  con potencia constante. En el mar, las olas usan ciclos que dividen 30 s
+  (7.5, 10 y 15 s).
+
+## Medidas (de `salida/medidas.json`)
+
+"Se oye" es el tiempo hasta que el sonido cae 20 dB bajo su pico. El archivo
+es más largo porque trae la cola de sala.
+
+| Efecto | Cristal: se oye / archivo | Cálido: se oye / archivo | Pico real |
+|---|---|---|---|
+| Aparece Matix | 285 / 515 ms | 257 / 463 ms | -11 a -12 dBTP |
+| Guardado (3) | 204–222 / ~470 ms | 110–182 / ~370 ms | -10 a -14 |
+| Completado (3) | 213–248 / ~530 ms | 164–223 / ~440 ms | -10 a -12 |
+| Meta cumplida | 1122 / 1919 ms | 923 / 1689 ms | -9.5 / -11.3 |
+| Error amable | 285 / 536 ms | 241 / 448 ms | -11 a -12 |
+| Borrar | 187 / 479 ms | 139 / 375 ms | -10 a -12 |
+| Dictado empieza | 214 / 475 ms | 164 / 353 ms | -11 |
+| Dictado termina | 234 / 484 ms | 179 / 400 ms | -12 |
+| Conteo | 140 / 451 ms | 61 / 329 ms | -8.8 / -7.5 |
+| Fin del descanso | 691 / 1477 ms | 520 / 1348 ms | -6 a -7 |
+
+Los sonidos de dos notas (completado, error, dictado) incluyen 45 a 95 ms
+entre una nota y otra. Cada nota sola dura de 110 a 200 ms.
+
+**Peso de los efectos:** Cristal 877 KB y Cálido 733 KB, en WAV de 48 kHz
+mono. Se dejan en WAV porque se decodifican al instante.
+
+| Ambiente | Sonoridad | Pico real | OGG | Unión: salto / cambio de sonido |
+|---|---|---|---|---|
+| Lluvia | -26 LUFS | -16.2 dBTP | 437 KB | 0.93x / 1.02x |
+| Mar | -26 LUFS | -11.8 dBTP | 409 KB | 0.06x / 0.56x |
+| Pad lento | -26 LUFS | -16.8 dBTP | 408 KB | 0.15x / 0.89x |
+| Despertar | -20 LUFS | -8.0 dBTP | 66 KB | 0.01x / 3.95x |
+
+Cómo leer la unión:
+
+- **Salto:** el salto de muestra en la unión comparado con el percentil 99
+  de los saltos del bucle.
+- **Cambio de sonido:** el flujo espectral en la unión comparado con el
+  percentil 95 del bucle.
+- **Lectura:** un valor de 1 o menos quiere decir que en la unión no pasa
+  nada que no pase en cualquier otro momento.
+- **Despertar:** marca 3.95x porque la frase vuelve a empezar justo en la
+  unión. Es el ataque de la primera nota, no un corte.
+
+**Peso total estimado en la app** (un estilo, los tres ambientes y el
+despertar): unos 2.2 MB. El tope orientativo era 4 MB.
+
+## Qué está medido y qué solo se juzga escuchando
+
+- **Medido:**
+  - duración, pico real y sonoridad de cada archivo;
+  - que no haya graves bajo 250 Hz en los efectos;
+  - la unión de cada bucle;
+  - que los 31 audios se decodifican en Chrome;
+  - que los .ogg dan 30.000 s exactos, o sea que no meten relleno.
+- **Solo se juzga escuchando en el teléfono:**
+  - si el timbre se siente premium;
+  - si los frecuentes cansan después de muchas veces;
+  - si "error" suena amable;
+  - cómo suenan en el parlante del celular frente a audífonos;
+  - si la lluvia y el mar suenan naturales o "sintéticos";
+  - si el pad ayuda a dormir.
+
+## Avisos con sonido propio (propuesta, no se tocó nada)
+
+- **Problema en Android:** el sonido de una notificación va atado a su
+  canal, y un canal ya creado no cambia de sonido. Hay que crear un canal
+  nuevo, por ejemplo `recordatorios_v2` con el sonido en `res/raw`, y borrar
+  el viejo. Al hacerlo se pierden los ajustes que Gian le haya dado al canal
+  viejo (silencio, importancia).
+- **Propuesta:**
+  1. Usar el sonido "guardado" del estilo elegido, alargado a unos 400 ms
+     para que se distinga en el bolsillo, solo para recordatorios. La alarma
+     y los urgentes se quedan como están.
+  2. Hacer la migración del canal una sola vez, con aviso dentro de la app.
+- **iOS:** el .caf va en el bundle y se nombra en el payload. No tiene
+  canales.
+- Lo hace la sesión de avisos, con su visto bueno.
+
+## Despertar (recurso para SUEÑO)
+
+- **Archivo:** `salida/ambientes/despertar.ogg`. Es una frase de 8 s que se
+  repite sin corte.
+- **Volumen:** que el reproductor de la alarma lo suba de a poco (de 0 al
+  volumen de alarma en unos 30 a 60 s). No viene horneado en el archivo.
+- **Respaldo:** si el archivo falla, suena el tono del sistema, como hoy.
+- **Promesa:** no se promete que despierte mejor. La evidencia es poca
+  (McFarlane 2020, PLoS ONE: 50 personas, autorreporte).
+- **Pendiente:** no se tocaron `sueno/` ni `AlarmaSueno.*`.
+
+## Motor de audio: comparación
+
+Datos de pub.dev, de los repositorios y del código fuente de los paquetes
+bajados (`flutter_soloud 5.6.1` y `audioplayers 6.8.1`).
+
+**No medido:** el peso real en el APK. En esta PC no hay Android SDK, así que
+no se pudo compilar el APK con cada motor. Hay que medirlo en el CI cuando se
+integre.
+
+| | flutter_soloud 5.6.1 (19 dic 2026) | audioplayers 6.8.1 |
+|---|---|---|
+| Flutter 3.44.1 | Pide Dart >= 3.11 y Flutter >= 3.41: OK | OK |
+| Mínimos | Android 21, iOS 13: OK | minSdk 19 en Android, iOS 13: OK |
+| Código nativo | C++ compilado con *build hooks*; descarga los códecs Xiph prebuilt en la primera compilación (el CI necesita red) | Kotlin y Swift; en Android usa MediaPlayer y SoundPool |
+| OGG en iOS | Sí (trae sus propios códecs) | No (AVPlayer): para iOS habría que dar m4a o wav |
+| Bucle sin corte | Sí, con fundido opcional en la vuelta | Su propia guía advierte cortes según formato y plataforma |
+| Baja latencia | Sí, en las dos plataformas | Solo Android (SoundPool) |
+| Sesión de audio iOS | **No se puede configurar.** Lo verifiqué en el código: `player.cpp` no fija la categoría, así que miniaudio usa la de fábrica, *PlayAndRecord* con *DefaultToSpeaker*. Eso corta el Spotify, no respeta el modo silencio y choca con speech_to_text | `AudioContext` global: *ambient* para efectos (respeta silencio y no corta música), *playback* para música; foco de audio y bajar volumen en Android |
+| Pantalla bloqueada | No trae | No trae: con `audio_service` |
+| Shorebird | Código nativo: entra solo con una versión completa, no con un patch. No hay documentación de que Shorebird soporte *build hooks*; habría que probarlo | Código nativo: entra con una versión completa |
+| Ritmo de cambios | 5.0 en septiembre, cambios de comportamiento en 5.4 y 5.6: hay que fijar la versión exacta | Estable; 7.0 en desarrollo |
+
+**Recomendación**
+
+- **Efectos: audioplayers**, con la sesión *ambient* y SoundPool en Android.
+  Respeta el silencio y no corta el Spotify de Gian, que eran requisitos.
+  Con soloud, cumplir eso exigiría código nativo propio para cambiar la
+  categoría.
+- **Ambientes:** antes de decidir, probar en el teléfono si el bucle se corta.
+  Si se nota en iOS, la salida natural es `just_audio`, que hace bucles sin
+  corte (LoopingAudioSource) y se lleva con `audio_service` para la pantalla
+  bloqueada. Eso queda como propuesta, sin medir.
+- **Etapa B:** la capa de sonido (reglas, prioridades, límite de frecuencia y
+  preferencias) va independiente del motor, detrás de una interfaz. Se puede
+  hacer y probar sin agregar dependencias. Entonces ni `pubspec.lock` ni la
+  próxima versión cambian hasta que Gian elija.
