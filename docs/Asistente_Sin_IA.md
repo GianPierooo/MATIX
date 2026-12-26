@@ -470,7 +470,7 @@ frases raras.
   la nota.
 - **Solo el día** ("mañana llamar al banco"): sin aviso propio; lo cuenta el
   resumen de esa mañana (7 am) y, si se atrasa, el de las 5 pm. Dicho para hoy
-  después de las 7 am no avisa nada ese día.
+  avisa a las 5 pm, o a las 8 pm si llegó tarde a ese aviso.
 - **Mover una tarea** desde el chat mueve también su aviso; "para el sábado"
   conserva la hora que tenía.
 - **"¿Dónde es?"** Lo que no tiene sentido no se guarda: vuelve a preguntar una
