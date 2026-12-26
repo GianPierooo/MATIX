@@ -336,7 +336,7 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
   String _subtitulo(Encontrado e) {
     final d = _destinos[e.item.id];
     final partes = [
-      e.item.tipo.etiqueta.replaceFirst(RegExp(r'(e?s)$'), ''),
+      e.item.tipo.singular,
       if (d?.sub != null && d!.sub!.isNotEmpty) d.sub!,
       if (e.repeticiones > 1) 'se repite',
     ];

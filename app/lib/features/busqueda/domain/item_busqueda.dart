@@ -7,21 +7,26 @@ library;
 /// De qué área es (también es el filtro tocable y lo que se escribe:
 /// "tareas vencidas", "gastos de más de 50").
 enum TipoBusqueda {
-  tarea('Tareas'),
-  evento('Eventos'),
-  movimiento('Plata'),
-  pago('Pagos'),
-  deuda('Deudas'),
-  proyecto('Proyectos'),
-  meta('Metas'),
-  porque('Porqués'),
-  apunte('Apuntes'),
-  curso('Cursos'),
-  comida('Comidas'),
-  entreno('Entrenos');
+  tarea('Tareas', 'Tarea'),
+  evento('Eventos', 'Evento'),
+  movimiento('Plata', 'Plata'),
+  pago('Pagos', 'Pago programado'),
+  deuda('Deudas', 'Deuda'),
+  proyecto('Proyectos', 'Proyecto'),
+  meta('Metas', 'Meta'),
+  porque('Porqués', 'Porqué'),
+  apunte('Apuntes', 'Apunte'),
+  curso('Cursos', 'Curso'),
+  comida('Comidas', 'Comida'),
+  entreno('Entrenos', 'Entreno');
 
-  const TipoBusqueda(this.etiqueta);
+  const TipoBusqueda(this.etiqueta, this.singular);
+
+  /// Para el chip ("Tareas 3").
   final String etiqueta;
+
+  /// Para cada resultado ("Tarea · 18 dic").
+  final String singular;
 }
 
 class ItemBusqueda {
