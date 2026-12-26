@@ -881,6 +881,11 @@
 > Ronda visual: Matix grande que respira y cambia por fase (escucha, piensa,
 > habla, dormido), letra para el techo en horizontal, sonidos para dormir de
 > core/sonido que se callan mientras escucha.
+> Ronda 3 (noche real): lugares fijos, avisos claros por tipo de error (una
+> vez en voz), toque que corta, vibración al escuchar, salir con dos veces
+> atrás, voz de noche, respuestas en partes con "¿sigo?", repite/más
+> bajo/para, "acuérdame de..." con borra, hora del plan y alarma de mañana,
+> soltar la pantalla a los 20 min dormido, cero repintados atenuado o dormido.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

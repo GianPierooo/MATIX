@@ -15,7 +15,22 @@ class FakeVoz implements VozCama {
   }
 
   @override
-  Future<void> detener() async => hablando = false;
+  Future<void> detener() async {
+    hablando = false;
+    detenida++;
+  }
+
+  int detenida = 0;
+  final ajustes = <String>[];
+
+  @override
+  Future<void> masBajo() async => ajustes.add('bajo');
+
+  @override
+  Future<void> masAlto() async => ajustes.add('alto');
+
+  @override
+  Future<void> masDespacio() async => ajustes.add('despacio');
 }
 
 class FakeOido implements OidoCama {

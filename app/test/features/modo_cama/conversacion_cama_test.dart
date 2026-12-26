@@ -38,11 +38,11 @@ class Banco {
 }
 
 void main() {
-  test('silencio al empezar: se queda en reposo sin hablar', () async {
+  test('silencio al empezar: lo dice en pantalla, sin hablar', () async {
     final b = Banco([const OidoTexto('')]);
     await b.c.tocar();
     expect(b.c.estado.value.fase, FaseCama.reposo);
-    expect(b.c.estado.value.matix, kAyudaCama);
+    expect(b.c.estado.value.matix, kNoOi);
     expect(b.voz.dichos, isEmpty);
     expect(b.preguntas, isEmpty);
   });
@@ -161,7 +161,7 @@ void main() {
     await b.c.tocar();
     expect(b.dormir, 1);
     expect(b.preguntas, isEmpty);
-    expect(b.voz.dichos, ['Anotado. Que descanses.']);
+    expect(b.voz.dichos, ['Anotado. Mañana no tienes alarma. Que descanses.']);
     expect(b.c.estado.value.oscuro, isTrue);
     expect(b.oido.limites, hasLength(1));
     b.c.despertar();

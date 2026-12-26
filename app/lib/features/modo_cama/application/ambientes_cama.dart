@@ -43,3 +43,9 @@ final detenerAmbienteCamaProvider = Provider<Future<void> Function()>(
   (ref) =>
       () => ref.read(ambienteProvider.notifier).detener(),
 );
+
+/// Al decir buenas noches el sonido de fondo debe bajar poco a poco. El motor
+/// de main solo sabe iniciar y detener; bajar despacio llega con la ronda 2
+/// de sonidos de APP (`atenuar(nivel, en:)`). Hasta entonces no se toca: el
+/// sonido sigue igual (cortarlo de golpe despertaría).
+Future<void> bajarAmbienteCama(Ref ref) async {}

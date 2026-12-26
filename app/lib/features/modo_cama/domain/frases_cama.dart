@@ -40,10 +40,10 @@ enum IntencionCama {
 }
 
 final _reCerrar = RegExp(
-  r'^(?:(?:ya |ok |bueno |listo |no )?(?:muchas )?gracias(?: matix)?|eso (?:es|seria|era) todo(?: gracias)?|nada mas(?: gracias)?|ya esta(?: gracias)?|chau|adios|hasta (?:manana|luego)|(?:ya )?no (?:nada|gracias))$',
+  r'^(?:(?:ya |ok |bueno |listo |no )?(?:muchas )?gracias(?: matix)?|eso (?:es|seria|era) todo(?: gracias)?|nada mas(?: gracias)?|ya esta(?: gracias)?|chau|adios|hasta luego|(?:ya )?no (?:nada|gracias))$',
 );
 final _reDormir = RegExp(
-  r'^(?:ya )?(?:me voy a (?:dormir|acostar|la cama)|me (?:voy|fui) a dormir|me acuesto|a dormir|hora de dormir|buenas noches(?: matix)?)(?: ya)?$',
+  r'^(?:(?:ya|bueno|listo|ok|chau|ya chau|bueno chau) )?(?:me voy a (?:dormir|acostar|la cama)|me (?:voy|fui) a dormir|me (?:acuesto|duermo)|ya me (?:acuesto|duermo)|a dormir|hora de dormir|buenas noches|hasta manana)(?: matix)?(?: ya| nomas)?$',
 );
 final _reCierre = RegExp(
   r'\b(?:cierre del dia|cerrar (?:el )?dia|cerremos (?:el )?dia|hagamos el cierre|hacer el cierre|mi cierre)\b',

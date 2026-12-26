@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -8,6 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/modo_cama/application/conversacion_cama.dart';
 import 'package:matix/features/modo_cama/application/puertos_cama.dart';
+import 'package:matix/features/modo_cama/domain/pantalla_cama.dart'
+    show kAvisoSalir;
+import 'package:matix/features/modo_cama/domain/sueno_cama.dart';
+import 'package:matix/features/modo_cama/presentation/matix_vivo.dart';
 import 'package:matix/features/modo_cama/presentation/modo_cama_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -53,11 +58,29 @@ class _Escena {
     meVoyADormir: () async {},
     guardarCierre: (_, _) async {},
     anotar: (_) async {},
+    // Alarma mañana a las 6 am (Lima).
+    sueno: () async => SuenoCama(alarma: DateTime.utc(2026, 12, 27, 11)),
   );
 }
 
-List<Override> _overrides(PuertosCama p, {ConversacionCama? c}) => [
+class FakePantalla implements PantallaCama {
+  int encendida = 0;
+  int soltada = 0;
+
+  @override
+  Future<void> encender() async => encendida++;
+
+  @override
+  Future<void> soltar() async => soltada++;
+}
+
+List<Override> _overrides(
+  PuertosCama p, {
+  ConversacionCama? c,
+  PantallaCama? pantalla,
+}) => [
   puertosCamaProvider.overrideWithValue(p),
+  pantallaCamaProvider.overrideWithValue(pantalla ?? FakePantalla()),
   primeroMananaCamaProvider.overrideWith((_) async => _manana),
   relojCamaProvider.overrideWithValue(() => _ahora),
   if (c != null) conversacionCamaProvider.overrideWith((_) => c),
@@ -69,6 +92,7 @@ Future<void> _abrir(
   Size size = const Size(390, 844),
   Map<String, Object> prefs = const {},
   GlobalKey? captura,
+  PantallaCama? pantalla,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   tester.view.physicalSize = size * 3;
@@ -76,7 +100,7 @@ Future<void> _abrir(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: _overrides(e.puertos),
+      overrides: _overrides(e.puertos, pantalla: pantalla),
       child: MaterialApp(
         theme: _tema,
         home: RepaintBoundary(key: captura, child: const ModoCamaScreen()),
@@ -178,6 +202,17 @@ final _fases = <(String, EstadoCama)>[
     ),
   ),
   ('Dormido', const EstadoCama(matix: kAyudaCama)),
+  ('Aviso sin internet', const EstadoCama(matix: kSinReconocedor)),
+  (
+    'Letra grande',
+    const EstadoCama(
+      fase: FaseCama.hablando,
+      dijiste: 'qué tengo mañana',
+      matix:
+          'Mañana tienes 4 cosas: Clase de prueba a las 9 am. Hay 3 partes '
+          'más. ¿Sigo?',
+    ),
+  ),
 ];
 
 Widget _panel(String nombre, EstadoCama e, Size tam) => Padding(
@@ -249,17 +284,14 @@ Future<void> _lamina(
   );
   await _cargarImagenes(tester);
   expect(tester.takeException(), isNull);
-  for (final n in ['Te escucho', 'Pensando', 'Hablando', 'Dormido']) {
-    expect(find.text(n), findsOneWidget, reason: n);
+  for (final n in ['Te escucho', 'Pensando', 'Dormido']) {
+    expect(find.text(n), findsWidgets, reason: n);
   }
   // Las sugerencias aprendidas salen en reposo, listas para empezar.
-  expect(
-    find.widgetWithText(OutlinedButton, 'qué tengo mañana'),
-    findsOneWidget,
-  );
+  expect(find.widgetWithText(OutlinedButton, 'qué tengo mañana'), findsWidgets);
   expect(
     find.widgetWithText(OutlinedButton, 'cómo dormí esta semana'),
-    findsOneWidget,
+    findsWidgets,
   );
   await _capturar(tester, k, nombre, escala: 1.5);
   await _cerrar(tester);
@@ -371,7 +403,7 @@ void main() {
     await _lamina(
       tester,
       panel: const Size(390, 844),
-      columnas: 4,
+      columnas: 3,
       nombre: 'lamina_modo_cama_vertical',
     );
   });
@@ -385,5 +417,174 @@ void main() {
       columnas: 2,
       nombre: 'lamina_modo_cama_horizontal',
     );
+  });
+
+  group('nada salta', () {
+    for (final tam in [const Size(390, 844), const Size(844, 390)]) {
+      testWidgets('hora, Matix y texto en su lugar en las 4 fases ($tam)', (
+        tester,
+      ) async {
+        SharedPreferences.setMockInitialValues(_aprendido);
+        tester.view.physicalSize = tam;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final lugares = <String, List<Offset>>{};
+        for (final (_, e) in _fases.take(4)) {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: _overrides(_Escena(const []).puertos, c: _enFase(e)),
+              child: const MaterialApp(home: ModoCamaScreen()),
+            ),
+          );
+          await tester.pump(const Duration(seconds: 1));
+          void anotar(String k, Finder f) =>
+              (lugares[k] ??= []).add(tester.getCenter(f));
+          anotar('hora', find.text('11:12'));
+          anotar('matix', find.byType(MatixVivo));
+          anotar('nombre', find.text(aspectoMatix(e.fase).nombre));
+          await _cerrar(tester);
+        }
+        for (final MapEntry(:key, :value) in lugares.entries) {
+          expect(value.toSet(), hasLength(1), reason: '$key se movió: $value');
+        }
+      });
+    }
+  });
+
+  group('a ciegas', () {
+    testWidgets('un toque en la esquina conversa; mantener abre los ajustes', (
+      tester,
+    ) async {
+      final e = _Escena([const OidoTexto('gracias')]);
+      await _abrir(tester, e);
+      await tester.tap(find.byIcon(Icons.tune));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('Salir del Modo cama'), findsNothing);
+      expect(e.oido.limites, hasLength(1));
+      await tester.longPress(find.byIcon(Icons.tune));
+      await tester.pumpAndSettle();
+      expect(find.text('Salir del Modo cama'), findsOneWidget);
+      await _cerrar(tester);
+    });
+
+    testWidgets('atrás una vez avisa; dos veces sale', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _overrides(_Escena(const []).puertos),
+          child: MaterialApp(
+            navigatorKey: nav,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => abrirModoCama(context),
+                child: const Text('abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.text(kAvisoSalir), findsOneWidget);
+      expect(find.byType(ModoCamaScreen), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ModoCamaScreen), findsNothing);
+      await _cerrar(tester);
+    });
+  });
+
+  group('toda la noche', () {
+    testWidgets('8 horas: suelta la pantalla, no repinta y no deja nada', (
+      tester,
+    ) async {
+      final pantalla = FakePantalla();
+      final e = _Escena([const OidoTexto('buenas noches')]);
+      await _abrir(tester, e, pantalla: pantalla);
+      expect(pantalla.encendida, 1);
+      await tester.tapAt(const Offset(200, 500));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(find.text('Dormido'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      final antes = MatixVivo.cuadros;
+      // 8 horas, minuto a minuto.
+      for (var m = 0; m < 8 * 60; m++) {
+        await tester.pump(const Duration(minutes: 1));
+      }
+      expect(pantalla.soltada, 1, reason: 'se suelta a los 20 min de dormir');
+      // Solo los pocos repintados al oscurecer y al soltar, no 60 por segundo.
+      expect(MatixVivo.cuadros - antes, lessThan(40));
+      // Un toque la vuelve a prender, sin escuchar.
+      await tester.tapAt(const Offset(200, 500));
+      await tester.pump(const Duration(seconds: 1));
+      expect(pantalla.encendida, 2);
+      expect(e.oido.limites, hasLength(1));
+      await _cerrar(tester);
+      // Al salir: pantalla suelta, micrófono y voz cortados.
+      expect(pantalla.soltada, 2);
+      expect(e.oido.cancelados, greaterThan(0));
+      expect(e.voz.detenida, greaterThan(0));
+    });
+
+    testWidgets('llamada o alarma: se calla, suelta el micrófono y no vuelve '
+        'a escuchar solo', (tester) async {
+      final oido = Completer<Oido>();
+      final e = _Escena([oido]);
+      await _abrir(tester, e);
+      await tester.tapAt(const Offset(200, 500));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Te escucho'), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(seconds: 1));
+      expect(e.oido.cancelados, greaterThan(0));
+      expect(e.voz.detenida, greaterThan(0));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      oido.complete(const OidoTexto('qué tengo mañana'));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('Dormido'), findsOneWidget);
+      expect(e.preguntas, isEmpty);
+      expect(e.oido.limites, hasLength(1));
+      await _cerrar(tester);
+    });
+
+    testWidgets('la alarma de mañana se ve bajo la hora', (tester) async {
+      await _abrir(tester, _Escena(const []));
+      expect(find.text('Alarma 6 am'), findsOneWidget);
+      await _cerrar(tester);
+    });
+
+    testWidgets('pasada su hora solo se ofrece irse a dormir', (tester) async {
+      SharedPreferences.setMockInitialValues(_aprendido);
+      final e = _Escena(const []);
+      final p = PuertosCama(
+        oido: e.oido,
+        voz: e.voz,
+        preguntar: (_) async => const RespuestaCama(''),
+        meVoyADormir: () async {},
+        guardarCierre: (_, _) async {},
+        anotar: (_) async {},
+        sueno: () async =>
+            SuenoCama(horaDormir: DateTime.utc(2026, 12, 27, 3)), // 10 pm
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _overrides(p),
+          child: const MaterialApp(home: ModoCamaScreen()),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.widgetWithText(OutlinedButton, kSugerenciaDormir), findsOne);
+      expect(find.text('qué tengo mañana'), findsNothing);
+      await _cerrar(tester);
+    });
   });
 }

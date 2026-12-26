@@ -2,19 +2,32 @@
 /// asistente de siempre, Sueño y el cierre del día. Nada nuevo: se reusan.
 library;
 
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/markdown_plano.dart';
 import '../../../core/sonido/sonido_matix.dart';
+import '../../asistente/entender/entender_providers.dart';
+import '../../asistente/entender/cosa.dart' show Cosa;
+import '../../asistente/entender/guardar_cosas.dart';
+import '../../asistente/entender/refrescar.dart';
+import '../../avisos/domain/sueno_meta.dart' show nocheConMeta;
 import '../../cierre/providers/cierres_providers.dart';
 import '../../matix/data/dictado_nativo_service.dart';
 import '../../matix/data/tts_service.dart';
+import '../../matix/data/voz_config.dart';
 import '../../matix/domain/mensaje.dart';
 import '../../matix/providers/matix_chat_providers.dart';
 import '../../sueno/application/acciones_sueno.dart';
+import '../../sueno/application/recuperar_sueno.dart' show ajusteSuenoProvider;
+import '../../sueno/domain/ajuste_sueno.dart' show AjusteSueno;
+import '../../sueno/providers/sueno_providers.dart';
 import '../data/lo_aprendido_cama.dart';
+import '../domain/sueno_cama.dart';
+import 'ambientes_cama.dart';
 import 'conversacion_cama.dart';
 
 class OidoDictado implements OidoCama {
@@ -39,31 +52,148 @@ class OidoDictado implements OidoCama {
         final s = await Permission.microphone.status;
         if (!s.isGranted) return const OidoSinPermiso();
       } catch (_) {}
-      return const OidoError();
+      return const OidoSinReconocedor();
     }
     // Cierra solo al callarse; [limite] es el tope.
-    return OidoTexto(await _d.escuchar(limite: limite));
+    final t = await _d.escuchar(limite: limite);
+    if (t.trim().isNotEmpty) return OidoTexto(t);
+    return oidoPorFin(_d.fin);
   }
 
   @override
   Future<void> cancelar() => _d.cancelarSesion();
 }
 
-class VozTelefono implements VozCama {
-  VozTelefono([VozDispositivo? v]) : _v = v ?? VozDispositivoFlutterTts();
+/// Por qué no llegó nada del dictado: silencio, o algo que hay que decir.
+Oido oidoPorFin(FinDictado? fin) => switch (fin) {
+  FinDictado.sinPermiso => const OidoSinPermiso(),
+  FinDictado.sinReconocedor ||
+  FinDictado.sinInternet => const OidoSinReconocedor(),
+  FinDictado.interrumpido => const OidoOcupado(),
+  _ => const OidoTexto(''),
+};
 
-  final VozDispositivo _v;
+/// Volumen y ritmo de noche: más bajo y más pausado que de día.
+const double kVolumenNoche = 0.7;
+const double kRitmoNoche = 0.85;
+
+/// La voz del teléfono, de noche. Al salir del Modo cama vuelve a la de
+/// siempre ([restaurar]).
+class VozTelefono implements VozCama {
+  VozTelefono([VozDispositivoFlutterTts? v, VozPrefs? prefs])
+    : _v = v ?? VozDispositivoFlutterTts(),
+      _prefs = prefs ?? VozPrefs();
+
+  final VozDispositivoFlutterTts _v;
+  final VozPrefs _prefs;
   bool _listo = false;
+  VozConfig _base = const VozConfig();
+  double _volumen = kVolumenNoche;
+  double _ritmo = kRitmoNoche;
+
+  Future<void> _preparar() async {
+    if (_listo) return;
+    _listo = await _v.preparar();
+    try {
+      _base = await _prefs.cargar();
+    } catch (_) {}
+    await _aplicar();
+  }
+
+  Future<void> _aplicar() async {
+    try {
+      await _v.aplicar(
+        _base.copyWith(
+          rate: (_base.rate * _ritmo).clamp(
+            VozConfig.rateMin,
+            VozConfig.rateMax,
+          ),
+        ),
+      );
+      // El motor es uno solo: esto cambia el volumen de la voz de Matix.
+      await FlutterTts().setVolume(_volumen);
+    } catch (_) {}
+  }
 
   @override
   Future<void> decir(String texto) async {
-    if (!_listo) _listo = await _v.preparar();
+    await _preparar();
     await _v.hablarYEsperar(limpiarMarkdown(texto));
   }
 
   @override
   Future<void> detener() => _v.detener();
+
+  @override
+  Future<void> masBajo() async {
+    _volumen = (_volumen - 0.2).clamp(0.3, 1.0);
+    if (_listo) await _aplicar();
+  }
+
+  @override
+  Future<void> masAlto() async {
+    _volumen = (_volumen + 0.2).clamp(0.3, 1.0);
+    if (_listo) await _aplicar();
+  }
+
+  @override
+  Future<void> masDespacio() async {
+    _ritmo = (_ritmo - 0.12).clamp(0.6, 1.0);
+    if (_listo) await _aplicar();
+  }
+
+  /// La voz de siempre, como la dejó Gian en Ajustes.
+  Future<void> restaurar() async {
+    if (!_listo) return;
+    try {
+      await _v.aplicar(_base);
+      await FlutterTts().setVolume(1.0);
+    } catch (_) {}
+  }
 }
+
+/// La hora de dormir de esta noche (la meta del plan gradual si la hay) y
+/// la alarma de mañana (si la alarma está prendida).
+Future<SuenoCama> suenoDeVerdad(Ref ref) async {
+  final h = await ref.read(horarioSuenoProvider.future);
+  final prefs = await ref.read(prefsSuenoProvider.future);
+  AjusteSueno? plan;
+  try {
+    plan = await ref.read(ajusteSuenoProvider.future);
+  } catch (_) {}
+  final ahora = DateTime.now();
+  return SuenoCama(
+    horaDormir: nocheConMeta(h.proximaNoche(ahora), plan).inicio,
+    alarma: prefs.alarma
+        ? alarmaDeManana(h.proximasAlarmas(ahora, n: 2), ahora)
+        : null,
+  );
+}
+
+/// "acuérdame de ...": se guarda con lo mismo que el chat y la hoja de
+/// anotar, y se puede deshacer.
+Future<RecordadoCama> recordarDeVerdad(Ref ref, Cosa cosa) async {
+  final g = await ref
+      .read(guardadorCosasProvider)
+      .guardar(cosa, const DatosAreas());
+  refrescarTablas(ref.invalidate, g.tablas);
+  final des = g.deshacer;
+  return RecordadoCama(
+    g.corto ?? g.mensaje,
+    deshacer: des == null
+        ? null
+        : () async {
+            await des();
+            refrescarTablas(ref.invalidate, g.tablas);
+          },
+  );
+}
+
+/// Al abrir el micrófono, un golpe firme; al cerrarlo, uno suave. Sin sonido.
+void vibrarCama(Vibra v) => switch (v) {
+  Vibra.escucha => HapticFeedback.mediumImpact(),
+  Vibra.deja => HapticFeedback.lightImpact(),
+};
 
 /// Pasa la frase al chat de siempre y trae lo que contestó.
 Future<RespuestaCama> preguntarAlChat(Ref ref, String dicho) async {
@@ -140,6 +270,10 @@ PuertosCama puertosDeVerdad(Ref ref) => PuertosCama(
     ref.invalidate(cierresListProvider);
   },
   anotar: (d) => ref.read(loAprendidoCamaProvider.notifier).anotar(d),
+  recordar: (c) => recordarDeVerdad(ref, c),
+  sueno: () => suenoDeVerdad(ref),
+  vibrar: vibrarCama,
+  bajarAmbiente: () => bajarAmbienteCama(ref),
 );
 
 /// Se puede cambiar en las pruebas.
@@ -147,7 +281,12 @@ final puertosCamaProvider = Provider<PuertosCama>(puertosDeVerdad);
 
 /// Una conversación por cada vez que se abre el Modo cama.
 final conversacionCamaProvider = Provider.autoDispose<ConversacionCama>((ref) {
-  final c = ConversacionCama(ref.watch(puertosCamaProvider));
-  ref.onDispose(c.cerrar);
+  final p = ref.watch(puertosCamaProvider);
+  final c = ConversacionCama(p);
+  ref.onDispose(() async {
+    await c.cerrar();
+    final v = p.voz;
+    if (v is VozTelefono) await v.restaurar();
+  });
   return c;
 });

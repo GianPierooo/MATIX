@@ -55,3 +55,18 @@ const _dias = [
 /// "viernes 26".
 String fechaCama(DateTime limaPared) =>
     '${_dias[limaPared.weekday - 1]} ${limaPared.day}';
+
+/// Sin cargador no hay forma de saberlo sin una dependencia nueva, así que la
+/// pantalla se suelta siempre: tras "buenas noches" y este rato sin tocar,
+/// o en reposo y sin tocar este otro, el teléfono se apaga solo como siempre.
+/// Un toque la vuelve a prender.
+const Duration kSoltarDormido = Duration(minutes: 20);
+const Duration kSoltarReposo = Duration(minutes: 60);
+
+/// Para salir con el gesto de atrás hay que hacerlo dos veces en este rato.
+const Duration kSalirDosVeces = Duration(seconds: 3);
+const kAvisoSalir = 'Para salir, haz atrás otra vez.';
+
+/// Cuándo soltar la pantalla desde el último toque.
+Duration soltarTras({required bool dormido}) =>
+    dormido ? kSoltarDormido : kSoltarReposo;

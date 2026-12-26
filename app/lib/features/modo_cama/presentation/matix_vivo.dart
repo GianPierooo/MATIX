@@ -65,10 +65,22 @@ const gestosCama = [
 
 /// Matix grande, respirando. Tenue en reposo, nunca invisible.
 class MatixVivo extends StatefulWidget {
-  const MatixVivo({super.key, required this.fase, required this.size});
+  const MatixVivo({
+    super.key,
+    required this.fase,
+    required this.size,
+    this.quieto = false,
+  });
 
   final FaseCama fase;
   final double size;
+
+  /// Pantalla atenuada o dormida: no respira (cero repintados).
+  final bool quieto;
+
+  /// Cuántas veces se pintó (para medir los repintados en las pruebas).
+  @visibleForTesting
+  static int cuadros = 0;
 
   @override
   State<MatixVivo> createState() => _MatixVivoState();
@@ -90,14 +102,15 @@ class _MatixVivoState extends State<MatixVivo>
   @override
   void didUpdateWidget(MatixVivo old) {
     super.didUpdateWidget(old);
-    if (old.fase != widget.fase) {
+    if (old.fase != widget.fase || old.quieto != widget.quieto) {
       _c.duration = aspectoMatix(widget.fase).ritmo;
       _animar();
     }
   }
 
   void _animar() {
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+    if (widget.quieto ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
       _c
         ..stop()
         ..value = 0.5;
@@ -118,48 +131,51 @@ class _MatixVivoState extends State<MatixVivo>
     final s = widget.size;
     return Semantics(
       label: 'Matix, ${a.nombre.toLowerCase()}',
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) {
-          final t = Curves.easeInOut.transform(_c.value);
-          return SizedBox.square(
-            dimension: s,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Halo que respira con él.
-                Container(
-                  width: s * (0.92 + 0.08 * t),
-                  height: s * (0.92 + 0.08 * t),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        a.halo.withValues(
-                          alpha: a.fuerzaHalo * (0.7 + 0.3 * t),
-                        ),
-                        a.halo.withValues(alpha: 0),
-                      ],
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            MatixVivo.cuadros++;
+            final t = Curves.easeInOut.transform(_c.value);
+            return SizedBox.square(
+              dimension: s,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Halo que respira con él.
+                  Container(
+                    width: s * (0.92 + 0.08 * t),
+                    height: s * (0.92 + 0.08 * t),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          a.halo.withValues(
+                            alpha: a.fuerzaHalo * (0.7 + 0.3 * t),
+                          ),
+                          a.halo.withValues(alpha: 0),
+                        ],
+                      ),
+                      border: a.aro
+                          ? Border.all(
+                              color: a.halo.withValues(alpha: 0.4 + 0.5 * t),
+                              width: s * 0.012,
+                            )
+                          : null,
                     ),
-                    border: a.aro
-                        ? Border.all(
-                            color: a.halo.withValues(alpha: 0.4 + 0.5 * t),
-                            width: s * 0.012,
-                          )
-                        : null,
                   ),
-                ),
-                Opacity(
-                  opacity: widget.fase == FaseCama.reposo ? 0.8 : 1,
-                  child: Transform.scale(
-                    scale: 1 + a.amplitud * (t - 0.5) * 2,
-                    child: MatixPersonaje(gesto: a.gesto, size: s * 0.76),
+                  Opacity(
+                    opacity: widget.fase == FaseCama.reposo ? 0.8 : 1,
+                    child: Transform.scale(
+                      scale: 1 + a.amplitud * (t - 0.5) * 2,
+                      child: MatixPersonaje(gesto: a.gesto, size: s * 0.76),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

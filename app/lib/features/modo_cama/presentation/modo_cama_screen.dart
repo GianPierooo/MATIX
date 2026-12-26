@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../../core/comandos/fechas_es.dart' show ahoraLima, limaAInstante;
 import '../../eventos/providers/eventos_providers.dart';
 import '../../sueno/application/recuperar_sueno.dart' show primeroDe;
 import '../../sueno/domain/recuperar_sueno.dart' show PrimeroManana;
@@ -16,6 +16,7 @@ import '../data/lo_aprendido_cama.dart';
 import '../domain/aprendizaje_cama.dart';
 import '../domain/frases_cama.dart';
 import '../domain/pantalla_cama.dart';
+import '../domain/sueno_cama.dart';
 import 'lo_aprendido_screen.dart';
 import 'matix_vivo.dart';
 
@@ -49,6 +50,54 @@ final sugerenciasCamaProvider = Provider.autoDispose<List<Habito>>((ref) {
   return sugerenciasCama(l, ref.watch(relojCamaProvider)());
 });
 
+/// La hora de dormir de esta noche y la alarma de mañana (de los puertos,
+/// así las pruebas las cambian).
+final suenoCamaProvider = FutureProvider.autoDispose<SuenoCama>((ref) async {
+  try {
+    return await (ref.watch(puertosCamaProvider).sueno?.call() ??
+        Future.value(const SuenoCama()));
+  } catch (_) {
+    return const SuenoCama();
+  }
+});
+
+/// Pantalla encendida y sin barras mientras el modo está abierto.
+abstract class PantallaCama {
+  Future<void> encender();
+  Future<void> soltar();
+}
+
+class PantallaTelefono implements PantallaCama {
+  const PantallaTelefono();
+
+  @override
+  Future<void> encender() async {
+    try {
+      await WakelockPlus.enable();
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> soltar() async {
+    try {
+      await WakelockPlus.disable();
+      await SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: SystemUiOverlay.values,
+      );
+    } catch (_) {}
+  }
+}
+
+final pantallaCamaProvider = Provider<PantallaCama>(
+  (_) => const PantallaTelefono(),
+);
+
+/// Lo que se ofrece como primer toque: lo aprendido a esta hora o, pasada la
+/// hora de dormir, solo irse a dormir.
+const kSugerenciaDormir = 'me voy a dormir';
+
 void abrirModoCama(BuildContext context) => Navigator.of(context).push(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
@@ -56,8 +105,9 @@ void abrirModoCama(BuildContext context) => Navigator.of(context).push(
   ),
 );
 
-/// Modo cama: negro puro, letras grandes, Matix tenue, la hora y lo primero
-/// de mañana. Un toque en cualquier parte y conversas por turnos.
+/// Modo cama: negro puro, letras grandes, Matix grande, la hora y lo primero
+/// de mañana. Toda la pantalla es un botón: un toque y conversas por turnos.
+/// Hora, Matix y texto tienen su lugar fijo en todas las fases.
 class ModoCamaScreen extends ConsumerStatefulWidget {
   const ModoCamaScreen({super.key});
 
@@ -65,22 +115,42 @@ class ModoCamaScreen extends ConsumerStatefulWidget {
   ConsumerState<ModoCamaScreen> createState() => _ModoCamaScreenState();
 }
 
-class _ModoCamaScreenState extends ConsumerState<ModoCamaScreen> {
+class _ModoCamaScreenState extends ConsumerState<ModoCamaScreen>
+    with WidgetsBindingObserver {
   Timer? _minuto;
   Timer? _atenuar;
+  Timer? _soltar;
+  Timer? _salir;
   DateTime _ultimoToque = DateTime.now();
   bool _atenuado = false;
+
+  /// La pantalla quedó libre para apagarse sola.
+  bool _suelta = false;
+
+  /// Se hizo atrás una vez: otra vez en [kSalirDosVeces] y sale.
+  bool _avisoSalir = false;
+
+  late final PantallaCama _pantalla = ref.read(pantallaCamaProvider);
+
+  /// Escuchar la conversación la mantiene viva mientras la pantalla esté.
+  late final ProviderSubscription<ConversacionCama> _sub = ref.listenManual(
+    conversacionCamaProvider,
+    (_, _) {},
+  );
+  ConversacionCama get _c => _sub.read();
 
   DateTime get _ahora => ref.read(relojCamaProvider)();
 
   @override
   void initState() {
     super.initState();
-    _pantalla(true);
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_pantalla.encender());
     _minuto = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() {});
+      if (mounted && !_suelta) setState(() {});
     });
-    _programarAtenuar();
+    _c.estado.addListener(_alCambiar);
+    _programar();
   }
 
   bool _precargado = false;
@@ -104,132 +174,174 @@ class _ModoCamaScreenState extends ConsumerState<ModoCamaScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _c.estado.removeListener(_alCambiar);
+    _sub.close();
     _minuto?.cancel();
     _atenuar?.cancel();
-    _pantalla(false);
+    _soltar?.cancel();
+    _salir?.cancel();
+    unawaited(_pantalla.soltar());
     super.dispose();
   }
 
-  /// Pantalla encendida y sin barras solo mientras el modo está abierto.
-  void _pantalla(bool abierto) {
-    unawaited(
-      (abierto ? WakelockPlus.enable() : WakelockPlus.disable()).catchError(
-        (Object _) {},
-      ),
-    );
-    unawaited(
-      SystemChrome.setEnabledSystemUIMode(
-        abierto ? SystemUiMode.immersiveSticky : SystemUiMode.manual,
-        overlays: abierto ? null : SystemUiOverlay.values,
-      ).catchError((Object _) {}),
-    );
+  /// Llamada, alarma o salir de la app: se calla y suelta el micrófono. La
+  /// alarma siempre gana; al volver queda en reposo, sin escuchar solo.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) unawaited(_c.cortar());
   }
 
-  void _programarAtenuar() {
+  /// Al pasar a dormido (o salir de él) cambia cuándo se suelta la pantalla.
+  void _alCambiar() => _programar();
+
+  void _programar() {
     _atenuar?.cancel();
+    _soltar?.cancel();
+    final e = _c.estado.value;
+    if (e.activa) return;
     _atenuar = Timer(kAtenuarTras, () {
       if (mounted) setState(() => _atenuado = true);
+    });
+    _soltar = Timer(soltarTras(dormido: e.oscuro), () {
+      if (!mounted) return;
+      setState(() => _suelta = true);
+      unawaited(_pantalla.soltar());
     });
   }
 
   /// true si el toque solo despertó la pantalla.
-  bool _despertar(ConversacionCama c) {
-    final dormida = _atenuado || c.estado.value.oscuro;
+  bool _despertar() {
+    final dormida = _atenuado || _suelta || _c.estado.value.oscuro;
     _ultimoToque = DateTime.now();
-    _programarAtenuar();
+    if (_suelta) unawaited(_pantalla.encender());
     if (dormida) {
-      setState(() => _atenuado = false);
-      c.despertar();
+      setState(() {
+        _atenuado = false;
+        _suelta = false;
+      });
+      _c.despertar();
     }
+    _programar();
     return dormida;
   }
 
-  void _toque(ConversacionCama c) {
-    if (_despertar(c)) return;
-    unawaited(c.tocar());
+  void _toque() {
+    if (_despertar()) return;
+    unawaited(_c.tocar());
   }
 
-  void _pedir(ConversacionCama c, String frase) {
-    _despertar(c);
-    unawaited(c.pedir(frase));
+  void _pedir(String frase) {
+    _despertar();
+    unawaited(_c.pedir(frase));
+  }
+
+  /// Atrás una vez avisa; dos veces seguidas sale.
+  void _atras() {
+    if (_avisoSalir) {
+      Navigator.of(context).pop();
+      return;
+    }
+    _despertar();
+    setState(() => _avisoSalir = true);
+    _salir?.cancel();
+    _salir = Timer(kSalirDosVeces, () {
+      if (mounted) setState(() => _avisoSalir = false);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = ref.watch(conversacionCamaProvider);
     final prefs = ref.watch(prefsCamaProvider).valueOrNull ?? const PrefsCama();
     final primero = ref.watch(primeroMananaCamaProvider).valueOrNull;
-    final sugerencias = ref.watch(sugerenciasCamaProvider);
+    final sueno = ref.watch(suenoCamaProvider).valueOrNull;
+    final aprendidas = ref.watch(sugerenciasCamaProvider);
     final ahora = _ahora;
     final mover = desplazamientoCama(ahora.minute);
+    // Pasada la hora de dormir no se proponen más temas.
+    final tarde = sueno?.pasada(limaAInstante(ahora)) ?? false;
+    final sugerencias = tarde
+        ? const [kSugerenciaDormir]
+        : [for (final h in aprendidas) h.texto];
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: ValueListenableBuilder<EstadoCama>(
-        valueListenable: c.estado,
-        builder: (context, e, _) {
-          final brillo = brilloCama(
-            dormido: e.oscuro,
-            conversando: e.activa,
-            sinTocar: _atenuado
-                ? kAtenuarTras
-                : DateTime.now().difference(_ultimoToque),
-          );
-          Widget contenido = _Contenido(
-            estado: e,
-            ahora: ahora,
-            primero: primero,
-            // Las sugerencias son para empezar: no se muestran mientras conversa.
-            sugerencias: e.oscuro || e.activa ? const [] : sugerencias,
-            mostrarPlata: prefs.mostrarPlata,
-            alPedir: (f) => _pedir(c, f),
-          );
-          contenido = Transform.translate(offset: mover, child: contenido);
-          if (prefs.espejo) {
-            contenido = Transform.flip(flipX: true, child: contenido);
-          }
-          if (prefs.girar) {
-            contenido = RotatedBox(quarterTurns: 2, child: contenido);
-          }
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _toque(c),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: AnimatedOpacity(
-                    opacity: brillo,
-                    duration: const Duration(milliseconds: 900),
-                    child: SafeArea(child: contenido),
-                  ),
-                ),
-                if (!e.oscuro)
-                  SafeArea(
-                    child: Align(
-                      alignment: Alignment.topRight,
-                      child: Opacity(
-                        opacity: brillo < 1 ? 0.25 : 0.6,
-                        child: IconButton(
-                          tooltip: 'Ajustes del Modo cama',
-                          icon: const Icon(Icons.tune, color: _tenue),
-                          onPressed: () {
-                            _despertar(c);
-                            unawaited(_ajustes(context, c));
-                          },
-                        ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (pop, _) {
+        if (!pop) _atras();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: ValueListenableBuilder<EstadoCama>(
+          valueListenable: _c.estado,
+          builder: (context, e, _) {
+            final brillo = _suelta
+                ? 0.0
+                : brilloCama(
+                    dormido: e.oscuro,
+                    conversando: e.activa,
+                    sinTocar: _atenuado
+                        ? kAtenuarTras
+                        : DateTime.now().difference(_ultimoToque),
+                  );
+            Widget contenido = _Contenido(
+              estado: e,
+              ahora: ahora,
+              primero: primero,
+              alarma: sueno?.alarma,
+              // Las sugerencias son para empezar: no mientras conversa.
+              sugerencias: e.oscuro || e.activa ? const [] : sugerencias,
+              mostrarPlata: prefs.mostrarPlata,
+              quieto: !e.activa && (_atenuado || _suelta || e.oscuro),
+              aviso: _avisoSalir ? kAvisoSalir : null,
+              alPedir: _pedir,
+            );
+            contenido = Transform.translate(offset: mover, child: contenido);
+            if (prefs.espejo) {
+              contenido = Transform.flip(flipX: true, child: contenido);
+            }
+            if (prefs.girar) {
+              contenido = RotatedBox(quarterTurns: 2, child: contenido);
+            }
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _toque,
+              child: Semantics(
+                button: true,
+                label: 'Toca para hablar con Matix',
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: AnimatedOpacity(
+                        opacity: brillo,
+                        duration: const Duration(milliseconds: 900),
+                        child: SafeArea(child: contenido),
                       ),
                     ),
-                  ),
-              ],
-            ),
-          );
-        },
+                    if (!e.oscuro && !_suelta)
+                      SafeArea(
+                        child: Align(
+                          alignment: Alignment.topRight,
+                          child: _BotonAjustes(
+                            tenue: brillo < 1,
+                            alMantener: () {
+                              _despertar();
+                              unawaited(_ajustes(context));
+                            },
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 
-  Future<void> _ajustes(BuildContext context, ConversacionCama c) async {
-    await c.cortar();
+  Future<void> _ajustes(BuildContext context) async {
+    await _c.cortar();
     if (!context.mounted) return;
     await showModalBottomSheet<void>(
       context: context,
@@ -239,21 +351,54 @@ class _ModoCamaScreenState extends ConsumerState<ModoCamaScreen> {
   }
 }
 
+/// Los ajustes se abren manteniendo el dedo: un toque casual en la esquina
+/// conversa como en el resto de la pantalla.
+class _BotonAjustes extends StatelessWidget {
+  const _BotonAjustes({required this.tenue, required this.alMantener});
+
+  final bool tenue;
+  final VoidCallback alMantener;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Mantén para ajustes',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPress: alMantener,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Opacity(
+            opacity: tenue ? 0.2 : 0.5,
+            child: const Icon(Icons.tune, color: _tenue, size: 22),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Contenido extends StatelessWidget {
   const _Contenido({
     required this.estado,
     required this.ahora,
     required this.primero,
+    required this.alarma,
     required this.sugerencias,
     required this.mostrarPlata,
+    required this.quieto,
+    required this.aviso,
     required this.alPedir,
   });
 
   final EstadoCama estado;
   final DateTime ahora;
   final PrimeroManana? primero;
-  final List<Habito> sugerencias;
+  final DateTime? alarma;
+  final List<String> sugerencias;
   final bool mostrarPlata;
+  final bool quieto;
+  final String? aviso;
   final void Function(String) alPedir;
 
   @override
@@ -261,15 +406,24 @@ class _Contenido extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final horizontal = box.maxWidth > box.maxHeight;
-        final sug = sugerencias.isEmpty
-            ? const SizedBox.shrink()
-            : _Sugerencias(
-                lista: sugerencias,
-                alPedir: alPedir,
-                letra: horizontal ? box.maxHeight * 0.05 : 15,
-              );
+        final sinMovimiento =
+            MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+        Widget sug(double letra) => _Sugerencias(
+          lista: sugerencias,
+          alPedir: alPedir,
+          letra: letra,
+          sinMovimiento: sinMovimiento,
+        );
+        Widget charla(double letra) => _Charla(
+          estado: estado,
+          mostrarPlata: mostrarPlata,
+          letra: letra,
+          aviso: aviso,
+          sinMovimiento: sinMovimiento,
+        );
         if (horizontal) {
-          // Pensado para leerse a 2-2,5 m en un techo: todo grande.
+          // Pensado para leerse a 2-2,5 m en un techo: todo grande. Cada cosa
+          // en su columna y su alto fijo.
           final h = box.maxHeight;
           return Padding(
             padding: EdgeInsets.fromLTRB(
@@ -282,32 +436,35 @@ class _Contenido extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 4,
-                  child: _Reloj(
-                    ahora: ahora,
-                    primero: primero,
-                    hora: h * 0.25,
-                    letra: h * 0.075,
+                  // En pantallas menos alargadas se achica en vez de
+                  // desbordarse.
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: _Reloj(
+                        ahora: ahora,
+                        primero: primero,
+                        alarma: alarma,
+                        hora: h * 0.25,
+                        letra: h * 0.075,
+                      ),
+                    ),
                   ),
                 ),
                 SizedBox(width: h * 0.04),
                 _MatixConNombre(
                   fase: estado.fase,
-                  size: h * 0.62,
+                  size: (h * 0.62).clamp(0.0, box.maxWidth * 0.34).toDouble(),
                   letra: h * 0.055,
+                  quieto: quieto,
                 ),
                 SizedBox(width: h * 0.04),
                 Expanded(
                   flex: 5,
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      sug,
-                      SizedBox(height: h * 0.04),
-                      _Charla(
-                        estado: estado,
-                        mostrarPlata: mostrarPlata,
-                        letra: h * 0.095,
-                      ),
+                      SizedBox(height: h * 0.24, child: sug(h * 0.05)),
+                      Expanded(child: charla(h * 0.095)),
                     ],
                   ),
                 ),
@@ -316,31 +473,40 @@ class _Contenido extends StatelessWidget {
           );
         }
         final w = box.maxWidth;
+        final h = box.maxHeight;
+        final matix = (w * 0.64).clamp(0.0, h * 0.3).toDouble();
         return Padding(
-          padding: EdgeInsets.fromLTRB(w * 0.06, w * 0.1, w * 0.06, w * 0.06),
+          padding: EdgeInsets.fromLTRB(w * 0.06, h * 0.05, w * 0.06, h * 0.03),
           child: Column(
             children: [
-              sug,
-              SizedBox(height: w * 0.04),
-              _Reloj(
-                ahora: ahora,
-                primero: primero,
-                hora: w * 0.22,
-                letra: w * 0.055,
+              SizedBox(
+                height: h * 0.27,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _Reloj(
+                      ahora: ahora,
+                      primero: primero,
+                      alarma: alarma,
+                      hora: w * 0.22,
+                      letra: w * 0.055,
+                    ),
+                  ),
+                ),
               ),
-              const Spacer(),
-              _MatixConNombre(
-                fase: estado.fase,
-                size: w * 0.64,
-                letra: w * 0.045,
+              SizedBox(
+                height: h * 0.36,
+                child: Center(
+                  child: _MatixConNombre(
+                    fase: estado.fase,
+                    size: matix,
+                    letra: w * 0.045,
+                    quieto: quieto,
+                  ),
+                ),
               ),
-              SizedBox(height: w * 0.03),
-              _Charla(
-                estado: estado,
-                mostrarPlata: mostrarPlata,
-                letra: w * 0.07,
-              ),
-              const Spacer(),
+              SizedBox(height: h * 0.1, child: sug(15)),
+              Expanded(child: charla(w * 0.07)),
             ],
           ),
         );
@@ -354,11 +520,13 @@ class _MatixConNombre extends StatelessWidget {
     required this.fase,
     required this.size,
     required this.letra,
+    required this.quieto,
   });
 
   final FaseCama fase;
   final double size;
   final double letra;
+  final bool quieto;
 
   @override
   Widget build(BuildContext context) {
@@ -366,7 +534,7 @@ class _MatixConNombre extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        MatixVivo(fase: fase, size: size),
+        MatixVivo(fase: fase, size: size, quieto: quieto),
         Text(
           a.nombre,
           style: TextStyle(
@@ -384,12 +552,14 @@ class _Reloj extends StatelessWidget {
   const _Reloj({
     required this.ahora,
     required this.primero,
+    required this.alarma,
     required this.hora,
     required this.letra,
   });
 
   final DateTime ahora;
   final PrimeroManana? primero;
+  final DateTime? alarma;
   final double hora;
   final double letra;
 
@@ -448,90 +618,133 @@ class _Reloj extends StatelessWidget {
             ),
           ),
         ],
+        if (alarma != null) ...[
+          SizedBox(height: letra * 0.3),
+          Text(
+            'Alarma ${horaCorta(alarma!)}',
+            style: TextStyle(color: _tenue, fontSize: letra * 0.8),
+          ),
+        ],
       ],
     );
   }
 }
 
+/// Lo que oyó y lo que dice Matix, siempre en el mismo lugar (arriba de su
+/// espacio): cambiar de fase no mueve nada.
 class _Charla extends StatelessWidget {
   const _Charla({
     required this.estado,
     required this.mostrarPlata,
     required this.letra,
+    required this.aviso,
+    required this.sinMovimiento,
   });
 
   final EstadoCama estado;
   final bool mostrarPlata;
   final double letra;
+  final String? aviso;
+  final bool sinMovimiento;
 
   @override
   Widget build(BuildContext context) {
     final e = estado;
     String plata(String t) => mostrarPlata ? t : ocultarPlata(t);
-    final texto = plata(e.matix);
+    final texto = aviso ?? plata(e.matix);
     // Las respuestas largas bajan un poco la letra en vez de cortarse.
-    final tam = texto.length > 70 ? letra * 0.78 : letra;
+    final tam = texto.length > 110
+        ? letra * 0.64
+        : texto.length > 70
+        ? letra * 0.78
+        : letra;
+    final oido = e.dijiste.isNotEmpty && e.activa ? plata(e.dijiste) : '';
     return Column(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        if (e.dijiste.isNotEmpty && e.activa)
-          Text(
-            plata(e.dijiste),
+        SizedBox(
+          height: letra * 1.1,
+          child: Text(
+            oido,
             textAlign: TextAlign.center,
-            maxLines: 2,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: _tenue, fontSize: letra * 0.7),
           ),
-        if (texto.isNotEmpty)
-          Padding(
-            padding: EdgeInsets.only(top: letra * 0.3),
+        ),
+        SizedBox(height: letra * 0.2),
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: sinMovimiento
+                ? Duration.zero
+                : const Duration(milliseconds: 250),
+            layoutBuilder: (actual, previos) => Stack(
+              alignment: Alignment.topCenter,
+              children: [...previos, ?actual],
+            ),
             child: Text(
               texto,
+              key: ValueKey(texto),
               textAlign: TextAlign.center,
-              maxLines: 5,
+              maxLines: 6,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: _ambarSuave, fontSize: tam, height: 1.2),
             ),
           ),
+        ),
       ],
     );
   }
 }
 
+/// Su propio espacio, reservado aunque no haya sugerencias: aparecer o no
+/// aparecer no empuja nada.
 class _Sugerencias extends StatelessWidget {
   const _Sugerencias({
     required this.lista,
     required this.alPedir,
     required this.letra,
+    required this.sinMovimiento,
   });
 
-  final List<Habito> lista;
+  final List<String> lista;
   final void Function(String) alPedir;
   final double letra;
+  final bool sinMovimiento;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final h in lista)
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _ambarSuave,
-              side: const BorderSide(color: _tenue),
-              shape: const StadiumBorder(),
-            ),
-            onPressed: () => alPedir(h.texto),
-            child: Text(
-              h.texto,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: letra),
-            ),
+    return AnimatedOpacity(
+      opacity: lista.isEmpty ? 0 : 1,
+      duration: sinMovimiento
+          ? Duration.zero
+          : const Duration(milliseconds: 300),
+      child: Center(
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final t in lista)
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _ambarSuave,
+                    side: const BorderSide(color: _tenue),
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: () => alPedir(t),
+                  child: Text(
+                    t,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: letra),
+                  ),
+                ),
+            ],
           ),
-      ],
+        ),
+      ),
     );
   }
 }
