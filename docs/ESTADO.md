@@ -244,11 +244,21 @@
 > empieza en la meta y la rutina de la noche también ("En una hora a dormir"
 > y "Hora de ir a la cama" según la meta; si abres la app entre tu hora
 > guardada y la meta, esa noche no se pierde).
-> En la rama `avisos-menos-y-mejor` (falta decidir): lo Normal automático
-> cercano va junto ("2 cosas para esta tarde"), tope de 4 al día, en la oficina
-> lo Normal espera a que termines, lo Urgente nunca se junta e insiste una vez
-> a los 12 min, un pago vencido avisa al día siguiente, a los 3 y a los 7. La
-> semana simulada baja de 116 a 87 avisos.
+> **Menos y mejor (NOTIFICACIONES, 26-dic-2026, en main):** como mucho 6
+> avisos automáticos suenan al día (lo demás entra callado a la barra), nunca
+> dos timbres en 15 min salvo lo Urgente (el resumen le gana al desayuno), lo
+> Normal cercano de la misma clase va junto y los pagos juntos van en frases;
+> la noche en 2 avisos (el cierre dentro de "En una hora a dormir"; si ya
+> cerraste el día, entra callado); en la oficina lo Normal espera y el pago
+> Urgente sale antes de salir de casa; pesarte va 10 min tras despertar y ese
+> día el desayuno entra callado; el agua 3 veces con textos distintos ("Vas
+> bien" solo si ya anotaste) y callada si cumpliste la meta; la misma lista de
+> pasadas se espacia (día 1, 2 y 4, con una salida que pide confirmar); Matix
+> aprende sin IA qué aviso automático no atiendes y pregunta una vez en la
+> bandeja si lo baja (nunca tareas, pagos, deudas, eventos ni la alarma).
+> "Luz e Internet" (y/e, o/u en `enumerar`). Semana simulada: de 94 a 42
+> automáticos que suenan. Código en `core/notificaciones/orden_dia.dart` y
+> `features/avisos/domain/aprender_avisos.dart`.
 >
 > **Eventos por comando (CALENDARIO, 16-dic-2026):** el chat sin IA agenda,
 > mueve, cambia la duración y cancela eventos (`features/agenda/domain/

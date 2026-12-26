@@ -10,7 +10,7 @@ void main() {
   final ahora = lima(diaN(0), 7, 15);
 
   test(
-    'la semana simulada cabe: solo quedan fuera cosas de la otra semana',
+    'iPhone con la semana simulada: lo de los próximos 3 días entra entero',
     () {
       final reg = registroSemana(ahora);
       final todo = materializar(
@@ -18,12 +18,14 @@ void main() {
         prefsSemana,
         ahora,
         sueno: franjasSemana(),
+        ocupado: franjasOcupado(eventosSemana()),
       );
       final ios = materializar(
         reg,
         prefsSemana,
         ahora,
         sueno: franjasSemana(),
+        ocupado: franjasOcupado(eventosSemana()),
         tope: kTopeIos,
       );
       expect(ios.length, lessThanOrEqualTo(kTopeIos));
@@ -31,7 +33,7 @@ void main() {
       for (final s in todo) {
         if (ids.contains(s.id)) continue;
         expect(
-          s.cuando.isAfter(lima(diaN(7), 0)),
+          s.cuando.isAfter(ahora.add(kHorizonteSinAbrir)),
           isTrue,
           reason: 'Se perdió ${s.titulo} (${ahoraLima(s.cuando)})',
         );
@@ -42,13 +44,14 @@ void main() {
   test(
     'semana llena: lo Urgente e Importante de 3 días entra antes que lo Normal',
     () {
-      // 80 avisos Normal, uno por hora, y 10 Urgentes repartidos en 3 días:
-    // solo por cercanía, los Urgentes del 3.er día quedarían fuera.
+      // 80 recordatorios Normal (los que pones tú no tienen tope diario), uno
+      // por hora, y 10 Urgentes repartidos en 3 días: solo por cercanía, los
+      // Urgentes del 3.er día quedarían fuera.
       final reg = <SolicitudAviso>[
         for (var i = 0; i < 80; i++)
           SolicitudAviso(
             id: 9000 + i,
-            canal: CanalNotif.ejercicio,
+            canal: CanalNotif.recordatorios,
             titulo: 'Normal $i',
             cuerpo: '.',
             cuando: ahora.add(Duration(minutes: 30 + i * 60)),
@@ -87,16 +90,20 @@ void main() {
   );
 
   test(
-    '3 días sin abrir: solo se pierden las metas del día y la tarde del 4.º día',
+    '3 días sin abrir: solo se pierden las metas, la tarde del 4.º día y el desayuno del 5.º',
     () {
       final normal = semanaCompleta();
       final sinAbrir = semanaCompleta(diasSinAbrir: {1, 2, 3});
       String k(Disparo d) => '${d.cuando} ${d.s.titulo}';
       final quedan = {for (final d in sinAbrir) k(d)};
+      // A la misma hora salió algo (lo junto cambia de texto si faltan las
+      // metas del día): no se perdió el momento.
+      final horas = {for (final d in sinAbrir) d.cuando};
       final perdidos = [
         for (final d in normal)
           if (d.cuando.isBefore(lima(diaN(4), kAbre.hora, kAbre.minuto)) &&
-              !quedan.contains(k(d)))
+              !quedan.contains(k(d)) &&
+              !horas.contains(d.cuando))
             d,
       ];
       expect(
@@ -104,7 +111,10 @@ void main() {
           (d) =>
               d.s.canal == CanalNotif.metas ||
               (d.s.canal == CanalNotif.vencidas &&
-                  ahoraLima(d.cuando).day == 7),
+                  ahoraLima(d.cuando).day == 7) ||
+              // El 5.º día, antes de abrir: agua y comidas (4 días).
+              (d.s.canal == CanalNotif.nutricion &&
+                  ahoraLima(d.cuando).day == 8),
         ),
         isTrue,
         reason: perdidos.map(lineaTexto).join('\n'),

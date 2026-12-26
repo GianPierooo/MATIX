@@ -229,6 +229,7 @@ class NotificacionesService {
   Future<void> _alResponder(NotificationResponse resp) async {
     final accion = resp.actionId;
     final payload = resp.payload;
+    await soltarInsistencia(resp.id);
     if (AccionNotif.abrenApp.contains(accion)) {
       await RegistroAvisos.anotarAccion(resp.id, accion!);
       _onBotonApp?.call(accion, resp.id, payload);
@@ -262,6 +263,13 @@ class NotificacionesService {
     }
     await RegistroAvisos.anotarAccion(resp.id, 'abrir');
     _onTapHandler?.call(payload);
+  }
+
+  /// Lo atendiste (lo tocaste o usaste un botón): su insistencia ya no va.
+  /// Si lo que tocaste ya era la insistencia, no hay nada más que soltar.
+  Future<void> soltarInsistencia(int? id) async {
+    if (id == null) return;
+    await _cancelarEnSistema(idInsistencia(id));
   }
 
   /// Abre la pantalla de un payload (la bandeja lo usa al tocar un aviso).
@@ -311,6 +319,7 @@ class NotificacionesService {
         _onBotonApp?.call(a, r.id, r.payload);
         return null;
       }
+      await soltarInsistencia(r.id);
       // Otro botón con la app cerrada ya lo atendió el isolate de fondo.
       if (r.actionId != null) return null;
       await RegistroAvisos.anotarAccion(r.id, 'abrir');
@@ -463,6 +472,7 @@ class NotificacionesService {
       DateTime.now(),
       hechos: await RegistroAvisos.hechos(),
       sueno: await RegistroAvisos.franjasSueno(),
+      ocupado: await RegistroAvisos.franjasOcupado(),
     );
     if (lista.isEmpty) {
       await _cancelarEnSistema(s.id);
@@ -481,10 +491,10 @@ class NotificacionesService {
     return _entregar(lista.first);
   }
 
-  static bool _dependeDeOtros(SolicitudAviso s) =>
-      !s.prioridad &&
-      s.repite == RepiteAviso.ninguna &&
-      (s.canal.agrupa || s.canal.topeDiario != null);
+  /// Casi todo depende de los demás (se junta con lo cercano, cuenta para
+  /// el tope de lo Normal, insiste si es Urgente, se arma día por día si se
+  /// repite): se recalcula todo. Solo lo de prioridad va directo.
+  static bool _dependeDeOtros(SolicitudAviso s) => !s.prioridad;
 
   /// Registra varios de una vez (una sola pasada por el sistema).
   Future<void> registrarVarios(Iterable<SolicitudAviso> lista) async {
@@ -574,9 +584,19 @@ class NotificacionesService {
       tope: esIos ? kTopeIos : null,
       hechos: await RegistroAvisos.hechos(),
       sueno: await RegistroAvisos.franjasSueno(),
+      ocupado: await RegistroAvisos.franjasOcupado(),
+      aprendido: await RegistroAvisos.aprendido(),
+      pasados: await RegistroAvisos.entregados(),
     );
     final entregar = {for (final s in lista) s.id};
-    for (final id in reg.keys) {
+    // Lo del registro y lo que se programó antes con otro id (cada día de
+    // un repetido, juntos, insistencias) y ya no va.
+    final antes = {
+      ...reg.keys,
+      for (final s in await RegistroAvisos.entregados())
+        if (s.cuando.isAfter(ahora)) s.id,
+    };
+    for (final id in antes) {
       if (!entregar.contains(id)) await _cancelarEnSistema(id);
     }
     await RegistroAvisos.anotarEntregados(lista);
@@ -708,6 +728,9 @@ class NotificacionesService {
         actions: botones,
         // Toca y se va; los botones también la cierran.
         autoCancel: true,
+        // Callado: entra a la barra sin sonido ni vibración (el canal no se
+        // toca; Android lo permite por notificación).
+        silent: s.callado,
       ),
       iOS: DarwinNotificationDetails(
         threadIdentifier: c.id,
@@ -720,7 +743,7 @@ class NotificacionesService {
           AccionesAviso.dormir => 'matix_dormir',
           AccionesAviso.ninguna => null,
         },
-        presentSound: c != CanalNotif.nutricion,
+        presentSound: c != CanalNotif.nutricion && !s.callado,
         // timeSensitive pide un permiso de Apple (entitlement) que la app no
         // tiene: lo urgente va como "active" y se distingue por el subtítulo.
         subtitle: etiqueta,

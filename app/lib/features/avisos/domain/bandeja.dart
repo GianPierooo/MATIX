@@ -111,6 +111,8 @@ Bandeja armarBandeja({
   }
 
   for (final s in entregados) {
+    // La insistencia es el mismo aviso otra vez: no sale aparte.
+    if (s.grupo == kGrupoInsiste) continue;
     if (s.repite == RepiteAviso.ninguna) {
       agregar(s, s.cuando);
       continue;

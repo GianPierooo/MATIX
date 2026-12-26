@@ -9,6 +9,7 @@ import 'package:matix/core/comandos/fechas_es.dart';
 import 'package:matix/core/notificaciones/plan_avisos.dart';
 import 'package:matix/core/notificaciones/preferencias_notif.dart';
 import 'package:matix/features/avisos/application/sincronizador_avisos.dart';
+import 'package:matix/features/avisos/domain/racha_vencidas.dart';
 import 'package:matix/features/finanzas/domain/pagos.dart' show AvisoPago;
 import 'package:matix/features/metas/domain/avisos_metas.dart';
 import 'package:matix/features/nutricion/application/recordatorios_nutricion.dart';
@@ -97,12 +98,15 @@ List<TareaAviso> tareasSemana() => [
   ),
 ];
 
-List<OcurrenciaAviso> eventosSemana() {
+/// [feriados]: días (0 = lunes) sin oficina.
+List<OcurrenciaAviso> eventosSemana({Set<int> feriados = const {}}) {
   final fuera = <OcurrenciaAviso>[];
   for (var i = 0; i < 14; i++) {
     final d = diaN(i);
     final wd = d.weekday;
-    if (wd >= DateTime.tuesday && wd <= DateTime.thursday) {
+    if (wd >= DateTime.tuesday &&
+        wd <= DateTime.thursday &&
+        !feriados.contains(i)) {
       fuera.add(
         OcurrenciaAviso(
           eventoId: 'e-oficina',
@@ -111,6 +115,7 @@ List<OcurrenciaAviso> eventosSemana() {
           notifId: 1000 + i,
           recordarEn: lima(d, 8, 45),
           repetido: true,
+          fin: lima(d, 13),
         ),
       );
     }
@@ -119,10 +124,11 @@ List<OcurrenciaAviso> eventosSemana() {
         OcurrenciaAviso(
           eventoId: 'e-iglesia',
           titulo: 'Iglesia',
-          inicio: lima(d, 17),
+          inicio: lima(d, 16),
           notifId: 2000 + i,
-          recordarEn: lima(d, 16, 30),
+          recordarEn: lima(d, 15, 30),
           repetido: true,
+          fin: lima(d, 18),
         ),
       );
     }
@@ -292,15 +298,33 @@ List<SolicitudAviso> nutricionSemana() {
 const prefsSemana = PreferenciasNotif(pesarte: true);
 
 /// Todo lo que el teléfono tendría registrado si abre la app en [ahora].
-List<SolicitudAviso> registroSemana(DateTime ahora) {
+List<SolicitudAviso> registroSemana(
+  DateTime ahora, {
+  RachaVencidas? racha,
+  Set<int> feriados = const {},
+  bool vacio = false,
+}) {
+  if (vacio) {
+    return [
+      ...planSincronizado(
+        tareas: const [],
+        eventos: const [],
+        prefs: prefsSemana,
+        ahora: ahora,
+      ),
+      ...rutinaSemana(),
+      ...nutricionSemana(),
+    ];
+  }
   final i = ahoraLima(ahora).difference(kLunes).inDays;
   return [
     ...planSincronizado(
       tareas: tareasSemana(),
-      eventos: eventosSemana(),
+      eventos: eventosSemana(feriados: feriados),
       prefs: prefsSemana,
       ahora: ahora,
       pagos: pagosSemana(),
+      rachaVencidas: racha,
     ),
     for (final a in metasDelDia(i)) solicitudMeta(a, ahora),
     for (final a in deudasSemana())
@@ -323,6 +347,9 @@ const kAbre = HoraDia(7, 15);
 List<Disparo> semanaCompleta({
   List<SolicitudAviso> Function(List<SolicitudAviso>, DateTime)? ajustar,
   Set<int> diasSinAbrir = const {},
+  Set<int> feriados = const {},
+  bool vacio = false,
+  List<SolicitudAviso> extra = const [],
 }) {
   final fuera = <Disparo>[];
   final abre = [
@@ -342,11 +369,26 @@ List<Disparo> semanaCompleta({
         break;
       }
     }
+    final pasados = [for (final d in fuera) d.s.copyWith(cuando: d.cuando)];
     var lista = materializar(
-      registroSemana(ahora),
+      // La lista de pasadas, como la lleva el sincronizador (sin tocarla).
+      [
+        ...registroSemana(
+          ahora,
+          racha: rachaConEntregados(null, pasados, const [], ahora),
+          feriados: feriados,
+          vacio: vacio,
+        ),
+        ...extra,
+      ],
       prefsSemana,
       ahora,
       sueno: franjasSemana(),
+      ocupado: vacio
+          ? const []
+          : franjasOcupado(eventosSemana(feriados: feriados)),
+      // Lo que ya sonó hoy (de la pasada anterior) cuenta para el tope.
+      pasados: pasados,
     );
     if (ajustar != null) lista = ajustar(lista, ahora);
     for (final s in lista) {
@@ -412,7 +454,16 @@ String lineaTexto(Disparo d) {
   final hh =
       '${p.hour.toString().padLeft(2, '0')}:'
       '${p.minute.toString().padLeft(2, '0')}';
-  return '$hh  ${d.s.nivel.etiqueta.padRight(10)}  '
+  final modo = d.s.callado ? 'callado' : 'suena  ';
+  return '$hh  $modo  ${d.s.nivel.etiqueta.padRight(10)}  '
       '${origen(d.s).padRight(16)}  ${sinEmojis(d.s.titulo)} | '
       '${sinEmojis(d.s.cuerpo)}';
 }
+
+/// Cuántos suenan (de esos, cuántos automáticos: sin contar lo que él puso)
+/// y cuántos entran callados.
+({int suenan, int automaticos, int callados}) cuentaDia(List<Disparo> l) => (
+  suenan: l.where((d) => !d.s.callado).length,
+  automaticos: l.where((d) => !d.s.callado && !esDeUsuario(d.s)).length,
+  callados: l.where((d) => d.s.callado).length,
+);

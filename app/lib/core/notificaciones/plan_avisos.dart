@@ -11,9 +11,11 @@ import 'package:matix/core/formatos.dart';
 import '../comandos/fechas_es.dart' show ahoraLima, limaAInstante;
 import '../notif_id.dart';
 import 'nivel_aviso.dart';
+import 'orden_dia.dart';
 import 'preferencias_notif.dart';
 
 export 'nivel_aviso.dart';
+export 'orden_dia.dart';
 
 // ─── Canales ─────────────────────────────────────────────────────────────
 
@@ -209,6 +211,7 @@ class SolicitudAviso {
     NivelAviso? nivel,
     this.tituloPublico,
     this.cuerpoPublico,
+    this.callado = false,
   }) : _politica = politica,
        _nivel = nivel;
 
@@ -251,6 +254,10 @@ class SolicitudAviso {
   final String? tituloPublico;
   final String? cuerpoPublico;
 
+  /// Entra a la barra sin sonar ni vibrar (choca con otro, ya sonaron
+  /// muchos ese día, o lo bajaste). Lo Urgente nunca entra callado.
+  final bool callado;
+
   /// Urgente, Importante o Normal. Lo pone quien arma el aviso; los
   /// guardados de antes (sin nivel) lo deducen del canal.
   NivelAviso get nivel => _nivel ?? canal.nivel;
@@ -263,6 +270,8 @@ class SolicitudAviso {
     String? grupo,
     PoliticaSilencio? politica,
     NivelAviso? nivel,
+    bool? callado,
+    String? payload,
   }) => SolicitudAviso(
     id: id ?? this.id,
     canal: canal,
@@ -270,7 +279,7 @@ class SolicitudAviso {
     cuerpo: cuerpo ?? this.cuerpo,
     cuando: cuando ?? this.cuando,
     repite: repite,
-    payload: payload,
+    payload: payload ?? this.payload,
     acciones: acciones,
     grupo: grupo ?? this.grupo,
     politica: politica ?? _politica,
@@ -282,6 +291,7 @@ class SolicitudAviso {
     tituloPublico: tituloPublico,
     // Un cuerpo nuevo (rehecho) ya no trae datos privados.
     cuerpoPublico: cuerpo != null ? null : cuerpoPublico,
+    callado: callado ?? this.callado,
   );
 
   Map<String, dynamic> toJson() => {
@@ -302,6 +312,7 @@ class SolicitudAviso {
     if (_nivel != null) 'n': _nivel.name,
     if (tituloPublico != null) 'tp': tituloPublico,
     if (cuerpoPublico != null) 'bp': cuerpoPublico,
+    if (callado) 'q': true,
   };
 
   static SolicitudAviso? fromJson(Map<String, dynamic> j) {
@@ -326,6 +337,7 @@ class SolicitudAviso {
         nivel: NivelAviso.deNombre(j['n'] as String?),
         tituloPublico: j['tp'] as String?,
         cuerpoPublico: j['bp'] as String?,
+        callado: (j['q'] as bool?) ?? false,
       );
     } catch (_) {
       return null;
@@ -415,8 +427,13 @@ List<SolicitudAviso> materializar(
   int? tope,
   Map<String, DateTime> hechos = const {},
   List<FranjaSueno> sueno = const [],
+  List<FranjaOcupado> ocupado = const [],
+  Map<String, AjusteAprendido> aprendido = const {},
+  List<SolicitudAviso> pasados = const [],
 }) {
   final repetidos = <SolicitudAviso>[];
+  // Lo repetido por el sistema (agua, comidas) que se arma día por día.
+  final porDia = <SolicitudAviso>[];
   var unicos = <SolicitudAviso>[];
   final vistos = <int>{};
   for (final s in registro) {
@@ -441,7 +458,7 @@ List<SolicitudAviso> materializar(
       final desde = hechoHasta != null && hechoHasta.isAfter(ahora)
           ? hechoHasta
           : ahora;
-      repetidos.add(r.copyWith(cuando: proximoDisparo(r, desde)));
+      porDia.add(r.copyWith(cuando: proximoDisparo(r, desde)));
       continue;
     }
     var cuando = s.cuando;
@@ -480,8 +497,36 @@ List<SolicitudAviso> materializar(
       unicos.add(s.copyWith(cuando: cuando));
     }
   }
+  for (final s in expandirRepetidos(porDia, ahora, hechos: hechos)) {
+    final f = s.canal == CanalNotif.sueno ? null : franjaDe(s.cuando, sueno);
+    if (f == null) {
+      unicos.add(s);
+    } else if (s.politica != PoliticaSilencio.omitir) {
+      unicos.add(s.copyWith(cuando: f.fin));
+    }
+  }
   unicos.sort((a, b) => a.cuando.compareTo(b.cuando));
-  unicos = aplicarTopeDiario(agruparAvisos(unicos));
+  // Menos y mejor (ver orden_dia.dart), en este orden.
+  unicos = aplicarAprendido(unicos, aprendido, ahora: ahora);
+  unicos = fundirNoche(
+    desayunoAlDespertar(unicos, sueno, ahora: ahora),
+    cerradoHasta: hechos[kClaveCierre],
+  );
+  unicos = esperarOcupado(unicos, ocupado, sueno: sueno, ahora: ahora);
+  unicos = juntarCercanos(
+    aguaMedida(unicos, anotadaHasta: hechos[kClaveAguaAnotada]),
+  );
+  unicos = topeNormal(
+    aplicarTopeDiario(agruparAvisos(unicos)),
+    pasados: pasados,
+    ahora: ahora,
+  );
+  unicos = topeSonoros(
+    noChocar(unicos),
+    yaSonaron: sonaronHoy(pasados, ahora),
+    ahora: ahora,
+  );
+  unicos = conInsistencia(unicos, sueno: sueno);
   if (tope == null) return [...repetidos, ...unicos];
   final libres = (tope - repetidos.length).clamp(0, unicos.length);
   if (libres >= unicos.length) return [...repetidos.take(tope), ...unicos];
@@ -530,7 +575,7 @@ String? tareaDeAviso(SolicitudAviso s) {
 
 /// Texto de una tarea cuyo recordatorio caía mientras dormías ([era]).
 String cuerpoTareaAlDespertar(DateTime era) =>
-    _conPunto('La pusiste para las ${_hhmm(era)} y no te quise despertar');
+    conPunto('La pusiste para las ${_hhmm(era)} y no te quise despertar');
 
 /// ¿Recuerda un evento (que tiene su propia hora y no se puede correr)?
 bool esDeEvento(SolicitudAviso s) => s.payload?.startsWith('evento:') ?? false;
@@ -554,7 +599,8 @@ List<SolicitudAviso> agruparAvisos(List<SolicitudAviso> ordenados) {
   final grupos = <String, List<SolicitudAviso>>{};
   final orden = <String>[];
   for (final s in ordenados) {
-    final k = s.canal.agrupa
+    // Lo Urgente nunca se junta: sale solo, con sus botones.
+    final k = s.canal.agrupa && s.nivel != NivelAviso.urgente
         ? '${s.canal.id}@${s.cuando.millisecondsSinceEpoch ~/ 60000}'
         : 'solo@${s.id}';
     (grupos[k] ??= []).add(s);
@@ -578,7 +624,17 @@ SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
     titulo: esPago
         ? '$n pagos para revisar'
         : '$n cosas para las ${_hhmm(primero.cuando)}',
-    cuerpo: '${enumerar(titulos)}.',
+    // Pagos distintos son frases distintas: una por cosa, con su punto.
+    cuerpo: esPago
+        ? frases(titulos)
+        : conPunto(
+            enumerar(
+              partesJuntas(
+                titulos,
+                minusculas: primero.canal != CanalNotif.recordatorios,
+              ),
+            ),
+          ),
     cuando: primero.cuando,
     payload: esPago ? 'pagos' : 'hoy',
     grupo: primero.grupo,
@@ -588,9 +644,23 @@ SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
     nivel: varios.map((s) => s.nivel).reduce((a, b) => a.max(b)),
     cuerpoPublico:
         varios.any((s) => s.tituloPublico != null || s.cuerpoPublico != null)
-        ? '${enumerar([for (final s in varios) s.tituloPublico ?? s.titulo])}.'
+        ? (esPago
+              ? frases([for (final s in varios) s.tituloPublico ?? s.titulo])
+              : conPunto(
+                  enumerar([
+                    for (final s in varios) s.tituloPublico ?? s.titulo,
+                  ]),
+                ))
         : null,
   );
+}
+
+/// Cosas distintas, una frase cada una: "¿Te llegó Sueldo? Era para el 8 de
+/// enero. Paga Luz, venció el 6 de enero." Más de [max]: "Y 2 más."
+String frases(List<String> items, {int max = 3}) {
+  final vis = [for (final t in items.take(max)) conPunto(t)];
+  final resto = items.length - vis.length;
+  return [...vis, if (resto > 0) 'Y $resto más.'].join(' ');
 }
 
 /// Deja como máximo [CanalNotif.topeDiario] avisos por canal y día de Lima
@@ -789,6 +859,7 @@ class OcurrenciaAviso {
     this.ubicacion,
     this.variosDias = false,
     this.repetido = false,
+    this.fin,
   });
   final String eventoId;
   final String titulo;
@@ -805,6 +876,9 @@ class OcurrenciaAviso {
   /// varios días): Despertar, A DORMIR, DOMINGO descanso.
   final bool repetido;
 
+  /// Cuándo termina (si se sabe): para no avisar lo Normal en la oficina.
+  final DateTime? fin;
+
   OcurrenciaAviso conRepetido(bool r) => OcurrenciaAviso(
     eventoId: eventoId,
     titulo: titulo,
@@ -815,6 +889,7 @@ class OcurrenciaAviso {
     ubicacion: ubicacion,
     variosDias: variosDias,
     repetido: r,
+    fin: fin,
   );
 
   Map<String, dynamic> toJson() => {
@@ -827,6 +902,7 @@ class OcurrenciaAviso {
     if (ubicacion != null) 'u': ubicacion,
     if (variosDias) 'v': true,
     if (repetido) 'x': true,
+    if (fin != null) 'f': fin!.toUtc().toIso8601String(),
   };
 
   static OcurrenciaAviso fromJson(Map<String, dynamic> j) => OcurrenciaAviso(
@@ -839,6 +915,7 @@ class OcurrenciaAviso {
     ubicacion: j['u'] as String?,
     variosDias: (j['v'] as bool?) ?? false,
     repetido: (j['x'] as bool?) ?? false,
+    fin: j['f'] == null ? null : DateTime.parse(j['f'] as String),
   );
 }
 
@@ -983,13 +1060,30 @@ List<DateTime> proximasHoras(DateTime ahora, HoraDia hora, int n) {
 }
 
 /// Lista "A, B y C" (con "y N más" si son muchas).
+/// [s] con punto final, salvo que ya cierre con signo ("¿Ya almorzaste?"
+/// no lleva "?.").
+String conPunto(String s) =>
+    RegExp(r'[.?!…]$').hasMatch(s.trimRight()) ? s : '$s.';
+
 String enumerar(List<String> items, {int max = 3}) {
   if (items.isEmpty) return '';
   final vis = items.take(max).toList();
   final resto = items.length - vis.length;
   if (resto > 0) return '${vis.join(', ')} y $resto más';
   if (vis.length == 1) return vis.first;
-  return '${vis.sublist(0, vis.length - 1).join(', ')} y ${vis.last}';
+  return '${vis.sublist(0, vis.length - 1).join(', ')} '
+      '${conjuncion(vis.last)} ${vis.last}';
+}
+
+/// "y" o "e" delante de [siguiente] ("Luz e Internet", "agua y hielo");
+/// con [o], "o" o "u" ("siete u ocho"). Mira el sonido, no la letra: "hi"
+/// + vocal ("hielo", "hierro") suena "y" y lleva "y".
+String conjuncion(String siguiente, {bool o = false}) {
+  final p = siguiente.replaceFirst(RegExp(r'^[¿¡"«(\s]+'), '').toLowerCase();
+  if (o) {
+    return RegExp(r'^h?[oóò]').hasMatch(p) ? 'u' : 'o';
+  }
+  return RegExp(r'^h?[iíì](?![aeiouáéíóú])').hasMatch(p) ? 'e' : 'y';
 }
 
 /// Texto del recordatorio de una tarea.
@@ -1005,13 +1099,12 @@ String cuerpoRecordatorioTarea(TareaAviso t, DateTime cuando) {
     if (dias == 1) return 'Es para mañana.';
     return 'Es para dentro de $dias días.';
   }
-  if (dias == 0) return _conPunto('Vence hoy a las ${_hhmm(v)}');
-  if (dias == 1) return _conPunto('Vence mañana a las ${_hhmm(v)}');
+  if (dias == 0) return conPunto('Vence hoy a las ${_hhmm(v)}');
+  if (dias == 1) return conPunto('Vence mañana a las ${_hhmm(v)}');
   return 'Vence en $dias días.';
 }
 
 /// Cierra con punto sin duplicarlo tras "p. m.".
-String _conPunto(String s) => s.endsWith('.') ? s : '$s.';
 
 /// Texto del recordatorio de un evento.
 String cuerpoRecordatorioEvento(OcurrenciaAviso o, DateTime cuando) {
@@ -1078,7 +1171,7 @@ List<String> nombresDelDia(
         ..sort((a, b) => a.inicio.compareTo(b.inicio));
   final primero = conHora.isEmpty
       ? ''
-      : _conPunto(
+      : conPunto(
           'Lo primero: ${conHora.first.titulo} a las '
           '${_hhmm(conHora.first.inicio)}',
         );
@@ -1092,7 +1185,12 @@ List<String> nombresDelDia(
     final n = conHora.length;
     return (
       'Buenos días',
-      'Hoy tienes ${n == 1 ? '1 evento' : '$n eventos'}. $primero',
+      n == 1
+          ? conPunto(
+              'Hoy: ${conHora.first.titulo} a las '
+              '${_hhmm(conHora.first.inicio)}',
+            )
+          : 'Hoy tienes $n eventos. $primero',
     );
   }
   return ('Buenos días', kNadaAgendado);
@@ -1215,8 +1313,12 @@ NivelAviso nivelRecordatorioTarea(TareaAviso t, DateTime cuando) {
 
 /// Urgente si suena a [kMinutosPorEmpezar] o menos de que empiece; si no,
 /// Importante.
+/// Lo que se repite (la oficina, una clase) es rutina: Importante, sin
+/// insistir.
 NivelAviso nivelRecordatorioEvento(OcurrenciaAviso o, DateTime cuando) =>
-    !o.todoElDia && o.inicio.difference(cuando).inMinutes <= kMinutosPorEmpezar
+    !o.todoElDia &&
+        !o.repetido &&
+        o.inicio.difference(cuando).inMinutes <= kMinutosPorEmpezar
     ? NivelAviso.urgente
     : NivelAviso.importante;
 
@@ -1344,6 +1446,9 @@ const _meses = [
 /// "6 de enero" de una fecha de pared.
 String diaDeMes(DateTime d) => '${d.day} de ${_meses[d.month - 1]}';
 
+/// Días después del vencimiento en que se recuerda un pago sin marcar.
+const kDiasPagoAtrasado = [1, 3, 7];
+
 /// Hora a la que avisan los pagos (Lima).
 const kHoraPagos = HoraDia(9, 0);
 
@@ -1391,21 +1496,27 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
     p.esIngreso
         ? '¿Te llegó ${p.nombre}? Era para el ${diaDeMes(dia)}'
         : 'Paga ${p.nombre}, ${vencio(dia, dias)}',
-    'Si ya lo hiciste, toca $boton.',
+    p.esIngreso
+        ? 'Si ya te llegó, toca $boton.'
+        : 'Si ya lo hiciste, toca $boton.',
     cuando,
   );
   final fuera = <SolicitudAviso>[];
   final hoy = _diaLima(ahora);
   final dia = DateTime.utc(p.fecha.year, p.fecha.month, p.fecha.day);
   if (dia.isBefore(hoy)) {
-    // Ya se pasó y sigue sin marcarse: un solo aviso, el próximo 9:00.
-    fuera.add(
-      atrasado(
-        dia,
-        hoy.difference(dia).inDays,
-        proximasHoras(ahora, kHoraPagos, 1).first,
-      ),
-    );
+    // Ya se pasó y sigue sin marcarse: al día siguiente (Urgente), y luego
+    // a los 3 y a los 7 días (Importante). No persigue todos los días: en
+    // Hoy y en Por pagar sigue a la vista.
+    for (final d in kDiasPagoAtrasado) {
+      final cuando = a9(dia.add(Duration(days: d)));
+      if (!cuando.isAfter(ahora)) continue;
+      final a = atrasado(dia, d, cuando);
+      fuera.add(
+        d == 1 && !p.esIngreso ? a : a.copyWith(nivel: NivelAviso.importante),
+      );
+      break;
+    }
     return fuera;
   }
   if (p.avisarDiasAntes > 0) {
@@ -1432,12 +1543,17 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
       sol(
         idPagoDia(p.id),
         p.esIngreso ? 'Hoy te llega ${p.nombre}' : 'Paga ${p.nombre} hoy',
-        'Si ya lo hiciste, toca $boton.',
+        (p.esIngreso
+            ? 'Si ya te llegó, toca $boton.'
+            : 'Si ya lo hiciste, toca $boton.'),
         enDia,
+        // Plata que te llega no es urgente (no insiste).
+        nivel: p.esIngreso ? NivelAviso.importante : NivelAviso.urgente,
       ),
     );
   }
-  fuera.add(atrasado(dia, 1, a9(dia.add(const Duration(days: 1)))));
+  final a = atrasado(dia, 1, a9(dia.add(const Duration(days: 1))));
+  fuera.add(p.esIngreso ? a.copyWith(nivel: NivelAviso.importante) : a);
   return fuera;
 }
 
@@ -1695,21 +1811,41 @@ List<SolicitudAviso> avisosDeTareas({
   required DateTime ahora,
   Set<String> ritualesPush = const {},
   Set<String>? avisadasEnLaTarde,
+  RachaVencidas? racha,
 }) {
   final fuera = <SolicitudAviso>[];
 
   final horas = proximasHoras(ahora, prefs.horaVencidas, kDiasVencidas);
+  // La racha avanza con cada día que se planea (como si hubiera salido).
+  var r = racha;
   for (var i = 0; i < horas.length; i++) {
     final h = horas[i];
     final hoy = prefs.recordatorios
         ? tareasSinHoraDelDia(tareas, _diaLima(h))
         : const <TareaAviso>[];
-    final atrasadas = prefs.vencidas
+    var atrasadas = prefs.vencidas
         ? atrasadasA(tareas, h)
         : const <TareaAviso>[];
-    final texto = textoTarde(hoy, atrasadas);
+    // La misma lista sin tocar no sale todos los días (ver turnoVencidas).
+    final firma = firmaVencidas([for (final t in atrasadas) t.id]);
+    var turno = atrasadas.isEmpty
+        ? TurnoVencidas.normal
+        : turnoVencidas(firma, r, h);
+    if (turno == TurnoVencidas.no) atrasadas = const [];
+    // La salida va sola: con cosas de hoy, ese día sale lo de hoy.
+    if (turno == TurnoVencidas.salida && hoy.isNotEmpty) {
+      atrasadas = const [];
+      turno = TurnoVencidas.no;
+    }
+    final texto = turno == TurnoVencidas.salida
+        ? textoSalidaVencidas([for (final t in atrasadas) t.titulo])
+        : textoTarde(hoy, atrasadas);
     if (texto == null) continue;
     final hayAtrasadas = atrasadas.isNotEmpty;
+    if (hayAtrasadas) {
+      r = rachaSiguiente(r, firma, h, salida: turno == TurnoVencidas.salida);
+    }
+    final salida = turno == TurnoVencidas.salida;
     fuera.add(
       SolicitudAviso(
         id: idVencidas(i),
@@ -1717,12 +1853,21 @@ List<SolicitudAviso> avisosDeTareas({
         titulo: texto.$1,
         cuerpo: texto.$2,
         cuando: h,
-        payload: hayAtrasadas ? 'vencidas' : 'hoy',
-        acciones: hayAtrasadas ? AccionesAviso.vencidas : AccionesAviso.ninguna,
+        clave: hayAtrasadas ? '$kClaveVencidas$firma' : null,
+        payload: salida
+            ? kPayloadSalidaVencidas
+            : hayAtrasadas
+            ? 'vencidas'
+            : 'hoy',
+        acciones: hayAtrasadas && !salida
+            ? AccionesAviso.vencidas
+            : AccionesAviso.ninguna,
         grupo: GrupoAviso.sync,
         politica: PoliticaSilencio.mover,
         exacto: false,
-        nivel: hayAtrasadas ? NivelAviso.urgente : NivelAviso.importante,
+        // Sale todos los días: Importante (no insiste). Lo Urgente es la
+        // tarea que vence a su hora, no la lista de lo pasado.
+        nivel: NivelAviso.importante,
         lineas: hoy.isNotEmpty && hayAtrasadas
             ? [
                 for (final t in hoy) 'Hoy: ${t.titulo}',
@@ -1776,6 +1921,7 @@ List<SolicitudAviso> avisosDeTareas({
           cuando: horas[i],
           payload: kPayloadCierre,
           grupo: GrupoAviso.sync,
+          clave: kClaveCierre,
         ),
       );
     }
@@ -1801,6 +1947,7 @@ List<SolicitudAviso> planSincronizado({
   LoImportante? loImportante,
   Map<DateTime, String> motivaciones = const {},
   Set<String>? avisadasEnLaTarde,
+  RachaVencidas? rachaVencidas,
 }) {
   final fuera = <SolicitudAviso>[];
 
@@ -1844,6 +1991,7 @@ List<SolicitudAviso> planSincronizado({
       ahora: ahora,
       ritualesPush: ritualesPush,
       avisadasEnLaTarde: avisadasEnLaTarde,
+      racha: rachaVencidas,
     ),
   );
 

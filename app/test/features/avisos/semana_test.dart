@@ -23,16 +23,28 @@ void main() {
     expect(dentro, isEmpty);
   });
 
-  test('el cierre del día sale antes de dormir, nunca a las 6 am', () {
-    final cierres = [
-      for (final d in semana)
-        if (d.s.payload == kPayloadCierre) d,
-    ];
-    expect(cierres, hasLength(7));
-    for (final c in cierres) {
-      expect(_min(c.cuando), 21 * 60 + 30, reason: lineaTexto(c));
-    }
-  });
+  test(
+    'el cierre del día va dentro de "En una hora a dormir", nunca a las 6 am',
+    () {
+      final cierres = [
+        for (final d in semana)
+          if (d.s.payload == kPayloadCierre) d,
+      ];
+      expect(cierres, hasLength(7));
+      for (final c in cierres) {
+        expect(_min(c.cuando), 21 * 60, reason: lineaTexto(c));
+        expect(c.s.titulo, 'En una hora a dormir: cierra el día');
+      }
+      // La noche tiene 2 avisos, no 3.
+      for (var i = 0; i < 7; i++) {
+        final noche = lineaDelDia(
+          i,
+          semana,
+        ).where((d) => _min(d.cuando) >= 21 * 60).toList();
+        expect(noche, hasLength(2), reason: kDias[i]);
+      }
+    },
+  );
 
   test('una tarea que caía de noche sale al despertar con texto de ahora', () {
     final banco = semana.singleWhere((d) => d.s.titulo == 'Llamar al banco');

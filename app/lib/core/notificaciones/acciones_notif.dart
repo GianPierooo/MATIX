@@ -90,6 +90,7 @@ Future<void> atenderAccionNotif({
     final svc = servicio ?? NotificacionesService();
     await svc.inicializar();
     await RegistroAvisos.anotarAccion(notifId, accion);
+    await svc.soltarInsistencia(notifId);
 
     if (accion == AccionNotif.hecho) {
       final tareaId = tareaDePayload(payload);
@@ -175,6 +176,7 @@ Future<void> _sacarDeLosAvisosDelDia(
         ahora: ahora,
         ritualesPush: await RegistroAvisos.ritualesPush(),
         avisadasEnLaTarde: await RegistroAvisos.leerAvisadasTarde(ahora),
+        racha: await RegistroAvisos.rachaVencidas(),
       ),
     );
   } catch (e) {

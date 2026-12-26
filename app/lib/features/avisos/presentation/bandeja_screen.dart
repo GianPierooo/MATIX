@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/notificaciones/nivel_aviso.dart';
+import '../../../core/notificaciones/orden_dia.dart' show AjusteAprendido;
 import '../../../core/notificaciones/registro_avisos.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../../core/movimiento.dart';
@@ -12,6 +13,9 @@ import '../../../widgets/matix_personaje.dart';
 import '../../../widgets/refresco_matix.dart';
 import '../../hoy/domain/aviso_hoy.dart';
 import '../../hoy/providers/avisos_hoy_providers.dart';
+import '../../../core/undo_snackbar.dart';
+import '../application/aprender_avisos_app.dart';
+import '../domain/aprender_avisos.dart';
 import '../domain/bandeja.dart';
 import 'notificaciones_screen.dart';
 
@@ -35,6 +39,7 @@ class BandejaAvisosScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(bandejaProvider);
+    final pregunta = ref.watch(preguntaAvisoProvider).valueOrNull;
     // Lo que es solo de Hoy (¿Cómo te fue?) no es un aviso.
     final pendientes = [
       for (final a
@@ -75,6 +80,8 @@ class BandejaAvisosScreen extends ConsumerWidget {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                   children: _escalonar([
+                    if (pregunta != null)
+                      PreguntaAvisoTarjeta(pregunta: pregunta),
                     if (pendientes.isNotEmpty) ...[
                       const _Seccion('PENDIENTE HOY'),
                       for (final a in pendientes) _Pendiente(aviso: a),
@@ -432,4 +439,101 @@ class _Mensaje extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// "¿Bajo este aviso?": sale una sola vez por tipo, cuando sonó muchas veces
+/// seguidas sin que lo atendieras (ver aprender_avisos.dart). Nunca cambia
+/// nada sin que elijas.
+class PreguntaAvisoTarjeta extends ConsumerWidget {
+  const PreguntaAvisoTarjeta({super.key, required this.pregunta});
+  final PreguntaAviso pregunta;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = textoPregunta(pregunta.cuenta);
+    final svc = ref.read(notificacionesServiceProvider);
+
+    Future<void> responder(AjusteAprendido? a, String hecho) async {
+      await responderPregunta(svc, pregunta.tipo, a);
+      ref.invalidate(preguntaAvisoProvider);
+      if (!context.mounted) return;
+      if (a == null) {
+        mostrarAviso(context, hecho);
+        return;
+      }
+      mostrarSnackbarDeshacer(
+        context,
+        mensaje: hecho,
+        onUndo: (_) => deshacerAjuste(svc, pregunta.tipo),
+      );
+    }
+
+    Future<void> otraHora() async {
+      final m = pregunta.cuenta.hora ?? 12 * 60;
+      final h = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
+        helpText: '¿A qué hora te sirve?',
+      );
+      if (h == null) return;
+      final a = ajusteAOtraHora(m, h.hour * 60 + h.minute);
+      if (a == null) return;
+      await responder(a, 'Listo, lo paso a las ${h.format(context)}.');
+    }
+
+    return Semantics(
+      container: true,
+      child: Card(
+        margin: const EdgeInsets.only(top: 8),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t.titulo,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(t.cuerpo, style: TextStyle(color: MatixColors.muted)),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 4,
+                children: [
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 44),
+                    ),
+                    onPressed: () => responder(
+                      const AjusteAprendido(callado: true),
+                      'Listo, llegará callado.',
+                    ),
+                    child: const Text('Sí, callado'),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 44),
+                    ),
+                    onPressed: otraHora,
+                    child: const Text('A otra hora'),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 44),
+                      foregroundColor: MatixColors.muted,
+                    ),
+                    onPressed: () => responder(null, 'Va, lo dejo como está.'),
+                    child: const Text('No, déjalo'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
