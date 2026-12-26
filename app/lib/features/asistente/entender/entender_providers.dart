@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart' as fechas;
+import '../../../core/notificaciones_service.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../ejercicio/providers/ejercicio_providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
+import '../../finanzas/application/avisos_programados.dart';
 import '../../finanzas/application/finanzas_chat.dart';
 import '../../finanzas/application/tipo_cambio.dart';
 import '../../finanzas/domain/catalogo_finanzas.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
+import '../../metas/providers/metas_providers.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../sueno/providers/sueno_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
@@ -47,6 +50,12 @@ final guardadorCosasProvider = Provider<GuardadorCosas>((ref) {
         .read(alarmaNativaProvider)
         .crearEnReloj(hora: h, minuto: m, mensaje: 'Matix'),
     deudaPorFrase: (f) => ref.read(finanzasChatProvider).intentar(f),
+    metasCompra: ref.watch(metasRepoProvider),
+    metas: () => ref.read(metasRepositoryProvider),
+    avisarPago: (p) =>
+        aplicarAvisosProgramados(ref.read(notificacionesServiceProvider), [p]),
+    quitarAvisosPago: (id) =>
+        cancelarAvisosProgramado(ref.read(notificacionesServiceProvider), id),
   );
 });
 

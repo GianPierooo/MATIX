@@ -139,7 +139,7 @@ final rePregunta = RegExp(
   r'^(?:[¿?]\s*)?(?:y\s+)?(?:'
   r'cuant[oa]s?|cuando|cual|cuales|quien|quienes|donde|como\s+(?!yo)|a\s+que|en\s+que|para\s+que|de\s+que|por\s+que|'
   r'que\s+(?!el\b|la\b|los\b|las\b|un\b|una\b|mi\b|tengo\s+que\b(?!\s+hacer\b)|hay\s+que\b|puedes\b|vuelva\b|buen|bien|lindo|chevere|rico|feo|tal\s+estas)|'
-  r'(?:dime|dame|muestrame|ensename|cuentame(?!\s+(?:un|otro)\s+(?:chiste|cuento))|quiero\s+(?:saber|ver)|me\s+dices|sabes)\s+|'
+  r'(?:dime|dame|muestrame|ensename|cuentame(?!\s+(?:un|otro)\s+(?:chiste|cuento))|quiero\s+(?:saber|ver(?!\s+(?:(?:la|el|una?|al|a)\s+)?(?:pelicula|serie|partido|final|concierto|obra|novela|capitulo|doctor|medico|dentista)))|me\s+dices|sabes)\s+|'
   r'(?:tengo|hay)\s+(?:algo|clases?\s+(?:hoy|manana)$|tiempo|espacio|hueco|pendientes$)|(?:tengo|hay)\s+(?:tareas|pendientes|cosas)\s+(?:vencid|atrasad|pendient|para\s+(?:hoy|manana))[a-z]*$|va\s+a\s+(?:llover|hacer)|llueve|'
   r'(?:estoy|estare)\s+(?:libre|ocupad)|mis\s+(?:tareas|pendientes|gastos|metas|eventos)|mi\s+(?:agenda|saldo|balance|dia)(?:\s|$)|'
   r'(?:me|nos)\s+alcanza|se\s+me\s+(?:cruza|cruzan|junta|juntan)|he\s+(?:dormido|gastado|entrenado|comido|ahorrado|tomado|bajado|subido)\b|(?:ya\s+)?(?:pague|gaste|entrene|cobre)\s+.*\bo\s+no$|(?:hay|tengo|queda|quedan)\s+(?:algun|alguna|alguien)|puedo\s+(?:gastar|comprar(?:me)?)|llego\s+a\s+fin\s+de\s+mes|(?:lista|listame|resumen|resumeme)\b|convierte|calcula|\d+\s*(?:mas|menos|por|entre|x)\s*\d+$)',

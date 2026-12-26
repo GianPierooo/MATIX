@@ -5,8 +5,11 @@
 /// [ajusteSaldosPorDeudas] lo suma a los saldos por cuenta.
 library;
 
+import '../../../core/comandos/plazo_dicho.dart';
+import '../../../core/formatos.dart' show numeroMatix;
 import 'catalogo_finanzas.dart';
 import 'captura_rapida.dart' show montoDeTexto;
+import 'moneda.dart' show tipoCambioReferencia;
 
 enum DireccionDeuda { meDeben, debo }
 
@@ -193,8 +196,13 @@ class OrdenDeuda {
     this.cuenta,
     this.nota = '',
     this.dia,
+    this.plazo,
     this.todo = false,
+    this.dolares,
   });
+
+  /// Lo dicho en dólares; [monto] ya va en soles.
+  final double? dolares;
 
   /// «Luis ya me pagó todo».
   final bool todo;
@@ -216,6 +224,32 @@ class OrdenDeuda {
 
   /// El día pasado que se dijo, normalizado: «ayer», «lunes».
   final String? dia;
+
+  /// Para cuándo es, normalizado: «viernes», «fin de mes».
+  final String? plazo;
+
+  /// La misma deuda dicha completa, ya con [quien]: sirve de ejemplo y para
+  /// volver a leerla cuando contesta solo el nombre.
+  String conPersona(String quien, DateTime hoy) {
+    final v = vence(hoy);
+    final m = dolares == null
+        ? numeroMatix(monto!, hastaDecimales: 2)
+        : '${numeroMatix(dolares!, hastaDecimales: 2)} dólares';
+    const meses = [
+      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', //
+      'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    ];
+    final cuando = v == null ? '' : ' para el ${v.day} de ${meses[v.month - 1]}';
+    return direccion == DireccionDeuda.debo
+        ? 'le debo $m a $quien$cuando'
+        : '$quien me debe $m$cuando';
+  }
+
+  /// El día en que vence, si se dijo.
+  DateTime? vence(DateTime hoy) {
+    final v = plazo == null ? null : diaDePlazo(plazo!, hoy);
+    return v == null ? null : DateTime(v.year, v.month, v.day);
+  }
 
   DateTime fecha(DateTime hoy) {
     final h = DateTime(hoy.year, hoy.month, hoy.day);
@@ -351,7 +385,90 @@ final RegExp _reGeneral = RegExp(
   r'(?:mis\s+)?deudas|(?:mis\s+)?prestamos|cuanto\s+me\s+deben|cuanto\s+debo)$',
 );
 
-({String n, String? dia}) _limpiaDeuda(String texto) {
+/// «me paga el lunes», «se los devuelvo a fin de mes», «vence el 5».
+final _venceDicho = RegExp(
+  '(?:\\s+(?:y|que|pero))?\\s+(?:(?:ella|el|ellos)\\s+)?(?:(?:dijo|dijeron|dice|quedo|quedaron|quedamos|prometio)\\s+(?:que|en(?:\\s+que)?)\\s+)?'
+  '(?:(?:se|me|te|le|les|nos)\\s+)?(?:(?:lo|la|los|las)\\s+)?'
+  '(?:vencen?|pagan?|pagaran?|devuelven?|devolveran?|cancelan?|pago|pagare|devuelvo|devolvere|cancelo|'
+  '(?:va|van|voy)\\s+a\\s+(?:pagar|devolver|cancelar)|(?:tiene|tienen|tengo|hay)\\s+que\\s+(?:pagar|devolver|cancelar)|quedo\\s+en\\s+(?:pagar|devolver)|es|son|para\\s+(?:pagar|devolver))'
+  '(?:me|se|le|les)?(?:lo|la|los|las)?'
+  '\\s+(?:(?:para|hasta|antes\\s+de(?:l)?|a\\s+mas\\s+tardar|maximo|a|en)\\s+)*($plazoRe)(?=\\s|\$)',
+);
+final _paraDicho = RegExp(
+  '\\s+(?:para|hasta|antes\\s+de(?:l)?|a\\s+mas\\s+tardar|(?:como\\s+)?maximo)\\s+($plazoRe)(?=\\s|\$)',
+);
+final _plazoSuelto = RegExp('(?:^|\\s)(?:(?:a|en|desde)\\s+)?($plazoRe)(?=\\s|\$)');
+
+/// Quita de [n] para cuándo es. «le debo 50 a Luis el viernes» mira al
+/// viernes que viene; «le presté 50 el viernes», al que pasó.
+({String n, String? plazo}) _sacaPlazo(String n) {
+  // «el viernes Ana me paga los 30 que me debe».
+  final suyo = RegExp(
+    '^(?:($plazoRe)\\s+)?([a-z][a-z ]*?)\\s+me\\s+(?:paga|devuelve|cancela|va\\s+a\\s+(?:pagar|devolver)|tiene\\s+que\\s+(?:pagar|devolver))\\s+(?:($plazoRe)\\s+)?(?:los\\s+)?(\\d[\\d.,]*)(?:\\s+soles)?\\s+que\\s+(?:me\\s+debe|le\\s+preste|me\\s+presto)(?:\\s+($plazoRe))?\$',
+  ).firstMatch(n);
+  if (suyo != null) {
+    return (
+      n: '${suyo[2]} me debe ${suyo[4]}',
+      plazo: suyo[1] ?? suyo[3] ?? suyo[5],
+    );
+  }
+  final mio = RegExp(
+    '^(?:($plazoRe)\\s+)?(?:le\\s+(?:pago|devuelvo|cancelo)|(?:tengo|hay)\\s+que\\s+(?:pagar|devolver)(?:le)?|voy\\s+a\\s+(?:pagar|devolver)(?:le)?)\\s+(?:($plazoRe)\\s+)?(?:a\\s+([a-z][a-z ]*?)\\s+)?(?:los\\s+)?(\\d[\\d.,]*)(?:\\s+soles)?\\s+que\\s+le\\s+debo(?:\\s+a\\s+([a-z][a-z ]*?))?(?:\\s+($plazoRe))?\$',
+  ).firstMatch(n);
+  if (mio != null && (mio[3] ?? mio[5]) != null) {
+    return (
+      n: 'le debo ${mio[4]} a ${mio[3] ?? mio[5]}',
+      plazo: mio[1] ?? mio[2] ?? mio[6],
+    );
+  }
+  if (!RegExp(
+    r'\b(?:deb[eo]n?|adeud[ao]n?|deuda|debiendo|preste|presto|prestaron|prestado|prestamo|fie|fio|fiaron|tienen?\s+que\s+(?:pagar|devolver))\b',
+  ).hasMatch(n)) {
+    return (n: n, plazo: null);
+  }
+  ({String n, String? plazo}) sin(RegExpMatch m) => (
+    n: '${n.substring(0, m.start)} ${n.substring(m.end)}'
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim(),
+    plazo: m[1],
+  );
+  final v = _venceDicho.firstMatch(n) ?? _paraDicho.firstMatch(n);
+  // «le debo 50 para el lunes»; «Ana me tiene que pagar 50» sigue abajo.
+  if (v != null && RegExp(r'\d').hasMatch(n.substring(0, v.start))) return sin(v);
+  final presente = RegExp(
+    r'\b(?:debo|deben?|adeudo|adeudan?|deuda|tienen?\s+que\s+(?:pagar|devolver))\b',
+  ).hasMatch(n);
+  for (final m in _plazoSuelto.allMatches(n)) {
+    final d = m[1]!;
+    if (d.startsWith('hoy') || RegExp(r'^\s+pasado').hasMatch(n.substring(m.end))) continue;
+    // «desde el lunes» ya empezó; «le presté 50 el lunes», también.
+    if (n.substring(m.start, m.end).trim().startsWith('desde')) continue;
+    final ambiguo = RegExp(
+      '^(?:(?:el|este|la)\\s+)?(?:${_diasSemana.join('|')})\$|^(?:el\\s+)?(?:dia\\s+)?\\d|quincena|^[a-z]+\$',
+    ).hasMatch(d);
+    if (presente || !ambiguo || d == 'manana') return sin(m);
+  }
+  return (n: n, plazo: null);
+}
+
+/// ¿[sigue] completa la deuda de [antes] (ya normalizados)? «Marco» + «me debe
+/// 30», «Ana me debe 30» + «me paga el lunes».
+bool sigueLaDeuda(String antes, String sigue) {
+  if (RegExp(r'^(?:(?:el|la|mi|don|dona)\s+)?[a-z]+(?:\s+[a-z]+){0,2}$').hasMatch(antes) &&
+      _esPersona(antes, AccionDeuda.prestamo, DireccionDeuda.meDeben) &&
+      !RegExp(r'\b(?:[a-z]{2,}[aei]r|hoy|ayer|manana)\b').hasMatch(antes) &&
+      RegExp(r'^me\s+(?:deben?|presto|fio|debia)\s.*\d').hasMatch(sigue)) {
+    return true;
+  }
+  if (!hablaDeDeuda(antes)) return false;
+  final m = _venceDicho.firstMatch(' $sigue') ??
+      RegExp(
+        '^\\s*(?:y\\s+)?(?:(?:hay|tengo)\\s+que|debo|voy\\s+a)\\s+(?:devolver|pagar)(?:sel[oa]s?|l[oa]s?|les?)?\\s+(?:(?:para|hasta|en|a)\\s+)?(?:$plazoRe)',
+      ).firstMatch(' $sigue');
+  return m != null && m.start == 0 && m.end == sigue.length + 1;
+}
+
+({String n, String? dia, String? plazo}) _limpiaDeuda(String texto) {
   var n = normalizarTexto(texto)
       .replaceAll(RegExp(r'[¿?¡!;:]|,(?!\d)'), ' ')
       .replaceAll(RegExp(r'\.+\s*$'), '')
@@ -366,6 +483,29 @@ final RegExp _reGeneral = RegExp(
   );
   n = n.replaceFirst(RegExp(r'\bme\s+quede\s+debiendo\b'), 'quede debiendo');
   n = n.replaceAll(RegExp(r'\s*\b(?:todavia|aun|recien|ya)\b'), '').trim();
+  // Las mil formas de decir «me debe» y «le debo».
+  n = n
+      .replaceFirst(
+        RegExp(
+          r'\b(?:quedo|quedaron|quedamos)\s+en\s+(?:que\s+)?(?:pagarme|devolverme|me\s+(?:paga|pagaba|devuelve|devolvia))(?=\s)|\b(?:prometio|dijo\s+que\s+va\s+a)\s+(?:pagarme|devolverme)(?=\s)',
+        ),
+        'me debe',
+      )
+      .replaceFirstMapped(
+        RegExp(
+          r'^(?:saque|pedi|compre|me\s+lleve)\s+(?:al\s+)?(?:fiado|credito)\s+(.*?\d.*?)\s+(?:donde|de|en|a|con)\s+(?=[a-z])',
+        ),
+        (m) => 'le debo ${m[1]} a ',
+      )
+      .replaceFirstMapped(
+        RegExp(
+          r'^(?:tengo\s+que|hay\s+que|voy\s+a|me\s+toca)\s+devolver(?:le)?\s+(?:a|al)\s+([a-z][a-z ]*?)\s+(?:los\s+)?(?=\d)',
+        ),
+        (m) => 'le debo a ${m[1]} ',
+      )
+      .replaceFirst(RegExp(r'(?<=\b(?:debe|deben|debo|presto|preste)\s)(?:lo\s+(?=del?\s)|(?:plata|dinero)\s+(?=.*\d))'), '');
+  final p = _sacaPlazo(n);
+  n = p.n;
   String? dia;
   n = n.replaceFirstMapped(
     RegExp(
@@ -402,16 +542,24 @@ final RegExp _reGeneral = RegExp(
     ),
     '',
   );
-  return (n: n.replaceAll(RegExp(r'\s+'), ' ').trim(), dia: dia);
+  return (n: n.replaceAll(RegExp(r'\s+'), ' ').trim(), dia: dia, plazo: p.plazo);
 }
 
 /// Entiende una frase de deudas. Con [cuentasNombres] se quitan del final
 /// las cuentas dichas («a Juan con yape» → persona Juan).
-OrdenDeuda? detectarDeuda(String texto, {List<String> cuentasNombres = const []}) {
+OrdenDeuda? detectarDeuda(
+  String texto, {
+  List<String> cuentasNombres = const [],
+  double? tipoCambio,
+}) {
   if (texto.trim().isEmpty || texto.length > 120) return null;
   final limpia = _limpiaDeuda(texto);
   var n = limpia.n;
   if (n.isEmpty) return null;
+  // Las deudas van en soles: lo dicho en dólares se convierte y se anota.
+  final enDolares = RegExp(r'(?<=\d)\s*(?:dolares|dolar|usd)\b');
+  final usd = enDolares.hasMatch(n);
+  if (usd) n = n.replaceFirst(enDolares, '');
   // «… con yape» / «… por banco» al final no es parte del nombre.
   String? cuenta;
   for (final c in cuentasNombres) {
@@ -461,8 +609,13 @@ OrdenDeuda? detectarDeuda(String texto, {List<String> cuentasNombres = const []}
     for (final (re, accion, dir, gMonto, gPersona, gMotivo) in _formas) {
       final x = re.firstMatch(frase);
       if (x == null) continue;
-      final monto = gMonto == null ? null : montoDeTexto(x.group(gMonto)!);
-      if (gMonto != null && monto == null) continue;
+      final dicho = gMonto == null ? null : montoDeTexto(x.group(gMonto)!);
+      if (gMonto != null && dicho == null) continue;
+      final monto = !usd || dicho == null
+          ? dicho
+          : double.parse(
+              (dicho * (tipoCambio ?? tipoCambioReferencia)).toStringAsFixed(2),
+            );
       var persona = gPersona == null ? '' : x.group(gPersona)!.trim();
       if (gPersona != null && !_esPersona(persona, accion, dir)) continue;
       // Un abono sin nombre («me pagaron 80») es plata que entró, no deuda.
@@ -475,8 +628,14 @@ OrdenDeuda? detectarDeuda(String texto, {List<String> cuentasNombres = const []}
         _cap(comoLoDijo(persona)),
         monto,
         cuenta: cuenta,
-        nota: comoLoDijo(motivo.trim()),
+        nota: [
+          if (usd && dicho != null)
+            'US\$ ${numeroMatix(dicho, hastaDecimales: 2)}',
+          if (motivo.trim().isNotEmpty) comoLoDijo(motivo.trim()),
+        ].join(', '),
+        dolares: usd ? dicho : null,
         dia: limpia.dia,
+        plazo: limpia.plazo,
         todo: todo,
       );
     }

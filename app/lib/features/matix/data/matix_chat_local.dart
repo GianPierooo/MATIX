@@ -16,6 +16,7 @@ import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/tiempo.dart' show tiemposDe;
 import '../../asistente/entender/guardar_cosas.dart';
+import '../../asistente/entender/plata_y_metas.dart';
 import '../../asistente/entender/vocabulario.dart' show reConQue;
 import '../../asistente/nlu/compuestos.dart';
 import '../../asistente/nlu/difuso.dart';
@@ -32,7 +33,10 @@ import '../../atajos/data/atajos_repository.dart';
 import '../../atajos/domain/atajo.dart';
 import '../../finanzas/domain/captura_rapida.dart' show parsearMovimiento;
 import '../../finanzas/domain/catalogo_finanzas.dart' show ArbolCategorias;
+import '../../finanzas/domain/deudas.dart' show AccionDeuda, OrdenDeuda, detectarDeuda;
 import '../../finanzas/domain/movimiento.dart' show TipoMovimiento;
+import '../../finanzas/domain/pagos.dart' show fechaDePago;
+import '../../finanzas/domain/planificacion.dart' show Frecuencia;
 import '../../tareas/data/tareas_repository.dart';
 import '../../tareas/domain/ordenes_tareas.dart';
 import '../../tareas/domain/tarea.dart';
@@ -430,6 +434,7 @@ class MatixChatLocal implements MatixChatRepository {
         await _porCosas(mensaje, limpio, ahora) ??
         await _entender(limpio, ahora);
     if (entendido != null) {
+      if (_espera == null) await _esperarQuien(limpio, entendido);
       _recordarUltima(mensaje, entendido, ahora);
       return charla == null
           ? entendido
@@ -1103,6 +1108,41 @@ class MatixChatLocal implements MatixChatRepository {
         if (!rango) return null;
         final de = RegExp(r'^de').hasMatch(r) ? '' : 'de ';
         return enviar(historial: const [], mensaje: '${e.verbo} $de$respuesta');
+      case _EsperaCosas():
+        final t = await _resolverCosas(e, respuesta, ahora);
+        final u = t.deshacer;
+        if (u != null) {
+          _ultima = null;
+          _deshacible = (deshacer: u, tablas: t.tablasCambiadas, cuando: ahora);
+        }
+        final charla = _conversador;
+        return charla != null && charla.abierta && _espera == null && t.opciones == null
+            ? charla.volver(t, ahora)
+            : t;
+      case _EsperaQuien():
+        // "Ana", "a mi primo": lo demás es otro tema.
+        final quien = respuesta
+            .trim()
+            .replaceFirst(
+              RegExp(r'^(?:a|al|es|fue|de)\s+', caseSensitive: false),
+              '',
+            )
+            .replaceAll(RegExp(r'[.!,]+$'), '');
+        final frase = e.deuda.conPersona(quien, ahora);
+        final o = quien.split(' ').length > 4 || RegExp(r'\d').hasMatch(quien)
+            ? null
+            : detectarDeuda(frase);
+        if (o == null ||
+            o.persona.isEmpty ||
+            fechas.normFecha(o.persona) !=
+                fechas.normFecha(quien.replaceFirst(
+                  RegExp(r'^(?:el|los)\s+', caseSensitive: false),
+                  '',
+                )) ||
+            RegExp(r'^(?:hola|gracias|ok|ya|listo|nadie|olvidalo|cancela|dejalo|nada)\b').hasMatch(r)) {
+          return null;
+        }
+        return enviar(historial: const [], mensaje: frase);
       case _EsperaAtajo():
         return _resolverAtajo(e, respuesta, ahora);
       case _EsperaFrase():
@@ -1172,6 +1212,19 @@ class _EsperaMeridiano extends _Espera {
 class _EsperaSueno extends _Espera {
   const _EsperaSueno(this.verbo);
   final String verbo;
+}
+
+/// Pagos y metas a los que les falta algo; se pregunta por el primero.
+class _EsperaCosas extends _Espera {
+  const _EsperaCosas(this.cola, {this.yaRecordado = false});
+  final List<Cosa> cola;
+  final bool yaRecordado;
+}
+
+/// Una deuda a la que solo le falta de quién es.
+class _EsperaQuien extends _Espera {
+  const _EsperaQuien(this.deuda);
+  final OrdenDeuda deuda;
 }
 
 class _EsperaEleccion extends _Espera {

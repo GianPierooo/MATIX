@@ -1,5 +1,6 @@
 import '../../../core/comandos/fechas_ampliadas.dart';
 import 'momentos.dart';
+import 'plata_y_metas.dart' show MetaDicha, PagoDicho;
 
 /// Qué es cada cosa que se dijo.
 enum TipoCosa {
@@ -9,6 +10,10 @@ enum TipoCosa {
   ingreso,
   transferencia,
   deuda,
+
+  /// Algo por pagar: "mañana pago 80 de internet".
+  pago,
+  meta,
   comida,
   agua,
   peso,
@@ -54,7 +59,15 @@ class Cosa {
     this.noAntes,
     this.dudaHora = false,
     this.momento,
+    this.pago,
+    this.meta,
   });
+
+  /// Cómo se paga; el monto y el día que valen son los de la cosa.
+  final PagoDicho? pago;
+
+  /// Qué meta es; la cantidad y el límite que valen son los de la cosa.
+  final MetaDicha? meta;
 
   /// "saliendo del trabajo": la hora la pone la agenda al guardar.
   final MomentoDicho? momento;
@@ -120,6 +133,9 @@ class Cosa {
     bool? dudaHora,
     MomentoDicho? momento,
     bool sinMomento = false,
+    MetaDicha? meta,
+    PagoDicho? pago,
+    RecurrenciaLeida? recurrencia,
   }) => Cosa(
     tipo: tipo ?? this.tipo,
     texto: texto ?? this.texto,
@@ -128,7 +144,7 @@ class Cosa {
     conHora: conHora ?? this.conHora,
     fin: sinFin ? null : fin,
     alternativa: sinAlternativa ? null : alternativa,
-    recurrencia: sinRecurrencia ? null : recurrencia,
+    recurrencia: sinRecurrencia ? null : recurrencia ?? this.recurrencia,
     monto: monto ?? this.monto,
     heredado: heredado,
     segura: segura ?? this.segura,
@@ -140,6 +156,8 @@ class Cosa {
     noAntes: noAntes ?? this.noAntes,
     momento: sinMomento ? null : momento ?? this.momento,
     dudaHora: !sinFecha && !sinAlternativa && (dudaHora ?? this.dudaHora),
+    pago: pago ?? this.pago,
+    meta: meta ?? this.meta,
   );
 
   /// Cambia el día u hora a mano: el fin de un rango se corre igual y ya no
@@ -158,6 +176,8 @@ class Cosa {
     segura: segura,
     anual: anual,
     franja: conHora ? null : franja,
+    pago: pago,
+    meta: meta,
   );
 
   /// La otra lectura de la hora ("a las 7" de la noche en vez de la mañana);

@@ -483,3 +483,30 @@ frases raras.
   crear más algo que se levanta o es propio, juntar para algo, cambiar un hábito
   o una meta con número es algo grande. El objeto decide cuando el verbo sirve
   para varias cosas ("pasarle la plata" o "la voz").
+
+### Pagos, deudas con fecha y metas (26-dic-2026)
+
+Motor en `entender/plata_y_metas.dart`; las fechas de plazo ("para marzo", "antes
+del 22") en `core/comandos/plazo_dicho.dart`.
+
+- **Pagos por hacer.** "Mañana pago 80 de internet" y "cada mes pago 45 de Netflix"
+  crean un pago programado de Plata con su aviso, no una tarea. Pregunta solo el
+  monto o el día que falte; "no sé cuánto" lo deja como tarea. Si el pago fijo ya
+  existe lo reconoce: no lo repite, y solo le cambia el monto o el día si dijo otro.
+- **Deudas con fecha**, en los dos sentidos, con vencimiento y aviso. Si falta de
+  quién es, basta contestar el nombre y se conserva el día. En dólares se guardan en
+  soles con la nota "US$ 30". Decir otra vez la misma deuda con fecha le pone el día.
+- **Metas.** De ahorro ("quiero ahorrar 500 para marzo") o generales (12 libros, 4
+  veces por semana). Siempre se ven antes de guardar; si duda entre meta y tarea,
+  dos botones. Un encargo con número ("cotizar 3 laptops") sigue siendo tarea.
+- **Hoja de anotar.** Al guardar varias cosas dice cada una con su cuándo (más de
+  cuatro: las tres primeras y "y 2 más"). La hora que Matix propone se ve en la
+  tarjeta antes de guardar y es la que queda, salvo que se apague el aviso.
+- **Deshacer** quita también el aviso; si solo cambió algo, lo deja como estaba.
+- "2 mil" y "2 mil 500" ya son 2000 y 2500 (antes "gasté 2 mil" se anotaba mal).
+
+Banco `plata_metas_ciego.json`: 90 frases escritas por un agente que no leyó el
+código. **A ciegas, sin tocar el motor: 72,2 % (65 de 90)**; tras corregir con esas
+mismas frases, 98,9 %, que ya no mide lo que pasará con frases nuevas. La prueba
+exige 97 % para que no retroceda. En los bancos viejos, "pagar X cada mes" cuenta
+como bueno si queda como pago con su día y su repetición.

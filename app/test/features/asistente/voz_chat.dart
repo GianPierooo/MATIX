@@ -6,9 +6,13 @@ import 'package:matix/features/asistente/aprendizaje/aprendizaje_repository.dart
 import 'package:matix/features/asistente/consultas/consultas_datos.dart';
 import 'package:matix/features/asistente/registro/comando_matix.dart';
 import 'package:matix/features/asistente/utilidades/utilidades_asistente.dart';
+import 'package:matix/core/notificaciones/plan_avisos.dart';
+import 'package:matix/features/finanzas/application/avisos_programados.dart';
 import 'package:matix/features/finanzas/application/finanzas_chat.dart';
 import 'package:matix/features/finanzas/domain/deudas.dart';
+import 'package:matix/features/asistente/entender/entender.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
+import 'package:matix/features/finanzas/domain/planificacion.dart' show Frecuencia;
 import 'package:matix/features/matix/data/matix_chat_local.dart';
 import 'package:matix/features/nutricion/application/nutricion_chat.dart';
 import 'package:matix/features/nutricion/domain/comandos_nutricion.dart';
@@ -182,6 +186,16 @@ class MundoVoz {
                 return true;
               },
               deudaPorFrase: plata.intentar,
+              metasCompra: metasCompra,
+              metas: () => metas,
+              avisarPago: (p) async => avisosPago[p.id] = [
+                for (final s in solicitudesPago(
+                  pagoAvisoDe(p),
+                  fechas.limaAInstante(ahoraBanco),
+                ))
+                  fechas.ahoraLima(s.cuando),
+              ],
+              quitarAvisosPago: (id) async => avisosPago.remove(id),
             ),
       datosAreas: () async => DatosAreas(
         arbol: ArbolCategorias(await CuentasVoz().listarCategorias()),
@@ -234,6 +248,11 @@ class MundoVoz {
   final apuntes = <String>[];
   final sueno = MemSueno();
   final plan = MemPlan();
+  final metasCompra = MemMetasCompra();
+  final metas = MemMetas();
+
+  /// Cuándo sonaría cada pago por hacer (hora de Lima).
+  final avisosPago = <String, List<DateTime>>{};
   final ejercicio = MemEjercicio();
   final alarmas = <DateTime>[];
   late final MatixChatLocal chat;
@@ -300,6 +319,34 @@ class MundoVoz {
           monto: d.monto,
         ),
       );
+    }
+    for (final p in plan.nuevos.values) {
+      out.add(
+        Obtenida(
+          'pago',
+          'pagar ${p.nombre}',
+          inicio: p.proximaFecha,
+          monto: p.monto,
+          repite: p.frecuencia != Frecuencia.unica,
+        ),
+      );
+    }
+    // El pago que ya existía o al que le falta el monto.
+    if (RegExp(r'¿Cuánto (?:le )?pagas|Ya tenías').hasMatch(ultimo.respuesta) &&
+        plan.nuevos.isEmpty) {
+      for (final c in entender(frase, ahoraBanco)) {
+        if (c.tipo != TipoCosa.pago) continue;
+        out.add(
+          Obtenida(
+            'pago',
+            'pagar ${c.titulo}',
+            inicio: c.dia,
+            monto: c.monto,
+            repite: c.pago?.repite != null,
+            sinGuardar: true,
+          ),
+        );
+      }
     }
     // Falta saber quién: lo pregunta, no lo da por guardado.
     final falta = RegExp(

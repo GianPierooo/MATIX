@@ -3,12 +3,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/finanzas/data/catalogo_finanzas_repository.dart';
 import 'package:matix/features/finanzas/data/deudas_repository.dart';
+import 'package:matix/features/finanzas/data/metas_repository.dart';
 import 'package:matix/features/finanzas/data/movimientos_repository.dart';
 import 'package:matix/features/finanzas/data/planificacion_repository.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
 import 'package:matix/features/finanzas/domain/deudas.dart';
+import 'package:matix/features/finanzas/domain/metas.dart' show MetaCompra;
 import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/finanzas/domain/planificacion.dart';
+import 'package:matix/features/metas/data/metas_repository.dart' show MetasGeneralesRepository;
 import 'package:matix/features/nutricion/data/nutricion_repository.dart';
 import 'package:matix/features/nutricion/domain/alimento.dart';
 import 'package:matix/features/nutricion/domain/perfil.dart';
@@ -242,6 +245,10 @@ class MemPlan extends Fake implements PlanificacionRepository {
   final pagados = <(String, String)>[];
   final cambios = <String, Map<String, dynamic>>{};
 
+  /// Lo creado o cambiado aquí, en el orden en que se creó.
+  final nuevos = <String, Programado>{};
+  int _n = 0;
+
   @override
   Future<bool> enlazarProgramado(
     Programado p,
@@ -257,12 +264,39 @@ class MemPlan extends Fake implements PlanificacionRepository {
     Map<String, dynamic> fila, {
     String? id,
   }) async {
-    cambios[id!] = fila;
-    return (await listarProgramados()).firstWhere((p) => p.id == id);
+    final i = id ?? 'p${++_n}';
+    if (id != null) cambios[i] = fila;
+    final p = nuevos[i] ??
+        (id == null
+            ? null
+            : _fijos.where((p) => p.id == i).firstOrNull);
+    return nuevos[i] = Programado.fromJson({
+      if (p != null) ...{
+        'nombre': p.nombre,
+        'tipo': p.tipo.name,
+        'monto': p.monto,
+        'proxima_fecha': p.proximaFecha.toIso8601String(),
+        'dia_ancla': p.diaAncla,
+        'frecuencia': p.frecuencia.name,
+        'cada': p.cada,
+        'nota': p.nota,
+      },
+      ...fila,
+      'id': i,
+    });
   }
 
   @override
+  Future<void> borrarProgramado(String id) async => nuevos.remove(id);
+
+  @override
   Future<List<Programado>> listarProgramados() async => [
+    for (final p in _fijos) nuevos[p.id] ?? p,
+    for (final p in nuevos.values)
+      if (!_fijos.any((x) => x.id == p.id)) p,
+  ];
+
+  static final _fijos = [
     Programado(
       id: 'a',
       nombre: 'Netflix',
@@ -293,6 +327,40 @@ class MemPlan extends Fake implements PlanificacionRepository {
   Future<List<Presupuesto>> listarPresupuestos() async => const [
     Presupuesto(id: 'z', categoriaId: 'comida', monto: 100),
   ];
+}
+
+class MemMetasCompra extends Fake implements MetasRepository {
+  final filas = <String, Map<String, dynamic>>{};
+  int _n = 0;
+
+  @override
+  Future<MetaCompra> crear(Map<String, dynamic> fila) async {
+    final id = 'mc${++_n}';
+    filas[id] = fila;
+    return MetaCompra(
+      id: id,
+      nombre: fila['nombre'] as String,
+      monto: fila['monto'] as double,
+      creadoEn: DateTime.utc(2026, 12, 17),
+    );
+  }
+
+  @override
+  Future<void> borrar(String id) async => filas.remove(id);
+}
+
+class MemMetas extends Fake implements MetasGeneralesRepository {
+  final filas = <String, Map<String, dynamic>>{};
+  int _n = 0;
+
+  @override
+  Future<String> crear(Map<String, dynamic> fila) async {
+    filas['mg${++_n}'] = fila;
+    return 'mg$_n';
+  }
+
+  @override
+  Future<void> borrar(String id) async => filas.remove(id);
 }
 
 /// Repo en memoria: guarda lo que se inserta.
@@ -407,9 +475,27 @@ class MemDeudas extends Fake implements DeudasRepository {
       fecha: fecha,
       cuentaId: cuentaId,
       nota: nota,
+      vence: vence,
     );
     lista.add(d);
     return d;
+  }
+
+  @override
+  Future<void> actualizar(String id, Map<String, dynamic> cambios) async {
+    final i = lista.indexWhere((d) => d.id == id), d = lista[i];
+    final v = cambios['vence'] as String?;
+    lista[i] = Deuda(
+      id: d.id,
+      persona: d.persona,
+      direccion: d.direccion,
+      monto: d.monto,
+      fecha: d.fecha,
+      vence: v == null ? null : DateTime.parse(v),
+      cuentaId: d.cuentaId,
+      nota: d.nota,
+      abonos: d.abonos,
+    );
   }
 
   @override

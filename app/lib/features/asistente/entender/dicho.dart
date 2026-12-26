@@ -326,6 +326,8 @@ const _bien = {
   'sabado': 'sábado',
 };
 const _noTocar = {
+  'dominio',
+  'dominios',
   'vienes',
   'sabana',
   'sabanas',
@@ -717,8 +719,23 @@ bool _conFranja(String s) => RegExp(
 ).hasMatch(s);
 
 /// La frase dictada, lista para separar en cosas.
+/// Lo que el dictado parte o escribe mal y cambiaría un número o el verbo.
+final _antesDeNumeros = [
+  (_re('${_i}dos (cientos)$_f'), 'dos'),
+  (_re('${_i}tres (cientos)$_f'), 'tres'),
+  (_re('${_i}cuatro (cientos)$_f'), 'cuatro'),
+  (_re('${_i}seis (cientos)$_f'), 'seis'),
+  (_re('${_i}ocho (cientos)$_f'), 'ocho'),
+  (_re('${_i}a(?:o|ho)r(r?(?:ar|o|é|e)(?:me)?)(?= (?:\\d|s/|para|cada|dinero|plata|\\p{L}+(?: \\p{L}+)? soles))'), 'ahor'),
+  (_re('${_i}(?<=(?:le|les|me|te|a \\p{L}+) )e (prestado|fiado|pagado|devuelto)$_f'), 'he '),
+];
+
 String prepararDicho(String texto, DateTime ahora) {
   var s = texto.trim().replaceAll(RegExp(r'\s*\n+\s*'), ', ');
+  s = milesDichos(s);
+  for (final (re, por) in _antesDeNumeros) {
+    s = s.replaceAllMapped(re, (m) => '$por${m[1]}');
+  }
   if (s.isEmpty) return s;
   s = _montoHablado(s);
   s = prepararFrase(s, sinonimos: false);

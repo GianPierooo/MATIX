@@ -160,8 +160,8 @@ class AvisoPago {
   final DateTime cuando;
 }
 
-/// Para cada deuda que debes con vencimiento: un aviso [diasAntes] días antes
-/// y otro el mismo día, a las 9:00. Los de programados ya los pone
+/// Para cada deuda con vencimiento, la que debes y la que te deben: un aviso
+/// [diasAntes] días antes y otro el mismo día, a las 9:00. Los de programados ya los pone
 /// `aplicarAvisosProgramados` (no se duplican aquí). Solo futuros o de hoy.
 List<AvisoPago> avisosDeudasPorVencer(
   Iterable<Deuda> deudas,
@@ -169,31 +169,38 @@ List<AvisoPago> avisosDeudasPorVencer(
   int diasAntes = 1,
   required String Function(double) soles,
 }) {
+  // Hora de pared contra hora de pared: `ahoraLima()` viene marcada como UTC.
+  final a = DateTime(ahora.year, ahora.month, ahora.day, ahora.hour, ahora.minute);
   final out = <AvisoPago>[];
   for (final d in deudas) {
     final v = d.vence;
-    if (d.cerrada || d.direccion != DireccionDeuda.debo || v == null) continue;
+    if (d.cerrada || v == null) continue;
     if (d.pendiente <= 0) continue;
     final dia = _d(v);
     final iso = fechaIso(dia);
     final previo = DateTime(dia.year, dia.month, dia.day - diasAntes, 9);
     final elDia = DateTime(dia.year, dia.month, dia.day, 9);
-    final cuerpo = '${soles(d.pendiente)}. Cuando le pagues, márcalo en '
-        'Plata, Pagos por hacer.';
-    if (diasAntes > 0 && previo.isAfter(ahora)) {
+    final debo = d.direccion == DireccionDeuda.debo;
+    final cuerpo = debo
+        ? '${soles(d.pendiente)}. Cuando le pagues, márcalo en '
+              'Plata, Pagos por hacer.'
+        : '${soles(d.pendiente)}. Cuando te pague, márcalo en '
+              'Plata, Deudas.';
+    if (diasAntes > 0 && previo.isAfter(a)) {
       out.add(AvisoPago(
         clave: 'fin-deuda-${d.id}-$iso-antes',
-        titulo: diasAntes == 1
-            ? 'Mañana vence lo de ${d.persona}'
-            : 'En $diasAntes días vence lo de ${d.persona}',
+        titulo: '${diasAntes == 1 ? 'Mañana' : 'En $diasAntes días'} '
+            '${debo ? 'vence lo de ${d.persona}' : 'te paga ${d.persona}'}',
         cuerpo: cuerpo,
         cuando: previo,
       ));
     }
-    if (elDia.isAfter(ahora)) {
+    if (elDia.isAfter(a)) {
       out.add(AvisoPago(
         clave: 'fin-deuda-${d.id}-$iso-dia',
-        titulo: 'Hoy vence lo de ${d.persona}',
+        titulo: debo
+            ? 'Hoy vence lo de ${d.persona}'
+            : 'Hoy te paga ${d.persona}',
         cuerpo: cuerpo,
         cuando: elDia,
       ));
@@ -238,3 +245,35 @@ List<PagoPrevisto> proximosPagos(List<PagoPrevisto> pagos, DateTime hoy,
 /// Clave estable de un pago previsto (para marcarlo pagado en pantalla).
 String clavePago(PagoPrevisto p) =>
     '${p.origen.name}-${p.id}-${p.fecha.year}-${p.fecha.month}-${p.fecha.day}';
+
+const _dias = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const _mes = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', //
+  'setiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+/// «hoy», «mañana», «el viernes 18 de diciembre», «el martes 5 de enero de
+/// 2027».
+String fechaDePago(DateTime f, DateTime hoy) {
+  final dif = DateTime.utc(f.year, f.month, f.day)
+      .difference(DateTime.utc(hoy.year, hoy.month, hoy.day))
+      .inDays;
+  if (dif == 0) return 'hoy';
+  if (dif == 1) return 'mañana';
+  return 'el ${_dias[f.weekday - 1]} ${f.day} de ${_mes[f.month - 1]}'
+      '${f.year == hoy.year ? '' : ' de ${f.year}'}';
+}
+
+/// «. Te aviso un día antes y ese día a las 9:00 a. m.», según lo que de
+/// verdad alcanza a sonar (los avisos de Plata salen a las 9). '' si ninguno.
+String avisoDePagoDicho(DateTime f, DateTime ahora) {
+  final dif = DateTime.utc(f.year, f.month, f.day)
+      .difference(DateTime.utc(ahora.year, ahora.month, ahora.day))
+      .inDays;
+  final temprano = ahora.hour < 9;
+  if (dif > 1 || dif == 1 && temprano) {
+    return '. Te aviso un día antes y ese día a las 9 am';
+  }
+  if (dif == 1 || dif == 0 && temprano) return '. Te aviso ese día a las 9 am';
+  return '';
+}

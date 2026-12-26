@@ -47,15 +47,22 @@ MedidaConversa medirConversa(String ruta) {
       // Son dos cosas de verdad: que siga separándolas.
       if (cs.length != f['cosas']) malos.add('cosas: $cs');
     } else if (cs.length != 1 ||
-        c!.tipo != TipoCosa.tarea && c.tipo != TipoCosa.evento) {
+        c!.tipo != TipoCosa.tarea &&
+            c.tipo != TipoCosa.evento &&
+            // Un recibo va a Plata y un propósito puede ser una meta: el resto
+            // (día y palabras) se exige igual.
+            !(c.tipo == TipoCosa.pago && f['asunto'] == 'pago') &&
+            !(c.tipo == TipoCosa.meta &&
+                const {'grande', 'viaje'}.contains(f['asunto']))) {
       malos.add('cosas: $cs');
     } else {
-      final t = normFecha(c.titulo).split(RegExp('[^a-z0-9ñ]+')).toSet();
+      final propio = c.tipo == TipoCosa.pago || c.tipo == TipoCosa.meta;
+      final t = normFecha(propio ? c.texto : c.titulo).split(RegExp('[^a-z0-9ñ]+')).toSet();
       for (final k in (f['clave'] as List).cast<String>()) {
         if (!t.contains(k)) malos.add('falta "$k" en "${c.titulo}"');
       }
       final a = asuntoDe(c.titulo, tipo: c.tipo, conHora: c.conHora, dicho: c.texto).name;
-      if (a != f['asunto']) malos.add('asunto $a');
+      if (!propio && a != f['asunto']) malos.add('asunto $a');
       if (_d(c.inicio) != f['dia']) malos.add('día ${_d(c.inicio)}');
       final h = c.conHora ? _h(c.inicio) : null;
       // "07:00|19:00": no se puede saber; vale cualquiera si lo pregunta.

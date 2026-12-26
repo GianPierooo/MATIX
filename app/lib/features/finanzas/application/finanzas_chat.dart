@@ -14,6 +14,7 @@ import '../domain/consultas_finanzas.dart';
 import '../domain/deudas.dart';
 import '../domain/medidores_finanzas.dart';
 import '../domain/movimiento.dart';
+import '../domain/pagos.dart' show avisoDePagoDicho, fechaDePago;
 import '../domain/planificacion.dart';
 import '../presentation/formato_finanzas.dart';
 import 'registro_rapido.dart';
@@ -68,6 +69,11 @@ class FinanzasChat implements ExtensionConComandos {
   /// Lo último que se anotó en este chat, para los chips de corrección
   /// («fue con Yape», «era Comida») y el Deshacer.
   Movimiento? _ultimo;
+
+  DateTime _ahora() {
+    final h = _hoy(), l = ahoraLima();
+    return DateTime(h.year, h.month, h.day, l.hour, l.minute);
+  }
 
   static DateTime _hoyLima() {
     final l = ahoraLima();
@@ -526,6 +532,7 @@ class FinanzasChat implements ExtensionConComandos {
     final ctx = await _contexto();
     final o = detectarDeuda(
       mensaje,
+      tipoCambio: _tipoCambio?.call(),
       cuentasNombres: [
         for (final c in ctx.cuentas)
           if (!c.archivada) c.nombre,
@@ -549,13 +556,12 @@ class FinanzasChat implements ExtensionConComandos {
       case AccionDeuda.prestamo:
         final yoDebo = o.direccion == DireccionDeuda.debo;
         if (o.persona.isEmpty) {
-          final m = numeroMatix(o.monto!, hastaDecimales: 2);
           return _turno(
             yoDebo
                 ? 'Todavía no lo anoté: ¿a quién le debes ${montoSoles(o.monto!)}? '
-                      'Dímelo así: «le debo $m a Ana».'
+                      'Dímelo así: «${o.conPersona('Ana', hoy)}».'
                 : 'Todavía no lo anoté: ¿quién te debe ${montoSoles(o.monto!)}? '
-                      'Dímelo así: «Ana me debe $m».',
+                      'Dímelo así: «${o.conPersona('Ana', hoy)}».',
           );
         }
         if (o.monto == null) {
@@ -594,6 +600,52 @@ class FinanzasChat implements ExtensionConComandos {
             ],
           );
         }
+        // «Ana me paga el lunes los 30 que me debe»: es la misma deuda, ahora
+        // con su día.
+        final v = o.vence(hoy);
+        final suya = deudaAbiertaDe(deudas, o.persona, o.direccion!);
+        if (suya != null && (previo - o.monto!).abs() < .01) {
+          final habla = RegExp(
+            r'\b(?:que\s+(?:me|le)\s+(?:debe|debo|preste|presto)|devolver(?:le)?)\b',
+          ).hasMatch(normalizarTexto(mensaje));
+          if (v != null && (habla || suya.vence == null)) {
+            final m = numeroMatix(o.monto!, hastaDecimales: 2);
+            try {
+              await repo.actualizar(suya.id, {'vence': fechaIso(v)});
+            } catch (_) {
+              return _turno('No pude cambiarlo ahorita. Revisa tu internet.');
+            }
+            return _turno(
+              'Ya la tenía anotada, así que le puse el día: '
+              '${yoDebo ? 'le debes ${montoSoles(previo)} a ${_enFrase(o.persona)}' : '${o.persona} te debe ${montoSoles(previo)}'}, '
+              'para ${fechaDePago(v, hoy)}${avisoDePagoDicho(v, _ahora())}.',
+              tablas: const ['fin_deudas'],
+              correcciones: [
+                if (!habla)
+                  ChipCorreccion(
+                    etiqueta: 'Es otra deuda',
+                    mensaje: yoDebo
+                        ? 'le debo $m a ${_enFrase(o.persona)}'
+                        : '${o.persona} me debe $m',
+                  ),
+              ],
+              deshacer: DeshacerAccion(
+                etiqueta: 'Deshacer: ${o.persona}',
+                ejecutar: () async {
+                  await repo.actualizar(suya.id, {
+                    'vence': suya.vence == null ? null : fechaIso(suya.vence!),
+                  });
+                  return 'Listo, quedó como estaba.';
+                },
+              ),
+            );
+          }
+          if (habla) {
+            return _turno(
+              'Así lo tengo: ${yoDebo ? 'le debes ${montoSoles(previo)} a ${_enFrase(o.persona)}' : '${o.persona} te debe ${montoSoles(previo)}'}.',
+            );
+          }
+        }
         final Deuda nueva;
         try {
           nueva = await repo.crear(
@@ -601,6 +653,7 @@ class FinanzasChat implements ExtensionConComandos {
             direccion: o.direccion!,
             monto: o.monto!,
             fecha: o.fecha(hoy),
+            vence: v,
             nota: o.nota,
             cuentaId: cuentaId,
           );
@@ -632,8 +685,11 @@ class FinanzasChat implements ExtensionConComandos {
         final cuando = o.dia == null || o.dia == 'hoy'
             ? ''
             : ', ${diaRelativo(o.fecha(hoy), hoy)}';
+        final para = v == null
+            ? ''
+            : ', para ${fechaDePago(v, hoy)}${avisoDePagoDicho(v, _ahora())}';
         return _turno(
-          '$base${o.nota.isEmpty ? '' : ' (${o.nota})'}$cuando.$extra$pista',
+          '$base${o.nota.isEmpty ? '' : ' (${o.nota})'}$cuando$para.$extra$pista',
           tablas: const ['fin_deudas'],
           deshacer: DeshacerAccion(
             etiqueta: 'Deshacer: ${o.persona}',

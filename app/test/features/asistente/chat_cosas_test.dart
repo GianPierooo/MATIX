@@ -278,14 +278,14 @@ void main() {
       expect(w.deudas.lista, isEmpty);
     });
 
-    test('sin saber quién o en dólares, pregunta y no guarda', () async {
+    test('sin saber quién pregunta; en dólares se pasa a soles', () async {
       final w = MundoVoz();
       await w.correr('me prestaron 100 soles');
       expect(w.deudas.lista, isEmpty);
       expect(w.ultimo.respuesta, contains('¿a quién le debes'));
       await w.correr('le debo 30 dólares a Ana');
-      expect(w.deudas.lista, isEmpty);
-      expect(w.ultimo.respuesta, contains('van en soles'));
+      final d = w.deudas.lista.single;
+      expect((d.monto, d.nota), (112.5, r'US$ 30'));
     });
 
     test('«Luis me pagó» mira su deuda y pregunta cuánto', () async {
@@ -481,7 +481,7 @@ void main() {
       }
     });
 
-    test('cada fin de mes es una sola tarea que se repite', () async {
+    test('cada fin de mes es un solo pago que se repite', () async {
       for (final f in [
         'cada fin de mes pagar el alquiler 800',
         'todos los fines de mes pagar el alquiler 800',
@@ -489,11 +489,15 @@ void main() {
       ]) {
         final w = MundoVoz();
         await w.correr(f);
-        final t = (await w.tareas.listar()).single;
-        expect(t.titulo, 'Pagar el alquiler 800', reason: f);
-        expect(t.repeticion?.name, 'mensual', reason: f);
-        expect(t.repeticionDia, 31, reason: f);
-        expect(w.ultimo.respuesta, contains('el último día'));
+        // Ya lo tiene en sus pagos (S/ 800 cada mes): no se repite ni se
+        // crea una tarea.
+        expect(await w.tareas.listar(), isEmpty, reason: f);
+        expect(w.ultimo.respuesta, contains('Alquiler'), reason: f);
+        final g = MundoVoz();
+        await g.correr(f.replaceFirst('el alquiler 800', 'la cochera 200'));
+        final p = g.plan.nuevos.values.single;
+        expect((p.nombre, p.monto, p.diaAncla), ('Cochera', 200, 31), reason: f);
+        expect(p.frecuencia.name, 'mensual', reason: f);
       }
       // En un mes corto cae el último día que haya.
       final c = entender('cada fin de mes pagar la luz', DateTime.utc(2027, 2, 3, 10));

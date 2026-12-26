@@ -111,11 +111,22 @@ void main() {
     );
     expect([for (final a in avisos) a.clave], [
       'fin-deuda-d1-2026-12-12-antes',
+      'fin-deuda-d3-2026-12-12-antes',
       'fin-deuda-d1-2026-12-12-dia',
+      'fin-deuda-d3-2026-12-12-dia',
     ]);
     expect(avisos.first.cuando, DateTime(2026, 12, 11, 9));
     expect(avisos.first.titulo, 'Mañana vence lo de Ana');
     expect(avisos.first.cuerpo, startsWith('S/ 100.00.'));
+  });
+
+  test('avisos de deudas: pasadas las 9 de hoy ya no hay aviso de hoy', () {
+    final avisos = avisosDeudasPorVencer(
+      [_d('d1', 100, DateTime(2026, 12, 9))],
+      DateTime.utc(2026, 12, 9, 10), // la hora de Lima viene así
+      soles: _s,
+    );
+    expect(avisos, isEmpty);
   });
 
   test('resto del mes y próximos: atrasados primero, luego por fecha', () {

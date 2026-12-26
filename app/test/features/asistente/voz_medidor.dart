@@ -59,13 +59,19 @@ class Obtenida {
 
 /// Por qué [o] no es [e]; null = calza.
 String? diferencia(Esperada e, Obtenida o) {
-  if (!e.tipos.contains(o.tipo)) return 'tipo';
+  // «Pagar X cada mes» era una tarea; ahora es un pago por hacer de Plata.
+  if (!(o.tipo == 'pago' && e.tipos.any(const {'tarea', 'evento'}.contains)) &&
+      !e.tipos.contains(o.tipo)) {
+    return 'tipo';
+  }
   final n = normFecha(o.texto);
   if (e.clave.any((c) => !n.contains(normFecha(c)))) return 'texto';
   if (const {'pregunta', 'orden', 'charla', 'apunte'}.contains(o.tipo)) {
     return null;
   }
-  if (o.sinGuardar) return null;
+  // Un pago al que le falta el monto igual tiene que saber su día, salvo
+  // que no lo diga ("cada quincena"): también se pregunta.
+  if (o.sinGuardar && (o.tipo != 'pago' || o.dia == null)) return null;
   // Sin día dicho se acepta que quede sin fecha o para hoy.
   if (e.dias == null) {
     if (o.dia != null && o.dia != '2026-12-17') return 'dia de mas';

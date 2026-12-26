@@ -6,6 +6,7 @@ import '../../eventos/providers/eventos_providers.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../ejercicio/providers/ejercicio_providers.dart';
+import '../../metas/providers/metas_providers.dart';
 import '../../metas/providers/porques_providers.dart';
 import '../../sueno/providers/sueno_providers.dart';
 import '../../memoria/data/memoria_repository.dart';
@@ -31,6 +32,12 @@ void refrescarTablas(
       case 'movimientos':
         invalidar(movimientosListProvider);
         invalidar(programadosProvider);
+      case 'fin_programados':
+        invalidar(programadosProvider);
+      case 'fin_metas':
+        invalidar(metasCompraProvider);
+      case 'metas':
+        invalidar(metasProvider);
       case 'fin_deudas':
         invalidar(deudasProvider);
       case 'memoria':

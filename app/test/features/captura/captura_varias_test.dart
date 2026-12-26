@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:matix/features/asistente/entender/cosa.dart';
 import 'package:matix/features/asistente/entender/entender_providers.dart';
 import 'package:matix/features/asistente/entender/guardar_cosas.dart';
 import 'package:matix/features/captura/presentation/captura_sheet.dart';
@@ -25,6 +26,10 @@ class _Mundo {
   final nutri = MemNutricion();
   final deudas = MemDeudas();
   final plan = MemPlan();
+  final metasCompra = MemMetasCompra();
+  final metas = MemMetas();
+  final avisos = <String>{};
+  Future<List<DateTime>> Function(Cosa c)? proponer;
   var programados = <Programado>[];
 
   late final guardador = GuardadorCosas(
@@ -33,6 +38,11 @@ class _Mundo {
     movimientos: movs,
     nutricion: nutri,
     planificacion: plan,
+    metasCompra: metasCompra,
+    metas: () => metas,
+    avisarPago: (p) async => avisos.add(p.id),
+    quitarAvisosPago: (id) async => avisos.remove(id),
+    proponer: proponer,
     deudaPorFrase: FinanzasChat(
       movimientos: movs,
       catalogo: CuentasVoz(),
@@ -47,11 +57,19 @@ class _Mundo {
     deudas: deudas.lista,
   );
 
-  Future<void> abrir(WidgetTester t) async {
+  Future<void> abrir(
+    WidgetTester t, {
+    Size tam = const Size(1200, 2800),
+    double teclado = 0,
+  }) async {
     programados = await plan.listarProgramados();
     SharedPreferences.setMockInitialValues({});
     await initializeDateFormatting('es');
-    t.view.physicalSize = const Size(1200, 2800);
+    t.view.physicalSize = tam;
+    if (tam.width < 1000) {
+      t.view.devicePixelRatio = 1;
+      t.view.viewInsets = FakeViewPadding(bottom: teclado);
+    }
     addTearDown(t.view.reset);
     await t.pumpWidget(
       ProviderScope(
@@ -105,7 +123,12 @@ void main() {
     expect(m.movs.lista.single.monto, 25);
     expect(m.eventos.lista.single.titulo, contains('Rosa'));
     expect((await m.tareas.listar()).single.titulo, 'Comprar pan');
-    expect(find.text('Guardé 3 cosas'), findsOneWidget);
+    // Dice qué guardó y para cuándo, no solo cuántas.
+    final aviso = t.widget<Text>(find.textContaining('Guardé:')).data!;
+    expect(aviso.split('\n'), hasLength(4));
+    expect(aviso, contains('25'));
+    expect(aviso, matches(RegExp(r'Rosa, .* 4 pm')));
+    expect(aviso, contains('\nComprar pan'));
 
     await m.tocar(t, 'Deshacer');
     expect(find.text('¿Qué deshago?'), findsOneWidget);
@@ -229,27 +252,23 @@ void main() {
     await t.pump(const Duration(seconds: 8));
   });
 
-  testWidgets('compra y cada fin de mes: tareas, con el día y la repetición', (
+  testWidgets('compra y cada fin de mes: tarea y pago, con el día y la repetición', (
     t,
   ) async {
     final m = _Mundo();
     await m.abrir(t);
     await m.escribir(
       t,
-      'compra huevos leche y pan\ncada fin de mes pagar el alquiler 800\n'
+      'compra huevos leche y pan\ncada fin de mes pagar la cochera 200\n'
       'se me olvido anotar que ayer gaste 35 en gasolina',
     );
     expect(find.byType(TarjetaCosa), findsNWidgets(3));
     await m.tocar(t, 'Guardar 3 cosas');
     final tareas = await m.tareas.listar();
-    expect(tareas.map((x) => x.titulo).toSet(), {
-      'Comprar huevos leche y pan',
-      'Pagar el alquiler 800',
-    });
-    expect(
-      tareas.firstWhere((x) => x.titulo.startsWith('Pagar')).repeticion?.name,
-      'mensual',
-    );
+    expect(tareas.single.titulo, 'Comprar huevos leche y pan');
+    final p = m.plan.nuevos.values.single;
+    expect((p.nombre, p.monto, p.diaAncla), ('Cochera', 200, 31));
+    expect(p.frecuencia, Frecuencia.mensual);
     final hoy = DateTime.now().toUtc().subtract(const Duration(hours: 5));
     final ayer = hoy.subtract(const Duration(days: 1));
     expect(m.movs.lista.single.monto, 35);
@@ -265,6 +284,93 @@ void main() {
     await m.tocar(t, 'Guardar');
     expect(find.byType(TarjetaCosa), findsOneWidget);
     expect(m.deudas.lista, isEmpty);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('un pago con su aviso: se guarda y Deshacer quita los dos', (
+    t,
+  ) async {
+    final m = _Mundo();
+    await m.abrir(t);
+    await m.escribir(t, 'mañana pago 60 de agua');
+    expect(await m.tareas.listar(), isEmpty);
+    await m.tocar(t, 'Guardar pago');
+    expect(m.plan.nuevos.values.single.monto, 60);
+    expect(m.avisos, hasLength(1));
+    await m.tocar(t, 'Deshacer');
+    expect(m.plan.nuevos, isEmpty);
+    expect(m.avisos, isEmpty);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('la meta se ve antes de guardar', (t) async {
+    final m = _Mundo();
+    await m.abrir(t);
+    await m.escribir(t, 'quiero ahorrar 500 para marzo');
+    expect(find.textContaining('marzo'), findsWidgets);
+    expect(m.metasCompra.filas, isEmpty);
+    await m.tocar(t, 'Guardar meta');
+    expect(m.metasCompra.filas.values.single['monto'], 500);
+    await m.tocar(t, 'Deshacer');
+    expect(m.metasCompra.filas, isEmpty);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  for (final (boton, esMeta) in [('Es una meta', true), ('Es una tarea', false)]) {
+    testWidgets('si duda entre meta y tarea, dos botones: $boton', (t) async {
+      final m = _Mundo();
+      await m.abrir(t);
+      await m.escribir(t, 'quiero aprender inglés');
+      expect(find.text('Es una meta'), findsOneWidget);
+      expect(find.text('Es una tarea'), findsOneWidget);
+      await m.tocar(t, boton);
+      expect(find.text('Es una meta'), findsNothing);
+      await m.tocar(t, esMeta ? 'Guardar meta' : 'Guardar tarea');
+      expect(m.metas.filas, hasLength(esMeta ? 1 : 0));
+      expect(await m.tareas.listar(), hasLength(esMeta ? 0 : 1));
+      await t.pump(const Duration(seconds: 8));
+    });
+  }
+
+  testWidgets('la hora propuesta se ve antes de guardar y es la que queda', (
+    t,
+  ) async {
+    final m = _Mundo();
+    m.proponer = (c) async => [c.dia!.add(const Duration(hours: 16))];
+    await m.abrir(t);
+    await m.escribir(t, 'lavar la ropa mañana en la tarde y comprar pan');
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('te propongo 4 pm'), findsOneWidget);
+    await m.tocar(t, 'Guardar 2 cosas');
+    expect(find.textContaining('Lavar la ropa, mañana 4 pm'), findsOneWidget);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('en pantalla chica con teclado, Guardar sigue a la vista', (
+    t,
+  ) async {
+    final m = _Mundo();
+    m.proponer = (c) async => [c.dia!.add(const Duration(hours: 16))];
+    await m.abrir(t, tam: const Size(360, 640), teclado: 260);
+    await m.escribir(
+      t,
+      'lavar la ropa mañana en la tarde, mañana pago 60 de agua, '
+      'quiero aprender inglés y le debo 50 a Luis para el viernes',
+    );
+    await t.pump(const Duration(milliseconds: 500));
+    expect(t.takeException(), isNull);
+    final b = find.ancestor(
+      of: find.textContaining('Guardar 3 cosas'),
+      matching: find.byType(FilledButton),
+    );
+    expect(b, findsOneWidget);
+    expect(t.getRect(b).bottom, lessThanOrEqualTo(640 - 260));
+    expect(b.hitTestable(), findsOneWidget);
+    await m.tocar(t, 'Guardar 3 cosas');
+    expect(t.takeException(), isNull);
+    // La meta en duda se queda en la hoja con sus dos botones.
+    expect(find.text('Es una meta'), findsOneWidget);
+    expect(m.metas.filas, isEmpty);
     await t.pump(const Duration(seconds: 8));
   });
 }

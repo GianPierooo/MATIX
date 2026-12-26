@@ -7,6 +7,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../widgets/captura_linea.dart';
 import '../../asistente/entender/cosa.dart';
 import '../../asistente/entender/guardar_cosas.dart';
+import '../../asistente/entender/plata_y_metas.dart' show ClaseMeta, conTipo;
 import '../../cuerpo/presentation/cuerpo_screen.dart' show colorEntreno;
 
 /// Nombre, ícono y color de cada tipo de cosa en las tarjetas.
@@ -41,6 +42,16 @@ import '../../cuerpo/presentation/cuerpo_screen.dart' show colorEntreno;
         nombre: 'Préstamo',
         icono: Icons.handshake_outlined,
         color: AreaMatix.finanzas.fg,
+      ),
+      TipoCosa.pago => (
+        nombre: 'Pago',
+        icono: Icons.event_repeat_outlined,
+        color: AreaMatix.finanzas.fg,
+      ),
+      TipoCosa.meta => (
+        nombre: 'Meta',
+        icono: Icons.flag_outlined,
+        color: AreaMatix.matix.fg,
       ),
       TipoCosa.comida => (
         nombre: 'Comida',
@@ -93,6 +104,8 @@ class TarjetaCosa extends StatelessWidget {
     required this.onTocar,
     this.onQuitar,
     this.onComoTarea,
+    this.onMeta,
+    this.propuesta,
     this.nota,
   });
 
@@ -103,6 +116,12 @@ class TarjetaCosa extends StatelessWidget {
 
   /// No se entendió o es para Matix: guardarla como tarea.
   final VoidCallback? onComoTarea;
+
+  /// Puede ser una meta o una tarea: con esto salen los dos botones.
+  final VoidCallback? onMeta;
+
+  /// La hora que Matix le pondrá al guardar: "te propongo 4 pm".
+  final String? propuesta;
 
   /// Aclaración pequeña ("lo que me enseñaste").
   final String? nota;
@@ -124,7 +143,7 @@ class TarjetaCosa extends StatelessWidget {
         falta ??
         (lectura.detalle == titulo || duda && cosa.inicio == null
             ? ''
-            : lectura.detalle);
+            : [lectura.detalle, ?propuesta].join(', '));
     return Semantics(
       button: true,
       hint: 'Toca para corregir',
@@ -179,7 +198,15 @@ class TarjetaCosa extends StatelessWidget {
                                 : MatixColors.muted,
                           ),
                         ),
-                      if (onComoTarea != null)
+                      if (onMeta != null && onComoTarea != null)
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            _Accion('Es una meta', onMeta!),
+                            _Accion('Es una tarea', onComoTarea!),
+                          ],
+                        )
+                      else if (onComoTarea != null)
                         _Accion('Guardar como tarea', onComoTarea!),
                     ],
                   ),
@@ -269,7 +296,8 @@ class _CorregirCosaState extends State<_CorregirCosa> {
 
   static const _tipos = [
     TipoCosa.tarea, TipoCosa.evento, TipoCosa.gasto, TipoCosa.ingreso, //
-    TipoCosa.transferencia, TipoCosa.deuda, TipoCosa.comida, TipoCosa.agua,
+    TipoCosa.pago, TipoCosa.meta, TipoCosa.transferencia, TipoCosa.deuda,
+    TipoCosa.comida, TipoCosa.agua,
     TipoCosa.peso, TipoCosa.sueno, TipoCosa.entreno, TipoCosa.apunte,
     TipoCosa.alarma,
   ];
@@ -279,10 +307,26 @@ class _CorregirCosaState extends State<_CorregirCosa> {
   static bool _porNombre(TipoCosa t) =>
       t == TipoCosa.tarea ||
       t == TipoCosa.evento ||
+      t == TipoCosa.pago ||
+      t == TipoCosa.meta ||
       t == TipoCosa.apunte ||
       t == TipoCosa.alarma;
 
-  static bool _conMonto(TipoCosa t) => t.esPlata || t == TipoCosa.peso;
+  static bool _conMonto(Cosa c) =>
+      c.tipo.esPlata ||
+      c.tipo == TipoCosa.peso ||
+      c.tipo == TipoCosa.pago ||
+      c.tipo == TipoCosa.meta && (c.meta?.clase ?? ClaseMeta.hito) != ClaseMeta.hito;
+
+  static String _nombreMonto(Cosa c) => c.tipo == TipoCosa.peso
+      ? 'Kilos'
+      : c.tipo != TipoCosa.meta
+      ? 'Monto'
+      : switch (c.meta?.clase) {
+          ClaseMeta.habito => 'Veces por semana',
+          ClaseMeta.numerica => 'Cuánto',
+          _ => 'Cuánto juntar',
+        };
 
   static bool _conHora(TipoCosa t) =>
       t == TipoCosa.tarea || t == TipoCosa.evento || t == TipoCosa.alarma;
@@ -318,7 +362,7 @@ class _CorregirCosaState extends State<_CorregirCosa> {
             : n;
       }
     }
-    if (_conMonto(c.tipo) && _monto.text.trim() != _montoDe(widget.cosa)) {
+    if (_conMonto(c) && _monto.text.trim() != _montoDe(widget.cosa)) {
       final m = double.tryParse(_monto.text.trim().replaceAll(',', '.'));
       if (m != null && m > 0) c = c.copyWith(monto: m);
     }
@@ -330,8 +374,9 @@ class _CorregirCosaState extends State<_CorregirCosa> {
     Tacto.ligero();
     final c = _alDia();
     setState(() {
-      _c = c.copyWith(tipo: t);
+      _c = conTipo(c, t, ahoraLima());
       _texto.text = _textoDe(_c);
+      _monto.text = _montoDe(_c);
     });
   }
 
@@ -429,7 +474,7 @@ class _CorregirCosaState extends State<_CorregirCosa> {
                 labelText: _porNombre(_c.tipo) ? 'Nombre' : 'Lo que dijiste',
               ),
             ),
-            if (_conMonto(_c.tipo)) ...[
+            if (_conMonto(_c)) ...[
               const SizedBox(height: 10),
               TextField(
                 controller: _monto,
@@ -437,7 +482,7 @@ class _CorregirCosaState extends State<_CorregirCosa> {
                   decimal: true,
                 ),
                 decoration: InputDecoration(
-                  labelText: _c.tipo == TipoCosa.peso ? 'Kilos' : 'Monto',
+                  labelText: _nombreMonto(_c),
                 ),
               ),
             ],

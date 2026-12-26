@@ -35,6 +35,12 @@
 > La carpeta `cerebro/` y las tablas de la base se quedan (borrarlas lo decide
 > Gian).
 >
+> **PAGOS, DEUDAS CON FECHA Y METAS DICHOS (26-dic-2026):** "mañana pago 80 de
+> internet" crea el pago de Plata con su aviso (reconoce el que ya existe), "le
+> debo 50 a Luis para el viernes" guarda el vencimiento y "quiero ahorrar 500 para
+> marzo" muestra la meta antes de guardarla. La hoja de anotar dice qué guardó y
+> para cuándo. Detalle en `docs/Asistente_Sin_IA.md`, 15. Sin probar en teléfono.
+>
 > **VOZ SIN IA (23-dic-2026):** motor nuevo en `features/asistente/entender/`.
 > Dictas varias cosas de un tiro y cada una sale en su tarjeta con tipo, día,
 > hora y monto; se corrige, se quita o se guarda todo con un toque, con

@@ -18,6 +18,7 @@ import 'dicho.dart';
 import 'hora_dudosa.dart';
 import 'restriccion.dart';
 import 'momentos.dart';
+import 'plata_y_metas.dart';
 import 'separar.dart';
 import 'tiempo.dart';
 import 'vocabulario.dart';
@@ -129,13 +130,7 @@ List<String> lineasDichas(String texto) {
 }
 
 List<Cosa> _entenderLinea(String texto, DateTime ahora) {
-  final s = prepararDicho(texto, ahora).replaceFirst(
-    RegExp(
-      r'^(?:mi|una|la)\s+(?:nueva\s+)?meta\s+(?:de\s+(?:este|el)\s+(?:año|mes)\s+)?es\s+(?=[a-zñáéíóú]+[aei]r\s)',
-      caseSensitive: false,
-    ),
-    '',
-  );
+  final s = prepararDicho(texto, ahora);
   if (s.isEmpty) return const [];
   final corte = quitarRestriccion(s, ahora);
   if (corte != null) {
@@ -161,8 +156,23 @@ List<Cosa> _entenderLinea(String texto, DateTime ahora) {
 }
 
 List<Cosa> _entenderPreparado(String s, DateTime ahora) {
+  // "mi meta es leer 12 libros": el anuncio va con lo primero.
+  final n = normFecha(s);
+  final meta = n.length == s.length ? reMetaDicha.firstMatch(n) : null;
+  final separados = meta == null && esUnSoloPago(s, ahora)
+      ? [Trozo(s)]
+      : meta == null
+      ? separarTrozos(s)
+      : [
+          for (final (i, t) in separarTrozos(s.substring(meta.end)).indexed)
+            i == 0 ? Trozo('${s.substring(0, meta.end)}${t.texto}') : t,
+        ];
   final trozos = [
-    for (final t in _juntar(separarTrozos(s)))
+    for (final t in _juntar([
+      for (final t in separados)
+        for (final (i, x) in partirPagos(t.texto).indexed)
+          Trozo(x, conector: i == 0 ? t.conector : 'y'),
+    ]))
       for (final (i, x) in _variasFechas(t.texto, ahora).indexed)
         i == 0 ? Trozo(x, conector: t.conector) : Trozo(x, conector: 'y'),
   ];
@@ -330,6 +340,23 @@ List<Trozo> _juntar(List<Trozo> ts) {
     final n = normFecha(t.texto);
     if (out.isNotEmpty) {
       final a = normFecha(out.last.texto);
+      final reves = pagoAlReves(out.last.texto, t.texto);
+      if (reves != null) {
+        out
+          ..removeLast()
+          ..add(Trozo(reves));
+        continue;
+      }
+      // "Marco | me debe 30", "Ana me prestó 150 | y hay que devolverla en
+      // enero": es la misma deuda.
+      if (sigueLaDeuda(a, n)) {
+        out.add(Trozo('${out.removeLast().texto}${RegExp(r'^me\s').hasMatch(n) && !a.contains(' me ') ? '' : ','} ${t.texto}'));
+        continue;
+      }
+      if (sigueElPago(a, n)) {
+        out.add(Trozo('${out.removeLast().texto}, ${t.texto}'));
+        continue;
+      }
       final sueno =
           reSueno.hasMatch(a) &&
           RegExp(
@@ -537,6 +564,9 @@ Cosa? _leer(String original, DateTime ahora, List<Cosa> previas) {
     );
   }
   if (fijo != null) return fijo;
+  // "mañana pago 80 de internet", "quiero ahorrar 500 para marzo".
+  final plata = cosaDePlataOMeta(s, ahora, previa: previas.lastOrNull);
+  if (plata != null) return plata;
 
   // "mañana no hay clase": un dato, no algo por hacer.
   final sinEvento = _noHay.firstMatch(_quitarTiempoInicial(n).resto);
@@ -1872,6 +1902,9 @@ DateTime? _diaDelAnterior(List<Cosa> previas, DateTime ahora) {
     if (c.tipo == TipoCosa.charla || c.tipo == TipoCosa.pregunta) continue;
     if (c.tipo != TipoCosa.evento &&
         !(c.tipo == TipoCosa.tarea && c.heredado) &&
+        !(c.tipo == TipoCosa.pago &&
+            c.pago?.repite == null &&
+            _diaPrimero(c.texto)) &&
         !(c.tipo == TipoCosa.tarea && _diaPrimero(c.texto)))
       return null;
     if (c.recurrencia != null ||

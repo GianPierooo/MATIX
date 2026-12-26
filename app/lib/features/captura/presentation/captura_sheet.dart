@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/areas_visibles.dart';
+import '../../../core/comandos/fechas_ampliadas.dart' show horaCorta;
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/hub_refresh.dart';
 import '../../../core/movimiento.dart';
@@ -21,6 +22,7 @@ import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/entender_providers.dart';
 import '../../asistente/entender/guardar_cosas.dart';
+import '../../asistente/entender/plata_y_metas.dart' show conTipo;
 import '../../asistente/entender/refrescar.dart';
 import '../../atajos/domain/atajo.dart';
 import '../../atajos/providers/atajos_providers.dart';
@@ -93,7 +95,9 @@ TipoCosa _cosaDe(TipoCaptura t) => switch (t) {
 };
 
 bool _calza(TipoCosa c, TipoCaptura t) =>
-    t == TipoCaptura.gasto ? c.esPlata || c == TipoCosa.deuda : c == _cosaDe(t);
+    t == TipoCaptura.gasto
+    ? c.esPlata || c == TipoCosa.deuda || c == TipoCosa.pago
+    : c == _cosaDe(t);
 
 /// Lo que se corrigió a mano en la tarjeta de un trozo.
 class _Cambio {
@@ -151,6 +155,7 @@ class _Tarjeta {
       cosa.segura &&
       !paraMatix &&
       lectura.falta == null &&
+      !lectura.dudaMeta &&
       (cosa.titulo.trim().isNotEmpty || cosa.tipo.esPasado);
 }
 
@@ -254,7 +259,45 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
       } catch (_) {}
     }
     if (mounted && a?.frase != _atajo?.frase) setState(() => _atajo = a);
+    if (mounted) await _buscarHoras();
   }
+
+  /// La hora que se le pondrá a cada "mañana en la tarde", para verla antes
+  /// de guardar. Sin hora posible queda null.
+  final _horas = <String, DateTime?>{};
+
+  static String _claveHora(Cosa c) =>
+      '${c.tipo.name}|${c.titulo}|${c.inicio}|${c.franja}|${c.momento?.dicho}';
+
+  Future<void> _buscarHoras() async {
+    final ProponerHoras? proponer;
+    try {
+      proponer = ref.read(guardadorCosasProvider).proponer;
+    } catch (_) {
+      return;
+    }
+    if (proponer == null) return;
+    for (final t in _tarjetas(const DatosAreas())) {
+      final c = t.cosa, k = _claveHora(c);
+      if (!c.pideHora || _horas.containsKey(k)) continue;
+      try {
+        final hs = await proponer(c);
+        if (!mounted) return;
+        setState(() => _horas[k] = hs.firstOrNull);
+      } catch (_) {
+        // Sin agenda a mano: el aviso final dirá la hora que quedó.
+      }
+    }
+  }
+
+  DateTime? _propuesta(Cosa c) =>
+      _aviso && c.pideHora ? _horas[_claveHora(c)] : null;
+
+  static String? _textoPropuesta(Cosa c, DateTime? h) => h == null
+      ? null
+      : c.dia == DateTime.utc(h.year, h.month, h.day)
+      ? 'te propongo ${horaCorta(h)}'
+      : 'te propongo ${etiquetaDia(h, ahoraLima()).toLowerCase()} ${horaCorta(h)}';
 
   // ── Lectura ────────────────────────────────────────────────────────────
 
@@ -294,7 +337,9 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
       ];
     }
     if (a?.comando == Atajo.cmdCrearTarea && cs.length == 1) {
-      cs = [cs.single.copyWith(tipo: TipoCosa.tarea, segura: true)];
+      cs = [
+        conTipo(cs.single, TipoCosa.tarea, ahora).copyWith(segura: true),
+      ];
     }
     final f = _forzado;
     if (f != null && !_calza(cs.first.tipo, f)) {
@@ -308,7 +353,10 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
         final otra = entender('$pre$texto', ahora);
         if (otra.isNotEmpty && _calza(otra.first.tipo, f)) return otra;
       }
-      cs = [cs.first.copyWith(tipo: _cosaDe(f), segura: true), ...cs.skip(1)];
+      cs = [
+        conTipo(cs.first, _cosaDe(f), ahora).copyWith(segura: true),
+        ...cs.skip(1),
+      ];
     } else if (f != null && !cs.first.segura) {
       cs = [cs.first.copyWith(segura: true), ...cs.skip(1)];
     }
@@ -332,6 +380,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
       _nota = null;
       _cambios[t.i] = _Cambio(t.leida, corregida: nueva);
     });
+    _buscarHoras().ignore();
   }
 
   Future<void> _abrirCorregir(_Tarjeta t) async {
@@ -343,7 +392,11 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
         final c = cs.isEmpty
             ? t.cosa.copyWith(texto: frase, titulo: frase)
             : cs.first;
-        return c.copyWith(tipo: tipo, texto: frase, segura: true);
+        return conTipo(
+          c,
+          tipo,
+          ahoraLima(),
+        ).copyWith(texto: frase, segura: true);
       },
     );
     if (r == null || !mounted) return;
@@ -470,7 +523,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
               ? recordatorioPorDefectoMin
               : kAvisoMinutos,
         );
-        _hechas.add(r);
+        _hechas.add(r.conCorto(g.cortoDe(t.cosa, r, t.lectura)));
         if (repoAprende != null) aprenderDe(t.leida, t.cosa, repoAprende);
       } on FaltaDato catch (e) {
         falta = e.que;
@@ -563,7 +616,10 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
       etiqueta: 'Deshacer todo',
       partes: [
         for (final (i, c) in con.indexed)
-          DeshacerAccion(etiqueta: c.mensaje, ejecutar: () => uno(i)),
+          DeshacerAccion(
+            etiqueta: c.corto ?? c.mensaje,
+            ejecutar: () => uno(i),
+          ),
       ],
       ejecutar: () async {
         for (var i = con.length - 1; i >= 0; i--) {
@@ -572,6 +628,16 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
         return 'Listo, deshice todo';
       },
     );
+  }
+
+  /// "Guardé:" y cada cosa con su cuándo. Más de cuatro no se alcanzan a leer.
+  static String _loGuardado(List<CosaGuardada> cs) {
+    final ve = cs.length > 4 ? 3 : cs.length;
+    return [
+      'Guardé:',
+      for (final c in cs.take(ve)) c.corto ?? c.mensaje,
+      if (cs.length > ve) 'y ${cs.length - ve} más',
+    ].join('\n');
   }
 
   static void _avisar(
@@ -584,7 +650,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     final d = _deshacerDe(cs, cont);
     mostrarAvisoEn(
       messenger,
-      cs.length == 1 ? cs.single.mensaje : 'Guardé ${cs.length} cosas',
+      cs.length == 1 ? cs.single.mensaje : _loGuardado(cs),
       accion: d == null ? null : 'Deshacer',
       alTocar: d == null
           ? null
@@ -749,7 +815,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                 color: MatixColors.muted,
                 onTap: () => i == null ? _cambiarDia(t) : _cambiarHora(t),
               ),
-            if (conHora)
+            if (conHora || c.pideHora)
               EtiquetaToque(
                 texto: _aviso
                     ? 'Aviso ${c.tipo == TipoCosa.evento ? recordatorioPorDefectoMin : kAvisoMinutos} min antes'
@@ -783,12 +849,27 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
   Widget _tarjeta(_Tarjeta t, {required bool sola}) => TarjetaCosa(
     cosa: t.cosa,
     lectura: t.lectura,
+    propuesta: _textoPropuesta(t.cosa, _propuesta(t.cosa)),
     nota: sola && _atajo != null ? 'lo que me enseñaste' : null,
+    onMeta: t.lectura.dudaMeta
+        ? () => _corregir(t, t.cosa.copyWith(meta: t.cosa.meta?.sinDuda))
+        : null,
     onTocar: () => _abrirCorregir(t),
     onQuitar: sola ? null : () => _corregir(t, null),
-    onComoTarea: t.paraMatix || !sola && !t.cosa.segura
-        ? () =>
-              _corregir(t, t.cosa.copyWith(tipo: TipoCosa.tarea, segura: true))
+    onComoTarea:
+        t.paraMatix ||
+            !sola && !t.cosa.segura ||
+            t.lectura.dudaMeta ||
+            t.lectura.falta != null &&
+                (t.cosa.tipo == TipoCosa.pago || t.cosa.tipo == TipoCosa.meta)
+        ? () => _corregir(
+            t,
+            conTipo(
+              t.cosa,
+              TipoCosa.tarea,
+              ahoraLima(),
+            ).copyWith(segura: true),
+          )
         : null,
   );
 
@@ -928,7 +1009,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
                             child: Text(
                               _hechas.length == 1
                                   ? _hechas.single.mensaje
-                                  : 'Ya guardé ${_hechas.length} cosas',
+                                  : _loGuardado(_hechas),
                               style: TextStyle(
                                 fontSize: 13,
                                 color: MatixColors.green,

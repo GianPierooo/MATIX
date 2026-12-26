@@ -1,7 +1,8 @@
-import '../../../core/comandos/fechas_es.dart' show normFecha;
+import '../../../core/comandos/fechas_es.dart' show ahoraLima, normFecha;
 import '../aprendizaje/aprendizaje_repository.dart';
 import '../conversar/asunto.dart';
 import 'cosa.dart';
+import 'plata_y_metas.dart' show conTipo;
 import 'hora_dudosa.dart';
 
 /// Lo que Matix aprende de cómo Gian corrige las tarjetas, sin IA:
@@ -46,7 +47,9 @@ Cosa _una(Cosa c, AprendizajeRepository repo) {
     final v = repo.aliasYa(TipoAlias.empate, k);
     if (v != null && v.startsWith('tipo:')) {
       final t = TipoCosa.values.asNameMap()[v.substring(5)];
-      if (t != null && t != r.tipo) r = r.copyWith(tipo: t, segura: true);
+      if (t != null && t != r.tipo) {
+        r = conTipo(r, t, ahoraLima()).copyWith(segura: true);
+      }
     }
   }
   return r;

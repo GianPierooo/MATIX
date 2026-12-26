@@ -413,10 +413,32 @@ class _Tok {
 
 final RegExp _tokenRe = RegExp(r'[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+|\d+(?:[.,:]\d+)?|\S');
 
+final _miles = RegExp(
+  r'(?<![\p{L}\d.,:/])(\d{1,3}) mil(?: (\d{3})(?![\d.,:]\d|\d| (?:mil|veces)(?!\p{L}))| ((?:cien(?:to)?|\p{L}+cientos|quinientos)(?: \p{L}+(?: y \p{L}+)?)?)(?!\p{L}))?(?!\p{L})',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// «10 mil», «2 mil 500», «3 mil quinientos» → 10000, 2500, 3500. Con dígitos
+/// delante, "mil" solo valía mil: «gasté 2 mil» se anotaba como S/ 1000.
+String milesDichos(String s) => s.replaceAllMapped(_miles, (m) {
+  var resto = int.tryParse(m[2] ?? '') ?? 0;
+  var cola = '';
+  if (m[3] != null) {
+    final x = _numerosEnPalabras(m[3]!);
+    final d = RegExp(r'^\d+').firstMatch(x);
+    resto = int.tryParse(d?[0] ?? '') ?? 0;
+    cola = d == null ? ' ${m[3]}' : x.substring(d.end);
+  }
+  return '${int.parse(m[1]!) * 1000 + resto}$cola';
+});
+
 /// Pasa números escritos en palabras a dígitos y arma horas habladas:
 /// "a las cinco y media" → "a las 5:30", "a las ocho menos cuarto" →
 /// "a las 7:45", "a la una" → "a la 1", "gasté veinte" → "gasté 20".
-String numerosEnPalabras(String s) {
+String numerosEnPalabras(String s) => _numerosEnPalabras(milesDichos(s));
+
+String _numerosEnPalabras(String s) {
   final toks = [
     for (final m in _tokenRe.allMatches(s)) _Tok(m.group(0)!, m.start, m.end),
   ];

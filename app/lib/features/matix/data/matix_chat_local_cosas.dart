@@ -109,6 +109,9 @@ extension _Cosas on MatixChatLocal {
     if (cosas.length > 1) return _variasCosas(g, cosas, ahora);
     var c = cosas.single;
     if (_conversa(c)) return _conversarSola(c, limpio, ahora);
+    if (c.tipo == TipoCosa.pago || c.tipo == TipoCosa.meta) {
+      return _atender([c], ahora);
+    }
     // "reunión con mi asesor": se sabe qué es; el día se lo pregunta.
     if (_conversador != null &&
         !c.segura &&
@@ -315,7 +318,11 @@ extension _Cosas on MatixChatLocal {
 
   /// "Guardar como tarea" para lo que no se pudo guardar como lo que era.
   ChipCorreccion _comoTarea(Cosa c) {
-    final t = c.titulo.isEmpty ? c.texto : c.titulo;
+    final t = c.tipo == TipoCosa.pago || c.tipo == TipoCosa.meta
+        ? comoTareaDicha(c).titulo
+        : c.titulo.isEmpty
+        ? c.texto
+        : c.titulo;
     return ChipCorreccion(
       etiqueta: 'Tarea: ${_corto(t)}',
       mensaje: 'crea tarea $t',
@@ -433,7 +440,7 @@ extension _Cosas on MatixChatLocal {
               ejecutar: () async {
                 await undo();
                 if (tipo != null) memoria.olvidar(tipo, r.id!);
-                return 'Listo, quité «${c.titulo}».';
+                return r.deshecho ?? 'Listo, quité «${c.titulo}».';
               },
             ),
     );
@@ -441,13 +448,34 @@ extension _Cosas on MatixChatLocal {
 
   /// Prestado, fiado o devuelto. Si falta algo (quién, cuánto) lo pregunta y
   /// dice que aún no lo anotó.
-  Future<ChatTurno> _anotarDeuda(Cosa c) async =>
-      await _guardador!.deudaPorFrase?.call(c.texto) ??
-      _noGuardada(
+  Future<ChatTurno> _anotarDeuda(Cosa c) async {
+    final t = await _guardador!.deudaPorFrase?.call(c.texto);
+    if (t == null) {
+      return _noGuardada(
         c,
         'No anoté «${c.titulo}». Las deudas van en soles y con un nombre: '
         '«le presté 50 a Ana» o «Ana me prestó 50».',
       );
+    }
+    await _esperarQuien(c.texto, t);
+    return t;
+  }
+
+  /// "¿A quién le debes?": si contesta solo el nombre, se completa.
+  Future<void> _esperarQuien(String frase, ChatTurno t) async {
+    if (t.respuesta.startsWith('Todavía no lo anoté: ¿')) {
+      final o = detectarDeuda(
+        frase,
+        tipoCambio: (await _leerDatos()).tipoCambio,
+      );
+      if (o != null &&
+          o.accion == AccionDeuda.prestamo &&
+          o.persona.isEmpty &&
+          o.monto != null) {
+        _espera = _EsperaQuien(o);
+      }
+    }
+  }
 
   /// "pasé 300 a ahorros": un toque para decir desde qué cuenta.
   List<ChipCorreccion> _elegirCuenta(Cosa c, DatosAreas d) {
@@ -479,7 +507,10 @@ extension _Cosas on MatixChatLocal {
     final turnos = <ChatTurno>[];
     // Lo que Plata puede tener que preguntar (el monto, a quién).
     final sinMonto = <Cosa>[];
-    for (final c in cosas) {
+    // Pagos y metas que preguntan algo: van al final, de uno en uno.
+    final cola = <Cosa>[];
+    for (final dicha in cosas) {
+      final c = g.segunTusDeudas(dicha, d);
       if (_conversa(c)) {
         turnos.add(await _conversar(c, ahora));
         continue;
@@ -490,7 +521,13 @@ extension _Cosas on MatixChatLocal {
         continue;
       }
       final l = g.leer(c, d);
-      if (c.tipo == TipoCosa.deuda || l.abono) {
+      if (c.tipo == TipoCosa.meta || c.tipo == TipoCosa.pago) {
+        if (c.tipo == TipoCosa.pago && l.falta == null) {
+          turnos.add(await _guardarCosa(g, c, d, ahora, varias: true));
+        } else {
+          cola.add(c);
+        }
+      } else if (c.tipo == TipoCosa.deuda || l.abono) {
         turnos.add(await _anotarDeuda(c));
       } else if ((c.tipo == TipoCosa.gasto || c.tipo == TipoCosa.ingreso) &&
           l.falta != null) {
@@ -503,7 +540,7 @@ extension _Cosas on MatixChatLocal {
     }
     // Una sola pregunta abierta, y al final: así no se cruza con lo demás.
     for (final (i, c) in sinMonto.indexed) {
-      if (i < sinMonto.length - 1) {
+      if (i < sinMonto.length - 1 || cola.isNotEmpty) {
         turnos.add(
           _noGuardada(c, 'Falta el monto de «${c.titulo}», dímelo después.'),
         );
@@ -526,7 +563,168 @@ extension _Cosas on MatixChatLocal {
               ),
       );
     }
+    if (cola.isNotEmpty) turnos.add(await _atender(cola, ahora));
     return _unir(turnos);
+  }
+
+  /// Guarda los pagos completos y se detiene en lo primero que hay que
+  /// preguntar; lo demás de la [cola] espera su turno.
+  Future<ChatTurno> _atender(List<Cosa> cola, DateTime ahora) async {
+    final g = _guardador!;
+    final d = await _leerDatos();
+    final turnos = <ChatTurno>[];
+    for (final (i, dicha) in cola.indexed) {
+      final c = g.segunTusDeudas(dicha, d);
+      if (c.tipo == TipoCosa.deuda) {
+        turnos.add(await _anotarDeuda(c));
+        continue;
+      }
+      final l = g.leer(c, d);
+      if (c.tipo == TipoCosa.pago && l.falta == null) {
+        turnos.add(await _guardarCosa(g, c, d, ahora, varias: cola.length > 1));
+        continue;
+      }
+      _espera = _EsperaCosas(cola.sublist(i));
+      turnos.add(_preguntaDe(c, l, ahora));
+      break;
+    }
+    return _unir(turnos);
+  }
+
+  ChatTurno _preguntaDe(Cosa c, LecturaCosa l, DateTime ahora) {
+    final f = c.dia;
+    final cuando = f == null ? '' : ' ${fechaDePago(f, ahora)}';
+    ChipCorreccion chip(String t, [String? m]) =>
+        ChipCorreccion(etiqueta: t, mensaje: m ?? t);
+    final String q;
+    final List<ChipCorreccion> chips;
+    if (c.tipo == TipoCosa.pago) {
+      final rep = c.pago?.repite;
+      final cada = rep == null ? '' : ' ${rep.dicho}';
+      final quien = c.titulo.startsWith('Pago a ')
+          ? 'le pagas a ${c.titulo.substring(7)}'
+          : 'pagas de «${c.titulo}»';
+      if (c.monto == null) {
+        q = '¿Cuánto $quien${cuando.isEmpty ? cada : cuando}?';
+        chips = [chip('No sé cuánto')];
+      } else {
+        q =
+            '«${c.titulo}», ${l.falta!.split('. ').first}. ¿Qué día te toca pagarlo?';
+        chips = rep?.frecuencia == Frecuencia.mensual
+            ? [chip('El 1'), chip('El 15'), chip('Fin de mes'), chip('Hoy')]
+            : rep?.frecuencia == Frecuencia.anual
+            ? const []
+            : [chip('Hoy'), chip('El viernes'), chip('El sábado')];
+      }
+    } else if (l.falta != null) {
+      q = c.meta?.clase == ClaseMeta.ahorro
+          ? '¿Cuánto quieres juntar en total${c.titulo == 'Ahorro' ? '' : ' para «${c.titulo}»'}?'
+          : '«${c.titulo}»: ${l.falta![0].toLowerCase()}${l.falta!.substring(1)}.';
+      chips = [chip('No la guardes')];
+    } else if (l.dudaMeta) {
+      q =
+          '«${c.titulo}»${f == null ? '' : ', hasta$cuando'}: ¿es una meta o una tarea?';
+      chips = [chip('Meta', 'es una meta'), chip('Tarea', 'es una tarea')];
+    } else {
+      q =
+          '${c.meta?.clase == ClaseMeta.ahorro ? 'Meta de ahorro' : 'Meta'}: '
+          '${c.titulo == 'Ahorro' ? '' : '${c.titulo}, '}${l.detalle}. ¿La guardo?';
+      chips = [
+        chip('Guardar meta'),
+        chip('Es una tarea', 'es una tarea'),
+        chip('No'),
+      ];
+    }
+    return ChatTurno(
+      respuesta: q,
+      toolsUsadas: const [],
+      tablasCambiadas: const [],
+      correcciones: chips,
+    );
+  }
+
+  static final _reSi = RegExp(
+    r'^(?:(?:si|dale|ya|ok|okey|claro|listo|bueno|perfecto|guarda(?:r|la|lo)?|crea(?:la)?|correcto|exacto|asi|esta\s+bien|es\s+una\s+meta|una\s+meta|meta|la|esa|mi|como|por\s+favor|porfa)[\s,.!]*)+$',
+  );
+  static final _reNo = RegExp(
+    r'^(?:no|nada|dejalo|dejala|olvidalo|cancela(?:lo|la)?|mejor\s+no|no\s+(?:la|lo)\s+guardes|no\s+gracias|ninguna?)[\s.!]*(?:gracias)?$',
+  );
+  static final _reNoSe = RegExp(
+    r'^(?:(?:aun|todavia)\s+)?(?:no\s+(?:lo\s+)?se|ni\s+idea|depende|varia|despues|luego)\b',
+  );
+  static final _reTarea = RegExp(
+    r'^(?:(?:no|mejor|es|como|una?|guardala|ponla|solo)[\s,]+)*(?:tarea|pendiente)[\s.]*$',
+  );
+
+  /// Contestó lo que se le preguntó de un pago o una meta.
+  Future<ChatTurno> _resolverCosas(
+    _EsperaCosas e,
+    String respuesta,
+    DateTime ahora,
+  ) async {
+    final g = _guardador!;
+    final c = e.cola.first, resto = e.cola.sublist(1);
+    final n = fechas.normFecha(respuesta).trim();
+    final d = await _leerDatos();
+    final l = g.leer(c, d);
+
+    Future<ChatTurno> sigue(ChatTurno t) async =>
+        resto.isEmpty ? t : _unir([t, await _atender(resto, ahora)]);
+
+    if (_reTarea.hasMatch(n) || c.tipo == TipoCosa.pago && _reNoSe.hasMatch(n)) {
+      final tarea = comoTareaDicha(c);
+      final t = await _guardarCosa(g, tarea, d, ahora);
+      final charla = _conversador;
+      final r = memoria.ultimo(ahora: ahora);
+      if (resto.isEmpty &&
+          charla != null &&
+          c.tipo == TipoCosa.meta &&
+          r != null &&
+          r.cuando == ahora &&
+          t.tablasCambiadas.isNotEmpty) {
+        return charla.empezar(
+          tarea,
+          esEvento: false,
+          id: r.id,
+          base: t,
+          ahora: ahora,
+        );
+      }
+      return sigue(t);
+    }
+    if (_reNo.hasMatch(n)) {
+      return sigue(_turno('Listo, no guardé «${c.titulo}».'));
+    }
+    if (c.tipo == TipoCosa.meta &&
+        l.falta == null &&
+        (_reSi.hasMatch(n))) {
+      return sigue(
+        await _guardarCosa(g, c.copyWith(meta: c.meta?.sinDuda), d, ahora),
+      );
+    }
+    final completa = completarDicho(c, respuesta, ahora);
+    if (completa != null) return _atender([completa, ...resto], ahora);
+
+    // Habla de otra cosa: se hace, y se le recuerda una vez lo pendiente.
+    final otro = await _otraCosa(respuesta, ahora);
+    if (_espera case final _EsperaCosas nueva) {
+      _espera = _EsperaCosas([...nueva.cola, ...e.cola], yaRecordado: true);
+      return otro;
+    }
+    if (e.yaRecordado ||
+        _espera != null ||
+        otro.opciones != null ||
+        otro.respuesta.contains('¿')) {
+      return _unir([
+        otro,
+        _noGuardada(
+          c,
+          '${e.cola.length == 1 ? '«${c.titulo}» sigue' : 'Lo otro sigue'} sin guardar; dímelo de nuevo cuando quieras.',
+        ),
+      ]);
+    }
+    _espera = _EsperaCosas(e.cola, yaRecordado: true);
+    return _unir([otro, _preguntaDe(c, l, ahora)]);
   }
 
   /// Pregunta, orden o charla dicha sola: primero lo de siempre.
