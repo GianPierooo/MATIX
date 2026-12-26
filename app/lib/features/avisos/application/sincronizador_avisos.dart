@@ -399,6 +399,12 @@ class SincronizadorAvisos {
     try {
       final resumen = await _ref.read(resumenDiaProvider(hoyLima()).future);
       final metas = await _ref.read(metasDeHoyProvider.future);
+      if (resumen.aguaMl > 0) {
+        await RegistroAvisos.marcarHecho(
+          kClaveAguaAnotada,
+          finDelDiaLima(ahora),
+        );
+      }
       if (metas.aguaMl > 0 && resumen.aguaMl >= metas.aguaMl) {
         await RegistroAvisos.marcarHecho(kClaveAgua, finDelDiaLima(ahora));
       }

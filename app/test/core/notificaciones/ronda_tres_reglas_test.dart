@@ -423,4 +423,151 @@ void main() {
     );
     expect(partesJuntas(['Algo', 'DNI vence']).last, 'DNI vence');
   });
+
+  group('ronda 3b', () {
+    test('y/e y o/u miran el sonido', () {
+      expect(enumerar(['Luz', 'Internet']), 'Luz e Internet');
+      expect(enumerar(['Agua', 'hielo']), 'Agua y hielo');
+      expect(enumerar(['Pan', 'Hilo']), 'Pan e Hilo');
+      expect(enumerar(['Luz', 'Agua']), 'Luz y Agua');
+      expect(enumerar(['Luz', 'Agua', 'Iglesia']), 'Luz, Agua e Iglesia');
+      expect(conjuncion('ocho', o: true), 'u');
+      expect(conjuncion('hombre', o: true), 'u');
+      expect(conjuncion('siete', o: true), 'o');
+      expect(conjuncion('¿Iglesia?'), 'e');
+    });
+
+    test('pagos juntos van en frases, no con y', () {
+      final dos = agruparAvisos([
+        av(
+          1,
+          lima(mar, 13),
+          titulo: '¿Te llegó Sueldo? Era para el 8 de enero',
+          canal: CanalNotif.pagos,
+          nivel: NivelAviso.importante,
+        ),
+        av(
+          2,
+          lima(mar, 13),
+          titulo: 'Paga Luz, venció el 6 de enero',
+          canal: CanalNotif.pagos,
+          nivel: NivelAviso.importante,
+        ),
+      ]);
+      expect(
+        dos.single.cuerpo,
+        '¿Te llegó Sueldo? Era para el 8 de enero. '
+        'Paga Luz, venció el 6 de enero.',
+      );
+    });
+
+    test('solo se junta lo de la misma clase', () {
+      final l = juntarCercanos([
+        av(1, lima(mar, 13), titulo: 'Ahorrar S/ 500 va en riesgo'),
+        av(
+          2,
+          lima(mar, 13, 10),
+          titulo: 'Toma un vaso de agua',
+          canal: CanalNotif.nutricion,
+          clave: kClaveAgua,
+        ),
+        av(
+          3,
+          lima(mar, 13, 20),
+          titulo: '¿Ya almorzaste?',
+          canal: CanalNotif.nutricion,
+          clave: 'nutricion-almuerzo',
+        ),
+      ]);
+      expect(l, hasLength(2));
+      expect(l.last.cuerpo, 'Toma un vaso de agua y ¿ya almorzaste?');
+    });
+
+    test('el día de pesarte suena pesarte y el desayuno entra callado', () {
+      final sueno = <FranjaSueno>[
+        (inicio: lima(diaN(0), 22, 15), fin: lima(mar, 6)),
+      ];
+      final l = noChocar(
+        desayunoAlDespertar([
+          av(
+            1,
+            lima(mar, 8, 30),
+            titulo: '¿Ya desayunaste?',
+            canal: CanalNotif.nutricion,
+            clave: kClaveDesayuno,
+          ),
+          av(
+            2,
+            lima(mar, 7, 30),
+            titulo: 'Hoy toca pesarte',
+            canal: CanalNotif.nutricion,
+            clave: kClavePeso,
+          ),
+        ], sueno),
+      );
+      final peso = l.firstWhere((s) => s.clave == kClavePeso);
+      final des = l.firstWhere((s) => s.clave == kClaveDesayuno);
+      expect(peso.cuando, lima(mar, 6, 10));
+      expect(peso.callado, isFalse);
+      expect(des.callado, isTrue);
+      expect(peso.cuando.isBefore(des.cuando), isTrue);
+    });
+
+    test('desayuno y resumen a 15 min: suena el resumen', () {
+      final l = noChocar([
+        av(
+          1,
+          lima(mar, 6, 45),
+          titulo: '¿Ya desayunaste?',
+          canal: CanalNotif.nutricion,
+          clave: kClaveDesayuno,
+        ),
+        av(2, lima(mar, 7), titulo: 'Buenos días', canal: CanalNotif.resumen),
+      ]);
+      expect(l.firstWhere((s) => s.id == 2).callado, isFalse);
+      expect(l.firstWhere((s) => s.id == 1).callado, isTrue);
+    });
+
+    test('Vas bien solo si ya anotaste agua hoy', () {
+      List<SolicitudAviso> agua(DateTime? hasta) => aguaMedida([
+        for (final h in [10, 13, 16])
+          av(h, lima(mar, h), canal: CanalNotif.nutricion, clave: kClaveAgua),
+      ], anotadaHasta: hasta);
+      expect(agua(null)[1].cuerpo, isNot(contains('Vas bien')));
+      expect(agua(lima(mar, 23, 59))[1].cuerpo, startsWith('Vas bien'));
+    });
+
+    test('con la pantalla bloqueada no salen montos', () {
+      final resumen = SolicitudAviso(
+        id: 1,
+        canal: CanalNotif.resumen,
+        titulo: 'Buenos días',
+        cuerpo:
+            'Hoy: Enviar informe. Esta semana pagas Luz e Internet, '
+            'S/ 219.00 en total. Te llega Sueldo, S/ 2,500.00.',
+        cuando: lima(mar, 7),
+      );
+      final juntos = agruparAvisos([
+        for (final (i, t) in [
+          (1, 'Paga Luz: S/ 120.00'),
+          (2, 'Hoy te llega Sueldo: S/ 2,500.00'),
+        ])
+          SolicitudAviso(
+            id: i,
+            canal: CanalNotif.pagos,
+            titulo: t,
+            cuerpo: 'S/ 99.90.',
+            cuando: lima(mar, 13),
+            lineas: ['S/ 99.90'],
+          ),
+      ]).single;
+      for (final s in [resumen, juntos]) {
+        final t = textoNotificacion(s, montos: false);
+        final todo = [t.titulo, t.cuerpo, ...?t.lineas].join(' ');
+        expect(todo, isNot(matches(RegExp(r'S/\s?\d'))), reason: todo);
+      }
+      final abierto = textoNotificacion(resumen, montos: true);
+      expect(abierto.cuerpo, contains('S/ 219.00'));
+    });
+  });
 }

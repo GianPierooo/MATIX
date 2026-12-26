@@ -513,7 +513,9 @@ List<SolicitudAviso> materializar(
     cerradoHasta: hechos[kClaveCierre],
   );
   unicos = esperarOcupado(unicos, ocupado, sueno: sueno, ahora: ahora);
-  unicos = juntarCercanos(aguaMedida(unicos));
+  unicos = juntarCercanos(
+    aguaMedida(unicos, anotadaHasta: hechos[kClaveAguaAnotada]),
+  );
   unicos = topeNormal(
     aplicarTopeDiario(agruparAvisos(unicos)),
     pasados: pasados,
@@ -622,7 +624,17 @@ SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
     titulo: esPago
         ? '$n pagos para revisar'
         : '$n cosas para las ${_hhmm(primero.cuando)}',
-    cuerpo: conPunto(enumerar(partesJuntas(titulos))),
+    // Pagos distintos son frases distintas: una por cosa, con su punto.
+    cuerpo: esPago
+        ? frases(titulos)
+        : conPunto(
+            enumerar(
+              partesJuntas(
+                titulos,
+                minusculas: primero.canal != CanalNotif.recordatorios,
+              ),
+            ),
+          ),
     cuando: primero.cuando,
     payload: esPago ? 'pagos' : 'hoy',
     grupo: primero.grupo,
@@ -632,11 +644,23 @@ SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
     nivel: varios.map((s) => s.nivel).reduce((a, b) => a.max(b)),
     cuerpoPublico:
         varios.any((s) => s.tituloPublico != null || s.cuerpoPublico != null)
-        ? conPunto(
-            enumerar([for (final s in varios) s.tituloPublico ?? s.titulo]),
-          )
+        ? (esPago
+              ? frases([for (final s in varios) s.tituloPublico ?? s.titulo])
+              : conPunto(
+                  enumerar([
+                    for (final s in varios) s.tituloPublico ?? s.titulo,
+                  ]),
+                ))
         : null,
   );
+}
+
+/// Cosas distintas, una frase cada una: "¿Te llegó Sueldo? Era para el 8 de
+/// enero. Paga Luz, venció el 6 de enero." Más de [max]: "Y 2 más."
+String frases(List<String> items, {int max = 3}) {
+  final vis = [for (final t in items.take(max)) conPunto(t)];
+  final resto = items.length - vis.length;
+  return [...vis, if (resto > 0) 'Y $resto más.'].join(' ');
 }
 
 /// Deja como máximo [CanalNotif.topeDiario] avisos por canal y día de Lima
@@ -1047,7 +1071,19 @@ String enumerar(List<String> items, {int max = 3}) {
   final resto = items.length - vis.length;
   if (resto > 0) return '${vis.join(', ')} y $resto más';
   if (vis.length == 1) return vis.first;
-  return '${vis.sublist(0, vis.length - 1).join(', ')} y ${vis.last}';
+  return '${vis.sublist(0, vis.length - 1).join(', ')} '
+      '${conjuncion(vis.last)} ${vis.last}';
+}
+
+/// "y" o "e" delante de [siguiente] ("Luz e Internet", "agua y hielo");
+/// con [o], "o" o "u" ("siete u ocho"). Mira el sonido, no la letra: "hi"
+/// + vocal ("hielo", "hierro") suena "y" y lleva "y".
+String conjuncion(String siguiente, {bool o = false}) {
+  final p = siguiente.replaceFirst(RegExp(r'^[¿¡"«(\s]+'), '').toLowerCase();
+  if (o) {
+    return RegExp(r'^h?[oóò]').hasMatch(p) ? 'u' : 'o';
+  }
+  return RegExp(r'^h?[iíì](?![aeiouáéíóú])').hasMatch(p) ? 'e' : 'y';
 }
 
 /// Texto del recordatorio de una tarea.
@@ -1149,7 +1185,12 @@ List<String> nombresDelDia(
     final n = conHora.length;
     return (
       'Buenos días',
-      'Hoy tienes ${n == 1 ? '1 evento' : '$n eventos'}. $primero',
+      n == 1
+          ? conPunto(
+              'Hoy: ${conHora.first.titulo} a las '
+              '${_hhmm(conHora.first.inicio)}',
+            )
+          : 'Hoy tienes $n eventos. $primero',
     );
   }
   return ('Buenos días', kNadaAgendado);

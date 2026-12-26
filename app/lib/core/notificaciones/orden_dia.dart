@@ -197,7 +197,9 @@ List<SolicitudAviso> juntarCercanos(List<SolicitudAviso> ordenados) {
     for (var k = i + 1; k < ordenados.length; k++) {
       final o = ordenados[k];
       if (o.cuando.difference(s.cuando) > kVentanaJuntar) break;
-      if (usados.contains(k) || !juntable(o)) continue;
+      // Solo se junta lo de la misma clase (agua con comidas, metas con
+      // metas): cosas distintas no hacen una frase.
+      if (usados.contains(k) || !juntable(o) || o.canal != s.canal) continue;
       racimo.add(o);
       usados.add(k);
     }
@@ -415,6 +417,10 @@ const kClaveDesayuno = 'nutricion-desayuno';
 /// El desayuno se avisa esto después de despertar.
 const kDesayunoTrasDespertar = Duration(minutes: 45);
 
+/// Pesarte (en ayunas, antes del desayuno) se avisa esto después de despertar.
+const kClavePeso = 'nutricion-peso';
+const kPesoTrasDespertar = Duration(minutes: 10);
+
 /// "¿Ya desayunaste?" sale [kDesayunoTrasDespertar] después de tu hora de
 /// despertar de ese día (si Sueño la sabe), no a una hora fija que te agarra
 /// en camino.
@@ -424,12 +430,24 @@ List<SolicitudAviso> desayunoAlDespertar(
   DateTime? ahora,
 }) {
   if (sueno.isEmpty) return l;
-  return [
+  final movidos = [
     for (final s in l)
-      if (s.clave != kClaveDesayuno)
+      if (s.clave != kClaveDesayuno && s.clave != kClavePeso)
         s
       else if (_alDespertar(s, sueno, ahora) case final d?)
         d,
+  ];
+  // El día de pesarte, ese es el que suena: el desayuno entra callado.
+  final diasPeso = {
+    for (final s in movidos)
+      if (s.clave == kClavePeso) _diaLima(s.cuando),
+  };
+  return [
+    for (final s in movidos)
+      if (s.clave == kClaveDesayuno && diasPeso.contains(_diaLima(s.cuando)))
+        s.copyWith(callado: true)
+      else
+        s,
   ]..sort((a, b) => a.cuando.compareTo(b.cuando));
 }
 
@@ -443,7 +461,9 @@ SolicitudAviso? _alDespertar(
   final dia = _diaLima(s.cuando);
   for (final f in sueno) {
     if (_diaLima(f.fin) != dia) continue;
-    final t = f.fin.add(kDesayunoTrasDespertar);
+    final t = f.fin.add(
+      s.clave == kClavePeso ? kPesoTrasDespertar : kDesayunoTrasDespertar,
+    );
     if (ahora != null && !t.isAfter(ahora)) return null;
     return s.copyWith(cuando: t);
   }
@@ -459,15 +479,23 @@ const kClaveAgua = 'nutricion-agua';
 /// (el sincronizador lo marca hecho hasta el fin del día).
 const kAguaMaxDia = 3;
 
+/// Ya anotaste agua hoy (marca del sincronizador hasta el fin del día):
+/// solo entonces el segundo vaso dice "Vas bien".
+const kClaveAguaAnotada = 'nutricion-agua-anotada';
+
 const _textosAgua = [
   ('Toma un vaso de agua', 'Y súmalo en Nutrición de un toque.'),
-  ('Otro vaso de agua', 'Vas bien. Anótalo en Nutrición.'),
+  ('Otro vaso de agua', 'Si ya tomaste, anótalo en Nutrición.'),
   ('El último vaso de agua del día', 'Anótalo y quedas al día.'),
 ];
+const _aguaVasBien = ('Otro vaso de agua', 'Vas bien. Anótalo en Nutrición.');
 
 /// Deja [kAguaMaxDia] avisos de agua por día (repartidos: el primero, el
 /// del medio y el último) y a cada uno le da su texto.
-List<SolicitudAviso> aguaMedida(List<SolicitudAviso> ordenados) {
+List<SolicitudAviso> aguaMedida(
+  List<SolicitudAviso> ordenados, {
+  DateTime? anotadaHasta,
+}) {
   final porDia = <DateTime, List<SolicitudAviso>>{};
   for (final s in ordenados) {
     if (s.clave == kClaveAgua) (porDia[_diaLima(s.cuando)] ??= []).add(s);
@@ -479,8 +507,12 @@ List<SolicitudAviso> aguaMedida(List<SolicitudAviso> ordenados) {
         ? [for (var i = 0; i < del.length; i++) i]
         : [0, del.length ~/ 2, del.length - 1];
     for (var k = 0; k < idx.length; k++) {
+      final s = del[idx[k]];
+      final anoto = anotadaHasta != null && s.cuando.isBefore(anotadaHasta);
       final texto = k == idx.length - 1 && idx.length > 1
           ? _textosAgua[2]
+          : k >= 1 && anoto
+          ? _aguaVasBien
           : _textosAgua[k.clamp(0, 1)];
       quedan[del[idx[k]].id] = texto;
     }
@@ -497,7 +529,7 @@ List<SolicitudAviso> aguaMedida(List<SolicitudAviso> ordenados) {
 // ─── Nunca dos timbres a la vez ─────────────────────────────────────────────
 
 /// Dos avisos a menos de esto suenan "a la vez".
-const kVentanaChoque = Duration(minutes: 10);
+const kVentanaChoque = Duration(minutes: 15);
 
 /// Urgente pesa más que Importante y este más que Normal (el índice va al
 /// revés); a igual nivel, lo tuyo pesa más.
@@ -522,7 +554,7 @@ List<SolicitudAviso> noChocar(List<SolicitudAviso> ordenados) {
   while (i < fuera.length) {
     var j = i + 1;
     while (j < fuera.length &&
-        fuera[j].cuando.difference(fuera[i].cuando) < kVentanaChoque) {
+        fuera[j].cuando.difference(fuera[i].cuando) <= kVentanaChoque) {
       j++;
     }
     if (j - i > 1) {
@@ -559,7 +591,7 @@ int _rangoSonoro(SolicitudAviso s) =>
     s.nivel.index * 10 +
     (s.canal == CanalNotif.sueno
         ? 0
-        : s.canal == CanalNotif.resumen
+        : s.canal == CanalNotif.resumen || s.clave == kClavePeso
         ? 1
         : 2);
 
@@ -796,7 +828,8 @@ int sonaronHoy(List<SolicitudAviso> entregados, DateTime ahora) =>
 /// X" pierde los dos puntos, "Hoy toca" no se repite ("Hoy toca Fuerza y
 /// Leer 20 min") y lo de en medio va con minúscula ("…, toma un vaso de agua
 /// y ¿ya almorzaste?"). Las siglas y nombres en mayúsculas no se tocan.
-List<String> partesJuntas(List<String> titulos) {
+/// Con [minusculas] en false (nombres de tareas) no se toca la mayúscula.
+List<String> partesJuntas(List<String> titulos, {bool minusculas = true}) {
   const hoyToca = 'Hoy toca ';
   var vioHoyToca = false;
   final fuera = <String>[];
@@ -809,7 +842,7 @@ List<String> partesJuntas(List<String> titulos) {
       }
       vioHoyToca = true;
     }
-    if (i > 0) t = _minusculaInicial(t);
+    if (i > 0 && minusculas) t = _minusculaInicial(t);
     fuera.add(t);
   }
   return fuera;

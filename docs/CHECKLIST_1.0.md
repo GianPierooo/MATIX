@@ -72,8 +72,13 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   noche al despertar, "Ya pagué" confirma antes de anotar, montos y deudas
   ocultos en la pantalla bloqueada (con opción), textos con la acción primero,
   prioridad en el tope de 64 del iPhone y silencio según la meta de sueño.
-- [ ] Decidir la rama `avisos-menos-y-mejor` (juntar lo cercano, tope de 4
-  Normales al día, oficina, insistencia de lo Urgente, pagos vencidos 1-3-7).
+- ✅ Avisos menos y mejor (26-dic-2026): máximo 6 automáticos que suenan al
+  día, nunca dos timbres a la vez salvo lo Urgente, noche en 2, oficina,
+  pesarte al despertar, agua medida, pasadas espaciadas con salida, aprender
+  sin IA qué avisos no atiendes. Falta verlo en el teléfono (5 pasos en la
+  nota de NOTIFICACIONES).
+- [ ] Usar el motor de `core/aprender` (BASE) en el aprendizaje de avisos
+  cuando BASE esté en main (adaptador, commit aparte).
 - [ ] Parche de dos líneas en `sueno/application/acciones_sueno.dart` para que
   la rutina de la noche siga la meta del plan gradual (lo hace SUEÑO).
 - ✅ Widgets de pantalla de inicio Android (16-dic-2026): Anotar, Hoy,

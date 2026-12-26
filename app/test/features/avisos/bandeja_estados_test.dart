@@ -85,7 +85,7 @@ final _muchos = [
   _s(
     3,
     'Buenos días',
-    'Hoy tienes 1 evento. Lo primero: Oficina a las 9:00 am.',
+    'Hoy: Oficina a las 9:00 am.',
     _l(6, 7),
     NivelAviso.normal,
     canal: CanalNotif.resumen,

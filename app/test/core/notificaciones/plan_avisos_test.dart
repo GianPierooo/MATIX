@@ -387,7 +387,7 @@ void main() {
       expect(m.first.cuando, lima(2026, 12, 15, 7));
       expect(
         m.first.cuerpo,
-        'Hoy tienes 1 evento. Lo primero: Dentista a las 10:00 am.',
+        'Hoy: Dentista a las 10:00 am.',
       );
       expect(
         m[1].cuerpo,
