@@ -37,6 +37,10 @@ class MainActivity : FlutterActivity() {
         textoInicialCompartido = extraerTextoCompartido(intent)
         if (textoInicialCompartido != null) consumirIntent()
 
+        // PDF compartido o abierto con Matix (se lee en el teléfono).
+        LectorPdf.registrar(this, flutterEngine)
+        if (LectorPdf.recibir(this, intent, appAbierta = false)) consumirIntent()
+
         // Plata · captura automática por avisos (PlataNotificacionesService.kt).
         PlataCaptura.registrar(this, flutterEngine.dartExecutor.binaryMessenger)
 
@@ -81,6 +85,8 @@ class MainActivity : FlutterActivity() {
         val texto = extraerTextoCompartido(intent)
         if (texto != null) {
             channelShare?.invokeMethod("onSharedText", texto)
+            consumirIntent()
+        } else if (LectorPdf.recibir(this, intent, appAbierta = true)) {
             consumirIntent()
         }
     }

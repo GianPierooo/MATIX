@@ -36,6 +36,8 @@ import 'features/manana/presentation/resumen_manana_screen.dart';
 import 'features/semana/presentation/tu_semana_screen.dart';
 import 'features/repaso/presentation/repaso_semanal_screen.dart';
 import 'features/compartir/data/share_intent_service.dart';
+import 'features/captura_camara/data/lector_pdf_service.dart';
+import 'features/captura_camara/presentation/elegir_pdf.dart';
 import 'features/eventos/presentation/nuevo_evento_screen.dart';
 import 'features/eventos/providers/eventos_providers.dart';
 import 'features/hoy/domain/hoy.dart' show pared;
@@ -276,6 +278,11 @@ class _MatixAppState extends ConsumerState<MatixApp>
     final share = ref.read(shareIntentServiceProvider);
     share.escuchar(_capturarCompartido);
     unawaited(_capturarCompartidoInicial(share));
+    // PDF compartido o abierto con Matix: se lee en el teléfono y se
+    // revisa antes de guardar (features/captura_camara).
+    unawaited(
+      escucharPdfsCompartidos(ref.read(lectorPdfServiceProvider), _navigatorKey),
+    );
 
     WidgetsBinding.instance.addObserver(this);
   }

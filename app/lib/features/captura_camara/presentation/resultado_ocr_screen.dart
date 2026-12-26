@@ -8,11 +8,15 @@ import '../../../theme/matix_spacing.dart';
 import '../../../theme/matix_typography.dart';
 import '../../apuntes/application/guardar_apunte_controller.dart';
 import '../../apuntes/presentation/editor_apunte_screen.dart';
+import '../../apuntes/providers/apuntes_providers.dart';
+import '../../../core/error_amable.dart';
 import '../application/extraccion_eventos_controller.dart';
 import '../application/extraccion_recibo_controller.dart';
 import '../application/extraccion_tareas_controller.dart';
 import '../domain/destino_ocr.dart';
+import '../domain/lectura_local.dart' show tituloYCuerpo;
 import 'captura_camara_screen.dart';
+import 'revision_movimientos_screen.dart';
 import 'revision_eventos_screen.dart';
 import 'revision_recibo_screen.dart';
 import 'revision_tareas_screen.dart';
@@ -39,11 +43,19 @@ class ResultadoOcrScreen extends ConsumerStatefulWidget {
     required this.textoInicial,
     this.aviso,
     this.destino = DestinoOcr.tareas,
+    this.tituloSugerido,
+    this.desdePdf = false,
   });
 
   final String textoInicial;
   final String? aviso;
   final DestinoOcr destino;
+
+  /// Título para guardarlo como apunte (p. ej. el nombre del PDF).
+  final String? tituloSugerido;
+
+  /// Vino de un PDF: no ofrece "Capturar otra" con la cámara.
+  final bool desdePdf;
 
   @override
   ConsumerState<ResultadoOcrScreen> createState() =>
@@ -57,6 +69,9 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
   /// editable: el usuario corrige el tipo con el selector ("esto en
   /// realidad es → …") y se reabre el flujo correcto.
   late DestinoOcr _destino;
+
+  /// Guardando un apunte con título y contenido (texto largo o de un PDF).
+  bool _guardandoApunte = false;
 
   @override
   void initState() {
@@ -87,6 +102,8 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
         ref.read(extraccionTareasControllerProvider.notifier).reiniciar();
       case DestinoOcr.recibo:
         ref.read(extraccionReciboControllerProvider.notifier).reiniciar();
+      case DestinoOcr.movimientos:
+        break;
     }
   }
 
@@ -109,7 +126,19 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
   void _accion() {
     switch (_destino) {
       case DestinoOcr.apunte:
-        ref.read(guardarApunteControllerProvider.notifier).guardar(_texto.text);
+        final (titulo, cuerpo) =
+            tituloYCuerpo(_texto.text, sugerido: widget.tituloSugerido);
+        if (cuerpo.isEmpty) {
+          ref.read(guardarApunteControllerProvider.notifier).guardar(_texto.text);
+        } else {
+          _guardarApunteConTitulo(titulo, cuerpo);
+        }
+      case DestinoOcr.movimientos:
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => RevisionMovimientosScreen(texto: _texto.text),
+          ),
+        );
       case DestinoOcr.eventos:
         ref
             .read(extraccionEventosControllerProvider.notifier)
@@ -125,6 +154,31 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
     }
   }
 
+  /// Texto largo: el primer renglón (o el nombre del PDF) va de título y el
+  /// texto entero de contenido, para no crear un apunte con título enorme.
+  Future<void> _guardarApunteConTitulo(String titulo, String cuerpo) async {
+    if (_guardandoApunte) return;
+    setState(() => _guardandoApunte = true);
+    try {
+      final a = await ref
+          .read(apuntesRepoProvider)
+          .crear(titulo: titulo, contenido: cuerpo);
+      ref.invalidate(apuntesListProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Guardado en Apuntes')),
+      );
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => EditorApunteScreen(apunteId: a.id)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _guardandoApunte = false);
+      mostrarAviso(context, 'No pude guardar el apunte. ${explicarError(e)}',
+          accion: 'Reintentar', alTocar: _accion);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     switch (_destino) {
@@ -136,11 +190,15 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
         _escucharTareas();
       case DestinoOcr.recibo:
         _escucharRecibo();
+      case DestinoOcr.movimientos:
+        break;
     }
 
     final ocupado = switch (_destino) {
-      DestinoOcr.apunte => ref.watch(guardarApunteControllerProvider).fase ==
-          FaseGuardarApunte.guardando,
+      DestinoOcr.apunte => _guardandoApunte ||
+          ref.watch(guardarApunteControllerProvider).fase ==
+              FaseGuardarApunte.guardando,
+      DestinoOcr.movimientos => false,
       DestinoOcr.eventos =>
         ref.watch(extraccionEventosControllerProvider).fase ==
             FaseEventos.interpretando,
@@ -213,6 +271,7 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
                 style: MatixButtonStyles.primarioMedio,
               ),
               const SizedBox(height: MatixSpacing.m),
+              if (!widget.desdePdf)
               OutlinedButton.icon(
                 onPressed: ocupado ? null : _capturarOtra,
                 icon: const Icon(Icons.camera_alt_outlined, size: 18),
@@ -235,6 +294,7 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
         DestinoOcr.eventos => Icons.event_outlined,
         DestinoOcr.tareas => Icons.checklist_outlined,
         DestinoOcr.recibo => Icons.receipt_long_outlined,
+        DestinoOcr.movimientos => Icons.table_rows_outlined,
       };
 
   String _etiquetaBoton(bool ocupado) => switch (_destino) {
@@ -246,6 +306,7 @@ class _ResultadoOcrScreenState extends ConsumerState<ResultadoOcrScreen> {
           ocupado ? 'Convirtiendo…' : 'Convertir en tareas',
         DestinoOcr.recibo =>
           ocupado ? 'Leyendo…' : 'Revisar gasto',
+        DestinoOcr.movimientos => 'Revisar movimientos',
       };
 
   // ─── Camino tareas (Capa 7-B) ─────────────────────────────────────
@@ -341,27 +402,28 @@ class _SelectorTipo extends StatelessWidget {
           style: MatixText.small.copyWith(color: MatixColors.muted),
         ),
         const SizedBox(height: MatixSpacing.m),
-        SizedBox(
-          width: double.infinity,
-          // Cuatro tipos (tareas/eventos/apunte/recibo): sin iconos para
-          // que entren cómodos a lo ancho del teléfono.
-          child: SegmentedButton<DestinoOcr>(
-            segments: const [
-              ButtonSegment(value: DestinoOcr.tareas, label: Text('Tareas')),
-              ButtonSegment(value: DestinoOcr.eventos, label: Text('Eventos')),
-              ButtonSegment(value: DestinoOcr.apunte, label: Text('Apunte')),
-              ButtonSegment(value: DestinoOcr.recibo, label: Text('Recibo')),
-            ],
-            selected: {destino},
-            onSelectionChanged: onChanged == null
-                ? null
-                : (seleccion) => onChanged!(seleccion.first),
-            showSelectedIcon: false,
-            style: ButtonStyle(
-              visualDensity: VisualDensity.compact,
-              textStyle: WidgetStatePropertyAll(MatixText.small),
-            ),
-          ),
+        // Cinco tipos: en chips que bajan de renglón si no entran (desde
+        // 320 px de ancho no se corta ninguno).
+        Wrap(
+          spacing: MatixSpacing.s,
+          runSpacing: MatixSpacing.s,
+          children: [
+            for (final (valor, etiqueta) in const [
+              (DestinoOcr.tareas, 'Tareas'),
+              (DestinoOcr.eventos, 'Eventos'),
+              (DestinoOcr.apunte, 'Apunte'),
+              (DestinoOcr.recibo, 'Recibo'),
+              (DestinoOcr.movimientos, 'Movimientos'),
+            ])
+              ChoiceChip(
+                label: Text(etiqueta),
+                selected: destino == valor,
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                labelStyle: MatixText.small,
+                onSelected: onChanged == null ? null : (_) => onChanged!(valor),
+              ),
+          ],
         ),
       ],
     );

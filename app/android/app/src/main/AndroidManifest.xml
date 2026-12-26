@@ -121,6 +121,18 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
             </intent-filter>
+            <!-- PDF: compartir a Matix o abrirlo con Matix. Se copia al caché
+                 y se lee en el teléfono (LectorPdf.kt); no sale a la red. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/pdf"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:mimeType="application/pdf"/>
+            </intent-filter>
         </activity>
         <!-- Plata · captura automática: lee SOLO los avisos de Yape y los
              bancos (filtro por paquete y por monto en soles, en el teléfono).

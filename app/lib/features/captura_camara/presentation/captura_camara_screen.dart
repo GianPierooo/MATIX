@@ -9,6 +9,7 @@ import '../../../theme/matix_button_styles.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../../theme/matix_typography.dart';
 import '../application/captura_controller.dart';
+import '../domain/lectura_local.dart' show avisoFoto;
 import 'resultado_ocr_screen.dart';
 import '../../../core/error_amable.dart';
 
@@ -190,8 +191,10 @@ class _CapturaCamaraScreenState extends ConsumerState<CapturaCamaraScreen>
               textoInicial: next.texto,
               destino: next.destino,
               aviso: next.vacio
-                  ? 'No detecté texto en la foto. Escríbelo a mano.'
-                  : null,
+                  ? 'No detecté texto en la foto. Si salió borrosa, oscura o '
+                      'con reflejo, toma otra con más luz y de frente, o '
+                      'escríbelo a mano.'
+                  : avisoFoto(next.texto),
             ),
           ),
         );

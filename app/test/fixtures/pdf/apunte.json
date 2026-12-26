@@ -1,0 +1,38 @@
+{
+ "caso": "apunte",
+ "esperado": {
+  "tipo": "apunte"
+ },
+ "paginas": [
+  [
+   [
+    "Resumen de biologia",
+    40.0,
+    49.2,
+    93.9,
+    13.7
+   ],
+   [
+    "La fotosintesis es el proceso por el cual las plantas convierten la luz en",
+    40.0,
+    79.2,
+    314.6,
+    13.7
+   ],
+   [
+    "energia quimica. Ocurre en los cloroplastos y necesita agua, dioxido de carbono",
+    40.0,
+    93.2,
+    355.2,
+    13.7
+   ],
+   [
+    "y luz. El resultado es glucosa y oxigeno.",
+    40.0,
+    107.2,
+    177.9,
+    13.7
+   ]
+  ]
+ ]
+}

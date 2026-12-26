@@ -5,6 +5,7 @@ library;
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../tareas/domain/captura_tarea.dart';
 import 'destino_ocr.dart';
+import 'estado_cuenta.dart' show pareceEstadoDeCuenta;
 import 'evento_propuesto.dart';
 import 'lector_recibo.dart' show pareceReciboOPago;
 import 'tarea_propuesta.dart';
@@ -29,17 +30,77 @@ DestinoOcr clasificarCaptura(String texto) {
   return DestinoOcr.apunte;
 }
 
+/// Como [clasificarCaptura], pero antes mira si es un estado de cuenta o una
+/// lista de movimientos (pasa sobre todo con PDF de bancos y tarjetas).
+DestinoOcr clasificarDocumento(String texto, DateTime hoy) {
+  if (pareceEstadoDeCuenta(texto, hoy)) return DestinoOcr.movimientos;
+  return clasificarCaptura(texto);
+}
+
+/// Título y contenido para guardar un texto largo como apunte: el título es
+/// [sugerido] (p. ej. el nombre del PDF sin «.pdf») o, si no hay, el primer
+/// renglón con letras, cortado a 80 caracteres; el contenido es el texto
+/// entero. Un texto de un solo renglón corto queda solo como título.
+(String, String) tituloYCuerpo(String texto, {String? sugerido}) {
+  final t = texto.trim();
+  final lineas = _lineas(t);
+  var titulo = (sugerido ?? '')
+      .replaceAll(RegExp(r'\.pdf$', caseSensitive: false), '')
+      .replaceAll(RegExp(r'[_]+'), ' ')
+      .trim();
+  if (titulo.isEmpty) {
+    titulo = lineas.firstWhere(
+      (l) => RegExp(r'[A-Za-zÁÉÍÓÚÑáéíóúñ]{2}').hasMatch(l),
+      orElse: () => lineas.isEmpty ? 'Apunte' : lineas.first,
+    );
+  }
+  if (titulo.length > 80) titulo = '${titulo.substring(0, 79).trimRight()}…';
+  if (sugerido == null && lineas.length <= 1 && t.length <= 80) return (t, '');
+  return (titulo, t);
+}
+
+/// Aviso para una foto cuyo texto pinta mal: casi vacío (borrosa, oscura o
+/// con reflejo) o con más de una boleta. null si todo bien.
+String? avisoFoto(String texto) {
+  final t = texto.trim();
+  if (t.isEmpty) return null; // la pantalla ya dice "no detecté texto"
+  final utiles = RegExp(r'[A-Za-zÁÉÍÓÚÑáéíóúñ0-9]').allMatches(t).length;
+  if (utiles < 12) {
+    return 'Leí muy poco. Si la foto salió borrosa, oscura o con reflejo, '
+        'tómala otra vez de frente y con más luz.';
+  }
+  final totales = RegExp(
+    r'^\s*(?:importe\s+)?total(?:\s+a\s+pagar)?\b[^\n]*\d+[.,]\d{2}',
+    caseSensitive: false,
+    multiLine: true,
+  ).allMatches(t).length;
+  final rucs = RegExp(r'\bR\.?U\.?C\.?\s*:?\s*\d{11}\b', caseSensitive: false)
+      .allMatches(t)
+      .length;
+  if (totales >= 2 && rucs >= 2) {
+    return 'Parece que hay más de una boleta en la foto. Revisa el monto o '
+        'toma una foto por boleta.';
+  }
+  return null;
+}
+
 // ── Tareas ───────────────────────────────────────────────────────────────────
 
 final _reVineta = RegExp(
   r'^\s*(?:[-–•*·▪►✓✔☐☑□○●]|\[\s?[xX✓]?\s?\]|\(\s?\)|\d{1,2}[.)])\s*',
 );
 
-/// Una tarea por renglón (sin viñetas ni encabezados como «Pendientes:»),
+/// Una tarea por renglón (sin viñetas ni encabezados como «Pendientes:»;
+/// en una lista con viñetas, solo los renglones con viñeta),
 /// con su fecha si la dice («entregar informe el viernes»). Máximo 30.
 List<TareaPropuesta> tareasDeTexto(String texto, DateTime ahora) {
   final out = <TareaPropuesta>[];
-  for (final l in _lineas(texto)) {
+  final lineas = _lineas(texto);
+  // Si la lista trae viñetas (2 o más), solo esos renglones son tareas: el
+  // resto es el título o notas («Pendientes de la semana»).
+  final conVineta = lineas.where((l) => _reVineta.hasMatch(l)).length;
+  for (final l in lineas) {
+    if (conVineta >= 2 && !_reVineta.hasMatch(l)) continue;
     final sin = l.replaceFirst(_reVineta, '').trim();
     if (sin.length < 3 || sin.endsWith(':')) continue;
     if (!RegExp(r'[A-Za-zÁÉÍÓÚÑáéíóúñ]{2}').hasMatch(sin)) continue;

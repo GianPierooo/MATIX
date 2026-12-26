@@ -1,0 +1,9 @@
+{
+ "caso": "vacio",
+ "esperado": {
+  "tipo": "vacio"
+ },
+ "paginas": [
+  []
+ ]
+}

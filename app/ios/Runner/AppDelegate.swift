@@ -25,5 +25,9 @@ import UserNotifications
     if let r = engineBridge.pluginRegistry.registrar(forPlugin: "SaludSuenoPlugin") {
       SaludSuenoPlugin.register(with: r)
     }
+    // PDF: leerlo en el teléfono (PDFKit) y recibir los que se abren con Matix.
+    if let r = engineBridge.pluginRegistry.registrar(forPlugin: "LectorPdfPlugin") {
+      LectorPdfPlugin.register(with: r)
+    }
   }
 }

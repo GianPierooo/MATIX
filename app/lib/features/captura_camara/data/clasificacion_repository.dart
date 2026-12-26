@@ -1,3 +1,4 @@
+import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../domain/destino_ocr.dart';
 import '../domain/lectura_local.dart';
 
@@ -12,5 +13,6 @@ abstract class ClasificacionRepository {
 class ClasificacionLocal implements ClasificacionRepository {
   const ClasificacionLocal();
   @override
-  Future<DestinoOcr> clasificar(String texto) async => clasificarCaptura(texto);
+  Future<DestinoOcr> clasificar(String texto) async =>
+      clasificarDocumento(texto, ahoraLima(DateTime.now()));
 }

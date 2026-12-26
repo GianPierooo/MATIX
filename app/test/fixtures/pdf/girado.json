@@ -1,0 +1,39 @@
+{
+ "caso": "girado",
+ "esperado": {
+  "tipo": "tareas",
+  "girado": true
+ },
+ "paginas": [
+  [
+   [
+    "Lista girada de pendientes",
+    97.0,
+    100.0,
+    13.7,
+    117.3
+   ],
+   [
+    "- Pagar el recibo del agua",
+    113.0,
+    100.0,
+    13.7,
+    114.5
+   ],
+   [
+    "- Comprar pan para el desayuno",
+    129.0,
+    100.0,
+    13.7,
+    144.0
+   ],
+   [
+    "- Llamar a la oficina",
+    145.0,
+    100.0,
+    13.7,
+    87.3
+   ]
+  ]
+ ]
+}

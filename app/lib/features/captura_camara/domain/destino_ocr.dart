@@ -8,9 +8,11 @@
 /// - [DestinoOcr.tareas]: una lista de pendientes → hoja de revisión (7-B).
 /// - [DestinoOcr.eventos]: un horario o sílabo → revisión de eventos.
 /// - [DestinoOcr.recibo]: una boleta/ticket → gasto en Finanzas (Finanzas-2).
+/// - [DestinoOcr.movimientos]: un estado de cuenta o una lista de
+///   movimientos → tabla revisable en Finanzas, sin duplicar lo registrado.
 /// - [DestinoOcr.apunte]: una nota/idea → apunte clasificado. Es el
 ///   catch-all: ante la duda, todo cae aquí (no se pierde nada).
-enum DestinoOcr { tareas, apunte, eventos, recibo }
+enum DestinoOcr { tareas, apunte, eventos, recibo, movimientos }
 
 /// Mapea la etiqueta que devuelve el cerebro
 /// (`POST /matix/clasificar-captura`) al destino de la app. Tolerante:
@@ -24,6 +26,8 @@ DestinoOcr destinoDesdeTipo(String? tipo) {
       return DestinoOcr.eventos;
     case 'recibo':
       return DestinoOcr.recibo;
+    case 'movimientos':
+      return DestinoOcr.movimientos;
     case 'apunte':
       return DestinoOcr.apunte;
     default:

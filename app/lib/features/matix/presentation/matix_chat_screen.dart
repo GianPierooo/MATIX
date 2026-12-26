@@ -33,6 +33,7 @@ import '../../asistente/entender/tarjeta_confirmar.dart';
 import 'widgets/respuesta_asistente_widgets.dart';
 import '../../../core/movimiento.dart';
 import 'widgets/menu_adjuntar.dart';
+import '../../captura_camara/presentation/elegir_pdf.dart';
 import 'widgets/opciones_interactivas.dart';
 import 'widgets/texto_con_enlaces.dart';
 import '../../../core/error_amable.dart';
@@ -162,6 +163,10 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
         await _abrirLector(galeria: true);
       case OpcionAdjuntar.camara:
         await _abrirLector();
+      case OpcionAdjuntar.documento:
+        // PDF → se lee en el teléfono (captura_camara) y él confirma antes
+        // de guardar. El archivo no sale del teléfono.
+        await elegirYLeerPdf(context);
       case OpcionAdjuntar.audio:
         await _empezarAGrabar();
       case OpcionAdjuntar.contacto:

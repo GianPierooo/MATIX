@@ -34,6 +34,7 @@ void main() {
     await tester.pumpAndSettle();
     // Todas las opciones visibles.
     expect(find.text('Documento'), findsNothing);
+    expect(find.text('PDF'), findsOneWidget);
     expect(find.text('Foto'), findsOneWidget);
     expect(find.text('Cámara'), findsOneWidget);
     expect(find.text('Audio'), findsOneWidget);
@@ -47,6 +48,10 @@ void main() {
 
   testWidgets('devuelve Contacto al tocarlo', (tester) async {
     expect(await abrirYToca(tester, 'Contacto'), OpcionAdjuntar.contacto);
+  });
+
+  testWidgets('devuelve PDF al tocarlo', (tester) async {
+    expect(await abrirYToca(tester, 'PDF'), OpcionAdjuntar.documento);
   });
 
   testWidgets('devuelve Cámara al tocarla', (tester) async {

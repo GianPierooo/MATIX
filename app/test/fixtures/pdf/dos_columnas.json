@@ -1,0 +1,60 @@
+{
+ "caso": "dos_columnas",
+ "esperado": {
+  "tipo": "apunte",
+  "renglon": "Columna izquierda uno   Columna derecha uno"
+ },
+ "paginas": [
+  [
+   [
+    "Boletin informativo de prueba",
+    40.0,
+    49.2,
+    130.1,
+    13.7
+   ],
+   [
+    "Columna izquierda uno",
+    40.0,
+    89.2,
+    102.8,
+    13.7
+   ],
+   [
+    "Columna derecha uno",
+    320.0,
+    89.2,
+    98.4,
+    13.7
+   ],
+   [
+    "sigue la izquierda",
+    40.0,
+    103.2,
+    77.8,
+    13.7
+   ],
+   [
+    "sigue la derecha",
+    320.0,
+    103.2,
+    73.4,
+    13.7
+   ],
+   [
+    "fin de la izquierda",
+    40.0,
+    117.2,
+    78.4,
+    13.7
+   ],
+   [
+    "fin de la derecha",
+    320.0,
+    117.2,
+    73.9,
+    13.7
+   ]
+  ]
+ ]
+}
