@@ -1,7 +1,8 @@
 # Matix conversa: te pregunta lo que falta y aprende de ti
 
-Análisis y plan, 25-dic-2026. Las etapas 1 a 4 ya están en la app, sin IA; la 5
-(LLM) sigue sin decidir. Cómo quedó: `Asistente_Sin_IA.md`, sección 15. Lo que
+Análisis y plan, 25-dic-2026. Las etapas 1 a 4 ya están en la app, sin IA. La 5
+(LLM) quedó DESCARTADA por Gian el 26-dic-2026: Matix no usa IA en ningún
+sentido; lo que falle se corrige programando. Cómo quedó: `Asistente_Sin_IA.md`, sección 15. Lo que
 sigue es el plan original: donde difiera, manda esa sección.
 Maqueta para tocar: `docs/bocetos/matix_conversa.html` (se abre en cualquier
 navegador; datos inventados).
@@ -429,7 +430,7 @@ primeros pasos de algo grande.
 - **Riesgo:** aprender mal con pocos datos. Por eso "Todavía mirando" se ve pero
   no se usa.
 
-### Etapa 5. LLM opcional, solo si lo eliges
+### Etapa 5. LLM (DESCARTADA el 26-dic-2026)
 
 Un "ayudante" con una sola puerta: recibe la frase y devuelve campos conocidos,
 que las reglas revisan antes de usarlos. Archivos, permisos y costo según la
