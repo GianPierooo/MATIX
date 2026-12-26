@@ -16,7 +16,7 @@ class _OpcionVisual {
 
 /// Getter (no `final`): los colores siguen al modo Claro/Oscuro activo.
 List<_OpcionVisual> get _opciones => [
-  _OpcionVisual(OpcionAdjuntar.fotoVideo, 'Foto/Video',
+  _OpcionVisual(OpcionAdjuntar.fotoVideo, 'Foto',
       Icons.photo_library_outlined, MatixColors.accent),
   _OpcionVisual(OpcionAdjuntar.camara, 'Cámara',
       Icons.photo_camera_outlined, MatixColors.red),

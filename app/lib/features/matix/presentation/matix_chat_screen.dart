@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -7,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/areas_visibles.dart';
@@ -26,6 +24,7 @@ import '../data/contacto_memoria.dart';
 import '../domain/mensaje.dart';
 import '../domain/respuesta_asistente.dart';
 import '../data/matix_chat_local.dart';
+import '../../captura_camara/presentation/captura_camara_screen.dart';
 import '../providers/matix_chat_providers.dart';
 import '../providers/voz_providers.dart';
 import '../providers/asistente_providers.dart';
@@ -57,22 +56,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
   final _controller = TextEditingController();
   final _scroll = ScrollController();
   final _focusInput = FocusNode();
-  final _picker = ImagePicker();
-
-  /// Imágenes adjuntas para mandar con el próximo mensaje (chat multimodal).
-  /// Se pueden adjuntar VARIAS (galería o cámara); van todas juntas a Matix.
-  final List<XFile> _imagenesAdjuntas = [];
-
-  /// Tope de imágenes por mensaje (coincide con el del cerebro): varias
-  /// ayudan, pero cada una infla tokens.
-  static const int _maxImagenes = 5;
-
-  /// Documento adjunto (texto ya extraído por el cerebro) listo para mandar
-  /// con el próximo mensaje. Null = ninguno.
-
-
-  /// Tope: imágenes más pesadas se rechazan con mensaje claro.
-  static const int _maxImagenBytes = 4 * 1024 * 1024;
 
   /// Reloj que actualiza la duración mostrada mientras se graba.
   /// Vive en la UI para no obligar al notifier a tener un Timer
@@ -123,37 +106,10 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
 
   Future<void> _enviar() async {
     final texto = _controller.text.trim();
-    final imgs = List<XFile>.from(_imagenesAdjuntas);
-    if (texto.isEmpty && imgs.isEmpty) return;
-
-    final dataUrls = <String>[];
-    final paths = <String>[];
-    for (final img in imgs) {
-      final bytes = await File(img.path).readAsBytes();
-      if (bytes.length > _maxImagenBytes) {
-        if (mounted) {
-          _mostrarAviso(
-            'Una imagen es muy pesada (máx 4 MB). Quítala o usa otra.',
-          );
-        }
-        return;
-      }
-      // image_picker, al comprimir con imageQuality, entrega JPEG.
-      dataUrls.add('data:image/jpeg;base64,${base64Encode(bytes)}');
-      paths.add(img.path);
-    }
+    if (texto.isEmpty) return;
 
     _controller.clear();
-    setState(() {
-      _imagenesAdjuntas.clear();
-    });
-    await ref
-        .read(chatMatixProvider.notifier)
-        .enviar(
-          texto,
-          imagenesDataUrl: dataUrls,
-          imagenPaths: paths,
-        );
+    await ref.read(chatMatixProvider.notifier).enviar(texto);
     // Sin internet (u otro fallo) lo escrito no se pierde: vuelve al campo
     // para corregirlo o reenviarlo, salvo que ya hayas escrito otra cosa.
     if (mounted &&
@@ -164,20 +120,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     }
     _scrollAlFinal();
     if (mounted) _focusInput.requestFocus();
-  }
-
-  /// Agrega imágenes respetando el tope; avisa si ya no caben.
-  void _agregarImagenes(List<XFile> nuevas) {
-    if (nuevas.isEmpty) return;
-    final libres = _maxImagenes - _imagenesAdjuntas.length;
-    if (libres <= 0) {
-      _mostrarAviso('Ya tienes $_maxImagenes imágenes (el máximo).');
-      return;
-    }
-    setState(() => _imagenesAdjuntas.addAll(nuevas.take(libres)));
-    if (nuevas.length > libres) {
-      _mostrarAviso('Adjunté $libres; el máximo por mensaje es $_maxImagenes.');
-    }
   }
 
   void _mostrarAviso(String msg) {
@@ -205,9 +147,9 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     if (op == null || !mounted) return;
     switch (op) {
       case OpcionAdjuntar.fotoVideo:
-        await _adjuntarFoto();
+        await _abrirLector(galeria: true);
       case OpcionAdjuntar.camara:
-        await _abrirCamara();
+        await _abrirLector();
       case OpcionAdjuntar.audio:
         await _empezarAGrabar();
       case OpcionAdjuntar.contacto:
@@ -215,38 +157,15 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     }
   }
 
-  /// Foto/s desde la galería → se adjuntan para el flujo de VISIÓN (Matix las
-  /// ve). Permite VARIAS. Video: por ahora no. Las comprime.
-  Future<void> _adjuntarFoto() async {
-    try {
-      final xs = await _picker.pickMultiImage(
-        imageQuality: 70,
-        maxWidth: 1280,
-        maxHeight: 1280,
-      );
-      if (mounted) _agregarImagenes(xs);
-    } catch (e) {
-      if (mounted)
-        _mostrarAviso('No pude abrir la galería. ${explicarError(e)}');
-    }
-  }
-
-  /// Cámara NORMAL: toma una foto y la adjunta para mandarla al chat (visión),
-  /// para seguir la conversación. (La cámara inteligente con OCR vive en otras
-  /// entradas: Inicio, Tareas, Apuntes, Calendario.)
-  Future<void> _abrirCamara() async {
-    try {
-      final x = await _picker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 70,
-        maxWidth: 1280,
-        maxHeight: 1280,
-      );
-      if (x != null && mounted) _agregarImagenes([x]);
-    } catch (e) {
-      if (mounted)
-        _mostrarAviso('No pude abrir la cámara. ${explicarError(e)}');
-    }
+  /// Foto o cámara → el lector de texto del teléfono (captura_camara): lee
+  /// el texto en el teléfono y lo guarda como tarea, evento, gasto o apunte.
+  /// La foto no sale del teléfono.
+  Future<void> _abrirLector({bool galeria = false}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CapturaCamaraScreen(abrirGaleria: galeria),
+      ),
+    );
   }
 
   /// Contacto: abre el selector NATIVO de contactos (sin leer la agenda
@@ -605,11 +524,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                       },
                     ),
             ),
-            if (_imagenesAdjuntas.isNotEmpty)
-              _PreviewImagenes(
-                paths: _imagenesAdjuntas.map((x) => x.path).toList(),
-                onQuitar: (i) => setState(() => _imagenesAdjuntas.removeAt(i)),
-              ),
             if (!(estado.enviando || estado.reconectando) &&
                 !(asistente && vacio))
               _Sugerencias(
@@ -1157,74 +1071,6 @@ class _ChipPill extends StatelessWidget {
 }
 
 // ─── Composer (input + mic + botón enviar) ───────────────────────────────
-
-/// Tira de previsualización de la imagen adjunta, encima del composer.
-class _PreviewImagenes extends StatelessWidget {
-  const _PreviewImagenes({required this.paths, required this.onQuitar});
-  final List<String> paths;
-  final void Function(int index) onQuitar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: MatixColors.bg,
-      padding: const EdgeInsets.fromLTRB(
-        MatixSpacing.xl,
-        MatixSpacing.s,
-        MatixSpacing.xl,
-        0,
-      ),
-      child: SizedBox(
-        height: 64,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: paths.length,
-          separatorBuilder: (_, _) => const SizedBox(width: MatixSpacing.s),
-          itemBuilder: (ctx, i) => Stack(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.file(
-                  File(paths[i]),
-                  width: 56,
-                  height: 56,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stack) => SizedBox(
-                    width: 56,
-                    height: 56,
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: MatixColors.muted,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 0,
-                right: 0,
-                child: GestureDetector(
-                  onTap: () => onQuitar(i),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: Colors.black54,
-                      shape: BoxShape.circle,
-                    ),
-                    padding: const EdgeInsets.all(2),
-                    child: const Icon(
-                      Icons.close,
-                      size: 14,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _Composer extends StatelessWidget {
   const _Composer({

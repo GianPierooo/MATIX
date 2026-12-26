@@ -34,7 +34,7 @@ void main() {
     await tester.pumpAndSettle();
     // Todas las opciones visibles.
     expect(find.text('Documento'), findsNothing);
-    expect(find.text('Foto/Video'), findsOneWidget);
+    expect(find.text('Foto'), findsOneWidget);
     expect(find.text('Cámara'), findsOneWidget);
     expect(find.text('Audio'), findsOneWidget);
     expect(find.text('Contacto'), findsOneWidget);
