@@ -335,6 +335,8 @@ ya habían sonado igual, contando todas las capas a la vez.
 - El marrón repite más porque son dos capas de ruido sin rasgos: ahí el oído
   no tiene nada que reconocer.
 - Ambientes: 3.6 MB. Todo el sonido: 4.8 MB (tope de 6 MB, con prueba).
+- APK release x64 en el CI (rama `prueba/peso-sonido-v2`): 28 056 KB.
+  Son +2 660 KB sobre la etapa C y +4 916 KB sobre la app sin sonido.
 
 **Solo de oído, sin juzgar todavía.** Si suenan premium, sobre todo la
 noche y la concentración, y si el cruce se nota. Si alguno no llega, se
