@@ -1,7 +1,6 @@
 // Ronda 3 de avisos: la noche en 2, la oficina, ningún choque, máximo 6 que
 // suenan, el agua, las pasadas espaciadas y lo aprendido. Datos inventados.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:matix/core/comandos/fechas_es.dart';
 import 'package:matix/core/notificaciones/plan_avisos.dart';
 import 'package:matix/features/avisos/domain/aprender_avisos.dart';
 import 'package:matix/features/avisos/domain/racha_vencidas.dart';
@@ -403,5 +402,25 @@ void main() {
       );
       expect(movido.single.cuando, lima(mar, 11));
     });
+  });
+
+  test('lo junto se lee como una frase', () {
+    expect(
+      enumerar(partesJuntas(['Hoy toca Fuerza', 'Hoy toca: Leer 20 min'])),
+      'Hoy toca Fuerza y Leer 20 min',
+    );
+    expect(
+      conPunto(
+        enumerar(
+          partesJuntas([
+            'Ahorrar S/ 500 va en riesgo',
+            'Toma un vaso de agua',
+            '¿Ya almorzaste?',
+          ]),
+        ),
+      ),
+      'Ahorrar S/ 500 va en riesgo, toma un vaso de agua y ¿ya almorzaste?',
+    );
+    expect(partesJuntas(['Algo', 'DNI vence']).last, 'DNI vence');
   });
 }

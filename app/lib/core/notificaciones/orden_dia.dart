@@ -228,7 +228,7 @@ SolicitudAviso avisoJunto(List<SolicitudAviso> racimo) {
         ? CanalNotif.recordatorios
         : primero.canal,
     titulo: '$n cosas para ${_momento(primero.cuando)}',
-    cuerpo: conPunto(enumerar(titulos)),
+    cuerpo: conPunto(enumerar(partesJuntas(titulos))),
     cuando: primero.cuando,
     payload: 'hoy',
     grupo: primero.grupo,
@@ -791,3 +791,36 @@ int sonaronHoy(List<SolicitudAviso> entregados, DateTime ahora) =>
               s.grupo != kGrupoInsiste,
         )
         .length;
+
+/// Los títulos de lo que va junto, para leerse como una frase: "Hoy toca:
+/// X" pierde los dos puntos, "Hoy toca" no se repite ("Hoy toca Fuerza y
+/// Leer 20 min") y lo de en medio va con minúscula ("…, toma un vaso de agua
+/// y ¿ya almorzaste?"). Las siglas y nombres en mayúsculas no se tocan.
+List<String> partesJuntas(List<String> titulos) {
+  const hoyToca = 'Hoy toca ';
+  var vioHoyToca = false;
+  final fuera = <String>[];
+  for (var i = 0; i < titulos.length; i++) {
+    var t = titulos[i].replaceFirst(RegExp(r'^Hoy toca:\s*'), hoyToca);
+    if (t.startsWith(hoyToca)) {
+      if (vioHoyToca) {
+        fuera.add(t.substring(hoyToca.length));
+        continue;
+      }
+      vioHoyToca = true;
+    }
+    if (i > 0) t = _minusculaInicial(t);
+    fuera.add(t);
+  }
+  return fuera;
+}
+
+String _minusculaInicial(String t) {
+  final abre = t.startsWith('¿') || t.startsWith('¡') ? 1 : 0;
+  if (t.length < abre + 2) return t;
+  final a = t[abre];
+  final b = t[abre + 1];
+  // "DNI", "S/": se quedan. Solo "Toma" → "toma".
+  if (b.toLowerCase() != b || b.toUpperCase() == b) return t;
+  return t.substring(0, abre) + a.toLowerCase() + t.substring(abre + 1);
+}

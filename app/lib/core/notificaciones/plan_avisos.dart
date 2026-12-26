@@ -622,7 +622,7 @@ SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
     titulo: esPago
         ? '$n pagos para revisar'
         : '$n cosas para las ${_hhmm(primero.cuando)}',
-    cuerpo: conPunto(enumerar(titulos)),
+    cuerpo: conPunto(enumerar(partesJuntas(titulos))),
     cuando: primero.cuando,
     payload: esPago ? 'pagos' : 'hoy',
     grupo: primero.grupo,
@@ -1455,7 +1455,9 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
     p.esIngreso
         ? '¿Te llegó ${p.nombre}? Era para el ${diaDeMes(dia)}'
         : 'Paga ${p.nombre}, ${vencio(dia, dias)}',
-    'Si ya lo hiciste, toca $boton.',
+    p.esIngreso
+        ? 'Si ya te llegó, toca $boton.'
+        : 'Si ya lo hiciste, toca $boton.',
     cuando,
   );
   final fuera = <SolicitudAviso>[];
@@ -1500,7 +1502,9 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
       sol(
         idPagoDia(p.id),
         p.esIngreso ? 'Hoy te llega ${p.nombre}' : 'Paga ${p.nombre} hoy',
-        'Si ya lo hiciste, toca $boton.',
+        (p.esIngreso
+            ? 'Si ya te llegó, toca $boton.'
+            : 'Si ya lo hiciste, toca $boton.'),
         enDia,
         // Plata que te llega no es urgente (no insiste).
         nivel: p.esIngreso ? NivelAviso.importante : NivelAviso.urgente,

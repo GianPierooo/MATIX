@@ -69,7 +69,7 @@ void main() {
     final luz = [
       for (final d in semana)
         if (d.s.titulo.contains('Paga Luz, venció') ||
-            d.s.cuerpo.contains('Paga Luz, venció'))
+            d.s.cuerpo.toLowerCase().contains('paga luz, venció'))
           if (d.s.grupo != kGrupoInsiste) ahoraLima(d.cuando).day,
     ];
     // Venció el miércoles 6: avisa el 7 y el 9 (al día siguiente y a los 3).
