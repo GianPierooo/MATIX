@@ -59,7 +59,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final plan = ref.watch(planSemanalProvider);
+    final plan = ref.watch(planGuardadoProvider);
+    final conBox = ref.watch(boxActivoProvider).valueOrNull ?? false;
     final rutinas = ref.watch(rutinasProvider).valueOrNull ?? const <Rutina>[];
     return Scaffold(
       appBar: AppBar(
@@ -74,7 +75,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       body: plan.when(
         loading: () => const Esqueleto(filas: 7),
         error: (e, _) => EstadoError(
-          onReintentar: () => ref.invalidate(planSemanalProvider),
+          onReintentar: () => ref.invalidate(planGuardadoProvider),
         ),
         data: (p) {
           _cargar(p);
@@ -96,6 +97,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                   child: _FilaDia(
                     d: _dias![i],
                     rutinas: rutinas,
+                    conBox: conBox,
                     cambiar: (d) => _poner(i, d),
                     elegirHora: () => _hora(i),
                   ),
@@ -114,11 +116,16 @@ class _FilaDia extends StatelessWidget {
   const _FilaDia({
     required this.d,
     required this.rutinas,
+    required this.conBox,
     required this.cambiar,
     required this.elegirHora,
   });
   final DiaPlan d;
   final List<Rutina> rutinas;
+
+  /// "Entreno box" encendido. Apagado, el día solo ofrece calistenia (si ya
+  /// era de box, se deja elegir para poder cambiarlo).
+  final bool conBox;
   final ValueChanged<DiaPlan> cambiar;
   final VoidCallback elegirHora;
 
@@ -155,23 +162,25 @@ class _FilaDia extends StatelessWidget {
             ],
           ),
           if (d.activo) ...[
-            SegmentedButton<TipoDia>(
-              segments: const [
-                ButtonSegment(
-                  value: TipoDia.rutina,
-                  label: Text('Calistenia'),
-                  icon: Icon(Icons.fitness_center),
-                ),
-                ButtonSegment(
-                  value: TipoDia.box,
-                  label: Text('Box'),
-                  icon: Icon(Icons.sports_mma_outlined),
-                ),
-              ],
-              selected: {d.tipo},
-              onSelectionChanged: (s) => cambiar(d.copyWith(tipo: s.first)),
-            ),
-            const SizedBox(height: 8),
+            if (conBox || d.tipo == TipoDia.box) ...[
+              SegmentedButton<TipoDia>(
+                segments: const [
+                  ButtonSegment(
+                    value: TipoDia.rutina,
+                    label: Text('Calistenia'),
+                    icon: Icon(Icons.fitness_center),
+                  ),
+                  ButtonSegment(
+                    value: TipoDia.box,
+                    label: Text('Box'),
+                    icon: Icon(Icons.sports_mma_outlined),
+                  ),
+                ],
+                selected: {d.tipo},
+                onSelectionChanged: (s) => cambiar(d.copyWith(tipo: s.first)),
+              ),
+              const SizedBox(height: 8),
+            ],
             Row(
               children: [
                 if (d.tipo == TipoDia.rutina)

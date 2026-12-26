@@ -16,6 +16,7 @@ class ConfigEjercicio {
     this.rounds = const ConfigRounds(),
     this.semanaSuave,
     this.planDesde,
+    this.boxActivo = false,
   });
   final int? bloque;
   final String? nivelTexto;
@@ -28,6 +29,10 @@ class ConfigEjercicio {
   /// Día (Lima) en que se activó el plan: antes de eso nada "faltó" y la
   /// primera semana se mide en proporción (0102).
   final DateTime? planDesde;
+
+  /// Interruptor "Entreno box" (0103). Apagado: box no aparece en Entreno,
+  /// el plan, los avisos ni los textos; el historial sí lo muestra.
+  final bool boxActivo;
 
   factory ConfigEjercicio.fromJson(Map<String, dynamic> j) => ConfigEjercicio(
     bloque: (j['bloque'] as num?)?.toInt(),
@@ -42,6 +47,7 @@ class ConfigEjercicio {
     planDesde: j['plan_desde'] == null
         ? null
         : diaDe(DateTime.parse('${j['plan_desde']}T00:00:00Z')),
+    boxActivo: j['box_activo'] as bool? ?? false,
   );
 }
 
@@ -68,6 +74,9 @@ abstract class EjercicioRepository {
 
   /// Activa la semana suave desde ese lunes (null: la quita).
   Future<void> ponerSemanaSuave(DateTime? lunes);
+
+  /// Enciende o apaga "Entreno box".
+  Future<void> ponerBoxActivo(bool activo);
 
   /// Suma un avance a la meta de METAS con esa clave (p. ej. 'box'), si
   /// existe. No falla si no está.
@@ -235,6 +244,15 @@ class EjercicioRepositorySupabase implements EjercicioRepository {
     await _db.from('ejercicio_config').upsert({
       'id': 1,
       'semana_suave': lunes == null ? null : isoDia(lunes),
+      'actualizado_en': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'id');
+  }
+
+  @override
+  Future<void> ponerBoxActivo(bool activo) async {
+    await _db.from('ejercicio_config').upsert({
+      'id': 1,
+      'box_activo': activo,
       'actualizado_en': DateTime.now().toUtc().toIso8601String(),
     }, onConflict: 'id');
   }

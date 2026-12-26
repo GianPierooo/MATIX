@@ -539,6 +539,16 @@
 > semana de la meta va en proporción); sin plan, Hoy invita a armar la
 > semana en vez de "Hoy descansas"; el resumen dice "Entreno completo" solo
 > si hiciste todas las series; el sueño se muestra como "7 h 20 min".
+> Sin box (25-dic-2026, migración `0103`): interruptor "Entreno box" en
+> Ajustes de Entreno, apagado de fábrica. Apagado no hay box en Entreno, el
+> plan semanal, el entreno rápido, los avisos ni lo que leen Hoy, Agenda,
+> Metas y Nutrición (los días de box del plan se ven como descanso, sin
+> tocar la base); el historial sigue mostrando sesiones de box viejas y
+> "hice box 40 minutos" por voz se sigue guardando. Ningún flujo crea ni
+> reactiva la meta `box` (solo suma avances si está activa). Sin plan,
+> Entreno propone tres planes listos de calistenia según el nivel guardado
+> (Bloque 2 completo de 6 días, Bloque 2 en 4 días, Base en 3 días); se
+> activan con un toque y se cambian en Plan semanal.
 > Falta: probarlo en el teléfono.
 >
 > Metas (13-dic-2026, sesión METAS): metas generales de tres tipos: con

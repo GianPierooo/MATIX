@@ -42,9 +42,26 @@ final rutinasProvider = FutureProvider<List<Rutina>>(
   (ref) => ref.watch(ejercicioRepoProvider).rutinas(),
 );
 
-final planSemanalProvider = FutureProvider<PlanSemanal>(
+/// El plan tal como está guardado (lo edita Plan semanal).
+final planGuardadoProvider = FutureProvider<PlanSemanal>(
   (ref) => ref.watch(ejercicioRepoProvider).plan(),
 );
+
+/// "Entreno box" encendido. Nunca falla: si no carga, apagado.
+final boxActivoProvider = FutureProvider<bool>((ref) async {
+  try {
+    return (await ref.watch(configEjercicioProvider.future)).boxActivo;
+  } catch (_) {
+    return false;
+  }
+});
+
+/// El plan que se ve en todo lado (Entreno, Hoy, Agenda, avisos, metas,
+/// Nutrición). Con "Entreno box" apagado, los días de box son descanso.
+final planSemanalProvider = FutureProvider<PlanSemanal>((ref) async {
+  final plan = await ref.watch(planGuardadoProvider.future);
+  return await ref.watch(boxActivoProvider.future) ? plan : plan.sinBox();
+});
 
 /// Nivel actual del usuario en cada progresión.
 final nivelesProvider = FutureProvider<Map<String, int>>(
@@ -196,6 +213,7 @@ final resumenMetaEjercicioProvider = FutureProvider<List<ResumenMeta>>((
 /// Refresca todo lo de Entreno tras un cambio.
 void refrescarEntreno(WidgetRef ref) {
   ref.invalidate(rutinasProvider);
+  ref.invalidate(planGuardadoProvider);
   ref.invalidate(planSemanalProvider);
   ref.invalidate(sesionesProvider);
   ref.invalidate(nivelesProvider);

@@ -15,9 +15,15 @@ import 'package:matix/features/ejercicio/presentation/entreno_vivo_screen.dart';
 import 'package:matix/features/ejercicio/providers/ejercicio_providers.dart';
 
 class _RepoFalso implements EjercicioRepository {
-  _RepoFalso({this.rutinasIni = const [], this.planIni = PlanSemanal.vacio});
+  _RepoFalso({
+    List<Rutina> rutinasIni = const [],
+    this.planIni = PlanSemanal.vacio,
+    this.bloque,
+  }) : rutinasIni = [...rutinasIni];
   final List<Rutina> rutinasIni;
-  final PlanSemanal planIni;
+  PlanSemanal planIni;
+  bool boxActivo = false;
+  final int? bloque;
   final guardadas = <Sesion>[];
   final metas = <String>[];
 
@@ -36,7 +42,26 @@ class _RepoFalso implements EjercicioRepository {
   @override
   Future<Map<String, int>> niveles() async => const {};
   @override
-  Future<ConfigEjercicio> config() async => const ConfigEjercicio();
+  Future<ConfigEjercicio> config() async =>
+      ConfigEjercicio(boxActivo: boxActivo, bloque: bloque);
+  @override
+  Future<void> ponerBoxActivo(bool activo) async => boxActivo = activo;
+  @override
+  Future<Rutina> guardarRutina(Rutina r) async {
+    final nueva = Rutina(
+      id: 'n${rutinasIni.length}',
+      nombre: r.nombre,
+      enfoque: r.enfoque,
+      ejercicios: r.ejercicios,
+      plantilla: r.plantilla,
+    );
+    rutinasIni.add(nueva);
+    return nueva;
+  }
+
+  @override
+  Future<void> guardarPlan(List<DiaPlan> dias) async =>
+      planIni = PlanSemanal(dias);
   @override
   Future<void> guardarRounds(ConfigRounds c) async {}
   @override
@@ -133,18 +158,84 @@ void main() {
     expect(avisos.llamadas, contains('hoyToca'));
   });
 
-  testWidgets('sin rutinas ofrece seguir con el Bloque 2', (t) async {
-    final repo = _RepoFalso();
+  testWidgets('sin plan propone planes listos y uno se activa de un toque', (
+    t,
+  ) async {
+    final repo = _RepoFalso(bloque: 2);
     await t.pumpWidget(
       _app(repo, _AvisosFalso(), const Scaffold(body: EntrenoTab())),
     );
     await t.pumpAndSettle();
-    // Sin plan no "descansa": invita a armar la semana.
+    // Sin plan no "descansa": invita a elegir uno.
     expect(find.text('Hoy descansas'), findsNothing);
     expect(find.text('Elige tu plan'), findsOneWidget);
-    expect(find.text('Armar mi semana'), findsOneWidget);
-    expect(find.text('Seguir con el Bloque 2'), findsOneWidget);
-    expect(find.textContaining('De lunes a sábado'), findsOneWidget);
+    expect(find.text('Elige un plan listo'), findsOneWidget);
+    // En el Bloque 2, el recomendado es el Bloque 2 completo.
+    expect(find.text('PARA TU NIVEL'), findsOneWidget);
+    expect(find.text('Bloque 2 completo · 6 días'), findsOneWidget);
+    expect(find.text('Bloque 2 en 4 días · 4 días'), findsOneWidget);
+    expect(find.text('Base en 3 días · 3 días'), findsOneWidget);
+    // Nada se activa solo.
+    expect(repo.planIni.vacioDeEntrenos, isTrue);
+    await t.tap(find.text('Usar este plan').first);
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    expect(repo.planIni.diasPorSemana, 6);
+    expect(repo.planIni.delDia(7), isNull);
+    expect(repo.rutinasIni.length, 6);
+    expect(
+      repo.planIni.activos.every(
+        (d) => repo.rutinasIni.any((r) => r.id == d.rutinaId),
+      ),
+      isTrue,
+    );
+    expect(find.text('Elige un plan listo'), findsNothing);
+  });
+
+  testWidgets('Entreno box apagado: sin box en la pestaña ni en el plan', (
+    t,
+  ) async {
+    final hoy = ahoraLima().weekday;
+    final repo = _RepoFalso(
+      rutinasIni: const [empuje],
+      planIni: PlanSemanal([
+        DiaPlan(dia: hoy, tipo: TipoDia.box, hora: 23, minuto: 59),
+      ]),
+    );
+    await t.pumpWidget(
+      _app(repo, _AvisosFalso(), const Scaffold(body: EntrenoTab())),
+    );
+    await t.pumpAndSettle();
+    // El día de box se ve como sin plan (en la base sigue igual).
+    expect(find.textContaining('HOY TOCA'), findsNothing);
+    expect(repo.planIni.dias.single.tipo, TipoDia.box);
+    await t.scrollUntilVisible(
+      find.text('Rutinas'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Box'), findsNothing);
+    await t.scrollUntilVisible(
+      find.text('Entreno box'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.tap(find.text('Entreno box'));
+    await t.pumpAndSettle();
+    expect(repo.boxActivo, isTrue);
+    await t.scrollUntilVisible(
+      find.text('Rutinas'),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Box'), findsWidgets);
+    await t.scrollUntilVisible(
+      find.textContaining('HOY TOCA'),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('HOY TOCA'), findsOneWidget);
   });
 
   testWidgets('entreno en vivo: registra, descansa, avisa y guarda', (t) async {

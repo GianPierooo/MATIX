@@ -8,7 +8,8 @@ import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../metas/providers/metas_providers.dart';
 import '../domain/entreno_vivo.dart';
 import '../domain/historial.dart';
-import '../domain/plan_semanal.dart';
+import '../domain/plan_semanal.dart' show diaDe;
+import '../domain/planes_listos.dart';
 import '../domain/plantillas.dart';
 import '../domain/progresiones.dart';
 import '../domain/rutina.dart';
@@ -37,15 +38,14 @@ Future<List<Rutina>> usarPlantillas(
   return res;
 }
 
-/// La semana del Bloque 2: lunes a sábado a las [hora], domingo libre.
-Future<void> usarBloque2(WidgetRef ref, {int hora = 7, int minuto = 0}) async {
-  final rutinas = await usarPlantillas(ref, plantillasBloque2);
-  final dias = <DiaPlan>[
-    for (var i = 0; i < 6; i++)
-      DiaPlan(dia: i + 1, rutinaId: rutinas[i].id, hora: hora, minuto: minuto),
-    const DiaPlan(dia: 7, activo: false),
-  ];
-  await ref.read(ejercicioRepoProvider).guardarPlan(dias);
+/// Activa un plan listo: crea las rutinas que falten y deja la semana
+/// armada (los días fuera del plan, de descanso). Lo elige el usuario.
+Future<void> usarPlanListo(WidgetRef ref, PlanListo plan) async {
+  final rutinas = await usarPlantillas(ref, plan.plantillas);
+  final porClave = {for (final r in rutinas) r.plantilla: r.id};
+  await ref
+      .read(ejercicioRepoProvider)
+      .guardarPlan(plan.diasPlan((c) => porClave[c]));
   refrescarEntreno(ref);
 }
 

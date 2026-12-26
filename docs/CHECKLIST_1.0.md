@@ -192,13 +192,16 @@ estado" — para que el dueño NO dependa de un advisor externo para saber qué
 hay y qué falta.
 
 ### Validación en device estable
-- ⚠️ Entreno (13-dic-2026): probar en el teléfono "Seguir con el Bloque 2",
+- ⚠️ Entreno (13-dic-2026): probar en el teléfono un plan listo,
   un entreno en vivo completo con el descanso avisando con la pantalla
   apagada, subir de nivel, un box con campanas con el teléfono bloqueado y
   que sume a "Volver al box", y el aviso "Hoy toca" a la hora del plan.
   Tras las correcciones del 23-dic: activar el plan un martes y ver que el
   lunes no sale como "faltó" ni la meta como "Atrasada"; los chips de
   esfuerzo legibles en modo claro; un entreno a medias con su resumen.
+  Tras el 25-dic: elegir un plan listo de un toque y verlo en Hoy y en los
+  avisos; que con "Entreno box" apagado no salga box en ningún lado y que
+  al prenderlo vuelva todo.
   Pendiente de otras sesiones: colocar `EntrenoTab` en Cuerpo, la cajita de
   Hoy, la opción Entreno de la hoja Matix y el canal Ejercicio.
 - ⚠️ Metas (13-dic-2026): probar en el teléfono crear un hábito, un número y

@@ -11,7 +11,7 @@ import 'entreno_screen.dart' show empezarLoDeHoy;
 import 'widgets_entreno.dart';
 
 /// "Entreno" de la hoja Matix: empezar lo de hoy, registrar en un toque un
-/// entreno que ya hiciste, o abrir el box.
+/// entreno que ya hiciste, o abrir el box (solo con "Entreno box" prendido).
 Future<void> mostrarEntrenoRapido(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
@@ -57,6 +57,7 @@ class _EntrenoRapidoState extends ConsumerState<_EntrenoRapido> {
   Widget build(BuildContext context) {
     final hoy = ref.watch(entrenoDeHoyProvider).valueOrNull;
     final rutinas = ref.watch(rutinasProvider).valueOrNull ?? const <Rutina>[];
+    final conBox = ref.watch(boxActivoProvider).valueOrNull ?? false;
     _titulo ??=
         hoy?.titulo ?? (rutinas.isEmpty ? 'Entreno' : rutinas.first.nombre);
     final opciones = {
@@ -100,18 +101,20 @@ class _EntrenoRapidoState extends ConsumerState<_EntrenoRapido> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    final nav = Navigator.of(context);
-                    nav.pop();
-                    nav.push(
-                      MaterialPageRoute(builder: (_) => const BoxScreen()),
-                    );
-                  },
-                  icon: const Icon(Icons.sports_mma_outlined),
-                  label: const Text('Box'),
-                ),
+                if (conBox) ...[
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final nav = Navigator.of(context);
+                      nav.pop();
+                      nav.push(
+                        MaterialPageRoute(builder: (_) => const BoxScreen()),
+                      );
+                    },
+                    icon: const Icon(Icons.sports_mma_outlined),
+                    label: const Text('Box'),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 18),

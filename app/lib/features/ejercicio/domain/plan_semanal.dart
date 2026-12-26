@@ -100,6 +100,13 @@ class PlanSemanal {
 
   static const vacio = PlanSemanal([]);
 
+  /// El plan tal como se ve con "Entreno box" apagado: los días de box
+  /// quedan como descanso (en la base no cambia nada).
+  PlanSemanal sinBox() => PlanSemanal([
+    for (final d in dias)
+      d.tipo == TipoDia.box && d.activo ? d.copyWith(activo: false) : d,
+  ]);
+
   /// Solo los días activos, ordenados de lunes a domingo.
   List<DiaPlan> get activos =>
       dias.where((d) => d.activo).toList()..sort((a, b) => a.dia - b.dia);

@@ -11,6 +11,7 @@ import '../domain/entrenador.dart';
 import '../domain/entreno_hoy.dart';
 import '../domain/historial.dart';
 import '../domain/plan_semanal.dart';
+import '../domain/planes_listos.dart';
 import '../domain/plantillas.dart';
 import '../domain/progresiones.dart';
 import '../domain/rutina.dart';
@@ -44,6 +45,8 @@ class EntrenoTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rutinas = ref.watch(rutinasProvider);
+    final sinPlan =
+        ref.watch(planSemanalProvider).valueOrNull?.vacioDeEntrenos ?? false;
     return RefreshIndicator(
       onRefresh: () async {
         refrescarEntreno(ref);
@@ -64,9 +67,9 @@ class EntrenoTab extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
           children: [
             const Aparecer(child: _TarjetaHoy()),
-            if (rs.isEmpty) ...[
+            if (sinPlan) ...[
               const SizedBox(height: 12),
-              const Aparecer(orden: 1, child: _PrimerUso()),
+              const Aparecer(orden: 1, child: _PlanesListos()),
             ],
             const SizedBox(height: 12),
             const Aparecer(orden: 1, child: TarjetaEntrenador()),
@@ -109,6 +112,8 @@ class EntrenoTab extends ConsumerWidget {
                 ],
               ),
             ),
+            const TituloSeccion('Ajustes de Entreno'),
+            const AjustesEntreno(),
           ],
         ),
       ),
@@ -206,6 +211,7 @@ Future<void> empezarLoDeHoy(
 
 Future<void> elegirYEmpezar(BuildContext context, WidgetRef ref) async {
   final rutinas = await ref.read(rutinasProvider.future);
+  final conBox = await ref.read(boxActivoProvider.future);
   if (!context.mounted) return;
   final elegida = await showModalBottomSheet<Object>(
     context: context,
@@ -230,12 +236,13 @@ Future<void> elegirYEmpezar(BuildContext context, WidgetRef ref) async {
               ),
               onTap: () => Navigator.pop(ctx, r),
             ),
-          ListTile(
-            leading: Icon(Icons.sports_mma_outlined, color: colorEntreno),
-            title: const Text('Box'),
-            subtitle: const Text('Temporizador de rounds'),
-            onTap: () => Navigator.pop(ctx, 'box'),
-          ),
+          if (conBox)
+            ListTile(
+              leading: Icon(Icons.sports_mma_outlined, color: colorEntreno),
+              title: const Text('Box'),
+              subtitle: const Text('Temporizador de rounds'),
+              onTap: () => Navigator.pop(ctx, 'box'),
+            ),
           if (rutinas.isEmpty)
             ListTile(
               leading: const Icon(Icons.add),
@@ -303,8 +310,8 @@ class _TarjetaHoy extends ConsumerWidget {
       arriba = 'HOY';
       titulo = 'Elige tu plan';
       detalle =
-          'Aún no tienes días de entreno. Arma tu semana y te aviso qué '
-          'toca cada día.';
+          'Aún no tienes días de entreno. Abajo tienes planes listos para '
+          'tu nivel: con un toque tu semana queda armada.';
     } else {
       arriba = 'HOY';
       titulo = 'Hoy descansas';
@@ -402,18 +409,12 @@ class _TarjetaHoy extends ConsumerWidget {
               ),
               onPressed: () => hoy.toca && !hoy.hecho
                   ? empezarLoDeHoy(context, ref)
-                  : !hoy.hecho && sinPlan
-                  ? Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PlanScreen()),
-                    )
                   : elegirYEmpezar(context, ref),
               child: Text(
                 hoy.hecho
                     ? 'Entrenar otra vez'
                     : hoy.toca
                     ? 'Empezar'
-                    : sinPlan
-                    ? 'Armar mi semana'
                     : 'Entrenar igual',
               ),
             ),
@@ -463,69 +464,161 @@ Future<void> _yaLoHice(
   }
 }
 
-class _PrimerUso extends ConsumerStatefulWidget {
-  const _PrimerUso();
+/// Sin plan: planes de calistenia listos según el nivel guardado. Cada uno
+/// se activa con un toque y se cambia después en Plan semanal.
+class _PlanesListos extends ConsumerStatefulWidget {
+  const _PlanesListos();
 
   @override
-  ConsumerState<_PrimerUso> createState() => _PrimerUsoState();
+  ConsumerState<_PlanesListos> createState() => _PlanesListosState();
 }
 
-class _PrimerUsoState extends ConsumerState<_PrimerUso> {
-  bool _ocupado = false;
+class _PlanesListosState extends ConsumerState<_PlanesListos> {
+  String? _activando;
 
-  Future<void> _bloque2() async {
-    setState(() => _ocupado = true);
+  Future<void> _usar(PlanListo p) async {
+    setState(() => _activando = p.clave);
     try {
-      await usarBloque2(ref);
+      await usarPlanListo(ref, p);
       if (mounted) celebrar(context, texto: 'Tu semana quedó lista');
     } catch (e) {
       if (mounted) avisarError(context, e);
     } finally {
-      if (mounted) setState(() => _ocupado = false);
+      if (mounted) setState(() => _activando = null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final cfg = ref.watch(configEjercicioProvider).valueOrNull;
+    final planes = planesParaNivel(cfg?.bloque);
     return TarjetaEntreno(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Arranquemos tu plan',
+            'Elige un plan listo',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
               color: MatixColors.text,
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            cfg?.nivelTexto != null
-                ? 'Calistenia pasó a Entreno. Ibas en: ${cfg!.nivelTexto}'
-                : 'Elige cómo empezar. Después lo cambias cuando quieras.',
-            style: TextStyle(color: MatixColors.muted),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: colorEntreno),
-            onPressed: _ocupado ? null : _bloque2,
-            child: Text(_ocupado ? 'Armando…' : 'Seguir con el Bloque 2'),
-          ),
           const SizedBox(height: 4),
           Text(
-            'De lunes a sábado a las 7:00 am. Lo cambias cuando quieras.',
+            cfg?.nivelTexto != null
+                ? 'Para tu nivel: ${cfg!.nivelTexto} Lo cambias cuando quieras.'
+                : 'Un toque y tu semana queda armada. Lo cambias cuando quieras.',
+            style: TextStyle(color: MatixColors.muted),
+          ),
+          for (final (i, p) in planes.indexed) ...[
+            const SizedBox(height: 10),
+            _OpcionPlan(
+              plan: p,
+              recomendado: i == 0,
+              ocupado: _activando != null,
+              activando: _activando == p.clave,
+              onUsar: () => _usar(p),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 4,
+            children: [
+              TextButton(
+                onPressed: _activando != null
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const PlanScreen()),
+                      ),
+                child: const Text('Armar mi semana a mano'),
+              ),
+              TextButton(
+                onPressed: _activando != null
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const PlantillasScreen(),
+                        ),
+                      ),
+                child: const Text('Ver plantillas'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OpcionPlan extends StatelessWidget {
+  const _OpcionPlan({
+    required this.plan,
+    required this.recomendado,
+    required this.ocupado,
+    required this.activando,
+    required this.onUsar,
+  });
+  final PlanListo plan;
+  final bool recomendado;
+  final bool ocupado;
+  final bool activando;
+  final VoidCallback onUsar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: recomendado
+              ? colorEntreno
+              : MatixColors.muted.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (recomendado)
+            Text(
+              'PARA TU NIVEL',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+                color: colorEntreno,
+              ),
+            ),
+          Text(
+            '${plan.nombre} · ${plan.diasPorSemana} días',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: MatixColors.text,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(plan.detalle, style: TextStyle(color: MatixColors.muted)),
+          Text(
+            plan.cuando,
             style: TextStyle(fontSize: 12, color: MatixColors.muted),
           ),
-          const SizedBox(height: 6),
-          OutlinedButton(
-            onPressed: _ocupado
-                ? null
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PlantillasScreen()),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: recomendado
+                ? FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colorEntreno,
+                    ),
+                    onPressed: ocupado ? null : onUsar,
+                    child: Text(activando ? 'Armando…' : 'Usar este plan'),
+                  )
+                : OutlinedButton(
+                    onPressed: ocupado ? null : onUsar,
+                    child: Text(activando ? 'Armando…' : 'Usar este plan'),
                   ),
-            child: const Text('Elegir plantillas en casa'),
           ),
         ],
       ),
@@ -938,13 +1031,16 @@ class _FilaProgresion extends StatelessWidget {
   }
 }
 
-/// Accesos a Box y Rutinas (boceto: dos tarjetas lado a lado).
+/// Accesos a Box y Rutinas (boceto: dos tarjetas lado a lado). Con "Entreno
+/// box" apagado, solo Rutinas.
 class _Accesos extends ConsumerWidget {
   const _Accesos();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = ref.watch(configEjercicioProvider).valueOrNull?.rounds;
+    final cfg = ref.watch(configEjercicioProvider).valueOrNull;
+    final c = cfg?.rounds;
+    final conBox = cfg?.boxActivo ?? false;
     final nRutinas = ref.watch(rutinasProvider).valueOrNull?.length ?? 0;
     Widget acceso(
       IconData icono,
@@ -986,17 +1082,19 @@ class _Accesos extends ConsumerWidget {
     );
     return Row(
       children: [
-        acceso(
-          Icons.sports_mma_outlined,
-          'Box',
-          c == null
-              ? 'Rounds y saco'
-              : '${c.rounds} rounds de ${c.roundSeg ~/ 60} min',
-          () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const BoxScreen())),
-        ),
-        const SizedBox(width: 8),
+        if (conBox) ...[
+          acceso(
+            Icons.sports_mma_outlined,
+            'Box',
+            c == null
+                ? 'Rounds y saco'
+                : '${c.rounds} rounds de ${c.roundSeg ~/ 60} min',
+            () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const BoxScreen())),
+          ),
+          const SizedBox(width: 8),
+        ],
         acceso(
           Icons.list_alt_rounded,
           'Rutinas',
@@ -1008,6 +1106,50 @@ class _Accesos extends ConsumerWidget {
           ).push(MaterialPageRoute(builder: (_) => const PlantillasScreen())),
         ),
       ],
+    );
+  }
+}
+
+/// Ajustes de Entreno. Por ahora: el interruptor "Entreno box" (apagado de
+/// fábrica). Apagado, box no sale en Entreno, el plan, el entreno rápido,
+/// los avisos ni los textos; el historial sí muestra las sesiones viejas.
+class AjustesEntreno extends ConsumerStatefulWidget {
+  const AjustesEntreno({super.key});
+
+  @override
+  ConsumerState<AjustesEntreno> createState() => _AjustesEntrenoState();
+}
+
+class _AjustesEntrenoState extends ConsumerState<AjustesEntreno> {
+  bool? _local;
+
+  Future<void> _cambiar(bool v) async {
+    setState(() => _local = v);
+    try {
+      await ref.read(ejercicioRepoProvider).ponerBoxActivo(v);
+      refrescarEntreno(ref);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _local = !v);
+      avisarError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activo = _local ?? ref.watch(boxActivoProvider).valueOrNull ?? false;
+    return TarjetaEntreno(
+      padding: EdgeInsets.zero,
+      child: SwitchListTile(
+        value: activo,
+        onChanged: _cambiar,
+        title: const Text('Entreno box'),
+        subtitle: Text(
+          activo
+              ? 'Box sale en tu plan, en el entreno rápido y con su temporizador de rounds.'
+              : 'Apagado: no verás box en tu plan ni en los avisos. Tu historial queda igual.',
+        ),
+      ),
     );
   }
 }
