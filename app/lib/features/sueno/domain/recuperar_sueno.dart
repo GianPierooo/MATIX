@@ -18,6 +18,7 @@
 library;
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import 'ajuste_sueno.dart' show aLasHora;
 import 'horario_sueno.dart';
 import 'registro_sueno.dart';
 
@@ -103,8 +104,14 @@ const Duration kMargenAgenda = Duration(minutes: 10);
 const Duration kFaltaAnoche = Duration(minutes: 45);
 const Duration kFaltaSemana = Duration(hours: 3);
 
-/// Desde esto de falta anoche puede ir la siesta larga (si hay sitio).
+/// Desde esto de falta anoche (o [kFaltaSemanaLarga] en la semana) se ofrece
+/// también la siesta larga, si hay sitio. Él elige entre corta y larga.
 const Duration kFaltaParaLarga = Duration(hours: 2);
+const Duration kFaltaSemanaLarga = Duration(hours: 5);
+
+/// Una siesta que acaba a menos de esto de la hora de dormir puede costarle
+/// dormirse a su hora: se le dice en una frase.
+const Duration kSiestaCostosa = Duration(hours: 8);
 
 /// Para llegar a lo primero de mañana: levantarse al menos esto antes (lo de
 /// Gian: Flambo a las 9 y levantarse antes de las 7, está lejos).
@@ -129,6 +136,9 @@ enum TipoSugerencia {
   /// Ya agendó la siesta de hoy.
   siestaAgendada,
 
+  /// La siesta de hoy ya pasó: el total del día (noche + siesta).
+  siestaHecha,
+
   /// Sin hueco: acostarse un poco antes hoy.
   acostarseAntes,
 }
@@ -139,6 +149,7 @@ class SugerenciaSueno {
     required this.titulo,
     required this.detalle,
     this.siesta,
+    this.siestaLarga,
     this.noche,
   });
 
@@ -148,6 +159,10 @@ class SugerenciaSueno {
 
   /// La siesta propuesta o agendada (de acostarse a despertar).
   final Intervalo? siesta;
+
+  /// La siesta larga, si también se ofrece: él elige entre [siesta] (corta)
+  /// y esta.
+  final Intervalo? siestaLarga;
 
   /// La noche por completar ([TipoSugerencia.completarNoche]).
   final NocheSueno? noche;
@@ -240,6 +255,7 @@ SugerenciaSueno? sugerenciaSueno({
   PrimeroManana? primeroManana,
   Intervalo? siestaHoy,
   bool hoyNo = false,
+  DateTime? metaPlan,
 }) {
   final hoy = _soloDia(ahoraLima(ahora));
   final salida = _salidaTemprano(horario, hoy, ahora, primeroManana);
@@ -260,18 +276,36 @@ SugerenciaSueno? sugerenciaSueno({
     );
   }
 
+  final d = deuda.dormidoAnoche;
+  final total = totalDelDia(d, siestaHoy);
   if (siestaHoy != null && siestaHoy.fin.isAfter(ahora)) {
     return SugerenciaSueno(
       tipo: TipoSugerencia.siestaAgendada,
       titulo: 'Tu siesta de hoy',
       detalle:
           'De ${_hora(siestaHoy.inicio)} a ${_hora(siestaHoy.fin)}. Te '
-          'aviso para acostarte y para levantarte.',
+          'aviso para acostarte y para levantarte.'
+          '${total == null ? '' : ' Con ella sumas $total hoy.'}',
       siesta: siestaHoy,
     );
   }
+  if (siestaHoy != null) {
+    // Ya hizo su siesta: no se propone otra; si aún falta, acostarse antes.
+    final antes = acostarseAntesHoy(
+      horario: horario,
+      falta: deuda.faltaAnoche - dormidoEnSiesta(siestaHoy),
+      ahora: ahora,
+      meta: metaPlan,
+    );
+    return SugerenciaSueno(
+      tipo: TipoSugerencia.siestaHecha,
+      titulo: 'Tu sueño de hoy',
+      detalle:
+          '${total == null ? 'Hiciste tu siesta.' : 'Hoy sumas $total.'}'
+          '${antes == null ? '' : ' Esta noche acuéstate a las ${_hora(antes)} para terminar de recuperar.'}',
+    );
+  }
 
-  final d = deuda.dormidoAnoche;
   final necesita =
       deuda.faltaAnoche >= kFaltaAnoche || deuda.faltaSemana >= kFaltaSemana;
   if (!necesita) return null;
@@ -282,33 +316,49 @@ SugerenciaSueno? sugerenciaSueno({
       : 'Esta semana te faltaron ${duracionTexto(deuda.faltaSemana)} de '
             'sueño.';
 
-  Intervalo? hueco;
-  var larga = false;
-  if (deuda.faltaAnoche >= kFaltaParaLarga) {
-    hueco = huecoParaSiesta(
-      dormir: kSiestaLarga,
-      ocupado: ocupadoHoy,
-      horario: horario,
-      ahora: ahora,
-    );
-    larga = hueco != null;
-  }
-  hueco ??= huecoParaSiesta(
+  final corta = huecoParaSiesta(
     dormir: kSiestaCorta,
     ocupado: ocupadoHoy,
     horario: horario,
     ahora: ahora,
   );
-  if (hueco != null) {
-    final cuanto = larga ? 'de 1 h 30 min' : 'corta de 20 min';
+  final mucha =
+      deuda.faltaAnoche >= kFaltaParaLarga ||
+      deuda.faltaSemana >= kFaltaSemanaLarga;
+  final larga = mucha
+      ? huecoParaSiesta(
+          dormir: kSiestaLarga,
+          ocupado: ocupadoHoy,
+          horario: horario,
+          ahora: ahora,
+        )
+      : null;
+  if (corta != null && larga != null) {
+    final dormir = horario.nocheDe(hoy).inicio;
+    final costosa = larga.fin.isAfter(dormir.subtract(kSiestaCostosa));
+    return SugerenciaSueno(
+      tipo: TipoSugerencia.siesta,
+      titulo: 'Recupera con una siesta',
+      detalle:
+          '$porque Tienes la tarde libre. Corta: 20 min a las '
+          '${_hora(corta.inicio)}, te despierto a las ${_hora(corta.fin)}. '
+          'Larga: 1 h 30 min a las ${_hora(larga.inicio)}, hasta las '
+          '${_hora(larga.fin)}. '
+          '${costosa ? 'La larga recupera más, pero acaba tarde y puede costarte dormirte a las ${_hora(dormir)}.' : 'La larga recupera más y acaba con tiempo antes de la noche.'}'
+          ' Ninguna reemplaza la noche.',
+      siesta: corta,
+      siestaLarga: larga,
+    );
+  }
+  if (corta != null) {
     return SugerenciaSueno(
       tipo: TipoSugerencia.siesta,
       titulo: 'Recupera un poco con una siesta',
       detalle:
-          '$porque Tienes libre a las ${_hora(hueco.inicio)}: una '
-          'siesta $cuanto, despertando a las ${_hora(hueco.fin)}. Ayuda a '
-          'pasar el día, pero no reemplaza la noche.',
-      siesta: hueco,
+          '$porque Tienes libre a las ${_hora(corta.inicio)}: una '
+          'siesta corta de 20 min, despertando a las ${_hora(corta.fin)}. '
+          'Ayuda a pasar el día, pero no reemplaza la noche.',
+      siesta: corta,
     );
   }
 
@@ -318,28 +368,52 @@ SugerenciaSueno? sugerenciaSueno({
         ? deuda.faltaAnoche
         : deuda.faltaSemana,
     ahora: ahora,
+    meta: metaPlan,
   );
   if (antes == null) return null;
   final normal = horario.nocheDe(hoy).inicio;
+  final cuando = antes.isAfter(normal)
+      ? 'acuéstate ${aLasHora(antes)}, la meta de tu plan para esta noche.'
+      : 'acuéstate a las ${_hora(antes)}, '
+            '${duracionTexto(normal.difference(antes))} antes de lo normal.';
   return SugerenciaSueno(
     tipo: TipoSugerencia.acostarseAntes,
     titulo: 'Hoy acuéstate un poco antes',
-    detalle:
-        '$porque Hoy no hay un buen rato para una siesta: acuéstate a '
-        'las ${_hora(antes)}, ${duracionTexto(normal.difference(antes))} '
-        'antes de lo normal.',
+    detalle: '$porque Hoy no hay un buen rato para una siesta: $cuando',
   );
+}
+
+/// Lo que se duerme en una siesta (sin los minutos para dormirse).
+Duration dormidoEnSiesta(Intervalo s) {
+  final d = s.fin.difference(s.inicio) - kParaDormirse;
+  return d.isNegative ? Duration.zero : d;
+}
+
+/// El total del día, aparte del de la noche: "4 h 31 min de noche + 20 min de
+/// siesta = 4 h 51 min". Null sin dato de la noche o sin siesta.
+String? totalDelDia(Duration? noche, Intervalo? siesta) {
+  if (noche == null || siesta == null) return null;
+  final s = dormidoEnSiesta(siesta);
+  return '${duracionTexto(noche)} de noche + ${duracionTexto(s)} de siesta = '
+      '${duracionTexto(noche + s)}';
 }
 
 /// La hora para acostarse hoy si le falta sueño: su hora menos lo que faltó,
 /// entre 15 y 30 min, de a 15. Null si ya pasó esa hora.
+///
+/// Con un plan de ajuste en curso ([meta] más tarde que su hora), la meta de
+/// esta noche ya es el paso de hoy: no se le resta más.
 DateTime? acostarseAntesHoy({
   required HorarioSueno horario,
   required Duration falta,
   required DateTime ahora,
+  DateTime? meta,
 }) {
   if (falta <= Duration.zero) return null;
   final normal = horario.nocheDe(_soloDia(ahoraLima(ahora))).inicio;
+  if (meta != null && meta.isAfter(normal)) {
+    return meta.isAfter(ahora) ? meta : null;
+  }
   var min = falta.inMinutes.clamp(15, 30);
   min = ((min + 14) ~/ 15) * 15;
   if (min > 30) min = 30;

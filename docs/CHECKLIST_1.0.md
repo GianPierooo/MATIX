@@ -254,7 +254,8 @@ hay y qué falta.
   Recuperar sueño: con REDISEÑO ya insertada TarjetaRecuperarSueno en Hoy,
   tras una noche corta ver la siesta propuesta entre la oficina y el deep work
   de Flambo, agendarla (avisos de acostarse y despertar), probar Otra hora y
-  Hoy no (docs/Sueno_Recuperar.md).
+  Hoy no (docs/Sueno_Recuperar.md). Elegir corta o larga con la tarde libre;
+  en Sueño ver TU PLAN PARA DORMIR MÁS TEMPRANO con la meta de esta noche.
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos

@@ -103,10 +103,20 @@ class _TarjetaRecuperarSuenoState extends ConsumerState<TarjetaRecuperarSueno> {
     final botones = <Widget>[
       ...switch (s.tipo) {
         TipoSugerencia.siesta => [
-          FilledButton(
-            onPressed: _ocupado ? null : () => _agendar(s.siesta!),
-            child: const Text('Agendar siesta'),
-          ),
+          if (s.siestaLarga case final larga?) ...[
+            FilledButton(
+              onPressed: _ocupado ? null : () => _agendar(s.siesta!),
+              child: const Text('Corta (20 min)'),
+            ),
+            FilledButton.tonal(
+              onPressed: _ocupado ? null : () => _agendar(larga),
+              child: const Text('Larga (1 h 30)'),
+            ),
+          ] else
+            FilledButton(
+              onPressed: _ocupado ? null : () => _agendar(s.siesta!),
+              child: const Text('Agendar siesta'),
+            ),
           OutlinedButton(
             onPressed: _ocupado ? null : () => _otraHora(s.siesta!),
             child: const Text('Otra hora'),
@@ -132,10 +142,12 @@ class _TarjetaRecuperarSuenoState extends ConsumerState<TarjetaRecuperarSueno> {
             child: const Text('Ir a Sueño'),
           ),
         ],
-        TipoSugerencia.acostarseAntes => const <Widget>[],
+        TipoSugerencia.acostarseAntes ||
+        TipoSugerencia.siestaHecha => const <Widget>[],
       },
       if (s.tipo != TipoSugerencia.salidaTemprano &&
-          s.tipo != TipoSugerencia.siestaAgendada)
+          s.tipo != TipoSugerencia.siestaAgendada &&
+          s.tipo != TipoSugerencia.siestaHecha)
         TextButton(
           onPressed: _ocupado ? null : () => _correr(acc.hoyNo),
           child: const Text('Hoy no'),

@@ -10,9 +10,11 @@ import '../../../widgets/animados.dart';
 import '../../../widgets/estados.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../application/acciones_sueno.dart';
+import '../application/recuperar_sueno.dart';
 import '../data/alarma_nativa.dart';
 import '../data/salud_nativa.dart';
 import '../data/sueno_rapido_nativo.dart';
+import '../domain/ajuste_sueno.dart';
 import '../domain/avisos_sueno.dart';
 import '../domain/completar_noche.dart';
 import '../domain/estimar_dormido.dart';
@@ -120,6 +122,7 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
             if (viejas.isNotEmpty)
               _CompletarCard(horario: h, noches: n, faltan: viejas),
             _Ahora(horario: h, noches: n, ahora: ahora),
+            const _AjusteCard(),
             _Semana(horario: h, noches: n, ahora: ahora),
             const _AlarmaCard(),
             if (SaludNativa.soportado) const _SaludCard(),
@@ -962,6 +965,45 @@ class _DormidoCard extends ConsumerWidget {
                 child: const Text('Apenas me acosté'),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Plan de ajuste gradual: la meta de esta noche y cuánto lleva avanzado.
+/// Sin noches suficientes con hora de dormir no ocupa lugar.
+class _AjusteCard extends ConsumerWidget {
+  const _AjusteCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(ajusteSuenoProvider).valueOrNull;
+    if (a == null) return const SizedBox.shrink();
+    return _Tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _Titulo('TU PLAN PARA DORMIR MÁS TEMPRANO'),
+          Text(textoAjuste(a)),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: a.avance,
+              minHeight: 8,
+              backgroundColor: MatixColors.purple.withValues(alpha: 0.15),
+              color: MatixColors.purple,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            a.enMeta
+                ? 'Llegaste a tu hora.'
+                : 'Llevas ${(a.avance * 100).round()}% del camino. La meta '
+                      'baja 15 o 30 min cuando la cumples unas noches.',
+            style: TextStyle(color: MatixColors.muted, fontSize: 12),
           ),
         ],
       ),

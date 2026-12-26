@@ -31,9 +31,7 @@ String horaAmPm(MinutoDia m) {
   final mm = m % 60;
   final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
   final suf = h24 < 12 ? 'am' : 'pm';
-  return mm == 0
-      ? '$h12 $suf'
-      : '$h12:${mm.toString().padLeft(2, '0')} $suf';
+  return mm == 0 ? '$h12 $suf' : '$h12:${mm.toString().padLeft(2, '0')} $suf';
 }
 
 MinutoDia? minutoDesdeHHMM(String? s) {
@@ -295,7 +293,8 @@ List<AvisoRutina> rutinaNoche(NocheProgramada noche, DateTime ahora) {
       clave: 'una-hora',
       cuando: noche.inicio.subtract(kAvisoUnaHora),
       titulo: 'En una hora a dormir',
-      cuerpo: 'Ve cerrando el día: a las $h toca cama. Suelta las pantallas '
+      cuerpo:
+          'Ve cerrando el día: a las $h toca cama. Suelta las pantallas '
           'de a pocos.',
       conBoton: false,
     ),
@@ -303,7 +302,8 @@ List<AvisoRutina> rutinaNoche(NocheProgramada noche, DateTime ahora) {
       clave: 'a-cama',
       cuando: noche.inicio.subtract(kAvisoACama),
       titulo: 'Hora de ir a la cama',
-      cuerpo: 'Cuando te acuestes, toca "Me voy a dormir" y yo cuento tus '
+      cuerpo:
+          'Cuando te acuestes, toca "Me voy a dormir" y yo cuento tus '
           'horas.',
       conBoton: true,
     ),

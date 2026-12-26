@@ -31,6 +31,28 @@ Son sugerencias generales, no consejo médico.
    notificación. Se calla si durmió bien o si tocó "Hoy no". El aviso de salida
    temprano sale aunque haya tocado "Hoy no".
 
+## Siesta corta o larga y total del día
+
+Con mucha deuda (2 h o más anoche, o 5 h o más en la semana) y la tarde
+libre, se ofrecen las dos y él elige. Por ejemplo, de martes a jueves sale
+de Flambo a la 1 pm y puede dormir de 1:10 a 2:50 pm. Si la larga acaba a
+menos de 8 h de su hora de dormir, una frase avisa que puede costarle
+dormirse a su hora. Ya hecha la siesta, la tarjeta da el total del día
+(noche + siesta), aparte de las horas de la noche, que no cambian.
+
+## Plan de ajuste gradual (`domain/ajuste_sueno.dart`)
+
+- La hora de levantarse queda fija.
+- La meta de esta noche es su hora típica reciente (la mediana de sus
+  últimas 5 noches con hora de dormir) menos 15 min, o 30 si está a más de
+  2 h del objetivo.
+- Nunca es más temprano que el objetivo guardado, que no cambia.
+- Como sale de la mediana, la meta baja recién cuando lo logra unas noches,
+  y una noche mala no tira abajo lo avanzado.
+- En Sueño se ven la meta, si anoche la cumplió y el avance desde lo más
+  tarde de hace una semana.
+- Con un plan en curso, "acuéstate antes" usa esa meta.
+
 ## Botones
 
 - **Agendar siesta.** Guarda la siesta de hoy en el teléfono y programa dos

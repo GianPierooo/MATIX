@@ -72,9 +72,57 @@ void main() {
         ocupadoHoy: const [],
         ahora: lima(2026, 12, 22, 10),
       );
+      // Ofrece las dos y él elige.
       expect(s!.siesta!.inicio, lima(2026, 12, 22, 12));
-      expect(s.siesta!.fin, lima(2026, 12, 22, 13, 40));
-      expect(s.detalle, contains('de 1 h 30 min'));
+      expect(s.siesta!.fin, lima(2026, 12, 22, 12, 30));
+      expect(s.siestaLarga!.inicio, lima(2026, 12, 22, 12));
+      expect(s.siestaLarga!.fin, lima(2026, 12, 22, 13, 40));
+      expect(s.detalle, contains('Larga: 1 h 30 min'));
+      expect(s.detalle, contains('acaba con tiempo antes de la noche'));
+    });
+
+    test('Flambo de 9 a 1 y tarde libre: la larga acaba tarde y lo dice', () {
+      final s = sugerenciaSueno(
+        horario: h,
+        noches: [malaNoche],
+        ocupadoHoy: [flambo.first],
+        ahora: lima(2026, 12, 22, 10),
+      );
+      expect(s!.siestaLarga!.inicio, lima(2026, 12, 22, 13, 10));
+      expect(s.siestaLarga!.fin, lima(2026, 12, 22, 14, 50));
+      expect(s.detalle, contains('puede costarte dormirte a las 10 pm'));
+    });
+
+    test('con Flambo de tarde no entra la larga: solo la corta', () {
+      final s = sugerenciaSueno(
+        horario: h,
+        noches: [malaNoche],
+        ocupadoHoy: flambo,
+        ahora: lima(2026, 12, 22, 10),
+      );
+      expect(s!.siestaLarga, isNull);
+    });
+
+    test('siesta hecha: total del día aparte de la noche', () {
+      final siesta = (
+        inicio: lima(2026, 12, 22, 13, 10),
+        fin: lima(2026, 12, 22, 13, 40),
+      );
+      final s = sugerenciaSueno(
+        horario: h,
+        noches: [malaNoche],
+        ocupadoHoy: flambo,
+        ahora: lima(2026, 12, 22, 16),
+        siestaHoy: siesta,
+      );
+      expect(s!.tipo, TipoSugerencia.siestaHecha);
+      expect(
+        s.detalle,
+        contains('4 h 31 min de noche + 20 min de siesta = 4 h 51 min'),
+      );
+      expect(s.detalle, contains('acuéstate a las 9:30 pm'));
+      // La noche no cambia.
+      expect(malaNoche.dormido, const Duration(hours: 4, minutes: 31));
     });
 
     test('poco faltó: siempre corta aunque haya sitio', () {

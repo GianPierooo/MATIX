@@ -803,6 +803,13 @@
 > alcanza para lo de mañana temprano (2 h antes; Flambo a las 9). Una al día,
 > calla si durmió bien. La siesta va aparte de las noches. Fuentes en
 > docs/Sueno_Recuperar.md. Falta: insertarla en Hoy (REDISEÑO) y probar.
+> Con mucha deuda y la tarde libre ofrece corta o larga (él elige; si la larga
+> acaba tarde, una frase con el costo) y cuenta el total del día (noche +
+> siesta) aparte de la noche. Plan de ajuste gradual en Sueño: meta de esta
+> noche = su hora típica reciente (mediana de 5 noches) menos 15 min (30 si
+> está a más de 2 h), nunca antes del objetivo guardado, que no cambia; la
+> hora de levantarse queda fija; una noche mala no retrocede todo; barra de
+> avance.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

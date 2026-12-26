@@ -14,6 +14,7 @@ import '../../eventos/domain/evento.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../../tareas/domain/tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
+import '../domain/ajuste_sueno.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/recuperar_sueno.dart';
 import '../domain/registro_sueno.dart';
@@ -130,6 +131,18 @@ PrimeroManana? primeroDe(List<Evento> eventosManana) {
   return null;
 }
 
+/// El plan de ajuste gradual para la próxima noche (null sin noches
+/// suficientes). Solo sugiere: el horario guardado no cambia.
+final ajusteSuenoProvider = FutureProvider<AjusteSueno?>((ref) async {
+  final horario = await ref.watch(horarioSuenoProvider.future);
+  final noches = await ref.watch(nochesSuenoProvider.future);
+  return ajusteSueno(
+    horario: horario,
+    noches: noches,
+    ahora: DateTime.now().toUtc(),
+  );
+});
+
 /// La sugerencia de hoy para la tarjeta "Recupera tu sueño" (null = no se
 /// muestra). Usa la agenda de hoy y la de mañana; si no cargan, sigue sin
 /// ellas (sin siesta propuesta a ciegas: con agenda vacía igual se busca
@@ -138,6 +151,7 @@ final recuperarSuenoProvider = FutureProvider<SugerenciaSueno?>((ref) async {
   final horario = await ref.watch(horarioSuenoProvider.future);
   final noches = await ref.watch(nochesSuenoProvider.future);
   final local = await ref.watch(recuperarHoyProvider.future);
+  final plan = await ref.watch(ajusteSuenoProvider.future);
   var eventos = const <Evento>[];
   var tareas = const <Tarea>[];
   try {
@@ -157,6 +171,7 @@ final recuperarSuenoProvider = FutureProvider<SugerenciaSueno?>((ref) async {
     ahora: DateTime.now().toUtc(),
     siestaHoy: local.siesta,
     hoyNo: local.hoyNo,
+    metaPlan: plan?.metaHoy,
   );
 });
 
