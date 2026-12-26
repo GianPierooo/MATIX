@@ -59,7 +59,9 @@ List<Evento> _eventos() => [
     _ev('w$d', '☀️ Despertar', _lima(d, 7), 10),
     _ev('s$d', '🛌 A DORMIR', _lima(d, 23, 30), 30),
   ],
-  _ev('x', 'Clase de inglés', _lima(2, 18), 90),
+  // A las 3 pm de Lima: no cruza la medianoche de UTC (el CI corre en UTC y
+  // los días se arman con la hora del teléfono).
+  _ev('x', 'Clase de inglés', _lima(2, 15), 90),
 ];
 
 List<Tarea> _tareas() => [
