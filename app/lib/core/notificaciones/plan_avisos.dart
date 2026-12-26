@@ -250,14 +250,16 @@ class SolicitudAviso {
   SolicitudAviso copyWith({
     int? id,
     DateTime? cuando,
+    String? titulo,
+    String? cuerpo,
     String? grupo,
     PoliticaSilencio? politica,
     NivelAviso? nivel,
   }) => SolicitudAviso(
     id: id ?? this.id,
     canal: canal,
-    titulo: titulo,
-    cuerpo: cuerpo,
+    titulo: titulo ?? this.titulo,
+    cuerpo: cuerpo ?? this.cuerpo,
     cuando: cuando ?? this.cuando,
     repite: repite,
     payload: payload,
@@ -419,12 +421,26 @@ List<SolicitudAviso> materializar(
         // Un evento ya pasó cuando despiertas: avisar "Empieza ahora" a las
         // 6:00 de algo de las 23:30 confunde. Se salta (como lo omitible).
         if (s.politica == PoliticaSilencio.omitir || esDeEvento(s)) continue;
-        cuando = f.fin;
+        // El cierre del día es para antes de dormir: a las 6:00 ya no sirve.
+        cuando = s.payload == kPayloadCierre
+            ? f.inicio.subtract(kCierreAntesDeDormir)
+            : f.fin;
       }
     }
     if (!cuando.isAfter(ahora)) continue;
     if (hechoHasta != null && cuando.isBefore(hechoHasta)) continue;
-    unicos.add(cuando == s.cuando ? s : s.copyWith(cuando: cuando));
+    if (cuando == s.cuando) {
+      unicos.add(s);
+    } else if (cuando == franjaDe(s.cuando, sueno)?.fin &&
+        tareaDeAviso(s) != null) {
+      // Una tarea que caía mientras dormías: el texto de entonces ("vence
+      // mañana") ya no vale a la hora de despertar.
+      unicos.add(
+        s.copyWith(cuando: cuando, cuerpo: cuerpoTareaAlDespertar(s.cuando)),
+      );
+    } else {
+      unicos.add(s.copyWith(cuando: cuando));
+    }
   }
   unicos.sort((a, b) => a.cuando.compareTo(b.cuando));
   unicos = aplicarTopeDiario(agruparAvisos(unicos));
@@ -432,6 +448,22 @@ List<SolicitudAviso> materializar(
   final libres = (tope - repetidos.length).clamp(0, unicos.length);
   return [...repetidos.take(tope), ...unicos.take(libres)];
 }
+
+/// Payload del cierre del día.
+const kPayloadCierre = 'cierre_dia';
+
+/// Si el cierre del día cae mientras duermes, sale esto antes de acostarte.
+const kCierreAntesDeDormir = Duration(minutes: 30);
+
+/// Id de la tarea de un aviso `tarea:<id>` (o `null`).
+String? tareaDeAviso(SolicitudAviso s) {
+  final p = s.payload;
+  return p != null && p.startsWith('tarea:') ? p.substring(6) : null;
+}
+
+/// Texto de una tarea cuyo recordatorio caía mientras dormías ([era]).
+String cuerpoTareaAlDespertar(DateTime era) =>
+    _conPunto('La pusiste para las ${_hhmm(era)} y no te quise despertar');
 
 /// ¿Recuerda un evento (que tiene su propia hora y no se puede correr)?
 bool esDeEvento(SolicitudAviso s) => s.payload?.startsWith('evento:') ?? false;
@@ -779,6 +811,12 @@ final _pareceDescanso = RegExp(
   caseSensitive: false,
 );
 
+final _rutinaSueno = RegExp(r'dormir|despert|levant', caseSensitive: false);
+
+/// "A DORMIR", "Despertar": la rutina de Sueño puesta como evento. El
+/// resumen de la mañana no la cuenta ("Lo primero: A DORMIR" no sirve).
+bool esRutinaDeSueno(String titulo) => _rutinaSueno.hasMatch(titulo);
+
 /// ¿Un evento de día entero que vale avisar la víspera? Cumpleaños,
 /// exámenes, entregas, citas: de un solo día, que no se repite y que no es
 /// un descanso.
@@ -890,6 +928,11 @@ String cuerpoRecordatorioTarea(TareaAviso t, DateTime cuando) {
   final dc = _diaLima(cuando);
   final dias = dv.difference(dc).inDays;
   if (!v.isAfter(cuando)) return 'Ya se pasó la hora. Aún estás a tiempo.';
+  if (venceSinHora(v)) {
+    if (dias == 0) return 'Es para hoy.';
+    if (dias == 1) return 'Es para mañana.';
+    return 'Es para dentro de $dias días.';
+  }
   if (dias == 0) return _conPunto('Vence hoy a las ${_hhmm(v)}');
   if (dias == 1) return _conPunto('Vence mañana a las ${_hhmm(v)}');
   return 'Vence en $dias días.';
@@ -952,7 +995,14 @@ List<String> nombresDelDia(
   final dia = _diaLima(cuando);
   final nombres = nombresDelDia(cuando, tareas, eventos);
   final conHora =
-      eventos.where((e) => !e.todoElDia && _diaLima(e.inicio) == dia).toList()
+      eventos
+          .where(
+            (e) =>
+                !e.todoElDia &&
+                _diaLima(e.inicio) == dia &&
+                !esRutinaDeSueno(e.titulo),
+          )
+          .toList()
         ..sort((a, b) => a.inicio.compareTo(b.inicio));
   final primero = conHora.isEmpty
       ? ''
@@ -1649,7 +1699,7 @@ List<SolicitudAviso> avisosDeTareas({
           titulo: '¿Cerramos el día?',
           cuerpo: cuerpoCierre(tareasSinHoraDelDia(tareas, _diaLima(horas[i]))),
           cuando: horas[i],
-          payload: 'cierre_dia',
+          payload: kPayloadCierre,
           grupo: GrupoAviso.sync,
         ),
       );
