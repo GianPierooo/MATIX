@@ -210,6 +210,10 @@ estado" — para que el dueño NO dependa de un advisor externo para saber qué
 hay y qué falta.
 
 ### Validación en device estable
+- ⚠️ Conector de Claude (26-dic-2026, opcional): construido y probado en
+  local, sin desplegar. Falta que Gian diga sí: generar la clave, desplegar
+  `matix-conector` con `--no-verify-jwt`, agregarlo en claude.ai y probarlo
+  en la web y en el celular (guía de 6 pasos en `docs/Conector_Claude.md`).
 - ⚠️ PDF (26-dic-2026): probar en el teléfono adjuntar un PDF desde el chat
   y compartirlo desde otra app (Android y iPhone, con la app abierta y
   cerrada); un estado de cuenta real con texto, uno escaneado, uno con

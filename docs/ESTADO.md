@@ -603,6 +603,18 @@
 > con PDF inventados (`tools/pdf_prueba/generar_pdfs.py`); el lector nativo
 > solo lo compila el CI: falta probarlo en el teléfono.
 >
+> Conector para tu Claude, SOLO LECTURA (26-dic-2026, sin desplegar): Edge
+> Function `matix-conector` (MCP por Streamable HTTP) para preguntarle a tu
+> propio Claude por tus cosas. La app no cambia y sigue sin IA. Clave fija en
+> la cabecera `authorization` (en Supabase solo va su huella SHA-256);
+> 9 herramientas con las mismas reglas que la app (agenda, tareas, resumen
+> del día, plata, pagos y deudas, sueño, comida y entreno, metas y proyectos,
+> buscar apuntes). Áreas a elección con `CONECTOR_AREAS`; plata, deudas y
+> apuntes vienen apagadas. Solo GET a tablas y columnas elegidas, sin Papelera.
+> Corte con `CONECTOR_APAGADO=1`. Probado en local con datos inventados y con
+> el cliente MCP oficial. Falta: tu sí para desplegar, poner la clave y
+> probarlo en Claude web y celular. Guía: `docs/Conector_Claude.md`.
+>
 > Finanzas "más dinámico y simple" (13-dic-2026): el botón + abre "Anotar
 > gasto": escribes el monto y tocas la categoría (sugerida por el comercio,
 > un monto parecido o la última vez; `categoriasSugeridas` en
