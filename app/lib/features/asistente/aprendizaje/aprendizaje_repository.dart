@@ -83,9 +83,7 @@ class AprendizajeRepository {
   final AprendizajeRemoto _remoto;
 
   /// Pausó que Matix aprenda de cómo habla: ni usa lo sabido ni aprende. Lo
-  /// que ya estaba no se borra. Al llegar core/aprender (rama de BASE) se
-  /// conecta en [aprendizajeRepoProvider] con
-  /// `estaPausada(AreaAprender.chat)`.
+  /// que ya estaba no se borra.
   final bool Function() enPausa;
   static bool _nunca() => false;
 

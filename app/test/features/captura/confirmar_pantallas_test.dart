@@ -9,7 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:matix/features/asistente/conversar/lo_aprendido.dart';
+import 'package:matix/features/aprender/presentation/lo_que_sabe_screen.dart';
 import 'package:matix/features/asistente/entender/entender_providers.dart';
 import 'package:matix/features/asistente/entender/por_confirmar.dart';
 import 'package:matix/features/asistente/entender/tarjeta_confirmar.dart';
@@ -424,9 +424,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await t.pumpWidget(
       ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(body: ListView(children: const [LoAprendido()])),
-        ),
+        child: const MaterialApp(home: LoQueSabeScreen()),
       ),
     );
     await _pausa(t);

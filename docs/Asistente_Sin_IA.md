@@ -704,7 +704,15 @@ En las 1571 frases generales la tarjeta sale en 77 sin pago, deuda ni meta (ante
 Lo que más tarjetas pone es el ajuste de confirmar, no la duda. Sigue prendido de fábrica.
 
 **Pausa del aprendizaje:** el repositorio tiene `enPausa`; en pausa no usa ni aprende, salvo
-lo que se le enseña a propósito. Falta conectarlo al motor común cuando llegue a `main`.
+lo que se le enseña a propósito. Ya lee la pausa del área «Cómo hablas» de `core/aprender`,
+pero «Lo que Matix sabe de ti» todavía no muestra ese botón. La pausa general no la
+incluye: ahí dice que lo del chat va aparte. Las palabras aprendidas siguen en su propio
+guardado, y esa pantalla ya las lista. `lo_aprendido.dart` se borró: la pantalla lo cubre.
+
+**Frases de noche** (las encontró el Modo cama): «me levanto a las 5» pone la alarma y
+«siempre me levanto a las 7» no. «¿Tengo alarma para mañana?» no guarda nada y dice dónde
+verla. «Repite», «más bajo», «más despacio», «para», «sigue» y «ya me duermo» ya no son
+tareas (`controlDicho`). «Quiero juntar plata para unas zapatillas» es una meta y pregunta cuánto.
 
 **Sigue flojo:** en relatos, dos cosas en un mismo trozo y deudas entre varios. Falta
 probarlo en el teléfono.

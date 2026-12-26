@@ -2,13 +2,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:matix/features/asistente/aprendizaje/aprendizaje_providers.dart';
+import 'package:matix/features/finanzas/providers/movimientos_providers.dart';
+import 'package:matix/features/aprender/presentation/lo_que_sabe_screen.dart';
 import 'package:matix/core/comandos/fechas_es.dart' as fechas;
 import 'package:matix/features/asistente/conversar/asunto.dart';
 import 'package:matix/features/asistente/conversar/como_te_fue_sheet.dart';
 import 'package:matix/features/asistente/conversar/conversador.dart';
 import 'package:matix/features/asistente/conversar/conversar_providers.dart';
 import 'package:matix/features/asistente/conversar/habitos_repository.dart';
-import 'package:matix/features/asistente/conversar/lo_aprendido.dart';
 import 'package:matix/features/planificador/domain/disponibilidad.dart';
 import 'package:matix/features/tareas/providers/tareas_providers.dart';
 
@@ -32,6 +35,8 @@ void main() {
       tareasRepositoryProvider.overrideWithValue(tareas),
       habitosRepoProvider.overrideWithValue(habitos),
       categoriasProvider.overrideWith((ref) async => []),
+      movimientosListProvider.overrideWith((ref) async => []),
+      aliasAprendidosProvider.overrideWith((ref) async => []),
       agendaLibreProvider.overrideWithValue(
         () async =>
             AgendaLibre(disponibilidad: DisponibilidadSemanal.porDefecto),
@@ -104,11 +109,14 @@ void main() {
   });
 
   testWidgets('lo aprendido se ve y se olvida', (t) async {
+    SharedPreferences.setMockInitialValues({});
     await armar();
     for (var i = 0; i < 5; i++) {
       await habitos.anotar(Asunto.tramite, 'minutos', 'dato', valor: '45');
     }
-    await t.pumpWidget(app(const LoAprendido()));
+    await t.pumpWidget(
+      app(const SizedBox(height: 560, child: LoQueSabeScreen())),
+    );
     await t.pumpAndSettle();
     expect(find.textContaining('45 minutos'), findsOneWidget);
     await t.tap(find.byTooltip('Olvidar'));

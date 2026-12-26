@@ -545,7 +545,13 @@ MetaDicha? leerMeta(String texto, DateTime ahora) {
         m != null && (m[3] != null || !RegExp(r'^\s*[a-z]').hasMatch(f.n.substring(m.end)) || RegExp(r'^\s*(?:para|por|en|de|al|mensual|cada|y|a|hasta)\b').hasMatch(f.n.substring(m.end))) ||
         m == null &&
             RegExp(
-              r'^(?:empezar\s+a\s+)?(?:ahorr|(?:juntar(?:me)?|junto|reunir|reuno|guardar|separar|apartar)\s+(?:(?:algo\s+de|un\s+poco\s+de|mas|la|mi)\s+)?(?:plata|platita|dinero|efectivo)\b)',
+              r'^(?:empezar\s+a\s+)?ahorr',
+            ).hasMatch(f.n) ||
+        // "juntar plata para una moto", a secas, es algo grande por hacer.
+        m == null &&
+            (quiero || dicha) &&
+            RegExp(
+              r'^(?:juntar(?:me)?|reunir)\s+(?:(?:algo\s+de|un\s+poco\s+de|mas)\s+)?(?:plata|platita|dinero)\s+para\b',
             ).hasMatch(f.n);
     // "separar 120" a secas es algo por hacer, no un ahorro.
     final suelto =
