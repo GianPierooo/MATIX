@@ -41,6 +41,9 @@ class MainActivity : FlutterActivity() {
         LectorPdf.registrar(this, flutterEngine)
         if (LectorPdf.recibir(this, intent, appAbierta = false)) consumirIntent()
 
+        // Sonidos · servicio mientras suena un ambiente (AmbienteSonando.kt).
+        AmbienteCanal.registrar(this, flutterEngine)
+
         // Plata · captura automática por avisos (PlataNotificacionesService.kt).
         PlataCaptura.registrar(this, flutterEngine.dartExecutor.binaryMessenger)
 

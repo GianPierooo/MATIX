@@ -51,6 +51,9 @@ final bajarTipoCambioProvider = Provider<Future<double?> Function()>(
 
 class TipoCambioNotifier extends Notifier<TipoCambio> {
   bool _bajando = false;
+  // Se apaga al desechar el notifier: lo que siga tras una espera (leer
+  // preferencias, bajar el de hoy) ya no debe tocar `ref` ni `state`.
+  bool _vivo = true;
   final _cargado = Completer<void>();
 
   /// Se completa cuando ya se leyó el guardado (y, si tocaba, se intentó
@@ -59,6 +62,7 @@ class TipoCambioNotifier extends Notifier<TipoCambio> {
 
   @override
   TipoCambio build() {
+    ref.onDispose(() => _vivo = false);
     unawaited(_cargar());
     return TipoCambio.referencia;
   }
@@ -66,6 +70,7 @@ class TipoCambioNotifier extends Notifier<TipoCambio> {
   Future<void> _cargar() async {
     try {
       final p = await SharedPreferences.getInstance();
+      if (!_vivo) return;
       final f = p.getString(kTipoCambioFecha);
       state = tipoCambioVigente(
         guardado: p.getDouble(kTipoCambioValor),
@@ -84,11 +89,11 @@ class TipoCambioNotifier extends Notifier<TipoCambio> {
 
   /// Baja el de hoy si aún no se tiene. Sin internet, deja el guardado.
   Future<void> actualizar() async {
-    if (_bajando) return;
+    if (_bajando || !_vivo) return;
     _bajando = true;
     try {
       final v = await ref.read(bajarTipoCambioProvider)();
-      if (v == null) return;
+      if (v == null || !_vivo) return;
       final hoy = ahoraLima();
       final dia = DateTime(hoy.year, hoy.month, hoy.day);
       state = TipoCambio(valor: v, fecha: dia, fuente: FuenteCambio.hoy);

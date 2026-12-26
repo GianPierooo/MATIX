@@ -613,7 +613,11 @@ class _Textos extends StatelessWidget {
                 ),
               Text(
                 frase.texto,
-                maxLines: 3,
+                // Con letra grande, 4 renglones: la frase entra entera en
+                // 320 px. Con letra normal, 3 (AHORA sin deslizar).
+                maxLines: MediaQuery.textScalerOf(context).scale(10) > 11
+                    ? 4
+                    : 3,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14,

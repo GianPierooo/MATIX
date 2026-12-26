@@ -29,7 +29,7 @@ class SonidosScreen extends ConsumerWidget {
     final a = ref.watch(ajustesSonidoProvider);
     final n = ref.read(ajustesSonidoProvider.notifier);
     final sonido = ref.read(sonidoMatixProvider);
-    final ambiente = ref.watch(ambienteProvider);
+    final amb = ref.watch(ambienteProvider);
     final apagado = !a.activo;
 
     return Scaffold(
@@ -70,7 +70,6 @@ class SonidosScreen extends ConsumerWidget {
                 : (v) => n.cambiar(a.copyWith(volumen: v)),
             onChangeEnd: (v) {
               sonido.escuchar(EfectoMatix.guardado);
-              ref.read(ambienteProvider.notifier).cambiarVolumen(v);
             },
           ),
           const SizedBox(height: 16),
@@ -114,21 +113,62 @@ class SonidosScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Text('Ambientes', style: Theme.of(context).textTheme.titleMedium),
           Text(
-            'Suenan en bucle hasta que los detengas. Mientras dictas se '
-            'callan y vuelven solos.',
+            'Suenan hasta que se acabe el tiempo, con una bajada suave al '
+            'final, y siguen con la pantalla bloqueada. Al iniciar uno se '
+            'pausa tu música. Si entra una llamada se pausan; si se '
+            'desconectan los audífonos, se detienen.',
             style: TextStyle(fontSize: 13, color: MatixColors.muted),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final t in Temporizador.values)
+                ChoiceChip(
+                  label: Text(t.titulo),
+                  selected: amb.temporizador == t,
+                  onSelected: apagado
+                      ? null
+                      : (_) => ref
+                            .read(ambienteProvider.notifier)
+                            .cambiarTemporizador(t),
+                ),
+            ],
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Para dormir'),
+            subtitle: const Text(
+              'En la primera media hora se vuelve más oscuro y más bajo, '
+              'poco a poco.',
+            ),
+            value: amb.paraDormir,
+            onChanged: apagado
+                ? null
+                : (v) =>
+                      ref.read(ambienteProvider.notifier).cambiarParaDormir(v),
+          ),
+          Slider(
+            value: a.volumenAmbiente,
+            divisions: 20,
+            label: 'Ambiente ${(a.volumenAmbiente * 100).round()} %',
+            onChanged: apagado
+                ? null
+                : (v) => n.cambiar(a.copyWith(volumenAmbiente: v)),
           ),
           for (final am in AmbienteMatix.values)
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(am.titulo),
-              subtitle: Text(am.detalle),
+              subtitle: Text(
+                amb.ambiente == am && amb.enPausa ? 'En pausa' : am.detalle,
+              ),
               trailing: IconButton(
-                tooltip: ambiente == am
+                tooltip: amb.ambiente == am
                     ? 'Detener ${am.titulo}'
                     : 'Iniciar ${am.titulo}',
                 icon: Icon(
-                  ambiente == am
+                  amb.ambiente == am
                       ? Icons.stop_circle_outlined
                       : Icons.play_circle_outline,
                 ),
@@ -136,7 +176,9 @@ class SonidosScreen extends ConsumerWidget {
                     ? null
                     : () {
                         final c = ref.read(ambienteProvider.notifier);
-                        ambiente == am ? c.detener() : c.iniciar(am);
+                        amb.ambiente == am
+                            ? c.detener(fundido: const Duration(seconds: 2))
+                            : c.iniciar(am);
                       },
               ),
             ),

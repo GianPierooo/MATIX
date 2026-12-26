@@ -490,6 +490,8 @@
 >
 > Hoy, pasada de detalle (26-dic-2026): la tarjeta de SUEÑO tiene la misma caja que las demás (borde fino y sombra suave), con el ícono en un círculo y título, texto y "Hoy no" en un solo margen. Las sombras moradas de Matix y AHORA son más suaves y van metidas bajo la tarjeta, para que no parezca otra tarjeta asomando. Matix deja 14 px de aire a la izquierda y en pantallas angostas mide 88 px. Con el día terminado, en vez del vacío sale MAÑANA con tus tareas de mañana (o "Mañana está libre por ahora.") y "Cerrar el día ahora" si aún no es de noche. Los títulos de las filas de Hoy y de las listas de tareas toman la letra de la app (antes `AnimatedDefaultTextStyle` la reemplazaba por la del sistema). También el bloque "Llevas apartado" de Metas de plata; `test/core/estilo_texto_hereda_test.dart` falla si vuelve un `DefaultTextStyle` / `AnimatedDefaultTextStyle` sin heredar o un `RichText` (fuera de asistente/ y modo_cama/).
 >
+> Letra Inter dentro de la app (26-dic-2026): `app/assets/fuentes/` lleva Inter 3.019 en los 5 pesos que se usan (400, 500, 600, 700 y 800; mismos SHA-256 que fija google_fonts 6.3.3; 1 545 505 bytes con OFL.txt). `prepararLetraMatix()` en main apaga la descarga (`allowRuntimeFetching = false`) y registra la licencia SIL OFL 1.1 en Licencias: la letra se ve igual desde la primera apertura, sin red y sin pedir nada a Google. Fuera JetBrains Mono (nadie la usaba). `test/theme/letra_inter_test.dart` falla si el código usa un peso sin su archivo; `test/flutter_test_config.dart` precarga Inter para que las pruebas midan con la letra real. Con letra grande en 320 px, "Hecho"/"Después" de AHORA se achican en vez de partirse y la frase de Matix admite 4 renglones. El tipo de cambio ya no toca `ref` si su notifier se desechó mientras esperaba (fallo latente que destaparon las pruebas).
+>
 > Matix protagonista en Hoy (26-dic-2026): arriba de Hoy, Matix grande (88 px) en una tarjeta con el saludo y una frase con tus datos (lo que toca y cuándo, cuántas cosas te quedan, lo que se te pasó, cuántas cerraste). Su ánimo sale de la hora y de tu día (`hoy/domain/animo_matix.dart`, puro): saluda de mañana, está atento de día, se preocupa con lo atrasado de esta semana, celebra al cerrar todo y duerme de 22:00 a 5:59, con su halo del color del ánimo. Flota y respira; al tocarlo rebota, hace su gesto y cambia la frase. Sin IA. Con reducir movimiento queda quieto; la pestaña oculta silencia sus tickers. La tarjeta AHORA se sigue viendo sin deslizar desde 320x568.
 >
 > Bienvenida (26-dic-2026): en el paso 3 las seis metas son chips del ancho de su texto; la elegida va en tono suave con borde y check, distinta de las otras y de Siguiente (antes, en el iPhone, se estiraban a todo el ancho, la elegida se salía y se cortaba en recto). Ya no sale en un teléfono nuevo o tras reinstalar si el hub ya tiene tareas: la marca de vista vive en el teléfono y se perdía. Pruebas: 390 claro y oscuro, elegir y desmarcar, atrás sin perder lo elegido, tocar rápido, 320x568 con letra 1,5.
@@ -1907,6 +1909,16 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- Sonidos, rondas 2 y 3 (26-dic-2026, en la rama `claude/matix-app-ac7897`,
+  entran a main cuando el DIRECTOR avise): seis ambientes por capas de largos
+  distintos que arrancan al azar (lluvia, mar, ruido marron, noche tranquila,
+  concentracion, fondo suave), medidos sin oido (aspereza, golpes, tonos fijos,
+  estereo, mono y parlante) y corregidos; version "Para dormir" que en 30 min
+  se vuelve mas oscura y baja; temporizador con bajada suave; llamadas,
+  audifonos, dictado y voz de Matix; en Android un servicio en primer plano
+  con notificacion (Pausar, Apagar, cuenta regresiva) solo mientras suena, y
+  la alarma de Sueño lo calla. Propuestas sin tocar otras zonas: despertar con
+  subida de 60 s y 3 sonidos propios para avisos. Detalle en docs/Sonidos.md.
 - Sonidos, etapa C (26-dic-2026): Matix suena (audioplayers 6.8.1, solo
   efectos con sesion ambiente). Estilo Mixto por defecto (calido el dia a dia,
   cristal nivelado para aparece y meta), cambiable en Ajustes > Sonidos con

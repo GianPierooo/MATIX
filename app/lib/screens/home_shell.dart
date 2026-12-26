@@ -1,3 +1,4 @@
+import 'package:matix/core/sonido/sonido_matix.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -289,7 +290,8 @@ class _MatixBottomNav extends StatelessWidget {
                           // Con el chat apagado, el botón solo anota.
                           onLongPress: chatDisponible
                               ? () {
-                                  Tacto.fuerte();
+                                  // Se abre el chat: suena "aparece Matix".
+                                  Tacto.fuerte(EfectoMatix.aparicion);
                                   onTap(i);
                                 }
                               : null,
