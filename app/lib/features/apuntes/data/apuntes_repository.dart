@@ -2,12 +2,10 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
 import '../../universidad/data/supabase_errores.dart';
 import '../domain/apunte.dart';
 
-/// Apuntes con etiquetas, papelera y reflote. Dos implementaciones detrás del
-/// flag `MatixConfig.usaSupabase('apuntes')`.
+/// Apuntes con etiquetas, papelera y reflote (Supabase).
 abstract class ApuntesRepository {
   Future<List<Apunte>> listar();
   Future<List<Apunte>> listarPapelera();
@@ -62,76 +60,6 @@ abstract class ApuntesRepository {
     }
     return out;
   }
-}
-
-/// Implementación vieja: endpoints del cerebro (FastAPI).
-class ApuntesRepositoryCerebro implements ApuntesRepository {
-  ApuntesRepositoryCerebro(this._client);
-  final MatixClient _client;
-
-  List<Apunte> _lista(List<dynamic> raw) => raw
-      .cast<Map<String, dynamic>>()
-      .map(Apunte.fromJson)
-      .toList(growable: false);
-
-  @override
-  Future<List<Apunte>> listar() async =>
-      _lista(await _client.getList('/api/v1/apuntes'));
-
-  @override
-  Future<List<Apunte>> listarPapelera() async =>
-      _lista(await _client.getList('/api/v1/apuntes?papelera=true'));
-
-  @override
-  Future<Apunte> obtener(String id) async =>
-      Apunte.fromJson(await _client.getOne('/api/v1/apuntes/$id'));
-
-  @override
-  Future<Apunte> crear({
-    required String titulo,
-    String contenido = '',
-    String? cursoId,
-    String? proyectoId,
-    List<String> etiquetas = const [],
-  }) async {
-    final j = await _client.post(
-      '/api/v1/apuntes',
-      ApuntesRepository.filaApunte(
-        titulo: titulo,
-        contenido: contenido,
-        cursoId: cursoId,
-        proyectoId: proyectoId,
-        etiquetas: etiquetas,
-      ),
-    );
-    return Apunte.fromJson(j);
-  }
-
-  @override
-  Future<Apunte> actualizar(String id, Map<String, dynamic> cambios) async =>
-      Apunte.fromJson(await _client.patch('/api/v1/apuntes/$id', cambios));
-
-  @override
-  Future<Apunte> archivar(String id) async => Apunte.fromJson(
-    await _client.post('/api/v1/apuntes/$id/archivar', const {}),
-  );
-
-  @override
-  Future<Apunte> retomar(String id) async => Apunte.fromJson(
-    await _client.post('/api/v1/apuntes/$id/retomar', const {}),
-  );
-
-  @override
-  Future<void> borrar(String id) => _client.delete('/api/v1/apuntes/$id');
-
-  @override
-  Future<Apunte> restaurar(String id) async => Apunte.fromJson(
-    await _client.post('/api/v1/apuntes/$id/restaurar', const {}),
-  );
-
-  @override
-  Future<void> borrarPermanente(String id) =>
-      _client.delete('/api/v1/apuntes/$id/permanente');
 }
 
 /// Implementación nueva: tabla `apuntes` de Supabase. La papelera es

@@ -5,10 +5,10 @@ varias secciones del hub van a consumir.
 
 ## Archivos
 
-### `providers.dart`
-- `matixClientProvider`: `Provider<MatixClient>` global, no
-  autoDispose. La conexión vive toda la sesión; al cerrarse, libera
-  el `http.Client` interno.
+### `error_api.dart`
+- `MatixApiException(statusCode, message)`: error de una operación con
+  los datos, con un código al estilo HTTP (404, 409, 503) para que la UI
+  decida qué decir.
 
 ### `notificaciones_service.dart`
 - `NotificacionesService` envuelve `flutter_local_notifications` con
@@ -31,7 +31,7 @@ varias secciones del hub van a consumir.
 
 ## Convenciones
 
-- Nada de Flutter en lo "puro": `MatixClient` y `notif_id.dart` no
+- Nada de Flutter en lo "puro": `error_api.dart` y `notif_id.dart` no
   importan `package:flutter/material.dart`.
 - `NotificacionesService` sí importa Flutter (necesita el plugin),
   pero NO `BuildContext` — la UI no aparece aquí.

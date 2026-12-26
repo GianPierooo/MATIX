@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:matix/api/matix_client.dart';
+import 'package:matix/core/error_api.dart';
 import 'package:matix/features/google/application/sync_auto.dart';
 import 'package:matix/features/google/data/google_repository.dart';
 import 'package:matix/features/google/providers/google_providers.dart';

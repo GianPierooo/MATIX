@@ -98,10 +98,14 @@ const String _kLogPrefs = 'confirmaciones_log_v1';
 const int _topeLog = 30;
 
 class ConfirmacionService {
-  ConfirmacionService({http.Client? cliente})
-      : _cliente = cliente ?? http.Client();
+  ConfirmacionService({http.Client? cliente, String? supabaseUrl})
+    : _cliente = cliente ?? http.Client(),
+      _supabaseUrl = supabaseUrl ?? MatixConfig.supabaseUrl;
 
   final http.Client _cliente;
+
+  /// Raíz de Supabase (los tests la cambian por una falsa).
+  final String _supabaseUrl;
 
   Future<ResultadoConfirmacion> confirmarTarea({
     required String tareaId,
@@ -111,36 +115,25 @@ class ConfirmacionService {
     if (tareaId.isEmpty || !_accionesTarea.contains(accion)) {
       return const ResultadoConfirmacion(ok: false, mensaje: 'argumentos inválidos');
     }
-    // Sin cerebro: directo a Supabase por REST con la anon key (HTTP plano,
+    // Directo a Supabase por REST con la anon key (HTTP plano,
     // porque también corre en el isolate de fondo de la notificación).
     //   - hecho              → RPC `completar_tarea` (la misma de la app).
     //   - manana / mas_tarde → la tarea pasa a mañana con la misma regla que
     //     «Mañana» en Tareas (`cambiosMover`). Sin el planificador del
     //     cerebro no hay «próximo hueco de hoy», así que «más tarde» cae a
     //     mañana, que era su respaldo cuando no quedaba ventana.
-    if (MatixConfig.usaSupabase('tareas') && MatixConfig.tieneSupabase) {
-      if (accion == 'hecho') {
-        return _post(
-          path: '/rest/v1/rpc/completar_tarea',
-          base: MatixConfig.supabaseUrl,
-          headersExtra: _headersSupabase,
-          body: {'p_id': tareaId},
-          tipo: TipoConfirmacion.tarea,
-          ref: tareaId,
-          accion: accion,
-          timeout: timeout,
-        );
-      }
-      return _moverAMananaSupabase(tareaId, accion, timeout);
+    if (accion == 'hecho') {
+      return _post(
+        path: '/rest/v1/rpc/completar_tarea',
+        headersExtra: _headersSupabase,
+        body: {'p_id': tareaId},
+        tipo: TipoConfirmacion.tarea,
+        ref: tareaId,
+        accion: accion,
+        timeout: timeout,
+      );
     }
-    return _post(
-      path: '/api/v1/push/rendicion-cuentas/accion',
-      body: {'tarea_id': tareaId, 'accion': accion},
-      tipo: TipoConfirmacion.tarea,
-      ref: tareaId,
-      accion: accion,
-      timeout: timeout,
-    );
+    return _moverAMananaSupabase(tareaId, accion, timeout);
   }
 
   Future<ResultadoConfirmacion> confirmarAsistencia({
@@ -151,24 +144,13 @@ class ConfirmacionService {
     if (eventoId.isEmpty || !_accionesAsistencia.contains(accion)) {
       return const ResultadoConfirmacion(ok: false, mensaje: 'argumentos inválidos');
     }
-    // Sin cerebro: la RPC `marcar_asistencia_evento` (0063) por REST, con la
+    // La RPC `marcar_asistencia_evento` (0063) por REST, con la
     // anon key. Va por HTTP plano (no por el SupabaseClient) porque esto
     // también corre en el isolate de background de la notificación.
-    if (MatixConfig.usaSupabase('calendario') && MatixConfig.tieneSupabase) {
-      return _post(
-        path: '/rest/v1/rpc/marcar_asistencia_evento',
-        base: MatixConfig.supabaseUrl,
-        headersExtra: _headersSupabase,
-        body: {'p_id': eventoId, 'p_accion': accion},
-        tipo: TipoConfirmacion.asistencia,
-        ref: eventoId,
-        accion: accion,
-        timeout: timeout,
-      );
-    }
     return _post(
-      path: '/api/v1/push/asistencia/accion',
-      body: {'evento_id': eventoId, 'accion': accion},
+      path: '/rest/v1/rpc/marcar_asistencia_evento',
+      headersExtra: _headersSupabase,
+      body: {'p_id': eventoId, 'p_accion': accion},
       tipo: TipoConfirmacion.asistencia,
       ref: eventoId,
       accion: accion,
@@ -210,7 +192,7 @@ class ConfirmacionService {
     try {
       final resp = await _cliente
           .get(
-            Uri.parse('${MatixConfig.supabaseUrl}/rest/v1/tareas?$filtro&select=*'),
+            Uri.parse('$_supabaseUrl/rest/v1/tareas?$filtro&select=*'),
             headers: _headersSupabase,
           )
           .timeout(timeout);
@@ -237,7 +219,6 @@ class ConfirmacionService {
       return await _post(
         path: '/rest/v1/tareas?$filtro',
         metodo: 'PATCH',
-        base: MatixConfig.supabaseUrl,
         headersExtra: _headersSupabase,
         body: cambiosMover(t, DestinoRapido.manana, ahora),
         tipo: TipoConfirmacion.tarea,
@@ -263,21 +244,19 @@ class ConfirmacionService {
     required String ref,
     required String accion,
     required Duration timeout,
-    String? base,
     Map<String, String> headersExtra = const {},
   }) async {
-    final raiz = base ?? MatixConfig.apiUrl;
+    final raiz = _supabaseUrl;
     if (raiz.isEmpty) {
       await _registrar(EntradaConfirmacion(
         cuando: DateTime.now(), tipo: tipo, ref: ref, accion: accion,
-        ok: false, error: 'API URL vacía',
+        ok: false, error: 'Supabase sin configurar',
       ));
-      return const ResultadoConfirmacion(ok: false, mensaje: 'API URL vacía');
+      return const ResultadoConfirmacion(ok: false, mensaje: 'Supabase sin configurar');
     }
     final uri = Uri.parse('$raiz$path');
     final headers = <String, String>{
       'Content-Type': 'application/json',
-      if (base == null && MatixConfig.hasApiKey) 'X-Matix-Key': MatixConfig.apiKey,
       ...headersExtra,
     };
     final ahora = DateTime.now();

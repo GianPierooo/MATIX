@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../api/matix_client.dart';
-import '../config.dart';
 import '../features/sueno/application/acciones_sueno.dart';
 import '../features/avisos/avisos_locales.dart';
 import '../features/autoupdate/data/update_service.dart';
@@ -45,9 +43,7 @@ import '../widgets/animados.dart';
 /// Matix al centro es el personaje (esfera violeta). Las áreas (Finanzas,
 /// Nutrición, Proyectos, Apuntes) se abren desde Vida.
 class HomeShell extends ConsumerStatefulWidget {
-  const HomeShell({super.key, required this.client});
-
-  final MatixClient client;
+  const HomeShell({super.key});
 
   @override
   ConsumerState<HomeShell> createState() => _HomeShellState();
@@ -212,21 +208,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           onCapturar: () => abrirCaptura(context),
         ),
       ),
-    );
-  }
-}
-
-/// Banner debug-mode que muestra a qué cerebro apunta la app.
-class ConfigBanner extends StatelessWidget {
-  const ConfigBanner({super.key, required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    if (MatixConfig.env != 'dev') return child;
-    return Banner(
-      message: MatixConfig.env,
-      location: BannerLocation.topEnd,
-      child: child,
     );
   }
 }

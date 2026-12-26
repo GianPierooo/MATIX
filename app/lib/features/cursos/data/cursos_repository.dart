@@ -2,13 +2,11 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
 import '../../universidad/data/supabase_errores.dart';
 import '../domain/curso.dart';
 import '../domain/sesion_clase.dart';
 
-/// Cursos y horario de clases (Universidad). Dos implementaciones detrás del
-/// flag `MatixConfig.usaSupabase('universidad')` (ver
+/// Cursos y horario de clases (Universidad), en Supabase (ver
 /// `docs/Guia_Repos_Supabase.md`).
 abstract class CursosRepository {
   Future<List<Curso>> listar();
@@ -86,105 +84,6 @@ abstract class CursosRepository {
     if (ubicacion != null && ubicacion.trim().isNotEmpty)
       'ubicacion': ubicacion.trim(),
   };
-}
-
-/// Implementación vieja: endpoints del cerebro (FastAPI).
-class CursosRepositoryCerebro implements CursosRepository {
-  CursosRepositoryCerebro(this._client);
-  final MatixClient _client;
-
-  @override
-  Future<List<Curso>> listar() async {
-    final raw = await _client.getList('/api/v1/cursos');
-    return raw
-        .cast<Map<String, dynamic>>()
-        .map(Curso.fromJson)
-        .toList(growable: false);
-  }
-
-  @override
-  Future<Curso> obtener(String id) async {
-    final j = await _client.getOne('/api/v1/cursos/$id');
-    return Curso.fromJson(j);
-  }
-
-  @override
-  Future<Curso> crear({
-    required String nombre,
-    String? profesor,
-    String? color,
-  }) async {
-    final j = await _client.post(
-      '/api/v1/cursos',
-      CursosRepository.filaCurso(
-        nombre: nombre,
-        profesor: profesor,
-        color: color,
-      ),
-    );
-    return Curso.fromJson(j);
-  }
-
-  @override
-  Future<Curso> actualizar(String id, Map<String, dynamic> cambios) async =>
-      Curso.fromJson(await _client.patch('/api/v1/cursos/$id', cambios));
-
-  @override
-  Future<void> borrar(String id) => _client.delete('/api/v1/cursos/$id');
-
-  @override
-  Future<List<SesionClase>> listarSesiones() async {
-    final raw = await _client.getList('/api/v1/sesiones-clase');
-    return raw
-        .cast<Map<String, dynamic>>()
-        .map(SesionClase.fromJson)
-        .toList(growable: false);
-  }
-
-  @override
-  Future<SesionClase> crearSesion({
-    required String cursoId,
-    required int diaSemana,
-    required String horaInicio,
-    required String horaFin,
-    String? ubicacion,
-  }) async {
-    final j = await _client.post(
-      '/api/v1/sesiones-clase',
-      CursosRepository.filaSesion(
-        cursoId: cursoId,
-        diaSemana: diaSemana,
-        horaInicio: horaInicio,
-        horaFin: horaFin,
-        ubicacion: ubicacion,
-      ),
-    );
-    return SesionClase.fromJson(j);
-  }
-
-  @override
-  Future<void> borrarSesion(String id) =>
-      _client.delete('/api/v1/sesiones-clase/$id');
-
-  @override
-  Future<SesionClase> editarSesion(
-    String id, {
-    required int diaSemana,
-    required String horaInicio,
-    required String horaFin,
-    String? ubicacion,
-  }) async {
-    final j = await _client.patch(
-      '/api/v1/sesiones-clase/$id',
-      CursosRepository.cambiosSesion(
-        diaSemana: diaSemana,
-        horaInicio: horaInicio,
-        horaFin: horaFin,
-        ubicacion: ubicacion,
-      ),
-    );
-    return SesionClase.fromJson(j);
-  }
 }
 
 /// Implementación nueva: tablas `cursos` y `sesiones_clase` de Supabase.

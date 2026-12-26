@@ -9,7 +9,7 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../api/matix_client.dart';
+import '../core/error_api.dart';
 import 'supabase/supabase_base.dart';
 
 /// Frase amable para [e]. Ej.: `'No pude guardarlo. ${explicarError(e)}'`.

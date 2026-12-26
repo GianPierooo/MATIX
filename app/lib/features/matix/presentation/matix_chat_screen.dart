@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,15 +18,11 @@ import '../../apuntes/presentation/editor_apunte_screen.dart';
 import '../../../core/hub_refresh.dart';
 import '../../tareas/presentation/nueva_tarea_screen.dart';
 import '../../tareas/providers/tareas_providers.dart';
-import '../../../api/matix_client.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_spacing.dart';
 import '../../../theme/matix_typography.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
-import '../../modelos/providers/modelos_providers.dart';
 import '../data/contacto_memoria.dart';
-import '../data/documento_repository.dart';
-import '../data/matix_transcribir_repository.dart';
 import '../domain/mensaje.dart';
 import '../domain/respuesta_asistente.dart';
 import '../data/matix_chat_local.dart';
@@ -74,11 +69,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
 
   /// Documento adjunto (texto ya extraído por el cerebro) listo para mandar
   /// con el próximo mensaje. Null = ninguno.
-  ({String nombre, String texto, bool truncado})? _documentoAdjunto;
 
-  /// `true` mientras subimos/extraemos un documento o transcribimos un audio
-  /// elegido (para mostrar un indicador y no dejar mandar a medias).
-  bool _procesandoAdjunto = false;
 
   /// Tope: imágenes más pesadas se rechazan con mensaje claro.
   static const int _maxImagenBytes = 4 * 1024 * 1024;
@@ -133,8 +124,7 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
   Future<void> _enviar() async {
     final texto = _controller.text.trim();
     final imgs = List<XFile>.from(_imagenesAdjuntas);
-    final doc = _documentoAdjunto;
-    if (texto.isEmpty && imgs.isEmpty && doc == null) return;
+    if (texto.isEmpty && imgs.isEmpty) return;
 
     final dataUrls = <String>[];
     final paths = <String>[];
@@ -156,7 +146,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     _controller.clear();
     setState(() {
       _imagenesAdjuntas.clear();
-      _documentoAdjunto = null;
     });
     await ref
         .read(chatMatixProvider.notifier)
@@ -164,8 +153,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
           texto,
           imagenesDataUrl: dataUrls,
           imagenPaths: paths,
-          documentoNombre: doc?.nombre,
-          documentoTexto: doc?.texto,
         );
     // Sin internet (u otro fallo) lo escrito no se pierde: vuelve al campo
     // para corregirlo o reenviarlo, salvo que ya hayas escrito otra cosa.
@@ -212,19 +199,17 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
   // ─── Menú de adjuntar (tipo WhatsApp) ───────────────────────────────
 
   /// Abre el menú "+" y rutea a la acción de la opción elegida. Cada opción
-  /// reutiliza un flujo que ya existe (visión, OCR, voz/Whisper, memoria).
+  /// reutiliza un flujo que ya existe (fotos, dictado del teléfono, contacto).
   Future<void> _abrirMenuAdjuntar() async {
     final op = await mostrarMenuAdjuntar(context);
     if (op == null || !mounted) return;
     switch (op) {
-      case OpcionAdjuntar.documento:
-        await _adjuntarDocumento();
       case OpcionAdjuntar.fotoVideo:
         await _adjuntarFoto();
       case OpcionAdjuntar.camara:
         await _abrirCamara();
       case OpcionAdjuntar.audio:
-        await _menuAudio();
+        await _empezarAGrabar();
       case OpcionAdjuntar.contacto:
         await _adjuntarContacto();
     }
@@ -261,120 +246,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
     } catch (e) {
       if (mounted)
         _mostrarAviso('No pude abrir la cámara. ${explicarError(e)}');
-    }
-  }
-
-  /// Documento (PDF/DOCX/TXT/MD): el selector del sistema (SAF) → lo subimos
-  /// al cerebro, que extrae el texto, y lo dejamos adjunto para el próximo
-  /// mensaje (Matix lo lee/analiza/resume).
-  Future<void> _adjuntarDocumento() async {
-    FilePickerResult? res;
-    try {
-      res = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['pdf', 'docx', 'txt', 'md'],
-      );
-    } catch (e) {
-      if (mounted)
-        _mostrarAviso(
-          'No pude abrir el selector de archivos. ${explicarError(e)}',
-        );
-      return;
-    }
-    final ruta = res?.files.single.path;
-    final nombre = res?.files.single.name ?? 'documento';
-    if (ruta == null) return; // cancelado
-    setState(() => _procesandoAdjunto = true);
-    final repo = DocumentoRepository();
-    try {
-      final doc = await repo.extraer(File(ruta), nombre: nombre);
-      if (!mounted) return;
-      setState(() {
-        _documentoAdjunto = (
-          nombre: doc.nombre,
-          texto: doc.texto,
-          truncado: doc.truncado,
-        );
-        _procesandoAdjunto = false;
-      });
-    } catch (e) {
-      if (mounted) {
-        setState(() => _procesandoAdjunto = false);
-        _mostrarAviso(_mensajeError(e));
-      }
-    } finally {
-      repo.close();
-    }
-  }
-
-  /// Audio: grabar (flujo de voz existente) o elegir un archivo del sistema
-  /// para transcribir con Whisper.
-  Future<void> _menuAudio() async {
-    final accion = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: MatixColors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 12),
-            ListTile(
-              leading: Icon(Icons.mic_none, color: MatixColors.accent),
-              title: const Text('Grabar audio'),
-              onTap: () => Navigator.pop(ctx, 'grabar'),
-            ),
-            ListTile(
-              leading: Icon(
-                Icons.audio_file_outlined,
-                color: MatixColors.accent,
-              ),
-              title: const Text('Elegir un audio'),
-              onTap: () => Navigator.pop(ctx, 'elegir'),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-    if (accion == 'grabar') {
-      await _empezarAGrabar();
-    } else if (accion == 'elegir') {
-      await _elegirAudio();
-    }
-  }
-
-  /// Elige un archivo de audio (SAF) → lo transcribe con Whisper (mismo
-  /// endpoint que el mic) → deja el texto en el composer para revisar y enviar.
-  Future<void> _elegirAudio() async {
-    FilePickerResult? res;
-    try {
-      res = await FilePicker.platform.pickFiles(type: FileType.audio);
-    } catch (e) {
-      if (mounted)
-        _mostrarAviso(
-          'No pude abrir el selector de audio. ${explicarError(e)}',
-        );
-      return;
-    }
-    final ruta = res?.files.single.path;
-    if (ruta == null) return; // cancelado
-    setState(() => _procesandoAdjunto = true);
-    final repo = MatixTranscribirRepository();
-    try {
-      final texto = await repo.transcribir(File(ruta));
-      if (!mounted) return;
-      setState(() => _procesandoAdjunto = false);
-      if (texto.trim().isNotEmpty) _insertarEnComposer(texto.trim());
-    } catch (e) {
-      if (mounted) {
-        setState(() => _procesandoAdjunto = false);
-        _mostrarAviso(_mensajeError(e));
-      }
-    } finally {
-      repo.close();
     }
   }
 
@@ -421,27 +292,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
       ),
     );
     _focusInput.requestFocus();
-  }
-
-  /// Guarda el documento adjunto como un apunte (reusa el CRUD de apuntes).
-  Future<void> _guardarDocEnApuntes() async {
-    final doc = _documentoAdjunto;
-    if (doc == null) return;
-    try {
-      await ref
-          .read(apuntesRepoProvider)
-          .crear(titulo: doc.nombre, contenido: doc.texto);
-      ref.invalidate(apuntesListProvider);
-      if (mounted) _mostrarAviso('Guardado en apuntes: ${doc.nombre}');
-    } catch (e) {
-      if (mounted)
-        _mostrarAviso('No pude guardar el apunte. ${explicarError(e)}');
-    }
-  }
-
-  String _mensajeError(Object e) {
-    if (e is MatixApiException) return e.message;
-    return '$e';
   }
 
   /// "Pregúntale a Matix" (asistente sin IA) en vez del chat con IA.
@@ -677,22 +527,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                           final mostrarChip =
                               esUltimoAsistente &&
                               estado.accionesUltimoTurno.isNotEmpty;
-                          // Transparencia: bajo el último turno del
-                          // asistente mostramos qué modelo respondió cuando
-                          // lo eligió el modo Automático.
-                          // Failover: el proveedor primario cayó / sin crédito
-                          // y respondió el otro. Nota honesta (con su modelo).
-                          final mostrarFailover =
-                              esUltimoAsistente &&
-                              estado.failoverUltimoTurno &&
-                              estado.modeloUltimoTurno != null;
-                          // El modelo "Automático · X" solo cuando NO hubo
-                          // failover (si lo hubo, lo dice la nota de failover).
-                          final mostrarModelo =
-                              esUltimoAsistente &&
-                              estado.autoUltimoTurno &&
-                              !mostrarFailover &&
-                              estado.modeloUltimoTurno != null;
                           // Opciones tocables (elicitación) bajo el último
                           // turno: chips/campo que mandan la respuesta.
                           final mostrarOpciones =
@@ -733,14 +567,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
                                   bloque: estado.opcionesUltimoTurno!,
                                   enabled: !estado.enviando,
                                   onResponder: _responderOpcion,
-                                ),
-                              if (mostrarFailover)
-                                _NotaFailover(
-                                  modeloId: estado.modeloUltimoTurno!,
-                                ),
-                              if (mostrarModelo)
-                                _ModeloUsadoEtiqueta(
-                                  modeloId: estado.modeloUltimoTurno!,
                                 ),
                             ],
                           );
@@ -783,15 +609,6 @@ class _MatixChatScreenState extends ConsumerState<MatixChatScreen>
               _PreviewImagenes(
                 paths: _imagenesAdjuntas.map((x) => x.path).toList(),
                 onQuitar: (i) => setState(() => _imagenesAdjuntas.removeAt(i)),
-              ),
-            if (_procesandoAdjunto)
-              const _PreviewProcesando()
-            else if (_documentoAdjunto != null)
-              _PreviewDocumento(
-                nombre: _documentoAdjunto!.nombre,
-                truncado: _documentoAdjunto!.truncado,
-                onGuardar: _guardarDocEnApuntes,
-                onQuitar: () => setState(() => _documentoAdjunto = null),
               ),
             if (!(estado.enviando || estado.reconectando) &&
                 !(asistente && vacio))
@@ -1159,71 +976,6 @@ class _ReconectandoInline extends StatelessWidget {
   }
 }
 
-// ─── Transparencia del modelo (modo Automático) ──────────────────────────
-
-/// Etiqueta pequeña bajo el último turno cuando el modo Automático eligió el
-/// modelo: "Automático · GPT-4o mini". Deja ver qué se usó para que el
-/// usuario pueda ajustar el par desde Ajustes › Modelo.
-/// Nota honesta cuando el proveedor primario cayó (o sin crédito) y respondió
-/// el otro: "Respondiendo con Claude Haiku 4.5 (respaldo)".
-class _NotaFailover extends ConsumerWidget {
-  const _NotaFailover({required this.modeloId});
-  final String modeloId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final etiqueta = ref.watch(modelosProvider).etiquetaDe(modeloId);
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, left: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.swap_horiz, size: 12, color: MatixColors.muted),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              'Respondiendo con $etiqueta (respaldo)',
-              style: MatixText.caption.copyWith(
-                color: MatixColors.muted,
-                fontSize: 10.5,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ModeloUsadoEtiqueta extends ConsumerWidget {
-  const _ModeloUsadoEtiqueta({required this.modeloId});
-  final String modeloId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final etiqueta = ref.watch(modelosProvider).etiquetaDe(modeloId);
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, left: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.auto_awesome, size: 12, color: MatixColors.muted),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              'Automático · $etiqueta',
-              style: MatixText.caption.copyWith(
-                color: MatixColors.muted,
-                fontSize: 10.5,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 // ─── Chip de acciones realizadas ─────────────────────────────────────────
 
 /// Pequeña fila bajo la burbuja del asistente que confirma
@@ -1469,119 +1221,6 @@ class _PreviewImagenes extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Preview del documento adjunto: nombre + acción "guardar en apuntes" +
-/// quitar. Si el cerebro lo recortó por largo, lo avisa.
-class _PreviewDocumento extends StatelessWidget {
-  const _PreviewDocumento({
-    required this.nombre,
-    required this.truncado,
-    required this.onGuardar,
-    required this.onQuitar,
-  });
-  final String nombre;
-  final bool truncado;
-  final VoidCallback onGuardar;
-  final VoidCallback onQuitar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: MatixColors.bg,
-      padding: const EdgeInsets.fromLTRB(
-        MatixSpacing.xl,
-        MatixSpacing.s,
-        MatixSpacing.xl,
-        0,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: MatixColors.purple.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              Icons.description_outlined,
-              color: MatixColors.purple,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: MatixSpacing.m),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  nombre,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: MatixText.small.copyWith(color: MatixColors.text),
-                ),
-                Text(
-                  truncado
-                      ? 'Listo para Matix · recortado por largo'
-                      : 'Listo para que Matix lo lea',
-                  style: MatixText.caption.copyWith(
-                    color: MatixColors.muted,
-                    fontSize: 10.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TextButton(
-            onPressed: onGuardar,
-            child: Text(
-              'Guardar en apuntes',
-              style: TextStyle(fontSize: 11.5, color: MatixColors.accent),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Quitar documento',
-            onPressed: onQuitar,
-            icon: Icon(Icons.close, size: 18, color: MatixColors.muted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Mientras subimos/extraemos un documento o transcribimos un audio elegido.
-class _PreviewProcesando extends StatelessWidget {
-  const _PreviewProcesando();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: MatixColors.bg,
-      padding: const EdgeInsets.fromLTRB(
-        MatixSpacing.xl,
-        MatixSpacing.m,
-        MatixSpacing.xl,
-        MatixSpacing.s,
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: MatixColors.accent,
-            ),
-          ),
-          const SizedBox(width: MatixSpacing.m),
-          Text('Procesando el adjunto…', style: MatixText.small),
-        ],
       ),
     );
   }

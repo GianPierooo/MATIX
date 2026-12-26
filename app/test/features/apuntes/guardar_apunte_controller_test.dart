@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:matix/api/matix_client.dart';
+import 'package:matix/core/error_api.dart';
 import 'package:matix/features/apuntes/application/guardar_apunte_controller.dart';
 import 'package:matix/features/matix/data/captura_apunte_repository.dart';
 import 'package:matix/features/matix/providers/captura_apunte_providers.dart';

@@ -4,8 +4,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
-import '../../../core/providers.dart';
 import '../data/accion_dispositivo.dart';
 import '../providers/dispositivo_providers.dart';
 import '../providers/matix_chat_providers.dart';
@@ -40,13 +38,6 @@ Future<void> manejarAccionDispositivo(
 
   if (accion.tipo == 'whatsapp') {
     await _manejarWhatsapp(context, ref, accion);
-    return;
-  }
-
-  // PC (Capa 6 · 6.1): acción consecuente en la PC. Reusa el sheet de gate y,
-  // tras confirmar, la ejecuta vía el cerebro (POST /agente/ejecutar).
-  if (accion.tipo == 'pc_accion') {
-    await _manejarPcAccion(context, ref, accion);
     return;
   }
 
@@ -180,100 +171,6 @@ Future<void> _manejarWhatsapp(
   if (context.mounted) _aviso(context, resultado.mensaje);
 }
 
-/// PC (Capa 6 · 6.1): ejecuta una acción consecuente en la PC TRAS la
-/// confirmación del usuario. El modelo solo propuso; aquí el humano da el OK en
-/// el sheet y recién entonces se ejecuta vía el cerebro (que pone confirmado=
-/// true al cruzar el canal). El agente revalida todo en su borde.
-Future<void> _manejarPcAccion(
-  BuildContext context,
-  WidgetRef ref,
-  AccionDispositivo accion,
-) async {
-  final confirmado = await _mostrarHoja(context, accion);
-  if (confirmado != true) return;
-
-  final accionInterna = accion.datos['accion'] as String?;
-  if (accionInterna == null || accionInterna.isEmpty) return;
-  final args = (accion.datos['args'] as Map?)?.cast<String, dynamic>() ?? const {};
-
-  if (context.mounted) _aviso(context, 'Haciéndolo en tu PC…');
-  // Honestidad: el RESULTADO REAL va al CHAT (no solo a un toast efímero). Así
-  // el usuario ve en la conversación si de verdad se abrió, o si se rechazó/
-  // falló y POR QUÉ (la denylist, "no encontré la app", etc.).
-  final chat = ref.read(chatMatixProvider.notifier);
-  try {
-    final r = await ref.read(matixClientProvider).post('/api/v1/agente/ejecutar', {
-      'accion': accionInterna,
-      'args': args,
-    });
-    final res = (r['resultado'] as Map?)?.cast<String, dynamic>() ?? const {};
-    chat.agregarNotaMatix(_mensajePcResultado(accionInterna, res));
-  } on MatixApiException catch (e) {
-    chat.agregarNotaMatix(
-      'No pude hablar con el cerebro para hacerlo en tu PC (HTTP ${e.statusCode}).',
-    );
-  } catch (_) {
-    chat.agregarNotaMatix('No pude completar la acción en tu PC.');
-  }
-}
-
-String _mensajePcResultado(String accion, Map<String, dynamic> res) {
-  if (res['ok'] == true) {
-    switch (accion) {
-      case 'mover_archivo':
-        return 'Listo, lo moví en tu PC.';
-      case 'renombrar_archivo':
-        return 'Listo, lo renombré.';
-      case 'crear_carpeta':
-        return 'Carpeta creada.';
-      case 'organizar_aplicar':
-        final n = res['total_movidos'] ?? 0;
-        final omitidos = (res['omitidos'] as List?)?.length ?? 0;
-        return omitidos > 0
-            ? 'Organicé tu carpeta: moví $n archivo(s), omití $omitidos.'
-            : 'Organicé tu carpeta: moví $n archivo(s).';
-      // 6.2 — apps y tareas
-      case 'abrir_app':
-        final app = res['app'] ?? 'la app';
-        return 'Abrí $app en tu PC.';
-      case 'cerrar_app':
-        final app = res['app'] ?? 'la app';
-        if (res['tipo'] == 'nada_que_cerrar') {
-          return 'No tenía $app abierta en esta sesión.';
-        }
-        return 'Cerré $app en tu PC.';
-      case 'ejecutar_tarea':
-        final abiertas = (res['abiertas'] as List?)?.length;
-        if (abiertas != null) return 'Listo, abrí $abiertas app(s) para tu sesión.';
-        return 'Tarea ejecutada en tu PC.';
-      // Capacidades tipadas
-      case 'abrir_carpeta':
-        return res['es_carpeta'] == false
-            ? 'Abrí el archivo en tu PC.'
-            : 'Abrí la carpeta en tu PC.';
-      case 'crear_documento_word':
-        final nombre = res['nombre'] ?? 'el documento';
-        return 'Listo, creé $nombre en tu PC.';
-      case 'reproducir_spotify':
-        return 'Abrí Spotify en tu PC con lo que pediste.';
-      // 6.3 — control de pantalla: acción irreversible ya confirmada
-      case 'pantalla_accion_confirmada':
-        return 'Listo, hice esa acción en tu pantalla.';
-      default:
-        return 'Hecho en tu PC.';
-    }
-  }
-  final tipo = res['tipo'];
-  if (tipo == 'pc_desconectada') {
-    return 'Tu PC no está conectada. Abre el agente y reintenta.';
-  }
-  if (tipo == 'destino_existe' || tipo == 'ya_existe') {
-    return 'Ya existe algo con ese nombre; no lo sobreescribí.';
-  }
-  return (res['mensaje'] as String?) ?? 'No pude completar la acción en tu PC.';
-}
-
-/// Nombre amable a partir del paquete (último segmento), para el indicador.
 String _nombreApp(String paquete) {
   if (paquete.isEmpty) return 'la app';
   const conocidas = {

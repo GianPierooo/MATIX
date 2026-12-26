@@ -2,7 +2,7 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../universidad/data/supabase_errores.dart';
 import '../domain/avance.dart';
 import '../domain/proyecto.dart';
@@ -11,7 +11,6 @@ import '../domain/proyecto.dart';
 /// acción siguiente y `inactivo_desde` / `ultima_actividad_en` viven en la
 /// BASE (trigger de `0054_proyectos_reglas.sql`); el repo solo traduce
 /// JSON ↔ entity y propaga los conflictos como `MatixApiException(409)`.
-/// Flag: `MatixConfig.usaSupabase('proyectos')`.
 abstract class ProyectosRepository {
   Future<List<Proyecto>> listar();
   Future<Proyecto> obtener(String id);
@@ -83,68 +82,6 @@ abstract class ProyectosRepository {
     if (tareaSiguienteId != null) 'tarea_siguiente_id': tareaSiguienteId,
     if (color != null) 'color': color,
   };
-}
-
-/// Implementación vieja: endpoints del cerebro (FastAPI).
-class ProyectosRepositoryCerebro extends ProyectosRepository {
-  ProyectosRepositoryCerebro(this._client);
-  final MatixClient _client;
-
-  @override
-  Future<List<Proyecto>> listar() async {
-    final raw = await _client.getList('/api/v1/proyectos');
-    return raw
-        .cast<Map<String, dynamic>>()
-        .map(Proyecto.fromJson)
-        .toList(growable: false);
-  }
-
-  @override
-  Future<Proyecto> obtener(String id) async {
-    final j = await _client.getOne('/api/v1/proyectos/$id');
-    return Proyecto.fromJson(j);
-  }
-
-  @override
-  Future<List<NodoArbol>> arbol(String id) async {
-    final j = await _client.getOne('/api/v1/proyectos/$id/arbol');
-    return (j['nodos'] as List? ?? const [])
-        .cast<Map<String, dynamic>>()
-        .map(NodoArbol.fromJson)
-        .toList(growable: false);
-  }
-
-  @override
-  Future<Proyecto> crear({
-    required String nombre,
-    String? descripcion,
-    EstadoProyecto estado = EstadoProyecto.activo,
-    int? prioridad,
-    String? lineaMeta,
-    String? tareaSiguienteId,
-    String? color,
-  }) async {
-    final body = ProyectosRepository.filaProyecto(
-      nombre: nombre,
-      descripcion: descripcion,
-      estado: estado,
-      prioridad: prioridad,
-      lineaMeta: lineaMeta,
-      tareaSiguienteId: tareaSiguienteId,
-      color: color,
-    );
-    final j = await _client.post('/api/v1/proyectos', body);
-    return Proyecto.fromJson(j);
-  }
-
-  @override
-  Future<Proyecto> actualizar(String id, Map<String, dynamic> cambios) async {
-    final j = await _client.patch('/api/v1/proyectos/$id', cambios);
-    return Proyecto.fromJson(j);
-  }
-
-  @override
-  Future<void> borrar(String id) => _client.delete('/api/v1/proyectos/$id');
 }
 
 /// Implementación nueva: tablas `proyectos` y `arbol_nodos` de Supabase. El %

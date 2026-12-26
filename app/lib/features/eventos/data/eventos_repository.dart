@@ -3,7 +3,7 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../universidad/data/supabase_errores.dart';
 import '../domain/evento.dart';
@@ -36,9 +36,7 @@ String fechaIso(DateTime d) {
       '${l.day.toString().padLeft(2, '0')}';
 }
 
-/// Eventos del calendario. Dos implementaciones detrás del flag
-/// `MatixConfig.usaSupabase('calendario')` (ver
-/// `docs/Guia_Repos_Supabase.md`); la UI no cambia.
+/// Eventos del calendario, en Supabase (ver `docs/Guia_Repos_Supabase.md`).
 ///
 /// Los recordatorios de evento los manda el servidor por push (FCM): las
 /// alarmas locales no disparan en los OEM que matan el segundo plano. Aquí
@@ -163,109 +161,6 @@ abstract class EventosRepository {
     } catch (e) {
       debugPrint('Notif (eventos): efecto ignorado por error: $e');
     }
-  }
-}
-
-/// Implementación vieja: endpoints `/api/v1/eventos` del cerebro.
-class EventosRepositoryCerebro extends EventosRepository {
-  EventosRepositoryCerebro(this._client, NotificacionesService notif)
-      : super(notif);
-  final MatixClient _client;
-
-  List<Evento> _lista(List<dynamic> raw) => raw
-      .cast<Map<String, dynamic>>()
-      .map(Evento.fromJson)
-      .toList(growable: false);
-
-  String _query(AlcanceSerie alcance, DateTime? fecha) =>
-      alcance == AlcanceSerie.todaSerie
-          ? ''
-          : '?alcance=${alcance.clave}'
-              '${fecha != null ? '&ocurrencia_fecha=${fechaIso(fecha)}' : ''}';
-
-  @override
-  Future<List<Evento>> listar() async =>
-      _lista(await _client.getList('/api/v1/eventos'));
-
-  @override
-  Future<List<Evento>> listarPapelera() async =>
-      _lista(await _client.getList('/api/v1/eventos?papelera=true'));
-
-  @override
-  Future<Evento> obtener(String id) async =>
-      Evento.fromJson(await _client.getOne('/api/v1/eventos/$id'));
-
-  @override
-  Future<Evento> crear({
-    required String titulo,
-    String? descripcion,
-    required DateTime iniciaEn,
-    DateTime? terminaEn,
-    bool todoElDia = false,
-    String? ubicacion,
-    String? cursoId,
-    String? proyectoId,
-    String? color,
-    int? recordatorioOffsetMin,
-    ReglaRecurrencia? regla,
-  }) async {
-    final body = EventosRepository.filaNueva(
-      titulo: titulo,
-      descripcion: descripcion,
-      iniciaEn: iniciaEn,
-      terminaEn: terminaEn,
-      todoElDia: todoElDia,
-      ubicacion: ubicacion,
-      cursoId: cursoId,
-      proyectoId: proyectoId,
-      color: color,
-      recordatorioOffsetMin: recordatorioOffsetMin,
-      regla: regla,
-    );
-    final e = Evento.fromJson(await _client.post('/api/v1/eventos', body));
-    await limpiarAlarmasLocales(e.id);
-    return e;
-  }
-
-  @override
-  Future<Evento> actualizar(
-    String id,
-    Map<String, dynamic> cambios, {
-    AlcanceSerie alcance = AlcanceSerie.todaSerie,
-    DateTime? fecha,
-  }) async {
-    final j = await _client.patch(
-      '/api/v1/eventos/$id${_query(alcance, fecha)}',
-      cambios,
-    );
-    final e = Evento.fromJson(j);
-    await limpiarAlarmasLocales(e.id);
-    return e;
-  }
-
-  @override
-  Future<void> borrar(
-    String id, {
-    AlcanceSerie alcance = AlcanceSerie.todaSerie,
-    DateTime? fecha,
-  }) async {
-    await _client.delete('/api/v1/eventos/$id${_query(alcance, fecha)}');
-    await limpiarAlarmasLocales(id);
-  }
-
-  @override
-  Future<Evento> restaurar(String id) async {
-    final e = Evento.fromJson(
-      await _client.post('/api/v1/eventos/$id/restaurar', const {}),
-    );
-    await limpiarAlarmasLocales(e.id);
-    return e;
-  }
-
-  @override
-  Future<void> borrarPermanente(String id) async {
-    await _client.delete('/api/v1/eventos/$id/permanente');
-    await limpiarAlarmasLocales(id);
   }
 }
 

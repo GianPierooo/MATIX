@@ -18,17 +18,18 @@ import 'confirmacion_service.dart';
 /// INSTRUMENTACIÓN (Honor/MagicOS): cada intento se anota en el log local de
 /// [ConfirmacionService] para que la pantalla de Diagnóstico muestre evidencia.
 ///
-/// CRÍTICO: TOP-LEVEL para que el isolate del background la invoque. URL y API
-/// key vienen de `MatixConfig` (compile-time), sin estado de la app.
+/// CRÍTICO: TOP-LEVEL para que el isolate del background la invoque. La URL y
+/// la anon key de Supabase vienen de `MatixConfig` (compile-time).
 Future<void> manejarTapAsistencia({
   required String eventoId,
   required String accion,
   // Inyectable solo para tests; en producción usa el http.Client default.
   http.Client? cliente,
+  String? supabaseUrl,
   Duration timeout = const Duration(seconds: 15),
 }) async {
   if (eventoId.isEmpty) return;
-  final svc = ConfirmacionService(cliente: cliente);
+  final svc = ConfirmacionService(cliente: cliente, supabaseUrl: supabaseUrl);
   try {
     await svc.confirmarAsistencia(
       eventoId: eventoId, accion: accion, timeout: timeout,

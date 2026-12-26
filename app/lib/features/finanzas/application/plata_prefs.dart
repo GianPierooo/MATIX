@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../config.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/config_plata_repository.dart';
 
@@ -47,14 +46,9 @@ const kDiaPagoPlata = 'matix.plata.dia_pago';
 const kDiaPago2Plata = 'matix.plata.dia_pago_2';
 const kPagoIrregularPlata = 'matix.plata.pago_irregular';
 
-/// Dónde vive «cuándo te pagan» (Supabase o, sin él, solo el teléfono).
+/// Dónde vive «cuándo te pagan»: Supabase.
 final configPlataRepoProvider = Provider<ConfigPlataRepository>((ref) {
-  if (MatixConfig.usaSupabase('finanzas')) {
-    return ConfigPlataRepositorySupabase(
-      () => ref.read(supabaseClientProvider),
-    );
-  }
-  return const ConfigPlataRepositoryVacio();
+  return ConfigPlataRepositorySupabase(() => ref.read(supabaseClientProvider));
 });
 
 class PrefsPlataNotifier extends Notifier<PrefsPlata> {

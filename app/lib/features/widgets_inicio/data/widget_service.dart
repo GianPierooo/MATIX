@@ -4,11 +4,8 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:home_widget/home_widget.dart';
 import 'package:workmanager/workmanager.dart';
 
-import '../../../api/matix_client.dart';
-import '../../../config.dart';
 import '../../../core/plataforma.dart';
 import '../../eventos/domain/evento.dart';
-import '../../horario/data/horario_repository.dart';
 import '../../horario/domain/plan_dia.dart';
 import '../../tareas/domain/tarea.dart';
 import '../domain/widget_datos.dart';
@@ -141,20 +138,15 @@ class WidgetService {
   }
 }
 
-/// Callback de WorkManager (isolate de background). Con cerebro re-trae el
-/// plan; sin él sube lo que se tocó en los widgets y publica todos con la
-/// lógica de cada área (`trabajoSegundoPlano`). TOP-LEVEL con
+/// Callback de WorkManager (isolate de background). Sube lo que se tocó en
+/// los widgets y publica todos con la lógica de cada área
+/// (`trabajoSegundoPlano`). TOP-LEVEL con
 /// `@pragma('vm:entry-point')` para que el isolate lo invoque. Nunca lanza.
 @pragma('vm:entry-point')
 void widgetWorkmanagerDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     try {
-      if (MatixConfig.servidorDisponible) {
-        final plan = await HorarioRepository(MatixClient()).cargar();
-        await WidgetService.actualizar(plan, DateTime.now());
-      } else {
-        await trabajoSegundoPlano();
-      }
+      await trabajoSegundoPlano();
     } catch (e) {
       debugPrint('Widget BG: refresco falló ($e).');
     }

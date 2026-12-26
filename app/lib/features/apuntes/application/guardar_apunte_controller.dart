@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../matix/data/captura_apunte_repository.dart';
 import '../../matix/providers/captura_apunte_providers.dart';
 import '../providers/apuntes_providers.dart';

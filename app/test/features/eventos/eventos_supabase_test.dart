@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:matix/api/matix_client.dart';
+import 'package:matix/core/error_api.dart';
 import 'package:matix/features/eventos/data/eventos_repository.dart';
 import 'package:matix/features/eventos/domain/evento.dart';
 import 'package:matix/features/eventos/domain/recurrencia.dart';

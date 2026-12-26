@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/pantalla_scroll.dart';
 import '../../cursos/domain/curso.dart';

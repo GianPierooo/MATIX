@@ -1,14 +1,12 @@
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
 import '../domain/movimiento.dart';
 
 /// CRUD de movimientos (ingresos y gastos).
 ///
 /// Patrón del Plan sin servidor (`docs/Guia_Repos_Supabase.md`): una
-/// interfaz y dos implementaciones (cerebro / Supabase). El provider elige
-/// según `MatixConfig.usaSupabase('finanzas')`; la UI solo ve la interfaz.
+/// interfaz y su implementación en Supabase; la UI solo ve la interfaz.
 /// Balance, resúmenes y gráficos NO van aquí: se calculan en Dart sobre la
 /// lista (ver `domain/`).
 abstract class MovimientosRepository {
@@ -104,74 +102,6 @@ Map<String, dynamic> filaMovimientoCompleta({
         'tipo_cambio': divisa.moneda.esDolar ? divisa.tipoCambio : null,
       },
     };
-
-/// Implementación vieja (el cerebro no conoce cuentas, categorías ni
-/// etiquetas: esos campos se ignoran): endpoints `/api/v1/movimientos` del cerebro.
-class MovimientosRepositoryCerebro implements MovimientosRepository {
-  MovimientosRepositoryCerebro(this._client);
-  final MatixClient _client;
-
-  @override
-  Future<List<Movimiento>> listar() async {
-    final raw = await _client.getList('/api/v1/movimientos');
-    return raw
-        .cast<Map<String, dynamic>>()
-        .map(Movimiento.fromJson)
-        .toList(growable: false);
-  }
-
-  @override
-  Future<Movimiento> obtener(String id) async {
-    final j = await _client.getOne('/api/v1/movimientos/$id');
-    return Movimiento.fromJson(j);
-  }
-
-  @override
-  Future<Movimiento> crear({
-    required TipoMovimiento tipo,
-    required double monto,
-    required String categoria,
-    required DateTime fecha,
-    String nota = '',
-    String? categoriaId,
-    String? cuentaId,
-    String? cuentaDestinoId,
-    List<String> etiquetas = const [],
-    Divisa? divisa,
-  }) async {
-    final j = await _client.post(
-      '/api/v1/movimientos',
-      filaMovimiento(
-          tipo: tipo, monto: monto, categoria: categoria, fecha: fecha, nota: nota),
-    );
-    return Movimiento.fromJson(j);
-  }
-
-  @override
-  Future<Movimiento> actualizar({
-    required String id,
-    required TipoMovimiento tipo,
-    required double monto,
-    required String categoria,
-    required DateTime fecha,
-    String nota = '',
-    String? categoriaId,
-    String? cuentaId,
-    String? cuentaDestinoId,
-    List<String> etiquetas = const [],
-    Divisa? divisa,
-  }) async {
-    final j = await _client.patch(
-      '/api/v1/movimientos/$id',
-      filaMovimiento(
-          tipo: tipo, monto: monto, categoria: categoria, fecha: fecha, nota: nota),
-    );
-    return Movimiento.fromJson(j);
-  }
-
-  @override
-  Future<void> borrar(String id) => _client.delete('/api/v1/movimientos/$id');
-}
 
 /// Implementación nueva: tabla `public.movimientos` de Supabase con la anon
 /// key (acceso en `0051_acceso_anon.sql`). `actualizado_en` lo mantiene el

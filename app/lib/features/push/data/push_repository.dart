@@ -1,18 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
-import '../../../config.dart';
-import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 
 /// Push (FCM): registra el token de este dispositivo y dispara un push de
 /// prueba.
 ///
 /// Es el EJEMPLO del patrón de repositorios del Plan sin servidor
-/// (`docs/Guia_Repos_Supabase.md`): una interfaz, dos implementaciones
-/// (cerebro / Supabase) y un provider que elige según
-/// `MatixConfig.usaSupabase('push')`. La UI solo conoce la interfaz.
+/// (`docs/Guia_Repos_Supabase.md`): una interfaz y su implementación en
+/// Supabase. La UI solo conoce la interfaz.
 abstract class PushRepository {
   /// Guarda (upsert) el token de FCM para que el servidor mande push.
   Future<void> registrarToken(String token, {String plataforma = 'android'});
@@ -20,26 +16,6 @@ abstract class PushRepository {
   /// Pide un push de prueba a los tokens registrados.
   /// Devuelve `{enviados, fallidos, detalle}`.
   Future<Map<String, dynamic>> probar();
-}
-
-/// Implementación vieja: endpoints del cerebro (FastAPI).
-class PushRepositoryCerebro implements PushRepository {
-  PushRepositoryCerebro(this._client);
-  final MatixClient _client;
-
-  @override
-  Future<void> registrarToken(String token,
-      {String plataforma = 'android'}) async {
-    await _client.post(
-      '/api/v1/push/registrar-token',
-      {'token': token, 'plataforma': plataforma},
-    );
-  }
-
-  @override
-  Future<Map<String, dynamic>> probar() {
-    return _client.post('/api/v1/push/probar', const {});
-  }
 }
 
 /// Implementación nueva: tabla `device_tokens` y Edge Function
@@ -92,8 +68,5 @@ class PushRepositorySupabase implements PushRepository {
 }
 
 final pushRepositoryProvider = Provider<PushRepository>((ref) {
-  if (MatixConfig.usaSupabase('push')) {
-    return PushRepositorySupabase(() => ref.read(supabaseClientProvider));
-  }
-  return PushRepositoryCerebro(ref.watch(matixClientProvider));
+  return PushRepositorySupabase(() => ref.read(supabaseClientProvider));
 });

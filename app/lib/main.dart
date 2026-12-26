@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-import 'api/matix_client.dart';
+import 'core/error_api.dart';
 import 'core/notificaciones/acciones_notif.dart'
     show posponerAvisoA, tituloDeAviso;
 import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
@@ -21,7 +21,6 @@ import 'features/asistente/conversar/como_te_fue_sheet.dart';
 import 'features/avisos/application/mover_vencidas_hoy.dart';
 import 'core/notificaciones_service.dart';
 import 'widgets/hoja_posponer.dart' show elegirPosponer;
-import 'core/providers.dart';
 import 'core/supabase/supabase_base.dart';
 import 'features/finanzas/presentation/finanzas_screen.dart';
 import 'features/finanzas/presentation/programados_screen.dart';
@@ -39,18 +38,12 @@ import 'features/compartir/data/share_intent_service.dart';
 import 'features/eventos/presentation/nuevo_evento_screen.dart';
 import 'features/eventos/providers/eventos_providers.dart';
 import 'features/hoy/domain/hoy.dart' show pared;
-import 'features/horario/providers/horario_providers.dart';
 import 'features/matix/data/captura_apunte_repository.dart';
 import 'features/matix/data/tts_service.dart';
-import 'features/matix/presentation/manos_libres_screen.dart';
 import 'features/matix/providers/captura_apunte_providers.dart';
-import 'features/matix/providers/manos_libres_providers.dart';
 import 'features/matix/providers/navegacion_matix_provider.dart';
 import 'features/proyectos/presentation/detalle_proyecto_screen.dart';
 import 'features/push/application/push_service.dart';
-import 'features/wakeword/data/wakeword_log.dart';
-import 'features/wakeword/data/wakeword_prefs.dart';
-import 'features/wakeword/domain/voz_overlay.dart';
 import 'features/wakeword/providers/wakeword_providers.dart';
 import 'features/tareas/presentation/nueva_tarea_screen.dart';
 import 'features/tareas/providers/tareas_providers.dart';
@@ -133,8 +126,6 @@ class MatixApp extends ConsumerStatefulWidget {
 
 class _MatixAppState extends ConsumerState<MatixApp>
     with WidgetsBindingObserver {
-  late final MatixClient _client = ref.read(matixClientProvider);
-
   /// Llave del Navigator para que callbacks que viven fuera del
   /// widget tree (handler de notificaciones, deep links, compartir)
   /// puedan empujar pantallas. Se la pasamos al MaterialApp.
@@ -145,19 +136,6 @@ class _MatixAppState extends ConsumerState<MatixApp>
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
-  /// ¿Ya hay una pantalla de manos libres en el stack? Evita APILAR varias al
-  /// decir "oye matix" varias veces seguidas. Se pone en true (síncrono) al
-  /// empujarla y vuelve a false cuando se cierra (`.then` del push).
-  bool _manosLibresEnStack = false;
-
-  /// ¿Hay una sesión de voz corriendo en el OVERLAY flotante (sin pantalla
-  /// completa)? Evita duplicar y permite cerrar/relé de estado.
-  bool _overlayActivo = false;
-  ProviderSubscription<EstadoManosLibres>? _overlaySub;
-
-  /// Último refresco de las notis proactivas — throttle para no machacar el
-  /// endpoint en cada resume (la app entra y sale muchas veces seguidas).
-  DateTime? _ultimoRefrescoNotisProactivas;
 
   @override
   void initState() {
@@ -229,13 +207,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // deep link de push, la app sigue.
     }
 
-    // Widgets de pantalla de inicio (Próximo/Hoy):
-    //  - Empujamos el plan al widget cada vez que cambia (completar, saltar,
-    //    replanificar, despertar, rollover invalidan `planDiaProvider` → al
-    //    re-resolver, este listener empuja la versión fresca). Cubre también la
-    //    primera carga. Fuente única: el plan determinista que ya calculamos.
-    // Sin cerebro el widget se arma en local con las tareas y los eventos
-    // de hoy (la misma lógica de la pantalla Hoy). Se re-empuja cuando
+    // Widgets de pantalla de inicio (Próximo/Hoy): se arman en local con las
+    // tareas y los eventos de hoy (la misma lógica de la pantalla Hoy). Se re-empuja cuando
     // cambian (crear, completar, mover: todo invalida esas listas), al
     // volver a la app y a la medianoche de Lima.
     ref.listenManual<AsyncValue<dynamic>>(
@@ -297,44 +270,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
     share.escuchar(_capturarCompartido);
     unawaited(_capturarCompartidoInicial(share));
 
-    // Wake word "oye Matix" (Capa 2 · paso 1: tubería con modelo de prueba).
-    // Solo escucha con la app en primer plano (v1), por eso lo colgamos del
-    // ciclo de vida. Al detectar la palabra abrimos el modo manos libres
-    // (mismo flujo que tocar para hablar).
     WidgetsBinding.instance.addObserver(this);
-    // Blindaje del de-dup: cuando manos libres se cierra de verdad
-    // (modoVozActivo→false), liberamos el flag SIEMPRE — así nunca queda en true
-    // bloqueando un lanzamiento legítimo de "oye matix" (el guard solo debe
-    // evitar APILAR, jamás frenar el primer/único launch).
-    ref.listenManual<bool>(modoVozActivoProvider, (_, activo) {
-      if (!activo) _manosLibresEnStack = false;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final wake = ref.read(wakeWordControllerProvider.notifier);
-      wake.registrarAlDetectar(_abrirManosLibresPorWakeWord);
-      // La app arranca en primer plano: si el usuario dejó la palabra activa,
-      // empieza a escuchar (pide permiso solo si hace falta).
-      unawaited(wake.alFrente());
-
-      // Wake word en SEGUNDO PLANO (foreground service nativo). Si la app la
-      // lanzó el service al detectar (full-screen intent), abrimos manos
-      // libres; y registramos el callback para cuando detecte con la app ya
-      // viva en background. El ARRANQUE/PARADA del service lo decide el
-      // controller (motor in-app vs nativo según "segundo plano"); aquí solo
-      // cableamos la apertura por detección.
-      final bg = ref.read(wakeWordBgServiceProvider);
-      // Wake en SEGUNDO PLANO (otra app adelante): decide overlay vs fullscreen.
-      bg.registrarAlAbrir(_alWakeEnBackground);
-      // Toques de la burbuja: "Abrir" → Matix completo; "Cerrar" → terminar.
-      bg.registrarOverlay(alAbrir: _expandirOverlay, alCerrar: _cerrarOverlay);
-      unawaited(() async {
-        // La app la LANZÓ el wake (estaba cerrada) → fullscreen (no hay engine
-        // vivo para overlay; degrada al comportamiento clásico).
-        if (await bg.consumirApertura()) {
-          _abrirManosLibresPorWakeWord();
-        }
-      }());
-    });
+    // El wake word se quitó con la IA: si quedó prendido, se apaga una vez.
+    unawaited(apagarWakeWordViejo(ref.read(wakeWordBgServiceProvider)));
   }
 
   @override
@@ -347,149 +285,16 @@ class _MatixAppState extends ConsumerState<MatixApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState estado) {
-    final wake = ref.read(wakeWordControllerProvider.notifier);
     if (estado == AppLifecycleState.resumed) {
-      // Volvimos al frente. El controller decide el motor:
-      // - "segundo plano" ON  → asegura el FGS nativo vivo (lo (re)lanza DESDE
-      //   primer plano, estado elegible en Android 14+). No lo paramos en un
-      //   `resumed` espurio: eso era lo que lo mataba a los 0 s.
-      // - "segundo plano" OFF → pipeline in-app.
-      unawaited(wake.alFrente());
       // Widget al frente: re-empuja con el reloj ACTUAL (recalcula "próximo" sin
-      // datos rancios) y, si el plan cacheado es de otro día, lo refetch (el
-      // listener de `planDiaProvider` empuja al widget cuando llegue el nuevo).
+      // datos rancios).
       _refrescarWidgetEnResume();
       if (hayWidgetsNativos) unawaited(_alVolverWidgets());
-      // Notis proactivas: el plan pudo cambiar mientras estábamos fuera (otros
-      // dispositivos, tools de Matix, paso del tiempo). Re-armamos las del
-      // resto del día — best-effort, no bloquea el resume.
-      unawaited(_refrescarNotisProactivasEnResume());
       // Avisos locales: datos frescos y plan rehecho (throttle 2 min).
       _resincronizarAvisos();
       // Sueño: lo que se tocó en la alarma con la app cerrada y la alarma de
       // las próximas mañanas al día.
       unawaited(ref.read(accionesSuenoProvider).alVolver());
-    } else if (estado == AppLifecycleState.paused ||
-        estado == AppLifecycleState.detached) {
-      // A segundo plano. Con "segundo plano" ON el FGS YA está corriendo y
-      // sigue vivo (no se arranca desde aquí — un FGS de micrófono no puede
-      // iniciarse en background). Con OFF, soltamos el micro del in-app.
-      unawaited(wake.alFondo());
-    }
-  }
-
-  /// Detectada la palabra: abre el modo manos libres. El escuchador ya soltó
-  /// el micro; `ManosLibresScreen` lo mantiene en pausa mientras está abierto
-  /// y lo retoma al cerrarse.
-  void _abrirManosLibresPorWakeWord() {
-    final nav = _navigatorKey.currentState;
-    wlog('navegando a ManosLibresScreen (navigator disponible=${nav != null})');
-    if (nav == null) {
-      wlog('navigatorKey.currentState es null — no pude navegar');
-      return;
-    }
-    // NO APILAR: si manos libres ya está abierto (por wake word o por el FAB),
-    // reutilizamos esa instancia. Doble guarda: el flag síncrono `_manosLibres
-    // EnStack` (evita la carrera de dos detecciones casi simultáneas) y
-    // `modoVozActivo` (verdad del notifier: el modo voz ya tiene el micro). La
-    // app ya viene al frente por el full-screen intent del service; basta no
-    // empujar otra pantalla.
-    if (_manosLibresEnStack || ref.read(modoVozActivoProvider)) {
-      wlog('manos libres ya abierto — no apilo otra instancia');
-      return;
-    }
-    _manosLibresEnStack = true;
-    nav
-        .push(
-          MaterialPageRoute(
-            builder: (_) => const ManosLibresScreen(porWakeWord: true),
-          ),
-        )
-        .then((_) => _manosLibresEnStack = false);
-  }
-
-  /// Wake disparado con la app VIVA en background (otra app adelante). Decide:
-  /// overlay flotante (si está habilitado + permitido) o fullscreen clásico.
-  Future<void> _alWakeEnBackground() async {
-    if (_overlayActivo || ref.read(modoVozActivoProvider)) return;
-    final bg = ref.read(wakeWordBgServiceProvider);
-    final prefs = WakeWordPrefs();
-    final habilitado = await prefs.overlayVoz();
-    final permitido = habilitado ? await bg.puedeOverlay() : false;
-    final superficie = superficieParaWake(
-      overlayHabilitado: habilitado,
-      overlayPermitido: permitido,
-      appEnPrimerPlano: false, // vino del path background
-    );
-    if (superficie == SuperficieWake.fullscreen) {
-      _abrirManosLibresPorWakeWord(); // comportamiento clásico
-      return;
-    }
-    await _iniciarOverlay();
-  }
-
-  /// Muestra la burbuja, manda Matix al fondo y corre el turno de voz HEADLESS
-  /// (reusa la pipeline de manos libres, sin pantalla completa). Releva la fase
-  /// a la burbuja y la cierra al terminar.
-  Future<void> _iniciarOverlay() async {
-    final bg = ref.read(wakeWordBgServiceProvider);
-    final ok = await bg.overlayMostrar('escuchando');
-    if (!ok) {
-      // Sin permiso de overlay (degradación honesta): abrir fullscreen.
-      _abrirManosLibresPorWakeWord();
-      return;
-    }
-    _overlayActivo = true;
-    await bg.enviarAlFondo(); // Matix atrás; el juego vuelve con la burbuja
-    // Relé de fase y cierre automático al terminar (inactivo/error).
-    _overlaySub = ref.listenManual<EstadoManosLibres>(manosLibresProvider, (
-      prev,
-      next,
-    ) {
-      if (!_overlayActivo) return;
-      unawaited(bg.overlayActualizar(next.fase.name));
-      if (next.fase == FaseManosLibres.inactivo ||
-          next.fase == FaseManosLibres.error) {
-        _cerrarOverlay();
-      }
-    });
-    await ref.read(manosLibresProvider.notifier).entrarPorWakeWord();
-  }
-
-  /// "Cerrar" (toque en la burbuja o fin de turno): termina la sesión y baja la
-  /// burbuja. No persistente.
-  void _cerrarOverlay() {
-    if (!_overlayActivo) return;
-    _overlayActivo =
-        false; // guarda la re-entrada del listener (salir→inactivo)
-    // salir() ANTES de cerrar la suscripción: así actúa sobre el notifier vivo
-    // (la sub lo mantiene). Tras cerrar, autoDispose lo limpia.
-    unawaited(ref.read(manosLibresProvider.notifier).salir());
-    _overlaySub?.close();
-    _overlaySub = null;
-    unawaited(ref.read(wakeWordBgServiceProvider).overlayOcultar());
-  }
-
-  /// "Abrir" (toque en la burbuja): expande a Matix completo. La sesión sigue
-  /// viva en el notifier; traemos la app al frente y mostramos la pantalla.
-  void _expandirOverlay() {
-    if (!_overlayActivo) return;
-    _overlayActivo = false;
-    _overlaySub?.close();
-    _overlaySub = null;
-    final bg = ref.read(wakeWordBgServiceProvider);
-    unawaited(bg.overlayOcultar());
-    unawaited(bg.traerAlFrente());
-    final nav = _navigatorKey.currentState;
-    if (nav != null && !_manosLibresEnStack) {
-      _manosLibresEnStack = true;
-      nav
-          .push(
-            MaterialPageRoute(
-              builder: (_) => const ManosLibresScreen(porWakeWord: true),
-            ),
-          )
-          .then((_) => _manosLibresEnStack = false);
     }
   }
 
@@ -567,10 +372,6 @@ class _MatixAppState extends ConsumerState<MatixApp>
     }
   }
 
-  /// Al volver al frente: empuja el widget con el reloj ACTUAL (recalcula el
-  /// "próximo", que es time-dependent y se vuelve rancio entre refrescos) y, si
-  /// el plan cacheado es de OTRO día, lo invalida para refetch (cubre "día
-  /// nuevo"); el listener de `planDiaProvider` empuja la versión fresca al llegar.
   Timer? _widgetMedianoche;
 
   /// Publica la foto de los widgets nuevos un rato después del último cambio
@@ -640,24 +441,6 @@ class _MatixAppState extends ConsumerState<MatixApp>
   void _refrescarWidgetEnResume() {
     _empujarWidgetHoy();
     _programarWidgetMedianoche();
-  }
-
-  /// Refresca las notis proactivas locales al volver al frente. Throttled por
-  /// `_ultimoRefrescoNotisProactivas`: como mínimo 10 min entre refrescos para
-  /// no machacar el endpoint cada vez que el usuario abre la app por 2 s. El
-  /// plan suele cambiar al hacer cosas dentro de la app (despertar/agendar);
-  /// el on-resume cubre el caso "vine de fuera y mientras tanto Matix re-armó
-  /// el día".
-  Future<void> _refrescarNotisProactivasEnResume() async {
-    final ahora = DateTime.now();
-    final ultimo = _ultimoRefrescoNotisProactivas;
-    if (ultimo != null && ahora.difference(ultimo).inMinutes < 10) return;
-    _ultimoRefrescoNotisProactivas = ahora;
-    try {
-      await ref.read(notisProactivasServiceProvider).refrescar();
-    } catch (_) {
-      // best-effort; silenciamos
-    }
   }
 
   DateTime? _ultimaSyncAvisos;
@@ -980,9 +763,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
       localizationsDelegates: delegadosIdioma,
       theme: buildMatixTheme(brillo),
       themeAnimationDuration: Duration.zero,
-      home: ConfigBanner(
-        child: Arranque(child: HomeShell(client: _client)),
-      ),
+      home: const Arranque(child: HomeShell()),
     );
   }
 }

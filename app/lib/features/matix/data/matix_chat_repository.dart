@@ -3,7 +3,6 @@
 // menos legible en este caso.
 // ignore_for_file: use_null_aware_elements
 
-import '../../../api/matix_client.dart';
 import '../domain/mensaje.dart';
 import '../domain/respuesta_asistente.dart';
 import 'accion_dispositivo.dart';
@@ -118,27 +117,10 @@ class ChatTurno {
   bool get huboCambios => tablasCambiadas.isNotEmpty;
 }
 
-/// Wrapper sobre `MatixClient` para el endpoint `/api/v1/matix/chat`.
-///
-/// El cerebro espera:
-///
-///     POST /api/v1/matix/chat
-///     {
-///       "historial": [{"rol": "user"|"assistant", "contenido": "..."}],
-///       "mensaje": "texto del usuario"
-///     }
-///
-/// y devuelve `{"respuesta": "...", "tools_usadas": [...],
-/// "tablas_cambiadas": [...]}`. Este repo solo traduce. La lógica
-/// de armar el system prompt + contexto vivo + ejecutar tools vive
-/// en el cerebro (`cerebro/app/matix/chat.py`).
-class MatixChatRepository {
-  MatixChatRepository(this._client);
-  final MatixClient _client;
-
-  /// Envía `mensaje` con el `historial` previo y devuelve el turno
-  /// completo. Lanza `MatixApiException` si el cerebro falla
-  /// (503 si falta OPENAI_API_KEY, 502 si OpenAI rechazó, etc.).
+/// Lo que responde Matix a un mensaje. La única implementación es el chat
+/// local y determinista (`MatixChatLocal`): Matix no usa IA.
+abstract class MatixChatRepository {
+  /// Envía `mensaje` con el `historial` previo y devuelve el turno completo.
   Future<ChatTurno> enviar({
     required List<Mensaje> historial,
     required String mensaje,
@@ -146,45 +128,5 @@ class MatixChatRepository {
     String? documentoNombre,
     String? documentoTexto,
     String? idempotencyKey,
-  }) async {
-    final body = <String, dynamic>{
-      'historial': historial
-          .map((m) => m.toJsonParaCerebro())
-          .toList(growable: false),
-      'mensaje': mensaje,
-      // Clave de idempotencia: si reintentamos tras una caída con la MISMA
-      // clave, el cerebro devuelve el resultado guardado sin duplicar nada.
-      if (idempotencyKey != null) 'idempotency_key': idempotencyKey,
-      // Las imágenes (data URL) solo viajan en este turno; el cerebro las
-      // pasa al modelo de visión y no las guarda en el historial. Se pueden
-      // mandar varias por mensaje.
-      if (imagenes.isNotEmpty) 'imagenes': imagenes,
-      // El documento adjunto (texto ya extraído por el cerebro) también es
-      // contexto solo de este turno.
-      if (documentoTexto != null && documentoTexto.isNotEmpty)
-        'documento': {
-          'nombre': documentoNombre ?? 'documento',
-          'texto': documentoTexto,
-        },
-    };
-    final j = await _client.post('/api/v1/matix/chat', body);
-    return ChatTurno(
-      respuesta: j['respuesta'] as String,
-      toolsUsadas: (j['tools_usadas'] as List? ?? const [])
-          .map((e) => e.toString())
-          .toList(growable: false),
-      tablasCambiadas: (j['tablas_cambiadas'] as List? ?? const [])
-          .map((e) => e.toString())
-          .toList(growable: false),
-      navegacion: j['navegacion'] as String?,
-      accionDispositivo: AccionDispositivo.fromJson(j['accion_dispositivo']),
-      modoActivo: j['modo_activo'] as String?,
-      opciones: j['opciones'] is Map<String, dynamic>
-          ? BloqueOpciones.fromJson(j['opciones'] as Map<String, dynamic>)
-          : null,
-      modeloUsado: j['modelo_usado'] as String?,
-      auto: (j['auto'] as bool?) ?? false,
-      failover: (j['failover'] as bool?) ?? false,
-    );
-  }
+  });
 }

@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../config.dart';
 import '../../../core/notificaciones_service.dart';
-import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../../cursos/data/cursos_repository.dart';
 import '../../cursos/domain/curso.dart';
@@ -12,21 +10,15 @@ import '../../evaluaciones/domain/evaluacion.dart';
 import '../../../core/universidad_activa.dart';
 
 final cursosRepoProvider = Provider<CursosRepository>((ref) {
-  if (MatixConfig.usaSupabase('universidad')) {
-    return CursosRepositorySupabase(ref.watch(supabaseClientProvider));
-  }
-  return CursosRepositoryCerebro(ref.watch(matixClientProvider));
+  return CursosRepositorySupabase(ref.watch(supabaseClientProvider));
 });
 
 final evaluacionesRepoProvider = Provider<EvaluacionesRepository>((ref) {
   final notif = ref.watch(notificacionesServiceProvider);
-  if (MatixConfig.usaSupabase('universidad')) {
-    return EvaluacionesRepositorySupabase(
-      ref.watch(supabaseClientProvider),
-      notif,
-    );
-  }
-  return EvaluacionesRepositoryCerebro(ref.watch(matixClientProvider), notif);
+  return EvaluacionesRepositorySupabase(
+    ref.watch(supabaseClientProvider),
+    notif,
+  );
 });
 
 final cursosListProvider = FutureProvider<List<Curso>>(

@@ -1,31 +1,12 @@
-import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:matix/api/matix_client.dart';
 import 'package:matix/features/matix/data/accion_dispositivo.dart';
 import 'package:matix/features/matix/data/dispositivo_service.dart';
-import 'package:matix/features/matix/data/matix_chat_repository.dart';
-import 'package:matix/features/matix/domain/mensaje.dart';
 
 /// Acciones de teléfono (Capa 6 · Fase 1): el cerebro PROPONE
 /// `accion_dispositivo`; la app la parsea, respeta `requiere_confirmacion` y
 /// mapea los datos al canal nativo. El cerebro nunca ejecuta.
-
-class _FakeClient extends http.BaseClient {
-  _FakeClient(this.respuesta);
-  final Map<String, dynamic> respuesta;
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    return http.StreamedResponse(
-      Stream.value(utf8.encode(json.encode(respuesta))),
-      200,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -62,43 +43,6 @@ void main() {
       expect(AccionDispositivo.fromJson(null), isNull);
       expect(AccionDispositivo.fromJson('texto'), isNull);
       expect(AccionDispositivo.fromJson({'datos': {}}), isNull); // sin tipo
-    });
-  });
-
-  group('MatixChatRepository parsea accion_dispositivo', () {
-    test('un turno con accion_dispositivo la expone en el ChatTurno', () async {
-      final fake = _FakeClient({
-        'respuesta': 'Listo, te preparo el WhatsApp.',
-        'tools_usadas': ['redactar_mensaje'],
-        'tablas_cambiadas': <String>[],
-        'accion_dispositivo': {
-          'tipo': 'mensaje',
-          'datos': {'canal': 'whatsapp', 'texto': 'hola'},
-          'resumen': 'Enviar WhatsApp',
-          'requiere_confirmacion': true,
-        },
-      });
-      final repo = MatixChatRepository(MatixClient(inner: fake));
-
-      final turno = await repo.enviar(
-        historial: const <Mensaje>[],
-        mensaje: 'mándale wsp a María',
-      );
-
-      expect(turno.accionDispositivo, isNotNull);
-      expect(turno.accionDispositivo!.tipo, 'mensaje');
-      expect(turno.accionDispositivo!.requiereConfirmacion, isTrue);
-    });
-
-    test('un turno SIN accion_dispositivo → null', () async {
-      final fake = _FakeClient({
-        'respuesta': 'Hola',
-        'tools_usadas': <String>[],
-        'tablas_cambiadas': <String>[],
-      });
-      final repo = MatixChatRepository(MatixClient(inner: fake));
-      final turno = await repo.enviar(historial: const [], mensaje: 'hola');
-      expect(turno.accionDispositivo, isNull);
     });
   });
 

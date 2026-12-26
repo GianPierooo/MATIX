@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../../core/errores_legibles.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/area_colors.dart';

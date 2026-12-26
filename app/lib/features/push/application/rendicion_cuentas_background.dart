@@ -23,18 +23,19 @@ import 'confirmacion_service.dart';
 /// (último intento + status + error). Convierte "no sé por qué no funciona" en
 /// "veo exactamente qué eslabón falla".
 ///
-/// CRÍTICO: TOP-LEVEL para que el isolate del background la invoque. URL y API
-/// key vienen de `MatixConfig` (compile-time), sin estado de la app.
+/// CRÍTICO: TOP-LEVEL para que el isolate del background la invoque. La URL y
+/// la anon key de Supabase vienen de `MatixConfig` (compile-time).
 Future<void> manejarTapRendicionCuentas({
   required String tareaId,
   required String accion,
   // Inyectable solo para tests. En producción usa el http.Client default.
   http.Client? cliente,
+  String? supabaseUrl,
   Duration timeout = const Duration(seconds: 15),
 }) async {
   if (tareaId.isEmpty) return;
   // El servicio valida la acción y nunca lanza; aquí solo orquestamos.
-  final svc = ConfirmacionService(cliente: cliente);
+  final svc = ConfirmacionService(cliente: cliente, supabaseUrl: supabaseUrl);
   try {
     await svc.confirmarTarea(
       tareaId: tareaId, accion: accion, timeout: timeout,

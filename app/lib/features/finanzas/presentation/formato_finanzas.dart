@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:intl/intl.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../data/movimientos_repository.dart';
 import '../domain/moneda.dart';
 

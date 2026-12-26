@@ -8,8 +8,8 @@ import 'package:matix/features/push/application/rendicion_cuentas_background.dar
 /// El handler de background de los botones de acción NO debe lanzar nunca:
 /// rompería el isolate del SO de notificaciones y el siguiente push no se
 /// entregaría. Tests verifican el contrato puro:
-///   - Tarea vacía / acción desconocida → no llama al cerebro.
-///   - Acciones válidas → POST al endpoint con el body correcto.
+///   - Tarea vacía / acción desconocida → no toca la red.
+///   - Acciones válidas → Supabase (RPC o la tarea) con el body correcto.
 ///   - Endpoint que falla → tragar el error sin crashear.
 void main() {
   test('handler ignora tareaId vacío', () async {
@@ -36,22 +36,26 @@ void main() {
     expect(llamado, isFalse);
   });
 
-  test('handler POSTea las tres acciones con el body correcto', () async {
-    final llamadas = <Map<String, dynamic>>[];
+  test('hecho llama a la RPC de Supabase y mañana busca la tarea', () async {
+    final pedidos = <String>[];
     final fake = MockClient((req) async {
-      llamadas.add(json.decode(req.body) as Map<String, dynamic>);
-      expect(req.url.path, '/api/v1/push/rendicion-cuentas/accion');
+      pedidos.add('${req.method} ${req.url.path}');
+      if (req.method == 'GET') return http.Response('[]', 200);
+      expect(json.decode(req.body), {'p_id': 't1'});
       return http.Response('{"ok":true}', 200);
     });
-    for (final a in ['hecho', 'manana', 'mas_tarde']) {
+    for (final a in ['hecho', 'manana']) {
       await manejarTapRendicionCuentas(
-        tareaId: 't1', accion: a, cliente: fake,
+        tareaId: 't1',
+        accion: a,
+        cliente: fake,
+        supabaseUrl: 'https://falso.supabase.co',
       );
     }
-    expect(llamadas, hasLength(3));
-    expect(llamadas[0], {'tarea_id': 't1', 'accion': 'hecho'});
-    expect(llamadas[1], {'tarea_id': 't1', 'accion': 'manana'});
-    expect(llamadas[2], {'tarea_id': 't1', 'accion': 'mas_tarde'});
+    expect(pedidos, [
+      'POST /rest/v1/rpc/completar_tarea',
+      'GET /rest/v1/tareas',
+    ]);
   });
 
   test('handler traga errores HTTP sin crashear (clave en background)', () async {

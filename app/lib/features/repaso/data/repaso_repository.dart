@@ -1,6 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
 import '../../universidad/data/supabase_errores.dart';
 
 /// Una tarea que se pasó de fecha (parte del repaso semanal). Lleva
@@ -66,21 +65,9 @@ class RepasoSemanal {
   );
 }
 
-/// Repaso semanal. Flag: `MatixConfig.usaSupabase('repaso')`.
+/// Repaso semanal (Supabase).
 abstract class RepasoRepository {
   Future<RepasoSemanal> obtener();
-}
-
-/// Implementación vieja: el cerebro sintetiza con el LLM.
-class RepasoRepositoryCerebro implements RepasoRepository {
-  RepasoRepositoryCerebro(this._client);
-  final MatixClient _client;
-
-  @override
-  Future<RepasoSemanal> obtener() async {
-    final j = await _client.getOne('/api/v1/briefing/repaso-semanal');
-    return RepasoSemanal.fromJson(j);
-  }
 }
 
 /// Implementación nueva, SIN IA: los datos salen de la RPC `repaso_semanal`

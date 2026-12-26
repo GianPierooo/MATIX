@@ -5,9 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
-import '../../../config.dart';
-import '../../../core/providers.dart';
+import '../../../core/error_api.dart';
 import '../../agenda/application/comandos_agenda.dart';
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
@@ -38,76 +36,71 @@ import 'dispositivo_providers.dart';
 import 'navegacion_matix_provider.dart';
 import '../../../core/error_amable.dart';
 
-/// Sin cerebro (flag `matix`, por defecto): el chat local y determinista
-/// (Plan_Sin_Servidor, Fase 1.4). `MATIX_CEREBRO_SECCIONES=matix` vuelve al
-/// chat con IA del cerebro.
+/// El chat local y determinista (Plan_Sin_Servidor, Fase 1.4). Sin IA.
 final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
-  if (MatixConfig.usaSupabase('matix')) {
-    return MatixChatLocal(
-      tareas: ref.watch(tareasRepositoryProvider),
-      crearApunte: (titulo) async =>
-          (await ref.read(apuntesRepoProvider).crear(titulo: titulo)).id,
-      // Frases de Finanzas ("gasté 15 en almuerzo con yape", "cuánto gasté
-      // este mes") y de Nutrición ("almorcé lomo saltado").
-      extensiones: [
-        ref.watch(finanzasChatProvider),
-        NutricionChat(repo: ref.watch(nutricionRepoProvider)),
-      ],
-      // Agenda: agendar, mover, cambiar duración y cancelar eventos (cancelar
-      // pide confirmación). Los cambios llegan a Google solos (alCambiar).
-      comandos: [
-        ...ComandosCharla(
-          disponible: () => ref.read(disponibleHoyProvider),
-          pesos: () => ref.read(nutricionRepoProvider).pesos(limite: 2),
-          motivacion: () async {
-            final l = await ref.read(porquesRepositoryProvider).listar();
-            return motivacionDelDia(l, hoyMetas()).texto;
-          },
-        ).comandos(),
-        ...ComandosAgenda(
-          eventos: ref.watch(eventosRepositoryProvider),
-        ).comandos(),
-        // Preguntas sobre sus datos (SIN-IA fase 4): agenda completa,
-        // cuándo es X, estoy libre, sueño, entreno y metas.
-        ...ConsultasDatos(
-          tareas: () => ref.read(tareasRepositoryProvider).listar(),
-          eventos: () => ref.read(eventosRepositoryProvider).listar(),
-          noches: (desde) =>
-              ref.read(suenoRepositoryProvider).noches(desde: desde),
-          sesiones: (desde, hasta) =>
-              ref.read(ejercicioRepoProvider).sesionesEntre(desde, hasta),
-          metas: () => ref.read(resumenMetasGeneralesProvider.future),
-          comidas: (desde, hasta) =>
-              ref.read(nutricionRepoProvider).registrosEntre(desde, hasta),
-        ).comandos(),
-        // Utilidades (fase 5): hora, fecha, cuentas, conversiones, clima,
-        // tipo de cambio y Wikipedia, con tiempo límite y aviso sin red.
-        ...UtilidadesAsistente().comandos(),
-        // Mis porqués (Metas): anotar una motivación o un porqué y "dame mi
-        // motivación".
-        ...ComandosPorques(
-          crear: (o) => ref
-              .read(porquesRepositoryProvider)
-              .crear(texto: o.texto, tipo: o.tipo, sobrePlata: o.sobrePlata),
-          borrar: (id) async {
-            await ref.read(porquesRepositoryProvider).borrar(id);
-            ref.invalidate(porquesProvider);
-          },
-          listar: () => ref.read(porquesRepositoryProvider).listar(),
-          hoy: hoyMetas,
-        ).comandos(),
-      ],
-      // Lo que no entiende lo pregunta y lo aprende como atajo (sin IA).
-      atajos: ref.watch(atajosRepoProvider),
-      aprendizaje: ref.watch(aprendizajeRepoProvider),
-      // Varias cosas en una frase, cada una a su área.
-      guardador: ref.watch(guardadorCosasProvider),
-      datosAreas: () => ref.read(leerDatosAreasProvider)(),
-      // Pregunta lo que falta después de guardar (sin IA).
-      conversador: ref.watch(conversadorProvider),
-    );
-  }
-  return MatixChatRepository(ref.watch(matixClientProvider));
+  return MatixChatLocal(
+    tareas: ref.watch(tareasRepositoryProvider),
+    crearApunte: (titulo) async =>
+        (await ref.read(apuntesRepoProvider).crear(titulo: titulo)).id,
+    // Frases de Finanzas ("gasté 15 en almuerzo con yape", "cuánto gasté
+    // este mes") y de Nutrición ("almorcé lomo saltado").
+    extensiones: [
+      ref.watch(finanzasChatProvider),
+      NutricionChat(repo: ref.watch(nutricionRepoProvider)),
+    ],
+    // Agenda: agendar, mover, cambiar duración y cancelar eventos (cancelar
+    // pide confirmación). Los cambios llegan a Google solos (alCambiar).
+    comandos: [
+      ...ComandosCharla(
+        disponible: () => ref.read(disponibleHoyProvider),
+        pesos: () => ref.read(nutricionRepoProvider).pesos(limite: 2),
+        motivacion: () async {
+          final l = await ref.read(porquesRepositoryProvider).listar();
+          return motivacionDelDia(l, hoyMetas()).texto;
+        },
+      ).comandos(),
+      ...ComandosAgenda(
+        eventos: ref.watch(eventosRepositoryProvider),
+      ).comandos(),
+      // Preguntas sobre sus datos (SIN-IA fase 4): agenda completa,
+      // cuándo es X, estoy libre, sueño, entreno y metas.
+      ...ConsultasDatos(
+        tareas: () => ref.read(tareasRepositoryProvider).listar(),
+        eventos: () => ref.read(eventosRepositoryProvider).listar(),
+        noches: (desde) =>
+            ref.read(suenoRepositoryProvider).noches(desde: desde),
+        sesiones: (desde, hasta) =>
+            ref.read(ejercicioRepoProvider).sesionesEntre(desde, hasta),
+        metas: () => ref.read(resumenMetasGeneralesProvider.future),
+        comidas: (desde, hasta) =>
+            ref.read(nutricionRepoProvider).registrosEntre(desde, hasta),
+      ).comandos(),
+      // Utilidades (fase 5): hora, fecha, cuentas, conversiones, clima,
+      // tipo de cambio y Wikipedia, con tiempo límite y aviso sin red.
+      ...UtilidadesAsistente().comandos(),
+      // Mis porqués (Metas): anotar una motivación o un porqué y "dame mi
+      // motivación".
+      ...ComandosPorques(
+        crear: (o) => ref
+            .read(porquesRepositoryProvider)
+            .crear(texto: o.texto, tipo: o.tipo, sobrePlata: o.sobrePlata),
+        borrar: (id) async {
+          await ref.read(porquesRepositoryProvider).borrar(id);
+          ref.invalidate(porquesProvider);
+        },
+        listar: () => ref.read(porquesRepositoryProvider).listar(),
+        hoy: hoyMetas,
+      ).comandos(),
+    ],
+    // Lo que no entiende lo pregunta y lo aprende como atajo (sin IA).
+    atajos: ref.watch(atajosRepoProvider),
+    aprendizaje: ref.watch(aprendizajeRepoProvider),
+    // Varias cosas en una frase, cada una a su área.
+    guardador: ref.watch(guardadorCosasProvider),
+    datosAreas: () => ref.read(leerDatosAreasProvider)(),
+    // Pregunta lo que falta después de guardar (sin IA).
+    conversador: ref.watch(conversadorProvider),
+  );
 });
 
 /// Estado de la conversación con Matix.

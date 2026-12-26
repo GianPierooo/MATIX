@@ -8,11 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// El servicio NUNCA debe lanzar (es la espina dorsal del handler de background
 /// + la UI in-app). Verificamos:
-///   - acción válida → POST al endpoint correcto;
+///   - acción válida → POST a la RPC de Supabase correcta;
 ///   - argumentos inválidos → no toca la red, devuelve ok=false;
 ///   - status no-200 → ok=false con statusCode;
 ///   - excepción → ok=false con tipo del error;
 ///   - cada intento queda en el log local (instrumentación).
+const _base = 'https://falso.supabase.co';
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -27,12 +29,12 @@ void main() {
       });
       return http.Response('{"ok":true}', 200);
     });
-    final svc = ConfirmacionService(cliente: cliente);
+    final svc = ConfirmacionService(cliente: cliente, supabaseUrl: _base);
     final r = await svc.confirmarTarea(tareaId: 't1', accion: 'hecho');
     expect(r.ok, isTrue);
     expect(r.statusCode, 200);
-    expect(llamadas.single['path'], '/api/v1/push/rendicion-cuentas/accion');
-    expect(llamadas.single['body'], {'tarea_id': 't1', 'accion': 'hecho'});
+    expect(llamadas.single['path'], '/rest/v1/rpc/completar_tarea');
+    expect(llamadas.single['body'], {'p_id': 't1'});
     // Instrumentación: el intento quedó registrado.
     final log = await svc.leerLog();
     expect(log, hasLength(1));
@@ -51,11 +53,11 @@ void main() {
       });
       return http.Response('{"ok":true}', 200);
     });
-    final svc = ConfirmacionService(cliente: cliente);
+    final svc = ConfirmacionService(cliente: cliente, supabaseUrl: _base);
     final r = await svc.confirmarAsistencia(eventoId: 'e1', accion: 'si_fui');
     expect(r.ok, isTrue);
-    expect(llamadas.single['path'], '/api/v1/push/asistencia/accion');
-    expect(llamadas.single['body'], {'evento_id': 'e1', 'accion': 'si_fui'});
+    expect(llamadas.single['path'], '/rest/v1/rpc/marcar_asistencia_evento');
+    expect(llamadas.single['body'], {'p_id': 'e1', 'p_accion': 'si_fui'});
   });
 
   test('argumentos inválidos NO tocan la red', () async {
@@ -64,7 +66,7 @@ void main() {
       hits++;
       return http.Response('{}', 200);
     });
-    final svc = ConfirmacionService(cliente: cliente);
+    final svc = ConfirmacionService(cliente: cliente, supabaseUrl: _base);
     expect((await svc.confirmarTarea(tareaId: '', accion: 'hecho')).ok, isFalse);
     expect((await svc.confirmarTarea(tareaId: 't1', accion: 'tal_vez')).ok,
         isFalse);
@@ -79,7 +81,7 @@ void main() {
       () async {
     final cliente =
         MockClient((_) async => http.Response('{"detail":"boom"}', 500));
-    final svc = ConfirmacionService(cliente: cliente);
+    final svc = ConfirmacionService(cliente: cliente, supabaseUrl: _base);
     final r = await svc.confirmarTarea(tareaId: 't1', accion: 'hecho');
     expect(r.ok, isFalse);
     expect(r.statusCode, 500);
@@ -92,7 +94,7 @@ void main() {
   test('excepción HTTP (red caída) queda como ok=false y el chain no crashea',
       () async {
     final cliente = MockClient((_) async => throw http.ClientException('red'));
-    final svc = ConfirmacionService(cliente: cliente);
+    final svc = ConfirmacionService(cliente: cliente, supabaseUrl: _base);
     final r = await svc.confirmarTarea(tareaId: 't1', accion: 'hecho');
     expect(r.ok, isFalse);
     final log = await svc.leerLog();
@@ -104,7 +106,7 @@ void main() {
     final cliente = MockClient(
       (_) async => http.Response('{}', 200),
     );
-    final svc = ConfirmacionService(cliente: cliente);
+    final svc = ConfirmacionService(cliente: cliente, supabaseUrl: _base);
     for (var i = 0; i < 40; i++) {
       await svc.confirmarTarea(tareaId: 't$i', accion: 'hecho');
     }
@@ -117,10 +119,23 @@ void main() {
   test('limpiarLog vacía el historial', () async {
     final cliente =
         MockClient((_) async => http.Response('{}', 200));
-    final svc = ConfirmacionService(cliente: cliente);
+    final svc = ConfirmacionService(cliente: cliente, supabaseUrl: _base);
     await svc.confirmarTarea(tareaId: 't1', accion: 'hecho');
     expect((await svc.leerLog()), isNotEmpty);
     await svc.limpiarLog();
     expect((await svc.leerLog()), isEmpty);
+  });
+
+  test('sin Supabase configurado no toca la red y queda en el log', () async {
+    var hits = 0;
+    final cliente = MockClient((_) async {
+      hits++;
+      return http.Response('{}', 200);
+    });
+    final svc = ConfirmacionService(cliente: cliente, supabaseUrl: '');
+    final r = await svc.confirmarTarea(tareaId: 't1', accion: 'hecho');
+    expect(r.ok, isFalse);
+    expect(hits, 0);
+    expect((await svc.leerLog()).first.error, 'Supabase sin configurar');
   });
 }

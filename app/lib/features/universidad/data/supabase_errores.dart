@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../../core/errores_legibles.dart';
 
 /// Códigos estables que mandan las reglas de la base en el `hint` del error

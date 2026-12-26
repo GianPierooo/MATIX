@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:matix/api/matix_client.dart';
-import 'package:matix/core/providers.dart';
+import 'package:matix/core/error_api.dart';
+
 import 'package:matix/features/matix/data/matix_chat_repository.dart';
 import 'package:matix/features/matix/domain/mensaje.dart';
 import 'package:matix/features/matix/providers/matix_chat_providers.dart';
@@ -39,17 +37,8 @@ class _FakeChatRepo implements MatixChatRepository {
 
 void main() {
   ProviderContainer hacerContainer(_FakeChatRepo fake) {
-    // MockClient para que el load de modos (en el path de éxito) resuelva sin
-    // red ni timers reales.
-    final mock = MockClient((req) async {
-      if (req.url.path.endsWith('/modos')) {
-        return http.Response('{"disponibles":[],"activo":null}', 200);
-      }
-      return http.Response('{}', 200);
-    });
     final c = ProviderContainer(overrides: [
       matixChatRepositoryProvider.overrideWithValue(fake),
-      matixClientProvider.overrideWithValue(MatixClient(inner: mock)),
     ]);
     addTearDown(c.dispose);
     return c;

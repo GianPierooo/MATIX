@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../config.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
-import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../application/tipo_cambio.dart';
 import '../data/catalogo_finanzas_repository.dart';
@@ -18,15 +16,11 @@ import '../domain/pagos.dart';
 import '../domain/planificacion.dart';
 import '../presentation/formato_finanzas.dart';
 
-/// Elige el repositorio: Supabase por defecto; el cerebro solo si el build
-/// trae `MATIX_CEREBRO_SECCIONES=finanzas`.
+/// Movimientos en Supabase.
 final movimientosRepoProvider = Provider<MovimientosRepository>((ref) {
-  if (MatixConfig.usaSupabase('finanzas')) {
-    return MovimientosRepositorySupabase(
-      () => ref.read(supabaseClientProvider),
-    );
-  }
-  return MovimientosRepositoryCerebro(ref.watch(matixClientProvider));
+  return MovimientosRepositorySupabase(
+    () => ref.read(supabaseClientProvider),
+  );
 });
 
 /// Todos los movimientos (más recientes primero). La vista de Finanzas y
@@ -40,12 +34,9 @@ final movimientosListProvider = FutureProvider<List<Movimiento>>(
 final catalogoFinanzasRepoProvider = Provider<CatalogoFinanzasRepository>((
   ref,
 ) {
-  if (MatixConfig.usaSupabase('finanzas')) {
-    return CatalogoFinanzasRepositorySupabase(
-      () => ref.read(supabaseClientProvider),
-    );
-  }
-  return const CatalogoFinanzasRepositoryVacio();
+  return CatalogoFinanzasRepositorySupabase(
+    () => ref.read(supabaseClientProvider),
+  );
 });
 
 /// Todas las cuentas (también archivadas: los movimientos viejos las nombran).
@@ -68,12 +59,9 @@ final arbolCategoriasProvider = Provider<ArbolCategorias>(
 /// Pagos programados y presupuestos (0068). Solo Supabase; en modo cerebro,
 /// vacío.
 final planificacionRepoProvider = Provider<PlanificacionRepository>((ref) {
-  if (MatixConfig.usaSupabase('finanzas')) {
-    return PlanificacionRepositorySupabase(
-      () => ref.read(supabaseClientProvider),
-    );
-  }
-  return const PlanificacionRepositoryVacio();
+  return PlanificacionRepositorySupabase(
+    () => ref.read(supabaseClientProvider),
+  );
 });
 
 final programadosProvider = FutureProvider<List<Programado>>(
@@ -111,10 +99,7 @@ final avisosTopeProvider = Provider<List<AvisoTope>>((ref) {
 
 /// Deudas (0069). Solo Supabase; en modo cerebro, vacío.
 final deudasRepoProvider = Provider<DeudasRepository>((ref) {
-  if (MatixConfig.usaSupabase('finanzas')) {
-    return DeudasRepositorySupabase(() => ref.read(supabaseClientProvider));
-  }
-  return const DeudasRepositoryVacio();
+  return DeudasRepositorySupabase(() => ref.read(supabaseClientProvider));
 });
 
 final deudasProvider = FutureProvider<List<Deuda>>(
@@ -154,10 +139,7 @@ final usaDolaresProvider = Provider<bool>((ref) {
 
 /// Metas de compra (0080). Solo Supabase; en modo cerebro, vacío.
 final metasRepoProvider = Provider<MetasRepository>((ref) {
-  if (MatixConfig.usaSupabase('finanzas')) {
-    return MetasRepositorySupabase(() => ref.read(supabaseClientProvider));
-  }
-  return const MetasRepositoryVacio();
+  return MetasRepositorySupabase(() => ref.read(supabaseClientProvider));
 });
 
 /// Todas las metas con sus aportes (activas primero).

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../data/extraccion_eventos_repository.dart';
 import '../domain/evento_propuesto.dart';

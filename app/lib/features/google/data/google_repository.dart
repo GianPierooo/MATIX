@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 
 /// Estado de la conexión Google del usuario (lo que devuelve
 /// `GET /api/v1/google/status`).
@@ -73,9 +73,7 @@ class GoogleSyncResumen {
 
 DateTime? _parseTs(dynamic v) => v == null ? null : DateTime.parse(v as String);
 
-/// Conexión con Google Calendar. Dos implementaciones detrás del flag
-/// `MatixConfig.usaSupabase('calendario')`: la Edge Function
-/// `google-calendar` (por defecto) o el cerebro.
+/// Conexión con Google Calendar por la Edge Function `google-calendar`.
 abstract class GoogleRepository {
   Future<GoogleStatus> status();
 
@@ -91,39 +89,6 @@ abstract class GoogleRepository {
   /// Devuelve 'subido', 'en_cola' (hay un sync corriendo), 'solo_lectura'
   /// (la conexión no deja escribir) o 'sin_cuenta'.
   Future<String> subir();
-}
-
-/// Implementación vieja: `/api/v1/google/*` del cerebro.
-class GoogleRepositoryCerebro implements GoogleRepository {
-  GoogleRepositoryCerebro(this._client);
-  final MatixClient _client;
-
-  @override
-  Future<GoogleStatus> status() async {
-    final j = await _client.getOne('/api/v1/google/status');
-    return GoogleStatus.fromJson(j);
-  }
-
-  @override
-  Future<String> obtenerUrlOAuth() async {
-    final j = await _client.getOne('/api/v1/google/oauth/url');
-    return j['url'] as String;
-  }
-
-  @override
-  Future<GoogleSyncResumen> sincronizar() async {
-    final j = await _client.post('/api/v1/google/sync', const {});
-    return GoogleSyncResumen.fromJson(j);
-  }
-
-  @override
-  Future<void> desconectar() async {
-    await _client.delete('/api/v1/google/disconnect');
-  }
-
-  /// El cerebro empujaba al escribir: aquí no hay nada que hacer.
-  @override
-  Future<String> subir() async => 'sin_cuenta';
 }
 
 /// Implementación nueva: Edge Function `google-calendar` de Supabase

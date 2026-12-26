@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../../config.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../providers/google_providers.dart';

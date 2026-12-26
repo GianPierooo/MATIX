@@ -1,4 +1,3 @@
-import '../../../api/matix_client.dart';
 import '../../apuntes/data/apuntes_repository.dart';
 
 /// Ítem recién creado por la captura rápida desde "Tu día" / Inicio.
@@ -61,26 +60,9 @@ class ApunteCapturado {
   }
 }
 
-/// Wrapper sobre `POST /api/v1/matix/capturar-apunte`.
-///
-/// Recibe un texto ya transcrito (Whisper) y lo guarda como apunte
-/// clasificado en una sola pasada, SIN abrir el chat de Matix. La
-/// clasificación (a qué proyecto/curso pertenece) la decide el
-/// cerebro; este repo solo traduce el JSON.
-class CapturaApunteRepository {
-  CapturaApunteRepository(this._client);
-  final MatixClient _client;
-
-  /// Guarda `texto` como apunte. Lanza `MatixApiException` si el
-  /// cerebro falla (503 si falta OPENAI_API_KEY, 502 si el modelo o
-  /// la tool fallaron). El caller NO debe crear nada si esto lanza:
-  /// así no quedan apuntes huérfanos.
-  Future<ApunteCapturado> capturar(String texto) async {
-    final j = await _client.post('/api/v1/matix/capturar-apunte', {
-      'texto': texto,
-    });
-    return ApunteCapturado.fromJson(j);
-  }
+/// Captura rápida de un apunte desde Inicio, sin abrir el chat.
+abstract class CapturaApunteRepository {
+  Future<ApunteCapturado> capturar(String texto);
 }
 
 /// Captura rápida SIN cerebro: guarda el texto tal cual como apunte general
@@ -89,10 +71,6 @@ class CapturaApunteLocal implements CapturaApunteRepository {
   CapturaApunteLocal(this._apuntes);
   final ApuntesRepository _apuntes;
 
-  /// Sin cerebro no hay cliente HTTP: nunca se usa.
-  @override
-  MatixClient get _client =>
-      throw UnsupportedError('La captura local no usa el cerebro');
 
   @override
   Future<ApunteCapturado> capturar(String texto) async {

@@ -1,25 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../config.dart';
 import '../../../core/notificaciones_service.dart';
-import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../../google/application/empuje_google.dart';
 import '../data/eventos_repository.dart';
 import '../domain/evento.dart';
 import '../domain/recurrencia.dart';
 
-/// Eventos del calendario: Supabase directo (por defecto) o el cerebro si se
-/// compila con `--dart-define MATIX_CEREBRO_SECCIONES=calendario`.
+/// Eventos del calendario: Supabase directo.
 final eventosRepositoryProvider = Provider<EventosRepository>((ref) {
   final notif = ref.watch(notificacionesServiceProvider);
-  if (MatixConfig.usaSupabase('calendario')) {
-    return EventosRepositorySupabase(
-      () => ref.read(supabaseClientProvider),
-      notif,
-    )..alCambiar = () => ref.read(empujeGoogleProvider.notifier).programar();
-  }
-  return EventosRepositoryCerebro(ref.watch(matixClientProvider), notif);
+  return EventosRepositorySupabase(
+    () => ref.read(supabaseClientProvider),
+    notif,
+  )..alCambiar = () => ref.read(empujeGoogleProvider.notifier).programar();
 });
 
 final eventosProvider = FutureProvider<List<Evento>>((ref) async {

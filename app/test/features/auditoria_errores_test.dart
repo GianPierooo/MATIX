@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:matix/api/matix_client.dart';
+import 'package:matix/core/error_api.dart';
 import 'package:matix/core/error_amable.dart';
 import 'package:matix/core/errores_legibles.dart';
 import 'package:matix/features/apuntes/data/apuntes_repository.dart';

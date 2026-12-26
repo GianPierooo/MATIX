@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';

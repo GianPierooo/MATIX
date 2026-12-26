@@ -2,7 +2,7 @@ import 'package:matix/core/formatos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../../theme/matix_colors.dart';
 import '../../evaluaciones/domain/evaluacion.dart';
 import '../domain/resumen_universidad.dart';

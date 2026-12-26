@@ -10,7 +10,7 @@ construir una sección nueva, lee esto antes de empezar.
 features/tareas/
 ├── README.md               (este archivo)
 ├── data/
-│   ├── tareas_repository.dart        ← wrapper de MatixClient
+│   ├── tareas_repository.dart        ← interfaz + implementación Supabase
 │   └── selectores_repository.dart    ← carga categorias / cursos / proyectos
 ├── domain/
 │   ├── tarea.dart           ← entity Tarea + Subtarea + enums (Prioridad, Repeticion)
@@ -27,17 +27,17 @@ features/tareas/
 
 ## Reglas del patrón
 
-### 1. `data/` no conoce Flutter, solo HTTP (y servicios)
+### 1. `data/` no conoce Flutter, solo Supabase (y servicios)
 
-Los repositorios envuelven al `MatixClient` y devuelven entities del
+Los repositorios hablan con Supabase y devuelven entities del
 `domain/`. Nada de `BuildContext` ni `Widget`. Si la entidad tiene
 `recordar_en`, el repo también recibe el `NotificacionesService`
 para mantener sincronizadas las notificaciones locales:
 
 ```dart
-class TareasRepository {
-  TareasRepository(this._client, this._notif);
-  final MatixClient _client;
+class TareasRepositorySupabase implements TareasRepository {
+  TareasRepositorySupabase(this._db, this._notif);
+  final SupabaseClient _db;
   final NotificacionesService _notif;
 }
 ```
@@ -105,9 +105,9 @@ onPressed: () async {
 
 ### 5. Errores con `MatixApiException`
 
-El `MatixClient` decodifica `{"detail": "..."}` de FastAPI antes de
-lanzar la excepción. En la UI muestra `e.message` directo — ya es
-legible. No re-parsees JSON.
+Los repos traducen los errores de Supabase a `MatixApiException` con un
+mensaje legible (`universidad/data/supabase_errores.dart`). En la UI
+muestra `e.message` directo. No re-parsees JSON.
 
 ### 6. Estados estándar: cargando / error / vacío / con datos
 
@@ -132,7 +132,7 @@ sheet.
 
 1. `mkdir app/lib/features/<nombre>/{data,domain,presentation/widgets,providers}`.
 2. Crear `domain/<entity>.dart` con la entity y sus enums.
-3. Crear `data/<nombre>_repository.dart` envolviendo `MatixClient`.
+3. Crear `data/<nombre>_repository.dart` con la interfaz y su implementación Supabase.
 4. Crear `providers/<nombre>_providers.dart` con el repositorio, el
    FutureProvider de la lista, los notifiers de vista/filtros y el
    provider derivado.

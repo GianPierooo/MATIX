@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../api/matix_client.dart';
+import '../core/error_api.dart';
 import 'error_amable.dart';
 
 /// Mensaje único para cuando el teléfono no llega a Supabase (el mismo que

@@ -1,9 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../config.dart';
 import '../../../core/notificaciones_service.dart';
-import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/archivo_tareas_repository.dart';
 import '../data/avisos_tareas.dart';
@@ -15,27 +13,17 @@ import '../domain/tarea.dart';
 
 // ───────────────────── Repositorios ───────────────────────────────────────
 
-/// Flag de la sección (Plan_Sin_Servidor, Fase 1.2): por defecto Supabase;
-/// `--dart-define MATIX_CEREBRO_SECCIONES=tareas` vuelve al cerebro.
+/// Tareas en Supabase (Plan_Sin_Servidor, Fase 1.2).
 final tareasRepositoryProvider = Provider<TareasRepository>((ref) {
-  if (MatixConfig.usaSupabase('tareas')) {
-    return TareasRepositorySupabase(
-      ref.watch(supabaseClientProvider),
-      ref.watch(notificacionesServiceProvider),
-      avisos: ref.watch(avisosTareasProvider),
-    );
-  }
-  return TareasRepositoryCerebro(
-    ref.watch(matixClientProvider),
+  return TareasRepositorySupabase(
+    ref.watch(supabaseClientProvider),
     ref.watch(notificacionesServiceProvider),
+    avisos: ref.watch(avisosTareasProvider),
   );
 });
 
 final selectoresRepositoryProvider = Provider<SelectoresRepository>((ref) {
-  if (MatixConfig.usaSupabase('tareas')) {
-    return SelectoresRepositorySupabase(ref.watch(supabaseClientProvider));
-  }
-  return SelectoresRepositoryCerebro(ref.watch(matixClientProvider));
+  return SelectoresRepositorySupabase(ref.watch(supabaseClientProvider));
 });
 
 // ───────────────────── Datos remotos ──────────────────────────────────────

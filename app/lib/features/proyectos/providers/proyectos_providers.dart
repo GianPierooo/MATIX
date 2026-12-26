@@ -1,16 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../config.dart';
-import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../data/proyectos_repository.dart';
 import '../domain/proyecto.dart';
 
 final proyectosRepositoryProvider = Provider<ProyectosRepository>((ref) {
-  if (MatixConfig.usaSupabase('proyectos')) {
-    return ProyectosRepositorySupabase(ref.watch(supabaseClientProvider));
-  }
-  return ProyectosRepositoryCerebro(ref.watch(matixClientProvider));
+  return ProyectosRepositorySupabase(ref.watch(supabaseClientProvider));
 });
 
 final proyectosListProvider = FutureProvider<List<Proyecto>>((ref) async {

@@ -33,16 +33,21 @@ void main() {
     final llamadas = <Map<String, dynamic>>[];
     final fake = MockClient((req) async {
       llamadas.add(json.decode(req.body) as Map<String, dynamic>);
-      expect(req.url.path, '/api/v1/push/asistencia/accion');
+      expect(req.url.path, '/rest/v1/rpc/marcar_asistencia_evento');
       return http.Response('{"ok":true}', 200);
     });
     for (final a in ['si_fui', 'no_fui', 'reprogramar']) {
-      await manejarTapAsistencia(eventoId: 'e1', accion: a, cliente: fake);
+      await manejarTapAsistencia(
+        eventoId: 'e1',
+        accion: a,
+        cliente: fake,
+        supabaseUrl: 'https://falso.supabase.co',
+      );
     }
     expect(llamadas, hasLength(3));
-    expect(llamadas[0], {'evento_id': 'e1', 'accion': 'si_fui'});
-    expect(llamadas[1], {'evento_id': 'e1', 'accion': 'no_fui'});
-    expect(llamadas[2], {'evento_id': 'e1', 'accion': 'reprogramar'});
+    expect(llamadas[0], {'p_id': 'e1', 'p_accion': 'si_fui'});
+    expect(llamadas[1], {'p_id': 'e1', 'p_accion': 'no_fui'});
+    expect(llamadas[2], {'p_id': 'e1', 'p_accion': 'reprogramar'});
   });
 
   test('traga errores HTTP sin crashear (clave en background)', () async {

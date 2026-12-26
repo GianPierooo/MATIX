@@ -5,7 +5,7 @@ import '../../finanzas/presentation/formato_finanzas.dart' show errorLegible;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../api/matix_client.dart';
+import '../../../core/error_api.dart';
 import '../../../core/urgencia.dart';
 import '../../../theme/matix_colors.dart';
 import '../../cursos/domain/curso.dart';

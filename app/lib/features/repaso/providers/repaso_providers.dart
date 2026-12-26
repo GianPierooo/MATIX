@@ -1,16 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../config.dart';
-import '../../../core/providers.dart';
 import '../../../core/supabase/supabase_base.dart';
 import '../../rituales/data/rituales_repository.dart';
 import '../data/repaso_repository.dart';
 
 final repasoRepositoryProvider = Provider<RepasoRepository>((ref) {
-  if (MatixConfig.usaSupabase('repaso')) {
-    return RepasoRepositorySupabase(ref.watch(supabaseClientProvider));
-  }
-  return RepasoRepositoryCerebro(ref.watch(matixClientProvider));
+  return RepasoRepositorySupabase(ref.watch(supabaseClientProvider));
 });
 
 /// Repaso de la semana. Se recalcula al entrar a la pantalla; se

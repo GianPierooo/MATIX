@@ -4,7 +4,7 @@ import '../../../../theme/matix_colors.dart';
 
 /// Las opciones del menú de adjuntar del chat (tipo WhatsApp). El orden es el
 /// del mockup (`mockups/menu-adjuntar.jsx`).
-enum OpcionAdjuntar { documento, fotoVideo, camara, audio, contacto }
+enum OpcionAdjuntar { fotoVideo, camara, audio, contacto }
 
 class _OpcionVisual {
   const _OpcionVisual(this.opcion, this.label, this.icono, this.color);
@@ -16,8 +16,6 @@ class _OpcionVisual {
 
 /// Getter (no `final`): los colores siguen al modo Claro/Oscuro activo.
 List<_OpcionVisual> get _opciones => [
-  _OpcionVisual(OpcionAdjuntar.documento, 'Documento',
-      Icons.description_outlined, MatixColors.purple),
   _OpcionVisual(OpcionAdjuntar.fotoVideo, 'Foto/Video',
       Icons.photo_library_outlined, MatixColors.accent),
   _OpcionVisual(OpcionAdjuntar.camara, 'Cámara',

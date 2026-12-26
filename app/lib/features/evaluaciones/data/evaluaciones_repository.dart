@@ -3,15 +3,13 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../api/matix_client.dart';
 import '../../../core/notif_id.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../universidad/data/supabase_errores.dart';
 import '../domain/evaluacion.dart';
 
-/// Evaluaciones (entregas, exámenes, calificaciones). El recordatorio local
-/// se reprograma igual en ambas implementaciones; solo cambia de dónde salen
-/// los datos (flag `MatixConfig.usaSupabase('universidad')`).
+/// Evaluaciones (entregas, exámenes, calificaciones), en Supabase. Al guardar
+/// se reprograma el recordatorio local.
 abstract class EvaluacionesRepository {
   EvaluacionesRepository(this._notif);
   final NotificacionesService _notif;
@@ -108,35 +106,6 @@ abstract class EvaluacionesRepository {
       debugPrint('Notif (evaluaciones): efecto ignorado por error: $e');
     }
   }
-}
-
-/// Implementación vieja: endpoints del cerebro (FastAPI).
-class EvaluacionesRepositoryCerebro extends EvaluacionesRepository {
-  EvaluacionesRepositoryCerebro(this._client, NotificacionesService notif)
-    : super(notif);
-  final MatixClient _client;
-
-  @override
-  Future<List<Evaluacion>> listar() async {
-    final raw = await _client.getList('/api/v1/evaluaciones');
-    return raw
-        .cast<Map<String, dynamic>>()
-        .map(Evaluacion.fromJson)
-        .toList(growable: false);
-  }
-
-  @override
-  Future<Map<String, dynamic>> _insertar(Map<String, dynamic> fila) =>
-      _client.post('/api/v1/evaluaciones', fila);
-
-  @override
-  Future<Map<String, dynamic>> _patch(
-    String id,
-    Map<String, dynamic> cambios,
-  ) => _client.patch('/api/v1/evaluaciones/$id', cambios);
-
-  @override
-  Future<void> _borrar(String id) => _client.delete('/api/v1/evaluaciones/$id');
 }
 
 /// Implementación nueva: tabla `evaluaciones` de Supabase.

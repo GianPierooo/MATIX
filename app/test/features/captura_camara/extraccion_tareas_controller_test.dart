@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:matix/api/matix_client.dart';
+import 'package:matix/core/error_api.dart';
 import 'package:matix/features/captura_camara/application/extraccion_tareas_controller.dart';
 import 'package:matix/features/captura_camara/data/extraccion_tareas_repository.dart';
 import 'package:matix/features/captura_camara/domain/tarea_propuesta.dart';

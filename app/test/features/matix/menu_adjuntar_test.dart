@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/matix/presentation/widgets/menu_adjuntar.dart';
 
-/// El menú de adjuntar muestra las 5 opciones y devuelve la elegida.
+/// El menú de adjuntar muestra las 4 opciones y devuelve la elegida.
 void main() {
   Future<OpcionAdjuntar?> abrirYToca(WidgetTester tester, String label) async {
     // Superficie tamaño teléfono (el grid usa aspect ratio fijo; en la
@@ -33,7 +33,7 @@ void main() {
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
     // Todas las opciones visibles.
-    expect(find.text('Documento'), findsOneWidget);
+    expect(find.text('Documento'), findsNothing);
     expect(find.text('Foto/Video'), findsOneWidget);
     expect(find.text('Cámara'), findsOneWidget);
     expect(find.text('Audio'), findsOneWidget);
@@ -44,10 +44,6 @@ void main() {
     await tester.pumpAndSettle();
     return elegido;
   }
-
-  testWidgets('muestra las 5 opciones y devuelve Documento', (tester) async {
-    expect(await abrirYToca(tester, 'Documento'), OpcionAdjuntar.documento);
-  });
 
   testWidgets('devuelve Contacto al tocarlo', (tester) async {
     expect(await abrirYToca(tester, 'Contacto'), OpcionAdjuntar.contacto);
