@@ -141,9 +141,18 @@ class _OpcionTile extends StatelessWidget {
             width: 60,
             height: 60,
             decoration: BoxDecoration(
-              color: visual.color.withValues(alpha: 0.16),
+              // Opaco: con transparencia la sombra se ve a través.
+              color: Color.alphaBlend(
+                visual.color.withValues(alpha: 0.16),
+                MatixColors.cardHi,
+              ),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: visual.color.withValues(alpha: 0.32)),
+              border: Border.all(
+                color: Color.alphaBlend(
+                  visual.color.withValues(alpha: 0.32),
+                  MatixColors.cardHi,
+                ),
+              ),
               boxShadow: [
                 BoxShadow(
                   color: visual.color.withValues(alpha: 0.22),
