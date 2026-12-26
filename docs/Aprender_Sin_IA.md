@@ -49,13 +49,12 @@ semana o más; aquí el peso baja de a pocos.
    `fuentesSabido` (`features/aprender/providers/lo_que_sabe_providers.dart`).
    Si se debe poder pausar, súmala a `_pausables` de la pantalla.
 
+Ya conectado: la ruta `aprender` (`main.dart`), la fila en Más y la frase de la
+semana en Hoy (`avisosAprenderProvider`). Sale solo el día en que Matix la dice y
+va con `soloHoy`: ni notificación, ni bandeja, ni widget.
+
 Pendiente de otras sesiones:
 
-- **REDISEÑO**: agregar `avisosAprenderProvider` a `_fuentes` de
-  `hoy/providers/avisos_hoy_providers.dart`. Sale solo el día en que Matix dice
-  la frase. Hasta entonces la frase se ve únicamente en la pantalla.
-- **APP**: abrir `LoQueSabeScreen` con la ruta `aprender` en `main.dart` y una
-  fila propia en Ajustes. Hoy se entra por Atajos.
 - **VOZ**: `lo_aprendido.dart` ya no se usa en la app (solo en pruebas) y se
   puede borrar; respetar `memoria.estaPausada(AreaAprender.chat)` para que la
   pausa valga también en el chat.

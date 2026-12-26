@@ -21,10 +21,10 @@
 > lo cambias, baja. Plata nunca se decide sola. Dos primeros usos: Anotar gasto
 > ofrece la categoría y la cuenta de siempre de cada comercio (la cuenta ahora se
 > ve y se cambia ahí), y Nueva tarea pone la hora a la que de verdad terminas cosas
-> así en vez de las 9. "Lo que Matix sabe de ti" (se entra por Atajos) reúne lo
+> así en vez de las 9. "Lo que Matix sabe de ti" (en Más y en Atajos) reúne lo
 > aprendido, con el porqué, corregir, olvidar una o todo y pausar. En una persona
 > inventada de 60 días acertó 93 % en categoría, 88 % en cuenta y 83 % en hora. Sin
-> migraciones. Sin probar en teléfono. Falta que Hoy muestre la frase de la semana.
+> migraciones. Sin probar en teléfono. Hoy muestra una frase por semana, un solo día.
 > Detalle y cómo se conecta otra área: `docs/Aprender_Sin_IA.md`.
 >
 > **SIN IA DE VERDAD, LIMPIEZA (26-dic-2026):** se borró el código viejo de IA

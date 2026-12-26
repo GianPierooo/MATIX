@@ -22,6 +22,7 @@ import 'features/eventos/presentation/calendario_screen.dart';
 import 'features/ejercicio/presentation/entreno_screen.dart';
 import 'features/sueno/application/acciones_sueno.dart';
 import 'features/sueno/presentation/sueno_screen.dart';
+import 'features/aprender/presentation/lo_que_sabe_screen.dart';
 import 'features/asistente/conversar/como_te_fue_sheet.dart';
 import 'features/avisos/application/mover_vencidas_hoy.dart';
 import 'features/avisos/application/salida_vencidas.dart';
@@ -790,6 +791,11 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // pantalla, reusando la cadena probada de rendición de cuentas.
       final idc = tareaIdDeCompletar(payload);
       if (idc != null) unawaited(_completarDesdeWidget(idc));
+    } else if (payload == 'aprender') {
+      // La frase de la semana en Hoy: abre lo que Matix sabe de ti.
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const LoQueSabeScreen()),
+      );
     } else if (payload == 'calendario') {
       // Widget Calendario: el encabezado del mes abre el calendario.
       _navigatorKey.currentState?.push(

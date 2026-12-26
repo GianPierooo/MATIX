@@ -26,6 +26,8 @@ import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/finanzas/domain/planificacion.dart';
 import 'package:matix/features/finanzas/presentation/gasto_rapido_sheet.dart';
 import 'package:matix/features/finanzas/providers/movimientos_providers.dart';
+import 'package:matix/features/hoy/presentation/hoy_bloques.dart';
+import 'package:matix/features/hoy/providers/avisos_hoy_providers.dart';
 import 'package:matix/features/tareas/data/tareas_repository.dart';
 import 'package:matix/features/tareas/domain/aprendido_tareas.dart';
 import 'package:matix/features/tareas/domain/selectores.dart';
@@ -56,9 +58,9 @@ Future<void> _fuentes() async {
   if (_capturas == null || dir == null) return;
   Future<ByteData> f(String n) async =>
       ByteData.sublistView(File('$dir/$n').readAsBytesSync());
-  await (FontLoader('MaterialIcons')
-        ..addFont(f('MaterialIcons-Regular.otf')))
-      .load();
+  await (FontLoader(
+    'MaterialIcons',
+  )..addFont(f('MaterialIcons-Regular.otf'))).load();
   await (FontLoader('Roboto')
         ..addFont(f('Roboto-Regular.ttf'))
         ..addFont(f('Roboto-Bold.ttf')))
@@ -268,10 +270,7 @@ void main() {
       await abrir(t, const LoQueSabeScreen(), brillo: brillo);
       expect(find.text('Super Norte va en Mercado'), findsOneWidget);
       expect(find.text('En Super Norte pagas con Banco'), findsOneWidget);
-      expect(
-        find.text('Tus últimas 5 veces. Te lo ofrezco'),
-        findsNWidgets(2),
-      );
+      expect(find.text('Tus últimas 5 veces. Te lo ofrezco'), findsNWidgets(2));
       await _foto(t, 'sabe_arriba_${brillo.name}');
       await t.scrollUntilVisible(find.text('Olvidar todo'), 300);
       await t.pumpAndSettle();
@@ -280,11 +279,7 @@ void main() {
     });
 
     testWidgets('Anotar gasto ofrece lo de siempre, ${brillo.name}', (t) async {
-      await abrir(
-        t,
-        const Scaffold(body: GastoRapidoSheet()),
-        brillo: brillo,
-      );
+      await abrir(t, const Scaffold(body: GastoRapidoSheet()), brillo: brillo);
       expect(find.text('Sale de Efectivo'), findsOneWidget);
       await t.enterText(find.byKey(const Key('gasto-rapido-monto')), '30');
       await t.enterText(find.byType(TextField).last, 'Super Norte');
@@ -316,7 +311,11 @@ void main() {
       await t.tap(find.text('Mejor otra'));
       await t.pumpAndSettle();
       expect(find.textContaining('9:00 am'), findsWidgets);
-      expect(find.textContaining('6:00 pm'), findsNothing, reason: 'no insiste');
+      expect(
+        find.textContaining('6:00 pm'),
+        findsNothing,
+        reason: 'no insiste',
+      );
       expect(guardada(c).senales.single.gesto, Gesto.deshecho);
       expect(guardada(c).senales.single.tema, temaHora(Asunto.compra));
       expect(t.takeException(), isNull);
@@ -327,7 +326,11 @@ void main() {
     await abrir(t, const LoQueSabeScreen(), letra: 2);
     await t.scrollUntilVisible(find.text('Olvidar todo'), 300);
     expect(t.takeException(), isNull);
-    await abrir(t, const Scaffold(body: SingleChildScrollView(child: GastoRapidoSheet())), letra: 2);
+    await abrir(
+      t,
+      const Scaffold(body: SingleChildScrollView(child: GastoRapidoSheet())),
+      letra: 2,
+    );
     expect(t.takeException(), isNull);
   });
 
@@ -357,9 +360,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('gasto-rapido-cuenta')));
     await t.pumpAndSettle();
-    await t.tap(
-      find.widgetWithText(CheckedPopupMenuItem<String>, 'Billetera'),
-    );
+    await t.tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'Billetera'));
     await t.pumpAndSettle();
     expect(find.text('Sale de Billetera'), findsOneWidget);
     await t.tap(find.text('Mercado'));
@@ -426,6 +427,33 @@ void main() {
     await l.single.alAccionar!();
     await t.pumpAndSettle();
     expect(await c.read(avisosAprenderProvider.future), isEmpty);
+  });
+
+  testWidgets('Hoy la muestra entre lo importante, solo ahí y sin cortarse', (
+    t,
+  ) async {
+    final c = await abrir(
+      t,
+      const Scaffold(
+        body: SingleChildScrollView(
+          padding: EdgeInsets.all(16),
+          child: LoImportanteHoy(),
+        ),
+      ),
+    );
+    final l = [
+      for (final a in await c.read(avisosHoyProvider.future))
+        if (a.id.startsWith('aprender:')) a,
+    ];
+    expect(l, hasLength(1));
+    expect(l.single.soloHoy, isTrue, reason: 'ni notificación ni widget');
+    expect(l.single.ruta, 'aprender');
+    expect(l.single.titulo, isNot(contains('Noté que')));
+    expect(find.text(l.single.titulo), findsOneWidget);
+    await t.tap(find.text('Déjalo así'));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 2)); // el "Hecho" que se va solo
+    expect(guardada(c).senales.single.gesto, Gesto.confirmado);
   });
 
   testWidgets('olvidar todo limpia también lo del chat', (t) async {

@@ -81,8 +81,7 @@ Future<void> olvidarTodoLoSabido(ProviderContainer ref) async {
   final respuestas =
       ref.read(loAprendidoProvider).valueOrNull ?? const <Aprendido>[];
   final correcciones =
-      ref.read(aliasAprendidosProvider).valueOrNull ??
-      const <AliasAprendido>[];
+      ref.read(aliasAprendidosProvider).valueOrNull ?? const <AliasAprendido>[];
   await memoria.olvidarTodo();
   await habitos.olvidarTodo();
   for (final a in respuestas) {
@@ -110,7 +109,7 @@ Future<void> rechazarFrase(MemoriaAprenderNotifier m, Sabido s) async {
 
 /// La frase de la semana, con la forma de un aviso de Hoy. Sale solo el día
 /// en que Matix la dice por primera vez; después queda en la pantalla.
-/// Para mostrarla, Hoy la agrega a sus fuentes de avisos.
+/// Hoy la suma en `avisosHoyProvider`; no va a notificaciones ni widgets.
 final avisosAprenderProvider = FutureProvider<List<AvisoHoy>>((ref) async {
   final memoria = ref.watch(memoriaAprenderProvider);
   final notifier = ref.read(memoriaAprenderProvider.notifier);
@@ -135,9 +134,11 @@ final avisosAprenderProvider = FutureProvider<List<AvisoHoy>>((ref) async {
       id: 'aprender:${s.id}',
       area: s.area == AreaAprender.plata ? AreaAviso.plata : AreaAviso.tareas,
       prioridad: 20,
-      titulo: s.pregunta!,
+      // En Hoy cada línea se corta: va lo aprendido en corto, no la pregunta
+      // entera (esa está en la pantalla que abre al tocar).
+      titulo: s.texto,
       detalle: s.porque,
-      accion: 'Sí, déjalo así',
+      accion: 'Déjalo así',
       ruta: 'aprender',
       soloHoy: true,
       alAccionar: () => aceptarFrase(notifier, s),

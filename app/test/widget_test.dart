@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:matix/core/notificaciones_service.dart';
+import 'package:matix/features/aprender/presentation/lo_que_sabe_screen.dart';
 import 'package:matix/main.dart';
 
 Widget _appBajoScope() => const ProviderScope(child: MatixApp());
@@ -97,4 +99,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('Lo que Matix sabe de ti se abre desde un aviso de Hoy',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_appBajoScope());
+    await tester.pump();
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(notificacionesServiceProvider)
+        .abrirPayload('aprender');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.byType(LoQueSabeScreen), findsOneWidget);
+  });
+
+  testWidgets('Lo que Matix sabe de ti tiene su fila en Más',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_appBajoScope());
+    await tester.tap(find.text('Más').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+    final fila = find.text('Lo que Matix sabe de ti');
+    await Scrollable.ensureVisible(tester.element(fila), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(fila);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.byType(LoQueSabeScreen), findsOneWidget);
+  });
 }

@@ -78,7 +78,7 @@ Matix aprende sin IA (26-dic-2026, `docs/Aprender_Sin_IA.md`):
 - ✅ Motor común `core/aprender/` con niveles, porqué, olvido, pausa y topes.
 - ✅ Categoría y cuenta por comercio en Anotar gasto; hora real en Nueva tarea.
 - ✅ Pantalla "Lo que Matix sabe de ti" y simulación de 60 días.
-- ⏳ Hoy: mostrar la frase de la semana (REDISEÑO). Ajustes: entrada propia (APP).
+- ✅ La frase de la semana sale en Hoy (ni notificación ni widget) y hay fila en Más.
 - ⏳ Siguientes usos: lo aplazado 3 veces, avisos que siempre ignoras, comidas y
   entrenos por día.
 - ⏳ Probar en el teléfono.

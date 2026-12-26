@@ -189,6 +189,8 @@ class _FilaAvisoState extends ConsumerState<_FilaAviso> {
 
   Future<void> _accionar() async {
     if (_hecho || _corriendo) return;
+    // La fila puede irse (o sales de Hoy) antes de que acabe el "Hecho".
+    final app = ProviderScope.containerOf(context, listen: false);
     setState(() => _corriendo = true);
     final ok = await accionarAviso(context, ref, widget.aviso);
     if (!mounted) return;
@@ -200,7 +202,7 @@ class _FilaAvisoState extends ConsumerState<_FilaAviso> {
       await Future<void>.delayed(
         duracionMov(context, const Duration(milliseconds: 1100)),
       );
-      ref.invalidate(avisosHoyProvider);
+      app.invalidate(avisosHoyProvider);
     }
   }
 
