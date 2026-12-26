@@ -162,6 +162,38 @@ void main() {
     });
   });
 
+  test('una cosa que se tragó a la siguiente no va marcada', () {
+    const s = 'me compré un libro de segunda por 18 soles está un poco subrayado '
+        'pero no importa lo empiezo esta noche y mi hermana me debe todavía 15 '
+        'soles del último que le conseguí';
+    final r = leerRelato(s, ahoraBanco);
+    final i = r.cosas.indexWhere((c) => c.monto == 18);
+    expect(r.fuera, contains(i), reason: '${r.cosas}');
+    expect(r.sueltos.join(), contains('lo empiezo'));
+  });
+
+  test('un gasto de un día ya pasado "para mi hijo" no es algo por pagar', () async {
+    final m = MundoVoz(conversa: true, conFijos: false, confirma: true);
+    await m.chat.enviar(
+      historial: const [],
+      mensaje: 'el lunes gasté noventa en zapatillas para mi hijo',
+    );
+    expect(m.movs.lista.single.monto, 90);
+    expect(m.tarjeta.actual, isNull);
+  });
+
+  test('un gasfitero a las nueve es de la mañana; otra cosa se pregunta', () async {
+    for (final (s, pregunta) in const [
+      ('recuérdame mañana a las nueve llamar al gasfitero', false),
+      ('recuérdame mañana a las nueve llamar a Rosa', true),
+    ]) {
+      final m = MundoVoz(conversa: true, conFijos: false, confirma: true);
+      final t = await m.chat.enviar(historial: const [], mensaje: s);
+      expect((await m.tareas.listar()).length, 1, reason: s);
+      expect(t.respuesta.contains('de la noche?'), pregunta, reason: t.respuesta);
+    }
+  });
+
   test('en pausa no usa ni aprende; lo enseñado a propósito sí queda', () async {
     var pausa = false;
     final r = AprendizajeRepository(

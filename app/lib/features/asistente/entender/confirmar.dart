@@ -26,8 +26,14 @@ bool suenaADeudaOFuturo(String dicho, DateTime ahora) {
     return true;
   }
   final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
-  return RegExp(r'\b(?:para|hasta|antes\s+de)\s').hasMatch(n) &&
-      (plazoDicho(dicho, hoy)?.dia.isAfter(hoy) ?? false);
+  final p = plazoDicho(dicho, hoy);
+  if (p == null || !p.dia.isAfter(hoy)) return false;
+  // El plazo es el día que va con "para": "el lunes gasté 90 en zapatillas
+  // para mi hijo" ya pasó.
+  return RegExp(r'\b(?:para|hasta|antes\s+de)\s+(?:(?:el|la|los|las|este|esta|fin\s+de)\s+)*$')
+          .hasMatch(normFecha(dicho.substring(0, p.ini))) ||
+      RegExp(r'^\s*(?:para|hasta|antes\s+de)\b')
+          .hasMatch(normFecha(dicho.substring(p.ini)));
 }
 
 /// ¿Hay que verla en la tarjeta antes de guardarla?

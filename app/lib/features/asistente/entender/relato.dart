@@ -173,7 +173,7 @@ Relato leerRelato(String dicho, DateTime ahora) {
   ];
   if (todo.length > 1 &&
       todo.length >= trozos.length &&
-      todo.every((c) => c.segura || c.inicio != null) &&
+      todo.every((c) => (c.segura || c.inicio != null) && !_tragoOtra(c)) &&
       confianzaDe(dicho, todo, ahora).alta) {
     return Relato(todo, const {}, const []);
   }
@@ -210,9 +210,7 @@ Relato leerRelato(String dicho, DateTime ahora) {
       }
       // Dos montos o demasiadas palabras: esta se tragó a la que sigue. Se
       // ofrece sin marcar y se señala el trozo.
-      final tragada = !c.tipo.esPlata && c.texto.split(' ').length > 16 ||
-          c.tipo.esPlata && c.texto.split(' ').length > 12 ||
-          montosDichos(normFecha(c.texto)).length > 1;
+      final tragada = _tragoOtra(c);
       if (tragada) falta = true;
       if (duda >= Confianza.tope || !cuadra || tragada) fuera.add(dentro.length);
       dentro.add(c);
@@ -231,6 +229,23 @@ Relato leerRelato(String dicho, DateTime ahora) {
     dentro.add(c);
   }
   return Relato(dentro, fuera, sueltos);
+}
+
+/// ¿Esta cosa se quedó también con la que sigue?
+bool _tragoOtra(Cosa c) {
+  final n = normFecha(c.texto);
+  final montos = montosDichos(n).length, palabras = c.texto.split(' ').length;
+  return palabras > (c.tipo.esPlata ? 12 : 16) ||
+      montos > 1 ||
+      // Una cita o una tarea con plata dentro: ahí había un gasto.
+      montos > 0 && (c.tipo == TipoCosa.evento || c.tipo == TipoCosa.tarea) ||
+      _variosTiempos(n);
+}
+
+/// Dos días o dos horas en una sola cosa: una de las dos es de otra.
+bool _variosTiempos(String n) {
+  final ts = tiemposDe(n);
+  return ts.where((t) => t.dia).length > 1 || ts.where((t) => t.hora).length > 1;
 }
 
 bool _misma(Cosa a, Cosa b) {

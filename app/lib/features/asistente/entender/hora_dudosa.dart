@@ -16,7 +16,7 @@ final _deManana = RegExp(
 
 /// Atienden de día.
 final _atienden = RegExp(
-  '\\b(?:banco|agencia|bcp|bbva|interbank|scotiabank|clinica|hospital|posta|consultorio|doctora?|medic[oa]|dentista|odontolog[oa]|oculista|pediatra|analisis|sangre|ecografia|radiografia|vacuna(?:r(?:me|lo|la)?)?|mercado|ferreteria|imprenta|taller|veterinari[oa]|[a-z]+olog[oa]|$oficinaDicha)\\b',
+  '\\b(?:banco|agencia|bcp|bbva|interbank|scotiabank|clinica|hospital|posta|consultorio|doctora?|medic[oa]|dentista|odontolog[oa]|oculista|pediatra|analisis|sangre|ecografia|radiografia|vacuna(?:r(?:me|lo|la)?)?|mercado|ferreteria|imprenta|taller|veterinari[oa]|[a-z]+olog[oa]|gasfiter[oa]|electricista|tecnic[oa]|carpinter[oa]|cerrajer[oa]|albanil|mecanic[oa]|pintor|contador[a]?|abogad[oa]|notari[oa]|$oficinaDicha)\\b',
 );
 final _trabajo = RegExp(
   r'\b(?:trabajo|chamba|oficina|jef[ea]|clientes?|proveedor(?:es)?|entrevista|capacitacion|planta|almacen|obra)\b',

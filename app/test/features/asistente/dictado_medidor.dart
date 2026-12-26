@@ -109,6 +109,7 @@ class FilaDictado {
     this.tipo, {
     this.tarjeta = false,
     this.clara = false,
+    this.fija = false,
     this.cuenta = const {},
   });
 
@@ -117,6 +118,9 @@ class FilaDictado {
 
   /// Salió la tarjeta, y si el banco dice que la frase estaba clara.
   final bool tarjeta, clara;
+
+  /// Lleva pago, deuda o meta: la tarjeta sale siempre, no es molestia.
+  final bool fija;
   final String frase, por, tipo;
   final NotaDictado nota;
 }
@@ -340,6 +344,7 @@ Future<FilaDictado> revisarDictado(
     tarjeta: huboTarjeta,
     cuenta: cuenta,
     clara: f['clara'] == true,
+    fija: cosas.any((c) => _confirmables.contains(c['tipo'])),
   );
 }
 
@@ -352,6 +357,9 @@ class MedidaDictado {
   int get claras => filas.where((f) => f.clara).length;
   int get clarasConTarjeta =>
       filas.where((f) => f.clara && f.tarjeta).length;
+  int get _libres => filas.where((f) => f.clara && !f.fija).length;
+  int get _libresConTarjeta =>
+      filas.where((f) => f.clara && !f.fija && f.tarjeta).length;
   Map<String, int> get cosas {
     final r = <String, int>{};
     for (final f in filas) {
@@ -369,7 +377,8 @@ class MedidaDictado {
       'errores en silencio $enSilencio, vistos en la tarjeta ${cuantas(NotaDictado.visto)}, '
       'dijo que no pudo ${cuantas(NotaDictado.aviso)}, '
       'leves ${cuantas(NotaDictado.suave)}, molestó de más $deMas; '
-      'con tarjeta $conTarjeta, claras con tarjeta $clarasConTarjeta de $claras; '
+      'con tarjeta $conTarjeta, claras con tarjeta $clarasConTarjeta de $claras '
+      '(sin pago, deuda ni meta $_libresConTarjeta de $_libres); '
       'cosas $cosas';
   String get fallas => [
     for (final n in NotaDictado.values.reversed)
