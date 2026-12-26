@@ -12,6 +12,7 @@ import 'package:matix/features/eventos/domain/evento.dart';
 import 'package:matix/features/matix/data/matix_chat_repository.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
 
+import 'avisos_planeados.dart';
 import 'voz_chat.dart';
 
 void main() {
@@ -63,6 +64,180 @@ void main() {
       await m.ultimo.deshacer!.ejecutar();
       final quedan = await m.tareas.listar();
       expect(quedan.where((t) => t.recordarEn != null), isEmpty);
+    });
+  });
+
+  group('una parte del día termina con hora y aviso programado', () {
+    Future<Map<String, DateTime>> plan() async => avisosPlaneados(
+      await m.tareas.listar(),
+      await m.eventos.listar(),
+      fechas.limaAInstante(ahoraBanco),
+    );
+    // Hora de pared del único aviso programado.
+    Future<(int, int, int)> suena() async {
+      final d = fechas.ahoraLima((await plan()).values.single);
+      return (d.day, d.hour, d.minute);
+    }
+
+    test('propone horas con botones y ya queda con aviso', () async {
+      const casos = {
+        'mañana temprano': (['7 am', '8 am', '9 am'], (18, 6, 45)),
+        'mañana en la tarde': (['3 pm', '4 pm', '5 pm'], (18, 14, 45)),
+        'en la tarde': (['3 pm', '4 pm', '5 pm'], (17, 14, 45)),
+        'en la noche': (['7 pm', '8 pm', '9 pm'], (17, 18, 45)),
+      };
+      for (final MapEntry(key: dice, value: (horas, aviso)) in casos.entries) {
+        m = MundoVoz(conversa: true);
+        await di('llamar al banco');
+        await di(dice);
+        expect(botones().take(3), horas, reason: dice);
+        // Aunque cierre la app aquí, ya va a sonar.
+        expect(await suena(), aviso, reason: dice);
+        expect(await di('Así está bien'), contains(horas.first), reason: dice);
+        expect(await suena(), aviso, reason: dice);
+      }
+    });
+
+    test('elegir otra hora o cambiar de parte del día mueve el aviso', () async {
+      await di('llamar al banco');
+      await di('mañana en la tarde');
+      await di('5 pm');
+      expect(await suena(), (18, 16, 45));
+      m = MundoVoz(conversa: true);
+      await di('llamar al banco');
+      await di('mañana en la tarde');
+      await di('en la noche mejor');
+      expect(await suena(), (18, 18, 45));
+      await di('Así está bien');
+      await di('mejor en la tarde');
+      expect(await suena(), (18, 14, 45));
+    });
+
+    test('no sé y mejor otro día no la dejan muda', () async {
+      await di('llamar al banco');
+      await di('mañana en la tarde');
+      expect(await di('no sé'), contains('3 pm'));
+      expect(await suena(), (18, 14, 45));
+      m = MundoVoz(conversa: true);
+      await di('llamar al banco');
+      await di('mañana en la tarde');
+      await di('mejor el sábado');
+      expect(await suena(), (19, 14, 45));
+    });
+
+    test('con dos iguales pone la suya sin preguntar y deja cambiarla', () async {
+      for (final f in ['al banco', 'a Luis']) {
+        await di('llamar $f');
+        await di('mañana en la tarde');
+        await di('5 pm');
+      }
+      await di('llamar a Ana');
+      final r = await di('el sábado en la tarde');
+      expect(r, contains('5 pm, como siempre'));
+      expect(botones(), isEmpty);
+      final id = (await m.tareas.listar())
+          .firstWhere((t) => t.titulo == 'Llamar a Ana')
+          .id;
+      DateTime pared(DateTime d) => fechas.ahoraLima(d);
+      expect(pared((await plan())['tarea:$id']!).hour, 16);
+      final otra = m.ultimo.correcciones.first;
+      expect(otra.etiqueta, '3 pm');
+      await di(otra.mensaje);
+      expect(pared((await plan())['tarea:$id']!).hour, 14);
+    });
+
+    test('no propone una hora ocupada', () async {
+      await di('dentista mañana de 3 a 4 de la tarde');
+      await di('Así está bien');
+      await di('lavar la ropa');
+      await di('mañana en la tarde');
+      expect(botones(), isNot(contains('3 pm')));
+      expect(botones(), contains('4 pm'));
+    });
+
+    test('reunión: va al calendario y avisa 10 minutos antes', () async {
+      await di('reunión con Ana');
+      await di('el martes en la tarde');
+      expect(await suena(), (22, 14, 50));
+      await di('4 pm');
+      expect(await suena(), (22, 15, 50));
+    });
+
+    test('nunca más de tres preguntas, y la hora queda puesta', () async {
+      for (final f in ['renovar mi brevete', 'pagar la luz', 'reunión con Ana']) {
+        m = MundoVoz(conversa: true);
+        await di(f);
+        var n = 0;
+        while (botones().isNotEmpty && n < 9) {
+          n++;
+          await di(n.isOdd ? 'mañana en la tarde' : 'mañana en la noche');
+        }
+        expect(n, inInclusiveRange(1, 4), reason: f);
+        expect(m.charla!.charla!.hechas, lessThanOrEqualTo(3), reason: f);
+        expect(await plan(), hasLength(1), reason: f);
+      }
+    });
+
+    test('temprano al anotar: Así está bien también deja aviso', () async {
+      await di('mañana temprano ir al mercado');
+      expect(await di('Así está bien'), contains('7 am'));
+      expect(await suena(), (18, 6, 45));
+    });
+
+    test('Deshacer quita la hora y el aviso', () async {
+      await di('llamar al banco');
+      await di('mañana en la tarde');
+      await m.ultimo.deshacer!.ejecutar();
+      expect(await plan(), isEmpty);
+      expect((await unica()).venceEn, isNull);
+    });
+  });
+
+  group('¿dónde es?', () {
+    Future<void> hasta() async {
+      await di('reunión con Ana el martes a las 3');
+      expect(m.ultimo.respuesta, contains('¿Dónde es?'));
+    }
+
+    test('sin sentido: pregunta otra vez, una sola, y no lo guarda', () async {
+      await hasta();
+      expect(await di('qwerty lololo'), contains('¿Dónde es?'));
+      await di('bla bla ble');
+      expect(m.charla!.abierta, isFalse);
+      expect((await evento()).ubicacion, isNull);
+      await hasta();
+      await di('asdf');
+      await di('en el depa de Luis');
+      expect((await evento()).ubicacion, 'El depa de Luis');
+    });
+
+    test('lo que no suena a lugar se muestra y se quita de un toque', () async {
+      await hasta();
+      expect(await di('pizarra morada'), contains('no me suena'));
+      expect((await evento()).ubicacion, 'Pizarra morada');
+      final x = m.ultimo.correcciones.single;
+      expect(x.etiqueta, 'Quitar lugar');
+      await di(x.mensaje);
+      final e = await evento();
+      expect(e.ubicacion, isNull);
+      expect(e.recordatorioOffsetMin, 10);
+    });
+
+    test('un lugar de verdad no molesta', () async {
+      for (final l in [
+        'en el depa de Luis',
+        'donde mi tía',
+        'Av. Arequipa 1200',
+        'la Bisteca',
+        'Starbucks',
+        'por zoom',
+      ]) {
+        m = MundoVoz(conversa: true);
+        await hasta();
+        await di(l);
+        expect(m.ultimo.correcciones, isEmpty, reason: l);
+        expect((await evento()).ubicacion, isNotNull, reason: l);
+      }
     });
   });
 

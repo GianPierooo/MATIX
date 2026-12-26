@@ -31,7 +31,8 @@
 > **AVISOS Y HORAS DUDOSAS (26-dic-2026), sin IA:** si la hora llega respondiendo
 > una pregunta, queda el mismo aviso previo (tarea 15 min, evento 10). "El martes
 > a las 7" sin pista pregunta si es de la mañana o de la noche y lo aprende;
-> "temprano" pregunta la hora. "Crear un curso y venderlo" y "antes que me la
+> "temprano" y "mañana en la tarde" terminan con una hora puesta, su aviso y tres
+> botones para cambiarla. Un lugar que no suena a lugar se quita de un toque. "Crear un curso y venderlo" y "antes que me la
 > corten" son una sola cosa. A ciegas 91,0 %. Falta probarlo en el teléfono.
 >
 > **MATIX CONVERSA (25-dic-2026), sin IA:** después de guardar pregunta lo que

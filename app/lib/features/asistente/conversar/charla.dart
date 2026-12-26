@@ -52,6 +52,7 @@ class Charla {
     this.mensual = false,
     this.separado,
     this.temprano = false,
+    this.propuesta,
     this.aviso = true,
     List<String>? pasos,
     List<Pregunta>? cola,
@@ -89,6 +90,9 @@ class Charla {
   /// Dijo "temprano" sin hora.
   bool temprano;
 
+  /// Dijo "en la tarde" y la hora la puse yo: se pregunta y se puede cambiar.
+  String? propuesta;
+
   /// Si lo que tenga hora lleva su aviso previo (lo apagó en la hoja).
   bool aviso;
 
@@ -124,6 +128,7 @@ class Charla {
     'mensual': mensual,
     'separado': separado?.toIso8601String(),
     'temprano': temprano,
+    'propuesta': propuesta,
     'aviso': aviso,
     'pasos': pasos,
     'nPasos': nPasos,
@@ -150,6 +155,7 @@ class Charla {
     mensual: j['mensual'] == true,
     separado: _f(j['separado']),
     temprano: j['temprano'] == true,
+    propuesta: j['propuesta'] as String?,
     aviso: j['aviso'] != false,
     pasos: (j['pasos'] as List? ?? const []).cast<String>().toList(),
     nPasos: j['nPasos'] as int? ?? 0,

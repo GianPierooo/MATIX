@@ -68,7 +68,9 @@ Future<ChatTurno?> primeraPregunta(
         );
       },
     );
-    return t.opciones == null ? null : t;
+    return t.opciones == null && !t.correcciones.any((x) => Conversador.esAjuste(x.mensaje))
+        ? null
+        : t;
   } catch (_) {
     return null;
   }
@@ -99,7 +101,7 @@ class _PreguntaSheetState extends ConsumerState<PreguntaSheet> {
   final _dictado = DictadoNativoService();
   bool _enviando = false;
   bool _escuchando = false;
-  bool _cerrada = false;
+  late bool _cerrada = !ref.read(conversadorProvider).abierta;
   String? _nota;
 
   @override
@@ -138,6 +140,8 @@ class _PreguntaSheetState extends ConsumerState<PreguntaSheet> {
   }
 
   static const _categoria = 'ponla en la categoría';
+  static bool _seMuestra(ChipCorreccion c) =>
+      c.mensaje.startsWith(_categoria) || Conversador.esAjuste(c.mensaje);
 
   Future<void> _responder(String texto) async {
     final dicho = texto.trim();
@@ -155,9 +159,7 @@ class _PreguntaSheetState extends ConsumerState<PreguntaSheet> {
       invalidarHubEn(cont);
       if (!mounted) return;
       _ctrl.clear();
-      final ofrece = t.correcciones.any(
-        (c) => c.mensaje.startsWith(_categoria),
-      );
+      final ofrece = t.correcciones.any(_seMuestra);
       if (cont.read(conversadorProvider).abierta || (ofrece && !_cerrada)) {
         _cerrada = ofrece && !cont.read(conversadorProvider).abierta;
         setState(() => _turno = t);
@@ -228,7 +230,7 @@ class _PreguntaSheetState extends ConsumerState<PreguntaSheet> {
                 runSpacing: 4,
                 children: [
                   for (final c in _turno.correcciones)
-                    if (c.mensaje.startsWith(_categoria))
+                    if (_seMuestra(c))
                       boton(c.etiqueta, c.mensaje),
                   for (final o in botones) boton(o, o),
                 ],

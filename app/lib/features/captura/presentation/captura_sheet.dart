@@ -614,11 +614,13 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
     // Si la borró en la conversación, Deshacer la trae de vuelta; si no,
     // deshace todo lo anotado.
     final borrada = fin != null && charla.charla == null;
+    // Si deslizó sin contestar, que se vea la hora que quedó puesta.
+    final quedo = fin == null ? charla.resumenPropuesta(ahoraLima()) : null;
     if (fin == null) await charla.cerrar();
     final u = borrada ? fin.deshacer : primero.deshacer;
     _avisar(messenger, nav, [
       CosaGuardada(
-        fin?.respuesta ?? g.mensaje,
+        fin?.respuesta ?? quedo ?? g.mensaje,
         tablas: const ['tareas', 'eventos'],
         herramienta: g.herramienta,
         deshacer: u == null ? null : () async => u.ejecutar(),

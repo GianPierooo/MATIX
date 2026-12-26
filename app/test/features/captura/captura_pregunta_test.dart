@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:matix/core/comandos/fechas_es.dart' as fechas;
 import 'package:matix/features/asistente/conversar/conversador.dart';
 import 'package:matix/features/asistente/conversar/conversar_providers.dart';
 import 'package:matix/features/asistente/entender/entender_providers.dart';
@@ -16,11 +17,13 @@ import 'package:matix/features/planificador/domain/disponibilidad.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agenda/comandos_agenda_test.dart' show MemEventos;
+import '../asistente/avisos_planeados.dart';
 import '../asistente/fakes_asistente.dart';
 import '../asistente/voz_chat.dart' show CuentasVoz, MemAlmacen;
 
 void main() {
   late MemTareas tareas;
+  late MemEventos eventos;
 
   Future<void> anotar(WidgetTester t, String s) async {
     SharedPreferences.setMockInitialValues({});
@@ -28,7 +31,7 @@ void main() {
     t.view.physicalSize = const Size(1200, 2800);
     addTearDown(t.view.reset);
     tareas = MemTareas();
-    final eventos = MemEventos();
+    eventos = MemEventos();
     final nutri = MemNutricion();
     final charla = Conversador(
       tareas: tareas,
@@ -127,6 +130,75 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(TextField), findsNothing);
     expect((await tareas.listar()).single.titulo, 'Lavar la ropa');
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  Future<void> decir(WidgetTester t, String s) async {
+    await t.enterText(find.byType(TextField), s);
+    await t.tap(find.byTooltip('Enviar'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+  }
+
+  Future<DateTime> suena() async => fechas.ahoraLima(
+    avisosPlaneados(
+      await tareas.listar(),
+      await eventos.listar(),
+      DateTime.now().toUtc(),
+    ).values.single,
+  );
+
+  testWidgets('en la tarde: Así está bien deja la hora y el aviso programado', (
+    t,
+  ) async {
+    await anotar(t, 'lavar la ropa');
+    await decir(t, 'mañana en la tarde');
+    for (final h in ['3 pm', '4 pm', '5 pm']) {
+      expect(find.widgetWithText(OutlinedButton, h), findsOneWidget);
+    }
+    await tocar(t, 'Así está bien');
+    expect(find.byType(TextField), findsNothing);
+    expect(find.textContaining('3 pm'), findsOneWidget);
+    final d = await suena();
+    expect((d.hour, d.minute), (14, 45));
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('en la noche: tocar otra hora mueve el aviso', (t) async {
+    await anotar(t, 'lavar la ropa');
+    await decir(t, 'mañana en la noche');
+    await tocar(t, '8 pm');
+    final d = await suena();
+    expect((d.hour, d.minute), (19, 45));
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('cerrar sin contestar la hora: se ve cuál quedó y suena', (
+    t,
+  ) async {
+    await anotar(t, 'mañana temprano lavar la ropa');
+    await t.tapAt(const Offset(10, 10));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.textContaining('7 am'), findsOneWidget);
+    final d = await suena();
+    expect((d.hour, d.minute), (6, 45));
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('un lugar raro se ve en la hoja y se quita de un toque', (
+    t,
+  ) async {
+    await anotar(t, 'reunión con Ana mañana a las 3 de la tarde');
+    await decir(t, 'qwerty lololo');
+    expect(find.textContaining('¿Dónde es?'), findsOneWidget);
+    await decir(t, 'pizarra morada');
+    expect(eventos.lista.single.ubicacion, 'Pizarra morada');
+    await tocar(t, 'Quitar lugar');
+    expect(eventos.lista.single.ubicacion, isNull);
+    final d = await suena();
+    expect((d.hour, d.minute), (14, 50));
     await t.pump(const Duration(seconds: 8));
   });
 

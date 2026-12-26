@@ -31,6 +31,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 - [x] Voz sin IA, tercera ronda (23-dic-2026): «compra huevos y pan» es tarea (antes comida), «se me olvidó anotar que ayer…» conserva el día, «cada fin de mes» es una sola tarea mensual, y un salto de línea separa siempre. Las tareas de fin de mes ya no se corren al pasar por febrero (migración 0123).
 - [x] Matix conversa, sin IA (25-dic-2026): pregunta lo que falta, parte lo grande en pasos, ofrece ratos libres, aprende de las respuestas (0124) y «¿Cómo te fue?» en Hoy. A ciegas 78,3 %.
 - [x] Mismo aviso previo al responder la hora, pregunta mañana o noche (y aprende), y no parte lo que es una sola cosa (26-dic-2026). A ciegas 91,0 %.
+- [x] «Mañana en la tarde» como respuesta deja hora y aviso programado, y un lugar raro no se guarda a ciegas (26-dic-2026).
 - [ ] Probar en el teléfono: Matix conversa (hora dudosa, que el aviso suene, hoja de anotar con voz, retomar una charla, tarjeta de Hoy).
 - [ ] Probar en el teléfono: dictado largo con pausas, micrófono de Pregúntale y Anotar por voz al mantener el ícono.
 - [x] Asistente sin IA, fases 1-6: registro, tubería, fechas ampliadas, preguntas sobre sus datos, utilidades y aprender de correcciones (0110 alias, 0111 lo no entendido). Banco `asistente_es.json` de 470 frases al 100 % (91,5 % en frases nuevas): ya pasa el 95 %; `asistenteLocal` ENCENDIDO por defecto desde el 16-dic-2026 (se apaga con `--dart-define MATIX_ASISTENTE=false`).

@@ -441,7 +441,7 @@ Bancos nuevos (100 frases y 80 respuestas; el cuarto, 120 y 90), escritos sin mi
 El número honesto es el último a ciegas: 91,0 %. El cuarto banco (120 frases y 90
 respuestas) lo escribió un agente aparte sin leer el código; se selló antes de
 corregir y se midió una sola vez. Falla lo que más varía: la clase de asunto en
-frases raras, y dar por respuesta algo sin sentido cuando pregunta el lugar.
+frases raras.
 
 ### Avisos, horas dudosas y frases enteras (26-dic-2026)
 
@@ -453,8 +453,14 @@ frases raras, y dar por respuesta algo sin sentido cuando pregunta el lugar.
   otra a un toque; si no, pregunta con botones. Aprende por asunto en
   `asistente_alias` (tipo `hora`, clave `h7 reunion`): con una respuesta la pone
   primero, con dos iguales ya no pregunta.
-- **"Temprano" no es una hora.** Si lo dice al anotar, pregunta "Temprano, ¿a qué
-  hora?". Si lo dice al responder "¿cuándo?", queda "en la mañana", sin aviso.
+- **Una parte del día termina con hora.** "Mañana en la tarde" o "temprano" como
+  respuesta deja puesta una hora con su aviso y pregunta cuál, con tres botones.
+  Si dice "así está bien", "no sé" o cierra, queda la propuesta y se ve. La hora
+  que repite dos veces para ese asunto (`hora_tarde` en `asistente_habitos`) se
+  pone sin preguntar, con botones para cambiarla. Salta las horas ocupadas y las
+  que ya pasaron. "Temprano" hace lo mismo desde que lo anota.
+- **"¿Dónde es?"** Lo que no tiene sentido no se guarda: vuelve a preguntar una
+  vez. Lo que no suena a lugar se guarda, lo dice y trae el botón "Quitar lugar".
 - **Una sola cosa** (`separar.dart`): "antes que me la corten", o un segundo verbo
   que apunta a lo mismo ("y venderlo", "y llevarla a la oficina"). Siguen siendo
   dos si no concuerda, si nombra a otro ("llamarlo a Luis") o si cada lado trae su

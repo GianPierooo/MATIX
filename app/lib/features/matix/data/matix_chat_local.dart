@@ -387,7 +387,8 @@ class MatixChatLocal implements MatixChatRepository {
       final paso =
           charla.abierta &&
               _chips.contains(mensaje) &&
-              !mensaje.startsWith('ponla en la categoría')
+              !mensaje.startsWith('ponla en la categoría') &&
+              !Conversador.esAjuste(mensaje)
           ? const PasoCharla.otraCosa()
           : await charla.responder(mensaje, ahora, memoria: memoria);
       if (paso != null && paso.otraCosa) {

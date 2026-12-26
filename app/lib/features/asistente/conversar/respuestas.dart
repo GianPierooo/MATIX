@@ -52,12 +52,16 @@ class Respuesta {
     this.si,
     this.monto,
     this.texto,
+    this.dudoso = false,
   });
   final Que que;
   final DateTime? dia;
 
   /// Día y hora de pared, si dijo la hora.
   final DateTime? inicio;
+
+  /// Un lugar que no me suena: se guarda, pero se muestra para quitarlo.
+  final bool dudoso;
 
   /// La otra mitad del día, si no dijo cuál.
   final DateTime? alternativa;
@@ -386,7 +390,17 @@ Respuesta? _fecha(
     Que.dato,
     dia: dia,
     inicio: inicio,
-    franja: l.franja,
+    franja:
+        l.franja ??
+        // "en la tarde" a secas, "mejor en la noche".
+        (inicio != null
+            ? null
+            : switch (RegExp(
+                r'\b(?:(?:en|por|de)\s+la|esta)\s+(manana|tarde|noche)\b',
+              ).firstMatch(n)?.group(1)) {
+                'manana' => 'mañana',
+                final f => f,
+              }),
     alternativa: inicio == null || otra == null || otra.hour == inicio.hour
         ? null
         : inicio.add(Duration(hours: inicio.hour < 12 ? 12 : -12)),
@@ -605,6 +619,24 @@ int? minutosDichos(String texto) {
 }
 
 /// Un lugar o un primer paso, con sus palabras.
+/// Teclas al azar, sílabas repetidas, risas: no es ningún sitio.
+final _sinSentido = RegExp(
+  r'qwert|asdf|zxcv|\b[b-df-hj-np-tv-z]{4,}\b|([a-z]{2})[a-z]{0,2}\1\1|^(?:(?:bla|ble|bli|blo|blu|ja|je|ji|la|na|ta)+\s*){2,}$',
+);
+
+final _sitio = RegExp(
+  r'\b(?:casa|depa|departamento|cuarto|sala|oficina|trabajo|chamba|local|taller|tienda|bodega|mercado|mall|centro|cc|plaza|parque|playa|piscina|club|cancha|estadio|gym|gimnasio|uni|universidad|facultad|instituto|colegio|academia|nido|aula|salon|auditorio|biblioteca|laboratorio|clinica|hospital|posta|consultorio|farmacia|banco|agencia|notaria|municipalidad|muni|comisaria|embajada|iglesia|parroquia|capilla|cementerio|hotel|hostal|restaurante?|resto|cafe|cafeteria|bar|chifa|polleria|cevicheria|pizzeria|panaderia|discoteca|cine|teatro|museo|terminal|aeropuerto|estacion|paradero|metro|puente|ovalo|esquina|cruce|puerta|entrada|piso|edificio|torre|condominio|sede|sucursal|campus|barrio|distrito|jiron|jr|av|avenida|calle|pasaje|malecon|urbanizacion|km|carretera|virtual|online|zoom|meet|teams|skype|whatsapp|videollamada|llamada|telefono|internet|link|remoto|starbucks|tambo|kfc|bembos|larcomar|jockey|plazavea|tottus|metro|real\s+plaza|open\s+plaza|lima|miraflores|barranco|surco|surquillo|san\s+[a-z]+|santa\s+[a-z]+|la\s+molina|lince|brena|jesus\s+maria|magdalena|pueblo\s+libre|callao|chorrillos|comas|los\s+olivos|independencia|ate|rimac|la\s+victoria|chosica|lurin|villa\s+[a-z]+|cusco|arequipa|trujillo|piura|chiclayo|ica|huancayo|tacna|[a-z]{3,}eria)\b',
+);
+
+/// ¿Suena a un sitio? "en el depa", "donde Luis", "Av. Arequipa 1200", "la
+/// Bisteca" (con mayúscula). Lo demás se guarda, pero se avisa.
+bool pareceLugar(String dicho, String t) =>
+    _sitio.hasMatch(normFecha(t)) ||
+    RegExp(
+      r'^(?:donde|frente|cerca|al\s+(?:frente|lado|costado)|afuera|adentro|alla\s+en|(?:queda|quedamos|es|sera|seria|nos\s+vemos)?\s*en)\s',
+    ).hasMatch(normFecha(dicho)) ||
+    RegExp(r'\s[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,}|\s\d{2,}').hasMatch(t);
+
 Respuesta? _libre(
   String texto,
   String n,
@@ -625,9 +657,11 @@ Respuesta? _libre(
   final k = normFecha(t);
   if (k.length < 3 || !RegExp(r'[a-z]{3}').hasMatch(k)) return null;
   if (RegExp(
-    r'^(?:ja|je|ji|asd|bla)+[a-z]*$|^(?:jaja|jeje|xd|lol|asdf)',
-  ).hasMatch(k))
+        r'^(?:ja|je|ji|asd|bla)+[a-z]*$|^(?:jaja|jeje|xd|lol|asdf)',
+      ).hasMatch(k) ||
+      !verbo && _sinSentido.hasMatch(k)) {
     return null;
+  }
   if (verbo) {
     final ok =
         RegExp(
@@ -656,5 +690,9 @@ Respuesta? _libre(
         !RegExp(r'^(?:bar|lugar|taller|hogar|mar)\b').hasMatch(k))
       return null;
   }
-  return Respuesta(Que.dato, texto: t[0].toUpperCase() + t.substring(1));
+  return Respuesta(
+    Que.dato,
+    texto: t[0].toUpperCase() + t.substring(1),
+    dudoso: !verbo && !pareceLugar(texto.trim(), t),
+  );
 }

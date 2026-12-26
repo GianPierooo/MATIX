@@ -149,16 +149,34 @@ class Habitos {
   String? franja(Asunto a) => _usual(a, 'franja');
 
   /// La última hora que dijo cuando algo era "temprano": (hora, minuto).
-  (int, int)? get temprano {
-    final v = filas
-        .where((f) => f.que == 'temprano' && f.valor != null)
-        .firstOrNull
-        ?.valor
-        ?.split(':');
+  (int, int)? get temprano => _hora(_horasDe('temprano'));
+
+  /// La misma, si las dos últimas veces dijo la misma: ya no hace falta
+  /// preguntar.
+  (int, int)? get tempranoFijo => _fija(_horasDe('temprano'));
+
+  /// La última hora que dijo para [a] en esa parte del día, y la que repitió.
+  (int, int)? hora(Asunto a, String franja) =>
+      _hora(_horasDe(queHora(franja), a));
+  (int, int)? horaFija(Asunto a, String franja) =>
+      _fija(_horasDe(queHora(franja), a));
+
+  static String queHora(String franja) => 'hora_${normFecha(franja)}';
+
+  List<Habito> _horasDe(String que, [Asunto? a]) => [
+    for (final f in filas)
+      if (f.que == que && (a == null || f.asunto == a) && f.valor != null) f,
+  ];
+
+  static (int, int)? _hora(List<Habito> l) {
+    final v = l.firstOrNull?.valor?.split(':');
     if (v == null || v.length != 2) return null;
     final h = int.tryParse(v[0]), m = int.tryParse(v[1]);
     return h == null || m == null ? null : (h, m);
   }
+
+  static (int, int)? _fija(List<Habito> l) =>
+      l.length >= 2 && l[0].valor == l[1].valor ? _hora(l) : null;
 
   // ── Preguntas que salta ──────────────────────────────────────────────────
 
@@ -205,7 +223,9 @@ class Habitos {
       out.add(
         Aprendido(
           'Temprano, para ti, es a las ${t.$1}:${t.$2.toString().padLeft(2, '0')}',
-          'Te la ofrezco primero cuando dices «temprano»',
+          tempranoFijo == null
+              ? 'Te la ofrezco primero cuando dices «temprano»'
+              : 'La pongo sola cuando dices «temprano»',
           seguro: true,
           filas: filas.where((f) => f.que == 'temprano').toList(),
         ),
@@ -237,6 +257,18 @@ class Habitos {
             'Casi siempre, en tus últimas $deUltimas respuestas',
             seguro: true,
             filas: _de(a, 'franja').toList(),
+          ),
+        );
+      }
+      for (final x in const ['mañana', 'tarde', 'noche']) {
+        final k = horaFija(a, x);
+        if (k == null) continue;
+        out.add(
+          Aprendido(
+            'En la $x, tus ${a.plural} van a las ${k.$1}:${k.$2.toString().padLeft(2, '0')}',
+            'La pongo sola cuando dices «en la $x»',
+            seguro: true,
+            filas: _de(a, queHora(x)).toList(),
           ),
         );
       }
