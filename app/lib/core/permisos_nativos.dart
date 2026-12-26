@@ -1,14 +1,15 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Puente Dart al canal nativo `wakeword_bg` de Android. El wake word ("oye
-/// Matix") se retiró (13-dic-2026) y el modo manos libres se quitó con la IA
-/// (26-dic-2026): de este canal quedan los permisos que usan los avisos.
+/// Puente Dart al canal nativo `dev.matix.matix/permisos` de Android: los
+/// permisos de alarmas exactas y de pantalla completa que usan los avisos y la
+/// alarma de Sueño.
 ///
 /// Solo Android. En otras plataformas los `invokeMethod` lanzan
 /// MissingPluginException, que atrapamos: la app sigue normal.
-class WakeWordBgService {
-  static const _canal = MethodChannel('dev.matix.matix/wakeword_bg');
+class PermisosNativos {
+  static const _canal = MethodChannel('dev.matix.matix/permisos');
 
   /// ¿La app puede usar full-screen intents? (Android 14+ requiere permiso
   /// especial.) La alarma de sueño lo necesita para sonar a pantalla completa.
@@ -25,7 +26,7 @@ class WakeWordBgService {
     try {
       await _canal.invokeMethod('pedirFullScreenIntent');
     } catch (e) {
-      debugPrint('bg: error pedir full-screen intent: $e');
+      debugPrint('permisos: error pedir full-screen intent: $e');
     }
   }
 
@@ -46,7 +47,11 @@ class WakeWordBgService {
     try {
       await _canal.invokeMethod('pedirAlarmasExactas');
     } catch (e) {
-      debugPrint('bg: error pedir alarmas exactas: $e');
+      debugPrint('permisos: error pedir alarmas exactas: $e');
     }
   }
 }
+
+final permisosNativosProvider = Provider<PermisosNativos>(
+  (ref) => PermisosNativos(),
+);

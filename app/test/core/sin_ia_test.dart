@@ -61,8 +61,6 @@ const _hostsPermitidos = {
   'cdn.jsdelivr.net',
   // Wikipedia en las respuestas del asistente.
   'es.wikipedia.org',
-  // Abrir WhatsApp con un número.
-  'wa.me',
   // Ejemplo en un comentario.
   'example.com',
 };

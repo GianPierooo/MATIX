@@ -32,7 +32,6 @@ import '../data/matix_chat_repository.dart';
 import '../domain/mensaje.dart';
 import '../domain/respuesta_asistente.dart';
 import 'asistente_providers.dart';
-import 'dispositivo_providers.dart';
 import 'navegacion_matix_provider.dart';
 import '../../../core/error_amable.dart';
 
@@ -219,7 +218,7 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
   }
 
   /// Inserta una nota de Matix (rol assistant) en el chat SIN llamar al
-  /// cerebro. La usan las acciones de dispositivo (p. ej. PC) para que el
+  /// cerebro, para que el
   /// RESULTADO REAL — abrí / no pude / lo bloqueé — quede en la conversación y
   /// no solo en un toast efímero. Honestidad: el chat refleja lo que de verdad
   /// pasó, después de que pasó.
@@ -383,12 +382,6 @@ class ChatMatixNotifier extends Notifier<EstadoChatMatix> {
       final destino = seccionMatixDeString(turno.navegacion);
       if (destino != null) {
         ref.read(objetivoNavegacionProvider.notifier).state = destino;
-      }
-      // Acción de teléfono propuesta este turno (Capa 6 · Fase 1): la UI la
-      // confirma (si hace falta) y lanza el Intent nativo. One-shot.
-      if (turno.accionDispositivo != null) {
-        ref.read(accionDispositivoProvider.notifier).state =
-            turno.accionDispositivo;
       }
     } catch (e) {
       if (_esTransitorio(e)) {

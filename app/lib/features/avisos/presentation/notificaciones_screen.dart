@@ -11,7 +11,7 @@ import '../../../core/notificaciones_service.dart';
 import '../../../core/plataforma.dart';
 import '../../../theme/matix_colors.dart';
 import '../../push/application/entrega_background_service.dart';
-import '../../wakeword/providers/wakeword_providers.dart';
+import '../../../core/permisos_nativos.dart';
 import '../../nutricion/application/recordatorios_nutricion.dart'
     show aplicarRecordatorioPeso;
 import '../avisos_locales.dart';
@@ -58,7 +58,7 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
     if (esAndroid) {
       try {
         exactas = await ref
-            .read(wakeWordBgServiceProvider)
+            .read(permisosNativosProvider)
             .puedeAlarmasExactas();
       } catch (_) {}
     }
@@ -81,7 +81,7 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
 
   Future<void> _arreglarExactas() async {
     try {
-      await ref.read(wakeWordBgServiceProvider).pedirAlarmasExactas();
+      await ref.read(permisosNativosProvider).pedirAlarmasExactas();
     } catch (_) {
       await ref
           .read(notificacionesServiceProvider)

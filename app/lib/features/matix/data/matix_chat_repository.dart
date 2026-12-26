@@ -5,7 +5,6 @@
 
 import '../domain/mensaje.dart';
 import '../domain/respuesta_asistente.dart';
-import 'accion_dispositivo.dart';
 
 /// Resultado de un turno de chat con Matix.
 ///
@@ -53,7 +52,6 @@ class ChatTurno {
     required this.toolsUsadas,
     required this.tablasCambiadas,
     this.navegacion,
-    this.accionDispositivo,
     this.modoActivo,
     this.opciones,
     this.modeloUsado,
@@ -89,10 +87,6 @@ class ChatTurno {
   /// Sección a la que Matix pidió navegar este turno (o `null`). El
   /// string viene del cerebro (`inicio`, `universidad`, `finanzas`…).
   final String? navegacion;
-
-  /// Acción de teléfono que Matix propuso este turno (Capa 6 · Fase 1), o
-  /// `null`. La app la confirma (si hace falta) y lanza el Intent nativo.
-  final AccionDispositivo? accionDispositivo;
 
   /// Modo de Matix activo DESPUÉS del turno (el modelo pudo cambiarlo con
   /// `activar_modo`/`desactivar_modo`). `null` = modo normal.

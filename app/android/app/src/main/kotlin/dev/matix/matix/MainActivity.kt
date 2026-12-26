@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -23,38 +22,20 @@ import io.flutter.plugin.common.MethodChannel
  *
  * Solo `text/plain`. Las URLs vienen como texto en EXTRA_TEXT.
  *
- * Wake word en segundo plano (Capa 2): un segundo MethodChannel
- * (`wakeword_bg`) controlaba el foreground service del wake word (ya retirado)
- * (iniciar/detener), pide la excepción de batería, y entrega a Flutter la
- * señal de "abrir modo de voz" cuando el service lanzó la app al detectar la
- * palabra (full-screen intent).
+ * Permisos (`dev.matix.matix/permisos`): alarmas exactas y pantalla completa,
+ * que usan los avisos y la alarma de Sueño.
  */
 class MainActivity : FlutterActivity() {
-    private companion object {
-        const val EXTRA_ABRIR_WAKEWORD = "abrir_wakeword"
-    }
-
     private val canalShare = "dev.matix.matix/share"
-    private val canalWake = "dev.matix.matix/wakeword_bg"
-    private val canalDispositivo = "dev.matix.matix/dispositivo"
-    private val canalAccesibilidad = "dev.matix.matix/accesibilidad"
+    private val canalPermisos = "dev.matix.matix/permisos"
     private var channelShare: MethodChannel? = null
-    private var channelWake: MethodChannel? = null
-    private var channelDispositivo: MethodChannel? = null
-    private var channelAccesibilidad: MethodChannel? = null
     private var textoInicialCompartido: String? = null
-    private var aperturaWakePendiente = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Texto compartido que ARRANCÓ la app (compartir con la app cerrada).
         textoInicialCompartido = extraerTextoCompartido(intent)
         if (textoInicialCompartido != null) consumirIntent()
-        // ¿La app la lanzó el service del wake word (detección en background)?
-        if (intent?.getBooleanExtra(EXTRA_ABRIR_WAKEWORD, false) == true) {
-            aperturaWakePendiente = true
-            consumirIntent()
-        }
 
         // Plata · captura automática por avisos (PlataNotificacionesService.kt).
         PlataCaptura.registrar(this, flutterEngine.dartExecutor.binaryMessenger)
@@ -71,192 +52,19 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        channelWake = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, canalWake).also {
-            it.setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "iniciar" -> {
-                        val umbral = call.argument<Double>("umbral") ?: 0.30
-                        val clf = call.argument<String>("clasificador") ?: "oye_matix.onnx"
-                        DiagLog.log(this, "channel 'iniciar' recibido (umbral=$umbral)")
-                        iniciarService(umbral, clf)
-                        result.success(true)
-                    }
-                    "detener" -> {
-                        DiagLog.log(this, "channel 'detener' recibido")
-                        detenerService()
-                        result.success(true)
-                    }
-                    "pedirIgnorarBateria" -> result.success(pedirIgnorarBateria())
-                    "estaIgnorandoBateria" -> result.success(estaIgnorandoBateria())
-                    // Full-screen intent: en Android 14+ hace falta el permiso
-                    // CONCEDIDO para que el service pueda LANZAR la UI desde
-                    // background al detectar (si no, la notificación no auto-abre).
-                    "puedeFullScreenIntent" -> result.success(puedeFullScreenIntent())
-                    "pedirFullScreenIntent" -> result.success(pedirFullScreenIntent())
-                    // Alarmas exactas (Android 12+): el plugin de notificaciones
-                    // expone un requestExactAlarmsPermission(), pero en Android
-                    // 13+ con USE_EXACT_ALARM declarado devuelve null y NO abre
-                    // ningún sheet. Para diagnosticar en el Honor necesitamos
-                    // abrir la pantalla del sistema de verdad.
-                    "puedeAlarmasExactas" -> result.success(puedeAlarmasExactas())
-                    "pedirAlarmasExactas" -> result.success(pedirAlarmasExactas())
-                    // Overlay ("mostrar sobre otras apps"): exime del bloqueo de
-                    // lanzamiento desde background y, en Honor, habilita las
-                    // ventanas emergentes en segundo plano.
-                    "puedeOverlay" -> result.success(puedeOverlay())
-                    "pedirOverlay" -> result.success(pedirOverlay())
-                    // Flutter lo llama al arrancar para saber si debe abrir el
-                    // modo de voz (la app la lanzó el wake word). Una sola vez.
-                    "consumirAperturaWakeWord" -> {
-                        result.success(aperturaWakePendiente)
-                        aperturaWakePendiente = false
-                    }
-                    // OVERLAY del wake word: burbuja flotante encima de otra app
-                    // (no la mata). La inteligencia (STT/chat/TTS) la corre Dart;
-                    // acá solo pintamos el estado y rebotamos los toques.
-                    "overlayMostrar" -> {
-                        val ok = VozOverlay.mostrar(
-                            this,
-                            call.argument<String>("estado") ?: "",
-                            onAbrir = {
-                                runOnUiThread { channelWake?.invokeMethod("onOverlayAbrir", null) }
-                            },
-                            onCerrar = {
-                                runOnUiThread { channelWake?.invokeMethod("onOverlayCerrar", null) }
-                            },
-                        )
-                        result.success(ok)
-                    }
-                    "overlayActualizar" -> {
-                        VozOverlay.actualizar(call.argument<String>("estado") ?: "")
-                        result.success(true)
-                    }
-                    "overlayOcultar" -> {
-                        VozOverlay.ocultar(this)
-                        result.success(true)
-                    }
-                    // Manda Matix al fondo (el juego vuelve al frente con la
-                    // burbuja encima). Lo usa el overlay tras tomar el turno por
-                    // wake: el FGS trajo la app al frente, la devolvemos atrás.
-                    "enviarAlFondo" -> {
-                        moveTaskToBack(true)
-                        result.success(true)
-                    }
-                    // Trae Matix al frente (el overlay tocó "Abrir" → pantalla
-                    // completa). singleTop reusa la instancia viva.
-                    "traerAlFrente" -> {
-                        val i = Intent(this, MainActivity::class.java).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        }
-                        startActivity(i)
-                        result.success(true)
-                    }
-                    else -> result.notImplemented()
-                }
-            }
-        }
-
-        // Acciones de teléfono (Capa 6 · Fase 1): la app EJECUTA el Intent que
-        // el cerebro propuso, tras la confirmación del usuario. El cerebro
-        // nunca actúa solo. Cada método devuelve true/false (false = ninguna
-        // app resolvió el intent → Dart degrada con un aviso).
-        channelDispositivo = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, canalDispositivo).also {
-            it.setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "redactarMensaje" -> result.success(
-                        DispositivoIntents.redactarMensaje(
-                            this,
-                            call.argument<String>("canal") ?: "",
-                            call.argument<String>("destinatario"),
-                            call.argument<String>("texto") ?: "",
-                            call.argument<String>("asunto"),
-                        ),
-                    )
-                    "iniciarLlamada" -> result.success(
-                        DispositivoIntents.iniciarLlamada(
-                            this,
-                            call.argument<String>("numero") ?: "",
-                        ),
-                    )
-                    "crearEvento" -> result.success(
-                        DispositivoIntents.crearEvento(
-                            this,
-                            call.argument<String>("titulo") ?: "",
-                            call.argument<Number>("iniciaEnMillis")?.toLong() ?: 0L,
-                            call.argument<Number>("terminaEnMillis")?.toLong(),
-                            call.argument<String>("ubicacion"),
-                            call.argument<String>("descripcion"),
-                        ),
-                    )
-                    "abrir" -> result.success(
-                        DispositivoIntents.abrir(
-                            this,
-                            call.argument<String>("objetivo") ?: "",
-                            call.argument<String>("valor") ?: "",
-                        ),
-                    )
-                    "leerUltimaFoto" -> result.success(
-                        DispositivoIntents.leerUltimaFoto(this),
-                    )
-                    else -> result.notImplemented()
-                }
-            }
-        }
-
-        // Tier C.0 · PERCEPCIÓN (solo lectura): estado del servicio de
-        // accesibilidad, deep-link a Ajustes, y captura bajo demanda de la
-        // pantalla activa. La captura la hace el servicio (instancia viva); si
-        // está apagado, devolvemos null y la app guía al usuario.
-        channelAccesibilidad = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, canalAccesibilidad).also {
-            it.setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "estaActivo" -> result.success(accesibilidadActiva())
-                    "abrirAjustes" -> result.success(abrirAjustesAccesibilidad())
-                    "leerPantalla" -> result.success(
-                        MatixAccessibilityService.instancia?.capturarJson(),
-                    )
-                    // Tier C.1 · acción blindada
-                    "leerTextoPorId" -> result.success(
-                        MatixAccessibilityService.instancia?.leerTextoPorId(
-                            call.argument<String>("viewId") ?: "",
-                        ),
-                    )
-                    "ejecutarAccion" -> result.success(
-                        MatixAccessibilityService.instancia?.ejecutarAccion(
-                            call.argument<String>("accion") ?: "{}",
-                        ),
-                    )
-                    "iniciarFlujo" -> {
-                        MatixAccessibilityService.instancia?.iniciarFlujoAccion()
-                        result.success(true)
-                    }
-                    "actualizarFlujo" -> {
-                        MatixAccessibilityService.instancia?.actualizarFlujoAccion(
-                            call.argument<String>("texto") ?: "",
-                        )
-                        result.success(true)
-                    }
-                    "terminarFlujo" -> {
-                        MatixAccessibilityService.instancia?.terminarFlujoAccion(
-                            call.argument<String>("texto") ?: "",
-                        )
-                        result.success(true)
-                    }
-                    "abortar" -> {
-                        MatixAccessibilityService.instancia?.abortar()
-                        result.success(true)
-                    }
-                    "estaAbortado" -> result.success(
-                        MatixAccessibilityService.instancia?.abortado ?: true,
-                    )
-                    // Gate de confirmación como overlay sobre WhatsApp. Completa
-                    // el result cuando el usuario toca Enviar/Cancelar.
-                    "confirmarEnvio" -> OverlayConfirmacion.mostrar(
-                        this,
-                        call.argument<String>("resumen") ?: "¿Enviar?",
-                    ) { decision -> result.success(decision) }
-                    else -> result.notImplemented()
-                }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, canalPermisos).setMethodCallHandler { call, result ->
+            when (call.method) {
+                // Full-screen intent: en Android 14+ hace falta el permiso
+                // CONCEDIDO para que un aviso pueda abrir la pantalla completa.
+                "puedeFullScreenIntent" -> result.success(puedeFullScreenIntent())
+                "pedirFullScreenIntent" -> result.success(pedirFullScreenIntent())
+                // Alarmas exactas (Android 12+): el plugin de notificaciones
+                // expone un requestExactAlarmsPermission(), pero en Android
+                // 13+ con USE_EXACT_ALARM declarado devuelve null y NO abre
+                // ningún sheet. Abrimos la pantalla del sistema de verdad.
+                "puedeAlarmasExactas" -> result.success(puedeAlarmasExactas())
+                "pedirAlarmasExactas" -> result.success(pedirAlarmasExactas())
+                else -> result.notImplemented()
             }
         }
 
@@ -267,28 +75,6 @@ class MainActivity : FlutterActivity() {
         SuenoRapido.registrar(this, flutterEngine)
     }
 
-    /** ¿Está nuestro servicio de accesibilidad habilitado por el usuario? Lo
-     *  lee del registro canónico del sistema (no depende de la instancia). */
-    private fun accesibilidadActiva(): Boolean {
-        val activos = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        ) ?: return false
-        val componente = "$packageName/$packageName.MatixAccessibilityService"
-        val componenteCorto = "$packageName/.MatixAccessibilityService"
-        return activos.split(':').any { it.equals(componente, true) || it.equals(componenteCorto, true) }
-    }
-
-    /** Abre Ajustes > Accesibilidad para que el usuario active el servicio. */
-    private fun abrirAjustesAccesibilidad(): Boolean {
-        return try {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -296,27 +82,7 @@ class MainActivity : FlutterActivity() {
         if (texto != null) {
             channelShare?.invokeMethod("onSharedText", texto)
             consumirIntent()
-            return
         }
-        // App ya abierta y el service la trajo al frente por detección.
-        if (intent.getBooleanExtra(EXTRA_ABRIR_WAKEWORD, false)) {
-            channelWake?.invokeMethod("onWakeWordBackground", null)
-            consumirIntent()
-        }
-    }
-
-    // El wake word se retiró (Matix ya no tiene IA): sin motor ONNX ni
-    // foreground service. El canal sigue respondiendo para que la app vieja
-    // en Dart no falle, pero no arranca nada.
-    private fun iniciarService(umbral: Double, clf: String) {
-        DiagLog.log(this, "wake word retirado: no se inicia (umbral=$umbral, $clf)")
-    }
-
-    private fun detenerService() {}
-
-    private fun estaIgnorandoBateria(): Boolean {
-        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        return pm.isIgnoringBatteryOptimizations(packageName)
     }
 
     /** ¿La app puede usar full-screen intents para auto-lanzar UI? Antes de
@@ -382,44 +148,6 @@ class MainActivity : FlutterActivity() {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     },
                 )
-                true
-            } catch (_: Exception) {
-                false
-            }
-        }
-    }
-
-    private fun puedeOverlay(): Boolean = Settings.canDrawOverlays(this)
-
-    /** Abre los Ajustes para conceder "mostrar sobre otras apps". Devuelve true
-     * si ya estaba concedido. */
-    private fun pedirOverlay(): Boolean {
-        if (puedeOverlay()) return true
-        return try {
-            startActivity(
-                Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName"),
-                ),
-            )
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun pedirIgnorarBateria(): Boolean {
-        if (estaIgnorandoBateria()) return true
-        return try {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = Uri.parse("package:$packageName")
-            }
-            startActivity(intent)
-            true
-        } catch (e: Exception) {
-            // Si el OEM no expone el diálogo directo, abrimos los ajustes.
-            try {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 true
             } catch (_: Exception) {
                 false

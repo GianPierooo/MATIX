@@ -25,10 +25,8 @@
          empezar la grabación. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
-    <!-- Wake word en SEGUNDO PLANO (foreground service de micrófono): escuchar
-         "hey jarvis" con la app cerrada / pantalla apagada. -->
+    <!-- Servicio en primer plano: la alarma de Sueño. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
     <!-- Sueño: el servicio de la alarma de despertar reproduce el tono por el
          canal de alarma (tipo mediaPlayback, Android 14+). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
@@ -43,19 +41,12 @@
          Solo se lee la hora de uso de la noche, nunca qué apps. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions"/>
-    <!-- Despertar la pantalla y abrir el modo de voz desde el service estando
-         bloqueado (patrón de "llamada entrante" con full-screen intent). -->
+    <!-- Despertar la pantalla con la alarma y los avisos estando bloqueado
+         (full-screen intent). -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <!-- "Mostrar sobre otras apps" (overlay). Tenerlo CONCEDIDO exime a la app
-         de las restricciones de lanzamiento de actividades desde background
-         (Android 10+), así el service puede traer la UI al frente al detectar
-         la palabra con la pantalla apagada. En Honor/MagicOS equivale a
-         "ventanas emergentes en segundo plano". Se pide al activar el modo de
-         fondo. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <!-- Pedir la excepción de optimización de batería (los OEM como Honor matan
-         servicios en background; sin esto el service no sobrevive). -->
+         servicios en background; la usa la captura de Plata). -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
 
     <!-- Auto-actualización: el APK se baja y se instala desde el
@@ -71,19 +62,9 @@
          usa el Photo Picker del sistema (Android 13+) que opera
          sin permisos. -->
     <uses-permission android:name="android.permission.CAMERA"/>
-    <!-- Capa 6 Fase 1 (acceso al teléfono · Tier B): leer la foto MÁS
-         RECIENTE de la galería automáticamente (MediaStore) — el caso
-         "accede a mi última foto y anota los gastos". A diferencia del Photo
-         Picker, una consulta a MediaStore SÍ requiere permiso de lectura.
-         Android 13+ usa READ_MEDIA_IMAGES; Android 14+ añade el acceso
-         parcial (READ_MEDIA_VISUAL_USER_SELECTED). Si el usuario los niega,
-         el flujo degrada al Photo Picker (modo "elegir", sin permisos). -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
-
-    <!-- Capa 6 · Tier C.1: resolver "escríbele a [contacto]" → número para abrir
-         el chat correcto. Se pide en runtime al usarlo; si se niega, Matix pide
-         el número. La lectura se hace local, nada se sube. -->
+    <!-- Adjuntar un contacto en el chat: el selector del sistema devuelve el
+         id y flutter_contacts lee ese contacto (getContact), lo que pide
+         READ_CONTACTS. Se lee solo el elegido, local, nada se sube. -->
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
 
     <application
@@ -141,24 +122,6 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
-        <!-- Tier C.0 · PERCEPCIÓN (solo lectura): lee la pantalla activa bajo
-             demanda. BIND_ACCESSIBILITY_SERVICE garantiza que solo el sistema
-             puede enlazarlo. La config (canRetrieveWindowContent, etc.) y la
-             ausencia total de performAction/dispatchGesture lo dejan read-only.
-             El usuario lo activa a mano en Ajustes > Accesibilidad. -->
-        <service
-            android:name=".MatixAccessibilityService"
-            android:exported="false"
-            android:label="Matix · leer pantalla"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService"/>
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config"/>
-        </service>
-
         <!-- Plata · captura automática: lee SOLO los avisos de Yape y los
              bancos (filtro por paquete y por monto en soles, en el teléfono).
              Exported y con BIND_NOTIFICATION_LISTENER_SERVICE: así lo exige
@@ -195,8 +158,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Tier C.1 · kill switch: el botón «Detener» de la notificación manda
-             este broadcast (interno, no exportado) y aborta el bucle al instante. -->
         <!-- Sueño: permiso y explicación de privacidad de Health Connect. -->
         <activity
             android:name=".SaludPermisoActivity"
@@ -246,14 +207,6 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"/>
-
-        <receiver
-            android:name=".DetenerAccionReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="dev.matix.matix.DETENER_ACCION"/>
-            </intent-filter>
-        </receiver>
 
         <!-- Widgets de pantalla de inicio de Matix (docs/Widgets.md). El SO
              entrega el APPWIDGET_UPDATE; exported=true para que el launcher
@@ -436,29 +389,12 @@
         </intent>
         <!-- RecognitionService: Android 11+ requiere declararlo para que
              `speech_to_text` descubra el reconocedor de voz nativo. Es el
-             respaldo del dictado cuando Whisper (OpenAI) no está disponible. -->
+             reconocedor que usa el dictado. -->
         <intent>
             <action android:name="android.speech.RecognitionService"/>
         </intent>
-        <!-- Capa 6 Fase 1 (acceso al teléfono): Android 11+ exige declarar las
-             intenciones que la app va a LANZAR para poder resolverlas
-             (package visibility). Sin esto, `resolveActivity`/`startActivity`
-             de estos intents falla aunque la app destino exista. -->
-        <!-- Llamada (ACTION_DIAL, sin permiso CALL_PHONE). -->
-        <intent>
-            <action android:name="android.intent.action.DIAL"/>
-            <data android:scheme="tel"/>
-        </intent>
-        <!-- SMS y correo prellenados (ACTION_SENDTO). -->
-        <intent>
-            <action android:name="android.intent.action.SENDTO"/>
-            <data android:scheme="smsto"/>
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.SENDTO"/>
-            <data android:scheme="mailto"/>
-        </intent>
-        <!-- Abrir URL / WhatsApp web (ACTION_VIEW https). -->
+        <!-- Abrir enlaces (actualización, Google, WhatsApp, enlaces del chat)
+             con url_launcher. -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
@@ -467,24 +403,5 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="http"/>
         </intent>
-        <!-- Abrir mapa (ACTION_VIEW geo). -->
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="geo"/>
-        </intent>
-        <!-- Crear evento en el calendario del teléfono (ACTION_INSERT). -->
-        <intent>
-            <action android:name="android.intent.action.INSERT"/>
-            <data android:mimeType="vnd.android.cursor.dir/event"/>
-        </intent>
-        <!-- Compartir texto a WhatsApp (mensaje por NOMBRE: el usuario elige el
-             contacto) y selector genérico de compartir como degradación. -->
-        <intent>
-            <action android:name="android.intent.action.SEND"/>
-            <data android:mimeType="text/plain"/>
-        </intent>
-        <!-- WhatsApp por paquete: necesario para resolver el ACTION_SEND
-             dirigido a com.whatsapp en Android 11+. -->
-        <package android:name="com.whatsapp"/>
     </queries>
 </manifest>

@@ -47,12 +47,19 @@ void main() {
     });
   });
 
-  group('AndroidManifest · permiso de overlay', () {
-    test('declara SYSTEM_ALERT_WINDOW (mostrar sobre otras apps)', () {
-      expect(
-        manifest,
-        contains('android.permission.SYSTEM_ALERT_WINDOW'),
-      );
-    });
+  group('AndroidManifest · sin permisos de lo retirado', () {
+    // Wake word, burbuja flotante, lectura de pantalla y la última foto de la
+    // galería se quitaron con la IA (26-dic-2026). Que no vuelvan sus permisos.
+    for (final p in [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+      'android.permission.BIND_ACCESSIBILITY_SERVICE',
+    ]) {
+      test('no declara $p', () {
+        expect(manifest, isNot(contains(p)));
+      });
+    }
   });
 }

@@ -8,7 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
-import '../../wakeword/providers/wakeword_providers.dart' show wakeWordBgServiceProvider;
+import '../../../core/permisos_nativos.dart';
 import '../application/confirmacion_service.dart';
 import '../application/entrega_background_service.dart';
 import '../domain/intensidad_notif.dart';
@@ -82,7 +82,7 @@ class _DiagnosticoNotisScreenState extends ConsumerState<DiagnosticoNotisScreen>
     bool? fs;
     bool? al;
     try {
-      final bg = ref.read(wakeWordBgServiceProvider);
+      final bg = ref.read(permisosNativosProvider);
       fs = await bg.puedeFullScreenIntent();
       al = await bg.puedeAlarmasExactas();
     } catch (_) {}
@@ -105,7 +105,7 @@ class _DiagnosticoNotisScreenState extends ConsumerState<DiagnosticoNotisScreen>
     // oficial Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM. El plugin de
     // notificaciones devuelve null en Android 13+ sin abrir nada — por eso el
     // user reportaba "el botón no hace nada".
-    await ref.read(wakeWordBgServiceProvider).pedirAlarmasExactas();
+    await ref.read(permisosNativosProvider).pedirAlarmasExactas();
     if (!mounted) return;
     _aviso('Si se abrió el ajuste del sistema, activa "Alarmas y recordatorios".');
     await Future<void>.delayed(const Duration(milliseconds: 600));
@@ -119,7 +119,7 @@ class _DiagnosticoNotisScreenState extends ConsumerState<DiagnosticoNotisScreen>
 
   Future<void> _pedirFullScreen() async {
     try {
-      await ref.read(wakeWordBgServiceProvider).pedirFullScreenIntent();
+      await ref.read(permisosNativosProvider).pedirFullScreenIntent();
     } catch (_) {}
     await Future<void>.delayed(const Duration(milliseconds: 600));
     await _refrescar();
