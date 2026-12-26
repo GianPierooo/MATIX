@@ -1,0 +1,221 @@
+# Banco de busquedas 2 (escrito a ciegas, sin ver el codigo del buscador).
+# Hoy es miercoles 16 de diciembre de 2026, 10:00 en Lima.
+# Semana actual: lun 14 .. dom 20. Semana pasada: lun 7 .. dom 13. Proxima: lun 21 .. dom 27.
+# Viernes pasado = 11 dic. Proximo / este viernes = 18 dic.
+ahora 2026-12-16 10:00
+
+# ---------- Movimientos (gasto por defecto) ----------
+@ m1 | movimiento | Taxi al aeropuerto | Taxi | 2026-12-11 07:30 | 35 | -
+@ m2 | movimiento | Taxi a la universidad | Taxi | 2026-12-15 08:00 | 12.5 | -
+@ m3 | movimiento | Taxi de regreso | Taxi | 2026-11-20 22:00 | 18 | -
+@ m4 | movimiento | Uber al cine | Taxi | 2026-12-05 19:00 | 22 | -
+@ m5 | movimiento | Uber a la oficina | Taxi | 2026-12-16 08:30 | 15 | -
+@ m6 | movimiento | Almuerzo menu | Comida | 2026-12-14 13:00 | 14 | -
+@ m7 | movimiento | Cena pollo a la brasa | Comida | 2026-12-15 20:00 | 48 | -
+@ m8 | movimiento | Desayuno en la panaderia | Comida | 2026-12-10 08:00 | 9.5 | -
+@ m9 | movimiento | Recibo de luz | Servicios | 2026-12-03 09:00 | 120 | -
+@ m10 | movimiento | Recibo de agua | Servicios | 2026-11-28 09:00 | 45 | -
+@ m11 | movimiento | Internet del hogar | Servicios | 2026-12-08 09:00 | 89.9 | -
+@ m12 | movimiento | Zapatillas de running | Ropa | 2026-11-15 17:00 | 260 | -
+@ m13 | movimiento | Polo negro | Ropa | 2026-12-12 16:00 | 39.9 | -
+@ m14 | movimiento | Compras del supermercado | Mercado | 2026-12-13 11:00 | 156.3 | -
+@ m15 | movimiento | Pasaje en bus | Transporte | 2026-12-09 07:00 | 3.5 | -
+@ m16 | movimiento | Pasaje en combi | Transporte | 2026-12-16 07:00 | 2.5 | -
+@ m17 | movimiento | Sueldo de noviembre | Sueldo | 2026-11-30 09:00 | 2500 | ingreso
+@ m18 | movimiento | Cobro freelance web | Freelance | 2026-12-04 12:00 | 800 | ingreso
+@ m19 | movimiento | Regalo de cumpleaños para Lucía | Regalos | 2026-12-01 18:00 | 70 | -
+@ m20 | movimiento | Consulta con el médico | Salud | 2026-12-02 10:00 | 150 | -
+
+# ---------- Tareas ----------
+@ t1 | tarea | Pagar la matrícula | Universidad | 2026-12-10 23:59 | - | -
+@ t2 | tarea | Renovar el DNI | Trámites | 2026-12-12 12:00 | - | -
+@ t3 | tarea | Comprar regalo para mamá | Familia | 2026-12-15 18:00 | - | -
+@ t4 | tarea | Entregar avance del trabajo grupal | Universidad;Estadística | 2026-12-18 23:00 | - | -
+@ t5 | tarea | Estudiar para el examen de cálculo | Universidad | 2026-12-21 09:00 | - | -
+@ t6 | tarea | Llamar al gasfitero | Casa | 2026-12-16 15:00 | - | -
+@ t7 | tarea | Lavar el auto | Casa | 2026-12-08 10:00 | - | hecho
+@ t8 | tarea | Enviar CV a la consultora | - | 2026-12-05 09:00 | - | hecho
+@ t9 | tarea | Ordenar el escritorio | Casa | - | - | -
+@ t10 | tarea | Revisar estado de cuenta | Finanzas | 2026-12-20 20:00 | - | -
+
+# ---------- Eventos ----------
+@ e1 | evento | Cita con el doctor | Clínica | 2026-12-18 11:00 | - | -
+@ e2 | evento | Cumple de Sofía | Casa de Sofía | 2026-12-20 18:00 | - | -
+@ e3 | evento | Cena de Navidad | Familia | 2026-12-24 21:00 | - | -
+@ e4 | evento | Año Nuevo con amigos | - | 2026-12-31 22:00 | - | -
+@ e5 | evento | Reunión de proyecto | Zoom | 2026-12-11 16:00 | - | -
+@ e6 | evento | Concierto de rock | Estadio | 2026-12-05 20:00 | - | -
+@ e7 | evento | Feria del libro | Parque | 2027-01-05 17:00 | - | -
+@serie yoga | evento | Yoga en casa | 2026-12-10..2026-12-22 06:30
+@serie exam | evento | Parciales del ciclo | 2026-11-23..2026-11-27 08:00
+
+# ---------- Pagos programados ----------
+@ p1 | pago | Electricidad del depa | Servicios | 2026-12-28 09:00 | 130 | -
+@ p2 | pago | Cuota del celular | Telefonía | 2026-12-20 09:00 | 59 | -
+@ p3 | pago | Alquiler | Vivienda | 2027-01-01 09:00 | 900 | -
+
+# ---------- Deudas ----------
+@ d1 | deuda | Plata que le debo a Diego | Diego | - | 200 | -
+@ d2 | deuda | Préstamo de la tarjeta | Banco | 2027-01-15 09:00 | 1500 | -
+@ d3 | deuda | Deuda con Carla | - | - | 80 | hecho
+
+# ---------- Proyectos ----------
+@ pr1 | proyecto | Buscar chamba de verano | - | - | - | -
+@ pr2 | proyecto | App de recetas | Flutter;personal | - | - | -
+@ pr3 | proyecto | Huerto en la azotea | Casa | - | - | -
+
+# ---------- Metas ----------
+@ g1 | meta | Correr una maratón | Deporte | 2027-06-30 09:00 | - | -
+@ g2 | meta | Ahorrar para la laptop | Finanzas | 2027-03-31 09:00 | 3000 | -
+@ g3 | meta | Leer 12 libros | - | 2026-12-31 09:00 | - | hecho
+
+# ---------- Porqués ----------
+@ w1 | porque | Quiero darle una vida tranquila a mi familia | - | - | - | -
+@ w2 | porque | Porque mi salud es lo primero | - | - | - | -
+
+# ---------- Apuntes ----------
+@ n1 | apunte | Ideas para ahorrar dinero | finanzas;tips | - | - | -
+@ n2 | apunte | Resumen de derivadas | Cálculo;universidad | - | - | -
+@ n3 | apunte | Receta de ceviche | cocina | - | - | -
+@ n4 | apunte | Lista de películas por ver | ocio | - | - | -
+
+# ---------- Cursos ----------
+@ c1 | curso | Cálculo II | profesora Ana | - | - | -
+@ c2 | curso | Estadística | profesor Luis | - | - | -
+@ c3 | curso | Programación web | profesora Elena | - | - | -
+
+# ---------- Comidas ----------
+@ f1 | comida | Ceviche de pescado | almuerzo | 2026-12-13 13:30 | - | -
+@ f2 | comida | Avena con manzana | desayuno | 2026-12-16 07:30 | - | -
+@ f3 | comida | Lomo saltado | almuerzo | 2026-12-11 14:00 | - | -
+@ f4 | comida | Ensalada de quinua | cena | 2026-12-15 20:00 | - | -
+
+# ---------- Entrenos ----------
+@ x1 | entreno | Fútbol con amigos | - | 2026-12-12 18:00 | - | -
+@ x2 | entreno | Gimnasio piernas | gym | 2026-12-14 07:00 | - | -
+@ x3 | entreno | Natación | piscina | 2026-12-04 07:00 | - | -
+@ x4 | entreno | Trote en el malecón | correr | 2026-12-11 06:00 | - | -
+
+# =====================================================================
+# Palabras, errores de tecleo, orden, articulos, prefijo
+# =====================================================================
+? taxi aeropuerto => top: m1
+? aeropuerto taxi => top: m1
+? taxsi => top: m1,m2,m3
+? cevihe => todos: n3,f1
+? recetas => todos: pr2,n3
+? matricula => todos: t1
+? el gasfitero => todos: t6
+? derivadas resumen => todos: n2
+? huerto azotea => todos: pr3
+? maraton => todos: g1
+? lomo salt => todos: f3
+? zapatilas => todos: m12
+? concerto rock => todos: e6
+? navidad => todos: e3
+? pollo a la brasa => todos: m7
+? regalo => todos: m19,t3
+? libros => todos: g3,e7
+? diego => todos: d1
+? elena => todos: c3
+? yoga => serie: yoga-1217
+? parciales => serie: exam-1127
+
+# =====================================================================
+# Fechas nuevas: dia exacto, dia de semana, rangos, ultimos N dias
+# =====================================================================
+? eventos 24 de diciembre => todos: e3
+? cena 24 de diciembre => todos: e3
+? eventos el 5 => todos: e6
+? gastos el 5 => todos: m4
+? 5 de enero => todos: e7
+? eventos el 31 => todos: e4
+? deudas 15 de enero => todos: d2
+? gastos el viernes => todos: m1
+? comidas el viernes => todos: f3
+? eventos el viernes => todos: e1,yoga-1218
+? viernes pasado => todos: m1,e5,f3,x4,yoga-1211
+? entrenos viernes pasado => todos: x4
+? yoga el viernes pasado => serie: yoga-1211
+? próximo viernes => todos: e1,yoga-1218,t4
+? tareas este viernes => todos: t4
+? gastos del 1 al 5 => todos: m19,m20,m9,m4
+? ingresos del 1 al 5 => todos: m18
+? eventos del 20 al 24 => todos: e2,e3,yoga-1220
+? gastos desde el 14 => todos: m6,m2,m7,m5,m16
+? tareas desde el 18 => todos: t4,t10,t5
+? tareas hasta el 10 => todos: t1,t7,t8
+? entrenos últimos 7 días => todos: x4,x1,x2
+? comidas ultimos 7 dias => todos: f1,f2,f3,f4
+? gastos ropa ultimos 30 dias => todos: m13
+? eventos pasado mañana => todos: e1,yoga-1218
+? gastos anteayer => todos: m6
+? yoga ayer => serie: yoga-1215
+? yoga mañana => serie: yoga-1217
+? eventos semana pasada => todos: e5,yoga-1213
+? pagos esta semana => todos: p2
+? pagos próxima semana => nada
+? comidas hoy => todos: f2
+? tareas hoy => todos: t6
+? metas este año => todos: g3
+? gastos en noviembre => todos: m3,m10,m12
+? movimientos noviembre => todos: m3,m10,m12,m17
+
+# =====================================================================
+# Sinonimos peruanos (lo exacto va antes que el sinonimo)
+# =====================================================================
+? plata => orden: d1,n1
+? dinero => orden: n1,d1
+? cumpleaños => orden: m19,e2
+? cumple => top: e2
+? doctor => orden: e1,m20
+? médico => orden: m20,e1
+? electricidad => orden: p1,m9
+? luz => todos: m9,p1
+? chamba => orden: pr1,t4
+? trabajo => orden: t4,pr1
+? pasaje => top: m15,m16
+? supermercado => top: m14
+
+# =====================================================================
+# Preguntas de cuanto gaste (total = suma de gastos encontrados)
+# =====================================================================
+? ¿cuánto gasté en taxi en noviembre? => total: 18
+? cuanto gaste en comida esta semana => total: 62
+? cuánto he gastado en internet => total: 89.9
+? cuanto gaste en servicios en diciembre => total: 209.9
+? cuánto gasté en ropa este mes => total: 39.9
+? cuanto gaste en luz => total: 120
+? cuanto gaste en supermercado => total: 156.3
+? cuánto gasté el viernes pasado => total: 35
+
+# =====================================================================
+# Tipo, estado y montos
+# =====================================================================
+? tareas vencidas => todos: t1,t2,t3
+? atrasadas => todos: t1,t2,t3
+? hechas => todos: t7,t8
+? completadas => todos: t7,t8
+? pendientes casa => todos: t6,t9
+? gastos más de 200 => todos: m12
+? gastos menos de 5 => todos: m15,m16
+? gastos entre 40 y 100 soles => todos: m7,m10,m11,m19
+? deudas más de 100 => todos: d1,d2
+? pagos más de s/ 100 => todos: p1,p3
+? ingresos => todos: m17,m18
+? porqués => todos: w1,w2
+? cursos => todos: c1,c2,c3
+? proyectos => todos: pr1,pr2,pr3
+? metas => todos: g1,g2,g3
+? apuntes cálculo => todos: n2
+? notas ceviche => todos: n3
+
+# =====================================================================
+# Nada y Quisiste decir
+# =====================================================================
+? helicoptero => nada
+? tareas navidad => nada
+? gastos mañana => nada
+? marotan => sugiere: maraton
+? gimnacioo => sugiere: gimnasio
+? ezcritorrio => sugiere: escritorio
