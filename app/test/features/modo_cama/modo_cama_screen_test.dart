@@ -20,6 +20,15 @@ final _manana = (
   inicio: DateTime.utc(2026, 12, 27, 14), // 9 am en Lima
 );
 
+/// Dos pedidos recientes a esta hora: salen como sugerencias.
+const _aprendido = {
+  'modo_cama_aprendido_v1':
+      '[{"t":"qué tengo mañana","en":"2026-12-24T23:00:00.000"},'
+      '{"t":"qué tengo mañana","en":"2026-12-25T23:05:00.000"},'
+      '{"t":"cómo dormí esta semana","en":"2026-12-24T22:40:00.000"},'
+      '{"t":"cómo dormí esta semana","en":"2026-12-25T23:20:00.000"}]',
+};
+
 class _Escena {
   _Escena(
     List<Object> cola, {
@@ -47,6 +56,13 @@ class _Escena {
   );
 }
 
+List<Override> _overrides(PuertosCama p, {ConversacionCama? c}) => [
+  puertosCamaProvider.overrideWithValue(p),
+  primeroMananaCamaProvider.overrideWith((_) async => _manana),
+  relojCamaProvider.overrideWithValue(() => _ahora),
+  if (c != null) conversacionCamaProvider.overrideWith((_) => c),
+];
+
 Future<void> _abrir(
   WidgetTester tester,
   _Escena e, {
@@ -60,44 +76,75 @@ Future<void> _abrir(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
-        puertosCamaProvider.overrideWithValue(e.puertos),
-        primeroMananaCamaProvider.overrideWith((_) async => _manana),
-        relojCamaProvider.overrideWithValue(() => _ahora),
-      ],
+      overrides: _overrides(e.puertos),
       child: MaterialApp(
-        theme: ThemeData(fontFamily: 'Capturas'),
+        theme: _tema,
         home: RepaintBoundary(key: captura, child: const ModoCamaScreen()),
       ),
     ),
+  );
+  await _cargarImagenes(tester);
+}
+
+/// Las imágenes de Matix se decodifican fuera del reloj falso de la prueba.
+Future<void> _cargarImagenes(WidgetTester tester) async {
+  await tester.pump();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 400)),
   );
   await tester.pump();
   await tester.pump();
 }
 
-/// Si CAPTURAS_CAMA apunta a una carpeta, guarda la pantalla ahí (PNG). En
-/// el CI no se define y no hace nada.
-final _dirCapturas = Platform.environment['CAPTURAS_CAMA'];
+// ── Capturas (solo con CAPTURAS_CAMA; en el CI no se define) ─────────────
 
-Future<void> _capturar(WidgetTester tester, GlobalKey k, String nombre) async {
+final _dirCapturas = Platform.environment['CAPTURAS_CAMA'];
+final _fuentesMaterial =
+    Platform.environment['FUENTES_MATERIAL'] ??
+    r'C:\Users\gianp\develop\flutter\bin\cache\artifacts\material_fonts';
+
+ThemeData get _tema =>
+    _dirCapturas == null ? ThemeData() : ThemeData(fontFamily: 'Roboto');
+
+/// Para las capturas: Roboto y los íconos reales. Si falta la fuente, falla
+/// (nada de cuadritos en lugar de íconos).
+Future<void> _cargarFuentes() async {
+  if (_dirCapturas == null) return;
+  Future<ByteData> leer(String archivo) async {
+    final f = File('$_fuentesMaterial${Platform.pathSeparator}$archivo');
+    if (!f.existsSync()) {
+      throw StateError(
+        'Falta la fuente ${f.path}. Define FUENTES_MATERIAL con la carpeta '
+        'material_fonts de Flutter.',
+      );
+    }
+    return ByteData.sublistView(f.readAsBytesSync());
+  }
+
+  await (FontLoader(
+    'MaterialIcons',
+  )..addFont(leer('materialicons-regular.otf'))).load();
+  await (FontLoader('Roboto')
+        ..addFont(leer('roboto-regular.ttf'))
+        ..addFont(leer('roboto-light.ttf'))
+        ..addFont(leer('roboto-bold.ttf')))
+      .load();
+}
+
+Future<void> _capturar(
+  WidgetTester tester,
+  GlobalKey k,
+  String nombre, {
+  double escala = 2,
+}) async {
   final dir = _dirCapturas;
   if (dir == null) return;
   await tester.runAsync(() async {
     final b = k.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final img = await b.toImage(pixelRatio: 2);
+    final img = await b.toImage(pixelRatio: escala);
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
     File('$dir/$nombre.png').writeAsBytesSync(png!.buffer.asUint8List());
   });
-}
-
-Future<void> _fuente() async {
-  final dir = _dirCapturas;
-  if (dir == null) return;
-  final f = File(r'C:\Windows\Fonts\segoeui.ttf');
-  if (!f.existsSync()) return;
-  final l = FontLoader('Capturas')
-    ..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
-  await l.load();
 }
 
 Future<void> _cerrar(WidgetTester tester) async {
@@ -105,17 +152,140 @@ Future<void> _cerrar(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-void main() {
-  setUpAll(_fuente);
+// ── Lámina: las 4 fases con las sugerencias aprendidas ───────────────────
 
-  testWidgets('vertical: la hora, lo de mañana y la ayuda', (tester) async {
+ConversacionCama _enFase(EstadoCama e) {
+  final c = ConversacionCama(_Escena(const []).puertos);
+  c.estado.value = e;
+  return c;
+}
+
+final _fases = <(String, EstadoCama)>[
+  (
+    'Escuchando',
+    const EstadoCama(fase: FaseCama.escuchando, dijiste: 'qué tengo mañana'),
+  ),
+  (
+    'Pensando',
+    const EstadoCama(fase: FaseCama.pensando, dijiste: 'qué tengo mañana'),
+  ),
+  (
+    'Hablando',
+    const EstadoCama(
+      fase: FaseCama.hablando,
+      dijiste: 'qué tengo mañana',
+      matix: 'Mañana a las 9 tienes tu clase de prueba. Después, libre.',
+    ),
+  ),
+  ('Dormido', const EstadoCama(matix: kAyudaCama)),
+];
+
+Widget _panel(String nombre, EstadoCama e, Size tam) => Padding(
+  padding: const EdgeInsets.all(12),
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        'Fase: $nombre',
+        style: const TextStyle(color: Colors.white70, fontSize: 22),
+      ),
+      const SizedBox(height: 8),
+      DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.white24, width: 2),
+        ),
+        child: SizedBox.fromSize(
+          size: tam,
+          child: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(size: tam, padding: EdgeInsets.zero),
+              child: ProviderScope(
+                overrides: _overrides(_Escena(const []).puertos, c: _enFase(e)),
+                child: const ModoCamaScreen(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
+Future<void> _lamina(
+  WidgetTester tester, {
+  required Size panel,
+  required int columnas,
+  required String nombre,
+}) async {
+  SharedPreferences.setMockInitialValues(_aprendido);
+  final filas = (_fases.length / columnas).ceil();
+  final total = Size(
+    columnas * (panel.width + 28) + 24,
+    filas * (panel.height + 64) + 24,
+  );
+  tester.view.physicalSize = total;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final k = GlobalKey();
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: _tema,
+      debugShowCheckedModeBanner: false,
+      home: RepaintBoundary(
+        key: k,
+        child: Material(
+          color: const Color(0xFF202020),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Wrap(
+              children: [for (final (n, e) in _fases) _panel(n, e, panel)],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await _cargarImagenes(tester);
+  expect(tester.takeException(), isNull);
+  for (final n in ['Te escucho', 'Pensando', 'Hablando', 'Dormido']) {
+    expect(find.text(n), findsOneWidget, reason: n);
+  }
+  // Las sugerencias aprendidas salen en reposo, listas para empezar.
+  expect(
+    find.widgetWithText(OutlinedButton, 'qué tengo mañana'),
+    findsOneWidget,
+  );
+  expect(
+    find.widgetWithText(OutlinedButton, 'cómo dormí esta semana'),
+    findsOneWidget,
+  );
+  await _capturar(tester, k, nombre, escala: 1.5);
+  await _cerrar(tester);
+}
+
+void main() {
+  setUpAll(_cargarFuentes);
+
+  testWidgets('vertical: la hora, lo de mañana, Matix y la ayuda', (
+    tester,
+  ) async {
     final k = GlobalKey();
     await _abrir(tester, _Escena(const []), captura: k);
     expect(find.text('11:12'), findsOneWidget);
     expect(find.text('pm'), findsOneWidget);
     expect(find.text('sábado 26'), findsOneWidget);
-    expect(find.text('Mañana 9 am · Clase de prueba'), findsOneWidget);
+    expect(find.text('Mañana 9 am'), findsOneWidget);
+    expect(find.text('Clase de prueba'), findsOneWidget);
     expect(find.text(kAyudaCama), findsOneWidget);
+    expect(find.text('Dormido'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Matix, dormido',
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await _capturar(tester, k, 'modo_cama_vertical');
     await _cerrar(tester);
@@ -136,12 +306,17 @@ void main() {
     await _cerrar(tester);
   });
 
-  testWidgets('horizontal: entra todo sin desbordarse', (tester) async {
+  testWidgets('horizontal: entra todo, el título en una línea', (tester) async {
     final e = _Escena([
       const OidoTexto('cuánto gasté hoy'),
     ], respuesta: 'Hoy gastaste S/ 42.50 en comida.');
     final k = GlobalKey();
     await _abrir(tester, e, size: const Size(844, 390), captura: k);
+    final titulo = tester.renderObject<RenderParagraph>(
+      find.text('Clase de prueba'),
+    );
+    // Una sola línea: el alto no pasa de una línea de su letra.
+    expect(titulo.size.height, lessThan(titulo.text.style!.fontSize! * 1.6));
     await tester.tapAt(const Offset(400, 200));
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 500));
@@ -181,15 +356,7 @@ void main() {
     tester,
   ) async {
     final e = _Escena([const OidoTexto('')]);
-    await _abrir(
-      tester,
-      e,
-      prefs: {
-        'modo_cama_aprendido_v1':
-            '[{"t":"qué tengo mañana","en":"2026-12-24T23:00:00.000"},'
-            '{"t":"qué tengo mañana","en":"2026-12-25T23:05:00.000"}]',
-      },
-    );
+    await _abrir(tester, e, prefs: _aprendido);
     final chip = find.widgetWithText(OutlinedButton, 'qué tengo mañana');
     expect(chip, findsOneWidget);
     await tester.tap(chip);
@@ -198,5 +365,25 @@ void main() {
     }
     expect(e.preguntas, ['qué tengo mañana']);
     await _cerrar(tester);
+  });
+
+  testWidgets('lámina vertical: las 4 fases y las sugerencias', (tester) async {
+    await _lamina(
+      tester,
+      panel: const Size(390, 844),
+      columnas: 4,
+      nombre: 'lamina_modo_cama_vertical',
+    );
+  });
+
+  testWidgets('lámina horizontal: las 4 fases y las sugerencias', (
+    tester,
+  ) async {
+    await _lamina(
+      tester,
+      panel: const Size(844, 390),
+      columnas: 2,
+      nombre: 'lamina_modo_cama_horizontal',
+    );
   });
 }

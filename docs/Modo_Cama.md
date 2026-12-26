@@ -40,10 +40,28 @@ Entrada: Sueño > tarjeta "Modo cama" > Abrir. Código en
   pedidos y 90 días, nunca en Supabase ni en logs. "Lo que aprendí de ti"
   (ajustes del modo) muestra cada frase con sus veces y hora típica, la borra,
   borra todo o apaga el aprendizaje.
-- **Ambientes**: el motor de sonido de APP todavía no tiene ambientes en bucle
-  en la app (están en `tools/sonido`). Queda el punto de enganche
-  `ambientesCamaProvider` en `application/ambientes_cama.dart`: cuando se
-  llene, el modo los ofrece en sus ajustes.
+- **Ambientes**: en ajustes del modo, "Sonido para dormir" ofrece los de
+  `core/sonido/ambientes.dart` (lluvia, mar, fondo suave) y "Apagar el
+  sonido". Suenan con el volumen de Ajustes > Sonidos. Mientras el micrófono
+  está abierto el ambiente se calla (se le avisa al motor con `cambiarVoz`) y
+  vuelve al cerrarse.
+- **Matix protagonista**: grande (en horizontal cerca de la mitad del alto),
+  respira lento y cambia por fase: escuchando (aro ámbar, late rápido),
+  pensando (halo violeta, lento), hablando (halo cálido) y dormido (respira
+  muy despacio, tenue pero visible). Sus imágenes se precargan para que
+  aparezca desde el primer cuadro. Con "reducir movimiento" queda quieto.
+- **Letra para el techo**: en horizontal todo escala con el alto (respuesta
+  cerca del 10 % del alto), pensado para leerse a 2-2,5 m. El título de lo de
+  mañana va en una línea y se achica si es largo. Las sugerencias solo se ven
+  en reposo, para empezar.
+
+## Capturas
+
+`flutter test test/features/modo_cama/modo_cama_screen_test.dart` con
+`CAPTURAS_CAMA=<carpeta>` guarda las capturas y dos láminas con las 4 fases y
+las sugerencias (vertical y horizontal). Usa Roboto y los íconos reales de
+`material_fonts` de Flutter (o la carpeta de `FUENTES_MATERIAL`); si no los
+encuentra, falla.
 
 ## Sin dependencias ni permisos nuevos
 

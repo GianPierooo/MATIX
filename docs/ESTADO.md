@@ -847,6 +847,9 @@
 > quemado; conversación por turnos con el asistente de siempre (nunca escucha
 > mientras habla), "me voy a dormir", cierre del día hablado y lo que suele
 > pedir a esa hora aprendido solo en el teléfono. docs/Modo_Cama.md.
+> Ronda visual: Matix grande que respira y cambia por fase (escucha, piensa,
+> habla, dormido), letra para el techo en horizontal, sonidos para dormir de
+> core/sonido que se callan mientras escucha.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

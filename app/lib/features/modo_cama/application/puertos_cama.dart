@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/markdown_plano.dart';
+import '../../../core/sonido/sonido_matix.dart';
 import '../../cierre/providers/cierres_providers.dart';
 import '../../matix/data/dictado_nativo_service.dart';
 import '../../matix/data/tts_service.dart';
@@ -88,8 +89,42 @@ Future<RespuestaCama> preguntarAlChat(Ref ref, String dicho) async {
   );
 }
 
+/// Mientras el micrófono está abierto, el ambiente se calla (lo oiría) y
+/// vuelve al cerrarse: se le avisa al motor de sonido de APP.
+class OidoQueCallaAmbiente implements OidoCama {
+  OidoQueCallaAmbiente(this._oido, this._avisar);
+
+  final OidoCama _oido;
+  final Future<void> Function(EstadoVoz) _avisar;
+
+  Future<void> _aviso(EstadoVoz v) async {
+    try {
+      await _avisar(v);
+    } catch (_) {}
+  }
+
+  @override
+  Future<Oido> escuchar(Duration limite) async {
+    await _aviso(EstadoVoz.dictando);
+    try {
+      return await _oido.escuchar(limite);
+    } finally {
+      await _aviso(EstadoVoz.libre);
+    }
+  }
+
+  @override
+  Future<void> cancelar() async {
+    await _oido.cancelar();
+    await _aviso(EstadoVoz.libre);
+  }
+}
+
 PuertosCama puertosDeVerdad(Ref ref) => PuertosCama(
-  oido: OidoDictado(),
+  oido: OidoQueCallaAmbiente(
+    OidoDictado(),
+    (v) => ref.read(sonidoMatixProvider).cambiarVoz(v),
+  ),
   voz: VozTelefono(),
   preguntar: (d) => preguntarAlChat(ref, d),
   meVoyADormir: () => ref.read(accionesSuenoProvider).meVoyADormir(),

@@ -1,17 +1,45 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Punto de enganche para los ambientes (lluvia, ruido suave...) del motor de
-/// sonido de APP. Hoy ese motor solo tiene efectos cortos en la app; los
-/// ambientes en bucle están en `tools/sonido` y aún no llegan a Dart. Cuando
-/// lleguen, APP (o quien los integre) llena [ambientesCamaProvider] y el Modo
-/// cama los ofrece en sus ajustes sin más cambios.
-abstract class AmbienteCama {
-  String get nombre;
-  Future<void> tocar();
-  Future<void> detener();
+import '../../../core/sonido/ambientes.dart';
+import '../../../core/sonido/sonido_matix.dart';
+
+/// Un ambiente que el Modo cama puede ofrecer. Detrás está el motor de sonido
+/// de APP (`core/sonido`): aquí solo se usa, no se cambia.
+class AmbienteCama {
+  const AmbienteCama({
+    required this.clave,
+    required this.nombre,
+    required this.detalle,
+    required this.tocar,
+  });
+
+  final String clave;
+  final String nombre;
+  final String detalle;
+  final Future<void> Function() tocar;
 }
 
-/// Vacía por ahora: el Modo cama no muestra la sección.
+/// Los ambientes de `core/sonido/ambientes.dart` (lluvia, mar, fondo suave).
+/// Suenan con el volumen de Ajustes > Sonidos; si ahí está apagado, no suenan.
 final ambientesCamaProvider = Provider<List<AmbienteCama>>(
-  (_) => const <AmbienteCama>[],
+  (ref) => [
+    for (final a in AmbienteMatix.values)
+      AmbienteCama(
+        clave: a.clave,
+        nombre: a.titulo,
+        detalle: a.detalle,
+        tocar: () => ref.read(ambienteProvider.notifier).iniciar(a),
+      ),
+  ],
+);
+
+/// El que suena (su clave) o null.
+final ambienteCamaSonandoProvider = Provider<String?>(
+  (ref) => ref.watch(ambienteProvider)?.clave,
+);
+
+/// Apagar el ambiente.
+final detenerAmbienteCamaProvider = Provider<Future<void> Function()>(
+  (ref) =>
+      () => ref.read(ambienteProvider.notifier).detener(),
 );

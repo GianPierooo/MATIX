@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/core/sonido/reglas_sonido.dart' show EstadoVoz;
 import 'package:matix/features/modo_cama/application/conversacion_cama.dart';
+import 'package:matix/features/modo_cama/application/puertos_cama.dart';
 
 import 'fakes_cama.dart';
 
@@ -218,5 +220,18 @@ void main() {
     ]);
     await b.c.tocar();
     expect(b.preguntas, hasLength(kMaxVueltas));
+  });
+
+  test('el ambiente se calla mientras escucha y vuelve al cerrar', () async {
+    final avisos = <EstadoVoz>[];
+    final voz = FakeVoz();
+    final o = OidoQueCallaAmbiente(
+      FakeOido(voz, [const OidoTexto('hola matix')]),
+      (v) async => avisos.add(v),
+    );
+    expect(await o.escuchar(kEscuchaPrimera), isA<OidoTexto>());
+    expect(avisos, [EstadoVoz.dictando, EstadoVoz.libre]);
+    await o.cancelar();
+    expect(avisos.last, EstadoVoz.libre);
   });
 }

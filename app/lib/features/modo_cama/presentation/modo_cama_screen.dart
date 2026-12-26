@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
-import '../../../widgets/matix_personaje.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../../sueno/application/recuperar_sueno.dart' show primeroDe;
 import '../../sueno/domain/recuperar_sueno.dart' show PrimeroManana;
@@ -18,6 +17,7 @@ import '../domain/aprendizaje_cama.dart';
 import '../domain/frases_cama.dart';
 import '../domain/pantalla_cama.dart';
 import 'lo_aprendido_screen.dart';
+import 'matix_vivo.dart';
 
 /// Tonos cálidos sobre negro puro: no encandilan de noche.
 const _ambar = Color(0xFFFFB067);
@@ -81,6 +81,25 @@ class _ModoCamaScreenState extends ConsumerState<ModoCamaScreen> {
       if (mounted) setState(() {});
     });
     _programarAtenuar();
+  }
+
+  bool _precargado = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Matix no puede faltar en el primer cuadro: sus imágenes van antes.
+    if (_precargado) return;
+    _precargado = true;
+    for (final g in gestosCama) {
+      unawaited(
+        precacheImage(
+          AssetImage(g.asset),
+          context,
+          onError: (_, _) {},
+        ).catchError((Object _) {}),
+      );
+    }
   }
 
   @override
@@ -160,7 +179,8 @@ class _ModoCamaScreenState extends ConsumerState<ModoCamaScreen> {
             estado: e,
             ahora: ahora,
             primero: primero,
-            sugerencias: e.oscuro ? const [] : sugerencias,
+            // Las sugerencias son para empezar: no se muestran mientras conversa.
+            sugerencias: e.oscuro || e.activa ? const [] : sugerencias,
             mostrarPlata: prefs.mostrarPlata,
             alPedir: (f) => _pedir(c, f),
           );
@@ -241,43 +261,85 @@ class _Contenido extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final horizontal = box.maxWidth > box.maxHeight;
-        final corto = horizontal ? box.maxHeight : box.maxWidth;
-        final reloj = _Reloj(ahora: ahora, primero: primero, tam: corto);
-        final charla = _Charla(
-          estado: estado,
-          mostrarPlata: mostrarPlata,
-          tam: corto,
-        );
         final sug = sugerencias.isEmpty
             ? const SizedBox.shrink()
-            : _Sugerencias(lista: sugerencias, alPedir: alPedir);
+            : _Sugerencias(
+                lista: sugerencias,
+                alPedir: alPedir,
+                letra: horizontal ? box.maxHeight * 0.05 : 15,
+              );
         if (horizontal) {
+          // Pensado para leerse a 2-2,5 m en un techo: todo grande.
+          final h = box.maxHeight;
           return Padding(
-            padding: const EdgeInsets.fromLTRB(32, 20, 56, 20),
+            padding: EdgeInsets.fromLTRB(
+              h * 0.06,
+              h * 0.05,
+              h * 0.12,
+              h * 0.05,
+            ),
             child: Row(
               children: [
-                Expanded(flex: 5, child: Center(child: reloj)),
-                const SizedBox(width: 24),
                 Expanded(
-                  flex: 6,
+                  flex: 4,
+                  child: _Reloj(
+                    ahora: ahora,
+                    primero: primero,
+                    hora: h * 0.25,
+                    letra: h * 0.075,
+                  ),
+                ),
+                SizedBox(width: h * 0.04),
+                _MatixConNombre(
+                  fase: estado.fase,
+                  size: h * 0.62,
+                  letra: h * 0.055,
+                ),
+                SizedBox(width: h * 0.04),
+                Expanded(
+                  flex: 5,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: [sug, const SizedBox(height: 12), charla],
+                    children: [
+                      sug,
+                      SizedBox(height: h * 0.04),
+                      _Charla(
+                        estado: estado,
+                        mostrarPlata: mostrarPlata,
+                        letra: h * 0.095,
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           );
         }
+        final w = box.maxWidth;
         return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 48, 24, 32),
+          padding: EdgeInsets.fromLTRB(w * 0.06, w * 0.1, w * 0.06, w * 0.06),
           child: Column(
             children: [
               sug,
+              SizedBox(height: w * 0.04),
+              _Reloj(
+                ahora: ahora,
+                primero: primero,
+                hora: w * 0.22,
+                letra: w * 0.055,
+              ),
               const Spacer(),
-              reloj,
-              const Spacer(),
-              charla,
+              _MatixConNombre(
+                fase: estado.fase,
+                size: w * 0.64,
+                letra: w * 0.045,
+              ),
+              SizedBox(height: w * 0.03),
+              _Charla(
+                estado: estado,
+                mostrarPlata: mostrarPlata,
+                letra: w * 0.07,
+              ),
               const Spacer(),
             ],
           ),
@@ -287,31 +349,63 @@ class _Contenido extends StatelessWidget {
   }
 }
 
+class _MatixConNombre extends StatelessWidget {
+  const _MatixConNombre({
+    required this.fase,
+    required this.size,
+    required this.letra,
+  });
+
+  final FaseCama fase;
+  final double size;
+  final double letra;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = aspectoMatix(fase);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MatixVivo(fase: fase, size: size),
+        Text(
+          a.nombre,
+          style: TextStyle(
+            color: fase == FaseCama.reposo ? _tenue : a.halo,
+            fontSize: letra,
+            letterSpacing: 1,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _Reloj extends StatelessWidget {
-  const _Reloj({required this.ahora, required this.primero, required this.tam});
+  const _Reloj({
+    required this.ahora,
+    required this.primero,
+    required this.hora,
+    required this.letra,
+  });
 
   final DateTime ahora;
   final PrimeroManana? primero;
-  final double tam;
+  final double hora;
+  final double letra;
 
   @override
   Widget build(BuildContext context) {
     final h = horaGrande(ahora);
     final p = primero;
-    final String? manana;
-    if (p == null) {
-      manana = null;
-    } else {
-      final hp = horaGrande(
-        p.inicio.toUtc().subtract(const Duration(hours: 5)),
-      );
-      manana =
-          'Mañana ${hp.hora.replaceAll(':00', '')} ${hp.ampm} · ${p.titulo}';
-    }
+    final hp = p == null
+        ? null
+        : horaGrande(p.inicio.toUtc().subtract(const Duration(hours: 5)));
     return Column(
       mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         FittedBox(
+          fit: BoxFit.scaleDown,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -320,7 +414,7 @@ class _Reloj extends StatelessWidget {
                 h.hora,
                 style: TextStyle(
                   color: _ambar,
-                  fontSize: tam * 0.26,
+                  fontSize: hora,
                   fontWeight: FontWeight.w300,
                   height: 1,
                 ),
@@ -328,24 +422,30 @@ class _Reloj extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 h.ampm,
-                style: TextStyle(color: _tenue, fontSize: tam * 0.07),
+                style: TextStyle(color: _tenue, fontSize: hora * 0.28),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(
           fechaCama(ahora),
-          style: TextStyle(color: _tenue, fontSize: tam * 0.055),
+          style: TextStyle(color: _tenue, fontSize: letra),
         ),
-        if (manana != null) ...[
-          const SizedBox(height: 14),
+        if (p != null && hp != null) ...[
+          SizedBox(height: letra * 0.6),
           Text(
-            manana,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: _ambarSuave, fontSize: tam * 0.055),
+            'Mañana ${hp.hora.replaceAll(':00', '')} ${hp.ampm}',
+            style: TextStyle(color: _ambarSuave, fontSize: letra),
+          ),
+          // El título en una línea: si es largo, se achica en vez de partirse.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              p.titulo,
+              maxLines: 1,
+              style: TextStyle(color: _ambarSuave, fontSize: letra),
+            ),
           ),
         ],
       ],
@@ -357,67 +457,40 @@ class _Charla extends StatelessWidget {
   const _Charla({
     required this.estado,
     required this.mostrarPlata,
-    required this.tam,
+    required this.letra,
   });
 
   final EstadoCama estado;
   final bool mostrarPlata;
-  final double tam;
+  final double letra;
 
   @override
   Widget build(BuildContext context) {
     final e = estado;
-    final fase = switch (e.fase) {
-      FaseCama.escuchando => 'Te escucho...',
-      FaseCama.pensando => 'Un momento...',
-      FaseCama.hablando || FaseCama.reposo => null,
-    };
     String plata(String t) => mostrarPlata ? t : ocultarPlata(t);
+    final texto = plata(e.matix);
+    // Las respuestas largas bajan un poco la letra en vez de cortarse.
+    final tam = texto.length > 70 ? letra * 0.78 : letra;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Opacity(
-          opacity: e.activa ? 0.7 : 0.35,
-          child: MatixPersonaje(
-            size: tam * 0.16,
-            gesto: switch (e.fase) {
-              FaseCama.escuchando => GestoMatix.sorpresa,
-              FaseCama.pensando => GestoMatix.piensa,
-              FaseCama.hablando => GestoMatix.normal,
-              FaseCama.reposo => GestoMatix.duerme,
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (fase != null)
-          Text(
-            fase,
-            style: TextStyle(color: _tenue, fontSize: tam * 0.05),
-          ),
         if (e.dijiste.isNotEmpty && e.activa)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              plata(e.dijiste),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: _tenue, fontSize: tam * 0.05),
-            ),
+          Text(
+            plata(e.dijiste),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: _tenue, fontSize: letra * 0.7),
           ),
-        if (e.matix.isNotEmpty)
+        if (texto.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: EdgeInsets.only(top: letra * 0.3),
             child: Text(
-              plata(e.matix),
+              texto,
               textAlign: TextAlign.center,
-              maxLines: 6,
+              maxLines: 5,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: _ambarSuave,
-                fontSize: tam * 0.068,
-                height: 1.25,
-              ),
+              style: TextStyle(color: _ambarSuave, fontSize: tam, height: 1.2),
             ),
           ),
       ],
@@ -426,10 +499,15 @@ class _Charla extends StatelessWidget {
 }
 
 class _Sugerencias extends StatelessWidget {
-  const _Sugerencias({required this.lista, required this.alPedir});
+  const _Sugerencias({
+    required this.lista,
+    required this.alPedir,
+    required this.letra,
+  });
 
   final List<Habito> lista;
   final void Function(String) alPedir;
+  final double letra;
 
   @override
   Widget build(BuildContext context) {
@@ -446,7 +524,12 @@ class _Sugerencias extends StatelessWidget {
               shape: const StadiumBorder(),
             ),
             onPressed: () => alPedir(h.texto),
-            child: Text(h.texto, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(
+              h.texto,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: letra),
+            ),
           ),
       ],
     );
@@ -460,6 +543,7 @@ class _AjustesCama extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(prefsCamaProvider).valueOrNull ?? const PrefsCama();
     final ambientes = ref.watch(ambientesCamaProvider);
+    final sonando = ref.watch(ambienteCamaSonandoProvider);
     Future<void> g(PrefsCama p) =>
         ref.read(prefsCamaProvider.notifier).guardar(p);
     const t = TextStyle(color: _ambarSuave);
@@ -511,11 +595,32 @@ class _AjustesCama extends ConsumerWidget {
                 ),
               ),
             ),
+            if (ambientes.isNotEmpty)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Sonido para dormir', style: s),
+                ),
+              ),
             for (final a in ambientes)
               ListTile(
-                leading: const Icon(Icons.graphic_eq, color: _tenue),
+                leading: Icon(
+                  sonando == a.clave
+                      ? Icons.graphic_eq
+                      : Icons.music_note_outlined,
+                  color: sonando == a.clave ? _ambar : _tenue,
+                ),
                 title: Text(a.nombre, style: t),
+                subtitle: Text(a.detalle, style: s),
+                selected: sonando == a.clave,
                 onTap: a.tocar,
+              ),
+            if (sonando != null)
+              ListTile(
+                leading: const Icon(Icons.volume_off_outlined, color: _tenue),
+                title: const Text('Apagar el sonido', style: t),
+                onTap: () => ref.read(detenerAmbienteCamaProvider)(),
               ),
             ListTile(
               leading: const Icon(Icons.close, color: _tenue),
