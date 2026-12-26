@@ -24,7 +24,10 @@ import '../../metas/domain/resumen_meta.dart';
 import '../../metas/domain/motivacion.dart' show Porque;
 import '../../metas/providers/metas_providers.dart';
 import '../../metas/providers/porques_providers.dart';
+import '../../sueno/application/recuperar_sueno.dart' show ajusteSuenoProvider;
+import '../../sueno/domain/ajuste_sueno.dart' show AjusteSueno;
 import '../../tareas/domain/tarea.dart';
+import '../domain/sueno_meta.dart';
 import '../../tareas/providers/tareas_providers.dart';
 
 /// Días de eventos que se miran hacia adelante (recordatorios de series y
@@ -381,8 +384,15 @@ class SincronizadorAvisos {
 
   /// Franjas de sueño de los próximos días (sección Sueño): mientras
   /// duermes no suena nada salvo el canal Sueño y lo de prioridad.
+  ///
+  /// Si sigues el plan de dormir más temprano, la noche del plan empieza en
+  /// la meta de esta noche (antes de eso estás despierto).
   Future<void> actualizarSueno(List<FranjaSueno> franjas) async {
-    await RegistroAvisos.guardarFranjasSueno(franjas);
+    AjusteSueno? plan;
+    try {
+      plan = await _ref.read(ajusteSuenoProvider.future);
+    } catch (_) {}
+    await RegistroAvisos.guardarFranjasSueno(franjasConMeta(franjas, plan));
     await _ref.read(notificacionesServiceProvider).reaplicar();
   }
 
