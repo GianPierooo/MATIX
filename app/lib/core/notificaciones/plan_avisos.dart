@@ -545,7 +545,7 @@ String? tareaDeAviso(SolicitudAviso s) {
 
 /// Texto de una tarea cuyo recordatorio caía mientras dormías ([era]).
 String cuerpoTareaAlDespertar(DateTime era) =>
-    _conPunto('La pusiste para las ${_hhmm(era)} y no te quise despertar');
+    conPunto('La pusiste para las ${_hhmm(era)} y no te quise despertar');
 
 /// ¿Recuerda un evento (que tiene su propia hora y no se puede correr)?
 bool esDeEvento(SolicitudAviso s) => s.payload?.startsWith('evento:') ?? false;
@@ -594,7 +594,7 @@ SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
     titulo: esPago
         ? '$n pagos para revisar'
         : '$n cosas para las ${_hhmm(primero.cuando)}',
-    cuerpo: '${enumerar(titulos)}.',
+    cuerpo: conPunto(enumerar(titulos)),
     cuando: primero.cuando,
     payload: esPago ? 'pagos' : 'hoy',
     grupo: primero.grupo,
@@ -604,7 +604,9 @@ SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
     nivel: varios.map((s) => s.nivel).reduce((a, b) => a.max(b)),
     cuerpoPublico:
         varios.any((s) => s.tituloPublico != null || s.cuerpoPublico != null)
-        ? '${enumerar([for (final s in varios) s.tituloPublico ?? s.titulo])}.'
+        ? conPunto(
+            enumerar([for (final s in varios) s.tituloPublico ?? s.titulo]),
+          )
         : null,
   );
 }
@@ -1006,6 +1008,11 @@ List<DateTime> proximasHoras(DateTime ahora, HoraDia hora, int n) {
 }
 
 /// Lista "A, B y C" (con "y N más" si son muchas).
+/// [s] con punto final, salvo que ya cierre con signo ("¿Ya almorzaste?"
+/// no lleva "?.").
+String conPunto(String s) =>
+    RegExp(r'[.?!…]$').hasMatch(s.trimRight()) ? s : '$s.';
+
 String enumerar(List<String> items, {int max = 3}) {
   if (items.isEmpty) return '';
   final vis = items.take(max).toList();
@@ -1028,13 +1035,12 @@ String cuerpoRecordatorioTarea(TareaAviso t, DateTime cuando) {
     if (dias == 1) return 'Es para mañana.';
     return 'Es para dentro de $dias días.';
   }
-  if (dias == 0) return _conPunto('Vence hoy a las ${_hhmm(v)}');
-  if (dias == 1) return _conPunto('Vence mañana a las ${_hhmm(v)}');
+  if (dias == 0) return conPunto('Vence hoy a las ${_hhmm(v)}');
+  if (dias == 1) return conPunto('Vence mañana a las ${_hhmm(v)}');
   return 'Vence en $dias días.';
 }
 
 /// Cierra con punto sin duplicarlo tras "p. m.".
-String _conPunto(String s) => s.endsWith('.') ? s : '$s.';
 
 /// Texto del recordatorio de un evento.
 String cuerpoRecordatorioEvento(OcurrenciaAviso o, DateTime cuando) {
@@ -1101,7 +1107,7 @@ List<String> nombresDelDia(
         ..sort((a, b) => a.inicio.compareTo(b.inicio));
   final primero = conHora.isEmpty
       ? ''
-      : _conPunto(
+      : conPunto(
           'Lo primero: ${conHora.first.titulo} a las '
           '${_hhmm(conHora.first.inicio)}',
         );

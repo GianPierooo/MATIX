@@ -183,7 +183,7 @@ SolicitudAviso avisoJunto(List<SolicitudAviso> racimo) {
         ? CanalNotif.recordatorios
         : primero.canal,
     titulo: '$n cosas para ${_momento(primero.cuando)}',
-    cuerpo: '${enumerar(titulos)}.',
+    cuerpo: conPunto(enumerar(titulos)),
     cuando: primero.cuando,
     payload: 'hoy',
     grupo: primero.grupo,
@@ -192,7 +192,9 @@ SolicitudAviso avisoJunto(List<SolicitudAviso> racimo) {
     lineas: [for (final s in racimo) '${s.titulo}: ${s.cuerpo}'],
     nivel: nivel,
     cuerpoPublico: privado
-        ? '${enumerar([for (final s in racimo) s.tituloPublico ?? s.titulo])}.'
+        ? conPunto(
+            enumerar([for (final s in racimo) s.tituloPublico ?? s.titulo]),
+          )
         : null,
   );
 }

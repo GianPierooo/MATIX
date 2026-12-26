@@ -93,4 +93,15 @@ void main() {
     expect(esTrabajo('Iglesia'), isFalse);
     expect(esTrabajo('Turno en la tienda'), isTrue);
   });
+
+  test('una lista que cierra en pregunta no lleva "?."', () {
+    expect(
+      conPunto('Toma agua y ¿Ya almorzaste?'),
+      'Toma agua y ¿Ya almorzaste?',
+    );
+    expect(conPunto('Toma agua'), 'Toma agua.');
+    for (final d in semana) {
+      expect(d.s.cuerpo, isNot(contains('?.')), reason: lineaTexto(d));
+    }
+  });
 }
