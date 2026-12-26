@@ -16,6 +16,7 @@ import '../../../widgets/chat_pronto.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../../asistente/aprendizaje/aprendizaje_providers.dart';
 import '../../asistente/aprendizaje/aprendizaje_repository.dart';
+import '../../asistente/aprendizaje/palabras_para_oir.dart';
 import '../../asistente/aprendizaje/palabras.dart';
 import '../../asistente/conversar/conversar_providers.dart';
 import '../../asistente/conversar/pregunta_sheet.dart';
@@ -195,7 +196,9 @@ class CapturaSheet extends ConsumerStatefulWidget {
 class _CapturaSheetState extends ConsumerState<CapturaSheet>
     with WidgetsBindingObserver {
   final _ctrl = TextEditingController();
-  final _dictado = DictadoNativoService();
+  late final _dictado = DictadoNativoService(
+    palabras: ref.read(palabrasParaOirProvider),
+  );
   final _lector = LectorCosas();
   TipoCaptura? _forzado;
   Atajo? _atajo;

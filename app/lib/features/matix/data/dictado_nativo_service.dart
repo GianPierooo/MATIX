@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:speech_to_text_platform_interface/speech_to_text_platform_interface.dart'
+    show SpeechToTextPlatform;
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../asistente/entender/alternativas.dart';
@@ -37,10 +39,33 @@ class DictadoNativoService with WidgetsBindingObserver {
   DictadoNativoService({
     SpeechToText? stt,
     String Function(List<String>)? elegir,
-  }) : _stt = stt ?? SpeechToText(),
+    List<String> Function()? palabras,
+    Future<bool> Function()? oyeSinRed,
+  }) : _palabras = palabras,
+       _oyeSinRed =
+           oyeSinRed ?? (() => SpeechToTextPlatform.instance.hasOnDeviceSupport()),
+       _stt = stt ?? SpeechToText(),
        _elegir = elegir ?? ((v) => mejorAlternativa(v, ahoraLima()));
 
   final SpeechToText _stt;
+
+  /// Sus nombres y palabras, para que el reconocedor los espere.
+  final List<String> Function()? _palabras;
+  final Future<bool> Function() _oyeSinRed;
+
+  /// Solo si se oye dentro del teléfono: con el reconocedor de internet esos
+  /// nombres saldrían a Apple o Google. Ante la duda, no se mandan.
+  Future<List<String>?> _paraOir() async {
+    if (_palabras == null || !_enTelefono) return null;
+    try {
+      final si = await _oyeSinRed().timeout(const Duration(milliseconds: 500));
+      final ps = si ? _palabras() : const <String>[];
+      return ps.isEmpty ? null : ps;
+    } catch (_) {
+      return null;
+    }
+  }
+
   final String Function(List<String>) _elegir;
 
   /// Lo oído hasta ahora, con lo que aún está por confirmar.
@@ -270,6 +295,8 @@ class DictadoNativoService with WidgetsBindingObserver {
     };
     try {
       vigilar();
+      final suyas = await _paraOir();
+      if (v != _vuelta || cerrada) return false;
       await _stt.listen(
         onResult: (r) {
           if (v != _vuelta || cerrada) return;
@@ -296,6 +323,7 @@ class DictadoNativoService with WidgetsBindingObserver {
           pauseFor: silencio,
           listenFor: _queda(),
           localeId: _idioma ?? 'es_PE',
+          contextualPhrases: suyas,
         ),
       );
       return true;

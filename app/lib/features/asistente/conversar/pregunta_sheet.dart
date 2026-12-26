@@ -10,6 +10,7 @@ import '../../matix/data/matix_chat_repository.dart' show ChatTurno;
 import '../../matix/domain/respuesta_asistente.dart';
 import '../../matix/providers/asistente_providers.dart';
 import '../../matix/providers/matix_chat_providers.dart';
+import '../aprendizaje/palabras_para_oir.dart';
 import '../entender/cosa.dart';
 import '../entender/guardar_cosas.dart';
 import '../entender/refrescar.dart';
@@ -99,7 +100,9 @@ class PreguntaSheet extends ConsumerStatefulWidget {
 class _PreguntaSheetState extends ConsumerState<PreguntaSheet> {
   late ChatTurno _turno = widget.primero;
   final _ctrl = TextEditingController();
-  final _dictado = DictadoNativoService();
+  late final _dictado = DictadoNativoService(
+    palabras: ref.read(palabrasParaOirProvider),
+  );
   bool _enviando = false;
   bool _escuchando = false;
   late bool _cerrada = !ref.read(conversadorProvider).abierta;

@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/features/asistente/aprendizaje/palabras_para_oir.dart';
 import 'package:matix/features/asistente/entender/alternativas.dart';
 import 'package:matix/features/matix/data/dictado_nativo_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -307,6 +308,52 @@ void main() {
       expect(await d.iniciarSesion(), isTrue);
       expect(o.opciones.single.localeId, 'es_PE');
       await d.cancelarSesion();
+    });
+  });
+
+  test('sus palabras para oír: sin repetir, sin montos y con tope', () {
+    expect(
+      ordenarParaOir([
+        ['Tambora', 'tambora', 'ab', 'recibo 120'],
+        ['una frase muy larga que no es un nombre', 'Jimena'],
+      ]),
+      ['Tambora', 'Jimena'],
+    );
+    expect(
+      ordenarParaOir([
+        for (var i = 0; i < 200; i++)
+          ['x${String.fromCharCode(97 + i % 26)}${String.fromCharCode(97 + i ~/ 26)}'],
+      ]),
+      hasLength(maxPalabrasParaOir),
+    );
+  });
+
+  group('sus palabras para el reconocedor', () {
+    Future<List<String>?> manda(Future<bool> Function() sinRed) async {
+      final o = _Oido();
+      final d = DictadoNativoService(
+        stt: o,
+        palabras: () => ['Tambora', 'Carla'],
+        oyeSinRed: sinRed,
+      );
+      expect(await d.iniciarSesion(), isTrue);
+      final r = o.opciones.single.contextualPhrases;
+      await d.cancelarSesion();
+      return r;
+    }
+
+    test('van si se oye dentro del teléfono', () async {
+      expect(await manda(() async => true), ['Tambora', 'Carla']);
+    });
+
+    test('no salen si se oye por internet o no se sabe', () async {
+      expect(await manda(() async => false), isNull);
+      expect(await manda(() async => throw Exception('no sé')), isNull);
+      expect(await manda(() => Completer<bool>().future), isNull);
+      SharedPreferences.setMockInitialValues({
+        'dictado_sin_idioma_en_telefono': true,
+      });
+      expect(await manda(() async => true), isNull);
     });
   });
 

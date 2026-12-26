@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../asistente/aprendizaje/palabras_para_oir.dart';
 import '../data/dictado_nativo_service.dart';
 import 'asistente_providers.dart';
 
@@ -55,7 +56,7 @@ class EstadoVoz {
 }
 
 final _dictadoNativoProvider = Provider<DictadoNativoService>((ref) {
-  return DictadoNativoService();
+  return DictadoNativoService(palabras: ref.read(palabrasParaOirProvider));
 });
 
 /// Notifier de voz para una pantalla. `autoDispose` para que al
