@@ -769,6 +769,16 @@
 > completan una por una en su tarjeta. Solo cuenta la hora que él elige. Anoche
 > separa las horas de la hora de acostarse (dormiste bien, te acostaste 1 h 10
 > min tarde) y usa un solo formato de hora (11:10 pm).
+> Recuperar sueño (26-dic, sin IA): TarjetaRecuperarSueno + recuperarSuenoProvider,
+> listas para que REDISEÑO las ponga en Hoy. Cuenta lo que faltó dormir (solo
+> noches completas; sin hora de dormir pide completarla), propone una siesta en
+> un hueco libre de hoy (eventos y tareas con hora; corta de 20 min por defecto,
+> de 1 h 30 si faltaron 2 h o más; desde las 12 y nunca después de las 3 pm) con
+> Agendar siesta (avisos para acostarse y despertar), Otra hora y Hoy no; sin
+> hueco, acostarse 15 o 30 min antes. Desde las 5 pm avisa si la alarma no
+> alcanza para lo de mañana temprano (2 h antes; Flambo a las 9). Una al día,
+> calla si durmió bien. La siesta va aparte de las noches. Fuentes en
+> docs/Sueno_Recuperar.md. Falta: insertarla en Hoy (REDISEÑO) y probar.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

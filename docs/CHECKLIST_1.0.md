@@ -251,6 +251,10 @@ hay y qué falta.
   Noches sin hora de dormir: tocar Ya estoy despierto sin Me voy a dormir y
   elegir la hora en la hoja; completar las 7 noches viejas en su tarjeta y ver
   que Anoche y Tu semana ya cuentan las horas.
+  Recuperar sueño: con REDISEÑO ya insertada TarjetaRecuperarSueno en Hoy,
+  tras una noche corta ver la siesta propuesta entre la oficina y el deep work
+  de Flambo, agendarla (avisos de acostarse y despertar), probar Otra hora y
+  Hoy no (docs/Sueno_Recuperar.md).
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos

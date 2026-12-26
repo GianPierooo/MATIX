@@ -359,8 +359,9 @@ class _AhoraState extends ConsumerState<_Ahora> {
             .where((n) => n.noche == nocheDeDespertar(DateTime.now()))
             .firstOrNull;
         cumplio = n != null && nocheCumplida(n, widget.horario);
-        if (n != null && n.acostado == null && n.despertado != null)
+        if (n != null && n.acostado == null && n.despertado != null) {
           sinHora = n;
+        }
         final d = n?.dormido;
         mensaje = d == null
             ? 'Buen día. Anoté a qué hora te levantaste.'
