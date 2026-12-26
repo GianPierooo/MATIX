@@ -26,6 +26,14 @@ import '../domain/animo_matix.dart';
 /// Lado del personaje (sobre [kMinLadoAnimado]: se anima).
 const kLadoMatixHoy = 104.0;
 
+/// En pantallas angostas (tarjeta de menos de 300) baja un poco, para que
+/// el saludo y la frase no queden apretados.
+const kLadoMatixHoyAngosto = 88.0;
+
+/// Aire entre el borde izquierdo de la tarjeta y Matix: se lee intencional,
+/// no pisando el borde.
+const kAireMatixHoy = 14.0;
+
 /// Cuánto sale Matix por encima de su tarjeta.
 const kSalienteMatixHoy = 22.0;
 
@@ -245,86 +253,120 @@ class _MatixHoyState extends State<MatixHoy> with TickerProviderStateMixin {
           MatixColors.purple.withValues(alpha: oscuro ? 0.10 : 0.04),
           MatixColors.card,
         );
-        return Semantics(
-          container: true,
-          hint: frases.length > 1 ? 'Toca a Matix para otra frase' : null,
-          child: Padding(
-            padding: const EdgeInsets.only(top: kSalienteMatixHoy),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(26),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [arriba, abajo],
-                    ),
-                    border: Border.all(
-                      color: Color.alphaBlend(
-                        tono.withValues(alpha: 0.30),
-                        MatixColors.hairline,
-                      ),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: tono.withValues(alpha: oscuro ? 0.20 : 0.16),
-                        blurRadius: 28,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    borderRadius: BorderRadius.circular(26),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: _tocar,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: kLadoMatixHoy - kSalienteMatixHoy + 14,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            kLadoMatixHoy + 10,
-                            14,
-                            16,
-                            12,
-                          ),
-                          child: _Textos(
-                            saludo: widget.saludo,
-                            frase: actual,
-                            total: frases.length,
-                            indice: _frase,
-                            tono: tono,
-                            duracion: media,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                // Matix sale por arriba de la tarjeta; tocarlo es tocarla.
-                Positioned(
-                  left: 4,
-                  top: -kSalienteMatixHoy,
-                  child: GestureDetector(
-                    onTap: _tocar,
-                    child: ExcludeSemantics(child: _escenario(animo, tono)),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        return LayoutBuilder(
+          builder: (context, caja) {
+            final lado = caja.maxWidth < 300
+                ? kLadoMatixHoyAngosto
+                : kLadoMatixHoy;
+            return _tarjeta(
+              context,
+              lado: lado,
+              animo: animo,
+              tono: tono,
+              arriba: arriba,
+              abajo: abajo,
+              actual: actual,
+              frases: frases,
+              media: media,
+            );
+          },
         );
       },
     );
   }
 
+  Widget _tarjeta(
+    BuildContext context, {
+    required double lado,
+    required AnimoMatix animo,
+    required Color tono,
+    required Color arriba,
+    required Color abajo,
+    required _Frase actual,
+    required List<_Frase> frases,
+    required Duration media,
+  }) {
+    final oscuro = MatixColors.esOscuro;
+    return Semantics(
+      container: true,
+      hint: frases.length > 1 ? 'Toca a Matix para otra frase' : null,
+      child: Padding(
+        padding: const EdgeInsets.only(top: kSalienteMatixHoy),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [arriba, abajo],
+                ),
+                border: Border.all(
+                  color: Color.alphaBlend(
+                    tono.withValues(alpha: 0.30),
+                    MatixColors.hairline,
+                  ),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    // Suave y metida bajo la tarjeta (spread negativo): que
+                    // no se lea como otra tarjeta asomando por abajo.
+                    color: tono.withValues(alpha: oscuro ? 0.18 : 0.14),
+                    blurRadius: 26,
+                    spreadRadius: -6,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                borderRadius: BorderRadius.circular(26),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _tocar,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: lado - kSalienteMatixHoy + 14,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        kAireMatixHoy + lado + 8,
+                        14,
+                        16,
+                        12,
+                      ),
+                      child: _Textos(
+                        saludo: widget.saludo,
+                        frase: actual,
+                        total: frases.length,
+                        indice: _frase,
+                        tono: tono,
+                        duracion: media,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // Matix sale por arriba de la tarjeta; tocarlo es tocarla.
+            Positioned(
+              left: kAireMatixHoy,
+              top: -kSalienteMatixHoy,
+              child: GestureDetector(
+                onTap: _tocar,
+                child: ExcludeSemantics(child: _escenario(animo, tono, lado)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Matix con su halo, su luz y su sombra en el piso; de noche, sus "z".
-  Widget _escenario(AnimoMatix animo, Color tono) {
-    const lado = kLadoMatixHoy;
+  Widget _escenario(AnimoMatix animo, Color tono, double lado) {
     final anim = _animacion;
     final personaje = anim != null
         ? MatixAnimado(

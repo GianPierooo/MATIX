@@ -120,21 +120,25 @@ class _TareaTileState extends State<TareaTile> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
+                              // Sobre el estilo del tema (si no, pierde
+                              // la familia de la app).
                               child: AnimatedDefaultTextStyle(
                                 duration: dur,
                                 curve: MovMatix.curva,
-                                style: TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: completada
-                                      ? MatixColors.muted
-                                      : MatixColors.text,
-                                  decoration: completada
-                                      ? TextDecoration.lineThrough
-                                      : TextDecoration.none,
-                                  decorationColor: MatixColors.muted,
-                                  height: 1.25,
-                                  letterSpacing: -0.1,
+                                style: DefaultTextStyle.of(context).style.merge(
+                                  TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: completada
+                                        ? MatixColors.muted
+                                        : MatixColors.text,
+                                    decoration: completada
+                                        ? TextDecoration.lineThrough
+                                        : TextDecoration.none,
+                                    decorationColor: MatixColors.muted,
+                                    height: 1.25,
+                                    letterSpacing: -0.1,
+                                  ),
                                 ),
                                 child: Text(tarea.titulo),
                               ),

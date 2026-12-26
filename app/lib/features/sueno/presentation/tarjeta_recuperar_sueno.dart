@@ -153,39 +153,92 @@ class _TarjetaRecuperarSuenoState extends ConsumerState<TarjetaRecuperarSueno> {
           child: const Text('Hoy no'),
         ),
     ];
-    return Material(
-      color: MatixColors.card,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  s.tipo == TipoSugerencia.salidaTemprano
-                      ? Icons.alarm
-                      : Icons.bedtime_outlined,
-                  color: MatixColors.purple,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    s.titulo,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+    // Misma caja que las demás tarjetas de Hoy (borde fino, sombra suave en
+    // claro) y un solo margen: título, texto y botones alineados.
+    final morado = MatixColors.purple;
+    return Container(
+      decoration: BoxDecoration(
+        color: MatixColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: MatixColors.hairline),
+        boxShadow: MatixColors.esOscuro
+            ? null
+            : [
+                BoxShadow(
+                  color: MatixColors.shadowSoft,
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
               ],
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 14, 16, 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color.alphaBlend(
+                morado.withValues(alpha: 0.14),
+                MatixColors.card,
+              ),
             ),
-            const SizedBox(height: 6),
-            Text(s.detalle),
-            if (botones.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Wrap(spacing: 8, runSpacing: 4, children: botones),
-            ],
-          ],
-        ),
+            child: Icon(
+              s.tipo == TipoSugerencia.salidaTemprano
+                  ? Icons.alarm_rounded
+                  : Icons.bedtime_rounded,
+              color: morado,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 2),
+                Text(
+                  s.titulo,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: MatixColors.text,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  s.detalle,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.4,
+                    color: MatixColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (botones.isNotEmpty)
+                  // Los botones de texto sin relleno lateral: su palabra
+                  // empieza donde empieza el texto de arriba.
+                  TextButtonTheme(
+                    data: TextButtonThemeData(
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(44, 44),
+                        foregroundColor: morado,
+                      ),
+                    ),
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: botones,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
