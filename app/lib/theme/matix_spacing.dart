@@ -52,28 +52,44 @@ class MatixLayout {
   /// padding); `barra_nav_altura_test` lo mide y falla si la barra crece.
   static const double alturaBarraNav = 98;
 
-  /// Holgura visual mínima: el "saliente" del FAB central (`Transform.translate
-  /// (-22)`) + aire para que no quede pegado.
-  static const double holgura = 12;
+  /// Lo que el círculo central de Matix sobresale por encima de la barra
+  /// (`Transform.translate(-22)` en `_CenterTab`).
+  static const double salienteMatix = 22;
+
+  /// Holgura visual mínima: el saliente del círculo central + aire para que
+  /// lo último no quede pegado ni debajo de Matix.
+  static const double holgura = salienteMatix + 8;
 
   /// Espacio para el robot flotante (PresenciaMatix, tarjeta expandida). Solo
   /// Inicio lo necesita; el resto de pantallas no monta ese robot.
   static const double holguraRobot = 200;
 
+  /// Alto que ocupa abajo la barra de navegación CON el inset del sistema
+  /// (indicador de inicio del iPhone, gestos de Android).
+  ///
+  /// Ojo (bug del iPhone, 25-dic): dentro de las pestañas, el `Scaffold`
+  /// del HomeShell ya consumió el inset del sistema al poner la barra, así
+  /// que ahí `viewPadding.bottom` llega en 0; y como usa `extendBody`, le
+  /// pasa al body el alto REAL de la barra en `padding.bottom`. Antes solo
+  /// se sumaba `viewPadding` (0) + 98, y en el iPhone faltaban los 34 del
+  /// indicador: la barra "Anota algo" y el final de las listas quedaban
+  /// debajo. Fuera del HomeShell (pantallas empujadas) no hay barra en
+  /// `padding`, y vale la estimación: inset del sistema + [alturaBarraNav].
+  static double altoBarra(BuildContext ctx) {
+    final medido = MediaQuery.paddingOf(ctx).bottom;
+    final estimado = MediaQuery.viewPaddingOf(ctx).bottom + alturaBarraNav;
+    return medido > estimado ? medido : estimado;
+  }
+
   /// Inset inferior CANÓNICO para cualquier scrollable.
   ///
   /// El `HomeShell` usa `Scaffold(extendBody: true)` (para que el círculo
   /// elevado de Matix sobresalga), así que el body se dibuja BAJO la barra
-  /// inferior: sin este colchón, los últimos ítems quedan tapados. Antes el
-  /// guard solo sumaba el `viewPadding` del sistema (~gesto) + 32 y se OLVIDABA
-  /// el alto de la barra (~64) — por eso se cortaba (p. ej. el domingo en el
-  /// calendario semanal). Ahora lo incluye explícito. `conRobot` añade el
-  /// espacio del robot flotante (Inicio).
+  /// inferior: sin este colchón, los últimos ítems quedan tapados. Suma el
+  /// alto de la barra con el inset del sistema ([altoBarra]) y la
+  /// [holgura]; `conRobot` añade el espacio del robot flotante (Inicio).
   static double scrollBottom(BuildContext ctx, {bool conRobot = false}) =>
-      MediaQuery.viewPaddingOf(ctx).bottom +
-      alturaBarraNav +
-      holgura +
-      (conRobot ? holguraRobot : 0);
+      altoBarra(ctx) + holgura + (conRobot ? holguraRobot : 0);
 
   /// Alias histórico (sin robot). Equivale a `scrollBottom(ctx)`. Mantiene el
   /// nombre que ya usan varias pantallas.

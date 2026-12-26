@@ -23,6 +23,7 @@ import '../features/matix/providers/navegacion_matix_provider.dart';
 import '../features/mascota/presentation/mascota_burbuja.dart';
 import '../features/mascota/providers/mascota_providers.dart';
 import '../theme/matix_colors.dart';
+import '../theme/matix_spacing.dart';
 import 'ajustes_screen.dart';
 import '../widgets/matix_personaje.dart';
 import 'agenda_screen.dart';
@@ -218,7 +219,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             Positioned(
               left: 0,
               right: 0,
-              bottom: MediaQuery.viewPaddingOf(context).bottom + 88,
+              // Encima de la barra y de la cabeza de Matix que sobresale.
+              bottom:
+                  MatixLayout.altoBarra(context) + MatixLayout.salienteMatix,
               child: const MascotaBurbuja(),
             ),
           ],

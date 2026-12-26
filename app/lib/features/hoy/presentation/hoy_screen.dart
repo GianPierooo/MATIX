@@ -161,7 +161,12 @@ class _HoyScreenState extends ConsumerState<HoyScreen> {
               Positioned(
                 left: 16,
                 right: 16,
-                bottom: abajo - MatixLayout.holgura + 8,
+                // Justo encima de la barra (con el indicador del iPhone) y
+                // del círculo de Matix que sobresale.
+                bottom:
+                    MatixLayout.altoBarra(context) +
+                    MatixLayout.salienteMatix +
+                    6,
                 child: _BarraAnota(onTap: () => abrirCaptura(context)),
               ),
             ],
