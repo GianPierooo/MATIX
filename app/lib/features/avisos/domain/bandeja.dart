@@ -39,6 +39,17 @@ class ItemBandeja {
 
   final SolicitudAviso aviso;
 
+  NivelAviso get nivel => aviso.nivel;
+
+  /// Ya lo atendiste (abierto, hecho, pospuesto o quitado): va más discreto
+  /// y más abajo.
+  bool get atendido =>
+      estado != EstadoBandeja.sinVer && estado != EstadoBandeja.avisado;
+
+  /// Título y cuerpo para mostrar, sin emojis (el dato no cambia).
+  String get titulo => sinEmojis(aviso.titulo);
+  String get cuerpo => sinEmojis(aviso.cuerpo);
+
   /// Cuándo sonó.
   final DateTime cuando;
   final EstadoBandeja estado;
@@ -119,10 +130,10 @@ Bandeja armarBandeja({
   }
   items.sort((a, b) => b.cuando.compareTo(a.cuando));
   return Bandeja(
-    [
+    ordenarPorNivel([
       for (final i in items)
         if (!i.cuando.isBefore(hoy0)) i,
-    ],
+    ]),
     [
       for (final i in items)
         if (i.cuando.isBefore(hoy0)) i,
@@ -156,4 +167,17 @@ EstadoBandeja _estado(
   }
   if (activas == null) return EstadoBandeja.avisado;
   return activas.contains(id) ? EstadoBandeja.sinVer : EstadoBandeja.descartado;
+}
+
+/// Hoy: lo que falta atender primero; dentro, lo urgente arriba y luego lo
+/// más reciente. (Ayer queda por hora: es historial.)
+List<ItemBandeja> ordenarPorNivel(List<ItemBandeja> items) {
+  final l = [...items];
+  l.sort((a, b) {
+    if (a.atendido != b.atendido) return a.atendido ? 1 : -1;
+    final n = a.nivel.index.compareTo(b.nivel.index);
+    if (n != 0) return n;
+    return b.cuando.compareTo(a.cuando);
+  });
+  return l;
 }

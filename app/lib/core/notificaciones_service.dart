@@ -19,6 +19,7 @@ import 'notificaciones/acciones_notif.dart';
 import 'notificaciones/plan_avisos.dart';
 import 'notificaciones/preferencias_notif.dart' show HoraDia;
 import 'notificaciones/registro_avisos.dart';
+import '../theme/matix_colors.dart';
 
 export 'notificaciones/plan_avisos.dart'
     show CanalNotif, SolicitudAviso, AccionesAviso, RepiteAviso, GrupoAviso;
@@ -584,6 +585,17 @@ class NotificacionesService {
 
   NotificationDetails _detalles(SolicitudAviso s) {
     final c = s.canal;
+    final nivel = s.nivel;
+    // El color tiñe el ícono y el nombre de la app en la notificación; el
+    // texto "Urgente"/"Importante" va al lado para no depender del color.
+    final color = switch (nivel) {
+      NivelAviso.urgente => MatixColors.clara.red,
+      NivelAviso.importante => MatixColors.clara.amber,
+      NivelAviso.normal => MatixColors.clara.accent,
+    };
+    final etiqueta = nivel == NivelAviso.normal ? null : nivel.etiqueta;
+    final lineas = s.lineas?.map(sinEmojis).toList();
+    final titulo = sinEmojis(s.titulo);
     final botones = <AndroidNotificationAction>[
       if (s.acciones == AccionesAviso.tarea)
         const AndroidNotificationAction(
@@ -654,24 +666,36 @@ class NotificacionesService {
         c.id,
         c.nombre,
         channelDescription: c.descripcion,
+        // La importancia la manda el canal (sus ajustes en el teléfono no se
+        // tocan); la prioridad cuenta en Android 7 o menos.
         importance: _importancia(c),
-        priority: c == CanalNotif.recordatorios
-            ? Priority.high
-            : Priority.defaultPriority,
+        priority: switch (nivel) {
+          NivelAviso.urgente => Priority.max,
+          NivelAviso.importante => Priority.high,
+          NivelAviso.normal =>
+            c == CanalNotif.recordatorios
+                ? Priority.high
+                : Priority.defaultPriority,
+        },
+        color: color,
+        subText: etiqueta,
         category: c == CanalNotif.recordatorios
             ? AndroidNotificationCategory.reminder
             : null,
         // Estilo grande: la lista completa si es un aviso agrupado; si no,
         // el texto entero (sin cortarse en una línea).
-        styleInformation: s.lineas != null && s.lineas!.length > 1
+        styleInformation: lineas != null && lineas.length > 1
             ? InboxStyleInformation(
-                s.lineas!.take(6).toList(),
-                contentTitle: s.titulo,
-                summaryText: s.lineas!.length > 6
-                    ? 'y ${s.lineas!.length - 6} más'
+                lineas.take(6).toList(),
+                contentTitle: titulo,
+                summaryText: lineas.length > 6
+                    ? 'y ${lineas.length - 6} más'
                     : null,
               )
-            : BigTextStyleInformation(s.cuerpo, contentTitle: s.titulo),
+            : BigTextStyleInformation(
+                sinEmojis(s.cuerpo),
+                contentTitle: titulo,
+              ),
         actions: botones,
         // Toca y se va; los botones también la cierran.
         autoCancel: true,
@@ -688,6 +712,9 @@ class NotificacionesService {
           AccionesAviso.ninguna => null,
         },
         presentSound: c != CanalNotif.nutricion,
+        // timeSensitive pide un permiso de Apple (entitlement) que la app no
+        // tiene: lo urgente va como "active" y se distingue por el subtítulo.
+        subtitle: etiqueta,
         interruptionLevel: c == CanalNotif.nutricion
             ? InterruptionLevel.passive
             : InterruptionLevel.active,
@@ -705,8 +732,8 @@ class NotificacionesService {
     final detalles = _detalles(s);
     Future<void> agendar(AndroidScheduleMode modo) => _plugin.zonedSchedule(
       s.id,
-      s.titulo,
-      s.cuerpo,
+      sinEmojis(s.titulo),
+      sinEmojis(s.cuerpo),
       zoned,
       detalles,
       androidScheduleMode: modo,
@@ -883,7 +910,13 @@ class NotificacionesService {
       lineas: lineas,
     );
     try {
-      await _plugin.show(id, titulo, cuerpo, _detalles(s), payload: payload);
+      await _plugin.show(
+        id,
+        sinEmojis(titulo),
+        sinEmojis(cuerpo),
+        _detalles(s),
+        payload: payload,
+      );
       await RegistroAvisos.anotarEntregados([s], reemplazarFuturo: false);
     } catch (e) {
       debugPrint('Notif: no pude mostrar ahora ($e).');
@@ -932,7 +965,13 @@ class NotificacionesService {
       ),
     );
     try {
-      await _plugin.show(id, titulo, cuerpo, detalles, payload: payload);
+      await _plugin.show(
+        id,
+        sinEmojis(titulo),
+        sinEmojis(cuerpo),
+        detalles,
+        payload: payload,
+      );
     } catch (e) {
       debugPrint('Notif: no pude mostrar con acciones ($e).');
     }

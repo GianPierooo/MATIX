@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
+import '../../../core/notificaciones/nivel_aviso.dart';
 import '../../../core/notificaciones/registro_avisos.dart';
 import '../../../core/notificaciones_service.dart';
 import '../../../core/movimiento.dart';
@@ -39,7 +40,7 @@ class BandejaAvisosScreen extends ConsumerWidget {
       for (final a
           in ref.watch(avisosHoyProvider).valueOrNull ?? const <AvisoHoy>[])
         if (!a.soloHoy) a,
-    ];
+    ]..sort((a, b) => b.prioridad.compareTo(a.prioridad));
     return Scaffold(
       appBar: AppBar(
         title: const Text('Avisos'),
@@ -84,7 +85,7 @@ class BandejaAvisosScreen extends ConsumerWidget {
                     ],
                     if (b.ayer.isNotEmpty) ...[
                       const _Seccion('AYER'),
-                      for (final i in b.ayer) _Item(item: i),
+                      for (final i in b.ayer) _Item(item: i, deAyer: true),
                     ],
                   ]),
                 ),
@@ -119,96 +120,79 @@ class _Seccion extends StatelessWidget {
   );
 }
 
-class _Item extends ConsumerWidget {
-  const _Item({required this.item});
-  final ItemBandeja item;
+/// Color, ícono y texto de cada nivel (nunca solo el color). Colores de los
+/// tokens del tema, con contraste medido en claro y oscuro.
+({Color color, IconData icono}) estiloNivel(NivelAviso n) => switch (n) {
+  NivelAviso.urgente => (color: MatixColors.red, icono: Icons.error_outline),
+  NivelAviso.importante => (color: MatixColors.amber, icono: Icons.schedule),
+  NivelAviso.normal => (
+    color: MatixColors.accent,
+    icono: Icons.notifications_none,
+  ),
+};
+
+/// Ícono y nombre del nivel ("Urgente"), en su color.
+class MarcaNivel extends StatelessWidget {
+  const MarcaNivel(this.nivel, {super.key, this.apagado = false});
+  final NivelAviso nivel;
+  final bool apagado;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = item.aviso;
-    final p = ahoraLima(item.cuando);
-    final hora = '${p.hour}:${p.minute.toString().padLeft(2, '0')}';
-    final boton = item.boton;
-    final apagado =
-        item.estado == EstadoBandeja.descartado ||
-        item.estado == EstadoBandeja.hecho;
-    final svc = ref.read(notificacionesServiceProvider);
+  Widget build(BuildContext context) {
+    final e = estiloNivel(nivel);
+    final c = apagado ? MatixColors.muted : e.color;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(e.icono, size: 16, color: c),
+        const SizedBox(width: 4),
+        Text(
+          nivel.etiqueta,
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tarjeta con una franja del color del nivel a la izquierda y, si es
+/// [destacada], un fondo apenas teñido.
+class _TarjetaNivel extends StatelessWidget {
+  const _TarjetaNivel({
+    required this.nivel,
+    required this.child,
+    this.destacada = false,
+    this.apagada = false,
+    this.onTap,
+  });
+  final NivelAviso nivel;
+  final Widget child;
+  final bool destacada;
+  final bool apagada;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = apagada ? MatixColors.hairline : estiloNivel(nivel).color;
+    final fondo = destacada && !apagada
+        ? Color.alphaBlend(c.withValues(alpha: 0.08), MatixColors.card)
+        : MatixColors.card;
     return Opacity(
-      opacity: apagado ? 0.6 : 1,
+      opacity: apagada ? 0.6 : 1,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Material(
-          color: MatixColors.card,
+          color: fondo,
           borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: s.payload == null
-                ? null
-                : () async {
-                    await RegistroAvisos.anotarAccion(s.id, 'abrir');
-                    if (context.mounted) Navigator.of(context).pop();
-                    svc.abrirPayload(s.payload);
-                  },
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            onTap: onTap,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${s.canal.nombre} · $hora',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: MatixColors.muted,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        item.estado.etiqueta,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: item.estado == EstadoBandeja.sinVer
-                              ? MatixColors.accent
-                              : MatixColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    s.titulo,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    s.cuerpo,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: MatixColors.muted),
-                  ),
-                  if (boton != null) ...[
-                    const SizedBox(height: 6),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(44, 44),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        onPressed: () async {
-                          await svc.atenderBoton(boton.$1, s.id, s.payload);
-                          ref.invalidate(bandejaProvider);
-                        },
-                        child: Text(boton.$2),
-                      ),
-                    ),
-                  ],
+                  Container(width: destacada ? 5 : 3, color: c),
+                  Expanded(child: child),
                 ],
               ),
             ),
@@ -219,8 +203,132 @@ class _Item extends ConsumerWidget {
   }
 }
 
+/// Botón de la acción principal: lleno, del color del nivel.
+class _AccionPrincipal extends StatelessWidget {
+  const _AccionPrincipal({
+    required this.texto,
+    required this.nivel,
+    required this.onPressed,
+  });
+  final String texto;
+  final NivelAviso nivel;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = estiloNivel(nivel).color;
+    return FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: c,
+        foregroundColor: MatixColors.tintaSobre(c),
+        minimumSize: const Size(44, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+      ),
+      onPressed: onPressed,
+      child: Text(texto),
+    );
+  }
+}
+
+class _Item extends ConsumerWidget {
+  const _Item({required this.item, this.deAyer = false});
+  final ItemBandeja item;
+  final bool deAyer;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = item.aviso;
+    final p = ahoraLima(item.cuando);
+    final hora = '${p.hour}:${p.minute.toString().padLeft(2, '0')}';
+    final boton = item.boton;
+    // Lo ya atendido (y lo de ayer) va discreto: es historial.
+    final apagado = item.atendido || deAyer;
+    final svc = ref.read(notificacionesServiceProvider);
+    return _TarjetaNivel(
+      nivel: item.nivel,
+      apagada: apagado,
+      onTap: s.payload == null
+          ? null
+          : () async {
+              await RegistroAvisos.anotarAccion(s.id, 'abrir');
+              if (context.mounted) Navigator.of(context).pop();
+              svc.abrirPayload(s.payload);
+            },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                MarcaNivel(item.nivel, apagado: apagado),
+                Expanded(
+                  child: Text(
+                    '  ${s.canal.nombre} · $hora',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: MatixColors.muted),
+                  ),
+                ),
+                Text(
+                  item.estado.etiqueta,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: item.estado == EstadoBandeja.sinVer
+                        ? MatixColors.accent
+                        : MatixColors.muted,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              item.titulo,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              item.cuerpo,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: MatixColors.muted),
+            ),
+            if (boton != null) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: apagado
+                    ? TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(44, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: () async {
+                          await svc.atenderBoton(boton.$1, s.id, s.payload);
+                          ref.invalidate(bandejaProvider);
+                        },
+                        child: Text(boton.$2),
+                      )
+                    : _AccionPrincipal(
+                        texto: boton.$2,
+                        nivel: item.nivel,
+                        onPressed: () async {
+                          await svc.atenderBoton(boton.$1, s.id, s.payload);
+                          ref.invalidate(bandejaProvider);
+                        },
+                      ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Un aviso de "Lo importante hoy" (lo mismo que muestra Hoy): su botón
-/// funciona aquí y se puede descartar por hoy.
+/// funciona aquí y se puede descartar por hoy. Va destacado: es lo que
+/// falta hacer.
 class _Pendiente extends ConsumerWidget {
   const _Pendiente({required this.aviso});
   final AvisoHoy aviso;
@@ -228,6 +336,7 @@ class _Pendiente extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = aviso;
+    final nivel = nivelDePrioridadHoy(a.prioridad);
     final svc = ref.read(notificacionesServiceProvider);
     void abrir() {
       if (a.ruta == null) return;
@@ -235,66 +344,64 @@ class _Pendiente extends ConsumerWidget {
       svc.abrirPayload(a.ruta);
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: MatixColors.card,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: a.ruta == null ? null : abrir,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 6, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return _TarjetaNivel(
+      nivel: nivel,
+      destacada: true,
+      onTap: a.ruta == null ? null : abrir,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 6, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MarcaNivel(nivel),
+            const SizedBox(height: 4),
+            Text(
+              sinEmojis(a.titulo),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            if (a.detalle.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                sinEmojis(a.detalle),
+                style: TextStyle(color: MatixColors.muted),
+              ),
+            ],
+            const SizedBox(height: 6),
+            // Wrap: con letra grande "Quitar por hoy" baja de línea en vez
+            // de salirse.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
               children: [
-                Text(
-                  a.titulo,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
+                if (a.accion != null)
+                  _AccionPrincipal(
+                    texto: a.accion!,
+                    nivel: nivel,
+                    onPressed: () async {
+                      final f = a.alAccionar;
+                      if (f == null) {
+                        abrir();
+                        return;
+                      }
+                      await f();
+                      ref.invalidate(avisosHoyProvider);
+                    },
                   ),
-                ),
-                if (a.detalle.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(a.detalle, style: TextStyle(color: MatixColors.muted)),
-                ],
-                Row(
-                  children: [
-                    if (a.accion != null)
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(44, 44),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        onPressed: () async {
-                          final f = a.alAccionar;
-                          if (f == null) {
-                            abrir();
-                            return;
-                          }
-                          await f();
-                          ref.invalidate(avisosHoyProvider);
-                        },
-                        child: Text(a.accion!),
-                      ),
-                    const Spacer(),
-                    if (a.descartable)
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(44, 44),
-                          foregroundColor: MatixColors.muted,
-                        ),
-                        onPressed: () => ref
-                            .read(descartadosHoyProvider.notifier)
-                            .descartar(a.id),
-                        child: const Text('Quitar por hoy'),
-                      ),
-                  ],
-                ),
+                if (a.descartable)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 44),
+                      foregroundColor: MatixColors.muted,
+                    ),
+                    onPressed: () => ref
+                        .read(descartadosHoyProvider.notifier)
+                        .descartar(a.id),
+                    child: const Text('Quitar por hoy'),
+                  ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );

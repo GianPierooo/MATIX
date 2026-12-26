@@ -10,7 +10,10 @@ library;
 import 'package:matix/core/formatos.dart';
 import '../comandos/fechas_es.dart' show ahoraLima, limaAInstante;
 import '../notif_id.dart';
+import 'nivel_aviso.dart';
 import 'preferencias_notif.dart';
+
+export 'nivel_aviso.dart';
 
 // ─── Canales ─────────────────────────────────────────────────────────────
 
@@ -108,6 +111,15 @@ enum CanalNotif {
     CanalNotif.nutricion => 6,
   };
 
+  /// Nivel cuando el aviso no trae uno (los guardados de antes).
+  NivelAviso get nivel => switch (this) {
+    CanalNotif.vencidas => NivelAviso.urgente,
+    CanalNotif.recordatorios ||
+    CanalNotif.pagos ||
+    CanalNotif.finanzas => NivelAviso.importante,
+    _ => NivelAviso.normal,
+  };
+
   /// Si varios avisos de este canal caen a la misma hora, van en uno solo
   /// ("3 cosas para las 9:00: …").
   bool get agrupa =>
@@ -194,7 +206,9 @@ class SolicitudAviso {
     this.clave,
     this.lineas,
     this.prioridad = false,
-  }) : _politica = politica;
+    NivelAviso? nivel,
+  }) : _politica = politica,
+       _nivel = nivel;
 
   final int id;
   final CanalNotif canal;
@@ -227,11 +241,18 @@ class SolicitudAviso {
 
   PoliticaSilencio get politica => _politica ?? canal.politica;
 
+  final NivelAviso? _nivel;
+
+  /// Urgente, Importante o Normal. Lo pone quien arma el aviso; los
+  /// guardados de antes (sin nivel) lo deducen del canal.
+  NivelAviso get nivel => _nivel ?? canal.nivel;
+
   SolicitudAviso copyWith({
     int? id,
     DateTime? cuando,
     String? grupo,
     PoliticaSilencio? politica,
+    NivelAviso? nivel,
   }) => SolicitudAviso(
     id: id ?? this.id,
     canal: canal,
@@ -247,6 +268,7 @@ class SolicitudAviso {
     clave: clave,
     lineas: lineas,
     prioridad: prioridad,
+    nivel: nivel ?? _nivel,
   );
 
   Map<String, dynamic> toJson() => {
@@ -264,6 +286,7 @@ class SolicitudAviso {
     if (clave != null) 'k': clave,
     if (lineas != null) 'l': lineas,
     if (prioridad) 'u': true,
+    if (_nivel != null) 'n': _nivel.name,
   };
 
   static SolicitudAviso? fromJson(Map<String, dynamic> j) {
@@ -285,6 +308,7 @@ class SolicitudAviso {
         clave: j['k'] as String?,
         lineas: (j['l'] as List?)?.cast<String>(),
         prioridad: (j['u'] as bool?) ?? false,
+        nivel: NivelAviso.deNombre(j['n'] as String?),
       );
     } catch (_) {
       return null;
@@ -392,7 +416,9 @@ List<SolicitudAviso> materializar(
     if (s.canal != CanalNotif.sueno) {
       final f = franjaDe(cuando, sueno);
       if (f != null) {
-        if (s.politica == PoliticaSilencio.omitir) continue;
+        // Un evento ya pasó cuando despiertas: avisar "Empieza ahora" a las
+        // 6:00 de algo de las 23:30 confunde. Se salta (como lo omitible).
+        if (s.politica == PoliticaSilencio.omitir || esDeEvento(s)) continue;
         cuando = f.fin;
       }
     }
@@ -406,6 +432,9 @@ List<SolicitudAviso> materializar(
   final libres = (tope - repetidos.length).clamp(0, unicos.length);
   return [...repetidos.take(tope), ...unicos.take(libres)];
 }
+
+/// ¿Recuerda un evento (que tiene su propia hora y no se puede correr)?
+bool esDeEvento(SolicitudAviso s) => s.payload?.startsWith('evento:') ?? false;
 
 /// Una franja de sueño (instantes reales). La arma la sección Sueño.
 typedef FranjaSueno = ({DateTime inicio, DateTime fin});
@@ -457,6 +486,7 @@ SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
     politica: PoliticaSilencio.respetar,
     exacto: varios.any((s) => s.exacto),
     lineas: [for (final s in varios) '${s.titulo}: ${s.cuerpo}'],
+    nivel: varios.map((s) => s.nivel).reduce((a, b) => a.max(b)),
   );
 }
 
@@ -613,6 +643,7 @@ class TareaAviso {
     this.venceEn,
     this.recordarEn,
     this.completada = false,
+    this.prioridad,
   });
   final String id;
   final String titulo;
@@ -620,12 +651,16 @@ class TareaAviso {
   final DateTime? recordarEn;
   final bool completada;
 
+  /// 'alta', 'media' o 'baja' (la que le pusiste a la tarea).
+  final String? prioridad;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     't': titulo,
     if (venceEn != null) 'v': venceEn!.toUtc().toIso8601String(),
     if (recordarEn != null) 'r': recordarEn!.toUtc().toIso8601String(),
     if (completada) 'c': true,
+    if (prioridad != null) 'p': prioridad,
   };
 
   static TareaAviso fromJson(Map<String, dynamic> j) => TareaAviso(
@@ -634,6 +669,7 @@ class TareaAviso {
     venceEn: j['v'] == null ? null : DateTime.parse(j['v'] as String),
     recordarEn: j['r'] == null ? null : DateTime.parse(j['r'] as String),
     completada: (j['c'] as bool?) ?? false,
+    prioridad: j['p'] as String?,
   );
 }
 
@@ -1043,8 +1079,25 @@ SolicitudAviso? solicitudRecordatorioTarea(TareaAviso t, DateTime ahora) {
     payload: 'tarea:${t.id}',
     acciones: AccionesAviso.tarea,
     grupo: GrupoAviso.sync,
+    nivel: nivelRecordatorioTarea(t, r),
   );
 }
+
+/// Urgente si a esa hora ya se pasó el plazo; Normal si la marcaste de
+/// prioridad baja; si no, Importante (es de hoy y con hora).
+NivelAviso nivelRecordatorioTarea(TareaAviso t, DateTime cuando) {
+  final v = t.venceEn;
+  if (v != null && !v.isAfter(cuando)) return NivelAviso.urgente;
+  if (t.prioridad == 'baja') return NivelAviso.normal;
+  return NivelAviso.importante;
+}
+
+/// Urgente si suena a [kMinutosPorEmpezar] o menos de que empiece; si no,
+/// Importante.
+NivelAviso nivelRecordatorioEvento(OcurrenciaAviso o, DateTime cuando) =>
+    !o.todoElDia && o.inicio.difference(cuando).inMinutes <= kMinutosPorEmpezar
+    ? NivelAviso.urgente
+    : NivelAviso.importante;
 
 /// Cuándo avisar de una ocurrencia: su propio recordatorio o, si no trae
 /// uno y tiene hora, `prefs.antesEvento` minutos antes de que empiece.
@@ -1187,18 +1240,24 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
       kHoraPagos.minuto,
     ),
   );
-  SolicitudAviso sol(int id, String t, String c, DateTime cuando) =>
-      SolicitudAviso(
-        id: id,
-        canal: CanalNotif.pagos,
-        titulo: t,
-        cuerpo: c,
-        cuando: cuando,
-        payload: p.payload,
-        acciones: acciones,
-        grupo: GrupoAviso.sync,
-        exacto: false,
-      );
+  SolicitudAviso sol(
+    int id,
+    String t,
+    String c,
+    DateTime cuando, {
+    NivelAviso nivel = NivelAviso.urgente,
+  }) => SolicitudAviso(
+    id: id,
+    canal: CanalNotif.pagos,
+    titulo: t,
+    cuerpo: c,
+    cuando: cuando,
+    payload: p.payload,
+    acciones: acciones,
+    grupo: GrupoAviso.sync,
+    exacto: false,
+    nivel: nivel,
+  );
   final fuera = <SolicitudAviso>[];
   final hoy = _diaLima(ahora);
   final dia = DateTime.utc(p.fecha.year, p.fecha.month, p.fecha.day);
@@ -1228,6 +1287,7 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
           'Te toca $verbo ${p.nombre} ${n == 1 ? 'mañana' : 'en $n días'}',
           '$monto. Cuando lo hagas, toca $boton y listo.',
           cuando,
+          nivel: NivelAviso.importante,
         ),
       );
     }
@@ -1537,6 +1597,7 @@ List<SolicitudAviso> avisosDeTareas({
         grupo: GrupoAviso.sync,
         politica: PoliticaSilencio.mover,
         exacto: false,
+        nivel: hayAtrasadas ? NivelAviso.urgente : NivelAviso.importante,
         lineas: hoy.isNotEmpty && hayAtrasadas
             ? [
                 for (final t in hoy) 'Hoy: ${t.titulo}',
@@ -1572,6 +1633,7 @@ List<SolicitudAviso> avisosDeTareas({
           // cierre del día y, si no, sale como atrasada.
           politica: PoliticaSilencio.omitir,
           exacto: false,
+          nivel: NivelAviso.importante,
         ),
       );
     }
@@ -1644,6 +1706,7 @@ List<SolicitudAviso> planSincronizado({
         payload: 'evento:${o.eventoId}',
         acciones: AccionesAviso.posponer,
         grupo: GrupoAviso.sync,
+        nivel: nivelRecordatorioEvento(o, r),
       ),
     );
   }
@@ -1682,6 +1745,7 @@ List<SolicitudAviso> planSincronizado({
           // mañana (ahí ya sería "hoy"): lo dice el resumen de la mañana.
           politica: PoliticaSilencio.omitir,
           exacto: false,
+          nivel: NivelAviso.importante,
         ),
       );
     }
@@ -1784,6 +1848,7 @@ List<TareaAviso> conTareaHecha(List<TareaAviso> tareas, String tareaId) => [
             venceEn: t.venceEn,
             recordarEn: t.recordarEn,
             completada: true,
+            prioridad: t.prioridad,
           )
         : t,
 ];

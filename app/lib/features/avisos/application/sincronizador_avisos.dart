@@ -37,6 +37,7 @@ TareaAviso tareaAviso(Tarea t) => TareaAviso(
   venceEn: t.venceEn,
   recordarEn: t.recordarEn,
   completada: t.completada,
+  prioridad: t.prioridad.name,
 );
 
 /// Ocurrencias de los eventos en `[ahora − 1 día, ahora + dias]`, con su

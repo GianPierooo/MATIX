@@ -236,6 +236,28 @@
 > aviso que ya se eligieron. En el formulario, el contador de un evento va en
 > ámbar si falta menos de un día y en rojo solo si ya pasó o falta 1 h o menos.
 
+> **AVISOS POR NIVEL (26-dic-2026):** cada aviso tiene nivel Urgente,
+> Importante o Normal con reglas puras (`core/notificaciones/nivel_aviso.dart`
+> y `plan_avisos.dart`, sin IA): Urgente si ya se pasó el plazo, el pago vence
+> hoy o el evento empieza en 15 minutos o menos (y lo de "Pendiente hoy" con
+> prioridad 90 o más); Importante si es de hoy con hora, la víspera, la tarde
+> o la noche; Normal los hábitos, resúmenes y la tarea de prioridad baja. Un
+> aviso agrupado toma el nivel más alto. La bandeja ordena lo sin atender
+> primero y lo urgente arriba, cada tarjeta dice su nivel con ícono y texto
+> en el color del tema (rojo, ámbar, azul; contraste del tema en claro y
+> oscuro), la acción principal es un botón lleno y lo ya atendido y lo de
+> ayer van apagados. En la notificación del sistema, Android pinta el color
+> del nivel y pone "Urgente"/"Importante" al lado; la importancia sigue
+> siendo la del canal (no se tocan los canales ni sus ajustes) y la
+> prioridad sube solo en Android 7 o menos. iPhone lleva el nivel de
+> subtítulo; `timeSensitive` NO se usa porque la app no tiene ese
+> entitlement (solo `aps-environment`). Los títulos y textos se muestran sin
+> emojis (`sinEmojis`), sin cambiar el dato. Corregido: un evento que cae
+> dentro de la franja de Sueño (A DORMIR a las 23:30) se corría a la hora
+> de despertar (6:00, "Empieza ahora"); ahora se salta, y una tarea sí
+> espera a que despiertes. Pruebas: `test/features/avisos/
+> nivel_aviso_test.dart` y `bandeja_niveles_test.dart`.
+
 > **NOTIFICACIONES, nada con fecha queda mudo (26-dic-2026):** lo de hoy sin
 > hora (vence 23:59 o 00:00 de Lima) avisa el mismo día: a las 17:00 un solo
 > aviso con lo de hoy pendiente y lo atrasado juntos (antes salía recién al

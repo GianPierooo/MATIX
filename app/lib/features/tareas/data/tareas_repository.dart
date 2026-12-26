@@ -119,6 +119,7 @@ mixin _LimpiezaNotif {
                 venceEn: t.venceEn,
                 recordarEn: t.recordarEn,
                 completada: t.completada,
+                prioridad: t.prioridad.name,
               ),
               DateTime.now(),
             )
