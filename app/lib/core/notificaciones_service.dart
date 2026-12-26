@@ -165,14 +165,14 @@ class NotificacionesService {
       DarwinNotificationCategory(
         'matix_pago',
         actions: [
-          a(AccionNotif.pague, AccionNotif.etiquetaPague),
+          abre(AccionNotif.pague, AccionNotif.etiquetaPague),
           a(AccionNotif.manana, AccionNotif.opcionManana),
         ],
       ),
       DarwinNotificationCategory(
         'matix_cobro',
         actions: [
-          a(AccionNotif.pague, AccionNotif.etiquetaRecibi),
+          abre(AccionNotif.pague, AccionNotif.etiquetaRecibi),
           a(AccionNotif.manana, AccionNotif.opcionManana),
         ],
       ),
@@ -632,6 +632,8 @@ class NotificacionesService {
               ? AccionNotif.etiquetaPague
               : AccionNotif.etiquetaRecibi,
           cancelNotification: true,
+          // Abre la confirmación: la plata no se anota sola.
+          showsUserInterface: true,
         ),
         const AndroidNotificationAction(
           AccionNotif.manana,

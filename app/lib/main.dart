@@ -10,7 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/error_api.dart';
 import 'core/notificaciones/acciones_notif.dart'
-    show posponerAvisoA, tituloDeAviso;
+    show atenderAccionNotif, posponerAvisoA, tituloDeAviso;
 import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
 import 'core/idioma_app.dart';
 import 'core/undo_snackbar.dart';
@@ -20,6 +20,8 @@ import 'features/sueno/application/acciones_sueno.dart';
 import 'features/sueno/presentation/sueno_screen.dart';
 import 'features/asistente/conversar/como_te_fue_sheet.dart';
 import 'features/avisos/application/mover_vencidas_hoy.dart';
+import 'features/avisos/presentation/confirmar_pago_aviso.dart';
+import 'core/notificaciones/registro_avisos.dart' show RegistroAvisos;
 import 'core/notificaciones_service.dart';
 import 'widgets/hoja_posponer.dart' show elegirPosponer;
 import 'core/supabase/supabase_base.dart';
@@ -177,6 +179,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
             _enrutarPayload('vencidas');
           case AccionNotif.moverHoy:
             unawaited(_moverVencidasHoy());
+          case AccionNotif.pague:
+            // "Ya pagué": pregunta antes de anotar plata.
+            unawaited(_confirmarPagoDesdeNotif(id, payload));
           case AccionNotif.dormir:
             // "Me voy a dormir": registra la hora real y abre Sueño.
             unawaited(ref.read(accionesSuenoProvider).meVoyADormir());
@@ -514,6 +519,33 @@ class _MatixAppState extends ConsumerState<MatixApp>
     if (ctx.mounted) {
       ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
         const SnackBar(content: Text('Listo, te lo vuelvo a avisar.')),
+      );
+    }
+  }
+
+  Future<void> _confirmarPagoDesdeNotif(int? id, String? payload) async {
+    final ctx = _navigatorKey.currentState?.overlay?.context;
+    if (ctx == null) return;
+    final svc = ref.read(notificacionesServiceProvider);
+    final ok = await confirmarPagoDeAviso(
+      ctx,
+      payload: payload,
+      pagos: RegistroAvisos.leerPagos,
+      registrar: () => atenderAccionNotif(
+        accion: AccionNotif.pague,
+        notifId: id,
+        payload: payload,
+        enFondo: false,
+        servicio: svc,
+      ),
+    );
+    if (!ok || !mounted) return;
+    invalidarHub(ref);
+    ref.invalidate(programadosProvider);
+    ref.read(sincronizadorAvisosProvider).pedirSincronizar();
+    if (ctx.mounted) {
+      ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+        const SnackBar(content: Text('Listo, lo anoté en Plata.')),
       );
     }
   }

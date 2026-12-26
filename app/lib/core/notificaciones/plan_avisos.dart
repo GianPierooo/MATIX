@@ -167,7 +167,7 @@ enum AccionesAviso {
   /// Atrasadas: Ver y ordenar / Mover a hoy (los dos abren la app).
   vencidas,
 
-  /// Pagos: Ya pagué (sin abrir la app) / Mañana.
+  /// Pagos: Ya pagué (abre la confirmación) / Mañana.
   pago,
 
   /// Hora de ir a la cama: "Me voy a dormir" (registra la hora).
@@ -564,7 +564,8 @@ DateTime proximoDisparo(SolicitudAviso s, DateTime ahora) {
 abstract final class AccionNotif {
   static const hecho = 'n_hecho';
 
-  /// Pagos: marca el pago como hecho en Finanzas sin abrir la app.
+  /// Pagos: abre Matix con la confirmación ("¿Ya pagaste Luz?"). Nunca
+  /// registra plata sin que lo confirmes en la app.
   static const pague = 'n_pague';
   static const etiquetaPague = 'Ya pagué';
   static const etiquetaRecibi = 'Ya lo recibí';
@@ -588,7 +589,7 @@ abstract final class AccionNotif {
   static const etiquetaDormir = 'Me voy a dormir';
 
   /// Botones que abren la app (los atiende main.dart, no el fondo).
-  static const abrenApp = {elegir, verVencidas, moverHoy, dormir};
+  static const abrenApp = {elegir, verVencidas, moverHoy, dormir, pague};
 
   static const etiquetaHecho = 'Listo, hecho';
   static const etiquetaElegir = 'Posponer…';
@@ -1269,6 +1270,9 @@ const _meses = [
   'noviembre',
   'diciembre',
 ];
+
+/// "6 de enero" de una fecha de pared.
+String diaDeMes(DateTime d) => '${d.day} de ${_meses[d.month - 1]}';
 
 /// Hora a la que avisan los pagos (Lima).
 const kHoraPagos = HoraDia(9, 0);
