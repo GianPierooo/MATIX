@@ -80,8 +80,9 @@ Future<void> _fuentes() async {
   if (_capturas == null || dir == null) return;
   Future<ByteData> f(String n) async =>
       ByteData.sublistView(File('$dir/$n').readAsBytesSync());
-  await (FontLoader('MaterialIcons')..addFont(f('MaterialIcons-Regular.otf')))
-      .load();
+  await (FontLoader(
+    'MaterialIcons',
+  )..addFont(f('MaterialIcons-Regular.otf'))).load();
   await (FontLoader('Roboto')
         ..addFont(f('Roboto-Regular.ttf'))
         ..addFont(f('Roboto-Bold.ttf')))
@@ -176,6 +177,15 @@ void main() {
     // Mañana solo trae Despertar y A dormir: no sale como día aparte; el
     // de la clase sí, con las rutinas juntas en una línea.
     expect(find.textContaining('Clase de inglés'), findsOneWidget);
-    expect(find.textContaining('Rutina · Despertar'), findsOneWidget);
+    // El orden depende de la zona del teléfono (en UTC, A dormir cae pasada
+    // la medianoche): solo se mira que vayan juntas en una línea.
+    expect(
+      find.textContaining(
+        RegExp(
+          r'^Rutina · .*Despertar.*A DORMIR|^Rutina · .*A DORMIR.*Despertar',
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 }
