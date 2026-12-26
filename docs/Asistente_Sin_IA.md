@@ -562,3 +562,42 @@ De los 13 graves de cuando se midieron a ciegas, 7 habrían salido en la tarjeta
 6 no: 5 se guardaban como tarea y 1 como gasto. En los diez bancos generales (1571
 frases) la tarjeta aparece en 16 gastos o ingresos ya hechos, todos con palabras de
 deuda o devolución.
+
+### Lo que oye el micrófono (26-dic-2026)
+
+El dictado entrega sin signos, con cifras partidas, palabras repetidas y mal oídas.
+
+- **`entender/ruido.dart`** limpia antes de leer: "1 200", "44 90", "a las 5 45",
+  "le le debo", "o sea", "a gua". No quita nada con contenido.
+- **Sus nombres** (`corregirNombres`): cuentas, proyectos, metas, categorías y
+  personas que ya están en el teléfono corrigen lo mal oído. Una persona o una
+  categoría solo si suena igual; un proyecto también si cambia una letra que se
+  confunde. Si se parece a dos, no toca nada. Viven en memoria: ni registros ni red.
+- **Señal de duda** (`porRevisar`, `_sospecha`): muestra la tarjeta, aunque esté
+  apagada, si quedó un monto suelto, plata contada dentro de una tarea, un gasto que
+  habla de otra persona, un día pasado que no se usó, una meta leída como tarea o una
+  corrección sin aplicar. Vale en el chat y en la hoja.
+- **Corregir hablando** llega a agua, peso, sueño y entreno, y en la tarjeta de una
+  deuda valen "no, a Marco" y "al revés". Comida, agua, peso, entreno y apunte ahora
+  también se deshacen desde el chat (`recorrido_test.dart`).
+- **`dictado_nativo_service.dart`**: dice por qué terminó (`FinDictado`), un solo
+  dueño del micrófono, pausa larga y segunda vuelta sin repetir ni perder palabras,
+  sin internet prueba el reconocedor del teléfono, y si se corta deja el texto sin
+  enviarlo. `microfonoAbierto` avisa a los sonidos. Probado con un reconocedor
+  simulado, no en un teléfono.
+
+Tres bancos de 120 frases dictadas, escritos sin ver el código. "En silencio": quedó
+algo mal guardado, o se perdió, sin que se viera.
+
+| Banco | A ciegas | En silencio | Tras corregir (ya no a ciegas) | En silencio |
+|---|---|---|---|---|
+| dictado_a | 74,2 % | 11 | 89,2 % | 3 |
+| dictado_b | 46,7 % | 35 | 55,0 % | 7 |
+| dictado_c | 77,5 % | 9 | 79,2 % | 5 |
+
+B mide lo peor: frases contadas como historia ("el señor de la
+tienda me fio aceite, son 22"). La señal de duda nació de sus errores y C la confirmó a ciegas: de 35
+en silencio a 9, aunque las frases de C son más directas y no se comparan una a una.
+En las 1571 frases generales la tarjeta aparece en 19 sin pago, deuda ni meta (antes
+16). Sigue flojo: contar la historia en vez del dato, comidas que no están en el
+catálogo y dos cosas donde el día se dijo solo en una.

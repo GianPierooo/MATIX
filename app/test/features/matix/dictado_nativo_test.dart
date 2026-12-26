@@ -1,5 +1,8 @@
 // El dictado del teléfono con un reconocedor de mentira: en vivo, sin cortar
 // en las pausas, con la mejor versión y con respaldo si falta el idioma.
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/asistente/entender/alternativas.dart';
 import 'package:matix/features/matix/data/dictado_nativo_service.dart';
@@ -9,6 +12,11 @@ import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 class _Oido extends Fake implements SpeechToText {
+  /// Android 13 sin dictado propio: nunca contesta qué idiomas hay.
+  bool mudo = false;
+  bool permiso = true;
+  Completer<void>? preguntaPermiso;
+  int cancelados = 0;
   final opciones = <SpeechListenOptions>[];
   SpeechResultListener? _oye;
   @override
@@ -23,13 +31,18 @@ class _Oido extends Fake implements SpeechToText {
     dynamic debugLogging = false,
     Duration finalTimeout = SpeechToText.defaultFinalTimeout,
     List<SpeechConfigOption>? options,
-  }) async => true;
+  }) async {
+    await preguntaPermiso?.future;
+    return permiso;
+  }
 
   @override
-  Future<List<LocaleName>> locales() async => [
-    LocaleName('es_ES', ''),
-    LocaleName('es_PE', ''),
-  ];
+  Future<bool> get hasPermission async => permiso;
+
+  @override
+  Future<List<LocaleName>> locales() => mudo
+      ? Completer<List<LocaleName>>().future
+      : Future.value([LocaleName('es_ES', ''), LocaleName('es_PE', '')]);
 
   @override
   // ignore: type_annotate_public_apis
@@ -53,7 +66,11 @@ class _Oido extends Fake implements SpeechToText {
   @override
   Future<void> stop() async => statusListener?.call(SpeechToText.doneStatus);
   @override
-  Future<void> cancel() async {}
+  Future<void> cancel() async => cancelados++;
+  void falla(String m) {
+    errorListener!(SpeechRecognitionError(m, true));
+    statusListener!(SpeechToText.doneStatus);
+  }
 
   void dice(List<String> versiones, {bool fin = false}) => _oye!(
     SpeechRecognitionResult([
@@ -116,6 +133,181 @@ void main() {
     expect(await d.iniciarSesion(), isTrue);
     o.dice(['llamar a Ana']);
     expect(await d.terminarSesion(), 'llamar a Ana');
+  });
+
+  group('casos reales', () {
+    Future<(DictadoNativoService, _Oido, Future<String>)> abre() async {
+      final o = _Oido();
+      final d = DictadoNativoService(stt: o);
+      final t = d.escuchar();
+      await _espera(20);
+      return (d, o, t);
+    }
+
+    test('pensar antes de hablar no lo cierra', () async {
+      final (d, o, t) = await abre();
+      o.falla('error_speech_timeout');
+      await _espera(120);
+      expect(o.opciones, hasLength(2));
+      o.dice(['comprar pan'], fin: true);
+      await _espera(20);
+      o.silencio();
+      expect(await t, 'comprar pan');
+      expect(d.fin, isNull);
+    });
+
+    test('callado del todo termina, sin quedarse escuchando', () async {
+      final (_, o, t) = await abre();
+      o.falla('error_no_match');
+      await _espera(120);
+      o.falla('error_no_match');
+      expect(await t, '');
+      expect(DictadoNativoService.microfonoAbierto.value, isFalse);
+    });
+
+    test('la segunda vuelta que repite no duplica', () async {
+      final (_, o, t) = await abre();
+      o.dice(['mañana pago 80 de internet'], fin: true);
+      await _espera(20);
+      o.dice(['de internet y comprar pan'], fin: true);
+      await _espera(20);
+      o.silencio();
+      expect(await t, 'mañana pago 80 de internet y comprar pan');
+    });
+
+    test('unir trozos', () {
+      const u = DictadoNativoService.unir;
+      expect(u('gasté 20', 'gasté 20 en pan'), 'gasté 20 en pan');
+      expect(u('dos panes', 'dos panes'), 'dos panes');
+      // Una sola palabra igual puede ser de verdad.
+      expect(u('son 20', '20 soles'), 'son 20 20 soles');
+    });
+
+    test('el final que llega vacío o mocho no borra lo oído', () async {
+      final (_, o, t) = await abre();
+      o.dice(['le debo cincuenta a Luis para el viernes']);
+      o.dice([''], fin: true);
+      await _espera(20);
+      o.silencio();
+      expect(await t, 'le debo cincuenta a Luis para el viernes');
+    });
+
+    test('si tras una pausa empieza de cero, guarda lo anterior', () async {
+      final (_, o, t) = await abre();
+      o.dice(['mañana pago ochenta de internet']);
+      o.dice(['comprar']);
+      o.dice(['comprar pan'], fin: true);
+      await _espera(20);
+      o.silencio();
+      expect(await t, 'mañana pago ochenta de internet comprar pan');
+    });
+
+    test('corregirse a sí mismo no parte la frase', () async {
+      final (_, o, t) = await abre();
+      o.dice(['gasté 20 en taxis y']);
+      o.dice(['gasté 20']);
+      o.dice(['gasté 20 en taxi'], fin: true);
+      await _espera(20);
+      o.silencio();
+      expect(await t, 'gasté 20 en taxi');
+    });
+
+    test('sin permiso lo dice', () async {
+      final o = _Oido()..permiso = false;
+      final d = DictadoNativoService(stt: o);
+      expect(await d.escuchar(), '');
+      expect(d.fin, FinDictado.sinPermiso);
+      expect(DictadoNativoService.microfonoAbierto.value, isFalse);
+    });
+
+    test('parar mientras pregunta el permiso no abre el micrófono', () async {
+      final o = _Oido()..preguntaPermiso = Completer();
+      final d = DictadoNativoService(stt: o);
+      final t = d.escuchar();
+      await _espera(20);
+      await d.detener();
+      o.preguntaPermiso!.complete();
+      expect(await t, '');
+      expect(o.opciones, isEmpty);
+    });
+
+    test('tocar dos veces no deja a nadie esperando', () async {
+      final (d, o, t) = await abre();
+      o.dice(['comprar pan']);
+      final t2 = d.escuchar();
+      expect(await t, 'comprar pan');
+      await _espera(20);
+      await d.cancelarSesion();
+      expect(await t2, '');
+    });
+
+    test('cerrar una hoja no corta el dictado de otra', () async {
+      final (_, o, t) = await abre();
+      await DictadoNativoService(stt: o).cancelarSesion();
+      expect(o.cancelados, 0);
+      o.dice(['comprar pan'], fin: true);
+      await _espera(20);
+      o.silencio();
+      expect(await t, 'comprar pan');
+    });
+
+    test('sin internet: prueba en el teléfono y si no, avisa', () async {
+      SharedPreferences.setMockInitialValues({
+        'dictado_sin_idioma_en_telefono': true,
+      });
+      final (d, o, t) = await abre();
+      expect(o.opciones.single.onDevice, isFalse);
+      o.dice(['comprar pan']);
+      o.falla('error_network');
+      await _espera(450);
+      expect(o.opciones.last.onDevice, isTrue);
+      o.errorListener!(SpeechRecognitionError('error_language_unavailable', true));
+      await _espera(50);
+      o.falla('error_network');
+      expect(await t, 'comprar pan');
+      expect(d.fin, FinDictado.sinInternet);
+    });
+
+    test('ocupado: lo intenta otra vez', () async {
+      final (_, o, t) = await abre();
+      o.falla('error_busy');
+      await _espera(450);
+      expect(o.opciones, hasLength(2));
+      o.dice(['comprar pan'], fin: true);
+      await _espera(20);
+      o.silencio();
+      expect(await t, 'comprar pan');
+    });
+
+    test('una llamada o salir de la app: vale lo oído y suelta el micrófono', () async {
+      final (d, o, t) = await abre();
+      expect(DictadoNativoService.microfonoAbierto.value, isTrue);
+      o.dice(['le debo 50 a']);
+      d.didChangeAppLifecycleState(AppLifecycleState.paused);
+      expect(await t, 'le debo 50 a');
+      expect(d.fin, FinDictado.interrumpido);
+      expect(o.cancelados, 1);
+      expect(DictadoNativoService.microfonoAbierto.value, isFalse);
+    });
+
+    test('se acaba el tiempo: guarda lo dicho y avisa', () async {
+      final o = _Oido();
+      final d = DictadoNativoService(stt: o);
+      final t = d.escuchar(limite: const Duration(seconds: 2));
+      await _espera(20);
+      o.dice(['comprar pan'], fin: true);
+      expect(await t, 'comprar pan');
+      expect(d.fin, FinDictado.tope);
+    });
+
+    test('el teléfono no contesta qué idiomas tiene: igual escucha', () async {
+      DictadoNativoService.olvidarIdioma();
+      final o = _Oido()..mudo = true;
+      final d = DictadoNativoService(stt: o);
+      expect(await d.iniciarSesion(), isTrue);
+      expect(o.opciones.single.localeId, 'es_PE');
+      await d.cancelarSesion();
+    });
   });
 
   test('elige la versión que mejor se entiende', () {

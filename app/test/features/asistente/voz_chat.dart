@@ -75,11 +75,23 @@ class MemSueno extends Fake implements SuenoRepository {
 
 class MemEjercicio extends Fake implements EjercicioRepository {
   final lista = <Sesion>[];
+  var _n = 0;
   @override
   Future<Sesion> guardarSesion(Sesion s) async {
-    lista.add(s);
-    return s;
+    final con = Sesion(
+      id: 's${_n++}',
+      titulo: s.titulo,
+      dia: s.dia,
+      minutos: s.minutos,
+      notas: s.notas,
+    );
+    lista.add(con);
+    return con;
   }
+
+  @override
+  Future<void> borrarSesion(String id) async =>
+      lista.removeWhere((s) => s.id == id);
 }
 
 final ahoraBanco = DateTime.utc(2026, 12, 17, 10);

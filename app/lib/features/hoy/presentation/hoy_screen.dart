@@ -384,9 +384,11 @@ class _TarjetaAhora extends ConsumerWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: MatixColors.moradoFuerte.withValues(alpha: 0.35),
-              blurRadius: 22,
-              offset: const Offset(0, 10),
+              // Suave y metida bajo la tarjeta: sin borde de "otra tarjeta".
+              color: MatixColors.moradoFuerte.withValues(alpha: 0.26),
+              blurRadius: 26,
+              spreadRadius: -6,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
@@ -695,10 +697,18 @@ class _TareasDeHoy extends ConsumerWidget {
             e,
       ]..sort((a, b) => a.iniciaEn.compareTo(b.iniciaEn));
       final hechas = completadasHoy(todas, ahora);
-      // Nada más para luego, o ya cerraste todo (Matix lo celebra arriba):
-      // sin bloque.
-      if (hoy.isEmpty && eventos.isEmpty && (enAhora != null || hechas > 0)) {
+      // Nada más para luego: sin bloque.
+      if (hoy.isEmpty && eventos.isEmpty && enAhora != null) {
         return const SizedBox.shrink();
+      }
+      // Ya cerraste todo (Matix lo celebra arriba): en vez del vacío, lo de
+      // mañana y, si aún no es de noche, el acceso al cierre del día.
+      if (hoy.isEmpty && eventos.isEmpty && hechas > 0) {
+        return _DiaCerrado(
+          manana: tareasParaManana(todas, ahora),
+          conCierre: !esNoche(ahora),
+          onAgenda: verAgenda,
+        );
       }
       final total = hoy.length + eventos.length;
       if (total > 0) titulo = 'LUEGO HOY · $total';
@@ -877,15 +887,20 @@ class _FilaTareaCheckState extends ConsumerState<FilaTareaCheck> {
               ),
             ),
             Expanded(
+              // Sobre el estilo del tema: AnimatedDefaultTextStyle REEMPLAZA
+              // el estilo heredado, y sin esto el título salía sin la
+              // familia de la app (Inter), con la letra del sistema.
               child: AnimatedDefaultTextStyle(
                 duration: d,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: _hecha ? MatixColors.muted : MatixColors.text,
-                  decoration: _hecha
-                      ? TextDecoration.lineThrough
-                      : TextDecoration.none,
-                  decorationColor: MatixColors.muted,
+                style: DefaultTextStyle.of(context).style.merge(
+                  TextStyle(
+                    fontSize: 15,
+                    color: _hecha ? MatixColors.muted : MatixColors.text,
+                    decoration: _hecha
+                        ? TextDecoration.lineThrough
+                        : TextDecoration.none,
+                    decorationColor: MatixColors.muted,
+                  ),
                 ),
                 child: Text(
                   t.titulo,
@@ -989,6 +1004,101 @@ class _FilaMensaje extends StatelessWidget {
           ),
           if (accion != null)
             TextButton(onPressed: onAccion, child: Text(accion!)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Día terminado: lo que viene mañana (tus tareas, sin inventar) y el
+/// acceso al cierre del día. Sereno: sin repetir lo que ya dice Matix.
+class _DiaCerrado extends StatelessWidget {
+  const _DiaCerrado({
+    required this.manana,
+    required this.conCierre,
+    required this.onAgenda,
+  });
+
+  final List<Tarea> manana;
+  final bool conCierre;
+  final VoidCallback onAgenda;
+
+  static const _max = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final titulo = manana.isEmpty ? 'MAÑANA' : 'MAÑANA · ${manana.length}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Titulo(titulo, accion: 'Ver agenda', onAccion: onAgenda),
+          Container(
+            decoration: _caja(),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                if (manana.isEmpty)
+                  const _FilaMensaje(texto: 'Mañana está libre por ahora.')
+                else
+                  for (final t in manana.take(_max)) _FilaManana(t: t),
+                if (manana.length > _max)
+                  _FilaMensaje(
+                    texto: 'Y ${manana.length - _max} más',
+                    accion: 'Ver agenda',
+                    onAccion: onAgenda,
+                  ),
+              ],
+            ),
+          ),
+          if (conCierre)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CierreDiaScreen()),
+                ),
+                icon: const Icon(Icons.bedtime_rounded, size: 18),
+                label: const Text('Cerrar el día ahora'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Una tarea de mañana: solo se ve (se marca desde Agenda o al llegar).
+class _FilaManana extends StatelessWidget {
+  const _FilaManana({required this.t});
+  final Tarea t;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: MatixColors.hairline)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.wb_twilight_rounded, size: 18, color: MatixColors.muted),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              t.titulo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 15, color: MatixColors.text),
+            ),
+          ),
+          if (tareaTieneHora(t))
+            Text(
+              horaCorta(t.plazoEfectivo!),
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
         ],
       ),
     );

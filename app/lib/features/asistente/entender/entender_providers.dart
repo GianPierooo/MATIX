@@ -12,6 +12,7 @@ import '../../finanzas/domain/catalogo_finanzas.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../metas/providers/metas_providers.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
+import '../../proyectos/providers/proyectos_providers.dart';
 import '../../sueno/providers/sueno_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../conversar/conversar_providers.dart';
@@ -72,6 +73,14 @@ final datosAreasYaProvider = Provider.autoDispose<DatosAreas>(
     tipoCambio: ref.watch(tipoCambioProvider).valor,
     noches: ref.watch(nochesSuenoProvider).valueOrNull ?? const [],
     deudas: ref.watch(deudasProvider).valueOrNull ?? const [],
+    nombres: [
+      for (final p in ref.watch(proyectosListProvider).valueOrNull ?? const [])
+        p.nombre,
+      for (final m in ref.watch(metasProvider).valueOrNull ?? const [])
+        m.meta.titulo,
+      for (final m in ref.watch(metasCompraProvider).valueOrNull ?? const [])
+        m.nombre,
+    ],
   ),
 );
 
@@ -87,7 +96,7 @@ final leerDatosAreasProvider = Provider<Future<DatosAreas> Function()>((ref) {
   }
 
   return () async {
-    final (cats, cuentas, movs, prog, alim, noches, deudas) = await (
+    final (cats, cuentas, movs, prog, alim, noches, deudas, proys, (metas, compras)) = await (
       suave(ref.read(categoriasFinProvider.future)),
       suave(ref.read(cuentasFinProvider.future)),
       suave(ref.read(movimientosListProvider.future)),
@@ -95,6 +104,11 @@ final leerDatosAreasProvider = Provider<Future<DatosAreas> Function()>((ref) {
       suave(ref.read(catalogoNutricionProvider.future)),
       suave(ref.read(nochesSuenoProvider.future)),
       suave(ref.read(deudasProvider.future)),
+      suave(ref.read(proyectosListProvider.future)),
+      (
+        suave(ref.read(metasProvider.future)),
+        suave(ref.read(metasCompraProvider.future)),
+      ).wait,
     ).wait;
     return DatosAreas(
       arbol: ArbolCategorias(cats ?? const []),
@@ -106,6 +120,11 @@ final leerDatosAreasProvider = Provider<Future<DatosAreas> Function()>((ref) {
       tipoCambio: ref.read(tipoCambioProvider).valor,
       noches: noches ?? const [],
       deudas: deudas ?? const [],
+      nombres: [
+        for (final p in proys ?? const []) p.nombre,
+        for (final m in metas ?? const []) m.meta.titulo,
+        for (final m in compras ?? const []) m.nombre,
+      ],
     );
   };
 });

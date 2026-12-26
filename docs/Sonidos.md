@@ -238,8 +238,9 @@ Está en `app/lib/core/sonido/` y funciona con cualquier motor. Hoy el motor es
 
 ### Motor (`motor_audioplayers.dart`), audioplayers 6.8.1 con versión exacta
 - **Sesión de los efectos:**
-  - iOS: categoría *ambient* con *mixWithOthers*. Respeta el modo silencio y
-    no corta Spotify.
+  - iOS: categoría *ambient*. Ya se mezcla con otras apps, así que no corta
+    Spotify, y respeta el modo silencio. Hasta el 26-dic también pedía
+    *mixWithOthers*, que iOS no acepta con *ambient*, y se arregló.
   - Android: uso *assistanceSonification*, sin pedir foco.
 - **Reproducción:**
   - Android usa baja latencia (SoundPool).
@@ -264,6 +265,16 @@ Está en `app/lib/core/sonido/` y funciona con cualquier motor. Hoy el motor es
   sistema de antes.
 - `SonidoMatix.global` se pone en `main.dart`. Así Tacto y celebrar no
   necesitan `ref`.
+- **Micrófono:** `main.dart` escucha `DictadoNativoService.microfonoAbierto`
+  y llama a `SonidoMatix.marcarMicrofono`. Mientras esté abierto nada suena y
+  el ambiente se pausa. Dictando gana sobre hablando, así que un "libre"
+  tardío no lo pisa. Al soltarlo se reafirma la sesión y hay 300 ms de margen
+  antes del primer efecto (estimado de VOZ, sin medir).
+- **Voz de Matix:** también escucha `VozDispositivoFlutterTts.hablando`
+  (vale para todas las voces de la app) y llama a `marcarHabla`. Mientras
+  Matix habla, los efectos callan.
+- **Dictado sin sonidos de empezar ni terminar:** basta la vibración
+  (pedido de VOZ: no se pierde la primera palabra).
 
 ### Pendiente de otras zonas (no se tocaron)
 - **asistente/ y captura/:**
@@ -292,14 +303,22 @@ Está en `app/lib/core/sonido/` y funciona con cualquier motor. Hoy el motor es
 ### Peso del APK
 - `arranque-android.yml` escribe el peso del APK release x64 en el resumen
   del run.
-- Se compara una rama `prueba/` con main y otra con este cambio. Los números
-  se anotan aquí al terminar los dos runs.
+- Medido el 26-dic con el APK release x64 del CI:
+
+  | Versión | Peso |
+  |---|---|
+  | main sin sonido | 23 140 KB |
+  | con la etapa C | 25 396 KB |
+  | **Diferencia** | **+2 256 KB** |
+
+  Son los assets más el motor nativo de audioplayers. Las dos compilaciones
+  abrieron bien en el emulador.
 
 ### Plan que tenía la etapa C (hecho; queda como registro)
 
 1. Agregar audioplayers con la versión exacta fijada. Escribir
    `MotorAudioplayers`:
-   - iOS: `AudioContextIOS` en categoría *ambient* con *mixWithOthers*;
+   - iOS: `AudioContextIOS` en categoría *ambient* (ya mezcla);
    - Android: sin foco y con uso *assistanceSonification*;
    - SoundPool (baja latencia) para los efectos;
    - no tocar la sesión mientras la voz no esté libre.

@@ -49,6 +49,15 @@
 > el chat y en la hoja. Sin contestar, la tarjeta espera en Matix y sale en Hoy. Se
 > apaga en Atajos, "Confirmar pagos y deudas antes de guardar". Sin probar en teléfono.
 >
+> **DICTADO A FONDO (26-dic-2026):** limpia lo que ensucia el dictado (cifras
+> partidas, repeticiones, muletillas), corrige lo mal oído con los nombres que ya hay
+> en el teléfono y muestra la tarjeta cuando algo no cuadra. El micrófono dice por qué
+> se detuvo y no pierde lo dicho. Comida, agua, peso, sueño, entreno y apuntes se
+> corrigen o deshacen desde el chat. Medido a ciegas en tres bancos de 120 frases:
+> 74,2, 46,7 y 77,5 %, con 11, 35 y 9 errores en silencio (tras corregir, 3, 7 y 5).
+> Falla sobre todo al contar una historia. Sin probar en teléfono. Detalle en
+> `docs/Asistente_Sin_IA.md`, 15.
+>
 > **VOZ SIN IA (23-dic-2026):** motor nuevo en `features/asistente/entender/`.
 > Dictas varias cosas de un tiro y cada una sale en su tarjeta con tipo, día,
 > hora y monto; se corrige, se quita o se guarda todo con un toque, con
@@ -220,6 +229,26 @@
 > El resumen de la mañana de hoy dice "Lo importante hoy: A, B y C." con los
 > mismos `AvisoHoy` de Hoy (`avisosHoyProvider`); la bandeja los muestra arriba
 > como Pendiente hoy, con su botón y Quitar por hoy.
+>
+> **AVISOS, segunda pasada (26-dic-2026), en `main`:** con una semana simulada
+> (`test/features/avisos/semana_simulada.dart`, datos inventados) se corrigió:
+> el cierre del día va 30 min antes de dormir (salía a las 6 am); una tarea que
+> cae de noche sale al despertar con "La pusiste para las 11:00 pm y no te quise
+> despertar"; sin hora dice "Es para hoy"; el resumen no cuenta A DORMIR. "Ya
+> pagué" ya no anota plata solo: abre Matix con "¿Ya pagaste Luz?" (Todavía no
+> / Sí, ya pagué). En la pantalla bloqueada no se ven montos ni a quién le
+> debes ("Paga Luz hoy", "Hoy vence una deuda"), con Mostrar montos en los
+> avisos en Notificaciones. Textos con la acción primero y sin culpa. En
+> iPhone (tope de 64) entra todo lo de 24 h y luego lo Urgente e Importante de
+> 3 días. Si sigues el plan de dormir más temprano, el silencio de esa noche
+> empieza en la meta y la rutina de la noche también ("En una hora a dormir"
+> y "Hora de ir a la cama" según la meta; si abres la app entre tu hora
+> guardada y la meta, esa noche no se pierde).
+> En la rama `avisos-menos-y-mejor` (falta decidir): lo Normal automático
+> cercano va junto ("2 cosas para esta tarde"), tope de 4 al día, en la oficina
+> lo Normal espera a que termines, lo Urgente nunca se junta e insiste una vez
+> a los 12 min, un pago vencido avisa al día siguiente, a los 3 y a los 7. La
+> semana simulada baja de 116 a 87 avisos.
 >
 > **Eventos por comando (CALENDARIO, 16-dic-2026):** el chat sin IA agenda,
 > mueve, cambia la duración y cancela eventos (`features/agenda/domain/
@@ -459,13 +488,15 @@
 >
 > Matix en Hoy, segunda vuelta (26-dic-2026): un solo Matix por pantalla (Cierre del día lleva un ícono; "Terminaste todo" ya no sale aparte porque lo dice Matix). La motivación "Para hoy" pasó a ser una frase de Matix con su botón Mis porqués, así que AHORA sube. Matix mide 104 px y sale por arriba de su tarjeta, con sombra en el piso y brillo propio. Entra cayendo y rebotando una vez por apertura de la app, se inclina hacia AHORA y después se calma. El cambio de ánimo es con transición, y celebra en el momento si completas algo en Hoy. Debajo de AHORA va la tarjeta de SUEÑO para recuperar sueño (`TarjetaRecuperarSueno`); sin sugerencia no deja hueco.
 >
+> Hoy, pasada de detalle (26-dic-2026): la tarjeta de SUEÑO tiene la misma caja que las demás (borde fino y sombra suave), con el ícono en un círculo y título, texto y "Hoy no" en un solo margen. Las sombras moradas de Matix y AHORA son más suaves y van metidas bajo la tarjeta, para que no parezca otra tarjeta asomando. Matix deja 14 px de aire a la izquierda y en pantallas angostas mide 88 px. Con el día terminado, en vez del vacío sale MAÑANA con tus tareas de mañana (o "Mañana está libre por ahora.") y "Cerrar el día ahora" si aún no es de noche. Los títulos de las filas de Hoy y de las listas de tareas toman la letra de la app (antes `AnimatedDefaultTextStyle` la reemplazaba por la del sistema). También el bloque "Llevas apartado" de Metas de plata; `test/core/estilo_texto_hereda_test.dart` falla si vuelve un `DefaultTextStyle` / `AnimatedDefaultTextStyle` sin heredar o un `RichText` (fuera de asistente/ y modo_cama/).
+>
 > Matix protagonista en Hoy (26-dic-2026): arriba de Hoy, Matix grande (88 px) en una tarjeta con el saludo y una frase con tus datos (lo que toca y cuándo, cuántas cosas te quedan, lo que se te pasó, cuántas cerraste). Su ánimo sale de la hora y de tu día (`hoy/domain/animo_matix.dart`, puro): saluda de mañana, está atento de día, se preocupa con lo atrasado de esta semana, celebra al cerrar todo y duerme de 22:00 a 5:59, con su halo del color del ánimo. Flota y respira; al tocarlo rebota, hace su gesto y cambia la frase. Sin IA. Con reducir movimiento queda quieto; la pestaña oculta silencia sus tickers. La tarjeta AHORA se sigue viendo sin deslizar desde 320x568.
 >
 > Bienvenida (26-dic-2026): en el paso 3 las seis metas son chips del ancho de su texto; la elegida va en tono suave con borde y check, distinta de las otras y de Siguiente (antes, en el iPhone, se estiraban a todo el ancho, la elegida se salía y se cortaba en recto). Ya no sale en un teléfono nuevo o tras reinstalar si el hub ya tiene tareas: la marca de vista vive en el teléfono y se perdía. Pruebas: 390 claro y oscuro, elegir y desmarcar, atrás sin perder lo elegido, tocar rápido, 320x568 con letra 1,5.
 >
 > Arreglos del iPhone (25-dic-2026): el final de las pestañas y la barra "Anota algo" ya no quedan debajo de la barra de abajo (`MatixLayout.altoBarra` usa el alto real que pasa el HomeShell; dentro de las pestañas `viewPadding` llegaba en 0 y faltaban los 34 del indicador); la hoja de anotar abre sin teclado, con Guardar fijo encima del teclado y tres ejemplos cortos; Tu día en números con colores opacos; en Agenda la hora no toca el bloque y no se repite Dormir si hay un evento para dormir. Pruebas en 390x844 (34) y 360x800 (0 y 24). Falta verlo en el iPhone.
 >
-> Agenda más clara (26-dic-2026): cada bloque tiene tipo con ícono y color del tema (trabajo, estudio, salud, comida, descanso, sueño, gente, personal, tarea; reglas puras en `features/agenda/domain/agenda_viva.dart`); los títulos se muestran sin emojis (`eventos/domain/titulo_visible.dart`, el dato no cambia); lo que pasa ahora se resalta con cuánto falta y lo siguiente dice en cuánto empieza; el hueco que corta la hora de dormir dice "Libre hasta tu hora de dormir, 10:00 pm" y un hueco sugiere avanzar una tarea pendiente de hoy o atrasada (un toque la separa ahí); en los próximos días las rutinas que se repiten (Despertar, A dormir) van juntas en una línea y los días con solo rutinas no salen. Google (en el repo, SIN desplegar): lo que mandaste a la papelera de Matix ya no revive aunque cambie en Google, y si hay más de 25 borrados pendientes el sync no borra nada en Google (`retenidos_en_papelera`) hasta que Gian decida. Hoy hay 717 eventos ligados en la papelera (678 son ocurrencias de Despertar, A dormir, Flambo y Catch-up): la función desplegada los borraría todos en su Google al reconectar. Falta verlo en el teléfono.
+> Agenda más clara (26-dic-2026): cada bloque tiene tipo con ícono y color del tema (trabajo, estudio, salud, comida, descanso, sueño, gente, personal, tarea; reglas puras en `features/agenda/domain/agenda_viva.dart`); los títulos se muestran sin emojis (`eventos/domain/titulo_visible.dart`, el dato no cambia); lo que pasa ahora se resalta con cuánto falta y lo siguiente dice en cuánto empieza; el hueco que corta la hora de dormir dice "Libre hasta tu hora de dormir, 10:00 pm" y un hueco sugiere avanzar una tarea pendiente de hoy o atrasada (un toque la separa ahí); en los próximos días las rutinas que se repiten (Despertar, A dormir) van juntas en una línea y los días con solo rutinas no salen. Google (en el repo, SIN desplegar): lo que mandaste a la papelera de Matix ya no revive aunque cambie en Google, y si hay más de 25 borrados pendientes el sync no borra nada en Google (`retenidos_en_papelera`) hasta que Gian decida. Hoy hay 717 eventos ligados en la papelera (678 son ocurrencias de Despertar, A dormir, Flambo y Catch-up): la función desplegada los borraría todos en su Google al reconectar. Luego: el sync lee todas las filas por páginas (Supabase corta en 1000 y había 1029 ligadas) y, si Gian lo confirma (`confirmar_borrado`), borra en Google por tandas de 250 a un ritmo que Google aguanta; lo que queda pendiente no vuelve. La Agenda y los eventos arman los días en hora de Lima aunque el teléfono esté en otra zona (antes usaban la zona del teléfono; el CI en UTC lo destapó). Falta verlo en el teléfono.
 >
 > Más dinámico (23-dic-2026): la línea de Ahora de Agenda baja sola cada minuto (`relojMinutoProvider`, `core/reloj.dart`); Esqueleto en vez de la rueda en Universidad, Archivadas, Revisión de vencidas, Categorías de Plata, Sobre mí y Briefing; los vacíos de Agenda, Tareas, Historial de Ejercicio y Nutrición invitan a la primera acción; la pestaña Comida de Cuerpo muestra lo que comiste hoy. Hoy cambia su orden y su acción principal en mañana, tarde y noche sin saltar bajo el dedo, y Luego hoy y sus avisos avanzan con el reloj; kilos y dólares con `numeroMatix`. Recorrido en `docs/Dinamismo.md`. Falta verlo en el teléfono.
 >

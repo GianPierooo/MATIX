@@ -58,6 +58,19 @@ La app la llama con `GoogleRepositorySupabase` (flag `calendario`).
   `retenidos_en_papelera`. Ese día había 717 en la papelera ligados a Google
   (678 ocurrencias de rutinas, Flambo y Catch-up): con la versión desplegada,
   el próximo sync las borraría una por una en el Google de Gian.
+  Más tarde ese día Gian mandó también a la Papelera los futuros
+  "Despertar 8:00" y "A DORMIR" de Google (desde ahora manda Sueño).
+- 26-dic-2026 (en el repo, SIN desplegar), borrados por tandas: el sync lee
+  TODAS las filas por páginas (Supabase entrega 1000 como mucho por consulta
+  y había 1029 ligadas: las últimas no se veían). Los borrados en Google se
+  retienen si son más de 25 hasta que la llamada traiga
+  `confirmar_borrado: true` (acciones `sincronizar` o `subir`); confirmados,
+  van de a 250 por llamada, 4 a la vez y como mucho 1 por segundo por
+  trabajador, y si Google pide bajar el ritmo (429 o 403 por límite) se para
+  y el resto queda en `pendientes_borrado_google` para la próxima llamada. Lo
+  que sigue sin borrar en Google no vuelve a Matix (`clasificarRemotos`,
+  probado con 678 rutinas). Opción más limpia para una rutina entera: terminar
+  la serie en Google (una sola edición) en vez de borrar cada fecha.
 - 16-dic-2026: empuje inmediato. Cada cambio de evento guardado en Matix (UI o
   comando; el gancho es `EventosRepository.alCambiar`) llama a la acción
   `subir` de la función, que manda a Google solo lo pendiente del hub con el

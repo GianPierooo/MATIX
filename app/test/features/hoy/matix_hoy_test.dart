@@ -345,6 +345,49 @@ void main() {
       expect(find.textContaining('Cerraste lo de hoy'), findsOneWidget);
     });
 
+    testWidgets('día cerrado: en vez del vacío, lo de mañana y el cierre', (
+      t,
+    ) async {
+      await _hoy(
+        t,
+        hora: lima(16),
+        tareas: [
+          _t('a', 'Pagar', vence: lima(12), hecha: true, hechaEn: lima(11)),
+          _t('m', 'Entregar el trabajo', vence: lima(10, 0, 12)),
+          _t('p', 'Lo de pasado', vence: lima(10, 0, 13)),
+        ],
+      );
+      expect(find.text('MAÑANA · 1'), findsOneWidget);
+      expect(find.text('Entregar el trabajo'), findsOneWidget);
+      expect(find.text('Lo de pasado'), findsNothing);
+      expect(find.text('Cerrar el día ahora'), findsOneWidget);
+    });
+
+    testWidgets('día cerrado sin nada mañana: lo dice sin inventar', (t) async {
+      await _hoy(
+        t,
+        hora: lima(16),
+        tareas: [
+          _t('a', 'Pagar', vence: lima(12), hecha: true, hechaEn: lima(11)),
+        ],
+      );
+      expect(find.text('Mañana está libre por ahora.'), findsOneWidget);
+    });
+
+    test('tareasParaManana: solo las de mañana en Lima, sin las hechas', () {
+      final ts = [
+        _t('a', 'Hoy', vence: lima(20)),
+        _t('b', 'Mañana tarde', vence: lima(18, 0, 12)),
+        _t('c', 'Mañana temprano', vence: lima(0, 30, 12)),
+        _t('d', 'Hecha', vence: lima(9, 0, 12), hecha: true, hechaEn: lima(9)),
+        _t('e', 'Pasado', vence: lima(9, 0, 13)),
+      ];
+      expect(tareasParaManana(ts, lima(23, 50)).map((t) => t.titulo), [
+        'Mañana temprano',
+        'Mañana tarde',
+      ]);
+    });
+
     testWidgets('completar algo con la pantalla abierta: celebra al toque', (
       t,
     ) async {

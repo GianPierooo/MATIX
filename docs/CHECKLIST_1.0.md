@@ -25,6 +25,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 - [x] Pagos, deudas con fecha y metas por voz o texto, sin IA (26-dic-2026): crean el pago de Plata, la deuda con vencimiento o la meta, con aviso y Deshacer; la hoja de anotar dice qué guardó y para cuándo y muestra la hora propuesta antes de guardar. Primera medición a ciegas: 72,2 %; falta probarlo en el teléfono.
 - [x] Tarjeta antes de guardar pagos, deudas y metas dichos (26-dic-2026): monto, fecha y sentido a la vista, con Guardar, Corregir y Cancelar, en el chat y en la hoja de anotar; no se pierde al cerrar la app y se puede apagar en Atajos. «Más tarde» queda para hoy con hora y aviso. Falta probarlo en el teléfono.
 - [x] Plata dicha, segunda vuelta (26-dic-2026): completa lo sobreentendido y muestra lo entendido antes de guardar si un monto o un día no cuadra. Tres bancos nuevos a ciegas: 81,7, 76,7 y 80,8 % (6, 3 y 4 errores graves), por debajo del 90 % buscado; ya corregidos quedan en 95,0, 94,2 y 95,8 %. Falta probarlo en el teléfono.
+- [x] Dictado a fondo, sin IA (26-dic-2026): limpieza del ruido, nombres propios del teléfono, señal de duda antes de guardar y micrófono que explica por qué se detuvo. Tres bancos a ciegas: 74,2, 46,7 y 77,5 % (11, 35 y 9 errores en silencio). Falta probarlo en el teléfono: llamada entrante, sin internet, sin permiso y sonidos a la vez.
 - [x] Hora única "1:23 pm" en toda la app, horas de Agenda en una línea, anillo de Sueño con duración y colores del tema sin los de fábrica (23-dic-2026).
 - [x] Detalles de Hoy tras la prueba web (23-dic-2026): fecha y hora enteras a 320 y 375 px, hora de los eventos abajo, horas en 12 h en toda la app (salvo columnas fijas y widgets), Agua sin cortar y Entreno "Elige tu plan" sin plan.
 - [x] Correcciones de la prueba completa (23-dic-2026): Deshacer que funciona tras cambiar de pantalla, avisos que se van solos y se leen en modo claro, espacio final sobre la barra, app en español de Perú (semana desde el lunes), Hoy sin repetidos y con hora viva, sueño en Tu semana, y formatos únicos (`core/formatos.dart`).
@@ -67,6 +68,14 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   previa de cada aviso en Más > Notificaciones. Después: canales Ejercicio y
   Sueño, silencio mientras duermes, bandeja de avisos en la campana de Hoy
   (con Pendiente hoy) y resumen de la mañana con "Lo importante hoy".
+- ✅ Avisos, segunda pasada (26-dic-2026): cierre antes de dormir, tareas de
+  noche al despertar, "Ya pagué" confirma antes de anotar, montos y deudas
+  ocultos en la pantalla bloqueada (con opción), textos con la acción primero,
+  prioridad en el tope de 64 del iPhone y silencio según la meta de sueño.
+- [ ] Decidir la rama `avisos-menos-y-mejor` (juntar lo cercano, tope de 4
+  Normales al día, oficina, insistencia de lo Urgente, pagos vencidos 1-3-7).
+- [ ] Parche de dos líneas en `sueno/application/acciones_sueno.dart` para que
+  la rutina de la noche siga la meta del plan gradual (lo hace SUEÑO).
 - ✅ Widgets de pantalla de inicio Android (16-dic-2026): Anotar, Hoy,
   Próximo, Plata, Sueño, Agua y comida, Metas y Pregúntale a Matix, con
   botones que actúan sin abrir la app (cola local + subida en segundo plano).
@@ -280,6 +289,9 @@ hay y qué falta.
   ya no: el teléfono salta su copia mientras `config_rituales` los tenga
   activos). Segunda ronda: probar "Posponer…" (abre la hoja), "Mover a hoy"
   en el aviso de atrasadas, el aviso de tope de Finanzas y la guía de Honor.
+  Segunda pasada: en la pantalla bloqueada "Paga Luz hoy" sin monto; "Ya
+  pagué" con la app cerrada abre Matix y pregunta (en iPhone también); el
+  cierre a las 9:30 pm con sueño a las 10.
 - ⚠️ Widgets de inicio (16-dic-2026): tras un release completo, poner en el
   Honor los ocho widgets y probar claro/oscuro, tamaños, Hecho, Ya pagué,
   Hoy sí, +1 vaso, Me voy a dormir y Ya estoy despierto sin red y con la app

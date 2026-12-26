@@ -59,6 +59,7 @@ class MundoHoja {
     alimentos: nutri.cat,
     programados: programados,
     deudas: deudas.lista,
+    nombres: const ['Tambora'],
   );
 
   Future<void> abrir(
@@ -306,6 +307,29 @@ void main() {
     await m.tocar(t, 'Deshacer');
     expect(m.plan.nuevos, isEmpty);
     expect(m.avisos, isEmpty);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('un proyecto mal oído se guarda con su nombre', (t) async {
+    final m = MundoHoja();
+    await m.abrir(t);
+    await m.escribir(t, 'avanzar el logo de tanbora mañana');
+    await m.tocar(t, 'Guardar tarea');
+    expect((await m.tareas.listar()).single.titulo, contains('Tambora'));
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('lo dudoso se ve antes aunque la tarjeta esté apagada', (
+    t,
+  ) async {
+    final m = MundoHoja();
+    await m.abrir(t);
+    await m.escribir(t, 'mi objetivo del próximo año conseguir más clientes');
+    expect(find.text('Sin guardar, revísalo'), findsOneWidget);
+    expect(find.text('Corregir'), findsOneWidget);
+    expect(await m.tareas.listar(), isEmpty);
+    await m.tocar(t, 'Cancelar');
+    expect(await m.tareas.listar(), isEmpty);
     await t.pump(const Duration(seconds: 8));
   });
 

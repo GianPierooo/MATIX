@@ -135,9 +135,15 @@ class _PreguntaSheetState extends ConsumerState<PreguntaSheet> {
     if (!mounted) return;
     setState(() {
       _escuchando = false;
-      if (t.isEmpty) _nota = 'No te escuché. Prueba otra vez o escríbelo.';
+      final por = _dictado.fin?.aviso ?? '';
+      if (por.isNotEmpty) {
+        _nota = por;
+      } else if (t.isEmpty && _dictado.fin == null) {
+        _nota = 'No te escuché. Prueba otra vez o escríbelo.';
+      }
     });
-    if (t.isNotEmpty) await _responder(t);
+    // Si se cortó a la mitad, queda en el campo para revisarlo.
+    if (t.isNotEmpty && _dictado.fin == null) await _responder(t);
   }
 
   static const _categoria = 'ponla en la categoría';

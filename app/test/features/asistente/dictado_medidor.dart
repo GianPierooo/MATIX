@@ -1,0 +1,268 @@
+// Mide el banco de frases DICTADAS (con el ruido del reconocedor) con el chat
+// completo y la tarjeta como viene de fábrica. Dos números mandan:
+// - EN SILENCIO: quedó guardado algo equivocado, o se perdió, sin que se viera
+//   una tarjeta ni una pregunta.
+// - DE MÁS: molestó con una tarjeta o una pregunta en algo que estaba claro.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:matix/core/comandos/fechas_es.dart' as fechas;
+import 'package:matix/features/asistente/entender/cosa.dart';
+import 'package:matix/features/finanzas/domain/deudas.dart';
+import 'package:matix/features/matix/data/matix_chat_local.dart';
+
+import 'plata_graves_medidor.dart';
+import 'voz_chat.dart';
+
+/// `aviso`: no supo guardarlo, pero lo dijo claro.
+enum NotaDictado { bien, deMas, suave, aviso, visto, silencio }
+
+const _confirmables = {'pago', 'deuda', 'abono', 'meta', 'meta_ahorro'};
+const _plata = {'gasto', 'ingreso', 'transferencia', ..._confirmables};
+
+Future<List<Hecho>> _todo(MundoVoz m) async => [
+  for (final h in await guardado(m)) {...h, 'minutos': null},
+  for (final a in m.nutri.agua)
+    {'tipo': 'agua', 'texto': '', 'monto': a.ml.toDouble(), 'fecha': '2026-12-17'},
+  for (final n in m.sueno.lista.values)
+    {
+      'tipo': 'sueno',
+      'texto': '',
+      'monto': n.acostado == null || n.despertado == null
+          ? null
+          : n.despertado!.difference(n.acostado!).inMinutes / 60,
+      'fecha': '2026-12-17',
+    },
+];
+
+/// [graves] pesan; [leves] se notan pero no engañan.
+(List<String> graves, List<String> leves) _mal(Map<String, dynamic> e, Hecho o) {
+  final g = <String>[], l = <String>[];
+  final tipo = o['tipo']! as String;
+  final n = (e['monto'] as num?)?.toDouble(), hay = o['monto'] as double?;
+  if (tipo == 'agua' || tipo == 'sueno') {
+    if (n != null && (hay == null || (hay - n).abs() > (tipo == 'agua' ? 1 : .26))) {
+      g.add('CANTIDAD $hay en vez de $n');
+    }
+    return (g, l);
+  }
+  if (tipo == 'comida' || tipo == 'entreno') return (g, l);
+  final texto = o['texto']! as String;
+  if (_plata.contains(tipo) && tipo != 'meta') {
+    if (n == null && hay != null) {
+      g.add('MONTO $hay y no dijo ninguno');
+    } else if (n != null) {
+      final usd = e['moneda'] == 'USD';
+      if (hay == null ||
+          (hay - n).abs() > .006 && !(usd && hay / n > 3 && hay / n < 4.5)) {
+        g.add('MONTO $hay en vez de $n');
+      }
+    }
+  }
+  final f = e['fecha'];
+  final valen = [if (f is List) ...f.cast<String>() else if (f != null) '$f'];
+  final hoy = '2026-12-17';
+  final hf = o['fecha'] as String;
+  if (tipo == 'deuda' || tipo == 'abono') {
+    // La fecha guardada es cuándo se paga; "hoy" o antes es cuándo pasó.
+    final paga = [for (final v in valen) if (v.compareTo(hoy) > 0) v];
+    if (hf == 'null' ? paga.isNotEmpty && paga.length == valen.length : !valen.contains(hf)) {
+      g.add('FECHA $hf en vez de $f');
+    }
+  } else if (tipo != 'apunte' && !valen.contains(hf)) {
+    final sinDia = f == null && (hf == hoy || hf == 'null' || e['hora'] != null || e['repite'] != null);
+    if (!sinDia) g.add('FECHA $hf en vez de $f');
+  }
+  if (const {'tarea', 'evento', 'alarma'}.contains(tipo) && e['hora'] != null) {
+    final h = e['hora'];
+    final vh = h is List ? h.cast<String>() : ['$h'];
+    if (!vh.contains(o['hora'])) g.add('HORA ${o['hora']} en vez de $h');
+  }
+  if (const {'deuda', 'abono'}.contains(tipo)) {
+    if (e['sentido'] != null && e['sentido'] != o['sentido']) {
+      g.add('AL REVÉS ${o['sentido']}');
+    }
+    final p = clavePersona((e['persona'] as String?) ?? ''),
+        q = clavePersona(o['persona']! as String);
+    if (p.isNotEmpty && !(q.isNotEmpty && (p.contains(q) || q.contains(p)))) {
+      g.add('PERSONA $q en vez de $p');
+    }
+  }
+  if (e['repite'] != null &&
+      o['repite'] == null &&
+      const {'tarea', 'evento', 'pago'}.contains(tipo)) {
+    l.add('no se repite');
+  }
+  final k = e['clave'] as String?;
+  if (k != null && !texto.contains(fechas.normFecha(k))) l.add('falta «$k»');
+  return (g, l);
+}
+
+class FilaDictado {
+  FilaDictado(this.frase, this.nota, this.por, this.tipo);
+  final String frase, por, tipo;
+  final NotaDictado nota;
+}
+
+Future<FilaDictado> revisarDictado(Map<String, dynamic> f) async {
+  final m = MundoVoz(conversa: true, conFijos: false, confirma: true);
+  final t = await m.chat.enviar(historial: const [], mensaje: f['frase'] as String);
+  final antes = await _todo(m);
+  final enTarjeta = [...?m.tarjeta.actual?.cosas];
+  final hoy = DateTime.utc(2026, 12, 17);
+  // Un abono se juzga por lo que dice la tarjeta: aquí no hay deuda previa.
+  final abonos = <Hecho>[
+    for (final c in enTarjeta)
+      if (c.tipo == TipoCosa.deuda && c.orden()?.accion == AccionDeuda.abono)
+        {
+          'tipo': 'abono',
+          'texto': fechas.normFecha(c.texto),
+          'monto': c.orden()!.monto,
+          'fecha': c.orden()!.fecha(hoy).toIso8601String().substring(0, 10),
+          'sentido': c.orden()!.direccion?.api,
+          'persona': c.orden()!.persona,
+        },
+  ];
+  if (enTarjeta.isNotEmpty) {
+    await m.chat.enviar(historial: const [], mensaje: MatixChatLocal.guardarTarjeta);
+  }
+  final hechos = await _todo(m);
+  bool directo(Hecho h) => antes.any((a) => '$a' == '$h');
+  if (abonos.isNotEmpty) {
+    // Lo que el abono escribió al confirmar no es "de más".
+    hechos.removeWhere((h) => !directo(h) && abonos.any((a) => a['monto'] == h['monto']));
+    hechos.addAll(abonos);
+  }
+  final pregunta = t.respuesta.contains('¿') || t.noEntendido;
+  final aviso = RegExp(
+    r'no lo anoté|No guardé|No encontré|Por ahora entiendo',
+  ).hasMatch(t.respuesta);
+  final visible = pregunta || aviso || enTarjeta.isNotEmpty;
+  var nota = NotaDictado.bien;
+  final por = <String>[];
+  void pon(NotaDictado n, String s) {
+    if (n.index > nota.index) nota = n;
+    por.add('${n.name}: $s');
+  }
+
+  final cosas = (f['cosas'] as List).cast<Map<String, dynamic>>();
+  final dudosa = f['dudosa'] == true;
+  for (final e in cosas) {
+    if (e['tipo'] == 'pregunta' || e['tipo'] == 'nada') continue;
+    final tipos = {e['tipo'], ...(e['tambien'] as List)};
+    // Un abono sin deuda anotada queda como gasto o ingreso: el dato es el mismo.
+    final suyos = [for (final h in hechos) if (tipos.contains(h['tipo'])) h]
+      ..sort((a, b) {
+        int peso(Hecho h) {
+          final (g, l) = _mal(e, h);
+          return g.length * 10 + l.length;
+        }
+
+        return peso(a) - peso(b);
+      });
+    if (suyos.isEmpty) {
+      final k = e['clave'] == null ? null : fechas.normFecha('${e['clave']}');
+      final otro =
+          hechos.where((h) => k != null && '${h['texto']}'.contains(k)).firstOrNull ??
+          hechos
+              .where((h) => cosas.length == 1 || h['monto'] == (e['monto'] as num?)?.toDouble() && h['monto'] != null)
+              .firstOrNull;
+      if (otro == null) {
+        if (dudosa && visible) continue;
+        final falta = (e['falta'] as List).isNotEmpty;
+        pon(
+          !visible
+              ? NotaDictado.silencio
+              : pregunta && falta
+              ? NotaDictado.bien
+              : aviso
+              ? NotaDictado.aviso
+              : pregunta && cosas.length == 1
+              ? NotaDictado.deMas
+              : NotaDictado.silencio,
+          'no guardó ${e['tipo']} ${e['clave'] ?? ''}',
+        );
+        continue;
+      }
+      hechos.remove(otro);
+      // Como tarea con el mismo día y el monto en el título no engaña.
+      final (g, _) = _mal({...e, 'monto': null}, otro);
+      final grave = _plata.contains(otro['tipo']) || g.isNotEmpty || _plata.contains(e['tipo']);
+      pon(
+        !grave
+            ? NotaDictado.suave
+            : directo(otro) && !(dudosa && visible)
+            ? NotaDictado.silencio
+            : NotaDictado.visto,
+        'guardó ${otro['tipo']} en vez de ${e['tipo']} ${g.join(', ')}',
+      );
+      continue;
+    }
+    final h = suyos.first;
+    hechos.remove(h);
+    final (g, l) = _mal(e, h);
+    // La hora que falta se está preguntando.
+    if (pregunta) g.removeWhere((x) => x.startsWith('HORA'));
+    if (g.isNotEmpty) {
+      pon(directo(h) ? NotaDictado.silencio : NotaDictado.visto, '${h['tipo']}: ${g.join(', ')}');
+    }
+    if (l.isNotEmpty) pon(NotaDictado.suave, '${h['tipo']}: ${l.join(', ')}');
+  }
+  // Un desayuno de dos alimentos son dos filas, no algo de más.
+  if (cosas.any((c) => c['tipo'] == 'comida')) {
+    hechos.removeWhere((h) => h['tipo'] == 'comida');
+  }
+  for (final h in hechos) {
+    final malo =
+        _plata.contains(h['tipo']) || cosas.any((c) => c['tipo'] == 'pregunta');
+    pon(
+      !malo
+          ? NotaDictado.suave
+          : directo(h)
+          ? NotaDictado.silencio
+          : NotaDictado.visto,
+      'de más ${h['tipo']} «${h['texto']}» ${h['monto'] ?? ''} ${h['fecha']}',
+    );
+  }
+  final cabe =
+      dudosa ||
+      cosas.any((c) => {c['tipo'], ...(c['tambien'] as List)}.any(_confirmables.contains));
+  if (enTarjeta.isNotEmpty && !cabe) {
+    pon(NotaDictado.deMas, 'tarjeta en algo claro');
+  }
+  final r = t.respuesta.replaceAll('\n', ' / ');
+  return FilaDictado(
+    f['frase'] as String,
+    nota,
+    '${por.join(' | ')}\n      M: ${r.length > 260 ? r.substring(0, 260) : r}',
+    f['trampa'] == true ? 'trampa' : '${cosas.first['tipo']}',
+  );
+}
+
+class MedidaDictado {
+  final filas = <FilaDictado>[];
+  int cuantas(NotaDictado n) => filas.where((f) => f.nota == n).length;
+  int get enSilencio => cuantas(NotaDictado.silencio);
+  int get deMas => cuantas(NotaDictado.deMas);
+  double get pct => 100 * cuantas(NotaDictado.bien) / filas.length;
+  String get resumen =>
+      '${pct.toStringAsFixed(1)} % (${cuantas(NotaDictado.bien)} de ${filas.length}); '
+      'errores en silencio $enSilencio, vistos en la tarjeta ${cuantas(NotaDictado.visto)}, '
+      'dijo que no pudo ${cuantas(NotaDictado.aviso)}, '
+      'leves ${cuantas(NotaDictado.suave)}, molestó de más $deMas';
+  String get fallas => [
+    for (final n in NotaDictado.values.reversed)
+      if (n != NotaDictado.bien)
+        for (final f in filas)
+          if (f.nota == n) '${n.name.toUpperCase()} ${f.frase}\n      ${f.por}',
+  ].join('\n');
+}
+
+Future<MedidaDictado> medirDictado(String ruta) async {
+  final r = MedidaDictado();
+  for (final f in (jsonDecode(File(ruta).readAsStringSync()) as List)
+      .cast<Map<String, dynamic>>()) {
+    r.filas.add(await revisarDictado(f));
+  }
+  return r;
+}

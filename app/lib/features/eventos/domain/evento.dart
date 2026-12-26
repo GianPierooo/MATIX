@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import 'recurrencia.dart';
 
 @immutable
@@ -111,30 +112,34 @@ class Evento {
     );
   }
 
-  /// `true` si el evento cae en el día local `dia`. Un evento único cae en
-  /// todos los días que cubre: del día de inicio al de fin (un día entero de
-  /// varios días guarda su último día; uno con hora que cruza la medianoche
-  /// también sale el día siguiente). Para recurrentes expande la regla
-  /// restringida a ese día.
+  /// `true` si el evento cae en el día `dia` de Lima (se miran año, mes y
+  /// día, no su zona). Un evento único cae en todos los días que cubre: del
+  /// día de inicio al de fin (un día entero de varios días guarda su último
+  /// día; uno con hora que cruza la medianoche también sale el día
+  /// siguiente). Para recurrentes expande la regla restringida a ese día.
+  /// Todo en hora de Lima, aunque el teléfono esté en otra zona.
   bool ocurreEn(DateTime dia) {
     if (regla != null) {
       return eventoOcurreEnDia(
         regla: regla!,
-        inicioSerie: iniciaEn.toLocal(),
+        inicioSerie: ahoraLima(iniciaEn),
         dia: dia,
       );
     }
-    final ini = iniciaEn.toLocal();
-    final iniDia = DateTime(ini.year, ini.month, ini.day);
-    final esteDia = DateTime(dia.year, dia.month, dia.day);
-    if (iniDia.isAtSameMomentAs(esteDia)) return true;
-    if (esteDia.isBefore(iniDia) || terminaEn == null) return false;
+    int clave(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
+    final ini = clave(ahoraLima(iniciaEn));
+    final este = clave(dia);
+    if (ini == este) return true;
+    if (este < ini || terminaEn == null) return false;
     // Con hora, el fin es exclusivo (termina a las 00:00 = no toca ese día).
-    final fin = todoElDia
-        ? terminaEn!.toLocal()
-        : terminaEn!.toLocal().subtract(const Duration(microseconds: 1));
-    final finDia = DateTime(fin.year, fin.month, fin.day);
-    return !esteDia.isAfter(finDia);
+    final fin = clave(
+      ahoraLima(
+        todoElDia
+            ? terminaEn!
+            : terminaEn!.subtract(const Duration(microseconds: 1)),
+      ),
+    );
+    return este <= fin;
   }
 
   factory Evento.fromJson(Map<String, dynamic> json) => Evento(

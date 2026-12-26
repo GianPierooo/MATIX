@@ -57,9 +57,7 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
     bool? exactas = e.alarmasExactas;
     if (esAndroid) {
       try {
-        exactas = await ref
-            .read(permisosNativosProvider)
-            .puedeAlarmasExactas();
+        exactas = await ref.read(permisosNativosProvider).puedeAlarmasExactas();
       } catch (_) {}
     }
     if (!mounted) return;
@@ -322,10 +320,18 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen>
             _Interruptor(
               titulo: 'Pagos',
               sub:
-                  'Antes, el día que vence y si se pasó. Con Ya pagué, sin '
-                  'abrir la app',
+                  'Antes, el día que vence y si se pasó. Ya pagué te pregunta '
+                  'antes de anotar',
               valor: p.pagos,
               onCambio: (v) => cambiar(p.copyWith(pagos: v)),
+            ),
+            _Interruptor(
+              titulo: 'Mostrar montos en los avisos',
+              sub:
+                  'Apagado, la pantalla bloqueada dice Paga Luz hoy sin el '
+                  'monto, y las deudas sin el nombre. En Matix se ve todo',
+              valor: p.montosEnAvisos,
+              onCambio: (v) => cambiar(p.copyWith(montosEnAvisos: v)),
             ),
             _Interruptor(
               titulo: 'Topes de gasto',

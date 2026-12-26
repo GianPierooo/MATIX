@@ -351,11 +351,11 @@ void main() {
       expect(v, hasLength(kDiasVencidas));
       final hoy = v.first;
       expect(hoy.cuando, lima(2026, 12, 14, 17));
-      expect(hoy.titulo, 'Tienes 2 tareas atrasadas');
+      expect(hoy.titulo, 'Ordena 2 tareas que se pasaron');
       expect(hoy.cuerpo, startsWith('Informe y Llamar al banco.'));
       expect(hoy.payload, 'vencidas');
       // Al día siguiente también cuenta "Pagar la luz" (venció a las 18:00).
-      expect(v[1].titulo, 'Tienes 3 tareas atrasadas');
+      expect(v[1].titulo, 'Ordena 3 tareas que se pasaron');
     });
 
     test('sin atrasadas no hay aviso', () {
@@ -370,8 +370,8 @@ void main() {
 
     test('una sola atrasada habla de ella', () {
       final t = textoVencidas([const TareaAviso(id: 'x', titulo: 'Informe')])!;
-      expect(t.$1, 'Se te quedó una tarea atrás');
-      expect(t.$2, 'Informe. ¿La haces hoy o la mueves?');
+      expect(t.$1, 'Decide qué haces con Informe');
+      expect(t.$2, 'Se pasó su fecha. Hazla hoy o muévela a otro día.');
     });
 
     test('resumen de la mañana con lo de ese día', () {

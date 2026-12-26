@@ -165,14 +165,14 @@ class NotificacionesService {
       DarwinNotificationCategory(
         'matix_pago',
         actions: [
-          a(AccionNotif.pague, AccionNotif.etiquetaPague),
+          abre(AccionNotif.pague, AccionNotif.etiquetaPague),
           a(AccionNotif.manana, AccionNotif.opcionManana),
         ],
       ),
       DarwinNotificationCategory(
         'matix_cobro',
         actions: [
-          a(AccionNotif.pague, AccionNotif.etiquetaRecibi),
+          abre(AccionNotif.pague, AccionNotif.etiquetaRecibi),
           a(AccionNotif.manana, AccionNotif.opcionManana),
         ],
       ),
@@ -456,6 +456,7 @@ class NotificacionesService {
       return true;
     }
     final prefs = await RegistroAvisos.preferencias();
+    _montos = prefs.montosEnAvisos;
     final lista = materializar(
       [s],
       prefs,
@@ -564,6 +565,7 @@ class NotificacionesService {
 
   Future<void> _aplicar(Map<int, SolicitudAviso> reg) async {
     final prefs = await RegistroAvisos.preferencias();
+    _montos = prefs.montosEnAvisos;
     final ahora = DateTime.now();
     final lista = materializar(
       reg.values,
@@ -583,8 +585,13 @@ class NotificacionesService {
     }
   }
 
+  /// ¿Montos y nombres de deudas a la vista? (lo último que se leyó de las
+  /// preferencias; de fábrica, no).
+  bool _montos = false;
+
   NotificationDetails _detalles(SolicitudAviso s) {
     final c = s.canal;
+    final txt = textoNotificacion(s, montos: _montos);
     final nivel = s.nivel;
     // El color tiñe el ícono y el nombre de la app en la notificación; el
     // texto "Urgente"/"Importante" va al lado para no depender del color.
@@ -594,8 +601,8 @@ class NotificacionesService {
       NivelAviso.normal => MatixColors.clara.accent,
     };
     final etiqueta = nivel == NivelAviso.normal ? null : nivel.etiqueta;
-    final lineas = s.lineas?.map(sinEmojis).toList();
-    final titulo = sinEmojis(s.titulo);
+    final lineas = txt.lineas?.map(sinEmojis).toList();
+    final titulo = sinEmojis(txt.titulo);
     final botones = <AndroidNotificationAction>[
       if (s.acciones == AccionesAviso.tarea)
         const AndroidNotificationAction(
@@ -632,6 +639,8 @@ class NotificacionesService {
               ? AccionNotif.etiquetaPague
               : AccionNotif.etiquetaRecibi,
           cancelNotification: true,
+          // Abre la confirmación: la plata no se anota sola.
+          showsUserInterface: true,
         ),
         const AndroidNotificationAction(
           AccionNotif.manana,
@@ -693,7 +702,7 @@ class NotificacionesService {
                     : null,
               )
             : BigTextStyleInformation(
-                sinEmojis(s.cuerpo),
+                sinEmojis(txt.cuerpo),
                 contentTitle: titulo,
               ),
         actions: botones,
@@ -730,10 +739,11 @@ class NotificacionesService {
       return false;
     }
     final detalles = _detalles(s);
+    final txt = textoNotificacion(s, montos: _montos);
     Future<void> agendar(AndroidScheduleMode modo) => _plugin.zonedSchedule(
       s.id,
-      sinEmojis(s.titulo),
-      sinEmojis(s.cuerpo),
+      sinEmojis(txt.titulo),
+      sinEmojis(txt.cuerpo),
       zoned,
       detalles,
       androidScheduleMode: modo,
@@ -909,11 +919,12 @@ class NotificacionesService {
       acciones: acciones,
       lineas: lineas,
     );
+    final txt = textoNotificacion(s, montos: _montos);
     try {
       await _plugin.show(
         id,
-        sinEmojis(titulo),
-        sinEmojis(cuerpo),
+        sinEmojis(txt.titulo),
+        sinEmojis(txt.cuerpo),
         _detalles(s),
         payload: payload,
       );

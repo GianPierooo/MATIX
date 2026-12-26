@@ -202,7 +202,21 @@ String _soloFecha(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
-DateTime _fechaDe(DateTime d) => DateTime(d.year, d.month, d.day);
+// El motor conserva la marca de la fecha que recibe: con fechas locales
+// trabaja en la hora del teléfono (como siempre); con la "pared" de Lima
+// (marcada UTC, ver `ahoraLima`) trabaja en hora de Lima sin importar la
+// zona del teléfono ni cambios de horario.
+DateTime _como(DateTime ref, int y, int m, int d,
+        [int h = 0, int mi = 0, int s = 0, int ms = 0]) =>
+    ref.isUtc
+        ? DateTime.utc(y, m, d, h, mi, s, ms)
+        : DateTime(y, m, d, h, mi, s, ms);
+
+DateTime _fechaDe(DateTime d) => _como(d, d.year, d.month, d.day);
+
+/// Fecha sin hora como número (aaaammdd), para comparar días sin importar
+/// la marca local/UTC.
+int _clave(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
 
 /// Suma `meses` a una fecha conservando hora/min, devolviendo `null` si el
 /// día no existe en el mes destino (p. ej. el 31 en febrero) — esa ocurrencia
@@ -213,7 +227,7 @@ DateTime? _sumaMesesEstricto(DateTime base, int meses) {
   final mes = total % 12 + 1;
   final ultimoDia = DateTime(anio, mes + 1, 0).day;
   if (base.day > ultimoDia) return null;
-  return DateTime(anio, mes, base.day, base.hour, base.minute, base.second);
+  return _como(base, anio, mes, base.day, base.hour, base.minute, base.second);
 }
 
 /// Expande las ocurrencias de la serie cuyo INICIO cae en `[desde, hasta]`
@@ -236,11 +250,12 @@ List<DateTime> ocurrenciasEntre({
   final maxConteo = regla.fin == FinRecurrencia.conteo ? regla.conteo : null;
   if (maxConteo != null && maxConteo <= 0) return fuera;
 
+  final excluidas = {for (final e in regla.excepciones) _clave(e)};
   var emitidas = 0;
   final paso = regla.intervalo < 1 ? 1 : regla.intervalo;
 
   bool dentroDeFin(DateTime occ) {
-    if (limiteFecha != null && _fechaDe(occ).isAfter(_fechaDe(limiteFecha))) {
+    if (limiteFecha != null && _clave(occ) > _clave(limiteFecha)) {
       return false;
     }
     return true;
@@ -249,7 +264,7 @@ List<DateTime> ocurrenciasEntre({
   /// Acepta una ocurrencia ya validada contra el fin. Devuelve `false` cuando
   /// se alcanzó el conteo (señal para cortar el bucle).
   bool registrar(DateTime occ) {
-    final excluida = regla.excepciones.contains(_fechaDe(occ));
+    final excluida = excluidas.contains(_clave(occ));
     if (!excluida && !occ.isBefore(desde) && !occ.isAfter(hasta)) {
       fuera.add(occ);
     }
@@ -280,7 +295,7 @@ List<DateTime> ocurrenciasEntre({
       for (var semana = 0; semana < tope * paso && !corta; semana += paso) {
         for (final iso in dias) {
           final dia = lunes.add(Duration(days: semana * 7 + (iso - 1)));
-          final occ = DateTime(dia.year, dia.month, dia.day,
+          final occ = _como(inicioSerie, dia.year, dia.month, dia.day,
               inicioSerie.hour, inicioSerie.minute, inicioSerie.second);
           if (occ.isBefore(inicioSerie)) continue; // antes del ancla
           if (!dentroDeFin(occ)) {
@@ -314,14 +329,16 @@ List<DateTime> ocurrenciasEntre({
   return fuera;
 }
 
-/// Ocurrencias cuyo inicio cae en el día local `dia` (00:00–23:59:59).
+/// Ocurrencias cuyo inicio cae en el día `dia` (00:00–23:59:59), en la
+/// misma hora que `inicioSerie` (local, o pared de Lima marcada UTC).
 List<DateTime> ocurrenciasEnDia({
   required ReglaRecurrencia regla,
   required DateTime inicioSerie,
   required DateTime dia,
 }) {
-  final desde = _fechaDe(dia);
-  final hasta = DateTime(dia.year, dia.month, dia.day, 23, 59, 59, 999);
+  final desde = _como(inicioSerie, dia.year, dia.month, dia.day);
+  final hasta =
+      _como(inicioSerie, dia.year, dia.month, dia.day, 23, 59, 59, 999);
   return ocurrenciasEntre(
     regla: regla,
     inicioSerie: inicioSerie,

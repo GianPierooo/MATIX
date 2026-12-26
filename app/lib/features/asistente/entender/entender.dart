@@ -92,8 +92,74 @@ bool diceDia(Cosa c) =>
 
 List<Cosa> _entenderTodo(String texto, DateTime ahora) => [
   for (final linea in lineasDichas(texto))
-    for (final c in _entenderLinea(linea, ahora)) resolverMitad(c),
+    for (final c in _entreSi(_entenderLinea(linea, ahora), ahora)) resolverMitad(c),
 ];
+
+final _pasadoDicho = RegExp(
+  '(?<![a-z])(ayer|anoche|anteayer|antier|el\\s+(?:$_semana)\\s+pasado)(?![a-z])',
+);
+
+/// Lo que una parte de la frase le dice a otra.
+List<Cosa> _entreSi(List<Cosa> cs, DateTime ahora) {
+  // "el 24 cenamos donde mis suegros": lo que aún no pasa no es comida.
+  final hoy = _soloDia(ahora);
+  final out = [
+    for (final c in cs)
+      if (c.tipo != TipoCosa.comida || c.dia == null)
+        c
+      else if (c.dia!.isAfter(hoy))
+        c.copyWith(tipo: TipoCosa.evento, segura: true)
+      else if (cs.length > 1 && hoy.difference(c.dia!).inDays > 10)
+        // El 24 que pasó fue hace un mes: habla del que viene.
+        c.copyWith(
+          tipo: TipoCosa.evento,
+          segura: true,
+          inicio: DateTime.utc(c.dia!.year, c.dia!.month + 1, c.dia!.day),
+        )
+      else
+        c,
+  ];
+  if (out.length < 2) return out;
+  // "ayer almorcé chaufa y puse 32": los dos fueron ayer.
+  final dia = _pasadoDicho.firstMatch(normFecha(cs.first.texto))?[1];
+  if (dia != null) {
+    final d = _diaPasado(dia, ahora);
+    for (final (i, c) in out.indexed) {
+      if (i > 0 &&
+          c.tipo.esPasado &&
+          !tiemposDe(normFecha(c.texto)).any((t) => t.dia) &&
+          !RegExp(r'\b(?:hoy|ahora|ahorita|recien)\b').hasMatch(normFecha(c.texto))) {
+        out[i] = c.copyWith(texto: '${c.texto} $dia', inicio: d);
+      }
+    }
+  }
+  // "el vuelo sale a las 6 de la mañana, hay que estar a las 4": antes.
+  for (var i = 1; i < out.length; i++) {
+    final a = out[i - 1];
+    if (a.tipo == TipoCosa.evento &&
+        a.dia != null &&
+        !a.conHora &&
+        out[i].conHora &&
+        RegExp(r'\b(?:estar|llegar|salir)\b').hasMatch(normFecha(out[i].texto)) &&
+        !tiemposDe(normFecha(out[i].texto)).any((t) => t.dia)) {
+      final h = out[i].inicio!;
+      out[i] = out[i].copyWith(
+        inicio: a.dia!.add(Duration(hours: h.hour, minutes: h.minute)),
+      );
+    }
+    final c = out[i], otra = c.alternativa;
+    if (otra != null &&
+        a.conHora &&
+        a.inicio != null &&
+        RegExp(r'\b(?:estar|llegar|salir)\b').hasMatch(normFecha(c.texto)) &&
+        c.inicio!.isAfter(a.inicio!) &&
+        otra.isBefore(a.inicio!) &&
+        a.inicio!.difference(otra).inHours <= 5) {
+      out[i] = c.copyWith(inicio: otra);
+    }
+  }
+  return out;
+}
 
 /// Un salto de línea separa siempre: lo de una línea no pasa a otra. Siguen
 /// juntas una lista con su encabezado ("gastos de hoy:") y una corrección
@@ -550,6 +616,10 @@ Cosa? _leer(String original, DateTime ahora, List<Cosa> previas) {
     if (m?.meta?.limite != null) {
       return m!.copyWith(texto: s, meta: m.meta!.conDuda);
     }
+  }
+  // "no tengo ni un ferro": no gastó diez céntimos.
+  if (RegExp(r'\bno\s+(?:tengo|me\s+queda|hay|traje)\s+ni\s').hasMatch(n)) {
+    return Cosa(tipo: TipoCosa.charla, texto: s, titulo: s);
   }
   final fijo = _fijo(s, n);
   if (fijo != null && fijo.tipo == TipoCosa.pregunta) return fijo;

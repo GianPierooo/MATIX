@@ -167,7 +167,7 @@ enum AccionesAviso {
   /// Atrasadas: Ver y ordenar / Mover a hoy (los dos abren la app).
   vencidas,
 
-  /// Pagos: Ya pagué (sin abrir la app) / Mañana.
+  /// Pagos: Ya pagué (abre la confirmación) / Mañana.
   pago,
 
   /// Hora de ir a la cama: "Me voy a dormir" (registra la hora).
@@ -207,6 +207,8 @@ class SolicitudAviso {
     this.lineas,
     this.prioridad = false,
     NivelAviso? nivel,
+    this.tituloPublico,
+    this.cuerpoPublico,
   }) : _politica = politica,
        _nivel = nivel;
 
@@ -243,6 +245,12 @@ class SolicitudAviso {
 
   final NivelAviso? _nivel;
 
+  /// Lo que se ve en la notificación si no quieres montos ni nombres de
+  /// deudas a la vista ([PreferenciasNotif.montosEnAvisos] apagado). `null` =
+  /// el mismo texto, con los montos tapados ([ocultarMontos]).
+  final String? tituloPublico;
+  final String? cuerpoPublico;
+
   /// Urgente, Importante o Normal. Lo pone quien arma el aviso; los
   /// guardados de antes (sin nivel) lo deducen del canal.
   NivelAviso get nivel => _nivel ?? canal.nivel;
@@ -250,14 +258,16 @@ class SolicitudAviso {
   SolicitudAviso copyWith({
     int? id,
     DateTime? cuando,
+    String? titulo,
+    String? cuerpo,
     String? grupo,
     PoliticaSilencio? politica,
     NivelAviso? nivel,
   }) => SolicitudAviso(
     id: id ?? this.id,
     canal: canal,
-    titulo: titulo,
-    cuerpo: cuerpo,
+    titulo: titulo ?? this.titulo,
+    cuerpo: cuerpo ?? this.cuerpo,
     cuando: cuando ?? this.cuando,
     repite: repite,
     payload: payload,
@@ -269,6 +279,9 @@ class SolicitudAviso {
     lineas: lineas,
     prioridad: prioridad,
     nivel: nivel ?? _nivel,
+    tituloPublico: tituloPublico,
+    // Un cuerpo nuevo (rehecho) ya no trae datos privados.
+    cuerpoPublico: cuerpo != null ? null : cuerpoPublico,
   );
 
   Map<String, dynamic> toJson() => {
@@ -287,6 +300,8 @@ class SolicitudAviso {
     if (lineas != null) 'l': lineas,
     if (prioridad) 'u': true,
     if (_nivel != null) 'n': _nivel.name,
+    if (tituloPublico != null) 'tp': tituloPublico,
+    if (cuerpoPublico != null) 'bp': cuerpoPublico,
   };
 
   static SolicitudAviso? fromJson(Map<String, dynamic> j) {
@@ -309,11 +324,36 @@ class SolicitudAviso {
         lineas: (j['l'] as List?)?.cast<String>(),
         prioridad: (j['u'] as bool?) ?? false,
         nivel: NivelAviso.deNombre(j['n'] as String?),
+        tituloPublico: j['tp'] as String?,
+        cuerpoPublico: j['bp'] as String?,
       );
     } catch (_) {
       return null;
     }
   }
+}
+
+// ─── Pantalla bloqueada ──────────────────────────────────────────────────
+
+final _monto = RegExp(r'S/\s?\d[\d,]*(\.\d+)?');
+
+/// "S/ 120.00" → "S/ ***".
+String ocultarMontos(String texto) => texto.replaceAll(_monto, 'S/ ***');
+
+/// Título, cuerpo y líneas tal como van a la notificación del sistema.
+({String titulo, String cuerpo, List<String>? lineas}) textoNotificacion(
+  SolicitudAviso s, {
+  required bool montos,
+}) {
+  if (montos) return (titulo: s.titulo, cuerpo: s.cuerpo, lineas: s.lineas);
+  final privado = s.tituloPublico != null || s.cuerpoPublico != null;
+  return (
+    titulo: ocultarMontos(s.tituloPublico ?? s.titulo),
+    cuerpo: ocultarMontos(s.cuerpoPublico ?? s.cuerpo),
+    // Las líneas de un aviso con datos privados (pagos juntos) los traen:
+    // se muestra solo el cuerpo.
+    lineas: privado ? null : s.lineas?.map(ocultarMontos).toList(),
+  );
 }
 
 // ─── Horas de silencio ───────────────────────────────────────────────────
@@ -419,19 +459,78 @@ List<SolicitudAviso> materializar(
         // Un evento ya pasó cuando despiertas: avisar "Empieza ahora" a las
         // 6:00 de algo de las 23:30 confunde. Se salta (como lo omitible).
         if (s.politica == PoliticaSilencio.omitir || esDeEvento(s)) continue;
-        cuando = f.fin;
+        // El cierre del día es para antes de dormir: a las 6:00 ya no sirve.
+        cuando = s.payload == kPayloadCierre
+            ? f.inicio.subtract(kCierreAntesDeDormir)
+            : f.fin;
       }
     }
     if (!cuando.isAfter(ahora)) continue;
     if (hechoHasta != null && cuando.isBefore(hechoHasta)) continue;
-    unicos.add(cuando == s.cuando ? s : s.copyWith(cuando: cuando));
+    if (cuando == s.cuando) {
+      unicos.add(s);
+    } else if (cuando == franjaDe(s.cuando, sueno)?.fin &&
+        tareaDeAviso(s) != null) {
+      // Una tarea que caía mientras dormías: el texto de entonces ("vence
+      // mañana") ya no vale a la hora de despertar.
+      unicos.add(
+        s.copyWith(cuando: cuando, cuerpo: cuerpoTareaAlDespertar(s.cuando)),
+      );
+    } else {
+      unicos.add(s.copyWith(cuando: cuando));
+    }
   }
   unicos.sort((a, b) => a.cuando.compareTo(b.cuando));
   unicos = aplicarTopeDiario(agruparAvisos(unicos));
   if (tope == null) return [...repetidos, ...unicos];
   final libres = (tope - repetidos.length).clamp(0, unicos.length);
-  return [...repetidos.take(tope), ...unicos.take(libres)];
+  if (libres >= unicos.length) return [...repetidos.take(tope), ...unicos];
+  // No cabe todo (iPhone, 64): entra todo lo de las próximas
+  // [kHorizonteSeguro]; después, lo Urgente y lo Importante de los próximos
+  // [kHorizonteSinAbrir]; y luego lo demás, lo más cercano primero. Al abrir
+  // la app se rehace.
+  int rango(SolicitudAviso s) {
+    if (s.cuando.isBefore(ahora.add(kHorizonteSeguro))) return 0;
+    if (s.nivel != NivelAviso.normal &&
+        s.cuando.isBefore(ahora.add(kHorizonteSinAbrir))) {
+      return 1;
+    }
+    return 2;
+  }
+
+  final elegidos =
+      ([...unicos]..sort((a, b) {
+            final r = rango(a).compareTo(rango(b));
+            return r != 0 ? r : a.cuando.compareTo(b.cuando);
+          }))
+          .take(libres)
+          .toList()
+        ..sort((a, b) => a.cuando.compareTo(b.cuando));
+  return [...repetidos.take(tope), ...elegidos];
 }
+
+/// En el iPhone, lo que cae en este plazo entra siempre (si cabe).
+const kHorizonteSeguro = Duration(hours: 24);
+
+/// Y lo Urgente e Importante de estos días va antes que lo Normal (por si
+/// no abres la app en ese tiempo).
+const kHorizonteSinAbrir = Duration(days: 3);
+
+/// Payload del cierre del día.
+const kPayloadCierre = 'cierre_dia';
+
+/// Si el cierre del día cae mientras duermes, sale esto antes de acostarte.
+const kCierreAntesDeDormir = Duration(minutes: 30);
+
+/// Id de la tarea de un aviso `tarea:<id>` (o `null`).
+String? tareaDeAviso(SolicitudAviso s) {
+  final p = s.payload;
+  return p != null && p.startsWith('tarea:') ? p.substring(6) : null;
+}
+
+/// Texto de una tarea cuyo recordatorio caía mientras dormías ([era]).
+String cuerpoTareaAlDespertar(DateTime era) =>
+    _conPunto('La pusiste para las ${_hhmm(era)} y no te quise despertar');
 
 /// ¿Recuerda un evento (que tiene su propia hora y no se puede correr)?
 bool esDeEvento(SolicitudAviso s) => s.payload?.startsWith('evento:') ?? false;
@@ -487,6 +586,10 @@ SolicitudAviso avisoAgrupado(List<SolicitudAviso> varios) {
     exacto: varios.any((s) => s.exacto),
     lineas: [for (final s in varios) '${s.titulo}: ${s.cuerpo}'],
     nivel: varios.map((s) => s.nivel).reduce((a, b) => a.max(b)),
+    cuerpoPublico:
+        varios.any((s) => s.tituloPublico != null || s.cuerpoPublico != null)
+        ? '${enumerar([for (final s in varios) s.tituloPublico ?? s.titulo])}.'
+        : null,
   );
 }
 
@@ -532,7 +635,8 @@ DateTime proximoDisparo(SolicitudAviso s, DateTime ahora) {
 abstract final class AccionNotif {
   static const hecho = 'n_hecho';
 
-  /// Pagos: marca el pago como hecho en Finanzas sin abrir la app.
+  /// Pagos: abre Matix con la confirmación ("¿Ya pagaste Luz?"). Nunca
+  /// registra plata sin que lo confirmes en la app.
   static const pague = 'n_pague';
   static const etiquetaPague = 'Ya pagué';
   static const etiquetaRecibi = 'Ya lo recibí';
@@ -556,7 +660,7 @@ abstract final class AccionNotif {
   static const etiquetaDormir = 'Me voy a dormir';
 
   /// Botones que abren la app (los atiende main.dart, no el fondo).
-  static const abrenApp = {elegir, verVencidas, moverHoy, dormir};
+  static const abrenApp = {elegir, verVencidas, moverHoy, dormir, pague};
 
   static const etiquetaHecho = 'Listo, hecho';
   static const etiquetaElegir = 'Posponer…';
@@ -779,6 +883,12 @@ final _pareceDescanso = RegExp(
   caseSensitive: false,
 );
 
+final _rutinaSueno = RegExp(r'dormir|despert|levant', caseSensitive: false);
+
+/// "A DORMIR", "Despertar": la rutina de Sueño puesta como evento. El
+/// resumen de la mañana no la cuenta ("Lo primero: A DORMIR" no sirve).
+bool esRutinaDeSueno(String titulo) => _rutinaSueno.hasMatch(titulo);
+
 /// ¿Un evento de día entero que vale avisar la víspera? Cumpleaños,
 /// exámenes, entregas, citas: de un solo día, que no se repite y que no es
 /// un descanso.
@@ -890,6 +1000,11 @@ String cuerpoRecordatorioTarea(TareaAviso t, DateTime cuando) {
   final dc = _diaLima(cuando);
   final dias = dv.difference(dc).inDays;
   if (!v.isAfter(cuando)) return 'Ya se pasó la hora. Aún estás a tiempo.';
+  if (venceSinHora(v)) {
+    if (dias == 0) return 'Es para hoy.';
+    if (dias == 1) return 'Es para mañana.';
+    return 'Es para dentro de $dias días.';
+  }
   if (dias == 0) return _conPunto('Vence hoy a las ${_hhmm(v)}');
   if (dias == 1) return _conPunto('Vence mañana a las ${_hhmm(v)}');
   return 'Vence en $dias días.';
@@ -952,7 +1067,14 @@ List<String> nombresDelDia(
   final dia = _diaLima(cuando);
   final nombres = nombresDelDia(cuando, tareas, eventos);
   final conHora =
-      eventos.where((e) => !e.todoElDia && _diaLima(e.inicio) == dia).toList()
+      eventos
+          .where(
+            (e) =>
+                !e.todoElDia &&
+                _diaLima(e.inicio) == dia &&
+                !esRutinaDeSueno(e.titulo),
+          )
+          .toList()
         ..sort((a, b) => a.inicio.compareTo(b.inicio));
   final primero = conHora.isEmpty
       ? ''
@@ -987,19 +1109,19 @@ const kNadaAgendado =
   if (atrasadas.isEmpty) {
     return hoy.length == 1
         ? (
-            'Para hoy te queda ${hoy.single.titulo}',
-            'No tiene hora. ¿La haces ahora o la pasas a mañana?',
+            'Haz hoy ${hoy.single.titulo}',
+            'No tiene hora. ¿Ahora o la pasas a mañana?',
           )
         : (
-            'Te quedan ${hoy.length} cosas para hoy',
-            '$nombresHoy. Elige una y arranca.',
+            'Elige una de tus ${hoy.length} cosas de hoy',
+            '$nombresHoy. Con una que hagas ya avanzas.',
           );
   }
   final m = atrasadas.length;
   return (
-    'Te quedan ${hoy.length} para hoy y $m '
-        '${m == 1 ? 'atrasada' : 'atrasadas'}',
-    'Hoy: $nombresHoy. Atrasadas: '
+    'Elige qué va hoy: ${hoy.length} de hoy y $m '
+        '${m == 1 ? 'pasada' : 'pasadas'}',
+    'Hoy: $nombresHoy. Pasadas: '
         '${enumerar([for (final t in atrasadas) t.titulo])}.',
   );
 }
@@ -1010,13 +1132,12 @@ const kNadaAgendado =
   if (hoy.isEmpty) return null;
   return hoy.length == 1
       ? (
-          'Aún te queda ${hoy.single.titulo}',
-          'Era para hoy. ¿La haces o la pasas a mañana?',
+          'Haz ${hoy.single.titulo} o pásala a mañana',
+          'Era para hoy y sigue pendiente.',
         )
       : (
-          'Aún te quedan ${hoy.length} cosas de hoy',
-          '${enumerar([for (final t in hoy) t.titulo])}. Haz una o pásalas '
-              'a mañana.',
+          'Haz una o pasa a mañana tus ${hoy.length} cosas de hoy',
+          '${enumerar([for (final t in hoy) t.titulo])}.',
         );
 }
 
@@ -1054,14 +1175,14 @@ String cuerpoCierre(List<TareaAviso> pendientesDelDia) {
   if (atrasadas.isEmpty) return null;
   if (atrasadas.length == 1) {
     return (
-      'Se te quedó una tarea atrás',
-      '${atrasadas.first.titulo}. ¿La haces hoy o la mueves?',
+      'Decide qué haces con ${atrasadas.first.titulo}',
+      'Se pasó su fecha. Hazla hoy o muévela a otro día.',
     );
   }
   return (
-    'Tienes ${atrasadas.length} tareas atrasadas',
+    'Ordena ${atrasadas.length} tareas que se pasaron',
     '${enumerar(atrasadas.map((t) => t.titulo).toList())}. '
-        'Revísalas un momento y decide qué va hoy.',
+        'Elige cuál va hoy.',
   );
 }
 
@@ -1220,6 +1341,9 @@ const _meses = [
   'diciembre',
 ];
 
+/// "6 de enero" de una fecha de pared.
+String diaDeMes(DateTime d) => '${d.day} de ${_meses[d.month - 1]}';
+
 /// Hora a la que avisan los pagos (Lima).
 const kHoraPagos = HoraDia(9, 0);
 
@@ -1227,7 +1351,6 @@ const kHoraPagos = HoraDia(9, 0);
 /// se pasó sin marcarlo, uno al día siguiente. Todos con "Ya pagué".
 List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
   if (!p.activo) return const [];
-  final verbo = p.esIngreso ? 'recibir' : 'pagar';
   final monto = soles(p.monto);
   final acciones = p.esIngreso ? AccionesAviso.cobro : AccionesAviso.pago;
   final boton = p.esIngreso ? 'Ya lo recibí' : 'Ya pagué';
@@ -1240,38 +1363,46 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
       kHoraPagos.minuto,
     ),
   );
+  // El cuerpo lleva el monto; en la pantalla bloqueada va sin él.
   SolicitudAviso sol(
     int id,
     String t,
-    String c,
+    String resto,
     DateTime cuando, {
     NivelAviso nivel = NivelAviso.urgente,
+    String? antes,
   }) => SolicitudAviso(
     id: id,
     canal: CanalNotif.pagos,
     titulo: t,
-    cuerpo: c,
+    cuerpo: '$monto${antes ?? '.'} $resto',
     cuando: cuando,
     payload: p.payload,
     acciones: acciones,
     grupo: GrupoAviso.sync,
     exacto: false,
     nivel: nivel,
+    cuerpoPublico: resto,
+  );
+  String vencio(DateTime dia, int dias) =>
+      dias == 1 ? 'venció ayer' : 'venció el ${diaDeMes(dia)}';
+  SolicitudAviso atrasado(DateTime dia, int dias, DateTime cuando) => sol(
+    idPagoAtrasado(p.id),
+    p.esIngreso
+        ? '¿Te llegó ${p.nombre}? Era para el ${diaDeMes(dia)}'
+        : 'Paga ${p.nombre}, ${vencio(dia, dias)}',
+    'Si ya lo hiciste, toca $boton.',
+    cuando,
   );
   final fuera = <SolicitudAviso>[];
   final hoy = _diaLima(ahora);
   final dia = DateTime.utc(p.fecha.year, p.fecha.month, p.fecha.day);
   if (dia.isBefore(hoy)) {
     // Ya se pasó y sigue sin marcarse: un solo aviso, el próximo 9:00.
-    final dias = hoy.difference(dia).inDays;
     fuera.add(
-      sol(
-        idPagoAtrasado(p.id),
-        p.esIngreso
-            ? 'Aún no marcas que recibiste ${p.nombre}'
-            : 'Se te pasó ${p.nombre}',
-        '$monto, era para el ${dia.day} de ${_meses[dia.month - 1]}'
-        '${dias == 1 ? ' (ayer)' : ''}. Si ya lo hiciste, toca $boton.',
+      atrasado(
+        dia,
+        hoy.difference(dia).inDays,
         proximasHoras(ahora, kHoraPagos, 1).first,
       ),
     );
@@ -1280,12 +1411,15 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
   if (p.avisarDiasAntes > 0) {
     final n = p.avisarDiasAntes;
     final cuando = a9(dia.subtract(Duration(days: n)));
+    final cuandoTxt = n == 1 ? 'mañana' : 'en $n días';
     if (cuando.isAfter(ahora)) {
       fuera.add(
         sol(
           idPagoPrevio(p.id),
-          'Te toca $verbo ${p.nombre} ${n == 1 ? 'mañana' : 'en $n días'}',
-          '$monto. Cuando lo hagas, toca $boton y listo.',
+          p.esIngreso
+              ? 'Te llega ${p.nombre} $cuandoTxt'
+              : 'Paga ${p.nombre} $cuandoTxt',
+          'Cuando lo hagas, toca $boton y listo.',
           cuando,
           nivel: NivelAviso.importante,
         ),
@@ -1297,22 +1431,13 @@ List<SolicitudAviso> solicitudesPago(PagoAviso p, DateTime ahora) {
     fuera.add(
       sol(
         idPagoDia(p.id),
-        p.esIngreso ? 'Hoy recibes ${p.nombre}' : 'Hoy vence ${p.nombre}',
-        '$monto. Si ya lo hiciste, toca $boton.',
+        p.esIngreso ? 'Hoy te llega ${p.nombre}' : 'Paga ${p.nombre} hoy',
+        'Si ya lo hiciste, toca $boton.',
         enDia,
       ),
     );
   }
-  fuera.add(
-    sol(
-      idPagoAtrasado(p.id),
-      p.esIngreso
-          ? 'Aún no marcas que recibiste ${p.nombre}'
-          : 'Se te pasó ${p.nombre}',
-      '$monto, era para ayer. Si ya lo hiciste, toca $boton.',
-      a9(dia.add(const Duration(days: 1))),
-    ),
-  );
+  fuera.add(atrasado(dia, 1, a9(dia.add(const Duration(days: 1)))));
   return fuera;
 }
 
@@ -1649,7 +1774,7 @@ List<SolicitudAviso> avisosDeTareas({
           titulo: '¿Cerramos el día?',
           cuerpo: cuerpoCierre(tareasSinHoraDelDia(tareas, _diaLima(horas[i]))),
           cuando: horas[i],
-          payload: 'cierre_dia',
+          payload: kPayloadCierre,
           grupo: GrupoAviso.sync,
         ),
       );
@@ -1859,4 +1984,16 @@ bool pospuestoVigente(SolicitudAviso s, Set<String> tareasPendientes) {
   final p = s.payload;
   if (p == null || !p.startsWith('tarea:')) return true;
   return tareasPendientes.contains(p.substring('tarea:'.length));
+}
+
+/// Título de una deuda sin el nombre de la persona (para la pantalla
+/// bloqueada): "Hoy vence lo de Carlos" → "Hoy vence una deuda". Pura.
+String tituloDeudaPublico(String titulo) {
+  final debo = RegExp(r'^(.*?)\s*vence lo de .+$').firstMatch(titulo);
+  if (debo != null) return '${debo.group(1)} vence una deuda'.trim();
+  final meDeben = RegExp(r'^(.*?)\s*te paga .+$').firstMatch(titulo);
+  if (meDeben != null) {
+    return '${meDeben.group(1)} te devuelven una plata'.trim();
+  }
+  return 'Tienes una deuda por revisar';
 }

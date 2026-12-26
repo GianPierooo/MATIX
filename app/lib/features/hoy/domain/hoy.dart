@@ -45,6 +45,15 @@ List<Tarea> tareasParaHoy(List<Tarea> todas, DateTime ahora) {
   return out;
 }
 
+/// Pendientes de mañana (Lima), en el mismo orden que [tareasParaHoy]: para
+/// el día terminado ("Mañana") sin inventar nada.
+List<Tarea> tareasParaManana(List<Tarea> todas, DateTime ahora) {
+  final l = pared(ahora);
+  // Lima es UTC-5 todo el año: la medianoche de mañana en Lima.
+  final inicio = DateTime.utc(l.year, l.month, l.day + 1, 5);
+  return tareasParaHoy(todas, inicio);
+}
+
 /// Completadas hoy (Lima), para saber si se terminó todo lo del día.
 int completadasHoy(List<Tarea> todas, DateTime ahora) {
   final hoy = pared(ahora);

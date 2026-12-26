@@ -124,6 +124,18 @@ class SonidoMatix {
   /// Lo avisa la capa de ambientes, que se calla mientras dictas.
   void Function(EstadoVoz)? alCambiarVoz;
   EstadoVoz _voz = EstadoVoz.libre;
+
+  // De dónde viene la voz: el micrófono de la app (DictadoNativoService),
+  // la voz de Matix y quien llame a [cambiarVoz] directo (otra pantalla).
+  // Gana dictando, luego hablando: un "libre" tardío de uno no pisa al otro.
+  bool _microfono = false;
+  bool _habla = false;
+  EstadoVoz _externo = EstadoVoz.libre;
+  DateTime? _libreDesde;
+
+  /// Margen tras soltar el micrófono o la voz antes del primer efecto: la
+  /// sesión de audio vuelve a la de los efectos (estimado de VOZ, sin medir).
+  static const margenTrasVoz = Duration(milliseconds: 300);
   int _fallas = 0;
 
   static const maxFallas = 3;
@@ -131,11 +143,34 @@ class SonidoMatix {
   bool get caido => _fallas >= maxFallas;
   EstadoVoz get voz => _voz;
 
-  /// La voz avisa aquí (dictado y voz de Matix). Al empezar a dictar o a
-  /// hablar, se corta cualquier efecto: la voz manda.
-  Future<void> cambiarVoz(EstadoVoz v) async {
+  /// El micrófono de la app se abrió o se soltó.
+  Future<void> marcarMicrofono(bool abierto) {
+    _microfono = abierto;
+    return _aplicarVoz();
+  }
+
+  /// La voz de Matix empezó o terminó de hablar.
+  Future<void> marcarHabla(bool hablando) {
+    _habla = hablando;
+    return _aplicarVoz();
+  }
+
+  /// Otra pantalla avisa directo (por ejemplo su propio micrófono).
+  Future<void> cambiarVoz(EstadoVoz v) {
+    _externo = v;
+    return _aplicarVoz();
+  }
+
+  /// Al empezar a dictar o a hablar se corta cualquier efecto: la voz manda.
+  Future<void> _aplicarVoz() async {
+    final v = _microfono || _externo == EstadoVoz.dictando
+        ? EstadoVoz.dictando
+        : _habla || _externo == EstadoVoz.hablando
+        ? EstadoVoz.hablando
+        : EstadoVoz.libre;
     if (v == _voz) return;
     _voz = v;
+    if (v == EstadoVoz.libre) _libreDesde = _reloj();
     alCambiarVoz?.call(v);
     if (v != EstadoVoz.libre) {
       _reglas.olvidarLoQueSuena();
@@ -156,8 +191,14 @@ class SonidoMatix {
   Future<void> preparar() => _seguro(() => _motor.preparar(rutas));
 
   /// Un efecto según las reglas. Devuelve null si sonó, o por qué calló.
+  bool get _enMargenDeVoz {
+    final l = _libreDesde;
+    return l != null && _reloj().difference(l) < margenTrasVoz;
+  }
+
   Future<MotivoSilencio?> tocar(EfectoMatix e) async {
     if (caido) return MotivoSilencio.apagado;
+    if (_voz == EstadoVoz.libre && _enMargenDeVoz) return MotivoSilencio.voz;
     final d = _reglas.decidir(
       e,
       _reloj(),
@@ -175,7 +216,8 @@ class SonidoMatix {
   /// "Escuchar" en Ajustes: suena aunque los efectos estén apagados (para
   /// elegir), pero no encima de la voz ni con volumen cero.
   Future<bool> escuchar(EfectoMatix e, {int variante = 0}) async {
-    if (caido || _voz != EstadoVoz.libre || ajustes.volumen <= 0) return false;
+    if (caido || _voz != EstadoVoz.libre || _enMargenDeVoz) return false;
+    if (ajustes.volumen <= 0) return false;
     await _seguro(_motor.detener);
     await _seguro(
       () => _motor.tocar(

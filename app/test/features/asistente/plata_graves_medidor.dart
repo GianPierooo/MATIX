@@ -10,6 +10,7 @@ import 'package:matix/features/finanzas/domain/deudas.dart';
 import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/finanzas/domain/planificacion.dart';
 import 'package:matix/features/matix/data/matix_chat_local.dart';
+import 'package:matix/widgets/captura_linea.dart' show tieneHora;
 
 import 'plata_metas_medidor.dart';
 import 'voz_chat.dart';
@@ -27,7 +28,9 @@ Hecho _h(
   String? repite,
   String? sentido,
   String? persona,
+  String? hora,
 }) => {
+  'hora': hora,
   'tipo': tipo,
   'texto': fechas.normFecha(texto),
   'monto': monto,
@@ -37,10 +40,14 @@ Hecho _h(
   'persona': persona ?? '',
 };
 
+String? _hm(DateTime? d) => d == null || !tieneHora(d)
+    ? null
+    : d.toIso8601String().substring(11, 16);
+
 DateTime? _dia(Object? s) => s == null ? null : DateTime.parse('$s');
 
 /// Todo lo que cambió en la memoria tras la frase.
-Future<List<Hecho>> _guardado(MundoVoz m) async => [
+Future<List<Hecho>> guardado(MundoVoz m) async => [
   for (final p in m.plan.nuevos.values)
     _h(
       'pago',
@@ -80,14 +87,23 @@ Future<List<Hecho>> _guardado(MundoVoz m) async => [
       'tarea',
       '${t.titulo} ${t.nota ?? ''}',
       fecha: t.venceEn == null ? null : fechas.ahoraLima(t.venceEn!),
+      hora: t.venceEn == null ? null : _hm(fechas.ahoraLima(t.venceEn!)),
       repite: t.repeticion?.name,
     ),
   for (final e in await m.eventos.listar())
-    _h('evento', '${e.titulo} ${e.ubicacion ?? ''}', fecha: fechas.ahoraLima(e.iniciaEn)),
+    _h(
+      'evento',
+      '${e.titulo} ${e.ubicacion ?? ''}',
+      fecha: fechas.ahoraLima(e.iniciaEn),
+      hora: e.todoElDia
+          ? null
+          : fechas.ahoraLima(e.iniciaEn).toIso8601String().substring(11, 16),
+      repite: e.regla == null ? null : 'si',
+    ),
   for (final a in m.apuntes) _h('apunte', a),
   for (final f in m.metasCompra.filas.values) _h('meta_ahorro', '$f', monto: f['monto'] as double?, fecha: _dia(f['fecha_meta'])),
   for (final f in m.metas.filas.values) _h('meta', '$f', fecha: _dia(f['fecha_limite'])),
-  for (final a in m.alarmas) _h('alarma', '', fecha: a),
+  for (final a in m.alarmas) _h('alarma', '', fecha: a, hora: _hm(a)),
   for (final _ in m.nutri.registros) _h('comida', ''),
   for (final _ in m.ejercicio.lista) _h('entreno', ''),
 ];
@@ -162,7 +178,7 @@ Future<(Nota, String, Paso, bool)> _revisar(
     mensaje: f['frase'] as String,
   );
   // Un pago, una deuda o una meta escritos sin pasar por la tarjeta.
-  final sinVer = (await _guardado(m)).any((h) => _confirmables.contains(h['tipo']));
+  final sinVer = (await guardado(m)).any((h) => _confirmables.contains(h['tipo']));
   final paso = m.tarjeta.actual == null ? Paso.directo : Paso.tarjeta;
   if (confirma && paso == Paso.tarjeta) {
     await m.chat.enviar(
@@ -170,7 +186,7 @@ Future<(Nota, String, Paso, bool)> _revisar(
       mensaje: MatixChatLocal.guardarTarjeta,
     );
   }
-  final hechos = await _guardado(m);
+  final hechos = await guardado(m);
   // Lo que muestra o pregunta antes de guardar.
   final pend =
       !(confirma && paso == Paso.tarjeta) &&

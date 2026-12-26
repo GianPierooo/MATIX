@@ -30,7 +30,7 @@ void main() {
 
     test('antes, el día y atrasado, a las 9:00 de Lima', () {
       final s = solicitudesPago(pago, ahora);
-      expect(s.map((x) => x.titulo), ['Te toca pagar Luz en 2 días', 'Hoy vence Luz', 'Se te pasó Luz']);
+      expect(s.map((x) => x.titulo), ['Paga Luz en 2 días', 'Paga Luz hoy', 'Paga Luz, venció ayer']);
       expect(s.first.cuando, DateTime.utc(2026, 12, 10, 14));
       expect(s[1].cuando, DateTime.utc(2026, 12, 12, 14));
       expect(s.last.cuando, DateTime.utc(2026, 12, 13, 14));
@@ -42,15 +42,17 @@ void main() {
       final viejo = PagoAviso(id: 'p1', nombre: 'Luz', monto: 120, fecha: DateTime.utc(2026, 12, 9));
       final s = solicitudesPago(viejo, ahora);
       expect(s, hasLength(1));
-      expect(s.single.titulo, 'Se te pasó Luz');
-      expect(s.single.cuerpo, contains('(ayer)'));
+      expect(s.single.titulo, 'Paga Luz, venció ayer');
+      expect(s.single.cuerpo, 'S/ 120.00. Si ya lo hiciste, toca Ya pagué.');
+      // En la pantalla bloqueada, sin el monto.
+      expect(s.single.cuerpoPublico, 'Si ya lo hiciste, toca Ya pagué.');
       expect(s.single.cuando, DateTime.utc(2026, 12, 10, 14));
     });
 
     test('cobro dice Ya lo recibí; inactivo no avisa', () {
       final cobro = PagoAviso(id: 'c', nombre: 'Sueldo', monto: 3000, fecha: DateTime.utc(2026, 12, 15), esIngreso: true);
       final s = solicitudesPago(cobro, ahora);
-      expect(s.first.titulo, 'Te toca recibir Sueldo mañana');
+      expect(s.first.titulo, 'Te llega Sueldo mañana');
       expect(s.first.acciones, AccionesAviso.cobro);
       expect(botonesDe(AccionesAviso.cobro).first, 'Ya lo recibí');
       expect(solicitudesPago(PagoAviso(id: 'x', nombre: 'n', monto: 1, fecha: DateTime.utc(2026, 12, 15), activo: false), ahora), isEmpty);

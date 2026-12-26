@@ -1,4 +1,6 @@
+import 'package:matix/features/matix/data/dictado_nativo_service.dart';
 import 'package:matix/core/sonido/sonido_matix.dart';
+
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -10,7 +12,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/error_api.dart';
 import 'core/notificaciones/acciones_notif.dart'
-    show posponerAvisoA, tituloDeAviso;
+    show atenderAccionNotif, posponerAvisoA, tituloDeAviso;
 import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
 import 'core/idioma_app.dart';
 import 'core/undo_snackbar.dart';
@@ -20,6 +22,8 @@ import 'features/sueno/application/acciones_sueno.dart';
 import 'features/sueno/presentation/sueno_screen.dart';
 import 'features/asistente/conversar/como_te_fue_sheet.dart';
 import 'features/avisos/application/mover_vencidas_hoy.dart';
+import 'features/avisos/presentation/confirmar_pago_aviso.dart';
+import 'core/notificaciones/registro_avisos.dart' show RegistroAvisos;
 import 'core/notificaciones_service.dart';
 import 'widgets/hoja_posponer.dart' show elegirPosponer;
 import 'core/supabase/supabase_base.dart';
@@ -76,7 +80,9 @@ import 'screens/home_shell.dart';
 import 'theme/matix_colors.dart';
 import 'theme/matix_theme.dart';
 import 'theme/modo_tema.dart';
+
 import 'package:home_widget/home_widget.dart';
+
 import 'core/error_amable.dart';
 import 'features/bienvenida/presentation/arranque.dart';
 import 'features/cuerpo/presentation/cuerpo_screen.dart';
@@ -141,6 +147,13 @@ class _MatixAppState extends ConsumerState<MatixApp>
 
   Timer? _precargaSonido;
 
+  void _alHablar() =>
+      SonidoMatix.global?.marcarHabla(VozDispositivoFlutterTts.hablando.value);
+
+  void _alMicrofono() => SonidoMatix.global?.marcarMicrofono(
+    DictadoNativoService.microfonoAbierto.value,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -148,6 +161,13 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // y precarga los efectos del estilo sin demorar el arranque.
     final sonido = ref.read(sonidoMatixProvider);
     SonidoMatix.global = sonido;
+    // Mientras el micrófono esté abierto en cualquier pantalla, nada suena
+    // (el teléfono se oiría a sí mismo) y los ambientes se callan.
+    DictadoNativoService.microfonoAbierto.addListener(_alMicrofono);
+    if (DictadoNativoService.microfonoAbierto.value) _alMicrofono();
+    // Mientras Matix habla (cualquier voz de la app), los efectos callan.
+    VozDispositivoFlutterTts.hablando.addListener(_alHablar);
+    if (VozDispositivoFlutterTts.hablando.value) _alHablar();
     _precargaSonido = Timer(const Duration(seconds: 2), sonido.preparar);
     // Registrar el handler de tap de notificaciones: si el payload
     // es 'briefing', abrimos la pantalla del briefing. Capa 8
@@ -177,6 +197,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
             _enrutarPayload('vencidas');
           case AccionNotif.moverHoy:
             unawaited(_moverVencidasHoy());
+          case AccionNotif.pague:
+            // "Ya pagué": pregunta antes de anotar plata.
+            unawaited(_confirmarPagoDesdeNotif(id, payload));
           case AccionNotif.dormir:
             // "Me voy a dormir": registra la hora real y abre Sueño.
             unawaited(ref.read(accionesSuenoProvider).meVoyADormir());
@@ -281,7 +304,10 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // PDF compartido o abierto con Matix: se lee en el teléfono y se
     // revisa antes de guardar (features/captura_camara).
     unawaited(
-      escucharPdfsCompartidos(ref.read(lectorPdfServiceProvider), _navigatorKey),
+      escucharPdfsCompartidos(
+        ref.read(lectorPdfServiceProvider),
+        _navigatorKey,
+      ),
     );
 
     WidgetsBinding.instance.addObserver(this);
@@ -290,6 +316,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
   @override
   void dispose() {
     _precargaSonido?.cancel();
+    DictadoNativoService.microfonoAbierto.removeListener(_alMicrofono);
+    VozDispositivoFlutterTts.hablando.removeListener(_alHablar);
     _widgetMedianoche?.cancel();
     _publicarWidgets?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -514,6 +542,33 @@ class _MatixAppState extends ConsumerState<MatixApp>
     if (ctx.mounted) {
       ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
         const SnackBar(content: Text('Listo, te lo vuelvo a avisar.')),
+      );
+    }
+  }
+
+  Future<void> _confirmarPagoDesdeNotif(int? id, String? payload) async {
+    final ctx = _navigatorKey.currentState?.overlay?.context;
+    if (ctx == null) return;
+    final svc = ref.read(notificacionesServiceProvider);
+    final ok = await confirmarPagoDeAviso(
+      ctx,
+      payload: payload,
+      pagos: RegistroAvisos.leerPagos,
+      registrar: () => atenderAccionNotif(
+        accion: AccionNotif.pague,
+        notifId: id,
+        payload: payload,
+        enFondo: false,
+        servicio: svc,
+      ),
+    );
+    if (!ok || !mounted) return;
+    invalidarHub(ref);
+    ref.invalidate(programadosProvider);
+    ref.read(sincronizadorAvisosProvider).pedirSincronizar();
+    if (ctx.mounted) {
+      ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+        const SnackBar(content: Text('Listo, lo anoté en Plata.')),
       );
     }
   }

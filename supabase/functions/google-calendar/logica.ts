@@ -140,6 +140,135 @@ export function retenerBorradoGoogle(pendientes: number): boolean {
   return pendientes > LIMITE_BORRADO_GOOGLE;
 }
 
+// ─── Lectura completa y borrado por tandas (26-dic) ─────────────────────
+
+/** Supabase entrega como mucho 1000 filas por consulta (max_rows), aunque se
+ *  pida `.limit(10000)`. Con más de 1000 eventos ligados a Google, el sync
+ *  dejaba de ver los últimos. Se lee por páginas. */
+export const PAGINA_DB = 1000;
+
+/** Pide páginas [desde, hasta] (inclusivas, como `.range`) hasta que una
+ *  venga incompleta. [tope] corta por seguridad. */
+export async function todasLasPaginas<T>(
+  pedir: (desde: number, hasta: number) => Promise<T[]>,
+  tam = PAGINA_DB,
+  tope = 100,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let i = 0; i < tope; i++) {
+    const pag = await pedir(i * tam, (i + 1) * tam - 1);
+    out.push(...pag);
+    if (pag.length < tam) break;
+  }
+  return out;
+}
+
+/** Cuántos borrados se mandan a Google en una llamada, y a qué ritmo: muy
+ *  por debajo de la cuota de Google Calendar (unas 600 consultas por minuto
+ *  por usuario) y del tope de tiempo de la función. */
+export const LOTE_BORRADO_GOOGLE = 250;
+export const BORRADOS_A_LA_VEZ = 4;
+export const MS_MINIMO_POR_BORRADO = 1_000;
+
+/** Qué hacer con los borrados pendientes en Google. Sin confirmar, más de
+ *  [LIMITE_BORRADO_GOOGLE] se retienen todos; confirmados (o pocos), se
+ *  manda una tanda y el resto queda para la próxima llamada. */
+export function planBorrado(
+  pendientes: number,
+  confirmado: boolean,
+): { retener: boolean; lote: number } {
+  if (pendientes <= 0) return { retener: false, lote: 0 };
+  if (!confirmado && retenerBorradoGoogle(pendientes)) {
+    return { retener: true, lote: 0 };
+  }
+  return { retener: false, lote: Math.min(pendientes, LOTE_BORRADO_GOOGLE) };
+}
+
+/** Google pide bajar el ritmo: 429, o 403 por límite de uso. */
+export function esLimiteGoogle(status: number, razon?: unknown): boolean {
+  if (status === 429) return true;
+  if (status !== 403) return false;
+  return ["rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded"]
+    .includes(String(razon ?? ""));
+}
+
+export type ResultadoBorrado = "ok" | "limite" | "error";
+
+/** Borra [items] de a [aLaVez], cada trabajador a lo sumo uno por
+ *  [msMinimo]. Si Google pide bajar el ritmo, no manda más y el resto queda
+ *  pendiente (se reintenta en la próxima llamada). Nunca lanza. */
+export async function borrarPorTandas<T>(
+  items: T[],
+  borrar: (x: T) => Promise<ResultadoBorrado>,
+  opciones: { aLaVez?: number; msMinimo?: number; esperar?: (ms: number) => Promise<void> } = {},
+): Promise<{ borrados: number; fallidos: number; frenado: boolean; pendientes: number }> {
+  const aLaVez = opciones.aLaVez ?? BORRADOS_A_LA_VEZ;
+  const msMinimo = opciones.msMinimo ?? MS_MINIMO_POR_BORRADO;
+  const esperar = opciones.esperar ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+  let i = 0, borrados = 0, fallidos = 0, frenado = false, intentados = 0;
+  const trabajador = async () => {
+    while (!frenado && i < items.length) {
+      const x = items[i++];
+      intentados++;
+      const t0 = Date.now();
+      let r: ResultadoBorrado;
+      try {
+        r = await borrar(x);
+      } catch {
+        r = "error";
+      }
+      if (r === "ok") borrados++;
+      else if (r === "limite") {
+        frenado = true;
+        intentados--; // ese no se borró: sigue pendiente
+      } else fallidos++;
+      const falta = msMinimo - (Date.now() - t0);
+      if (!frenado && falta > 0) await esperar(falta);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(aLaVez, items.length) }, trabajador));
+  return { borrados, fallidos, frenado, pendientes: items.length - intentados };
+}
+
+/** Paso 2 del sync, puro: qué hacer con cada evento que lista Google. Lo
+ *  que Gian mandó a la Papelera de Matix (o borró para siempre) no vuelve
+ *  aunque siga en Google; lo nuevo se inserta y lo editado en Google se
+ *  actualiza. [porExternal] debe traer TODAS las filas ligadas (también
+ *  las de la Papelera): leer con [todasLasPaginas]. */
+export function clasificarRemotos(
+  remotos: Fila[],
+  porExternal: Map<string, Fila>,
+  borradosEnHub: Set<string>,
+  seriesHub: Set<string>,
+  email: string,
+  ahoraMs = Date.now(),
+): { vistos: Set<string>; aInsertar: Fila[]; aActualizar: { id: unknown; cambios: Fila }[] } {
+  const vistos = new Set<string>();
+  const aInsertar: Fila[] = [];
+  const aActualizar: { id: unknown; cambios: Fila }[] = [];
+  for (const ev of remotos) {
+    if (ev.status === "cancelled") continue;
+    if (ev.recurringEventId && seriesHub.has(String(ev.recurringEventId))) continue;
+    const id = String(ev.id);
+    if (borradosEnHub.has(id)) continue; // lo borraste en Matix: no vuelve
+    const fila = filaDesdeGoogle(ev, email, ahoraMs);
+    if (!fila) continue;
+    vistos.add(id);
+    const existente = porExternal.get(id);
+    if (existente) {
+      if (decisionExistente(existente, ev.updated) === "saltar") continue;
+      const { origen: _o, ...cambios } = fila;
+      aActualizar.push({
+        id: existente.id,
+        cambios: { ...cambios, eliminado_en: null, google_updated_at: ev.updated },
+      });
+    } else {
+      aInsertar.push({ ...fila, google_updated_at: ev.updated });
+    }
+  }
+  return { vistos, aInsertar, aActualizar };
+}
+
 const DIA_RRULE = ["", "MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 
 function compacto(d: Date): string {

@@ -11,9 +11,13 @@ Evento _ev(DateTime ini, DateTime? fin, {bool todo = false}) => Evento(
       actualizadoEn: ini,
     );
 
+/// Un instante a la hora [h] de Lima (UTC-5): los días se arman en hora de
+/// Lima, en cualquier zona del teléfono.
+DateTime _l(int d, [int h = 0]) => DateTime.utc(2026, 12, d, h + 5);
+
 void main() {
   test('dia entero de varios dias sale en todos sus dias', () {
-    final e = _ev(DateTime(2026, 12, 20), DateTime(2026, 12, 23), todo: true);
+    final e = _ev(_l(20), _l(23), todo: true);
     expect(e.ocurreEn(DateTime(2026, 12, 19)), isFalse);
     for (var d = 20; d <= 23; d++) {
       expect(e.ocurreEn(DateTime(2026, 12, d)), isTrue, reason: 'dia $d');
@@ -22,22 +26,22 @@ void main() {
   });
 
   test('con hora que cruza la medianoche sale tambien el dia siguiente', () {
-    final e = _ev(DateTime(2026, 12, 20, 23), DateTime(2026, 12, 21, 1));
+    final e = _ev(_l(20, 23), _l(21, 1));
     expect(e.ocurreEn(DateTime(2026, 12, 20)), isTrue);
     expect(e.ocurreEn(DateTime(2026, 12, 21)), isTrue);
     expect(e.ocurreEn(DateTime(2026, 12, 22)), isFalse);
   });
 
   test('el que termina justo a medianoche no toca el dia siguiente', () {
-    final e = _ev(DateTime(2026, 12, 20, 22), DateTime(2026, 12, 21));
+    final e = _ev(_l(20, 22), _l(21));
     expect(e.ocurreEn(DateTime(2026, 12, 21)), isFalse);
   });
 
   test('sin fin o de un solo dia: solo su dia', () {
-    expect(_ev(DateTime(2026, 12, 20, 9), null).ocurreEn(DateTime(2026, 12, 21)),
+    expect(_ev(_l(20, 9), null).ocurreEn(DateTime(2026, 12, 21)),
         isFalse);
     expect(
-      _ev(DateTime(2026, 12, 20), null, todo: true)
+      _ev(_l(20), null, todo: true)
           .ocurreEn(DateTime(2026, 12, 20)),
       isTrue,
     );
