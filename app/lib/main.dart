@@ -1,5 +1,6 @@
 import 'package:matix/features/matix/data/dictado_nativo_service.dart';
 import 'package:matix/core/sonido/sonido_matix.dart';
+
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -79,7 +80,9 @@ import 'screens/home_shell.dart';
 import 'theme/matix_colors.dart';
 import 'theme/matix_theme.dart';
 import 'theme/modo_tema.dart';
+
 import 'package:home_widget/home_widget.dart';
+
 import 'core/error_amable.dart';
 import 'features/bienvenida/presentation/arranque.dart';
 import 'features/cuerpo/presentation/cuerpo_screen.dart';
@@ -144,6 +147,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
 
   Timer? _precargaSonido;
 
+  void _alHablar() =>
+      SonidoMatix.global?.marcarHabla(VozDispositivoFlutterTts.hablando.value);
+
   void _alMicrofono() => SonidoMatix.global?.marcarMicrofono(
     DictadoNativoService.microfonoAbierto.value,
   );
@@ -159,6 +165,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // (el teléfono se oiría a sí mismo) y los ambientes se callan.
     DictadoNativoService.microfonoAbierto.addListener(_alMicrofono);
     if (DictadoNativoService.microfonoAbierto.value) _alMicrofono();
+    // Mientras Matix habla (cualquier voz de la app), los efectos callan.
+    VozDispositivoFlutterTts.hablando.addListener(_alHablar);
+    if (VozDispositivoFlutterTts.hablando.value) _alHablar();
     _precargaSonido = Timer(const Duration(seconds: 2), sonido.preparar);
     // Registrar el handler de tap de notificaciones: si el payload
     // es 'briefing', abrimos la pantalla del briefing. Capa 8
@@ -295,7 +304,10 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // PDF compartido o abierto con Matix: se lee en el teléfono y se
     // revisa antes de guardar (features/captura_camara).
     unawaited(
-      escucharPdfsCompartidos(ref.read(lectorPdfServiceProvider), _navigatorKey),
+      escucharPdfsCompartidos(
+        ref.read(lectorPdfServiceProvider),
+        _navigatorKey,
+      ),
     );
 
     WidgetsBinding.instance.addObserver(this);
@@ -305,6 +317,7 @@ class _MatixAppState extends ConsumerState<MatixApp>
   void dispose() {
     _precargaSonido?.cancel();
     DictadoNativoService.microfonoAbierto.removeListener(_alMicrofono);
+    VozDispositivoFlutterTts.hablando.removeListener(_alHablar);
     _widgetMedianoche?.cancel();
     _publicarWidgets?.cancel();
     WidgetsBinding.instance.removeObserver(this);

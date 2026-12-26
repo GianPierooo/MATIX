@@ -270,6 +270,9 @@ Está en `app/lib/core/sonido/` y funciona con cualquier motor. Hoy el motor es
   el ambiente se pausa. Dictando gana sobre hablando, así que un "libre"
   tardío no lo pisa. Al soltarlo se reafirma la sesión y hay 300 ms de margen
   antes del primer efecto (estimado de VOZ, sin medir).
+- **Voz de Matix:** también escucha `VozDispositivoFlutterTts.hablando`
+  (vale para todas las voces de la app) y llama a `marcarHabla`. Mientras
+  Matix habla, los efectos callan.
 - **Dictado sin sonidos de empezar ni terminar:** basta la vibración
   (pedido de VOZ: no se pierde la primera palabra).
 
