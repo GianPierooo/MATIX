@@ -1,7 +1,8 @@
 # Sonidos y música de Matix
 
-Estado: **etapa A, muestras para escuchar**. Todavía no hay sonido en la
-app. Gian elige el estilo de oído y después se integra (etapas B y C).
+Estado: **etapa A** (muestras) y **etapa B** (capa de sonido sin conectar)
+hechas. La app aún no suena: el motor es mudo hasta que Gian elija el estilo
+de oído (etapa C).
 
 ## Cómo escucharlas
 
@@ -177,3 +178,46 @@ integre.
   preferencias) va independiente del motor, detrás de una interfaz. Se puede
   hacer y probar sin agregar dependencias. Entonces ni `pubspec.lock` ni la
   próxima versión cambian hasta que Gian elija.
+
+## Capa de sonido (etapa B)
+
+Está en `app/lib/core/sonido/` y funciona con cualquier motor. Hoy el motor es
+`MotorMudo` y no hay dependencias nuevas.
+
+- **`efectos.dart`:** los 10 efectos, con su grupo, lo que ocupan al oído
+  (medido), su prioridad y sus variantes. También
+  `rutaEfecto(estilo, efecto, variante)`, que da algo como
+  `assets/sonido/cristal/completado_2.wav`.
+- **`reglas_sonido.dart`:** las reglas, puras.
+  - No suena nada apagado ni mientras dictas o Matix habla.
+  - Nunca suenan dos encima: lo más importante corta y lo demás calla.
+  - La meta cumplida suena sola.
+  - Tope de 4 en 4 s para guardar, completar, borrar y aparecer. El conteo
+    y el dictado no tienen tope.
+  - Las variantes se turnan.
+- **`motor_sonido.dart`:** la interfaz `MotorSonido` (preparar, tocar,
+  detener) y `MotorMudo`.
+- **`sonido_matix.dart`:**
+  - `AjustesSonido`: interruptor general, efectos y volumen; viene encendido
+    con volumen 0.35 y se guarda en el teléfono.
+  - `SonidoMatix`: `tocar`, `escuchar` para Ajustes, `cambiarVoz` y
+    `preparar`. Si el motor falla tres veces seguidas, se da por caído y la
+    app sigue en silencio.
+  - Los proveedores `ajustesSonidoProvider` y `sonidoMatixProvider`.
+- **Pruebas:** `test/core/sonido_test.dart` (14). Una de ellas impide que
+  algo fuera de `core/sonido/` use el motor directo.
+
+### Para la etapa C (tras la elección)
+
+1. Agregar audioplayers con la versión exacta fijada. Escribir
+   `MotorAudioplayers`:
+   - iOS: `AudioContextIOS` en categoría *ambient* con *mixWithOthers*;
+   - Android: sin foco y con uso *assistanceSonification*;
+   - SoundPool (baja latencia) para los efectos;
+   - no tocar la sesión mientras la voz no esté libre.
+   Este paso cambia `pubspec.lock`, así que pide una versión completa.
+2. Copiar los WAV del estilo elegido a `app/assets/sonido/<estilo>/`.
+3. Enganchar `Tacto.exito`, `Tacto.fuerte` y `celebrar()`, nunca
+   `Tacto.ligero`. Conectar el dictado y la voz de Matix a `cambiarVoz`
+   (VOZ ya está avisado).
+4. Ajustes > Sonidos con "Escuchar" en cada efecto.

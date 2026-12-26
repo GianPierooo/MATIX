@@ -1828,6 +1828,10 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- Sonidos, etapa B (26-dic-2026): capa de sonido en `app/lib/core/sonido/`,
+  separada del motor y sin dependencias nuevas, sin conectar a pantallas (motor
+  mudo). Reglas: silencio con la voz, nunca dos encima, la meta va sola, tope al
+  repetir y variantes; ajustes guardados (encendidos y bajitos). 14 pruebas.
 - Sonidos, etapa A (26-dic-2026): muestras para elegir de oído, sin tocar la app.
   `tools/sonido/sintetizar.py` crea por síntesis propia (sin bancos, sin IA, sin
   licencias ajenas) dos estilos de efectos, Cristal y Cálido, con 10 sonidos
