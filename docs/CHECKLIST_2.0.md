@@ -109,6 +109,7 @@ Sin servidor · Tareas (Fase 1):
 - ✅ `avisosHoyTareasProvider` (atrasadas con Mover a hoy).
 - ✅ Entrada a Proyectos solo desde Mis metas; se crea desde Nueva meta.
 - ✅ Búsqueda global sin IA (palabras sueltas, tildes, plural, errores, filtros escritos normal, eventos repetidos una vez, más áreas, chips, recientes, ¿Quisiste decir?): banco 106/106, 5 ms con 3000.
+- ✅ Búsqueda: fechas por día, día de la semana, rangos y últimos N días; sinónimos peruanos; total de "¿cuánto gasté…?"; abre deudas, pagos, porqués y entrenos (comidas: su día). Banco 2 a ciegas 94/100, luego 100/100.
 - ✅ Dividir en pasos sin servidor (plantillas de `pasosPara` o escritos a mano, quedan como subtareas); `features/desglose` borrado.
 - ⏳ 1.6 prueba en device y uso real 2-3 días.
 

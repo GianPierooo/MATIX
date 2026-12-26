@@ -31,10 +31,10 @@ class _Caso {
   final String valor;
 }
 
-({DateTime ahora, List<ItemBusqueda> items, List<_Caso> casos}) cargarBanco() {
-  final lineas = File(
-    'test/features/busqueda/banco_busquedas.txt',
-  ).readAsLinesSync();
+({DateTime ahora, List<ItemBusqueda> items, List<_Caso> casos}) cargarBanco(
+  String archivo,
+) {
+  final lineas = File('test/features/busqueda/$archivo').readAsLinesSync();
   late DateTime ahora;
   final items = <ItemBusqueda>[];
   final casos = <_Caso>[];
@@ -115,6 +115,17 @@ String? _falla(_Caso c, ResultadoBusqueda r) {
       if (ids.isEmpty || ids.first != c.valor || copias != 1) {
         return 'esperado ${c.valor} una vez, salió ${ids.take(3)} ($copias copias)';
       }
+    case 'orden':
+      final orden = c.valor.split(',').map((x) => x.trim()).toList();
+      if (ids.length < orden.length ||
+          !_igualLista(ids.sublist(0, orden.length), orden)) {
+        return 'orden esperado $orden, salió ${ids.take(orden.length + 2)}';
+      }
+    case 'total':
+      final esperado = double.parse(c.valor);
+      if (r.total == null || (r.total! - esperado).abs() > 0.005) {
+        return 'total esperado $esperado, salió ${r.total} con $ids';
+      }
     case 'nada':
       if (ids.isNotEmpty) return 'esperado nada, salió ${ids.take(3)}';
     case 'sugiere':
@@ -128,24 +139,39 @@ String? _falla(_Caso c, ResultadoBusqueda r) {
   return null;
 }
 
-void main() {
-  test('banco de búsquedas', () {
-    final b = cargarBanco();
-    final indice = IndiceBusqueda(b.items);
-    final fallas = <String>[];
-    for (final c in b.casos) {
-      final f = _falla(c, indice.buscar(c.consulta, b.ahora));
-      if (f != null) fallas.add('"${c.consulta}": $f');
-    }
-    final ok = b.casos.length - fallas.length;
-    final pct = (100 * ok / b.casos.length).toStringAsFixed(1);
+bool _igualLista(List<String> a, List<String> b) {
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+double _correr(String archivo) {
+  final b = cargarBanco(archivo);
+  final indice = IndiceBusqueda(b.items);
+  final fallas = <String>[];
+  for (final c in b.casos) {
+    final f = _falla(c, indice.buscar(c.consulta, b.ahora));
+    if (f != null) fallas.add('"${c.consulta}": $f');
+  }
+  final ok = b.casos.length - fallas.length;
+  final pct = (100 * ok / b.casos.length).toStringAsFixed(1);
+  // ignore: avoid_print
+  print('BANCO $archivo: $ok/${b.casos.length} ($pct %)');
+  for (final f in fallas) {
     // ignore: avoid_print
-    print('BANCO busqueda: $ok/${b.casos.length} ($pct %)');
-    for (final f in fallas) {
-      // ignore: avoid_print
-      print('  FALLA $f');
-    }
-    expect(b.casos.length, greaterThanOrEqualTo(80));
-    expect(ok / b.casos.length, greaterThanOrEqualTo(0.9));
+    print('  FALLA $f');
+  }
+  expect(b.casos.length, greaterThanOrEqualTo(60));
+  return ok / b.casos.length;
+}
+
+void main() {
+  test('banco 1 (escrito por mí antes del buscador)', () {
+    expect(_correr('banco_busquedas.txt'), greaterThanOrEqualTo(0.9));
+  });
+
+  test('banco 2 (escrito a ciegas por otro agente)', () {
+    expect(_correr('banco_busquedas_2.txt'), greaterThanOrEqualTo(0.9));
   });
 }

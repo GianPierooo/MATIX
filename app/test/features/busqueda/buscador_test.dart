@@ -39,6 +39,37 @@ void main() {
       expect(c.palabras, ['cita', 'banco']);
     });
 
+    DateTime lima(int m, int d) => limaAInstante(DateTime.utc(2026, m, d));
+
+    test('día exacto, días de la semana y rangos', () {
+      // Hoy es miércoles 16-dic-2026.
+      expect(leerConsulta('24 de diciembre', _ahora).desde, lima(12, 24));
+      expect(
+        leerConsulta('eventos 5 de enero', _ahora).desde,
+        limaAInstante(DateTime.utc(2027, 1, 5)),
+      );
+      expect(leerConsulta('gastos el viernes', _ahora).desde, lima(12, 11));
+      expect(leerConsulta('eventos el viernes', _ahora).desde, lima(12, 18));
+      expect(leerConsulta('viernes pasado', _ahora).desde, lima(12, 11));
+      expect(leerConsulta('el miercoles pasado', _ahora).desde, lima(12, 9));
+      expect(leerConsulta('proximo miercoles', _ahora).desde, lima(12, 23));
+      final r = leerConsulta('gastos del 5 al 10', _ahora);
+      expect((r.desde, r.hasta), (lima(12, 5), lima(12, 11)));
+      expect(leerConsulta('desde el 5', _ahora).desde, lima(12, 5));
+      expect(leerConsulta('hasta el 10', _ahora).hasta, lima(12, 11));
+      final u = leerConsulta('ultimos 7 dias', _ahora);
+      expect((u.desde, u.hasta), (lima(12, 10), lima(12, 17)));
+      expect(leerConsulta('tareas el 20', _ahora).desde, lima(12, 20));
+    });
+
+    test('la pregunta por el total', () {
+      final c = leerConsulta('¿Cuánto gasté en taxi en diciembre?', _ahora);
+      expect(c.pideTotal, isTrue);
+      expect(c.soloGastos, isTrue);
+      expect(c.palabras, ['taxi']);
+      expect(c.desde, lima(12, 1));
+    });
+
     test('mañana en hora de Lima', () {
       final c = leerConsulta('eventos de mañana', _ahora);
       expect(c.desde, limaAInstante(DateTime.utc(2026, 12, 17)));

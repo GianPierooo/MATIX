@@ -14,6 +14,7 @@ import 'dart:math' as math;
 import '../../asistente/nlu/difuso.dart' show distanciaEdicion;
 import 'consulta_busqueda.dart';
 import 'item_busqueda.dart';
+import 'sinonimos.dart';
 
 class Encontrado {
   const Encontrado(this.item, this.puntaje, {this.repeticiones = 1});
@@ -25,9 +26,18 @@ class Encontrado {
 }
 
 class ResultadoBusqueda {
-  const ResultadoBusqueda(this.consulta, this.resultados, {this.quisisteDecir});
+  const ResultadoBusqueda(
+    this.consulta,
+    this.resultados, {
+    this.quisisteDecir,
+    this.total,
+  });
   final ConsultaBusqueda consulta;
   final List<Encontrado> resultados;
+
+  /// Suma de los gastos encontrados, cuando se buscan gastos o se pregunta
+  /// "¿cuánto gasté…?". null si no aplica.
+  final double? total;
 
   /// Si no hubo nada y una palabra se parece a algo que sí existe.
   final String? quisisteDecir;
@@ -76,7 +86,9 @@ class IndiceBusqueda {
     if (c.vacia) return ResultadoBusqueda(c, const []);
 
     // Cuánto pega cada palabra de la consulta con cada palabra conocida.
+    // Lo que pega solo por sinónimo queda aparte: va después de lo exacto.
     final pegues = <Map<String, double>>[];
+    final porSinonimo = <Set<String>>[];
     for (var i = 0; i < c.palabras.length; i++) {
       final q = c.palabras[i];
       final ultima = i == c.palabras.length - 1;
@@ -85,15 +97,24 @@ class IndiceBusqueda {
         final p = _pega(q, w, ultima: ultima);
         if (p > 0) m[w] = p;
       }
+      final sin = <String>{};
+      for (final s in sinonimosDe[q] ?? const <String>{}) {
+        if (_vocab.contains(s) && !m.containsKey(s)) {
+          m[s] = _pegueSinonimo;
+          sin.add(s);
+        }
+      }
       pegues.add(m);
+      porSinonimo.add(sin);
     }
 
     final porSerie = <String, List<(_Fila, double)>>{};
     final sueltos = <(_Fila, double)>[];
     for (final f in _filas) {
       if (!_pasaFiltros(f.item, c, soloTipos, ahora)) continue;
-      final rel = _relevancia(f, pegues);
-      if (rel <= 0) continue;
+      final (r0, sinonimo) = _relevancia(f, pegues, porSinonimo);
+      if (r0 <= 0) continue;
+      final rel = sinonimo ? r0 - _castigoSinonimo : r0;
       if (f.serie != null && f.serie!.isNotEmpty) {
         (porSerie[f.serie!] ??= []).add((f, rel));
       } else {
@@ -112,34 +133,62 @@ class IndiceBusqueda {
           return a.item.titulo.compareTo(b.item.titulo);
         });
 
+    final sumar = c.pideTotal || c.soloGastos == true;
     return ResultadoBusqueda(
       c,
       res,
       quisisteDecir: res.isEmpty ? _sugerir(c, pegues) : null,
+      total: sumar
+          ? res.fold<double>(
+              0,
+              (t, e) =>
+                  e.item.tipo == TipoBusqueda.movimiento && !e.item.ingreso
+                  ? t + (e.item.monto ?? 0)
+                  : t,
+            )
+          : null,
     );
   }
 
   /// Promedio de lo que pega cada palabra (el título vale más que el
   /// resto). 0 si alguna palabra no aparece: todas tienen que estar.
-  double _relevancia(_Fila f, List<Map<String, double>> pegues) {
-    if (pegues.isEmpty) return 1;
+  /// Con el promedio va si alguna palabra solo entró por sinónimo.
+  (double, bool) _relevancia(
+    _Fila f,
+    List<Map<String, double>> pegues,
+    List<Set<String>> porSinonimo,
+  ) {
+    if (pegues.isEmpty) return (1, false);
     var suma = 0.0;
-    for (final m in pegues) {
+    var sinonimo = false;
+    for (var i = 0; i < pegues.length; i++) {
+      final m = pegues[i];
       var mejor = 0.0;
+      String? cual;
       for (final w in f.titulo) {
         final p = m[w];
-        if (p != null && p > mejor) mejor = p;
+        if (p != null && p > mejor) {
+          mejor = p;
+          cual = w;
+        }
       }
       if (mejor < 1) {
         for (final w in f.extras) {
           final p = m[w];
-          if (p != null && p * 0.7 > mejor) mejor = p * 0.7;
+          // En notas y etiquetas un error de tecleo solo cuenta en palabras
+          // largas ("luz" no es "Luis").
+          if (p == _pegueTecleo && w.length < 5) continue;
+          if (p != null && p * 0.7 > mejor) {
+            mejor = p * 0.7;
+            cual = w;
+          }
         }
       }
-      if (mejor == 0) return 0;
+      if (mejor == 0) return (0, false);
+      if (porSinonimo[i].contains(cual)) sinonimo = true;
       suma += mejor;
     }
-    return suma / pegues.length;
+    return (suma / pegues.length, sinonimo);
   }
 
   /// La copia que se muestra de un evento repetido: la próxima; si todas
@@ -202,19 +251,39 @@ class IndiceBusqueda {
 /// palabra que se está escribiendo) o un error de tecleo (0,85 o 0,7).
 /// Mismos topes que `similitud` del asistente: distancia 1 hasta 5 letras
 /// y 2 desde 6.
+/// Lo que pega un sinónimo, y lo que se le resta al puntaje para que todo
+/// lo encontrado por sinónimo quede debajo de lo exacto.
+const _pegueSinonimo = 0.75;
+const _castigoSinonimo = 3.0;
+const _pegueTecleo = 0.85;
+
 double _pega(String q, String w, {required bool ultima}) {
   if (q == w) return 1;
-  if (q.length >= 4 && w.length >= 4 && (w.startsWith(q) || q.startsWith(w))) {
-    return 0.9;
-  }
+  // Lo escrito es el comienzo de la palabra ("zapat" → zapatillas).
+  if (q.length >= 4 && w.startsWith(q)) return 0.9;
   if (ultima && q.length >= 3 && w.startsWith(q)) return 0.8;
+  // La palabra guardada es el comienzo de lo escrito ("cumpleaños" →
+  // cumple): pega, pero menos que lo exacto.
+  if (w.length >= 4 && q.startsWith(w)) return 0.7;
   if (q.length < 3 || w.length < 3) return 0;
-  final largo = math.max(q.length, w.length);
-  final tope = largo <= 5 ? 1 : 2;
-  if ((q.length - w.length).abs() > tope) return 0;
-  final d = distanciaEdicion(q, w);
-  if (d > tope) return 0;
-  return d == 1 ? 0.85 : 0.7;
+  // Un solo error de tecleo: una letra de más, de menos, cambiada, o dos
+  // vecinas al revés ("regalso" → regalos).
+  if ((q.length - w.length).abs() > 1) return 0;
+  if (distanciaEdicion(q, w) == 1 || _vecinasAlReves(q, w)) return _pegueTecleo;
+  return 0;
+}
+
+/// true si [a] y [b] solo difieren en dos letras vecinas intercambiadas.
+bool _vecinasAlReves(String a, String b) {
+  if (a.length != b.length) return false;
+  var i = 0;
+  while (i < a.length && a[i] == b[i]) {
+    i++;
+  }
+  if (i >= a.length - 1) return false;
+  return a[i] == b[i + 1] &&
+      a[i + 1] == b[i] &&
+      a.substring(i + 2) == b.substring(i + 2);
 }
 
 bool _pasaFiltros(

@@ -30,7 +30,11 @@ import 'widgets_nutricion.dart';
 /// meta, agua en vasos y las 4 comidas del día con su "+". Se puede ir a días
 /// anteriores para revisar o corregir.
 class NutricionScreen extends ConsumerStatefulWidget {
-  const NutricionScreen({super.key});
+  const NutricionScreen({super.key, this.diaInicial});
+
+  /// Día que se abre (día de Lima, como `hoyLima`); null = hoy. Lo usa la
+  /// búsqueda para abrir el día de una comida.
+  final DateTime? diaInicial;
 
   @override
   ConsumerState<NutricionScreen> createState() => _NutricionScreenState();
@@ -40,7 +44,10 @@ class _NutricionScreenState extends ConsumerState<NutricionScreen>
     with WidgetsBindingObserver {
   /// null = "hoy": sigue al día de Lima aunque la pantalla quede abierta
   /// pasada la medianoche (si no, lo de la mañana caía en el día de ayer).
-  DateTime? _diaElegido;
+  late DateTime? _diaElegido =
+      widget.diaInicial == null || widget.diaInicial == hoyLima()
+      ? null
+      : widget.diaInicial;
 
   DateTime get _dia => _diaElegido ?? hoyLima();
 

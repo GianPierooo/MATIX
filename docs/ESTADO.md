@@ -393,6 +393,21 @@
 > pasos escritos a mano, se editan y quedan como subtareas; `features/desglose`
 > borrado. Falta verlo en el teléfono.
 >
+> Búsqueda, segunda vuelta (26-dic-2026): fechas "24 de diciembre", "el
+> viernes", "viernes pasado", "próximo miércoles", "del 5 al 10", "desde el
+> 5", "hasta el 10", "últimos 7 días" y "el 20" (nombres de mes y día desde
+> `fechas_es.dart`, ampliado sin tocar lo que ya usan los demás); sinónimos
+> peruanos en una tabla a la vista (`busqueda/domain/sinonimos.dart`: plata,
+> chamba, cumple, doctor, luz, súper, pasaje/taxi/uber…), siempre debajo de
+> lo exacto; "¿cuánto gasté en taxi en diciembre?" muestra el total de lo
+> encontrado arriba; un solo error de tecleo (dos letras vecinas al revés
+> cuentan como uno). Abre el elemento: pago programado (su editor), deuda (su
+> detalle), porqué (su hoja), entreno (su detalle en el Historial); una
+> comida abre Nutrición en ese día (no hay editor por registro). Banco 2 de
+> 100 escrito por un agente que no vio el código: 94/100 a ciegas, 100/100
+> tras los arreglos; el banco 1 sigue 106/106. 2,6 ms con 3000. Falta verlo
+> en el teléfono.
+>
 > Auditoría de Tareas, Proyectos, Apuntes, Búsqueda y Papelera (13-dic-2026):
 > tareas repetidas sin desfase (mensual/anual en hora de Lima: 31 ene, 28 feb,
 > 31 mar), la siguiente nace en el futuro aunque estuviera atrasada, deshacer

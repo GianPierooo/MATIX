@@ -198,7 +198,7 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
       _fuentes = fuentes;
       final destinos = <String, _Destino>{};
       final items = <ItemBusqueda>[];
-      void add(ItemBusqueda it, String? sub, Widget Function() abrir) {
+      void add(ItemBusqueda it, String? sub, _Abrir abrir) {
         final clave = '${it.tipo.name}:${it.id}';
         items.add(
           ItemBusqueda(
@@ -316,14 +316,21 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
                         )
                       : _ListaPerezosa(
                           filas: _escalonar([
+                            if (r?.total != null)
+                              () => _Total(
+                                total: r!.total!,
+                                cuantos: resultados.length,
+                              ),
                             () => _Section(_resumen(resultados.length)),
                             for (final e in resultados)
                               () => _Tile(
                                 area: _areaDe(e.item.tipo),
                                 titulo: e.item.titulo,
                                 subtitulo: _subtitulo(e),
-                                onTap: () =>
-                                    _abrir(_destinos[e.item.id]!.abrir()),
+                                onTap: () {
+                                  _guardarReciente();
+                                  _destinos[e.item.id]!.abrir(context, ref);
+                                },
                               ),
                           ]),
                         ),
@@ -341,6 +348,49 @@ class _BusquedaScreenState extends ConsumerState<BusquedaScreen> {
       if (e.repeticiones > 1) 'se repite',
     ];
     return partes.join(' · ');
+  }
+}
+
+/// "¿Cuánto gasté…?": el total de los gastos encontrados, arriba.
+class _Total extends StatelessWidget {
+  const _Total({required this.total, required this.cuantos});
+  final double total;
+  final int cuantos;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AreaMatix.finanzas.fg.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Gastaste',
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              montoSoles(total),
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                color: MatixColors.text,
+              ),
+            ),
+            Text(
+              cuantos == 1 ? 'en 1 gasto' : 'en $cuantos gastos',
+              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -382,11 +432,16 @@ String _dia(DateTime instante) {
 class _Destino {
   const _Destino(this.sub, this.abrir);
   final String? sub;
-  final Widget Function() abrir;
+  final _Abrir abrir;
 }
 
-typedef _Agregar =
-    void Function(ItemBusqueda it, String? sub, Widget Function() abrir);
+/// Cómo se abre un resultado: una pantalla o la hoja del elemento.
+typedef _Abrir = void Function(BuildContext context, WidgetRef ref);
+
+_Abrir _pantalla(Widget Function() w) =>
+    (c, _) => Navigator.of(c).push(MaterialPageRoute(builder: (_) => w()));
+
+typedef _Agregar = void Function(ItemBusqueda it, String? sub, _Abrir abrir);
 
 /// Convierte lo cargado de cada área en items del buscador.
 void _llenar(
@@ -419,7 +474,7 @@ void _llenar(
           : t.venceEn == null
           ? 'Sin fecha'
           : _cuando(t.venceEn!),
-      () => NuevaTareaScreen(tareaId: t.id),
+      _pantalla(() => NuevaTareaScreen(tareaId: t.id)),
     );
   }
   for (final e in eventos ?? const <Evento>[]) {
@@ -435,7 +490,7 @@ void _llenar(
         fecha: e.iniciaEn,
       ),
       _cuando(e.iniciaEn),
-      () => NuevoEventoScreen(evento: e),
+      _pantalla(() => NuevoEventoScreen(evento: e)),
     );
   }
   for (final p in proyectos ?? const <Proyecto>[]) {
@@ -450,7 +505,7 @@ void _llenar(
         ],
       ),
       p.avance == null ? p.estado.label : '${p.estado.label} · ${p.avance} %',
-      () => DetalleProyectoScreen(proyectoId: p.id),
+      _pantalla(() => DetalleProyectoScreen(proyectoId: p.id)),
     );
   }
   for (final m in movs ?? const <Movimiento>[]) {
@@ -465,7 +520,7 @@ void _llenar(
         ingreso: m.tipo == TipoMovimiento.ingreso,
       ),
       '${_dia(m.fecha)} · ${montoSoles(m.monto)}',
-      () => EditorMovimientoScreen(movimientoId: m.id),
+      _pantalla(() => EditorMovimientoScreen(movimientoId: m.id)),
     );
   }
   for (final p in programados ?? const <Programado>[]) {
@@ -479,7 +534,7 @@ void _llenar(
         monto: p.monto,
       ),
       '${_dia(p.proximaFecha)} · ${montoSoles(p.monto)}',
-      () => const ProgramadosScreen(),
+      _pantalla(() => EditorProgramadoScreen(actual: p)),
     );
   }
   for (final d in deudas ?? const <Deuda>[]) {
@@ -495,7 +550,7 @@ void _llenar(
       ),
       '${d.direccion == DireccionDeuda.debo ? 'Le debo' : 'Me debe'}'
       ' ${montoSoles(d.monto)}${d.cerrada ? ' · cerrada' : ''}',
-      () => const DeudasScreen(),
+      (c, r) => abrirDetalleDeuda(c, r, d),
     );
   }
   for (final a in apuntes ?? const <Apunte>[]) {
@@ -507,7 +562,7 @@ void _llenar(
         extras: [a.contenido, ...a.etiquetas],
       ),
       a.contenido.isEmpty ? null : a.contenido,
-      () => EditorApunteScreen(apunteId: a.id),
+      _pantalla(() => EditorApunteScreen(apunteId: a.id)),
     );
   }
   for (final c in cursos ?? const <Curso>[]) {
@@ -519,7 +574,7 @@ void _llenar(
         extras: [if (c.profesor != null) c.profesor!],
       ),
       c.profesor,
-      () => DetalleCursoScreen(cursoId: c.id),
+      _pantalla(() => DetalleCursoScreen(cursoId: c.id)),
     );
   }
   for (final mc in metas ?? const <MetaCompleta>[]) {
@@ -537,14 +592,14 @@ void _llenar(
         hecho: m.estado != EstadoGuardado.activa,
       ),
       m.siguientePaso,
-      () => DetalleMetaScreen(metaId: m.id),
+      _pantalla(() => DetalleMetaScreen(metaId: m.id)),
     );
   }
   for (final p in porques ?? const <Porque>[]) {
     add(
       ItemBusqueda(id: p.id, tipo: TipoBusqueda.porque, titulo: p.texto),
       p.tipo.etiqueta,
-      () => const MisPorquesScreen(),
+      (c, _) => editarPorque(c, actual: p),
     );
   }
   for (final c in comidas ?? const <RegistroComida>[]) {
@@ -556,7 +611,9 @@ void _llenar(
         fecha: c.comidoEn,
       ),
       _dia(c.comidoEn),
-      () => const NutricionScreen(),
+      _pantalla(
+        () => NutricionScreen(diaInicial: soloDia(ahoraLima(c.comidoEn))),
+      ),
     );
   }
   for (final s in entrenos ?? const <Sesion>[]) {
@@ -571,7 +628,7 @@ void _llenar(
         fecha: s.dia,
       ),
       _dia(s.dia),
-      () => const HistorialScreen(),
+      _pantalla(() => HistorialScreen(sesionInicial: s)),
     );
   }
 }

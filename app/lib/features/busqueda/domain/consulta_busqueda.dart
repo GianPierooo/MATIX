@@ -5,7 +5,14 @@
 library;
 
 import '../../../core/comandos/fechas_es.dart'
-    show ahoraLima, limaAInstante, normFecha;
+    show
+        ahoraLima,
+        limaAInstante,
+        nombresDeDia,
+        nombresDeMes,
+        normFecha,
+        numeroDeDia,
+        numeroDeMes;
 import '../../asistente/nlu/difuso.dart' show palabrasClave;
 import 'item_busqueda.dart';
 
@@ -23,6 +30,7 @@ class ConsultaBusqueda {
     this.montoMax,
     this.soloGastos,
     this.estado = EstadoFiltro.todos,
+    this.pideTotal = false,
   });
 
   /// La frase entera en minúsculas y sin tildes (para armar "¿Quisiste
@@ -47,6 +55,10 @@ class ConsultaBusqueda {
   /// true = solo gastos, false = solo ingresos, null = ambos.
   final bool? soloGastos;
   final EstadoFiltro estado;
+
+  /// "¿Cuánto gasté en taxi en diciembre?": arriba va el total de lo
+  /// encontrado.
+  final bool pideTotal;
 
   bool get tieneFiltros =>
       tipos.isNotEmpty ||
@@ -104,12 +116,6 @@ const _tiposEscritos = <String, TipoBusqueda>{
   'entrenamientos': TipoBusqueda.entreno,
 };
 
-const _meses = {
-  'enero': 1, 'febrero': 2, 'marzo': 3, 'abril': 4, 'mayo': 5, 'junio': 6, //
-  'julio': 7, 'agosto': 8, 'septiembre': 9, 'setiembre': 9, 'octubre': 10,
-  'noviembre': 11, 'diciembre': 12,
-};
-
 const _pre = r'(?:\b(?:de|del|en|para|desde)\s+(?:la\s+|el\s+)?)?';
 const _num = r'(?:s/\.?\s*)?(\d+(?:[.,]\d+)?)(?:\s*soles)?';
 
@@ -129,10 +135,26 @@ ConsultaBusqueda leerConsulta(String texto, DateTime ahora) {
   String quitar(RegExpMatch m) =>
       '${s.substring(0, m.start)} ${s.substring(m.end)}';
 
+  // 0. La pregunta por el total: "¿cuánto gasté en taxi?", "cuánta plata he
+  // gastado en comida", "total de gastos en ropa".
+  var pideTotal = false;
+  final mq = RegExp(
+    r'^\s*(?:y\s+)?(?:cuant[oa]s?\s+(?:plata\s+|dinero\s+|soles\s+)?'
+    r'(?:(?:he|me|hemos|llevo|llevamos|van)\s+)?'
+    r'(?:gaste|gastado|gastamos|gastando|gasto|gastos|gastaste)'
+    r'|(?:el\s+)?total\s+(?:de\s+)?(?:gastos?|gastado|gaste))\b',
+  ).firstMatch(s);
+  if (mq != null) {
+    pideTotal = true;
+    soloGastos = true;
+    tipos.add(TipoBusqueda.movimiento);
+    s = quitar(mq);
+  }
+
   // 1. El área, si es la primera palabra: "tareas ...", "gastos ...".
   final mt = RegExp(r'^\s*(?:(?:mis|los|las|ver)\s+)?([a-z]+)\b').firstMatch(s);
   final tipo = mt == null ? null : _tiposEscritos[mt[1]];
-  if (mt != null && tipo != null) {
+  if (!pideTotal && mt != null && tipo != null) {
     tipos.add(tipo);
     if (mt[1]!.startsWith('gasto')) soloGastos = true;
     if (mt[1]!.startsWith('ingreso')) soloGastos = false;
@@ -193,12 +215,89 @@ ConsultaBusqueda leerConsulta(String texto, DateTime ahora) {
                 t == TipoBusqueda.comida ||
                 t == TipoBusqueda.entreno,
           ));
+  final meses = nombresDeMes.join('|');
+  final dias = nombresDeDia.join('|');
+  final lejosAtras = DateTime.utc(1900);
+  final lejosAdelante = DateTime.utc(3000);
+
+  // Un día del mes escrito (o del actual); con mes escrito, el año que toca.
+  DateTime diaDe(int d, String? mesEscrito) {
+    if (mesEscrito == null) return DateTime.utc(hoy.year, hoy.month, d);
+    return _diaMasCercano(numeroDeMes(mesEscrito)!, d, hoy, soloHistorial);
+  }
+
+  DateTime siguiente(DateTime d) => DateTime.utc(d.year, d.month, d.day + 1);
+  (DateTime, DateTime) unDia(DateTime d) => (d, siguiente(d));
+
+  // Días de la semana: [hacia] -1 = el último antes de hoy, 1 = el próximo
+  // después de hoy, 0 = el que toca (historial: hoy o atrás; lo demás: hoy
+  // o adelante).
+  DateTime diaSemana(String nombre, int hacia) {
+    final obj = numeroDeDia(nombre)!;
+    final atras = (hoy.weekday - obj) % 7;
+    final adelante = (obj - hoy.weekday) % 7;
+    return switch (hacia) {
+      -1 => dia(-(atras == 0 ? 7 : atras)),
+      1 => dia(adelante == 0 ? 7 : adelante),
+      _ => soloHistorial ? dia(-atras) : dia(adelante),
+    };
+  }
+
   final fechas = <(String, (DateTime, DateTime) Function(RegExpMatch))>[
     (r'pasado\s+manana\b', (_) => (dia(2), dia(3))),
     (r'(?:anteayer|antier|antes\s+de\s+ayer)\b', (_) => (dia(-2), dia(-1))),
     (r'(?<!la\s)manana\b', (_) => (dia(1), dia(2))),
     (r'hoy\b', (_) => (dia(0), dia(1))),
     (r'ayer\b', (_) => (dia(-1), dia(0))),
+    // "últimos 7 días", "la última semana", "el último mes": hasta hoy.
+    (
+      r'(?:los\s+)?ultim[oa]s?\s+(\d{1,3})\s+dias?\b',
+      (m) => (dia(-(int.parse(m[1]!) - 1)), dia(1)),
+    ),
+    (r'(?:la\s+)?ultima\s+semana\b', (_) => (dia(-6), dia(1))),
+    (r'(?:el\s+)?ultimo\s+mes\b', (_) => (dia(-29), dia(1))),
+    // "del 5 al 10 (de diciembre)".
+    (
+      '(?:del?|desde\\s+el)\\s+(\\d{1,2})\\s+(?:al|hasta\\s+el)\\s+(\\d{1,2})'
+          '(?:\\s+de\\s+($meses))?\\b',
+      (m) => (
+        diaDe(int.parse(m[1]!), m[3]),
+        siguiente(diaDe(int.parse(m[2]!), m[3])),
+      ),
+    ),
+    (
+      'desde\\s+(?:el\\s+)?(\\d{1,2})(?:\\s+de\\s+($meses))?\\b',
+      (m) => (diaDe(int.parse(m[1]!), m[2]), lejosAdelante),
+    ),
+    (
+      'hasta\\s+(?:el\\s+)?(\\d{1,2})(?:\\s+de\\s+($meses))?\\b',
+      (m) => (lejosAtras, siguiente(diaDe(int.parse(m[1]!), m[2]))),
+    ),
+    (
+      '(\\d{1,2})\\s+de\\s+($meses)(?:\\s+(?:de|del)\\s+(\\d{4}))?\\b',
+      (m) => unDia(
+        m[3] != null
+            ? DateTime.utc(
+                int.parse(m[3]!),
+                numeroDeMes(m[2]!)!,
+                int.parse(m[1]!),
+              )
+            : diaDe(int.parse(m[1]!), m[2]),
+      ),
+    ),
+    (
+      '(?:el\\s+)?($dias)\\s+(?:pasado|anterior)\\b',
+      (m) => unDia(diaSemana(m[1]!, -1)),
+    ),
+    (
+      '(?:el\\s+)?(?:proximo|siguiente)\\s+($dias)\\b',
+      (m) => unDia(diaSemana(m[1]!, 1)),
+    ),
+    (
+      '(?:el\\s+)?($dias)\\s+que\\s+viene\\b',
+      (m) => unDia(diaSemana(m[1]!, 1)),
+    ),
+    ('(?:este\\s+|el\\s+)?($dias)\\b', (m) => unDia(diaSemana(m[1]!, 0))),
     (r'semana\s+pasada\b', (_) => (lunesMas(-1), lunesMas(0))),
     (
       r'(?:proxima\s+semana|semana\s+que\s+viene|siguiente\s+semana)\b',
@@ -231,15 +330,17 @@ ConsultaBusqueda leerConsulta(String texto, DateTime ahora) {
       (_) => (DateTime.utc(hoy.year), DateTime.utc(hoy.year + 1)),
     ),
     (
-      '(${_meses.keys.join('|')})(?:\\s+(?:de\\s+|del\\s+)?(\\d{4}))?\\b',
+      '($meses)(?:\\s+(?:de\\s+|del\\s+)?(\\d{4}))?\\b',
       (m) {
-        final mes = _meses[m[1]]!;
+        final mes = numeroDeMes(m[1]!)!;
         final anio = m[2] != null
             ? int.parse(m[2]!)
             : _anioDelMes(mes, hoy, soloHistorial);
         return (DateTime.utc(anio, mes), DateTime.utc(anio, mes + 1));
       },
     ),
+    // "el 5": ese día de este mes.
+    (r'el\s+(\d{1,2})\b', (m) => unDia(diaDe(int.parse(m[1]!), null))),
   ];
   for (final (re, rango) in fechas) {
     final mf = RegExp('$_pre\\b$re').firstMatch(s);
@@ -264,6 +365,7 @@ ConsultaBusqueda leerConsulta(String texto, DateTime ahora) {
     montoMax: montoMax,
     soloGastos: soloGastos,
     estado: estado,
+    pideTotal: pideTotal,
   );
 }
 
@@ -280,6 +382,31 @@ int _anioDelMes(int mes, DateTime hoy, bool soloHistorial) {
     if (d.abs() < dist || (d.abs() == dist && d >= 0)) {
       dist = d.abs();
       mejor = a;
+    }
+  }
+  return mejor;
+}
+
+/// "24 de diciembre" sin año: el historial toma el último que ya pasó (u
+/// hoy); lo demás, la vez más cercana (con empate, la que viene).
+DateTime _diaMasCercano(int mes, int d, DateTime hoy, bool soloHistorial) {
+  final opciones = [
+    for (final a in [hoy.year - 1, hoy.year, hoy.year + 1])
+      DateTime.utc(a, mes, d),
+  ];
+  if (soloHistorial) {
+    return opciones.lastWhere(
+      (f) => !f.isAfter(hoy),
+      orElse: () => opciones[1],
+    );
+  }
+  var mejor = opciones[1];
+  var dist = 1 << 30;
+  for (final f in opciones) {
+    final dd = f.difference(hoy).inDays;
+    if (dd.abs() < dist || (dd.abs() == dist && dd >= 0)) {
+      dist = dd.abs();
+      mejor = f;
     }
   }
   return mejor;

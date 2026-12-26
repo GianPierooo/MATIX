@@ -163,6 +163,10 @@ Future<double?> _pedirMonto(BuildContext context, String titulo, {double? sugeri
   return montoDeCampo(r);
 }
 
+/// Abre el detalle de una deuda (lo usa la búsqueda global).
+Future<void> abrirDetalleDeuda(BuildContext context, WidgetRef ref, Deuda d) =>
+    _detalle(context, ref, d);
+
 Future<void> _detalle(BuildContext context, WidgetRef ref, Deuda d) async {
   final accion = await showModalBottomSheet<String>(
     context: context,

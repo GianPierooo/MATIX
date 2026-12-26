@@ -9,6 +9,7 @@ import 'package:matix/features/busqueda/presentation/busqueda_screen.dart';
 import 'package:matix/features/ejercicio/providers/ejercicio_providers.dart';
 import 'package:matix/features/eventos/domain/evento.dart';
 import 'package:matix/features/eventos/providers/eventos_providers.dart';
+import 'package:matix/features/finanzas/domain/movimiento.dart';
 import 'package:matix/features/finanzas/providers/movimientos_providers.dart';
 import 'package:matix/features/metas/providers/metas_providers.dart';
 import 'package:matix/features/metas/providers/porques_providers.dart';
@@ -54,7 +55,25 @@ Widget _app() {
         ],
       ),
       proyectosListProvider.overrideWith((_) async => const []),
-      movimientosListProvider.overrideWith((_) async => const []),
+      movimientosListProvider.overrideWith(
+        (_) async => [
+          for (final (id, nota, monto, dias) in [
+            ('m1', 'Taxi al aeropuerto', 40.0, -1),
+            ('m2', 'Uber a la chamba', 15.5, -2),
+            ('m3', 'Menú', 12.0, -1),
+          ])
+            Movimiento(
+              id: id,
+              tipo: TipoMovimiento.gasto,
+              monto: monto,
+              categoria: 'Varios',
+              nota: nota,
+              fecha: ahora.add(Duration(days: dias)),
+              creadoEn: ahora,
+              actualizadoEn: ahora,
+            ),
+        ],
+      ),
       programadosProvider.overrideWith((_) async => const []),
       deudasProvider.overrideWith((_) async => const []),
       apuntesListProvider.overrideWith((_) async => const []),
@@ -123,5 +142,26 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('RECIENTES'), findsOneWidget);
     expect(find.text('pilas'), findsOneWidget);
+  });
+
+  testWidgets('"¿cuánto gasté en taxi?" muestra el total arriba', (t) async {
+    await t.pumpWidget(_app());
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), '¿cuánto gasté en taxi?');
+    await t.pumpAndSettle();
+    expect(find.text('Gastaste'), findsOneWidget);
+    // Taxi exacto primero; el Uber entra por sinónimo y también suma.
+    expect(find.text('Taxi al aeropuerto'), findsOneWidget);
+    expect(find.text('Uber a la chamba'), findsOneWidget);
+    expect(find.text('en 2 gastos'), findsOneWidget);
+    expect(find.text('Menú'), findsNothing);
+  });
+
+  testWidgets('"trabajo" encuentra "chamba" por sinónimo', (t) async {
+    await t.pumpWidget(_app());
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'trabajo');
+    await t.pumpAndSettle();
+    expect(find.text('Uber a la chamba'), findsOneWidget);
   });
 }

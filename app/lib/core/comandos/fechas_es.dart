@@ -198,6 +198,17 @@ DateTime _masDias(DateTime d, int n) => DateTime.utc(d.year, d.month, d.day + n)
 
 List<int> _span(RegExpMatch m) => [m.start, m.end];
 
+/// Nombres de mes y de día ya normalizados (sin tildes), para que otros
+/// lectores de fechas (la búsqueda) no copien las tablas. Mes 1-12; día con
+/// la numeración de Dart: lunes = 1 … domingo = 7.
+Iterable<String> get nombresDeMes => _meses.keys;
+Iterable<String> get nombresDeDia => _dias.keys;
+int? numeroDeMes(String nombreNormalizado) => _meses[nombreNormalizado];
+int? numeroDeDia(String nombreNormalizado) {
+  final d = _dias[nombreNormalizado];
+  return d == null ? null : d + 1;
+}
+
 /// Día de la semana estilo Python: lunes = 0 … domingo = 6.
 int _weekday(DateTime d) => d.weekday - 1;
 

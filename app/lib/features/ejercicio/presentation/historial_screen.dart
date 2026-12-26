@@ -34,13 +34,27 @@ String _fechaCorta(DateTime d) =>
 /// Historial y progreso: calendario de días entrenados, racha, volumen por
 /// semana, récords y sesiones.
 class HistorialScreen extends ConsumerStatefulWidget {
-  const HistorialScreen({super.key});
+  const HistorialScreen({super.key, this.sesionInicial});
+
+  /// Si viene (desde la búsqueda), se abre su detalle al entrar.
+  final Sesion? sesionInicial;
 
   @override
   ConsumerState<HistorialScreen> createState() => _HistorialScreenState();
 }
 
 class _HistorialScreenState extends ConsumerState<HistorialScreen> {
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.sesionInicial;
+    if (s != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _detalle(context, s);
+      });
+    }
+  }
+
   late DateTime _mes = () {
     final h = ahoraLima();
     return DateTime.utc(h.year, h.month);
