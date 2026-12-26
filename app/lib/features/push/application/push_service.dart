@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/notificaciones_service.dart';
 import '../domain/intensidad_notif.dart';
+import '../domain/push_visible.dart';
 import '../data/push_repository.dart';
 
 /// Handler de push en BACKGROUND / app terminada. Top-level con
@@ -78,6 +79,23 @@ class PushService {
   FirebaseMessaging get _fm => FirebaseMessaging.instance;
   bool _listo = false;
 
+  /// Con la app abierta: el push de respaldo de un recordatorio no se
+  /// muestra si su aviso local ya está a la vista (sería el mismo dos veces).
+  /// Con la app cerrada lo pinta el sistema y puede llegar junto al local.
+  Future<void> _mostrarSiNoEstaYa(
+    String titulo,
+    String cuerpo,
+    String? payload,
+  ) async {
+    if (pushYaVisible(payload, await _notif.visibles())) return;
+    await _notif.mostrarAhora(
+      id: 990200,
+      titulo: titulo,
+      cuerpo: cuerpo,
+      payload: payload,
+    );
+  }
+
   Future<void> inicializar() async {
     if (_listo) return;
     try {
@@ -94,8 +112,9 @@ class PushService {
             .split(',')
             .where((a) => a.isNotEmpty)
             .toList();
-        final intensidad =
-            IntensidadNotif.fromJson(m.data['intensidad'] as String?);
+        final intensidad = IntensidadNotif.fromJson(
+          m.data['intensidad'] as String?,
+        );
         final critico = m.data['critico'] == 'true';
         // Rendición de cuentas (tareas) → notif CON botones.
         if (tipo == 'rendicion_cuentas') {
@@ -129,11 +148,10 @@ class PushService {
             return;
           }
         }
-        _notif.mostrarAhora(
-          id: 990200,
-          titulo: n.title ?? 'Matix',
-          cuerpo: n.body ?? '',
-          payload: m.data['payload'] as String?,
+        _mostrarSiNoEstaYa(
+          n.title ?? 'Matix',
+          n.body ?? '',
+          m.data['payload'] as String?,
         );
       });
 
@@ -153,8 +171,9 @@ class PushService {
     try {
       await _repo.registrarToken(
         token,
-        plataforma:
-            defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+        plataforma: defaultTargetPlatform == TargetPlatform.iOS
+            ? 'ios'
+            : 'android',
       );
     } catch (e) {
       debugPrint('Push: no pude registrar el token ($e).');

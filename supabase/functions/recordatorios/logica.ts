@@ -96,9 +96,12 @@ export function seleccionar(
   const dentro = (r: Date | null): r is Date =>
     r !== null && r.getTime() > inicio && r.getTime() <= fin;
 
+  // Lo hecho, borrado o archivado en cualquier teléfono no avisa (la consulta
+  // ya lo filtra; aquí se asegura y queda probado).
+  const vivo = (f: Fila) => !f.completada && !f.eliminado_en && !f.archivada_en;
   for (const t of tareas) {
     const r = parse(t.recordar_en);
-    if (!dentro(r)) continue;
+    if (!dentro(r) || !vivo(t)) continue;
     const id = String(t.id);
     if (enviados.has(claveRecordatorio("tarea", id, r))) continue;
     out.push({
@@ -112,7 +115,7 @@ export function seleccionar(
   }
   for (const e of eventos) {
     const r = parse(e.recordar_en);
-    if (!dentro(r)) continue;
+    if (!dentro(r) || !vivo(e)) continue;
     const id = String(e.id);
     if (enviados.has(claveRecordatorio("evento", id, r))) continue;
     out.push({

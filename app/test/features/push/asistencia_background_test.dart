@@ -25,7 +25,11 @@ void main() {
       llamado = true;
       return http.Response('{}', 200);
     });
-    await manejarTapAsistencia(eventoId: 'e1', accion: 'tal_vez', cliente: fake);
+    await manejarTapAsistencia(
+      eventoId: 'e1',
+      accion: 'tal_vez',
+      cliente: fake,
+    );
     expect(llamado, isFalse);
   });
 
@@ -63,7 +67,9 @@ void main() {
       ),
     );
     await manejarTapAsistencia(
-      eventoId: 'e1', accion: 'si_fui', cliente: fake,
+      eventoId: 'e1',
+      accion: 'si_fui',
+      cliente: fake,
       timeout: const Duration(milliseconds: 100),
     );
   });

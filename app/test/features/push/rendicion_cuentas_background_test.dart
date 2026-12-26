@@ -19,7 +19,9 @@ void main() {
       return http.Response('{}', 200);
     });
     await manejarTapRendicionCuentas(
-      tareaId: '', accion: 'hecho', cliente: fake,
+      tareaId: '',
+      accion: 'hecho',
+      cliente: fake,
     );
     expect(llamado, isFalse);
   });
@@ -31,7 +33,9 @@ void main() {
       return http.Response('{}', 200);
     });
     await manejarTapRendicionCuentas(
-      tareaId: 't1', accion: 'borrar', cliente: fake,
+      tareaId: 't1',
+      accion: 'borrar',
+      cliente: fake,
     );
     expect(llamado, isFalse);
   });
@@ -58,13 +62,18 @@ void main() {
     ]);
   });
 
-  test('handler traga errores HTTP sin crashear (clave en background)', () async {
-    final fake = MockClient((_) async => http.Response('boom', 500));
-    // No lanza, aunque el server devuelva 500.
-    await manejarTapRendicionCuentas(
-      tareaId: 't1', accion: 'hecho', cliente: fake,
-    );
-  });
+  test(
+    'handler traga errores HTTP sin crashear (clave en background)',
+    () async {
+      final fake = MockClient((_) async => http.Response('boom', 500));
+      // No lanza, aunque el server devuelva 500.
+      await manejarTapRendicionCuentas(
+        tareaId: 't1',
+        accion: 'hecho',
+        cliente: fake,
+      );
+    },
+  );
 
   test('handler traga timeouts sin crashear', () async {
     final fake = MockClient(
@@ -75,7 +84,9 @@ void main() {
     );
     // Timeout 100ms < delay 5s → debería tragar el TimeoutException.
     await manejarTapRendicionCuentas(
-      tareaId: 't1', accion: 'hecho', cliente: fake,
+      tareaId: 't1',
+      accion: 'hecho',
+      cliente: fake,
       timeout: const Duration(milliseconds: 100),
     );
   });

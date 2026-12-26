@@ -2,9 +2,10 @@
 //
 // Port de cerebro/app/matix/recordatorios.py. pg_cron la llama cada minuto
 // (migración 0056_cron_recordatorios.sql) y en cada tick:
-//   1. (APAGADO desde dic-2026) recordatorios de tareas y eventos
-//      (`recordar_en`): ahora los programa el teléfono, y por push llegaban
-//      dos veces. El código queda en `tickRecordatorios`;
+//   1. recordatorios de tareas y eventos (`recordar_en`), con ventana de
+//      recuperación de 10 min y dedup en `recordatorios_enviados`. Es el
+//      RESPALDO del aviso local del teléfono (otro teléfono, app sin abrir,
+//      alarmas que el sistema mata): puede llegar junto al local;
 //   2. rituales: briefing, cierre (con el set del día) y repaso semanal, con
 //      catch-up de 2 h y dedup en `rituales_enviados`;
 //   3. nudges de tareas con plazo según la curva de intensidad, respetando
@@ -83,12 +84,12 @@ async function tokens(base: Db): Promise<string[]> {
     .map((t) => String(t.token));
 }
 
-export async function tickRecordatorios(base: Db, ahora: Date, toks: string[]) {
+async function tickRecordatorios(base: Db, ahora: Date, toks: string[]) {
   const desde = isoZ(new Date(ahora.getTime() - LOOKBACK_MS));
   const [tareas, eventos, env] = await Promise.all([
-    filas(base.from("tareas").select("id,titulo,recordar_en")
+    filas(base.from("tareas").select("id,titulo,recordar_en,completada,eliminado_en,archivada_en")
       .gte("recordar_en", desde).eq("completada", false).is("eliminado_en", null).is("archivada_en", null).limit(500)),
-    filas(base.from("eventos").select("id,titulo,recordar_en,inicia_en,ubicacion")
+    filas(base.from("eventos").select("id,titulo,recordar_en,inicia_en,ubicacion,eliminado_en")
       .gte("recordar_en", desde).is("eliminado_en", null).limit(500)),
     filas(base.from("recordatorios_enviados").select("tipo,entidad_id,recordar_en")
       .gte("recordar_en", desde).limit(1000)),
@@ -252,11 +253,9 @@ Deno.serve(async (req) => {
     const toks = await tokens(base);
     const resultado = {
       tokens: toks.length,
-      // Los recordatorios de tareas y eventos (`recordar_en`) ya NO van por
-      // push: el teléfono los programa solo, con Hecho y Posponer, respetando
-      // el silencio y el horario de Sueño. Mandarlos aquí los duplicaba.
-      // `tickRecordatorios` queda por si hubiera que volver a prenderlo.
-      recordatorios: { apagado: "los programa el telefono" },
+      // Respaldo del aviso local: si la app no sincronizó en ese teléfono o
+      // el sistema mató la alarma, este push igual llega (ver ESTADO).
+      recordatorios: await paso("recordatorios", () => tickRecordatorios(base, ahora, toks)),
       rituales: await paso("rituales", () => tickRituales(base, ahora, toks)),
       nudges: await paso("nudges", () => tickNudges(base, ahora, toks)),
     };

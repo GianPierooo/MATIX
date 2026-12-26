@@ -30,18 +30,24 @@ class PushRepositorySupabase implements PushRepository {
   SupabaseClient get _db => _cliente();
 
   /// Fila que se guarda en `device_tokens`. Pura para poder testearla.
-  static Map<String, dynamic> filaToken(String token, String plataforma,
-          DateTime ahora) =>
-      {
-        'token': token,
-        'plataforma': plataforma,
-        'actualizado_en': ahora.toUtc().toIso8601String(),
-      };
+  static Map<String, dynamic> filaToken(
+    String token,
+    String plataforma,
+    DateTime ahora,
+  ) => {
+    'token': token,
+    'plataforma': plataforma,
+    'actualizado_en': ahora.toUtc().toIso8601String(),
+  };
 
   @override
-  Future<void> registrarToken(String token,
-      {String plataforma = 'android'}) async {
-    await _db.from('device_tokens').upsert(
+  Future<void> registrarToken(
+    String token, {
+    String plataforma = 'android',
+  }) async {
+    await _db
+        .from('device_tokens')
+        .upsert(
           filaToken(token, plataforma, DateTime.now()),
           onConflict: 'token',
         );

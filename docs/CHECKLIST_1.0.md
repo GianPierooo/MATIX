@@ -35,7 +35,7 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 - [x] «Mañana en la tarde» como respuesta deja hora y aviso programado, y un lugar raro no se guarda a ciegas (26-dic-2026).
 - [x] «Llamar al banco mañana en la tarde», «en la noche», «saliendo del trabajo» o «después de almuerzo» quedan con hora y aviso sin preguntar, y mover una tarea mueve su aviso (26-dic-2026).
 - [x] Lo dicho solo con el día («hoy llamar al banco» después de las 7 am) avisa ese mismo día: 17:00, 20:00 si llegó tarde, o el cierre del día; víspera de cumpleaños, exámenes y citas a las 19:00, y el resumen de la mañana con nombres (26-dic-2026).
-- [ ] Desplegar la Edge Function `recordatorios` nueva (sin push duplicado de tareas y eventos, briefing con nombres) y decidir si briefing, cierre y repaso pasan al teléfono (apagarlos en `config_rituales`).
+- [ ] Desplegar la Edge Function `recordatorios` nueva (briefing con nombres, cierre que nombra lo de hoy sin hora; el push de recordatorios sigue como respaldo). Lo decide Gian.
 - [ ] Probar en el teléfono: Matix conversa (hora dudosa, que el aviso suene, hoja de anotar con voz, retomar una charla, tarjeta de Hoy).
 - [ ] Probar en el teléfono: dictado largo con pausas, micrófono de Pregúntale y Anotar por voz al mantener el ícono.
 - [x] Asistente sin IA, fases 1-6: registro, tubería, fechas ampliadas, preguntas sobre sus datos, utilidades y aprender de correcciones (0110 alias, 0111 lo no entendido). Banco `asistente_es.json` de 470 frases al 100 % (91,5 % en frases nuevas): ya pasa el 95 %; `asistenteLocal` ENCENDIDO por defecto desde el 16-dic-2026 (se apaga con `--dart-define MATIX_ASISTENTE=false`).

@@ -107,7 +107,9 @@ class _DiagnosticoNotisScreenState extends ConsumerState<DiagnosticoNotisScreen>
     // user reportaba "el botón no hace nada".
     await ref.read(permisosNativosProvider).pedirAlarmasExactas();
     if (!mounted) return;
-    _aviso('Si se abrió el ajuste del sistema, activa "Alarmas y recordatorios".');
+    _aviso(
+      'Si se abrió el ajuste del sistema, activa "Alarmas y recordatorios".',
+    );
     await Future<void>.delayed(const Duration(milliseconds: 600));
     await _refrescar();
   }
@@ -145,15 +147,18 @@ class _DiagnosticoNotisScreenState extends ConsumerState<DiagnosticoNotisScreen>
       await notif.mostrarConAcciones(
         id: 990500,
         titulo: '¿Hiciste tu tarea de prueba?',
-        cuerpo: 'Toca un botón para verificar la cadena. El tap abre Matix y '
+        cuerpo:
+            'Toca un botón para verificar la cadena. El tap abre Matix y '
             'el resultado aparece aquí mismo. NO afecta tus datos.',
         acciones: const ['hecho', 'mas_tarde', 'manana'],
         payload: 'rc:diag-ping',
         intensidad: IntensidadNotif.intenso,
         abrirAppAlTap: true,
       );
-      _aviso('Mandé la prueba. Bájala desde la barra y toca un botón — Matix '
-          'se abrirá y el resultado aparecerá aquí.');
+      _aviso(
+        'Mandé la prueba. Bájala desde la barra y toca un botón — Matix '
+        'se abrirá y el resultado aparecerá aquí.',
+      );
     } catch (e) {
       _aviso('No pude mostrar la prueba. ${explicarError(e)}');
     } finally {
@@ -228,13 +233,15 @@ class _DiagnosticoNotisScreenState extends ConsumerState<DiagnosticoNotisScreen>
                   'pushes/botones se vuelven poco confiables.',
             ),
             loading: () => const _Estado(
-                label: 'Batería sin restricciones',
-                ok: null,
-                ayuda: 'Comprobando…'),
+              label: 'Batería sin restricciones',
+              ok: null,
+              ayuda: 'Comprobando…',
+            ),
             error: (_, _) => const _Estado(
-                label: 'Batería sin restricciones',
-                ok: false,
-                ayuda: 'No pude comprobar el estado.'),
+              label: 'Batería sin restricciones',
+              ok: false,
+              ayuda: 'No pude comprobar el estado.',
+            ),
           ),
           _Estado(
             label: 'Pantalla completa',
@@ -304,17 +311,17 @@ class _Titulo extends StatelessWidget {
   final String texto;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-        child: Text(
-          texto.toUpperCase(),
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.0,
-            color: MatixColors.muted,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+    child: Text(
+      texto.toUpperCase(),
+      style: TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.0,
+        color: MatixColors.muted,
+      ),
+    ),
+  );
 }
 
 class _Bloque extends StatelessWidget {
@@ -322,18 +329,16 @@ class _Bloque extends StatelessWidget {
   final String texto;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: MatixColors.card,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          texto,
-          style: TextStyle(
-            fontSize: 12.5, color: MatixColors.text, height: 1.4,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: MatixColors.card,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Text(
+      texto,
+      style: TextStyle(fontSize: 12.5, color: MatixColors.text, height: 1.4),
+    ),
+  );
 }
 
 class _Estado extends StatelessWidget {
@@ -355,18 +360,18 @@ class _Estado extends StatelessWidget {
     final color = ok == true
         ? MatixColors.green
         : ok == false
-            ? MatixColors.amber
-            : MatixColors.muted;
+        ? MatixColors.amber
+        : MatixColors.muted;
     final icon = ok == true
         ? Icons.check_circle
         : ok == false
-            ? Icons.error_outline
-            : Icons.help_outline;
+        ? Icons.error_outline
+        : Icons.help_outline;
     final etiqueta = ok == true
         ? 'concedido'
         : ok == false
-            ? 'pendiente'
-            : '—';
+        ? 'pendiente'
+        : '—';
     return Container(
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.all(12),
@@ -395,7 +400,9 @@ class _Estado extends StatelessWidget {
               Text(
                 etiqueta,
                 style: TextStyle(
-                  fontSize: 11.5, fontWeight: FontWeight.w700, color: color,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: color,
                 ),
               ),
             ],
@@ -407,7 +414,9 @@ class _Estado extends StatelessWidget {
               child: Text(
                 ayuda!,
                 style: TextStyle(
-                  fontSize: 11.5, color: MatixColors.muted, height: 1.4,
+                  fontSize: 11.5,
+                  color: MatixColors.muted,
+                  height: 1.4,
                 ),
               ),
             ),
@@ -474,9 +483,7 @@ class _FilaLog extends StatelessWidget {
                       'HTTP ${entrada.statusCode}',
                     if (entrada.error != null) entrada.error!,
                   ].join(' · '),
-                  style: TextStyle(
-                    fontSize: 11, color: MatixColors.muted,
-                  ),
+                  style: TextStyle(fontSize: 11, color: MatixColors.muted),
                 ),
               ],
             ),

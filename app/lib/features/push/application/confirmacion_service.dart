@@ -56,14 +56,14 @@ class EntradaConfirmacion {
   final String? error;
 
   Map<String, dynamic> toJson() => {
-        'cuando': cuando.toIso8601String(),
-        'tipo': tipo.name,
-        'ref': ref,
-        'accion': accion,
-        'ok': ok,
-        if (statusCode != null) 'status': statusCode,
-        if (error != null) 'error': error,
-      };
+    'cuando': cuando.toIso8601String(),
+    'tipo': tipo.name,
+    'ref': ref,
+    'accion': accion,
+    'ok': ok,
+    if (statusCode != null) 'status': statusCode,
+    if (error != null) 'error': error,
+  };
 
   static EntradaConfirmacion? fromJson(Map<String, dynamic> j) {
     try {
@@ -113,7 +113,10 @@ class ConfirmacionService {
     Duration timeout = const Duration(seconds: 15),
   }) async {
     if (tareaId.isEmpty || !_accionesTarea.contains(accion)) {
-      return const ResultadoConfirmacion(ok: false, mensaje: 'argumentos inválidos');
+      return const ResultadoConfirmacion(
+        ok: false,
+        mensaje: 'argumentos inválidos',
+      );
     }
     // Directo a Supabase por REST con la anon key (HTTP plano,
     // porque también corre en el isolate de fondo de la notificación).
@@ -142,7 +145,10 @@ class ConfirmacionService {
     Duration timeout = const Duration(seconds: 15),
   }) async {
     if (eventoId.isEmpty || !_accionesAsistencia.contains(accion)) {
-      return const ResultadoConfirmacion(ok: false, mensaje: 'argumentos inválidos');
+      return const ResultadoConfirmacion(
+        ok: false,
+        mensaje: 'argumentos inválidos',
+      );
     }
     // La RPC `marcar_asistencia_evento` (0063) por REST, con la
     // anon key. Va por HTTP plano (no por el SupabaseClient) porque esto
@@ -165,14 +171,19 @@ class ConfirmacionService {
     required String etiqueta,
   }) async {
     final ahora = DateTime.now();
-    final res = const ResultadoConfirmacion(ok: true, mensaje: 'diagnóstico local');
-    await _registrar(EntradaConfirmacion(
-      cuando: ahora,
-      tipo: TipoConfirmacion.diagnostico,
-      ref: 'diag',
-      accion: etiqueta,
-      ok: res.ok,
-    ));
+    final res = const ResultadoConfirmacion(
+      ok: true,
+      mensaje: 'diagnóstico local',
+    );
+    await _registrar(
+      EntradaConfirmacion(
+        cuando: ahora,
+        tipo: TipoConfirmacion.diagnostico,
+        ref: 'diag',
+        accion: etiqueta,
+        ok: res.ok,
+      ),
+    );
     return res;
   }
 
@@ -197,23 +208,39 @@ class ConfirmacionService {
           )
           .timeout(timeout);
       if (resp.statusCode != 200) {
-        await _registrar(EntradaConfirmacion(
-          cuando: ahora, tipo: TipoConfirmacion.tarea, ref: tareaId,
-          accion: accion, ok: false, statusCode: resp.statusCode,
-          error: _resumenError(resp.body),
-        ));
+        await _registrar(
+          EntradaConfirmacion(
+            cuando: ahora,
+            tipo: TipoConfirmacion.tarea,
+            ref: tareaId,
+            accion: accion,
+            ok: false,
+            statusCode: resp.statusCode,
+            error: _resumenError(resp.body),
+          ),
+        );
         return ResultadoConfirmacion(
-          ok: false, statusCode: resp.statusCode,
+          ok: false,
+          statusCode: resp.statusCode,
           mensaje: 'HTTP ${resp.statusCode}',
         );
       }
       final filas = json.decode(resp.body) as List<dynamic>;
       if (filas.isEmpty) {
-        await _registrar(EntradaConfirmacion(
-          cuando: ahora, tipo: TipoConfirmacion.tarea, ref: tareaId,
-          accion: accion, ok: false, error: 'no existe',
-        ));
-        return const ResultadoConfirmacion(ok: false, mensaje: 'No existe esa tarea.');
+        await _registrar(
+          EntradaConfirmacion(
+            cuando: ahora,
+            tipo: TipoConfirmacion.tarea,
+            ref: tareaId,
+            accion: accion,
+            ok: false,
+            error: 'no existe',
+          ),
+        );
+        return const ResultadoConfirmacion(
+          ok: false,
+          mensaje: 'No existe esa tarea.',
+        );
       }
       final t = Tarea.fromJson(filas.first as Map<String, dynamic>);
       return await _post(
@@ -228,10 +255,16 @@ class ConfirmacionService {
       );
     } catch (e) {
       debugPrint('Confirmacion: mover a mañana fallo ($e).');
-      await _registrar(EntradaConfirmacion(
-        cuando: ahora, tipo: TipoConfirmacion.tarea, ref: tareaId,
-        accion: accion, ok: false, error: '${e.runtimeType}',
-      ));
+      await _registrar(
+        EntradaConfirmacion(
+          cuando: ahora,
+          tipo: TipoConfirmacion.tarea,
+          ref: tareaId,
+          accion: accion,
+          ok: false,
+          error: '${e.runtimeType}',
+        ),
+      );
       return ResultadoConfirmacion(ok: false, mensaje: '${e.runtimeType}');
     }
   }
@@ -248,11 +281,20 @@ class ConfirmacionService {
   }) async {
     final raiz = _supabaseUrl;
     if (raiz.isEmpty) {
-      await _registrar(EntradaConfirmacion(
-        cuando: DateTime.now(), tipo: tipo, ref: ref, accion: accion,
-        ok: false, error: 'Supabase sin configurar',
-      ));
-      return const ResultadoConfirmacion(ok: false, mensaje: 'Supabase sin configurar');
+      await _registrar(
+        EntradaConfirmacion(
+          cuando: DateTime.now(),
+          tipo: tipo,
+          ref: ref,
+          accion: accion,
+          ok: false,
+          error: 'Supabase sin configurar',
+        ),
+      );
+      return const ResultadoConfirmacion(
+        ok: false,
+        mensaje: 'Supabase sin configurar',
+      );
     }
     final uri = Uri.parse('$raiz$path');
     final headers = <String, String>{
@@ -262,16 +304,23 @@ class ConfirmacionService {
     final ahora = DateTime.now();
     try {
       final cuerpo = json.encode(body);
-      final resp = await (metodo == 'PATCH'
-              ? _cliente.patch(uri, headers: headers, body: cuerpo)
-              : _cliente.post(uri, headers: headers, body: cuerpo))
-          .timeout(timeout);
+      final resp =
+          await (metodo == 'PATCH'
+                  ? _cliente.patch(uri, headers: headers, body: cuerpo)
+                  : _cliente.post(uri, headers: headers, body: cuerpo))
+              .timeout(timeout);
       final ok = resp.statusCode >= 200 && resp.statusCode < 300;
-      await _registrar(EntradaConfirmacion(
-        cuando: ahora, tipo: tipo, ref: ref, accion: accion,
-        ok: ok, statusCode: resp.statusCode,
-        error: ok ? null : _resumenError(resp.body),
-      ));
+      await _registrar(
+        EntradaConfirmacion(
+          cuando: ahora,
+          tipo: tipo,
+          ref: ref,
+          accion: accion,
+          ok: ok,
+          statusCode: resp.statusCode,
+          error: ok ? null : _resumenError(resp.body),
+        ),
+      );
       return ResultadoConfirmacion(
         ok: ok,
         statusCode: resp.statusCode,
@@ -279,10 +328,16 @@ class ConfirmacionService {
       );
     } catch (e) {
       debugPrint('Confirmacion: $tipo $accion fallo ($e).');
-      await _registrar(EntradaConfirmacion(
-        cuando: ahora, tipo: tipo, ref: ref, accion: accion,
-        ok: false, error: '${e.runtimeType}',
-      ));
+      await _registrar(
+        EntradaConfirmacion(
+          cuando: ahora,
+          tipo: tipo,
+          ref: ref,
+          accion: accion,
+          ok: false,
+          error: '${e.runtimeType}',
+        ),
+      );
       return ResultadoConfirmacion(ok: false, mensaje: '${e.runtimeType}');
     }
   }
@@ -315,7 +370,8 @@ class ConfirmacionService {
           .map((s) {
             try {
               return EntradaConfirmacion.fromJson(
-                  json.decode(s) as Map<String, dynamic>);
+                json.decode(s) as Map<String, dynamic>,
+              );
             } catch (_) {
               return null;
             }

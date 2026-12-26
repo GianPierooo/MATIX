@@ -38,7 +38,9 @@ Future<void> manejarTapRendicionCuentas({
   final svc = ConfirmacionService(cliente: cliente, supabaseUrl: supabaseUrl);
   try {
     await svc.confirmarTarea(
-      tareaId: tareaId, accion: accion, timeout: timeout,
+      tareaId: tareaId,
+      accion: accion,
+      timeout: timeout,
     );
   } finally {
     if (cliente == null) svc.cerrar();

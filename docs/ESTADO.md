@@ -243,12 +243,20 @@
 > notificación rehace la tarde, la noche y el cierre sin abrir la app. Lógica
 > en `avisosDeTareas` (`plan_avisos.dart`), pruebas en
 > `test/features/avisos/nada_mudo_test.dart`. Edge Function `recordatorios`
-> CAMBIADA EN EL REPO, SIN DESPLEGAR: deja de mandar por push los
-> recordatorios de tareas y eventos (los programa el teléfono; llegaban dos
-> veces), el briefing nombra las cosas como el resumen local y el cierre
-> nombra lo de hoy sin hora. Mientras `config_rituales` tenga activos
-> briefing, cierre y repaso, esos tres siguen llegando por push y el teléfono
-> no programa su copia.
+> CAMBIADA EN EL REPO, SIN DESPLEGAR: el briefing nombra las cosas como el
+> resumen local y el cierre nombra lo de hoy sin hora; compatible con la app
+> 495 (mismos payloads). El push de recordatorios de tareas y eventos SIGUE
+> PRENDIDO como respaldo (otro teléfono, app sin abrir, Honor que mata
+> alarmas) y no avisa lo hecho, borrado o archivado en otro teléfono; lo
+> movido avisa a su hora nueva. Puede llegar junto al local con la app
+> cerrada: compartir identidad no sirve (Android: las locales programadas se
+> pintan con `notify(id)` sin tag y FCM con su tag e id 0, nunca se pisan, y
+> reemplazar vuelve a sonar; iOS: lo mismo, y un local ya quitado vuelve) y
+> mandar solo a los teléfonos que no "tienen programado" perdería el aviso
+> justo cuando Honor mata la alarma. Con la app abierta, el push no se
+> muestra si su aviso local ya está a la vista (`pushYaVisible`). Mientras
+> `config_rituales` tenga activos briefing, cierre y repaso, esos tres llegan
+> por push y el teléfono no programa su copia (no salen los dos).
 
 > **Sin servidor, Fase 2 (CALENDARIO, 10-dic-2026):** eventos por Supabase
 > HECHO: `EventosRepository` es interfaz con implementación cerebro/Supabase

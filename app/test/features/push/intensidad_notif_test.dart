@@ -58,10 +58,14 @@ void main() {
     test('solo MÁXIMO habilita full-screen, ni siquiera intenso crítico', () {
       // El crítico solo escala a full-screen en máximo: en intenso sigue sin
       // tomar la pantalla.
-      expect(mecanismoDe(IntensidadNotif.intenso, critico: true).fullScreen,
-          isFalse);
-      expect(mecanismoDe(IntensidadNotif.medio, critico: true).fullScreen,
-          isFalse);
+      expect(
+        mecanismoDe(IntensidadNotif.intenso, critico: true).fullScreen,
+        isFalse,
+      );
+      expect(
+        mecanismoDe(IntensidadNotif.medio, critico: true).fullScreen,
+        isFalse,
+      );
     });
   });
 }

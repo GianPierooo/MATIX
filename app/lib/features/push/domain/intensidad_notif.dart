@@ -12,32 +12,31 @@ enum IntensidadNotif {
   maximo;
 
   static IntensidadNotif fromJson(String? s) => switch (s) {
-        'suave' => IntensidadNotif.suave,
-        'medio' => IntensidadNotif.medio,
-        'maximo' => IntensidadNotif.maximo,
-        _ => IntensidadNotif.intenso, // default ALTO
-      };
+    'suave' => IntensidadNotif.suave,
+    'medio' => IntensidadNotif.medio,
+    'maximo' => IntensidadNotif.maximo,
+    _ => IntensidadNotif.intenso, // default ALTO
+  };
 
   String toJson() => name;
 
   String get etiqueta => switch (this) {
-        IntensidadNotif.suave => 'Suave',
-        IntensidadNotif.medio => 'Medio',
-        IntensidadNotif.intenso => 'Intenso',
-        IntensidadNotif.maximo => 'Máximo',
-      };
+    IntensidadNotif.suave => 'Suave',
+    IntensidadNotif.medio => 'Medio',
+    IntensidadNotif.intenso => 'Intenso',
+    IntensidadNotif.maximo => 'Máximo',
+  };
 
   String get descripcion => switch (this) {
-        IntensidadNotif.suave =>
-          'Notificación estándar. Llega sin saltar ni insistir.',
-        IntensidadNotif.medio =>
-          'Salta arriba (heads-up) con sonido y vibración.',
-        IntensidadNotif.intenso =>
-          'Heads-up + se queda fija hasta resolver, y re-insiste si la ignoras.',
-        IntensidadNotif.maximo =>
-          'Lo crítico vencido aparece como alarma sobre lo que uses, '
-              're-insiste seguido y no se va hasta resolver.',
-      };
+    IntensidadNotif.suave =>
+      'Notificación estándar. Llega sin saltar ni insistir.',
+    IntensidadNotif.medio => 'Salta arriba (heads-up) con sonido y vibración.',
+    IntensidadNotif.intenso =>
+      'Heads-up + se queda fija hasta resolver, y re-insiste si la ignoras.',
+    IntensidadNotif.maximo =>
+      'Lo crítico vencido aparece como alarma sobre lo que uses, '
+          're-insiste seguido y no se va hasta resolver.',
+  };
 }
 
 // Canales Android por importancia. El heads-up lo decide la importancia del
@@ -80,27 +79,27 @@ class MecanismoNotif {
 MecanismoNotif mecanismoDe(IntensidadNotif i, {bool critico = false}) =>
     switch (i) {
       IntensidadNotif.suave => const MecanismoNotif(
-          canal: canalSuave,
-          headsUp: false,
-          persistente: false,
-          fullScreen: false,
-        ),
+        canal: canalSuave,
+        headsUp: false,
+        persistente: false,
+        fullScreen: false,
+      ),
       IntensidadNotif.medio => const MecanismoNotif(
-          canal: canalAvisos,
-          headsUp: true,
-          persistente: false,
-          fullScreen: false,
-        ),
+        canal: canalAvisos,
+        headsUp: true,
+        persistente: false,
+        fullScreen: false,
+      ),
       IntensidadNotif.intenso => const MecanismoNotif(
-          canal: canalAvisos,
-          headsUp: true,
-          persistente: true,
-          fullScreen: false,
-        ),
+        canal: canalAvisos,
+        headsUp: true,
+        persistente: true,
+        fullScreen: false,
+      ),
       IntensidadNotif.maximo => MecanismoNotif(
-          canal: critico ? canalCritico : canalAvisos,
-          headsUp: true,
-          persistente: true,
-          fullScreen: critico,
-        ),
+        canal: critico ? canalCritico : canalAvisos,
+        headsUp: true,
+        persistente: true,
+        fullScreen: critico,
+      ),
     };

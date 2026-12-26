@@ -32,7 +32,9 @@ Future<void> manejarTapAsistencia({
   final svc = ConfirmacionService(cliente: cliente, supabaseUrl: supabaseUrl);
   try {
     await svc.confirmarAsistencia(
-      eventoId: eventoId, accion: accion, timeout: timeout,
+      eventoId: eventoId,
+      accion: accion,
+      timeout: timeout,
     );
   } finally {
     if (cliente == null) svc.cerrar();

@@ -982,6 +982,20 @@ class NotificacionesService {
     }
   }
 
+  /// Notificaciones a la vista ahora mismo (id y, en iPhone, payload). Si
+  /// el sistema no deja leerlas, ninguna (así el push se muestra igual).
+  Future<List<({int? id, String? payload})>> visibles() async {
+    if (kIsWeb) return const [];
+    if (!_inicializado) await inicializar();
+    try {
+      final l = await _plugin.getActiveNotifications();
+      return [for (final n in l) (id: n.id, payload: n.payload)];
+    } catch (e) {
+      debugPrint('Notif: no pude leer las visibles ($e).');
+      return const [];
+    }
+  }
+
   /// Ids programados ahora mismo en el sistema.
   Future<List<int>> pendientes() async {
     if (kIsWeb) return const [];

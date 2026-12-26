@@ -197,3 +197,24 @@ test("pendientesDeHoy: lo de hoy sin hora entra al cierre", () => {
   assert.equal(pendientesDeHoy([], AHORA), "");
   assert.equal(enumerar(["a", "b"]), "a y b");
 });
+
+// Hecha, movida o borrada en el OTRO teléfono: el push lee la base de ese
+// minuto, así que no avisa (o avisa a la hora nueva).
+test("seleccionar: lo hecho, borrado o movido en otro teléfono no avisa", () => {
+  const r = "2026-12-10T20:00:00Z"; // = AHORA
+  const tareas = [
+    { id: "hecha", titulo: "A", recordar_en: r, completada: true },
+    { id: "papelera", titulo: "B", recordar_en: r, eliminado_en: "2026-12-10T19:00:00Z" },
+    { id: "archivada", titulo: "C", recordar_en: r, archivada_en: "2026-12-10T19:00:00Z" },
+    { id: "movida", titulo: "D", recordar_en: "2026-12-11T14:00:00Z" }, // mañana 9:00
+    { id: "viva", titulo: "E", recordar_en: r, completada: false },
+  ];
+  const eventos = [
+    { id: "ev-borrado", titulo: "F", recordar_en: r, eliminado_en: "2026-12-10T19:00:00Z" },
+  ];
+  const ids = seleccionar(tareas, eventos, new Set(), AHORA).map((x) => x.entidadId);
+  assert.deepEqual(ids, ["viva"]);
+  // La movida avisa a su hora nueva, no a la vieja.
+  const manana = new Date("2026-12-11T14:00:00Z");
+  assert.deepEqual(seleccionar(tareas, [], new Set(), manana).map((x) => x.entidadId), ["movida"]);
+});
