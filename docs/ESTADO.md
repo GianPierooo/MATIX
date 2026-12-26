@@ -890,6 +890,10 @@
 > atrás, voz de noche, respuestas en partes con "¿sigo?", repite/más
 > bajo/para, "acuérdame de..." con borra, hora del plan y alarma de mañana,
 > soltar la pantalla a los 20 min dormido, cero repintados atenuado o dormido.
+> Remates: alarmas por voz confirmadas con día y parte del día; "borra" solo
+> quita lo último dictado en esa charla; aviso sin internet según el teléfono.
+> Bancos sellados (agentes sin ver el código, una medida): 27/40 y 32/40,
+> ninguna alarma con hora equivocada.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

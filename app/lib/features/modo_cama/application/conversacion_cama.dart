@@ -76,11 +76,14 @@ enum Vibra { escucha, deja }
 
 /// Lo que quedó guardado con "acuérdame de ...".
 class RecordadoCama {
-  const RecordadoCama(this.corto, {this.deshacer});
+  const RecordadoCama(this.corto, {this.deshacer, this.enReloj = false});
 
   /// "Comprar pan, mañana".
   final String corto;
   final Future<void> Function()? deshacer;
+
+  /// Una alarma que quedó en el Reloj del teléfono (si no, es un aviso).
+  final bool enReloj;
 }
 
 /// Lo que respondió el asistente de siempre.
@@ -198,9 +201,14 @@ const kNoOi = 'No te oí. Toca y háblame cuando diga Te escucho.';
 const kSinPermiso =
     'Necesito el permiso del micrófono. Dámelo en Ajustes del teléfono y '
     'vuelve a tocar.';
-const kSinReconocedor =
-    'Sin internet no te oigo. Descarga el español en el dictado de Google '
-    'y te oiré sin red.';
+
+/// Sin internet y sin dictado en el teléfono: qué hacer, según el teléfono.
+String avisoSinReconocedor([TargetPlatform? plataforma]) =>
+    (plataforma ?? defaultTargetPlatform) == TargetPlatform.iOS
+    ? 'Sin internet no te oigo. Conéctate y toca otra vez.'
+    : 'Sin internet no te oigo. Baja el español en Dictado de Google.';
+
+String get kSinReconocedor => avisoSinReconocedor();
 const kOcupado =
     'El micrófono lo está usando otra app o una llamada. Prueba en un rato.';
 const kErrorVoz = 'No te pude escuchar bien. Toca otra vez para intentarlo.';
@@ -241,6 +249,9 @@ class ConversacionCama {
   /// Cómo deshacer lo recién guardado ("di borra").
   Future<void> Function()? _deshacer;
 
+  /// Lo último se acaba de guardar: también vale "no" o "eso no".
+  bool _deshacerFresco = false;
+
   SuenoCama? _sueno;
   bool _ofrecioDormir = false;
 
@@ -277,6 +288,7 @@ class ConversacionCama {
     _turno++;
     _pendientes = const [];
     _deshacer = null;
+    _deshacerFresco = false;
     await _p.oido.cancelar();
     await _p.voz.detener();
     _poner(_e.copyWith(fase: FaseCama.reposo));
@@ -292,6 +304,9 @@ class ConversacionCama {
 
   Future<void> _conversar(int yo, String? primera) async {
     _esperaba = false;
+    // "borra" vale solo dentro de una misma charla.
+    _deshacer = null;
+    _deshacerFresco = false;
     var limite = kEscuchaPrimera;
     var dicho = primera;
     for (var vuelta = 0; vuelta < kMaxVueltas && _vigente(yo); vuelta++) {
@@ -314,6 +329,7 @@ class ConversacionCama {
         if (dicho.isEmpty) {
           _pendientes = const [];
           _deshacer = null;
+          _deshacerFresco = false;
           return _reposo(yo, ayuda: vuelta == 0 ? kNoOi : null);
         }
       }
@@ -330,9 +346,16 @@ class ConversacionCama {
   Future<bool> _atender(int yo, String dicho) async {
     final pendientes = _pendientes;
     final deshacer = _deshacer;
+    final fresco = _deshacerFresco;
     _pendientes = const [];
-    _deshacer = null;
-    if (deshacer != null && esBorrar(dicho)) return _borrar(yo, deshacer);
+    _deshacerFresco = false;
+    // "borra" quita solo lo último que dictó en esta charla. "no" o "eso no"
+    // valen solo justo después de guardarlo.
+    if (deshacer != null &&
+        (esBorrarClaro(dicho) || (fresco && esBorrar(dicho)))) {
+      _deshacer = null;
+      return _borrar(yo, deshacer);
+    }
     final r = rutaCama(dicho, ahoraLima(_ahora));
     if (pendientes.isNotEmpty) {
       final si = siONoCama(dicho);
@@ -390,6 +413,20 @@ class ConversacionCama {
         final guardar = _p.recordar;
         if (guardar != null) return _recordar(yo, guardar, r.cosa!);
         return _asistente(yo, dicho, r.frase);
+      case RutaCama.alarma:
+        final guardar = _p.recordar;
+        if (guardar != null) return _alarma(yo, guardar, r.cosa!);
+        return _asistente(yo, dicho, r.frase);
+      case RutaCama.borrarOtra:
+        await _decir(
+          yo,
+          deshacer == null
+              ? 'Aquí solo borro lo último que me dictes. Lo demás, mañana '
+                    'en la app.'
+              : 'Solo puedo borrar lo último que me dictaste: dime borra.',
+        );
+        _deshacer = deshacer;
+        return deshacer != null;
       case RutaCama.asistente:
         return _asistente(yo, dicho, r.frase);
     }
@@ -480,6 +517,44 @@ class ConversacionCama {
     );
     if (!_vigente(yo)) return false;
     _deshacer = des;
+    _deshacerFresco = des != null;
+    return true;
+  }
+
+  /// Pone la alarma y repite día y hora con su parte del día: una hora mal
+  /// entendida es el peor error, así se nota al oírla.
+  Future<bool> _alarma(
+    int yo,
+    Future<RecordadoCama> Function(Cosa) guardar,
+    Cosa cosa,
+  ) async {
+    _poner(_e.copyWith(fase: FaseCama.pensando));
+    final cuando = cuandoAlarma(cosa.inicio!, ahoraLima(_ahora));
+    RecordadoCama g;
+    try {
+      g = await guardar(cosa);
+    } catch (_) {
+      if (!_vigente(yo)) return false;
+      await _decir(
+        yo,
+        'No pude poner la alarma de $cuando. Ponla en el Reloj, por si acaso.',
+      );
+      return false;
+    }
+    if (!_vigente(yo)) return false;
+    final des = g.deshacer;
+    final texto = g.enReloj
+        ? 'Te abrí el Reloj con la alarma para $cuando. Mira que quede '
+              'encendida.'
+        : 'Te aviso $cuando con una notificación. No suena fuerte: para eso '
+              'usa la alarma de Sueño.';
+    await _decir(
+      yo,
+      '$texto${des == null ? '' : ' Si no era esa hora, di borra.'}',
+    );
+    if (!_vigente(yo)) return false;
+    _deshacer = des;
+    _deshacerFresco = des != null;
     return true;
   }
 

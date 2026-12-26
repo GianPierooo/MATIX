@@ -84,6 +84,19 @@ Entrada: Sueño > tarjeta "Modo cama" > Abrir. Código en
   - Sin cargador: no hay forma de saberlo sin una dependencia nueva, así que
     la pantalla se suelta sola (vuelve a apagarse como siempre) a los 20 min
     de "buenas noches" o a los 60 min sin tocar. Un toque la prende.
+  - Alarmas: "despiértame a las 6", "me levanto a las cinco y media" o
+    "cambia la alarma pa las 7" se ponen y se confirman repitiendo día y
+    parte del día ("mañana domingo a las 6 y 30 de la mañana"); poner una
+    hora equivocada es el peor error, así se nota al oírla. Sin hora, el
+    asistente la pregunta.
+  - "borra" quita solo lo último que dictó en esa charla (aunque haya otra
+    pregunta en medio); "no" o "eso no" valen solo justo después. Pedir
+    borrar otra cosa ("borra la tarea del gym") nunca va al asistente.
+  - Muletillas de noche ("pe", "causa", "porfa", "nomás", "oye ya", "para
+    para") y el porqué ("baja la voz que mi vieja duerme") no cambian la
+    orden.
+  - Banco sellado: 40 frases escritas por un agente que no vio el código,
+    medidas una vez (ver docs/ESTADO.md y el informe de la ronda 3).
   - Medidas (pruebas): frases de noche bien entendidas 28/44 antes, 44/44
     después (las reglas se ajustaron con ese mismo corpus). Cuadros por
     minuto: antes 3750 abierta, atenuada y dormida; ahora 2870 abierta, 0

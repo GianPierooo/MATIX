@@ -202,14 +202,14 @@ final _fases = <(String, EstadoCama)>[
     ),
   ),
   ('Dormido', const EstadoCama(matix: kAyudaCama)),
-  ('Aviso sin internet', const EstadoCama(matix: kSinReconocedor)),
+  ('Aviso sin internet', EstadoCama(matix: kSinReconocedor)),
   (
     'Letra grande',
     const EstadoCama(
       fase: FaseCama.hablando,
       dijiste: 'qué tengo mañana',
       matix:
-          'Mañana tienes 4 cosas: Clase de prueba a las 9 am. Hay 3 partes '
+          'Mañana tienes 4 cosas: Clase de prueba a las 9 am. Y 3 cosas '
           'más. ¿Sigo?',
     ),
   ),

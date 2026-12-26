@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/asistente/entender/entender.dart';
 import 'package:matix/features/matix/data/dictado_nativo_service.dart';
 import 'package:matix/features/modo_cama/application/conversacion_cama.dart';
 import 'package:matix/features/modo_cama/application/puertos_cama.dart';
+import 'package:matix/features/modo_cama/domain/ruta_cama.dart' show colaSigo;
 import 'package:matix/features/modo_cama/domain/sueno_cama.dart';
 
 import 'fakes_cama.dart';
@@ -30,6 +32,7 @@ class Noche {
   final guardadas = <Cosa>[];
   final vibras = <Vibra>[];
   int deshechas = 0;
+  final borradas = <String>[];
   int dormir = 0;
   int ambiente = 0;
 
@@ -49,7 +52,10 @@ class Noche {
         guardadas.add(c);
         return RecordadoCama(
           '${c.titulo}, mañana',
-          deshacer: () async => deshechas++,
+          deshacer: () async {
+            deshechas++;
+            borradas.add(c.titulo);
+          },
         );
       },
       sueno: () async => sueno,
@@ -165,6 +171,76 @@ void main() {
       expect(n.voz.dichos.last, 'Listo, lo borré.');
     });
 
+    test(
+      'borra quita lo último dictado aunque haya otra pregunta en medio',
+      () async {
+        final n = Noche([
+          const OidoTexto('acuérdame de comprar pan'),
+          const OidoTexto('qué tengo mañana'),
+          const OidoTexto('borra'),
+        ]);
+        await n.c.tocar();
+        expect(n.borradas, ['Comprar pan']);
+      },
+    );
+
+    test('con dos dictados, borra solo quita el último', () async {
+      final n = Noche([
+        const OidoTexto('acuérdame de comprar pan'),
+        const OidoTexto('acuérdame de llamar a Ana'),
+        const OidoTexto('borra'),
+        const OidoTexto('borra'),
+      ]);
+      await n.c.tocar();
+      expect(n.borradas, hasLength(1));
+      expect(n.borradas.single, isNot(contains('pan')));
+      expect(n.borradas.single, contains('Ana'));
+      expect(n.deshechas, 1);
+    });
+
+    test('"no" a otra cosa no borra lo dictado', () async {
+      final largo =
+          'Mañana tienes 4 cosas:\nClase de prueba a las 9 am\n'
+          'Almuerzo con Ana a la 1 pm\nPagar la luz antes de las 6 pm sin '
+          'falta porque vence\nGimnasio a las 7 pm con la rutina de piernas '
+          'completa y estiramiento';
+      final n = Noche([
+        const OidoTexto('acuérdame de comprar pan'),
+        const OidoTexto('qué tengo mañana'),
+        const OidoTexto('no'),
+      ], respuesta: largo);
+      await n.c.tocar();
+      expect(n.deshechas, 0);
+      expect(n.voz.dichos.last, 'Va.');
+    });
+
+    test('borra en otra charla no toca lo de la anterior', () async {
+      final n = Noche([
+        const OidoTexto('acuérdame de comprar pan'),
+        const OidoTexto(''),
+        const OidoTexto('borra'),
+      ]);
+      await n.c.tocar();
+      await n.c.tocar();
+      expect(n.deshechas, 0);
+      expect(n.preguntas, isEmpty);
+      expect(n.voz.dichos.last, startsWith('Aquí solo borro lo último'));
+    });
+
+    test('borrar otra cosa nunca va al asistente ni deshace', () async {
+      for (final f in [
+        'borra la tarea del gym',
+        'elimina mis tareas',
+        'cancela la alarma',
+        'borra',
+      ]) {
+        final n = Noche([OidoTexto(f)]);
+        await n.c.tocar();
+        expect(n.preguntas, isEmpty, reason: f);
+        expect(n.deshechas, 0, reason: f);
+      }
+    });
+
     test('si se calla, queda guardado', () async {
       final n = Noche([const OidoTexto('recuérdame llamar a mi mamá mañana')]);
       await n.c.tocar();
@@ -248,13 +324,67 @@ void main() {
       expect(alarmaDeManana([DateTime.utc(2026, 12, 28, 11)], _ahora), isNull);
     });
 
-    test(
-      '"me despierto a las 7" se le pide al asistente como alarma',
-      () async {
-        final n = Noche([const OidoTexto('me despierto a las 7')]);
-        await n.c.tocar();
-        expect(n.preguntas, ['despiértame mañana a las 7']);
-      },
-    );
+    test('"me despierto a las 7" pone la alarma y repite día y hora', () async {
+      final n = Noche([const OidoTexto('me despierto a las 7')]);
+      await n.c.tocar();
+      expect(n.preguntas, isEmpty);
+      expect(n.guardadas.single.tipo, TipoCosa.alarma);
+      expect(n.guardadas.single.inicio!.hour, 7);
+      expect(
+        n.voz.dichos.first,
+        contains('mañana domingo a las 7 de la mañana'),
+      );
+      expect(n.voz.dichos.first, endsWith('Si no era esa hora, di borra.'));
+    });
+
+    test('alarma: la hora se dice con su parte del día', () async {
+      final n = Noche([const OidoTexto('despiértame a las seis y media')]);
+      await n.c.tocar();
+      expect(
+        n.voz.dichos.first,
+        contains('mañana domingo a las 6 y 30 de la mañana'),
+      );
+    });
+
+    test('alarma sin hora: el asistente la pregunta', () async {
+      final n = Noche([const OidoTexto('ponme una alarma')]);
+      await n.c.tocar();
+      expect(n.guardadas, isEmpty);
+      expect(n.preguntas, hasLength(1));
+    });
+
+    test('día y parte del día de una alarma', () {
+      final a = DateTime(2026, 12, 26, 23, 10);
+      expect(
+        cuandoAlarma(DateTime(2026, 12, 27, 5, 40), a),
+        'mañana domingo a las 5 y 40 de la mañana',
+      );
+      expect(
+        cuandoAlarma(DateTime(2026, 12, 27, 1), a),
+        'mañana domingo a la 1 de la madrugada',
+      );
+      expect(
+        cuandoAlarma(DateTime(2026, 12, 26, 23, 30), a),
+        'hoy a las 11 y 30 de la noche',
+      );
+      expect(
+        cuandoAlarma(DateTime(2026, 12, 29, 12), a),
+        'el martes a las 12 del mediodía',
+      );
+    });
+  });
+
+  test('el aviso sin internet según el teléfono, corto', () {
+    final a = avisoSinReconocedor(TargetPlatform.android);
+    final i = avisoSinReconocedor(TargetPlatform.iOS);
+    expect(a, contains('Dictado de Google'));
+    expect(i, isNot(contains('Google')));
+    expect(a.length, lessThan(70));
+    expect(i.length, lessThan(70));
+  });
+
+  test('"¿sigo?" con cosas, no partes', () {
+    expect(colaSigo(1), ' Y una cosa más. ¿Sigo?');
+    expect(colaSigo(3), ' Y 3 cosas más. ¿Sigo?');
   });
 }

@@ -57,3 +57,35 @@ String textoBuenasNoches(SuenoCama s) {
 
 const kYaEsHora =
     'Ya es tu hora de dormir. Cuando quieras, dime buenas noches.';
+
+const _diasCama = [
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
+  'domingo',
+];
+
+/// "mañana a las 6 y 30 de la mañana": día y parte del día siempre, para que
+/// una hora mal entendida se note al oírla. [a] y [ahora] en hora de Lima.
+String cuandoAlarma(DateTime a, DateTime ahora) {
+  final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+  final dia = DateTime(a.year, a.month, a.day).difference(hoy).inDays;
+  final cuando = switch (dia) {
+    0 => 'hoy',
+    1 => 'mañana ${_diasCama[a.weekday - 1]}',
+    _ => 'el ${_diasCama[a.weekday - 1]}',
+  };
+  final h12 = a.hour % 12 == 0 ? 12 : a.hour % 12;
+  final hora = a.minute == 0 ? '$h12' : '$h12 y ${a.minute}';
+  final parte = switch (a.hour) {
+    < 5 => 'de la madrugada',
+    < 12 => 'de la mañana',
+    12 => 'del mediodía',
+    < 19 => 'de la tarde',
+    _ => 'de la noche',
+  };
+  return '$cuando ${h12 == 1 ? 'a la' : 'a las'} $hora $parte';
+}

@@ -180,6 +180,7 @@ Future<RecordadoCama> recordarDeVerdad(Ref ref, Cosa cosa) async {
   final des = g.deshacer;
   return RecordadoCama(
     g.corto ?? g.mensaje,
+    enReloj: g.herramienta == 'poner_alarma',
     deshacer: des == null
         ? null
         : () async {

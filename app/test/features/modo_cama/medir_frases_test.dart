@@ -22,6 +22,8 @@ String despues(String d) {
     RutaCama.seguir => 'seguir',
     RutaCama.recordar => 'recordar',
     RutaCama.consultaAlarma => 'pregunta',
+    RutaCama.alarma => 'alarma',
+    RutaCama.borrarOtra => 'borrar',
     RutaCama.asistente => _asistente(r.frase),
   };
 }
