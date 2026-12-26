@@ -51,6 +51,8 @@ class Charla {
     this.nota,
     this.mensual = false,
     this.separado,
+    this.temprano = false,
+    this.aviso = true,
     List<String>? pasos,
     List<Pregunta>? cola,
     this.actual,
@@ -84,6 +86,12 @@ class Charla {
   String? nota;
   bool mensual;
 
+  /// Dijo "temprano" sin hora.
+  bool temprano;
+
+  /// Si lo que tenga hora lleva su aviso previo (lo apagó en la hoja).
+  bool aviso;
+
   /// El rato separado en la agenda.
   DateTime? separado;
 
@@ -115,6 +123,8 @@ class Charla {
     'nota': nota,
     'mensual': mensual,
     'separado': separado?.toIso8601String(),
+    'temprano': temprano,
+    'aviso': aviso,
     'pasos': pasos,
     'nPasos': nPasos,
     'cola': [for (final p in cola) p.name],
@@ -139,6 +149,8 @@ class Charla {
     nota: j['nota'] as String?,
     mensual: j['mensual'] == true,
     separado: _f(j['separado']),
+    temprano: j['temprano'] == true,
+    aviso: j['aviso'] != false,
     pasos: (j['pasos'] as List? ?? const []).cast<String>().toList(),
     nPasos: j['nPasos'] as int? ?? 0,
     cola: [
@@ -167,9 +179,6 @@ const _plan = <Asunto, List<Pregunta>>{
 
 final _mensuales = RegExp(
   r'\b(?:luz|agua|gas|internet|cable|telefono|celular|plan|alquiler|renta|cuota|tarjeta|mensualidad|pension|netflix|spotify|suscripcion|gym|gimnasio|seguro|recibo|recibos|mantenimiento|arbitrios|prestamo|colegio|universidad)\b',
-);
-final _conPrecio = RegExp(
-  r'\b(?:regalos?|zapatillas?|zapatos|celular|laptop|computadora|tablet|audifonos|reloj|ropa|casaca|polos?|pantalon(?:es)?|jean|terno|vestido|mochila|maleta|muebles?|cama|colchon|escritorio|silla|mesa|monitor|televisor|tele|refrigeradora|cocina|lavadora|microondas|bicicleta|moto|carro|perfume|lentes|camara|parlante|impresora|licuadora|pasajes?|entradas?|consola|teclado|mouse|cargador|disco)\b',
 );
 final _yaDiceLugar = RegExp(
   r'\sen\s+(?:el|la|los|las|mi|su|casa|un|una)?\s*[a-z]{3,}|\b(?:zoom|meet|teams|videollamada|virtual|llamada|online)\b',
@@ -202,7 +211,7 @@ List<Pregunta> planPreguntas(Charla c, Habitos h, {bool recurrente = false}) {
       case Pregunta.repite:
         if (!_mensuales.hasMatch(n)) continue;
       case Pregunta.tope:
-        if (!_conPrecio.hasMatch(n)) continue;
+        if (!conPrecio.hasMatch(n)) continue;
       case Pregunta.duracion:
         // Ya sabe cuánto suele tomarte: no pregunta.
         final d = h.duracion(c.asunto);

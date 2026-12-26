@@ -9,6 +9,7 @@ import '../../hoy/domain/aviso_hoy.dart';
 import '../../planificador/application/plan_dia_controller.dart';
 import '../../tareas/providers/tareas_providers.dart';
 import '../../universidad/providers/universidad_providers.dart';
+import '../aprendizaje/aprendizaje_providers.dart';
 import 'conversador.dart';
 import 'habitos.dart';
 import 'habitos_repository.dart';
@@ -68,6 +69,7 @@ final conversadorProvider = Provider<Conversador>(
     eventos: ref.watch(eventosRepositoryProvider),
     habitos: ref.watch(habitosRepoProvider),
     agenda: ref.watch(agendaLibreProvider),
+    aprendizaje: ref.watch(aprendizajeRepoProvider),
     encendida: () => ref.read(mePreguntaProvider.future),
     categorias: () async => {
       for (final c in await ref.read(categoriasProvider.future)) c.id: c.nombre,

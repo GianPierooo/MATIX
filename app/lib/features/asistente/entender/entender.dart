@@ -15,6 +15,7 @@ import '../nlu/tema_pregunta.dart' show esPreguntaSuelta;
 import '../../finanzas/domain/deudas.dart';
 import 'cosa.dart';
 import 'dicho.dart';
+import 'hora_dudosa.dart';
 import 'restriccion.dart';
 import 'separar.dart';
 import 'tiempo.dart';
@@ -37,7 +38,8 @@ final _todoFue = RegExp(
 );
 
 List<Cosa> entender(String texto, DateTime ahora) => [
-  for (final linea in lineasDichas(texto)) ..._entenderLinea(linea, ahora),
+  for (final linea in lineasDichas(texto))
+    for (final c in _entenderLinea(linea, ahora)) resolverMitad(c),
 ];
 
 /// Un salto de línea separa siempre: lo de una línea no pasa a otra. Siguen
@@ -1394,6 +1396,11 @@ _Cuando _cuando(
       franja = f[1] == 'manana' ? 'mañana' : f[1];
       suelto.removeWhere((x) => _reFranjaSola.hasMatch(normFecha(x)));
     }
+    // "mañana temprano": en la mañana, y la hora se pregunta.
+    if (franja == null && suelto.any((x) => reTemprano.hasMatch(normFecha(x)))) {
+      franja = 'mañana';
+      suelto.removeWhere((x) => reTemprano.hasMatch(normFecha(x)));
+    }
   } else if (deOtro == null && !hayNumero && dia == null) {
     final f = usados
         .map((t) => RegExp(r'esta\s+(manana|tarde|noche)').firstMatch(n.substring(t.ini, t.fin)))
@@ -1467,7 +1474,7 @@ _Cuando _cuando(
   final nt = normFecha(titulo);
   if (conHora &&
       !RegExp(r'[ap]m\b|de la |en la |mediod').hasMatch(normFecha(dicha))) {
-    // Una cena a las 8 es de noche; un desayuno, de mañana.
+    // La cena o el desayuno los decide `resolverMitad`, con la otra a un toque.
     final h = RegExp(
       r'a las? (\d{1,2})(?::\d{2})?(?!\d)',
     ).firstMatch(normFecha(dicha));
@@ -1475,13 +1482,7 @@ _Cuando _cuando(
     if (k >= 1 && k <= 12) {
       if (k >= 6 && RegExp(r'\bturno\s+(?:de\s+)?noche\b').hasMatch(nt)) {
         dicha = dicha.replaceRange(h!.end, h.end, 'pm');
-      } else if (RegExp(
-            r'\b(?:cena|ceno|cenar|fiesta|pichanga|concierto|tono|juerga|chelas)\b',
-          ).hasMatch(nt) &&
-          k >= 7) {
-        dicha = dicha.replaceRange(h!.end, h.end, 'pm');
-      } else if (RegExp(r'\b(?:desayun|amanecer)').hasMatch(nt) ||
-          k >= 5 && RegExp(r'\btemprano\b').hasMatch(normFecha(dicha))) {
+      } else if (k >= 5 && RegExp(r'\btemprano\b').hasMatch(normFecha(dicha))) {
         dicha = dicha.replaceRange(h!.end, h.end, 'am');
       }
     }
@@ -1526,6 +1527,9 @@ final _reFranjaSola = RegExp(
   r'(?:^|\s)(?:(?:en|por)\s+la|esta)\s+(manana|tarde|noche)$',
 );
 
+/// "temprano", "a primera hora": en la mañana, sin hora todavía.
+final reTemprano = RegExp(r'\b(?:temprano|primera\s+hora)\b');
+
 final _reMesSuelto = RegExp('(?<![a-z])$mesSuelto(?![a-z0-9])');
 
 /// "para febrero" → "el 28 de febrero"; "a mediados de enero" → "el 15 de
@@ -1565,13 +1569,21 @@ String _mesDicho(String s, DateTime ahora) {
 
 /// El día y la hora de una respuesta suelta ("el viernes en la tarde", "a las
 /// 4", "para febrero"), con lo que sobra de la frase.
-({DateTime? dia, DateTime? inicio, String? franja, String resto, bool recurrente})
+({
+  DateTime? dia,
+  DateTime? inicio,
+  DateTime? alternativa,
+  String? franja,
+  String resto,
+  bool recurrente,
+})
 leerCuando(String texto, DateTime ahora) {
   final q = _cuando('x ${prepararDicho(texto, ahora)}', ahora, const []);
   final l = q.lectura;
   return (
     dia: l == null ? null : _soloDia(l.inicio),
     inicio: q.conHora ? l?.inicio : null,
+    alternativa: q.conHora ? l?.alternativa : null,
     franja: q.franja,
     resto: q.titulo.replaceFirst(RegExp(r'^[xX]\b[\s,]*'), '').trim(),
     recurrente: l?.recurrencia != null,
@@ -1714,6 +1726,14 @@ String _limpiarTitulo(String s) {
       .replaceAll(RegExp(r'\s+'), ' ')
       .replaceAll(RegExp(r'\s+,'), ',')
       .trim();
+  // "..., así que para marzo máximo" sin la fecha: no queda nada que decir.
+  r = r.replaceFirst(
+    RegExp(
+      r'[\s,]+(?:as[ií]\s+que|por\s+lo\s+que|o\s+sea(?:\s+que)?)(?:[\s,]+(?:para|antes|m[aá]ximo|m[ií]nimo|a\s+m[aá]s\s+tardar|tiene\s+que\s+ser))*[\s,.]*$',
+      caseSensitive: false,
+    ),
+    '',
+  );
   r = r.replaceFirst(_bordeFin, '').replaceFirst(_bordeIni, '');
   r = r.replaceAll(RegExp(r'\s+es\s+(?=con\b|en\b|de\b)'), ' ').trim();
   return r.isEmpty ? s.trim() : _mayus(r);

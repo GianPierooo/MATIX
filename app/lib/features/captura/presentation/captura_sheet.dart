@@ -498,7 +498,12 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet> {
       // Una sola cosa a la que le falta algo útil: ya está guardada, y se
       // pregunta en una hoja corta.
       final q = hechas.length == 1 && ts.length == 1
-          ? await primeraPregunta(cont, ts.single.cosa, hechas.single)
+          ? await primeraPregunta(
+              cont,
+              ts.single.cosa,
+              hechas.single,
+              aviso: _aviso,
+            )
           : null;
       if (mounted) nav.pop();
       if (q == null || !nav.mounted) {

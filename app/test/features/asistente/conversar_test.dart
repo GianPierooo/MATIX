@@ -8,6 +8,7 @@ import 'package:matix/features/asistente/conversar/habitos_repository.dart';
 import 'package:matix/features/asistente/conversar/respuestas.dart';
 import 'package:matix/features/asistente/conversar/seguimiento.dart';
 import 'package:matix/features/asistente/entender/cosa.dart';
+import 'package:matix/features/eventos/domain/evento.dart';
 import 'package:matix/features/matix/data/matix_chat_repository.dart';
 import 'package:matix/features/tareas/domain/tarea.dart';
 
@@ -24,6 +25,97 @@ void main() {
 
   List<String> botones() => m.ultimo.opciones?.opciones ?? const [];
   Future<Tarea> unica() async => (await m.tareas.listar()).single;
+
+  Future<Evento> evento() async => (await m.eventos.listar()).last;
+
+  group('mismo aviso previo, diga la hora cuando la diga', () {
+    test('tarea: 15 minutos, desde el inicio o respondiendo', () async {
+      await di('llamar al banco mañana a las 4');
+      final deUna = await unica();
+      m = MundoVoz(conversa: true);
+      await di('llamar al banco');
+      expect((await unica()).recordarEn, isNull);
+      expect(await di('mañana a las 4'), contains('15 minutos antes'));
+      final despues = await unica();
+      expect(despues.venceEn, deUna.venceEn);
+      expect(despues.recordarEn, deUna.recordarEn);
+      expect(
+        despues.venceEn!.difference(despues.recordarEn!),
+        const Duration(minutes: 15),
+      );
+    });
+
+    test('reunión: 10 minutos aunque nazca sin fecha', () async {
+      await di('reunión con Ana el martes a las 3');
+      final deUna = await evento();
+      m = MundoVoz(conversa: true);
+      await di('reunión con Ana');
+      expect(await di('el martes a las 3'), contains('10 minutos antes'));
+      final despues = await evento();
+      expect(despues.iniciaEn, deUna.iniciaEn);
+      expect(despues.recordatorioOffsetMin, 10);
+      expect(deUna.recordatorioOffsetMin, 10);
+    });
+
+    test('Deshacer también quita el aviso', () async {
+      await di('llamar al banco');
+      await di('mañana a las 4');
+      await m.ultimo.deshacer!.ejecutar();
+      final quedan = await m.tareas.listar();
+      expect(quedan.where((t) => t.recordarEn != null), isEmpty);
+    });
+  });
+
+  group('hora que puede ser mañana o noche', () {
+    test('pregunta con botones y la respuesta mueve hora y aviso', () async {
+      expect(
+        await di('reunión con Ana el martes a las 7'),
+        contains('¿7 de la mañana o de la noche?'),
+      );
+      expect(botones(), ['7 de la mañana', '7 de la noche', 'Así está bien']);
+      await di('de la noche');
+      final e = await evento();
+      expect(fechas.ahoraLima(e.iniciaEn).hour, 19);
+      expect(e.recordatorioOffsetMin, 10);
+    });
+
+    test('con dos respuestas iguales ya no pregunta', () async {
+      for (final f in ['Ana el martes', 'Luis el miércoles']) {
+        await di('reunión con $f a las 7');
+        expect(botones(), contains('7 de la noche'));
+        await di('7 de la noche');
+        await di('Así está bien');
+      }
+      final r = await di('reunión con Pepe el jueves a las 7');
+      expect(r, isNot(contains('de la mañana o')));
+      expect(fechas.ahoraLima((await evento()).iniciaEn).hour, 19);
+    });
+
+    test('con pista no pregunta y deja la otra a un toque', () async {
+      final r = await di('cena con Ana mañana a las 8');
+      expect(r, isNot(contains('de la mañana o')));
+      expect(fechas.ahoraLima((await evento()).iniciaEn).hour, 20);
+      expect(m.ultimo.correcciones.map((c) => c.etiqueta), contains('8 am'));
+      m = MundoVoz(conversa: true);
+      expect(
+        await di('reunión con Ana el martes a las 7 de la noche'),
+        isNot(contains('de la mañana o')),
+      );
+    });
+
+    test('temprano no inventa hora: la pregunta y pone el aviso', () async {
+      expect(
+        await di('mañana temprano ir al mercado'),
+        contains('Temprano, ¿a qué hora?'),
+      );
+      expect((await unica()).titulo, 'Ir al mercado');
+      await di('a las 6 y media');
+      final t = await unica();
+      final v = fechas.ahoraLima(t.venceEn!);
+      expect((v.day, v.hour, v.minute), (18, 6, 30));
+      expect(t.venceEn!.difference(t.recordarEn!).inMinutes, 15);
+    });
+  });
 
   group('preguntar', () {
     test('guarda primero y siempre deja salir con Así está bien', () async {

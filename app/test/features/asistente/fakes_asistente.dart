@@ -57,6 +57,7 @@ class MemTareas implements TareasRepository {
     int? dia,
     String? nota,
     String? cat,
+    DateTime? recordar,
   }) {
     final id = 't${++_n}';
     final t = Tarea(
@@ -67,6 +68,7 @@ class MemTareas implements TareasRepository {
       venceEn: vence,
       repeticion: rep,
       repeticionDia: dia,
+      recordarEn: recordar,
       creadaEn: DateTime.utc(2026),
       actualizadaEn: DateTime.utc(2026),
     );
@@ -101,6 +103,7 @@ class MemTareas implements TareasRepository {
     dia: repeticionDia,
     nota: nota,
     cat: categoriaId,
+    recordar: recordarEn,
   );
 
   @override
@@ -132,6 +135,7 @@ class MemTareas implements TareasRepository {
       repeticionDia: v('repeticion_dia', t.repeticionDia),
       completada: t.completada,
       completadaEn: t.completadaEn,
+      recordarEn: f('recordar_en', t.recordarEn),
       bloqueInicio: f('bloque_inicio', t.bloqueInicio),
       bloqueFin: f('bloque_fin', t.bloqueFin),
       creadaEn: t.creadaEn,

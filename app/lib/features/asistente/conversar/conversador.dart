@@ -20,7 +20,15 @@ import '../../planificador/domain/disponibilidad.dart';
 import '../../tareas/data/tareas_repository.dart';
 import '../../tareas/domain/siguiente_hueco.dart';
 import '../../tareas/domain/tarea.dart';
+import '../../../widgets/captura_linea.dart' show kAvisoMinutos;
+import '../../eventos/domain/borrador_evento.dart'
+    show recordatorioPorDefectoMin;
+import '../../eventos/domain/recordatorio_evento.dart';
+import '../aprendizaje/aprendizaje_repository.dart';
+import '../entender/aprendido.dart' show aprenderMitad;
 import '../entender/cosa.dart';
+import '../entender/entender.dart' show reTemprano;
+import '../entender/hora_dudosa.dart';
 import '../entender/guardar_cosas.dart' show diaCorto, notaDe;
 import '../nlu/memoria.dart';
 import 'asunto.dart';
@@ -117,6 +125,7 @@ class Conversador {
     this.habitos,
     this.categorias,
     this.encendida,
+    this.aprendizaje,
     AtajosAlmacen? almacen,
   }) : _almacen = almacen ?? AtajosAlmacenPrefs();
 
@@ -130,6 +139,9 @@ class Conversador {
 
   /// El interruptor "Matix me pregunta lo que falta"; null = encendido.
   final Future<bool> Function()? encendida;
+
+  /// Donde se recuerda si "a las 7" era de la mañana o de la noche.
+  final AprendizajeRepository? aprendizaje;
   final AtajosAlmacen _almacen;
   static const _kCharla = 'charla_abierta_v1';
 
@@ -155,6 +167,7 @@ class Conversador {
     required String id,
     required ChatTurno base,
     required DateTime ahora,
+    bool aviso = true,
   }) async {
     try {
       if (!(await encendida?.call() ?? true)) return base;
@@ -173,6 +186,11 @@ class Conversador {
         conHora: cosa.conHora,
         franja: cosa.franja,
         noAntes: cosa.noAntes,
+        aviso: aviso,
+        temprano:
+            !cosa.conHora &&
+            cosa.franja == 'mañana' &&
+            reTemprano.hasMatch(fechas.normFecha(cosa.texto)),
       );
       if (esEvento) {
         final e = (await eventos.listar()).where((x) => x.id == id).firstOrNull;
@@ -184,6 +202,20 @@ class Conversador {
       }
       final h = await _habitos(ahora);
       c.cola = planPreguntas(c, h, recurrente: cosa.recurrencia != null);
+      // Una hora sin aclarar va primero: de eso depende que el aviso suene
+      // cuando toca. "Temprano" sin hora no puede avisar: se pregunta cuál.
+      final antes = cosa.dudaHora
+          ? Pregunta.mitad
+          : c.temprano && c.inicio != null
+          ? Pregunta.hora
+          : null;
+      if (antes != null) {
+        c.cola = [
+          antes,
+          ...c.cola.where((p) => p != antes),
+        ].take(Charla.maxPreguntas).toList();
+        base = _sinCorregirHora(base, cosa.alternativa);
+      }
       _c = c;
       _leida = true;
       _cede = false;
@@ -222,6 +254,25 @@ class Conversador {
       return base;
     }
   }
+
+  /// Con la pregunta de mañana o noche abierta, el botón de la otra hora
+  /// diría lo mismo dos veces.
+  static ChatTurno _sinCorregirHora(ChatTurno t, DateTime? alt) => alt == null
+      ? t
+      : ChatTurno(
+          respuesta: t.respuesta,
+          toolsUsadas: t.toolsUsadas,
+          tablasCambiadas: t.tablasCambiadas,
+          opciones: t.opciones,
+          guardado: t.guardado,
+          tarjetas: t.tarjetas,
+          correcciones: [
+            for (final x in t.correcciones)
+              if (!x.etiqueta.endsWith(horaCorta(alt))) x,
+          ],
+          noEntendido: t.noEntendido,
+          deshacer: t.deshacer,
+        );
 
   // ── Responder ────────────────────────────────────────────────────────────
 
@@ -293,7 +344,13 @@ class Conversador {
         return PasoCharla(await _repreguntar(c, 'Cambiado.', ahora));
       }
     }
-    final r = leerRespuesta(p, texto, ahora, diaYa: _dia(c));
+    final r = leerRespuesta(
+      p,
+      texto,
+      ahora,
+      diaYa: _dia(c),
+      horaYa: c.conHora ? c.inicio : null,
+    );
     switch (r.que) {
       case Que.dato:
         return PasoCharla(await _dato(c, p, r, ahora, memoria));
@@ -336,7 +393,9 @@ class Conversador {
     final h = await _habitos(ahora);
     return _seguir(
       c,
-      como == 'no_se'
+      p == Pregunta.mitad
+          ? 'Lo dejo ${_cuando(c, ahora)}.'
+          : como == 'no_se'
           ? (p.esFecha && p != Pregunta.hueco && c.inicio == null
                 ? 'Normal, lo dejo sin fecha.'
                 : 'No pasa nada, lo vemos después.')
@@ -467,6 +526,7 @@ class Conversador {
         ahora,
       );
     }
+    r = _segunLoQueEs(c, p, r);
     final _Hecho h;
     try {
       h = await _aplicar(c, p, r, ahora, memoria, hueco: hueco);
@@ -479,6 +539,7 @@ class Conversador {
     }
     c.raras = 0;
     await _contar(c, p, r, ahora, hueco: hueco);
+    if (r.alternativa != null && c.conHora) c.cola.insert(0, Pregunta.mitad);
     final t = await _seguir(c, h.dicho, ahora, await _habitos(ahora));
     return ChatTurno(
       respuesta: t.respuesta,
@@ -499,6 +560,42 @@ class Conversador {
     );
   }
 
+  /// "a las 7" como respuesta: si ya se sabe cuál es (lo que va a hacer, "en
+  /// la mañana", lo que contestó antes) se usa; si no, `alternativa` queda
+  /// puesta y se pregunta.
+  Respuesta _segunLoQueEs(Charla c, Pregunta p, Respuesta r) {
+    final i = r.inicio, alt = r.alternativa;
+    if (i == null || alt == null || p == Pregunta.mitad) return r;
+    Respuesta con(DateTime d, {DateTime? otra}) => Respuesta(
+      r.que,
+      dia: r.dia,
+      inicio: d,
+      alternativa: otra,
+      noAntes: r.noAntes,
+    );
+    final f = c.franja;
+    if (f != null) return con((f == 'mañana') == (i.hour < 12) ? i : alt);
+    var x = resolverMitad(
+      Cosa(
+        tipo: c.esEvento ? TipoCosa.evento : TipoCosa.tarea,
+        texto: c.titulo,
+        titulo: c.titulo,
+        inicio: i,
+        conHora: true,
+        alternativa: alt,
+      ),
+    );
+    final a = aprendizaje?.yaAprendido(
+      TipoAlias.hora,
+      claveMitad(i, c.asunto),
+    );
+    if (a != null && x.dudaHora && a.valor != mitadDe(x.inicio!)) {
+      x = x.conLaOtra().copyWith(dudaHora: true);
+    }
+    final pregunta = x.dudaHora && (a?.usos ?? 0) < 2;
+    return con(x.inicio!, otra: pregunta ? x.alternativa : null);
+  }
+
   Future<_Hecho> _aplicar(
     Charla c,
     Pregunta p,
@@ -508,6 +605,10 @@ class Conversador {
     int? hueco,
   }) async {
     switch (p) {
+      case Pregunta.mitad:
+        final repo = aprendizaje;
+        if (repo != null) aprenderMitad(c.asunto, r.inicio!, repo);
+        return _ponerFecha(c, r, ahora, memoria);
       case Pregunta.cuando || Pregunta.limite || Pregunta.cita || Pregunta.hora:
         return _ponerFecha(c, r, ahora, memoria, minutos: hueco);
       case Pregunta.hueco:
@@ -616,7 +717,9 @@ class Conversador {
       ..conHora = conHora
       ..franja = conHora ? null : r.franja ?? c.franja
       ..noAntes = null;
-    final dicho = '${_may(_cuando(c, ahora))}, anotado.';
+    var dicho = '${_may(_cuando(c, ahora))}, anotado.';
+    // El mismo aviso que si hubiera dicho la hora desde el inicio.
+    String avisa(int min) => ' Te aviso $min minutos antes.';
     void atras() {
       c
         ..inicio = previo.$1
@@ -636,10 +739,24 @@ class Conversador {
                     : e.terminaEn!.difference(e.iniciaEn),
               )
             : null;
+        // Si ya tenía hora manda el aviso que tenía (o que apagó).
+        final offset = !conHora
+            ? null
+            : !e.todoElDia
+            ? e.recordatorioOffsetMin
+            : c.aviso
+            ? recordatorioPorDefectoMin
+            : null;
+        if (offset != null && e.todoElDia) dicho += avisa(offset);
         await eventos.actualizar(c.id, {
           'inicia_en': _iso(pared),
           'termina_en': fin == null ? null : _iso(fin),
           'todo_el_dia': !conHora,
+          'recordatorio_offset_min': offset,
+          'recordar_en': momentoRecordatorio(
+            fechas.limaAInstante(pared),
+            offset,
+          )?.toUtc().toIso8601String(),
         });
         h = _Hecho(
           dicho,
@@ -648,6 +765,8 @@ class Conversador {
             'inicia_en': e.iniciaEn.toUtc().toIso8601String(),
             'termina_en': e.terminaEn?.toUtc().toIso8601String(),
             'todo_el_dia': e.todoElDia,
+            'recordatorio_offset_min': e.recordatorioOffsetMin,
+            'recordar_en': e.recordarEn?.toUtc().toIso8601String(),
           }),
         );
       } else if (conHora &&
@@ -663,8 +782,20 @@ class Conversador {
             ? null
             : pared.add(Duration(minutes: minutos));
         if (fin != null) c.separado = pared;
+        final t = await tareas.obtener(c.id);
+        final antes = !conHora
+            ? null
+            : previo.$2 && t.venceEn != null
+            ? (t.recordarEn == null
+                  ? null
+                  : t.venceEn!.difference(t.recordarEn!))
+            : c.aviso
+            ? const Duration(minutes: kAvisoMinutos)
+            : null;
+        if (antes != null && !previo.$2) dicho += avisa(antes.inMinutes);
         h = await _tarea(c, {
           'vence_en': _iso(plazo),
+          'recordar_en': antes == null ? null : _iso(pared.subtract(antes)),
           if (fin != null) 'bloque_inicio': _iso(pared),
           if (fin != null) 'bloque_fin': _iso(fin),
           'nota': _nota(c),
@@ -694,13 +825,15 @@ class Conversador {
       iniciaEn: fechas.limaAInstante(pared),
       terminaEn: fechas.limaAInstante(pared.add(const Duration(hours: 1))),
       ubicacion: c.lugar,
+      descripcion: _nota(c),
+      recordatorioOffsetMin: c.aviso ? recordatorioPorDefectoMin : null,
     );
     await tareas.borrar(viejo);
     c
       ..esEvento = true
       ..id = e.id;
     return _Hecho(
-      '$dicho Ya está en tu calendario.',
+      '$dicho Ya está en tu calendario${c.aviso ? ' y te aviso $recordatorioPorDefectoMin minutos antes' : ''}.',
       tablas: const ['tareas', 'eventos'],
       deshacer: () async {
         await tareas.restaurar(viejo);
@@ -718,6 +851,7 @@ class Conversador {
     await tareas.actualizar(c.id, cambios);
     final todo = <String, dynamic>{
       'vence_en': t.venceEn?.toUtc().toIso8601String(),
+      'recordar_en': t.recordarEn?.toUtc().toIso8601String(),
       'bloque_inicio': t.bloqueInicio?.toUtc().toIso8601String(),
       'bloque_fin': t.bloqueFin?.toUtc().toIso8601String(),
       'nota': t.nota,
@@ -813,9 +947,15 @@ class Conversador {
     }
     c.separado = pared;
     final dicho =
-        'Separado: ${_momento(pared, ahora)}, ${duracionDicha(min)}.$ojo';
+        'Separado: ${_momento(pared, ahora)}, ${duracionDicha(min)}.'
+        '${c.aviso ? ' Te aviso $kAvisoMinutos minutos antes.' : ''}$ojo';
+    final avisar = c.aviso
+        ? _iso(pared.subtract(const Duration(minutes: kAvisoMinutos)))
+        : null;
     if (!c.esEvento) {
       return _tarea(c, {
+        // Si el plazo ya tenía su aviso, ese no se toca.
+        if (!c.conHora) 'recordar_en': avisar,
         'bloque_inicio': _iso(pared),
         'bloque_fin': _iso(fin),
       }, dicho);
@@ -826,6 +966,7 @@ class Conversador {
       venceEn: fechas.limaAInstante(fin),
     );
     await tareas.actualizar(t.id, {
+      'recordar_en': avisar,
       'bloque_inicio': _iso(pared),
       'bloque_fin': _iso(fin),
     });
@@ -901,7 +1042,10 @@ class Conversador {
   ) async {
     final p = c.actual;
     // Dijo el día de la reunión y falta la hora.
-    if (p == Pregunta.cita && c.inicio != null && !c.conHora) {
+    if (p == Pregunta.cita &&
+        c.inicio != null &&
+        !c.conHora &&
+        !c.cola.contains(Pregunta.hora)) {
       c.cola.insert(0, Pregunta.hora);
     }
     final t = await _siguiente(ahora, h);
@@ -980,6 +1124,9 @@ class Conversador {
         '¿Para cuándo lo quieres listo?',
       Pregunta.limite => '¿Para cuándo es?',
       Pregunta.cita => '¿Qué día y a qué hora?',
+      Pregunta.mitad =>
+        '¿${horaConMitad(_deDia(c.inicio!))} o ${_deOtra(c.inicio!)}?',
+      Pregunta.hora when c.temprano => 'Temprano, ¿a qué hora?',
       Pregunta.hora => '¿A qué hora?',
       Pregunta.papeles => '¿Ya tienes todo lo que piden?',
       Pregunta.duracion => '¿Cuánto crees que te toma?',
@@ -996,6 +1143,12 @@ class Conversador {
       null => '',
     };
   }
+
+  static DateTime _deDia(DateTime d) =>
+      d.hour < 12 ? d : d.subtract(const Duration(hours: 12));
+  static String _deOtra(DateTime d) => horaConMitad(
+    d.hour < 12 ? d.add(const Duration(hours: 12)) : d,
+  ).replaceFirst(RegExp(r'^\S+ '), '');
 
   Future<void> _armarOpciones(Charla c, DateTime ahora, Habitos h) async {
     final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
@@ -1052,6 +1205,24 @@ class Conversador {
           dia(base),
           if (a != base) dia(a) else dia(base.add(const Duration(days: 1))),
         ];
+      case Pregunta.mitad:
+        final i = c.inicio!;
+        final otra = i.add(Duration(hours: i.hour < 12 ? 12 : -12));
+        l = [
+          for (final d in [i, otra])
+            Opcion(_may(horaConMitad(d)), inicio: d, conHora: true),
+        ];
+      case Pregunta.hora when c.temprano:
+        final (hh, mm) = h.temprano ?? (7, 0);
+        final base = _dia(c)!;
+        final ds = [
+          for (final m in [0, 60, 120])
+            base.add(Duration(hours: hh, minutes: mm + m)),
+        ];
+        l = [
+          for (final d in ds)
+            if (d.isAfter(ahora)) Opcion(horaCorta(d), inicio: d, conHora: true),
+        ];
       case Pregunta.hora:
         final f = c.franja ?? h.franja(c.asunto);
         l = [
@@ -1091,7 +1262,9 @@ class Conversador {
     }
     c.opciones = [
       ...l,
-      if (c.actual!.esFecha && c.actual != Pregunta.hueco ||
+      if (c.actual!.esFecha &&
+              c.actual != Pregunta.hueco &&
+              c.actual != Pregunta.mitad ||
           c.actual == Pregunta.duracion)
         const Opcion(noSe),
       const Opcion(asiEstaBien),
@@ -1322,6 +1495,17 @@ class Conversador {
         _ => null,
       },
     );
+    if (p == Pregunta.hora && c.temprano && r.inicio != null) {
+      final i = r.inicio!;
+      try {
+        await habitos?.anotar(
+          c.asunto,
+          'temprano',
+          'dato',
+          valor: '${i.hour}:${i.minute.toString().padLeft(2, '0')}',
+        );
+      } catch (_) {}
+    }
     final f = r.franja ?? (r.inicio == null ? null : franjaDe(r.inicio!));
     if (f == null || !p.esFecha) return;
     try {

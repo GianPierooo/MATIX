@@ -1,6 +1,8 @@
 import '../../../core/comandos/fechas_es.dart' show normFecha;
 import '../aprendizaje/aprendizaje_repository.dart';
+import '../conversar/asunto.dart';
 import 'cosa.dart';
+import 'hora_dudosa.dart';
 
 /// Lo que Matix aprende de cómo Gian corrige las tarjetas, sin IA:
 /// - "a las 5" es de la mañana para él;
@@ -27,10 +29,16 @@ Cosa _una(Cosa c, AprendizajeRepository repo) {
   var r = c;
   final alt = c.alternativa;
   if (alt != null && c.conHora) {
-    final pref = repo.aliasYa(TipoAlias.hora, claveHora(c.inicio!.hour));
-    if (pref == (alt.hour < 12 ? 'am' : 'pm')) {
-      r = r.conLaOtra();
-    }
+    // Lo que contestó para ese tipo de asunto manda sobre la hora suelta.
+    final a = repo.yaAprendido(
+      TipoAlias.hora,
+      claveMitad(c.inicio!, asuntoDeCosa(c)),
+    );
+    final pref =
+        a?.valor ?? repo.aliasYa(TipoAlias.hora, claveHora(c.inicio!.hour));
+    if (pref == mitadDe(alt)) r = r.conLaOtra();
+    // Dos veces lo mismo: ya no pregunta (y la otra sigue a un toque).
+    if (c.dudaHora) r = r.copyWith(dudaHora: (a?.usos ?? 0) < 2);
   }
   final k = claveDeCosa(c);
   // Una sola palabra corta diría poco: se arriesgaría a cambiar de más.
@@ -43,6 +51,11 @@ Cosa _una(Cosa c, AprendizajeRepository repo) {
   }
   return r;
 }
+
+/// "A las 7" en este tipo de asunto era de la mañana o de la noche.
+void aprenderMitad(Asunto a, DateTime hora, AprendizajeRepository repo) => repo
+    .aprender(TipoAlias.hora, claveMitad(hora, a), mitadDe(hora))
+    .catchError((_) {});
 
 /// Recuerda la corrección de [antes] a [despues] (lo que al final guardó).
 void aprenderDe(Cosa antes, Cosa despues, AprendizajeRepository repo) {
@@ -57,6 +70,7 @@ void aprenderDe(Cosa antes, Cosa despues, AprendizajeRepository repo) {
     repo
         .aprender(TipoAlias.hora, claveHora(h.hour), h.hour < 12 ? 'am' : 'pm')
         .catchError((_) {});
+    aprenderMitad(asuntoDeCosa(antes), h, repo);
   }
   final k = claveDeCosa(antes);
   if (antes.tipo != despues.tipo && k.length >= 4) {

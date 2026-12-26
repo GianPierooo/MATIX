@@ -43,7 +43,10 @@ MedidaConversa medirConversa(String ruta) {
     final cs = entender(f['frase'] as String, ahoraConversa);
     final c = cs.isEmpty ? null : cs.first;
     final malos = <String>[];
-    if (cs.length != 1 ||
+    if (f['cosas'] != null) {
+      // Son dos cosas de verdad: que siga separándolas.
+      if (cs.length != f['cosas']) malos.add('cosas: $cs');
+    } else if (cs.length != 1 ||
         c!.tipo != TipoCosa.tarea && c.tipo != TipoCosa.evento) {
       malos.add('cosas: $cs');
     } else {
@@ -55,21 +58,29 @@ MedidaConversa medirConversa(String ruta) {
       if (a != f['asunto']) malos.add('asunto $a');
       if (_d(c.inicio) != f['dia']) malos.add('día ${_d(c.inicio)}');
       final h = c.conHora ? _h(c.inicio) : null;
-      if (h != f['hora']) malos.add('hora $h');
+      // "07:00|19:00": no se puede saber; vale cualquiera si lo pregunta.
+      if (!('${f['hora']}').split('|').contains('$h')) malos.add('hora $h');
+      if (f['duda'] != null && c.dudaHora != f['duda']) {
+        malos.add('duda ${c.dudaHora}');
+      }
       if (_f(c.franja) != f['franja']) malos.add('franja ${c.franja}');
       if (_d(c.noAntes) != f['no_antes']) malos.add('no antes ${_d(c.noAntes)}');
     }
-    m._cuenta('frase ${f['asunto']}', malos.isEmpty);
+    m._cuenta('frase ${f['cosas'] != null ? 'dos cosas' : f['asunto']}', malos.isEmpty);
     malos.isEmpty
         ? m.frasesBien++
         : m.fallas.add('F ${f['frase']} -> ${malos.join('; ')} | espera $f');
   }
   for (final r in (j['respuestas'] as List).cast<Map<String, dynamic>>()) {
     m.respuestas++;
+    final p = Pregunta.de(r['pregunta'] as String)!;
+    final mitad = p == Pregunta.mitad;
     final o = leerRespuesta(
-      Pregunta.de(r['pregunta'] as String)!,
+      p,
       r['respuesta'] as String,
       ahoraConversa,
+      diaYa: mitad ? DateTime.utc(2026, 12, 18) : null,
+      horaYa: mitad ? DateTime.utc(2026, 12, 18, 7) : null,
     );
     final que = switch (o.que) {
       Que.dato => 'dato',
@@ -83,7 +94,7 @@ MedidaConversa medirConversa(String ruta) {
     final malos = <String>[
       if (que != r['espera']) 'leyó $que',
       if (que == r['espera'] && que == 'dato') ...[
-        if (_d(o.dia) != r['dia']) 'día ${_d(o.dia)}',
+        if (!mitad && _d(o.dia) != r['dia']) 'día ${_d(o.dia)}',
         if (_h(o.inicio) != r['hora']) 'hora ${_h(o.inicio)}',
         if (_f(o.franja) != r['franja']) 'franja ${o.franja}',
         if (_d(o.noAntes) != r['no_antes']) 'no antes ${_d(o.noAntes)}',

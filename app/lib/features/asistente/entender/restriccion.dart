@@ -57,7 +57,7 @@ final _formas = <(RegExp, bool)>[
 ];
 
 final _formasRespuesta = <(RegExp, bool)>[
-  (RegExp('^(?:recien\\s+)?(?:a\\s+partir\\s+del?|desde|despues\\s+del?|pasando)\\s+($_dia)\$'), true),
+  (RegExp('^(?:(?:uf+|uy|ay|pucha|mmm+|eh+|bueno|no|creo\\s+que)[\\s,]+)*(?:recien\\s+)?(?:a\\s+partir\\s+del?|desde|despues\\s+del?|pasando)\\s+($_dia)\$'), true),
   (RegExp('^(?:que\\s+no\\s+sea|no|menos|todo\\s+menos)\\s+($_tramo)\$'), false),
 ];
 

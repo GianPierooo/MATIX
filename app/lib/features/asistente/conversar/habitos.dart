@@ -148,6 +148,18 @@ class Habitos {
   /// 'mañana', 'tarde' o 'noche' si casi siempre los pone ahí.
   String? franja(Asunto a) => _usual(a, 'franja');
 
+  /// La última hora que dijo cuando algo era "temprano": (hora, minuto).
+  (int, int)? get temprano {
+    final v = filas
+        .where((f) => f.que == 'temprano' && f.valor != null)
+        .firstOrNull
+        ?.valor
+        ?.split(':');
+    if (v == null || v.length != 2) return null;
+    final h = int.tryParse(v[0]), m = int.tryParse(v[1]);
+    return h == null || m == null ? null : (h, m);
+  }
+
   // ── Preguntas que salta ──────────────────────────────────────────────────
 
   bool seSalta(Asunto a, Pregunta p) {
@@ -188,6 +200,17 @@ class Habitos {
 
   List<Aprendido> lista({Map<String, String> categorias = const {}}) {
     final out = <Aprendido>[];
+    final t = temprano;
+    if (t != null) {
+      out.add(
+        Aprendido(
+          'Temprano, para ti, es a las ${t.$1}:${t.$2.toString().padLeft(2, '0')}',
+          'Te la ofrezco primero cuando dices «temprano»',
+          seguro: true,
+          filas: filas.where((f) => f.que == 'temprano').toList(),
+        ),
+      );
+    }
     for (final a in Asunto.values) {
       final d = _duraciones(a);
       if (d.length >= 2) {
@@ -249,6 +272,7 @@ class Habitos {
     Pregunta.cuando || Pregunta.cita => 'qué día',
     Pregunta.limite => 'para cuándo es',
     Pregunta.hora => 'a qué hora',
+    Pregunta.mitad => 'si es de mañana o de noche',
     Pregunta.papeles => 'si tienes todo lo que piden',
     Pregunta.duracion => 'cuánto te toma',
     Pregunta.hueco => 'si te separo un rato',

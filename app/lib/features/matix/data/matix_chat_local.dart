@@ -6,7 +6,11 @@ import '../../asistente/entender/cosa.dart';
 import '../../asistente/consultas/comandos_charla.dart';
 import '../../asistente/conversar/asunto.dart';
 import '../../asistente/conversar/conversador.dart';
-import '../../asistente/conversar/respuestas.dart' show sinEntrada;
+import '../../../widgets/captura_linea.dart' show kAvisoMinutos;
+import '../../asistente/conversar/respuestas.dart' show Pregunta, sinEntrada;
+import '../../asistente/entender/hora_dudosa.dart';
+import '../../eventos/domain/borrador_evento.dart'
+    show recordatorioPorDefectoMin;
 import '../../asistente/entender/dicho.dart';
 import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
@@ -348,6 +352,9 @@ class MatixChatLocal implements MatixChatRepository {
   /// recién guardado, no una respuesta a la pregunta abierta.
   Set<String> _chips = const {};
 
+  /// Lo que se está atendiendo, para saber si dijo una hora.
+  String _dicho = '';
+
   Future<ChatTurno> _enviar(
     String mensaje,
     List<String> imagenes,
@@ -361,6 +368,7 @@ class MatixChatLocal implements MatixChatRepository {
       );
     }
     final ahora = _reloj();
+    _dicho = mensaje;
     // Paso 1 del pipeline: sin llamado, muletillas ni números en palabras.
     final limpio = prepararFrase(mensaje);
     final espera = _espera;
@@ -483,13 +491,16 @@ class MatixChatLocal implements MatixChatRepository {
       if (t.tablasCambiadas.isNotEmpty) await charla.cerrar();
       return t;
     }
-    return charla.empezar(
+    final turno = await charla.empezar(
       cs.single,
       esEvento: r.tipo == 'evento',
       id: r.id,
       base: base,
       ahora: ahora,
     );
+    // "de la noche" es la respuesta a la pregunta, no al botón.
+    if (charla.charla?.actual == Pregunta.mitad) _espera = null;
+    return turno;
   }
 
   /// El registro de comandos (con pedidos compuestos y empates). null si
@@ -727,6 +738,10 @@ class MatixChatLocal implements MatixChatRepository {
       venceEn: vence,
       repeticion: repeticion,
       repeticionDia: repeticionDia,
+      // Con hora dicha lleva el mismo aviso que en la hoja de anotar.
+      recordarEn: vence != null && entender(_dicho, ahora).any((c) => c.conHora)
+          ? vence.subtract(const Duration(minutes: kAvisoMinutos))
+          : null,
     );
     memoria.recordar(
       Referente(

@@ -2,6 +2,7 @@
 // guardado. Sirve para medir igual el motor de antes y el de ahora.
 import 'package:matix/core/comandos/fechas_es.dart' as fechas;
 import 'package:matix/features/agenda/application/comandos_agenda.dart';
+import 'package:matix/features/asistente/aprendizaje/aprendizaje_repository.dart';
 import 'package:matix/features/asistente/consultas/consultas_datos.dart';
 import 'package:matix/features/asistente/registro/comando_matix.dart';
 import 'package:matix/features/asistente/utilidades/utilidades_asistente.dart';
@@ -97,6 +98,18 @@ class MemHabitos implements HabitosRemoto {
   Future<void> borrar(List<String> ids) async => ids.forEach(m.remove);
 }
 
+class MemAprendizaje extends Fake implements AprendizajeRemoto {
+  final m = <String, AliasAprendido>{};
+  @override
+  Future<List<AliasAprendido>> listarAlias() async => m.values.toList();
+  @override
+  Future<void> upsertAlias(AliasAprendido a) async => m[a.id] = a;
+  @override
+  Future<void> borrarAlias(AliasAprendido a) async => m.remove(a.id);
+  @override
+  Future<void> anotarNoEntendido(String f, String n, int veces) async {}
+}
+
 class MundoVoz {
   /// [nuevo] false mide el chat como era antes de separar por significado.
   /// [conversa] pregunta lo que falta tras guardar.
@@ -113,12 +126,16 @@ class MundoVoz {
       almacen: almacen,
       reloj: () => fechas.limaAInstante((reloj ?? () => ahoraBanco)()),
     );
+    aprendizaje = !conversa
+        ? null
+        : AprendizajeRepository(remoto: MemAprendizaje(), almacen: almacen);
     charla = !conversa
         ? null
         : Conversador(
             tareas: tareas,
             eventos: eventos,
             habitos: habitos,
+            aprendizaje: aprendizaje,
             almacen: almacen,
             categorias: () async => {'c1': 'Universidad', 'c2': 'Casa'},
             agenda: () async => AgendaLibre(
@@ -136,6 +153,7 @@ class MundoVoz {
     );
     chat = MatixChatLocal(
       conversador: charla,
+      aprendizaje: aprendizaje,
       guardador: !nuevo
           ? null
           : GuardadorCosas(
@@ -218,6 +236,7 @@ class MundoVoz {
   late final MatixChatLocal chat;
   late final Conversador? charla;
   late final HabitosRepository habitos;
+  late final AprendizajeRepository? aprendizaje;
 
   late ChatTurno ultimo;
   static final _arbol = ArbolCategorias(CuentasVoz.categorias);

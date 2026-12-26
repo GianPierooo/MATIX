@@ -51,7 +51,11 @@ class Cosa {
     this.noVa,
     this.franja,
     this.noAntes,
+    this.dudaHora = false,
   });
+
+  /// "a las 7" sin pista de si es de mañana o de noche: hay que preguntar.
+  final bool dudaHora;
 
   /// "mañana en la tarde": 'mañana', 'tarde' o 'noche' cuando no dijo hora.
   final String? franja;
@@ -108,6 +112,7 @@ class Cosa {
     bool sinAlternativa = false,
     bool sinFecha = false,
     bool sinRecurrencia = false,
+    bool? dudaHora,
   }) => Cosa(
     tipo: tipo ?? this.tipo,
     texto: texto ?? this.texto,
@@ -124,6 +129,7 @@ class Cosa {
     noVa: noVa,
     franja: conHora ?? this.conHora ? null : franja,
     noAntes: noAntes ?? this.noAntes,
+    dudaHora: !sinFecha && !sinAlternativa && (dudaHora ?? this.dudaHora),
   );
 
   /// Cambia el día u hora a mano: el fin de un rango se corre igual y ya no

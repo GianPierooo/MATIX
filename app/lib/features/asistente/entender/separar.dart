@@ -117,6 +117,64 @@ final _gasto = RegExp(
   r'(?:^|\s)(?:gaste|pague|compre|costo|cobre|gane|vendi|pagaron|yapearon|yapeo|yapee)\s',
 );
 
+/// "crear un curso y venderlo", "recoger el terno y lo plancho": el segundo
+/// verbo habla de lo mismo, así que es una sola cosa. Tiene que concordar
+/// ("pagar la luz y llamarlo a Luis" son dos) y no traer otro día.
+bool _hablaDeLoMismo(String izq, String der) {
+  final r = _hastaConector(der);
+  final m = RegExp(
+    r'^(?:(?:despues|luego|de\s+ahi|poder|ir\s+a|a|para)\s+)*[a-z]*[aei]r(?:me|te|se|nos)?(lo|la|los|las)(?![a-z])|^(?:(?:se|me|te)\s+)?(lo|la|los|las)\s+(?!que\b|de\b|del\b)[a-z]+(?:o|oy|amos|emos|imos)(?![a-z])',
+  ).firstMatch(r);
+  if (m == null) return false;
+  final cola = r.substring(m.end).trim();
+  // "llamarla a Rosa": dice quién es, y no es lo de antes. "Llevarla a la
+  // oficina" y "dársela a mi hermana" sí siguen hablando de lo mismo.
+  if (RegExp(
+        r'^(?:llamar|ver|visitar|buscar|saludar|felicitar|esperar|acompanar|invitar)l[oa]s?\s+a\s',
+      ).hasMatch(r) ||
+      reGasto.hasMatch(cola)) {
+    return false;
+  }
+  final antes = izq
+      .replaceFirst(_soloPedidoIni, '')
+      .replaceAll(RegExp(r'[^a-z ]'), ' ')
+      .split(RegExp(r'\s+'))
+      .where((x) => x.isNotEmpty)
+      .toList();
+  if (antes.length < 2 || !RegExp(r'[aei]r(?:me|le|les|se)?$').hasMatch(antes.first)) {
+    return false;
+  }
+  if (tiemposDe(r).any((t) => t.dia) && tiemposDe(izq).any((t) => t.dia)) {
+    return false;
+  }
+  final pron = m[1] ?? m[2]!;
+  final fem = pron.startsWith('la');
+  for (var k = 1; k < antes.length; k++) {
+    final x = antes[k];
+    if (x.length < 3 || _noNombre.hasMatch(x)) continue;
+    final art = antes[k - 1];
+    final f = RegExp(r'^(?:la|las|una|unas|esa|esta|esas|estas)$').hasMatch(art)
+        ? true
+        : RegExp(r'^(?:el|los|un|unos|ese|este|esos|estos|al|del)$').hasMatch(art)
+        ? false
+        : RegExp(r'(?:as?|ion|iones|dad|dades|ud)$').hasMatch(x) &&
+              !RegExp(r'(?:ema|oma)s?$').hasMatch(x)
+        ? true
+        : RegExp(r'os?$').hasMatch(x)
+        ? false
+        : null;
+    if (f == null || f == fem) return true;
+  }
+  return false;
+}
+
+final _soloPedidoIni = RegExp(
+  r'^(?:(?:hoy|manana|luego|recuerdame|anota(?:me)?|apunta(?:me)?|agrega(?:me)?|que|tengo|hay|debo|necesito|quiero|quisiera|voy|vamos|a|me\s+(?:falta|toca)|toca|ya|tambien|y|el\s+(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|pendiente|tarea|:)\s+)+',
+);
+final _noNombre = RegExp(
+  r'^(?:el|la|los|las|un|una|unos|unas|mi|mis|su|sus|con|para|por|del|que|muy|mas|hoy|manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|tarde|noche)$',
+);
+
 /// ¿Se corta en [p]? [n] es la frase normalizada; el trozo actual va desde
 /// [ini]. [tiempo] es el tramo de tiempo que empieza en [p], si hay.
 bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
@@ -130,6 +188,49 @@ bool _corta(String n, int ini, int p, TramoTiempo? tiempo) {
   final limpio = izq.replaceFirst(_conector, '').trim();
   if (limpio.isEmpty) return false;
   final hayCon = con != null;
+  // "antes que me la corten": hasta cuándo, no otra cosa.
+  if (hayCon &&
+      RegExp(r'(?:^|\s)antes$').hasMatch(con.group(0)!.trim()) &&
+      RegExp(r'^(?:de\s+)?que\s').hasMatch(der)) {
+    return false;
+  }
+  if (!hayCon &&
+      RegExp(r'\bantes\s+(?:de\s+)?que(?:\s+[a-z]+){0,4}$').hasMatch(limpio) &&
+      !reGasto.hasMatch(der) &&
+      !RegExp(r'^(?:recuerdame|anota|apunta|agenda|tengo\s+que|hay\s+que)').hasMatch(der)) {
+    return false;
+  }
+  if (hayCon && !_alarma.hasMatch(limpio) && _hablaDeLoMismo(limpio, der)) {
+    return false;
+  }
+  // "tomar lonche con mis tías": un plan, no lo que comió.
+  if (!hayCon &&
+      RegExp(
+        r'(?:^|\s)(?:tomar|ir\s+a|hacer|tener|preparar|organizar|invitar\s+(?:a\s+)?|para\s+el|ese|un|el)$',
+      ).hasMatch(limpio) &&
+      RegExp(
+        r'^(?:desayuno|almuerzo|lonche|cena|brunch|cafe|cafecito)\s+(?:con|en|donde)\s+(?:mi|mis|el|la|los|las|un|unos)\s',
+      ).hasMatch(der)) {
+    return false;
+  }
+  // "renovar mi licencia, se me vence": el motivo.
+  if (hayCon &&
+      !RegExp(r'\by\s*$').hasMatch(con.group(0)!) &&
+      reInfFuerte.hasMatch(limpio.replaceFirst(_soloPedidoIni, '')) &&
+      RegExp(
+        r'^(?:(?:ya|que|pues|es\s+que|porque)\s+)*(?:(?:se|me)\s+)?(?:me|le|nos|la|lo)\s+(?:vence|vencen|vencio|acaba|acabo|acabaron|malogro|rompio|perdio|quemo|cierran|cortan|cobran|urge|piden|pidieron|toca\s+ya)(?![a-z])',
+      ).hasMatch(der)) {
+    return false;
+  }
+  // "..., así que para marzo": solo dice cuándo.
+  if (hayCon &&
+      RegExp(r'asi\s+que\s*$').hasMatch(con.group(0)!) &&
+      RegExp(
+        r'^(?:para|antes\s+de|a\s+mas\s+tardar|hasta|maximo|tiene\s+que\s+ser|debe\s+ser|seria)\s',
+      ).hasMatch(der) &&
+      !reInfFuerte.hasMatch(_sinTiempoInicial(der))) {
+    return false;
+  }
   // "completa | comprar pan", "crea tarea | llamar": el pedido sin su qué.
   if (_pedidoSinQue.hasMatch(limpio)) return false;
   // "mueve la tarea pagar la luz para el lunes": el título es de la orden.

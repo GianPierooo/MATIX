@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../atajos/data/atajos_repository.dart' show AtajosAlmacen;
 import '../../atajos/data/atajos_repository.dart' as atajos;
 import '../../atajos/domain/atajo.dart' show normalizarFrase;
+import '../conversar/asunto.dart';
 
 /// Qué aprendió el asistente sin IA de las correcciones de Gian
 /// (docs/Asistente_Sin_IA.md, fase 6). Ver `0110_asistente_alias.sql`.
@@ -51,6 +52,8 @@ class AliasAprendido {
   /// Cómo se cuenta en Ajustes ("Lo que Matix aprendió").
   String describir() => switch (tipo) {
     TipoAlias.termino => '«$clave» es la tarea «$valor»',
+    TipoAlias.hora when clave.contains(' ') =>
+      'en ${Asunto.de(clave.split(' ').last).plural}, a las ${clave.split(' ').first.substring(1)} es ${valor == 'am' ? 'de la mañana' : 'de la tarde o noche'}',
     TipoAlias.hora =>
       'a las ${clave.substring(1)} es ${valor == 'am' ? 'de la mañana' : 'de la tarde o noche'}',
     TipoAlias.empate when valor.startsWith('tipo:') =>
@@ -149,6 +152,9 @@ class AprendizajeRepository {
   /// Como [alias] pero al instante; null si aún no se cargó ([preparar]).
   String? aliasYa(TipoAlias tipo, String clave) =>
       _local?['${tipo.name}|${_clave(tipo, clave)}']?.valor;
+
+  AliasAprendido? yaAprendido(TipoAlias tipo, String clave) =>
+      _local?['${tipo.name}|${_clave(tipo, clave)}'];
 
   static String _clave(TipoAlias tipo, String clave) =>
       tipo == TipoAlias.hora ? clave : normalizarFrase(clave);

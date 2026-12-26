@@ -560,6 +560,13 @@ String _horasHabladas(String s) {
       return 'a las ${h == 1 ? 12 : h - 1}:${60 - min}';
     },
   );
+  // "a las 7 y 30" → "a las 7:30".
+  r = r.replaceAllMapped(
+    _re('(${_i}a las? )(\\d{1,2}) y ([1-5]?[05])$_f(?! (?:minutos? (?:de|para)|soles|personas))'),
+    (m) => int.parse(m[2]!) > 23
+        ? m[0]!
+        : '${m[1]}${m[2]}:${m[3]!.padLeft(2, '0')}',
+  );
   // "7 y media" sin "a las" (con "a las" ya lo hizo `numerosEnPalabras`).
   r = r.replaceAllMapped(
     _re(

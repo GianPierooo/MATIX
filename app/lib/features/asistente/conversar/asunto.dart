@@ -26,7 +26,7 @@ enum Asunto {
 }
 
 const _papel =
-    r'(?:dni|brevete|pasaporte|ruc|licencia|certificados?|partida|antecedentes|visa|carnet|carne|constancia|permiso|clave\s+sol|titulo|diploma|bachiller|duplicado|soat|poder|copia\s+literal|record|ficha|sis|essalud|seguro|afp|beca|revision\s+tecnica|firma\s+digital|libreta|residencia|declaracion\s+jurada|resolucion|expediente|reclamo|denuncia|traspaso|hoja\s+de\s+reclamacion)';
+    r'(?:dni|brevete|pasaporte|ruc|licencia|certificados?|partida|antecedentes|visa|carnet|carne|constancia|permiso|clave\s+sol|titulo|diploma|bachiller|duplicado|soat|poder|copia\s+(?:literal|certificada)|acta|record|ficha|sis|essalud|seguro|afp|beca|revision\s+tecnica|firma\s+digital|libreta|residencia|declaracion\s+jurada|resolucion|expediente|reclamo|denuncia|traspaso|hoja\s+de\s+reclamacion)';
 
 /// Papeles que mandan aunque no vayan al inicio.
 const _documento =
@@ -34,8 +34,112 @@ const _documento =
 const _oficina =
     r'(?:reniec|sunat|sunarp|sat|migraciones|municipalidad|muni|notaria|notario|ministerio|comisaria|embajada|consulado|indecopi|essalud|poder\s+judicial|registros\s+publicos|ugel|onpe|mtc|touring|secretaria|mesa\s+de\s+partes|osiptel|sunedu)';
 
+/// Las mismas oficinas, para saber que atienden de día.
+const oficinaDicha = _oficina;
+
 const _trabajo =
     r'(?:diapos|expo|informe|ensayo|monografia|exposicion|presentacion|diapositivas|slides|ppt|examen(?:es)?|parcial(?:es)?|final(?:es)?|practica|sustentacion|avance|entregable|trabajo\s+(?:final|grupal|de)|tarea\s+de|tarea\s+del|laboratorio|resumen|maqueta|poster|articulo|paper|caso|cuestionario|control\s+de\s+lectura|quiz|propuesta|reporte|cotizacion|balance|planilla|declaracion|portafolio|proyecto\s+final|guion|capitulo|borrador|plano|entrega)';
+
+/// Cosas que se compran con un tope en mente.
+final conPrecio = RegExp(
+  r'\b(?:regalos?|zapatillas?|zapatos|celular|laptop|computadora|tablet|audifonos|reloj|ropa|casaca|polos?|pantalon(?:es)?|jean|terno|vestido|mochila|maleta|muebles?|cama|colchon|escritorio|silla|mesa|monitor|televisor|tele|refrigeradora|cocina|lavadora|microondas|bicicleta|moto|carro|perfume|lentes|camara|parlante|impresora|licuadora|pasajes?|entradas?|consola|teclado|mouse|cargador|disco)\b',
+);
+
+// Un proyecto se reconoce por cómo se arma la frase, no por una lista de
+// proyectos: un verbo de crear más algo que se levanta o que es propio, un
+// hábito, una meta con número o juntar para algo.
+const _crear =
+    r'(?:lanzar|sacar|crear|armar|montar|abrir|poner(?:me|nos)?|empezar|iniciar|arrancar|comenzar|hacer(?:me)?|desarrollar|disenar|formar|levantar|publicar|producir|grabar|escribir|vender|relanzar|ampliar|crecer)';
+const _seLevanta =
+    r'(?:negocio|empresa|emprendimiento|marca|lineas?\s+de|coleccion|productos?\s+(?:nuevo|propio)|(?:nuevo|propio)\s+producto|servicio\s+de|puesto\s+de|local|tienda|canal|app|aplicacion|pagina|sitio|web|blog|podcast|curso|taller\s+de|comunidad|agencia|academia|escuela|consultora|fundacion|asociacion|banda|equipo\s+de|huerto|food\s*truck|restaurante|cafe\b(?!\s+con)|bar|gimnasio|estudio|videojuego|juego|novela|libro|disco|album|cortometraje|corto|documental|franquicia|[a-z]{4,}eria(?<!lavanderia|bateria|galeria|loteria|libreria|ferreteria|cafeteria\s+de))';
+
+final _grandes = [
+  // Crear algo propio: "sacar mi línea de cremas", "poner una barbería".
+  RegExp(
+    '^$_crear\\s+(?:(?:al\\s+aire|adelante|con)\\s+)?(?:(?:mi|mis|un|una|unos|el|la|nuestr[oa]|otr[oa]|su|primer[oa]?|segund[oa]|nuev[oa]|pequen[oa]|propi[oa])\\s+)*$_seLevanta(?![a-z])',
+  ),
+  RegExp('^$_crear\\s+(?:mi|mis|nuestr[oa]s?)\\s+propi[oa]s?\\s'),
+  RegExp('^$_crear\\s.*\\s(?:al\\s+mercado|a\\s+la\\s+venta)\$'),
+  // "tener lista mi app para mayo".
+  RegExp(
+    '^tener\\s+(?:list[oa]s?|terminad[oa]s?|armad[oa]s?)\\s+(?:(?:mi|mis|el|la|un|una)\\s+)?(?:propi[oa]\\s+)?(?:$_seLevanta|tesis|casa)(?![a-z])',
+  ),
+  // Hacer algo para venderlo, o vender como actividad.
+  RegExp('^$_crear\\s.*\\s(?:para|y)\\s+vender(?:l[oa]s?|se?l[oa]s?)?(?![a-z])'),
+  RegExp(
+    r'^(?:(?:empezar|comenzar|arrancar)\s+a\s+)?vender\s+(?:(?!mi\b|mis\b|el\b|la\b|un\b|una\b|entradas?\b)[a-z]+s\b.*|(?:por|en|a\s+traves\s+de)\s+(?:internet|linea|tiktok|instagram|redes|marketplace|facebook|whatsapp).*|online.*)$',
+  ),
+  // Juntar para algo.
+  RegExp(
+    r'^(?:juntar|ahorrar|reunir)\s+(?:(?:algo|un\s+poco)\s+(?:de\s+)?)?(?:plata|dinero|platita|fondos|capital|para\s|lo\s+(?:de|del|para)\s|(?:la\s+)?inicial|(?:unos\s+|los\s+|mis\s+)?\d)',
+  ),
+  // Aprender un idioma o un oficio, aunque diga "estudiar".
+  RegExp(
+    r'^(?:estudiar|practicar|perfeccionar|mejorar)\s+(?:mi\s+|el\s+)?(?:ingles|frances|portugues|italiano|aleman|quechua|coreano|chino|japones|programacion|diseno|guitarra|piano|marketing\s+digital)\s+(?:hasta|todos?|para\s+(?:viajar|trabajar|irme|ser))',
+  ),
+  RegExp(r'^(?:crear|hacer|subir|grabar)\s+contenido(?![a-z])'),
+  // Cambiar un hábito, el cuerpo o un nivel.
+  RegExp(
+    r'^dejar\s+(?:de\s+[a-z]+[aei]r|el\s+(?:cigarro|trago|vicio|azucar|alcohol)|las\s+gaseosas)|^(?:ganar|subir|aumentar|bajar|perder|reducir)\s+(?:de\s+peso|masa|musculo|mis?\s+(?:ventas|seguidores|clientes|notas|promedio|grasa|deudas|ingresos)|\d+\s+(?:kilos|kg|seguidores))|^hacer\s+crecer|^mejorar\s+(?:mi|mis|el)\s|^(?:llegar|alcanzar)\s+(?:a\s+)?(?:los\s+)?\d+\s*(?:mil\s+)?(?:seguidores|clientes|ventas|suscriptores|kilos)|^(?:conseguir|buscar)\s+(?:mis\s+)?(?:primeros\s+)?(?:clientes|inversionistas|socios?|proveedores|auspicios?)(?![a-z])|^correr\s+(?:una|la)\s+(?:maraton|media)|^automatizar\s|^(?:independizarme|graduarme|titularme|casarme|certificarme|especializarme)(?![a-z])|^salir\s+de\s+(?:mis\s+)?deudas',
+  ),
+];
+
+/// Cosas de la casa y arreglos: el verbo manda sobre lo que nombran ("lavar
+/// la mochila del viaje" no es un viaje).
+final _casa = RegExp(
+  r'^(?:(?:preparar|hacer|calentar|servir)(?=\s+(?:(?:el|la|mi|un)\s+)?(?:almuerzo|cena|desayuno|lonche|comida|cafe)(?![a-z]))|lavar|limpiar|ordenar|arreglar|reparar|cocinar|regar|botar|barrer|trapear|planchar|coser|colgar|pintar|instalar|guardar|doblar|tender|desarmar|desempolvar|cambiar\s+(?:el|la|los|las)|cortar(?:me)?|sacar\s+(?:la\s+basura|a\s+pasear|al\s+perro)|pasear|banar|cargar|formatear|respaldar|borrar|descargar|bajar\s+(?:la|el|las|los)|actualizar\s+(?:el\s+celular|la\s+compu|la\s+laptop|windows))(?:l[oa]s?|le|me)?\s',
+);
+final _paraQue = RegExp(
+  r'\s(?:para|por)\s+(?:(?:el|la|los|las|mi|mis|un|una|su)\s+).*$',
+);
+
+/// El objeto decide cuando el verbo sirve para varias cosas ("presentar" un
+/// informe o una solicitud, "pasarle" la plata o la voz). Van primero.
+final _claros = <(Asunto, RegExp)>[
+  (
+    Asunto.pago,
+    RegExp(
+      r'^(?:pasar|dar|devolver|mandar|enviar|poner|entregar|alcanzar)(?:le|les)?\s+(?:(?:la|el|mi|su|los|unos)\s+)*(?:plata|dinero|billete|yape|adelanto|\d+\s+soles|parte\s+del?\s+(?:regalo|alquiler|taxi|almuerzo|cena|pago|cuenta|la\s+cuenta))|^devolver(?:le|les)?\s+(?:.*\s)?lo\s+que\s+(?:me\s+)?(?:prest(?:aron|o)|(?:le\s+)?debo)\b|^ponerme\s+al\s+dia\s+con\s',
+    ),
+  ),
+  (
+    Asunto.llamada,
+    RegExp(
+      r'^(?:decir(?:le|les)|contar(?:le|les)|pasar(?:le|les)?\s+la\s+voz|pedir(?:le|les)\s+(?:perdon|disculpas|permiso|el\s+numero)|recordar(?:le|les)|agradecer(?:le|les)?|consultar(?:le|les)|reclamar(?:le|les)?|insistir(?:le|les)?|darle?s?\s+(?:el\s+pesame|las\s+gracias|una\s+llamada|los?\s+saludos?)|confirmar(?:le|les)?\s+(?:con|a|al)\s|coordinar\s+(?:con|por)\s|(?:hacer|pegar|echar)(?:le|les)?\s+una\s+(?:llamada|llamadita|videollamada))',
+    ),
+  ),
+  (
+    Asunto.tramite,
+    RegExp(
+      '^(?:presentar|entregar|llevar|dejar|ingresar|firmar|llenar|recoger|subir|mandar|enviar|sacar|pedir|solicitar|renovar|hacer|pasar|regularizar)\\s+(?:(?:el|la|los|las|mi|mis|un|una|unos)\\s+)*(?:revision\\s+tecnica|papeles|documentos|documentacion|solicitud|contrato|formulario|expediente|cambio\\s+de\\s+(?:domicilio|nombre|titular|carrera|turno|seccion)|declaracion\\s+(?:anual|de\\s+(?:la\\s+)?renta))|\\ba\\s+mi\\s+nombre\\b|^hacer\\s+cola\\s|^(?:pedir|sacar|separar)\\s+(?:la\\s+|una\\s+)?cita\\s+(?:en|para)\\s+(?:la\\s+|el\\s+|mi\\s+)?(?:$_oficina|$_papel)(?![a-z])',
+    ),
+  ),
+  (
+    Asunto.viaje,
+    RegExp(
+      '^(?:reservar|separar|buscar|cotizar|sacar|comprar|ver)\\s+(?:(?:el|la|los|las|mi|mis|un|una|unos)\\s+)*(?:hotel|hospedaje|hostal|airbnb|vuelos?|pasajes?|boletos?\\s+(?:de\\s+(?:bus|avion|tren)|del\\s+(?:bus|avion|tren)|a|para)|bus|tour)(?![a-z])|^(?:ir\\s+a\\s+)?(?:visitar|ver)\\s.*\\sa\\s+$_destino|^(?:recorrer|conocer)\\s|^(?:irme|irnos)\\s+(?:de\\s+[a-z]+\\s+)?a\\s+(?!casa(?![a-z])|clases?(?![a-z])|misa|pie(?![a-z])|el\\s|la\\s+(?!playa)|las\\s|los\\s|mi\\s|un|[a-z]+[aei]r(?:me|nos|lo|la)?(?![a-z]))[a-z]{4,}',
+    ),
+  ),
+  (
+    Asunto.entrega,
+    RegExp(
+      '^(?:leer|resumir|fichar|resolver|completar|desarrollar|terminar|acabar|avanzar|hacer|estudiar|repasar|subir|entregar|enviar(?:le)?|mandar(?:le)?|pasar(?:le)?|corregir|revisar|preparar|imprimir|armar)\\s+(?:(?:el|la|los|las|mi|mis|un|una|unos|unas|dos|tres|\\d+)\\s+)*(?:separatas?|lecturas?|guias?(?!\\s+de\\s+(?:envio|remision))|ejercicios\\s+de|excel|avance|informe|reporte|tareas?|laboratorio|caso|practica|control|silabo|cuestionario|(?!mensaje|msj|correo|mail|whatsapp|wasap|audio|saludos?|regalo|plata|cita|reunion|llamada)(?:[a-z]+\\s+){1,4}?(?:a|al|para)\\s+(?:el\\s+|la\\s+|mi\\s+|un\\s+)?(?:cliente|jef[ea]|asesora?|profesora?|profe|curso|clase|universidad|instituto))(?![a-z])',
+    ),
+  ),
+  (
+    Asunto.compra,
+    RegExp(
+      r'^(?:ir|pasar|bajar|salir)\s+(?:(?:por|a|al)\s+(?:la\s+|el\s+)?(?:farmacia|bodega|panaderia|tienda|mercado|supermercado|super|ferreteria|libreria|centro)\s+)?por\s+(?:(?:un|una|unos|unas|mis?|el|la|los|las|mas)\s+)+(?!casa\b|ruta\b|centro\b|calle\b|carretera\b|playa\b|hij|herman|sobrin|mama\b|papa\b|amig|enamorad|prim[oa]|abuel|ti[oa]\b|perr|gat|paquete|pedido|encomienda|papeles|documentos|certificado|titulo)[a-z]+|^(?:ir|pasar)\s+(?:por|a|al)\s+(?:la\s+|el\s+)?(?:farmacia|bodega|panaderia|tienda|mercado|supermercado|super|grifo|ferreteria|libreria)(?![a-z])',
+    ),
+  ),
+  (
+    Asunto.general,
+    RegExp(
+      '^buscar\\s+mis?\\s+(?!$_papel)|'
+      r'^(?:leer|devolver|prestar(?:le)?|forrar|buscar|recoger)\s+(?:(?:un|una|el|la|los|las|mi|mis|unas|unos|\d+)\s+)*(?:(?:capitulos?|paginas?|hojas?)\s+(?:de(?:l)?\s+)?(?:(?:la|el|un|mi)\s+)?)?(?:libros?|novelas?|pedido|paquete)(?![a-z])',
+    ),
+  ),
+];
 
 final _verbos = <(Asunto, RegExp)>[
   (
@@ -47,7 +151,7 @@ final _verbos = <(Asunto, RegExp)>[
   (
     Asunto.llamada,
     RegExp(
-      r'^(?:(?:re)?llamar(?:le|les|lo|la|los|las)?|telefonear|marcar(?:le|les)|escribir(?:le|les)|responder(?:le|les)|contestar(?:le|les)|avisar(?:le|les)|saludar|timbrar(?:le|les)?|textear(?:le)?|devolver(?:le|les)?\s+la\s+llamada|felicitar(?:lo|la)?|(?:wasapear|whatsappear|wasapiar|telefonear)(?:le|les|lo|la)?|preguntar(?:le|les)|(?:mandar|enviar|dejar)(?:le|les)?\s+(?:un\s+|el\s+|una\s+)?(?:mensajes?|msj|correo|mail|whatsapp|wsp|wasap|audio|nota\s+de\s+voz)|(?:responder|contestar|escribir)\s+(?:al|a|el|los|un)\s)',
+      r'^(?:(?:re)?llamar(?:le|les|lo|la|los|las)?|telefonear|marcar(?:le|les)|escribir(?:le|les)|responder(?:le|les)|contestar(?:le|les)|avisar(?:le|les)|saludar|timbrar(?:le|les)?|textear(?:le)?|devolver(?:le|les)?\s+la\s+llamada|felicitar(?:lo|la)?|(?:wasapear|whatsappear|wasapiar|telefonear)(?:le|les|lo|la)?|preguntar(?:le|les)|(?:mandar|enviar|dejar)(?:le|les)?\s+(?:un\s+|el\s+|una\s+)?(?:mensajes?|msj|correo|mail|whatsapp|wsp|wasap|audio|nota\s+de\s+voz)|(?:responder|contestar)\s+(?:al|a|el|los|un)\s|escribir\s+(?:al|a|(?:el|un)\s+(?:correo|mail|mensaje))\s)',
     ),
   ),
   (
@@ -61,7 +165,7 @@ final _verbos = <(Asunto, RegExp)>[
     Asunto.tramite,
     RegExp(
       '^(?:tramitar|legalizar|apostillar|empadronar(?:me)?|inscribir(?:me)?|matricular(?:me)?|(?:hacer|terminar|iniciar|empezar|ver)\\s+(?:el\\s+|un\\s+|los\\s+|mis\\s+|unos\\s+)?(?:tramites?|papeleo)|'
-      '(?:renovar|canjear|tramitar|sacar|solicitar|pedir|recoger|gestionar|actualizar|presentar|obtener|conseguir|hacer|cambiar|poner|registrar|corregir|llevar|regularizar)\\s+(?:[a-z]+\\s+){0,3}?$_papel(?![a-z])|'
+      '(?:renovar|canjear|buscar|escanear|tramitar|sacar|solicitar|pedir|recoger|gestionar|actualizar|presentar|obtener|conseguir|hacer|cambiar|poner|registrar|corregir|llevar|regularizar)\\s+(?:[a-z]+\\s+){0,3}?$_papel(?![a-z])|'
       'ir\\s+(?:a|al|donde)\\s+(?:la\\s+|el\\s+)?$_oficina|registrar\\s+(?:la\\s+|mi\\s+)?marca|afiliar(?:me)?|dar\\s+de\\s+baja|abrir\\s+(?:una\\s+|mi\\s+)?cuenta)\\b',
     ),
   ),
@@ -76,7 +180,7 @@ final _verbos = <(Asunto, RegExp)>[
     Asunto.grande,
     RegExp(
       r'^(?:lanzar|emprender|fundar|aprender(?!\s+de\s+memoria)|dominar|mudar(?:me|nos)|organizar(?!\s+(?:mi|el|la|los|las)\s+(?:cuarto|escritorio|ropa|closet|cocina|cajones?|archivos|mochila|fotos|correo|sala|armario|ropero|semana|dia))|planear|planificar(?!\s+(?:mi|la)\s+semana)|montar(?!\s+bici)|construir|remodelar|renovar\s+(?:mi|la)\s+(?:casa|cocina|sala)|(?:abrir|crear|armar|empezar|iniciar|poner|sacar\s+adelante|formalizar)\s+(?:mi|un|una|el|la)\s+(?:propi[oa]\s+)?(?:pequen[oa]\s+)?(?:negocio|empresa|tienda|marca|canal|pagina|web|app|aplicacion|podcast|blog|restaurante|cafeteria|emprendimiento|curso|local|estudio|proyecto|portafolio|huerto|huerta|taller|startup)|'
-      r'(?:hacer|escribir|terminar|acabar|avanzar|empezar|sacar|sustentar)\s+(?:[a-z]+\s+){0,2}?(?:tesis|libro|novela|app|aplicacion|pagina\s+web|web|maestria|carrera|videojuego|documental|mudanza|remodelacion)\b|(?:bajar|perder)\s+(?:de\s+peso|\d+\s+kilos)|cambiar(?:me)?\s+de\s+(?:trabajo|chamba|casa|carrera|depa)|(?:buscar|conseguir|encontrar)\s+(?:un\s+|otr[oa]\s+)?(?:trabajo|chamba|depa|departamento|practicas)|ahorrar\s|juntar\s+(?:plata|dinero)|postular\s|(?:preparar|armar)\s+(?:la\s+|mi\s+)?postulacion|sacar\s+adelante|echar\s+a\s+andar|tener\s+.*\s(?:andando|funcionando|corriendo)|prepararme\s+para|entrenar\s+para|(?:terminar|llevar)\s+(?:[a-z]+\s+)?curso|digitalizar|reorganizar|remodelar|ponerme\s+en\s+forma)',
+      r'(?:hacer|escribir|terminar|acabar|avanzar|empezar|sacar|sustentar)\s+(?:[a-z]+\s+){0,2}?(?:tesis|libro|novela|app|aplicacion|pagina\s+web|web|maestria|carrera|videojuego|documental|mudanza|remodelacion)\b|(?:bajar|perder)\s+(?:de\s+peso|\d+\s+kilos)|cambiar(?:me)?\s+de\s+(?:trabajo|chamba|casa|carrera|depa)|(?:buscar|conseguir|encontrar)\s+(?:un\s+|otr[oa]\s+)?(?:trabajo|chamba|depa|departamento|practicas)|ahorrar\s|juntar\s+(?:plata|dinero)|postular\s|(?:preparar|armar)\s+(?:la\s+|mi\s+)?postulacion|sacar\s+adelante|echar\s+a\s+andar|tener\s+(?:.*\s)?(?:andando|funcionando|corriendo)|prepararme\s+para|entrenar\s+para|(?:terminar|llevar)\s+(?:[a-z]+\s+)?curso|digitalizar|reorganizar|remodelar|ponerme\s+en\s+forma)',
     ),
   ),
   (
@@ -88,7 +192,7 @@ final _verbos = <(Asunto, RegExp)>[
   (
     Asunto.reunion,
     RegExp(
-      r'^(?:reunir(?:me|nos)|juntar(?:me|nos)|ver(?:me|nos)\s+con|encontrar(?:me|nos)\s+con|quedar\s+con|conversar\s+con|hablar\s+con|almorzar\s+con|cenar\s+con|desayunar\s+con|salir\s+con|tomar(?:me|nos)?\s+(?:(?:un|una|unos|unas)\s+)?(?:cafe|cafecito|te|chelas?|chelitas?|cervezas?|algo|trago)\s+con|conversar\s+en\s+persona|que\s+me\s+(?:vea|revise|atienda)|(?:ir\s+)?(?:al|a\s+la|donde\s+(?:el|la))\s+[a-z]+(?:ologo|ologa|iatra)|ir\s+a\s+que\s+me\s+(?:vea|revise|atienda)|visitar|ir\s+(?:al|a\s+la|donde\s+(?:el|la)|a\s+mi)\s+(?:dentista|doctor|doctora|medico|psicolog[oa]|oculista|dermatolog[oa]|nutricionista|control|cita|entrevista|terapia|ginecolog[oa]|traumatolog[oa]|cardiolog[oa]|reunion))\b',
+      r'^(?:reunir(?:me|nos)|juntar(?:me|nos)|ver(?:me|nos)\s+con|encontrar(?:me|nos)\s+con|quedar\s+con|conversar\s+con|hablar\s+con|almorzar\s+con|cenar\s+con|desayunar\s+con|salir\s+con|tomar(?:me|nos)?\s+(?:(?:un|una|unos|unas)\s+)?(?:cafe|cafecito|te|chelas?|chelitas?|cervezas?|algo|trago)\s+con|conversar\s+en\s+persona|que\s+me\s+(?:vea|revise|atienda)|(?:ir\s+)?(?:al|a\s+la|donde\s+(?:el|la))\s+[a-z]+(?:ologo|ologa|iatra)|ir\s+a\s+que\s+me\s+(?:vea|revise|atienda)|visitar|ir\s+(?:donde|a\s+casa\s+de|a\s+(?:lo|la\s+casa)\s+de)\s+(?:mis?\s+|la\s+|el\s+)?[a-z]+|ir\s+(?:al|a\s+la|donde\s+(?:el|la)|a\s+mi)\s+(?:dentista|doctor|doctora|medico|psicolog[oa]|oculista|dermatolog[oa]|nutricionista|control|cita|entrevista|terapia|ginecolog[oa]|traumatolog[oa]|cardiolog[oa]|reunion))\b',
     ),
   ),
 ];
@@ -173,6 +277,13 @@ const _primera = {
   'voy': 'ir',
   'lanzo': 'lanzar',
   'abro': 'abrir', 'organizo': 'organizar', 'mudo': 'mudar',
+  'riego': 'regar', 'llevo': 'llevar', 'lavo': 'lavar',
+  'limpio': 'limpiar', 'cocino': 'cocinar', 'arreglo': 'arreglar',
+  'corro': 'correr', 'entreno': 'entrenar', 'dejo': 'dejar',
+  'cuido': 'cuidar', 'ayudo': 'ayudar', 'practico': 'practicar',
+  'leo': 'leer', 'grabo': 'grabar', 'edito': 'editar',
+  'publico': 'publicar', 'recogemos': 'recoger', 'llevamos': 'llevar',
+  'limpiamos': 'limpiar', 'ordeno': 'ordenar', 'paso': 'pasar',
   'empiezo': 'empezar', 'aprendo': 'aprender', 'subo': 'subir',
 };
 
@@ -203,13 +314,27 @@ Asunto asuntoDe(
   bool conHora = false,
   String? dicho,
 }) {
-  final n = _enInfinitivo(normFecha(titulo).trim()).replaceFirst(
+  final n = _enInfinitivo(
+    normFecha(titulo).trim().replaceFirst(
+      RegExp(
+        r'^(?:(?:si\s+o\s+si|de\s+todas\s+maneras|urgente|importante|por\s+fin|sin\s+falta|de\s+una\s+vez|ya\s+toca|toca|me\s+toca|tengo\s+que|hay\s+que|falta|me\s+falta|no\s+(?:me\s+)?(?:puedo\s+|debo\s+)?olvidar(?:me)?(?:\s+de)?|que\s+no\s+se\s+me\s+(?:pase|olvide)|acordarme\s+de)[\s,]+)+(?=[a-z]*[aei]r(?:me|le|les|lo|la|nos)?\s)',
+      ),
+      '',
+    ),
+  ).replaceFirst(
     RegExp(
-      r'^(?:(?:ponerme|meterme|sentarme|darme\s+un\s+salto|empezar|ir|voy|vamos|quiero|empezar|terminar\s+de|acabar\s+de|tratar\s+de|ver\s+(?:lo\s+de\s+)?como|animarme)\s+(?:a\s+|de\s+|por\s+fin\s+)?(?=[a-z]+[aei]r(?:me|le|les|lo|la|nos)?\s))+',
+      r'^(?:(?:ponerme|meterme|sentarme|salir|darme\s+un\s+salto|empezar|planear|planeamos|pensar|pensamos|ir|voy|vamos|quiero|terminar\s+de|acabar\s+de|tratar\s+de|ver\s+(?:lo\s+de\s+)?como|animarme)\s+(?:a\s+|de\s+|por\s+fin\s+)?(?=[a-z]*[aei]r(?:me|le|les|lo|la|nos)?\s))+',
     ),
     '',
   );
+  for (final (a, re) in _claros) {
+    if (re.hasMatch(n) && !_grandes.any((g) => g.hasMatch(n))) return a;
+  }
   for (final (a, re) in _verbos) {
+    if (a == Asunto.grande || a == Asunto.compra) {
+      // Va antes de compra, que toma "conseguir" y "buscar" por su cuenta.
+      if (_grandes.any((g) => g.hasMatch(n))) return Asunto.grande;
+    }
     if (!re.hasMatch(n)) continue;
     // "hablar con mi jefe" sin hora ni cita es una llamada por hacer.
     if (a == Asunto.reunion && !conHora && RegExp(r'^hablar\s').hasMatch(n)) {
@@ -235,8 +360,31 @@ Asunto asuntoDe(
       !_nombres.any((x) => x.$1 != Asunto.compra && x.$2.hasMatch(n))) {
     return Asunto.compra;
   }
-  for (final (a, re) in _nombres) {
-    if (re.hasMatch(n)) return a;
+  // "ver zapatos para la boda": lo que se busca es algo con precio.
+  if (RegExp(
+        r'^(?:ver|mirar|buscar|cotizar|elegir|escoger|averiguar|encargar|probarme)\s',
+      ).hasMatch(n) &&
+      conPrecio.hasMatch(n.replaceFirst(_paraQue, ''))) {
+    return Asunto.compra;
   }
-  return tipo == TipoCosa.evento ? Asunto.reunion : Asunto.general;
+  // Para qué es dice menos que lo que es: primero se mira sin eso.
+  final enCasa = _casa.hasMatch(n);
+  for (final s in {n.replaceFirst(_paraQue, ''), if (!enCasa) n}) {
+    for (final (a, re) in _nombres) {
+      if ((!enCasa || a == Asunto.tramite) && re.hasMatch(s)) return a;
+    }
+  }
+  // "veo a la contadora a las 12", "tomar lonche con mis tías": con alguien.
+  if (tipo == TipoCosa.evento &&
+          RegExp(r'^(?:ver|recibir|encontrar(?:me)?)\s+(?:a|al|con)\s').hasMatch(n) ||
+      RegExp(
+        r'^(?:tomar|ir\s+a|tener)\s+(?:(?:un|una|el|la)\s+)?(?:desayuno|almuerzo|lonche|cena|brunch|cafe)\s+con\s',
+      ).hasMatch(n)) {
+    return Asunto.reunion;
+  }
+  // "mañana a las 6 salgo a correr" tiene hora, pero no es con nadie.
+  return tipo == TipoCosa.evento &&
+          !RegExp(r'^[a-z]*[aei]r(?:me|le|les|lo|la|nos)?(?:\s|$)').hasMatch(n)
+      ? Asunto.reunion
+      : Asunto.general;
 }

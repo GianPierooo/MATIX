@@ -100,7 +100,8 @@ final reDeber = RegExp(
 
 /// "agrega a mis tareas", "ponme como pendiente", "crea la tarea".
 final reCreaTarea = RegExp(
-  r'^(?:(?:crea|creame|crear|agrega|agregame|agregar|anade|anademe|pon|ponme|anota|anotame|apunta|apuntame|nueva|nuevo|mete|sumame)\s+)?'
+  // "la tarea de inglés es para el lunes" es la tarea, no un pedido.
+  r'^(?!(?:la|una|mi)\s+tareas?\s+de\s+(?![a-z]*[aei]r(?:me|lo|la|le|se)?(?![a-z])))(?:(?:crea|creame|crear|agrega|agregame|agregar|anade|anademe|pon|ponme|anota|anotame|apunta|apuntame|nueva|nuevo|mete|sumame)\s+)?'
   r'(?:(?:como\s+|en\s+|a\s+)?(?:(?:una|la|un|el|mis?|los)\s+)?(?:nueva\s+)?(?:tareas?|pendientes?)(?:\s*:|\s+(?:de|que|para))?'
   r'|(?:una|otra)\s+(?:de|para)(?=\s+[a-z]+[aei]r(?:me|lo|la|le|se|les|los|las)?\b))(?![a-z])\s*:?\s*',
 );
@@ -120,7 +121,8 @@ final reApunte = RegExp(
 );
 
 final reOrden = RegExp(
-  r'^(?:'
+  // Borrar fotos o correos es algo por hacer fuera de Matix.
+  r'^(?!(?:borrar|eliminar|editar|actualizar)\s+(?:(?:las|los|mis|unas|unos|el|la|mi)\s+)?(?:fotos?|videos?|archivos?|apps?|aplicaci\w+|correos?|mensajes?|chats?|contactos?|historial|cache|cuenta|cv|curriculum|portafolio|perfil|compu|laptop|windows)(?![a-z]))(?:'
   r'(?:me\s+equivoque\b(?=.*\d)|no\s+suenes|(?:saca|quita|borra)\s+de\s+(?:mi|la)\s+lista|ya\s+quedo|ya\s+esta\s+(?:list[oa]|hech[oa])|deja(?=\s+(?:lo|la|el|mi)\s.*\s(?:para|a)\s)|(?:suspender|suspende|anular|anula)\s+(?:la|el|mi)|corrige|corrigelo|corrigela|arregla\s+el\s+(?:gasto|monto)|(?:posterga|pospon|adelanta|mueve|cambia|pasa|completa|marca|corre)me(?!\s+\d)|modifica|edita|actualiza\s+(?:la|el)|apaga\s+(?:la\s+|mi\s+)?alarma|desactiva|(?:dale|dalo|doy|da)\s+por\s+(?:hech[oa]|terminad[oa])|ya\s+no\s+(?:va|voy|hay|vamos|sera|es)|olvida\s+(?:la|el|lo)|deshaz|descarta|borra|borrar|borrame|elimina|eliminar|cancela|cancelame|quita|quitame|tacha|completa|marca|desmarca|reabre|restaura|recupera|posterga|pospon|aplaza|reprograma|mueve|muevela|muevelo|muevelas|borralo|borrala|eliminalo|cancelalo|adelanta|atrasa)(?![a-z])'
   r'|(?:pasa|cambia|corre)\s+(?:lo|la|el|mi)\s|saca\s+(?:lo|la|el|mi)\s+(?:de\s|tarea|cita|reunion|evento|clase|recordatorio|gasto)'
   r'|(?:mover|pasar|cambiar|postergar|reprogramar|cancelar)\s+(?:la|el|mi)\s+(?:cita|reunion|clase|tarea|evento|recordatorio)\b'

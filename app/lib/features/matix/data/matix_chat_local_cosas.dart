@@ -199,6 +199,15 @@ extension _Cosas on MatixChatLocal {
   /// él (trae lugar, persona, tarjetas y chips).
   bool _loHaceBien(Cosa c, Candidato gana, String m, DateTime ahora) {
     if (!(_crean[c.tipo]?.contains(gana.comando.nombre) ?? false)) return false;
+    // Ya contestó qué es "a las 7" para este tipo de asunto: manda eso.
+    if (c.alternativa != null &&
+        _aprendizaje?.yaAprendido(
+              TipoAlias.hora,
+              claveMitad(c.inicio!, asuntoDeCosa(c)),
+            ) !=
+            null) {
+      return false;
+    }
     final r = gana.reconocimiento;
     switch (c.tipo) {
       case TipoCosa.gasto || TipoCosa.ingreso:
@@ -324,8 +333,9 @@ extension _Cosas on MatixChatLocal {
     GuardadorCosas g,
     Cosa c,
     DatosAreas d,
-    DateTime ahora,
-  ) async {
+    DateTime ahora, {
+    bool varias = false,
+  }) async {
     if (c.tipo == TipoCosa.sueno &&
         c.fin == null &&
         !fechas.normFecha(c.texto).contains('siest')) {
@@ -335,7 +345,13 @@ extension _Cosas on MatixChatLocal {
     }
     final CosaGuardada r;
     try {
-      r = await g.guardar(c, d);
+      r = await g.guardar(
+        c,
+        d,
+        avisoMin: c.tipo == TipoCosa.evento
+            ? recordatorioPorDefectoMin
+            : kAvisoMinutos,
+      );
     } on FaltaDato catch (e) {
       final cuentas = c.tipo == TipoCosa.transferencia
           ? _elegirCuenta(c, d)
@@ -387,7 +403,9 @@ extension _Cosas on MatixChatLocal {
           ChipCorreccion(etiqueta: 'Quitar de la agenda', mensaje: quitar),
         if (alt != null && tipo != null)
           ChipCorreccion(
-            etiqueta: horaCorta(alt),
+            etiqueta: varias
+                ? '${_corto(c.titulo)}: ${horaCorta(alt)}'
+                : horaCorta(alt),
             mensaje:
                 'mueve ${tipo == 'tarea' ? 'la tarea' : 'el evento'} '
                 '${c.titulo} para el ${alt.day} de ${_Asistente._mes[alt.month - 1]} '
@@ -466,7 +484,7 @@ extension _Cosas on MatixChatLocal {
       } else if (l.elegirComida) {
         turnos.add(_faltaComida(c));
       } else {
-        turnos.add(await _guardarCosa(g, c, d, ahora));
+        turnos.add(await _guardarCosa(g, c, d, ahora, varias: true));
       }
     }
     // Una sola pregunta abierta, y al final: así no se cruza con lo demás.

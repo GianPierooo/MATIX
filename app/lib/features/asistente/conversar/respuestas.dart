@@ -9,6 +9,8 @@ import '../entender/restriccion.dart';
 import '../nlu/normalizar.dart' show prepararFrase;
 
 enum Pregunta {
+  /// "¿7 de la mañana o de la noche?"
+  mitad,
   cuando,
   limite,
   cita,
@@ -28,6 +30,7 @@ enum Pregunta {
       this == limite ||
       this == cita ||
       this == hora ||
+      this == mitad ||
       this == hueco;
   bool get esSiNo => this == papeles || this == repite || this == lista;
 
@@ -42,6 +45,7 @@ class Respuesta {
     this.que, {
     this.dia,
     this.inicio,
+    this.alternativa,
     this.franja,
     this.noAntes,
     this.minutos,
@@ -54,6 +58,9 @@ class Respuesta {
 
   /// Día y hora de pared, si dijo la hora.
   final DateTime? inicio;
+
+  /// La otra mitad del día, si no dijo cuál.
+  final DateTime? alternativa;
   final String? franja;
   final DateTime? noAntes;
   final int? minutos;
@@ -110,7 +117,7 @@ final _noSe = [
 
 final _salto = [
   _r(
-    r'(?:salta(?:r|l[oa]|te(?:l[oa])?)?(?:\s+(?:esa|esta|eso|pregunta|esa\s+pregunta))?|paso|(?:la\s+)?siguiente(?:\s+pregunta)?|otra\s+pregunta|(?:eso|esa|esta)\s+no\s+(?:hace\s+falta|es\s+necesario|corresponde)|pasa\s+a\s+(?:otra|la\s+siguiente|la\s+otra)|(?:eso\s+)?(?:no\s+aplica|no\s+importa|da\s+igual|me\s+da\s+igual|da\s+lo\s+mismo|es\s+lo\s+de\s+menos|no\s+(?:viene|va)\s+al\s+caso|no\s+es\s+(?:necesario|importante|relevante))|no[\s,]+gracias|eso\s+no(?:\s+(?:importa|va|aplica))?|no\s+(?:quiero\s+(?:decir(?:lo|te)?|responder|contestar)|hace\s+falta|corresponde|te\s+(?:lo\s+)?(?:digo|dire)|hay\s+necesidad|es\s+necesario)|sin\s+(?:tope|limite|lugar|hora|fecha)|lo\s+que\s+(?:sea|cueste|salga)|cualquiera|no\s+tengo\s+(?:tope|limite)|prefiero\s+no\s+(?:decir(?:lo|te)?|responder|contestar))(?:[\s,]+(?:esa|eso|esta|pregunta|para|en|aca|aqui|aun|todavia|ahora|en\s+realidad|la|con).*)?',
+    r'(?:(?:esa|esta|eso)\s+(?:salta(?:l[oa]|tel[oa])|pasal[oa])|pasa(?:l[oa])?(?=\s+(?:esa|esta|eso)|$)|salta(?:r|l[oa]|te(?:l[oa])?)?(?:\s+(?:esa|esta|eso|pregunta|esa\s+pregunta))?|paso|(?:la\s+)?siguiente(?:\s+pregunta)?|otra\s+pregunta|(?:eso|esa|esta)\s+no\s+(?:hace\s+falta|es\s+necesario|corresponde)|pasa\s+a\s+(?:otra|la\s+siguiente|la\s+otra)|(?:eso\s+)?(?:no\s+aplica|no\s+importa|da\s+igual|me\s+da\s+igual|da\s+lo\s+mismo|es\s+lo\s+de\s+menos|no\s+(?:viene|va)\s+al\s+caso|no\s+es\s+(?:necesario|importante|relevante))|no[\s,]+gracias|eso\s+no(?:\s+(?:importa|va|aplica))?|no\s+(?:quiero\s+(?:decir(?:lo|te)?|responder|contestar)|hace\s+falta|corresponde|te\s+(?:lo\s+)?(?:digo|dire)|hay\s+necesidad|es\s+necesario)|sin\s+(?:tope|limite|lugar|hora|fecha)|lo\s+que\s+(?:sea|cueste|salga)|cualquiera|no\s+tengo\s+(?:tope|limite)|prefiero\s+no\s+(?:decir(?:lo|te)?|responder|contestar))(?:[\s,]+(?:esa|eso|esta|pregunta|para|en|aca|aqui|aun|todavia|ahora|en\s+realidad|la|con).*)?',
   ),
   RegExp(
     r'\b(?:no\s+aplica|salta(?:te)?\s+(?:esa|esta|eso)|(?:esa|esta|eso)\s+(?:pregunta\s+)?(?:saltala|pasala|no\s+(?:aplica|importa|va|viene\s+al\s+caso))|pasa\s+(?:a\s+la\s+)?(?:siguiente|otra)|siguiente\s+pregunta|prefiero\s+no\s+(?:decir|responder|contestar))\b',
@@ -130,7 +137,7 @@ final _soloFecha = RegExp(
 );
 
 final _otraCosaFuerte = RegExp(
-  r'^(?:(?:ah|oye|esperate|espera|otra\s+cosita|me\s+olvidaba|se\s+me\s+olvidaba|ya\s+que\s+estamos|por\s+cierto|de\s+paso|a\s+proposito|y|tambien|ay|uy|pucha|no|antes|bueno|matix|un\s+toque|una\s+cosa|otra\s+cosa|me\s+acorde|me\s+acabo\s+de\s+acordar|acabo\s+de\s+acordarme|que|ya|cierto|verdad|aprovecho|aprovechando|de\s+una\s+vez|hablando\s+de\s+eso|mientras|ahorita)[\s,:]+)*'
+  r'^(?:(?:ah|oye|esperate|espera|otra\s+cosita|me\s+olvid(?:aba|e)|se\s+me\s+olvidaba|ya\s+que\s+estamos|por\s+cierto|de\s+paso|a\s+proposito|y|tambien|ay|uy|pucha|no|antes|bueno|matix|un\s+toque|una\s+cosa|otra\s+cosa|me\s+acorde|me\s+acabo\s+de\s+acordar|acabo\s+de\s+acordarme|que|ya|cierto|verdad|aprovecho|aprovechando|de\s+una\s+vez|hablando\s+de\s+eso|mientras|ahorita)[\s,:]+)*'
   r'(?:recuerdame|acuerdame|hazme\s+acordar|no\s+me\s+dejes|tengo\s+que|hay\s+que|debo|anota(?:me)?|apunta(?:me)?|agrega(?:me)?|agenda(?:me)?|crea(?:me)?|ponme|registra|gaste|pague|compre|me\s+(?:pagaron|yapearon|depositaron|falta\s+(?:comprar|pagar|llamar)|comi|tome)|comi|almorce|desayune|cene|tome|dormi|hice|corri|peso|cobre|vendi|necesito\s+(?:comprar|llamar|pagar|ir)|que\s+(?:tengo|hay|tareas)|cuanto|cuando|despiertame|avisame)\b',
 );
 
@@ -163,6 +170,7 @@ Respuesta leerRespuesta(
   String texto,
   DateTime ahora, {
   DateTime? diaYa,
+  DateTime? horaYa,
 }) {
   final n = normFecha(texto)
       .replaceAll(RegExp(r'[¿?¡!.;:]+(?=\s|$)'), ' ')
@@ -246,6 +254,8 @@ Respuesta leerRespuesta(
 
   Respuesta? r;
   switch (p) {
+    case Pregunta.mitad:
+      r = _mitad(texto, n, ahora, horaYa);
     case Pregunta.cuando ||
         Pregunta.limite ||
         Pregunta.cita ||
@@ -371,7 +381,67 @@ Respuesta? _fecha(
       );
     }
   }
-  return Respuesta(Que.dato, dia: dia, inicio: inicio, franja: l.franja);
+  final otra = l.alternativa;
+  return Respuesta(
+    Que.dato,
+    dia: dia,
+    inicio: inicio,
+    franja: l.franja,
+    alternativa: inicio == null || otra == null || otra.hour == inicio.hour
+        ? null
+        : inicio.add(Duration(hours: inicio.hour < 12 ? 12 : -12)),
+  );
+}
+
+/// "de la noche", "am", "la segunda", "no, a las 8 pm".
+Respuesta? _mitad(String texto, String n, DateTime ahora, DateTime? ya) {
+  if (ya == null) return null;
+  final dia = DateTime.utc(ya.year, ya.month, ya.day);
+  final prep = normFecha(
+    prepararDicho(texto, ahora),
+  );
+  final s = prep.replaceAllMapped(
+    RegExp(r'(?<![a-z])([ap])\s?\.?\s?m\b\.?'),
+    (m) => ' ${m[1]}m',
+  );
+  // "de la mañana no, de la noche": lo negado no cuenta.
+  final limpio = s
+      .replaceAll(
+        RegExp(
+          r'\b(?:de|en|por)\s+la\s+(?:manana|tarde|noche)\s+no\b|\bno\s+(?:es\s+|seria\s+)(?:de|en|por)\s+la\s+(?:manana|tarde|noche)\b',
+        ),
+        ' ',
+      )
+      .trim();
+  final am = RegExp(
+    r'\bam\b|\d\s?am\b|\bmananas?\b|\bmadrugada\b|\btemprano\b|\bprimera\b|\bde\s+dia\b',
+  ).hasMatch(limpio);
+  final pm = RegExp(
+    r'\bpm\b|\d\s?pm\b|\btarde(?:cito)?\b|\bnoches?\b|\bnochecita\b|\bsegunda\b',
+  ).hasMatch(limpio);
+  final num = RegExp(r'(?<![\d:])(\d{1,2})(?::(\d{2}))?').firstMatch(limpio);
+  var h = ya.hour % 12, mm = ya.minute;
+  if (num != null) {
+    final k = int.parse(num[1]!);
+    if (k > 23) return null;
+    if (k > 12) {
+      return Respuesta(
+        Que.dato,
+        dia: dia,
+        inicio: dia.add(Duration(hours: k, minutes: int.parse(num[2] ?? '0'))),
+      );
+    }
+    h = k % 12;
+    mm = num[2] == null ? (k % 12 == ya.hour % 12 ? ya.minute : 0) : int.parse(num[2]!);
+  }
+  if (am == pm) return null;
+  // "las dos", un comentario largo: no contestó esto.
+  if (limpio.split(' ').length > 9) return null;
+  return Respuesta(
+    Que.dato,
+    dia: dia,
+    inicio: dia.add(Duration(hours: h + (pm ? 12 : 0), minutes: mm)),
+  );
 }
 
 /// "el 23 [me doy un tiempo]", "[me citaron] el martes": dice el día y un

@@ -429,15 +429,37 @@ Funciona en el chat y en la hoja de anotar (hoja corta tras guardar). Sin IA.
 El motor también entiende "para febrero" (fin de ese mes), "no puedo esta semana"
 (no ofrece días antes) y "mañana en la tarde" (queda "En la tarde" en la nota).
 
-Bancos nuevos (100 frases y 80 respuestas cada uno), escritos sin mirar el código:
+Bancos nuevos (100 frases y 80 respuestas; el cuarto, 120 y 90), escritos sin mirar el código:
 
 | Banco | A ciegas | Tras corregir |
 |---|---|---|
-| conversa_reservado_1 | 73,9 % | 98,3 % |
-| conversa_reservado_2 | 66,1 % | 96,1 % |
-| conversa_reservado_3 | 78,3 % (frases 74 %, respuestas 83,8 %) | 85,6 % |
+| conversa_reservado_1 | 73,9 % | 98,9 % |
+| conversa_reservado_2 | 66,1 % | 96,7 % |
+| conversa_reservado_3 | 78,3 % (frases 74 %, respuestas 83,8 %) | 93,3 % |
+| conversa_reservado_4 | 91,0 % (frases 89,2 %, respuestas 93,3 %) | 99,5 % |
 
-El número honesto es 78,3 %. Casi todos los fallos en frases son de clase: se guarda bien
-pero pregunta algo menos útil. Los que sí estorban: "mañana temprano" pone las 7
-a. m. sin avisar, "antes que me la corten" y "crear un curso y venderlo" salen
-como dos cosas, y "a las 7" para juntarse queda de mañana (se corrige con un botón).
+El número honesto es el último a ciegas: 91,0 %. El cuarto banco (120 frases y 90
+respuestas) lo escribió un agente aparte sin leer el código; se selló antes de
+corregir y se midió una sola vez. Falla lo que más varía: la clase de asunto en
+frases raras, y dar por respuesta algo sin sentido cuando pregunta el lugar.
+
+### Avisos, horas dudosas y frases enteras (26-dic-2026)
+
+- **Mismo aviso previo.** Si la hora llega respondiendo, la tarea avisa 15 minutos
+  antes y el evento 10, igual que si la hubiera dicho desde el inicio, en el chat
+  y en la hoja de anotar. Deshacer quita también el aviso.
+- **¿De la mañana o de la noche?** (`entender/hora_dudosa.dart`). De 6 a 9 sin
+  decir la mitad del día: si hay pista (cena, dentista, banco) elige y deja la
+  otra a un toque; si no, pregunta con botones. Aprende por asunto en
+  `asistente_alias` (tipo `hora`, clave `h7 reunion`): con una respuesta la pone
+  primero, con dos iguales ya no pregunta.
+- **"Temprano" no es una hora.** Si lo dice al anotar, pregunta "Temprano, ¿a qué
+  hora?". Si lo dice al responder "¿cuándo?", queda "en la mañana", sin aviso.
+- **Una sola cosa** (`separar.dart`): "antes que me la corten", o un segundo verbo
+  que apunta a lo mismo ("y venderlo", "y llevarla a la oficina"). Siguen siendo
+  dos si no concuerda, si nombra a otro ("llamarlo a Luis") o si cada lado trae su
+  propio día.
+- **Clase de asunto** (`asunto.dart`): se mira cómo se arma la frase. Verbo de
+  crear más algo que se levanta o es propio, juntar para algo, cambiar un hábito
+  o una meta con número es algo grande. El objeto decide cuando el verbo sirve
+  para varias cosas ("pasarle la plata" o "la voz").

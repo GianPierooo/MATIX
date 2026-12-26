@@ -22,8 +22,9 @@ import 'conversar_providers.dart';
 Future<ChatTurno?> primeraPregunta(
   ProviderContainer cont,
   Cosa cosa,
-  CosaGuardada g,
-) async {
+  CosaGuardada g, {
+  bool aviso = true,
+}) async {
   final id = g.id;
   if (id == null ||
       cosa.tipo != TipoCosa.tarea && cosa.tipo != TipoCosa.evento ||
@@ -38,6 +39,7 @@ Future<ChatTurno?> primeraPregunta(
       cosa,
       esEvento: g.tablas.contains('eventos'),
       id: id,
+      aviso: aviso,
       base: ChatTurno(
         respuesta: g.mensaje.endsWith('.') ? g.mensaje : '${g.mensaje}.',
         toolsUsadas: const [],

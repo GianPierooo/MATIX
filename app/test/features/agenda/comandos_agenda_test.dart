@@ -80,7 +80,9 @@ class MemEventos extends Fake implements EventosRepository {
       ubicacion: cambios.containsKey('ubicacion')
           ? cambios['ubicacion'] as String?
           : e.ubicacion,
-      recordatorioOffsetMin: e.recordatorioOffsetMin,
+      recordatorioOffsetMin: cambios.containsKey('recordatorio_offset_min')
+          ? cambios['recordatorio_offset_min'] as int?
+          : e.recordatorioOffsetMin,
       regla: e.regla,
       origen: e.origen,
       creadoEn: e.creadoEn,
