@@ -59,13 +59,17 @@ class DatosAreas {
     this.noches = const [],
     this.deudas = const [],
     this.nombres = const [],
+    this.personas = const [],
   });
 
   /// Sus proyectos y metas, para reconocerlos aunque el dictado los oiga mal.
   final List<String> nombres;
 
+  /// Personas suyas que no tienen una deuda abierta.
+  final List<String> personas;
+
   NombresPropios get propios => NombresPropios(
-    personas: [for (final d in deudas) d.persona],
+    personas: [for (final d in deudas) d.persona, ...personas],
     cosas: [
       ...nombres,
       for (final c in cuentas) c.nombre,
@@ -169,6 +173,26 @@ class CosaGuardada {
   final String herramienta;
   final Future<void> Function()? deshacer;
   final String? id;
+
+  /// Lo mismo, avisando si la deshace.
+  CosaGuardada alDeshacer(void Function() avisa) {
+    final d = deshacer;
+    if (d == null) return this;
+    return CosaGuardada(
+      mensaje,
+      tablas: tablas,
+      herramienta: herramienta,
+      deshacer: () async {
+        await d();
+        avisa();
+      },
+      id: id,
+      inicio: inicio,
+      otrasHoras: otrasHoras,
+      deshecho: deshecho,
+      corto: corto,
+    );
+  }
 
   CosaGuardada conCorto(String t) => CosaGuardada(
     mensaje,

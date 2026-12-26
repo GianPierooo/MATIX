@@ -2,6 +2,7 @@ import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../../core/comandos/ruta_rapida.dart' as ruta;
 import '../../asistente/aprendizaje/aprendizaje_repository.dart';
+import '../../asistente/aprendizaje/palabras.dart';
 import '../../asistente/entender/cosa.dart';
 import '../../asistente/consultas/comandos_charla.dart';
 import '../../asistente/conversar/asunto.dart';
@@ -53,6 +54,7 @@ import 'matix_chat_repository.dart';
 
 part 'matix_chat_local_asistente.dart';
 part 'matix_chat_local_cosas.dart';
+part 'matix_chat_local_palabras.dart';
 
 /// Crea un apunte (lo inyecta el provider; vive en la sección de apuntes).
 typedef CrearApunte = Future<String?> Function(String titulo);
@@ -372,6 +374,16 @@ class MatixChatLocal implements MatixChatRepository {
   /// ("no, mejor a las 6", "eran 40").
   ({String frase, Cosa cosa, DeshacerAccion deshacer, DateTime cuando})? _ultima;
 
+  /// Lo último que dijo y la palabra que acaba de aprender.
+  _Dicha? _dichaAntes;
+  Palabra? _recienAprendida;
+
+  /// Un nombre que pudo ser cualquiera de dos: se pregunta.
+  ({String oida, List<String> cuales})? _parejos;
+
+  /// En esta frase cambió una palabra: si es de plata, se ve antes.
+  bool _palabrasCambiadas = false;
+
   /// Lo último guardado, de una o de varias cosas, para "deshaz eso".
   ({DeshacerAccion deshacer, List<String> tablas, DateTime cuando})?
   _deshacible;
@@ -393,7 +405,7 @@ class MatixChatLocal implements MatixChatRepository {
     String? idempotencyKey,
   }) async {
     final antes = _preguntaTarjeta;
-    var t = await _enviar(mensaje, imagenes, documentoTexto);
+    var t = await _conLoQueOye(mensaje, imagenes, documentoTexto);
     if (antes &&
         !t.conTarjeta &&
         !_tarjetaRecordada &&

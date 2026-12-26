@@ -49,6 +49,13 @@
 > el chat y en la hoja. Sin contestar, la tarjeta espera en Matix y sale en Hoy. Se
 > apaga en Atajos, "Confirmar pagos y deudas antes de guardar". Sin probar en teléfono.
 >
+> **APRENDE LO QUE OYE MAL (26-dic-2026):** al corregir una palabra la recuerda: con
+> una vez la sugiere, con dos la cambia y lo dice. Se enseña ("cuando digo la chamba es
+> Tambora") y se olvida ("olvida eso") hablando. Nunca aprende montos, fechas ni el
+> nombre de otra persona. A ciegas, en dos bancos de 51 frases: de 25 a 33 y de 22 a 40
+> aciertos; 1 empeoró, ninguna grave. Sin probar en teléfono. Detalle en
+> `docs/Asistente_Sin_IA.md`, 15.
+>
 > **DICTADO A FONDO (26-dic-2026):** limpia lo que ensucia el dictado (cifras
 > partidas, repeticiones, muletillas), corrige lo mal oído con los nombres que ya hay
 > en el teléfono y muestra la tarjeta cuando algo no cuadra. El micrófono dice por qué

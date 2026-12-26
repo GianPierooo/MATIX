@@ -141,10 +141,23 @@ extension _Cosas on MatixChatLocal {
     if (g == null || _hayPreguntaAbierta(limpio, ahora)) return null;
     await _aprendizaje?.preparar().catchError((_) {});
     // "tanbora" es su proyecto Tambora: se corrige con lo que ya tiene.
-    final original = corregirNombres(dicho, (await _leerDatos()).propios);
+    final original = corregirNombres(
+      dicho,
+      (await _leerDatos()).propios,
+      parejos: (oida, cuales) => _parejos ??= (oida: oida, cuales: cuales),
+    );
     final cosas = segunLoAprendido(entender(original, ahora), _aprendizaje);
     if (cosas.isEmpty) return null;
-    final revisar = porRevisar(original, cosas, ahora) != null;
+    final revisar =
+        porRevisar(original, cosas, ahora) != null ||
+        _palabrasCambiadas &&
+            cosas.any(
+              (c) => const {
+                TipoCosa.deuda,
+                TipoCosa.pago,
+                TipoCosa.meta,
+              }.contains(c.tipo),
+            );
     if (revisar || await _confirma()) {
       final d = await _leerDatos();
       // Una pregunta suelta se contesta ya; lo demás espera en la tarjeta.
@@ -365,6 +378,19 @@ extension _Cosas on MatixChatLocal {
     if (p.cosas.length == 1) {
       final c = _corregidaDicha(p.cosas.single, respuesta, ahora);
       if (c != null) {
+        // "no, a Carla" donde oyó «karle»: también es un oído.
+        final quien = p.cosas.single.orden()?.persona;
+        final ahoraEs = c.orden()?.persona;
+        if (quien != null && ahoraEs != null) {
+          aprenderPalabras(
+            palabrasCorregidas(
+              quien,
+              ahoraEs,
+              suyos: (await _leerDatos()).propios,
+            ),
+            _aprendizaje,
+          );
+        }
         await _porConfirmar.cambiar(0, c);
         return _preguntarTarjeta('Lo cambié, falta guardarlo.');
       }

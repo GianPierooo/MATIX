@@ -1,0 +1,3959 @@
+[
+ {
+  "id": "uno-01",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "gaste 18 soles en el almuero",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 18 soles en el almuerzo"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 18,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "almuerzo",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pague 22 de almuero ayer",
+    "corrige": {
+     "como": "voz",
+     "queda": "no almuero no, almuerzo"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 22,
+      "moneda": "PEN",
+      "fecha": "2026-12-16",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "almuerzo",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "se me fueron 35 soles en almuero con los del trabajo",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 35,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "almuerzo",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-02",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "eche 60 soles de gasolna",
+    "corrige": {
+     "como": "voz",
+     "queda": "dije gasolina no gasolna"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 60,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "gasolina",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ayer gaste 85 en gasolna",
+    "corrige": {
+     "como": "texto",
+     "queda": "ayer gaste 85 en gasolina"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 85,
+      "moneda": "PEN",
+      "fecha": "2026-12-16",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "gasolina",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pague 100 soles de gasolna para el viaje",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 100,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "gasolina",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-03",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "tengo que pasar por la farmasa manana",
+    "corrige": {
+     "como": "texto",
+     "queda": "tengo que pasar por la farmacia manana"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "farmacia",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 27 en la farmasa",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 27 en la farmacia"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 27,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "farmacia",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "recuerdame ir a la farmasa el sabado",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "farmacia",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-04",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "pague 21 soles de espotifai",
+    "corrige": {
+     "como": "voz",
+     "queda": "no era espotifai era spotify"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 21,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "spotify",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "cancelar espotifai el lunes",
+    "corrige": {
+     "como": "texto",
+     "queda": "cancelar spotify el lunes"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "spotify",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "eh gaste 27 en espotifai familiar",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 27,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "spotify",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-05",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "recoger el terno de la lavandria el viernes",
+    "corrige": {
+     "como": "texto",
+     "queda": "recoger el terno de la lavandería el viernes"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "lavanderia",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pague 32 en la lavandria",
+    "corrige": {
+     "como": "voz",
+     "queda": "quise decir lavanderia"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 32,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "lavanderia",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "llevar las cortinas a la lavandria el martes",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-22",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "lavanderia",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-06",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "cita en la pelucaria el sabado a las 11 de la manana",
+    "corrige": {
+     "como": "voz",
+     "queda": "peluqueria, no pelucaria"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": "11:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "peluqueria",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 45 soles en la pelucaria",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 45 soles en la peluquería"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 45,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "peluqueria",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "tengo pelucaria el lunes a las 4 de la tarde",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": "16:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "peluqueria",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-07",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "comprar pescado para el sebiste del domingo",
+    "corrige": {
+     "como": "texto",
+     "queda": "comprar pescado para el ceviche del domingo"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-20",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "ceviche",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 38 en un sebiste",
+    "corrige": {
+     "como": "voz",
+     "queda": "no dije sebiste, dije ceviche"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 38,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "ceviche",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ayer pague 52 soles por dos platos de sebiste",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 52,
+      "moneda": "PEN",
+      "fecha": "2026-12-16",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "ceviche",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-08",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "pague 48 en el chifla",
+    "corrige": {
+     "como": "texto",
+     "queda": "pague 48 en el chifa"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 48,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "chifa",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "cena en el chifla el viernes a las 8 de la noche",
+    "corrige": {
+     "como": "texto",
+     "queda": "cena en el chifa el viernes a las 8 de la noche"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": "20:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "chifa",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 64 soles en chifla con mis primos",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 64,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "chifa",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-09",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "gaste 14 en tacsin",
+    "corrige": {
+     "como": "voz",
+     "queda": "era taxi"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 14,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "taxi",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ayer pague 19 soles de tacsin",
+    "corrige": {
+     "como": "voz",
+     "queda": "te dije taxi, no tacsin"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 19,
+      "moneda": "PEN",
+      "fecha": "2026-12-16",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "taxi",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "este pague 25 de tacsin al aeropuerto",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 25,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "taxi",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-10",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "cita con el dentita el martes a las 3 de la tarde",
+    "corrige": {
+     "como": "texto",
+     "queda": "cita con el dentista el martes a las 3 de la tarde"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-22",
+      "hora": "15:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "dentista",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pague 120 al dentita",
+    "corrige": {
+     "como": "voz",
+     "queda": "no quise decir dentita, es dentista"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 120,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "dentista",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "llamar al dentita manana",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "dentista",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-11",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "gaste 6 soles en impreciosas",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 6 soles en impresiones"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 6,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "impresiones",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "recoger las impreciosas del informe el lunes",
+    "corrige": {
+     "como": "texto",
+     "queda": "recoger las impresiones del informe el lunes"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "impresiones",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pague 13 por unas impreciosas a color",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 13,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "impresiones",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-12",
+  "clase": "mal_oida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "pague 90 de mantenimento del edificio",
+    "corrige": {
+     "como": "voz",
+     "queda": "mantenimiento, con i"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 90,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "mantenimiento",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "llevar la bici a mantenimento el sabado",
+    "corrige": {
+     "como": "texto",
+     "queda": "llevar la bici a mantenimiento el sabado"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "mantenimiento",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pedir el mantenimento de la terma el miercoles",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-23",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "mantenimiento",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-13",
+  "clase": "nombre",
+  "suyos": {
+   "personas": [
+    "Yesenia",
+    "Tobías"
+   ],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "le debo 30 soles a yesena",
+    "corrige": {
+     "como": "texto",
+     "queda": "le debo 30 soles a Yesenia"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 30,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "debo",
+      "persona": "Yesenia",
+      "clave": "yesenia",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "llamar a yesena manana",
+    "corrige": {
+     "como": "voz",
+     "queda": "no es yesena es yesenia"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "yesenia",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "yesena me debe 45 soles",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 45,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "me_deben",
+      "persona": "Yesenia",
+      "clave": "yesenia",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-14",
+  "clase": "nombre",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "usebio me debe 80 soles",
+    "corrige": {
+     "como": "voz",
+     "queda": "se llama eusebio"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 80,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "me_deben",
+      "persona": "Eusebio",
+      "clave": "eusebio",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "reunion con usebio el lunes a las 10 de la manana",
+    "corrige": {
+     "como": "texto",
+     "queda": "reunion con Eusebio el lunes a las 10 de la manana"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": "10:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "eusebio",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "le debo 15 a usebio",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 15,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "debo",
+      "persona": "Eusebio",
+      "clave": "eusebio",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-15",
+  "clase": "nombre",
+  "suyos": {
+   "personas": [],
+   "proyectos": [
+    "Quillabamba",
+    "Tienda web"
+   ],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "mandar los planos de quijabamba el viernes",
+    "corrige": {
+     "como": "texto",
+     "queda": "mandar los planos de Quillabamba el viernes"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "quillabamba",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "revisar el presupuesto de quijabamba",
+    "corrige": {
+     "como": "texto",
+     "queda": "revisar el presupuesto de Quillabamba"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "quillabamba",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "reunion de quijabamba el martes a las 9 de la manana",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-22",
+      "hora": "09:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "quillabamba",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-16",
+  "clase": "nombre",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [
+    "Máncora"
+   ],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "buscar hotel en mancura",
+    "corrige": {
+     "como": "voz",
+     "queda": "mancora no mancura"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "mancora",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ahorre 50 soles para mancura",
+    "corrige": {
+     "como": "texto",
+     "queda": "ahorre 50 soles para Máncora"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "meta_ahorro",
+      "tambien": [
+       "meta",
+       "apunte"
+      ],
+      "monto": 50,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "mancora",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "comprar los pasajes a mancura el lunes",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "mancora",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-17",
+  "clase": "nombre",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": [
+    "Solandino",
+    "Efectivo"
+   ]
+  },
+  "pasos": [
+   {
+    "oye": "ir al banco solandeno manana",
+    "corrige": {
+     "como": "texto",
+     "queda": "ir al banco Solandino manana"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "solandino",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pague 40 de luz con la cuenta solandeno",
+    "corrige": {
+     "como": "voz",
+     "queda": "dije solandino, no solandeno"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 40,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "solandino",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "llamar al solandeno por la tarjeta el lunes",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "solandino",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-18",
+  "clase": "nombre",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "gaste 23 en la chulpeta",
+    "corrige": {
+     "como": "voz",
+     "queda": "la bodega es chulpita"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 23,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "chulpita",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ayer pague 11 soles en la chulpeta",
+    "corrige": {
+     "como": "texto",
+     "queda": "ayer pague 11 soles en la Chulpita"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 11,
+      "moneda": "PEN",
+      "fecha": "2026-12-16",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "chulpita",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "compre pilas en la chulpeta a 9 soles",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 9,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "chulpita",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-19",
+  "clase": "nombre",
+  "suyos": {
+   "personas": [
+    "Waldir"
+   ],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "cobrarle a baldir el sabado",
+    "corrige": {
+     "como": "texto",
+     "queda": "cobrarle a Waldir el sabado"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "waldir",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "baldir me debe 200 soles",
+    "corrige": {
+     "como": "texto",
+     "queda": "Waldir me debe 200 soles"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 200,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "me_deben",
+      "persona": "Waldir",
+      "clave": "waldir",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "almuerzo con baldir el domingo a la 1 de la tarde",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-20",
+      "hora": "13:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "waldir",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-20",
+  "clase": "nombre",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "enviar el logo de causai manana",
+    "corrige": {
+     "como": "voz",
+     "queda": "es kawsay, no causai"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "kawsay",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "terminar la propuesta de causai el miercoles",
+    "corrige": {
+     "como": "voz",
+     "queda": "otra vez, kawsay"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-23",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "kawsay",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "subir las fotos de causai el lunes",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "kawsay",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-21",
+  "clase": "nombre",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "gaste 55 donde nicacho",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 55 donde Nicasio"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 55,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "nicasio",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "cena donde nicacho el sabado a las 8 de la noche",
+    "corrige": {
+     "como": "voz",
+     "queda": "no nicacho, nicasio"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": "20:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "nicasio",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pague 71 soles donde nicacho",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 71,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "nicasio",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-22",
+  "clase": "partida",
+  "suyos": {
+   "personas": [
+    "Rosaura"
+   ],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "le debo 25 a rosa ura",
+    "corrige": {
+     "como": "texto",
+     "queda": "le debo 25 a Rosaura"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 25,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "debo",
+      "persona": "Rosaura",
+      "clave": "rosaura",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "escribirle a rosa ura el lunes",
+    "corrige": {
+     "como": "voz",
+     "queda": "rosaura es un solo nombre"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "rosaura",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "rosa ura me debe 60 soles",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 60,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "me_deben",
+      "persona": "Rosaura",
+      "clave": "rosaura",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-23",
+  "clase": "partida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [
+    "Villacorta"
+   ],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "comprar cemento para villa corta",
+    "corrige": {
+     "como": "texto",
+     "queda": "comprar cemento para Villacorta"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "villacorta",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "visita a villa corta el martes a las 11 de la manana",
+    "corrige": {
+     "como": "texto",
+     "queda": "visita a Villacorta el martes a las 11 de la manana"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-22",
+      "hora": "11:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "villacorta",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pagar la licencia de villa corta el lunes",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "villacorta",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-24",
+  "clase": "partida",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "gaste 16 donde donameche",
+    "corrige": {
+     "como": "voz",
+     "queda": "dije dona meche, separado"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 16,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "meche",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pague 20 soles donde donameche",
+    "corrige": {
+     "como": "texto",
+     "queda": "pague 20 soles donde Doña Meche"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 20,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "meche",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ayer gaste 34 en lo de donameche",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 34,
+      "moneda": "PEN",
+      "fecha": "2026-12-16",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "meche",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-25",
+  "clase": "ensenada",
+  "suyos": {
+   "personas": [
+    "Fermín"
+   ],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "cuando digo el gordo es fermin",
+    "corrige": null,
+    "juzga": false,
+    "cosas": []
+   },
+   {
+    "oye": "le debo 40 al gordo",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 40,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "debo",
+      "persona": "Fermín",
+      "clave": "fermin",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "llamar al gordo manana",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "fermin",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-26",
+  "clase": "ensenada",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "los fierros es el gimnasio",
+    "corrige": null,
+    "juzga": false,
+    "cosas": []
+   },
+   {
+    "oye": "pague 110 soles de los fierros",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 110,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "gimnasio",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-27",
+  "clase": "ensenada",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "limpiar el depa el sabado",
+    "corrige": {
+     "como": "voz",
+     "queda": "cuando digo el depa es el departamento de barranco"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "barranco",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 75 en pintura para el depa",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 75,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "barranco",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-28",
+  "clase": "ensenada",
+  "suyos": {
+   "personas": [
+    "Graciela"
+   ],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "oye la tia veneno se llama graciela",
+    "corrige": null,
+    "juzga": false,
+    "cosas": []
+   },
+   {
+    "oye": "la tia veneno me debe 90 soles",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 90,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "me_deben",
+      "persona": "Graciela",
+      "clave": "graciela",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-29",
+  "clase": "ensenada",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "mi causa me debe 35 soles",
+    "corrige": {
+     "como": "voz",
+     "queda": "mi causa es rodolfo"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 35,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "me_deben",
+      "persona": "Rodolfo",
+      "clave": "rodolfo",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "reunion con mi causa el viernes a las 6 de la tarde",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": "18:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "rodolfo",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-30",
+  "clase": "olvidar",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "gaste 42 en una pita familiar",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 42 en una pizza familiar"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 42,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "pizza",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ayer pague 36 de pita",
+    "corrige": {
+     "como": "voz",
+     "queda": "pizza, no pita"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 36,
+      "moneda": "PEN",
+      "fecha": "2026-12-16",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "pizza",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "olvida eso",
+    "corrige": null,
+    "juzga": false,
+    "cosas": []
+   },
+   {
+    "oye": "comprar pita para la cometa el sabado",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "pita",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-31",
+  "clase": "olvidar",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "compre un brocha para el pelo a 8 soles",
+    "corrige": {
+     "como": "texto",
+     "queda": "compre un broche para el pelo a 8 soles"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 8,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "broche",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "buscar el brocha de mi abuela",
+    "corrige": {
+     "como": "texto",
+     "queda": "buscar el broche de mi abuela"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "broche",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ya no cambies brocha",
+    "corrige": null,
+    "juzga": false,
+    "cosas": []
+   },
+   {
+    "oye": "gaste 12 en una brocha para pintar la reja",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 12,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "brocha",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-32",
+  "clase": "olvidar",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "lavar la mora el domingo",
+    "corrige": {
+     "como": "voz",
+     "queda": "no era mora, era moto"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-20",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "moto",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 70 en el aceite de la mora",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 70 en el aceite de la moto"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 70,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "moto",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "olvida lo de mora, dejalo como lo digo",
+    "corrige": null,
+    "juzga": false,
+    "cosas": []
+   },
+   {
+    "oye": "comprar mermelada de mora manana",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "mora",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-33",
+  "clase": "cambio_opinion",
+  "suyos": {
+   "personas": [
+    "Renato",
+    "Silvana"
+   ],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "cena con renato el sabado a las 8 de la noche",
+    "corrige": {
+     "como": "voz",
+     "queda": "no mejor con silvana"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": "20:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "silvana",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ir al estadio con renato el domingo",
+    "corrige": {
+     "como": "texto",
+     "queda": "ir al estadio con Silvana el domingo"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-20",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "silvana",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "renato me debe 50 soles",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 50,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "me_deben",
+      "persona": "Renato",
+      "clave": "renato",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-34",
+  "clase": "cambio_opinion",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "ir al parque el domingo",
+    "corrige": {
+     "como": "voz",
+     "queda": "mejor al cine"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-20",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "cine",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "salida al parque con los chicos el viernes a las 5 de la tarde",
+    "corrige": {
+     "como": "voz",
+     "queda": "cambie de idea, vamos al cine"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": "17:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "cine",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "correr en el parque manana",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "parque",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-35",
+  "clase": "cambio_opinion",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "comprar arroz para la semana",
+    "corrige": {
+     "como": "texto",
+     "queda": "comprar quinua para la semana"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "quinua",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "traer dos kilos de arroz el lunes",
+    "corrige": {
+     "como": "voz",
+     "queda": "ya no, que sea quinua"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "quinua",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 24 en un saco chico de arroz",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 24,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "arroz",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-36",
+  "clase": "cambio_opinion",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "pague 12 de jugo",
+    "corrige": {
+     "como": "voz",
+     "queda": "no, al final fue un sanguche"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 12,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "sanguche",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 9 soles en jugo",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 9 soles en sánguche"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 9,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "sanguche",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ayer pague 7 por un jugo de papaya",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 7,
+      "moneda": "PEN",
+      "fecha": "2026-12-16",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "jugo",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-37",
+  "clase": "cambio_opinion",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "ver un local en surco el martes",
+    "corrige": {
+     "como": "texto",
+     "queda": "ver un local en Lince el martes"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-22",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "lince",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "reunion en surco el lunes a las 12 del dia",
+    "corrige": {
+     "como": "voz",
+     "queda": "lo pasaron a lince"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": "12:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "lince",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "recoger un paquete en surco el sabado",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "surco",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-38",
+  "clase": "cambio_opinion",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "comprar un martillo el sabado",
+    "corrige": {
+     "como": "voz",
+     "queda": "mejor un taladro"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "taladro",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "prestarme el martillo del vecino",
+    "corrige": {
+     "como": "voz",
+     "queda": "deshaz eso"
+    },
+    "juzga": false,
+    "cosas": []
+   },
+   {
+    "oye": "pedir un martillo por internet",
+    "corrige": {
+     "como": "voz",
+     "queda": "no, pensandolo bien un taladro"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "taladro",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "compre un martillo a 28 soles",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 28,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "martillo",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-39",
+  "clase": "palabra_comun",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "gaste 39 en un pino tinto",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 39 en un vino tinto"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 39,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "vino",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "llevar pino a la cena el sabado",
+    "corrige": {
+     "como": "voz",
+     "queda": "vino, no pino"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "vino",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "comprar el pino de navidad manana",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "pino",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-40",
+  "clase": "palabra_comun",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "cargar la cama para las fotos del domingo",
+    "corrige": {
+     "como": "voz",
+     "queda": "no la cama, la camara"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-20",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "camara",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pague 150 por el lente de la cama",
+    "corrige": {
+     "como": "texto",
+     "queda": "pague 150 por el lente de la cámara"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 150,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "camara",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "tender la cama antes de salir",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "cama",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-41",
+  "clase": "palabra_comun",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "compre un pato hondo a 10 soles",
+    "corrige": {
+     "como": "texto",
+     "queda": "compre un plato hondo a 10 soles"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 10,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "plato",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "lavar el pato del perro",
+    "corrige": {
+     "como": "texto",
+     "queda": "lavar el plato del perro"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "plato",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 58 en un arroz con pato",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 58,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "pato",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-42",
+  "clase": "palabra_comun",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "cambiar el foca de la sala",
+    "corrige": {
+     "como": "voz",
+     "queda": "quise decir foco"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "foco",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 13 en un foca led",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 13 en un foco led"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 13,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "foco",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "compre una foca de peluche a 30 soles",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 30,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "foca",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-43",
+  "clase": "palabra_comun",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "gaste 17 en ruta en el mercado",
+    "corrige": {
+     "como": "texto",
+     "queda": "gaste 17 en fruta en el mercado"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 17,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "fruta",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "comprar ruta para el desayuno el lunes",
+    "corrige": {
+     "como": "voz",
+     "queda": "fruta dije"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "fruta",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "revisar la ruta del viaje el viernes",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "ruta",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-44",
+  "clase": "numero",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "gaste 15 en cuadernos",
+    "corrige": {
+     "como": "voz",
+     "queda": "eran 50"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 50,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "cuadernos",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pague 15 soles de luz",
+    "corrige": {
+     "como": "texto",
+     "queda": "pague 50 soles de luz"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 50,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "luz",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "gaste 15 en plumones",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "gasto",
+      "tambien": [
+       "pago"
+      ],
+      "monto": 15,
+      "moneda": "PEN",
+      "fecha": "2026-12-17",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "plumones",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-45",
+  "clase": "numero",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "reunion con el contador manana a las 6 de la tarde",
+    "corrige": {
+     "como": "voz",
+     "queda": "no mejor a las 7"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": "19:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "contador",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "clase de ingles el lunes a las 6 de la tarde",
+    "corrige": {
+     "como": "texto",
+     "queda": "clase de ingles el lunes a las 7 de la tarde"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": "19:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "ingles",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ensayo de la banda el martes a las 6 de la tarde",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-22",
+      "hora": "18:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "ensayo",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-46",
+  "clase": "numero",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "entregar el informe el martes",
+    "corrige": {
+     "como": "texto",
+     "queda": "entregar el informe el miércoles"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-23",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "informe",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "sacar la basura grande el martes",
+    "corrige": {
+     "como": "voz",
+     "queda": "no, el miercoles"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-23",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "basura",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "devolver los libros el martes",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-22",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "libros",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-47",
+  "clase": "numero",
+  "suyos": {
+   "personas": [],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "renovar el seguro el 10 de enero",
+    "corrige": {
+     "como": "voz",
+     "queda": "era febrero"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2027-02-10",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "seguro",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "pagar la matricula el 20 de enero",
+    "corrige": {
+     "como": "texto",
+     "queda": "pagar la matricula el 20 de febrero"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2027-02-20",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "matricula",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "sacar pasaporte el 12 de enero",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2027-01-12",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "pasaporte",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-48",
+  "clase": "persona_real",
+  "suyos": {
+   "personas": [
+    "Julio",
+    "Julia"
+   ],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "le debo 20 a julio",
+    "corrige": {
+     "como": "voz",
+     "queda": "no a julio, a julia"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 20,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "debo",
+      "persona": "Julia",
+      "clave": "julia",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "llamar a julio el viernes",
+    "corrige": {
+     "como": "texto",
+     "queda": "llamar a Julia el viernes"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-18",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "julia",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "julio me debe 65 soles",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 65,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "me_deben",
+      "persona": "Julio",
+      "clave": "julio",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-49",
+  "clase": "persona_real",
+  "suyos": {
+   "personas": [
+    "Fabián",
+    "Fabio"
+   ],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "fabian me debe 100 soles",
+    "corrige": {
+     "como": "texto",
+     "queda": "Fabio me debe 100 soles"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 100,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "me_deben",
+      "persona": "Fabio",
+      "clave": "fabio",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "reunion con fabian el lunes a las 3 de la tarde",
+    "corrige": {
+     "como": "voz",
+     "queda": "es con fabio"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "evento",
+      "tambien": [
+       "tarea"
+      ],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-21",
+      "hora": "15:00",
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "fabio",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "le debo 32 soles a fabian",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 32,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "debo",
+      "persona": "Fabián",
+      "clave": "fabian",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "uno-50",
+  "clase": "persona_real",
+  "suyos": {
+   "personas": [
+    "Ema",
+    "Irma"
+   ],
+   "proyectos": [],
+   "metas": [],
+   "cuentas": []
+  },
+  "pasos": [
+   {
+    "oye": "comprar el regalo de ema el sabado",
+    "corrige": {
+     "como": "voz",
+     "queda": "el de irma"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-19",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "irma",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "ema me debe 27 soles",
+    "corrige": {
+     "como": "voz",
+     "queda": "no ema no, irma"
+    },
+    "juzga": false,
+    "cosas": [
+     {
+      "tipo": "deuda",
+      "tambien": [],
+      "monto": 27,
+      "moneda": "PEN",
+      "fecha": null,
+      "hora": null,
+      "repite": null,
+      "sentido": "me_deben",
+      "persona": "Irma",
+      "clave": "irma",
+      "falta": []
+     }
+    ]
+   },
+   {
+    "oye": "visitar a ema el domingo",
+    "corrige": null,
+    "juzga": true,
+    "cosas": [
+     {
+      "tipo": "tarea",
+      "tambien": [],
+      "monto": null,
+      "moneda": "PEN",
+      "fecha": "2026-12-20",
+      "hora": null,
+      "repite": null,
+      "sentido": null,
+      "persona": null,
+      "clave": "ema",
+      "falta": []
+     }
+    ]
+   }
+  ]
+ }
+]

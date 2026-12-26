@@ -27,6 +27,7 @@ import 'package:matix/widgets/captura_linea.dart' show tieneHora;
 import 'package:matix/features/asistente/consultas/comandos_charla.dart';
 import 'package:matix/features/asistente/entender/guardar_cosas.dart';
 import 'package:matix/features/asistente/entender/por_confirmar.dart';
+import 'package:matix/features/asistente/entender/ruido.dart' show NombresPropios;
 import 'package:matix/features/ejercicio/data/ejercicio_repository.dart';
 import 'package:matix/features/ejercicio/domain/sesion.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
@@ -139,6 +140,8 @@ class MundoVoz {
     bool conFijos = true,
     this.confirma = false,
     ConfirmacionPendiente? tarjeta,
+    AprendizajeRepository? aprende,
+    this.suyos = const NombresPropios(),
   }) : plan = MemPlan(conFijos: conFijos) {
     almacen ??= MemAlmacen();
     habitos = HabitosRepository(
@@ -148,7 +151,11 @@ class MundoVoz {
     );
     aprendizaje = !conversa
         ? null
-        : AprendizajeRepository(remoto: MemAprendizaje(), almacen: almacen);
+        : aprende ??
+              AprendizajeRepository(
+                remoto: MemAprendizaje(),
+                almacen: almacen,
+              );
     charla = !conversa
         ? null
         : Conversador(
@@ -225,6 +232,8 @@ class MundoVoz {
         alimentos: nutri.cat,
         noches: sueno.lista.values.toList(),
         deudas: deudas.lista,
+        nombres: suyos.cosas,
+        personas: suyos.personas,
       ),
       tareas: tareas,
       reloj: reloj ?? () => ahoraBanco,
@@ -260,7 +269,7 @@ class MundoVoz {
     );
   }
 
-  /// Con la tarjeta antes de guardar, como viene de fábrica.
+  final NombresPropios suyos;
   final bool confirma;
   late final ConfirmacionPendiente tarjeta;
   final tareas = MemTareas();

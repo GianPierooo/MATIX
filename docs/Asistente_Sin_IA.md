@@ -601,3 +601,41 @@ en silencio a 9, aunque las frases de C son más directas y no se comparan una a
 En las 1571 frases generales la tarjeta aparece en 19 sin pago, deuda ni meta (antes
 16). Sigue flojo: contar la historia en vez del dato, comidas que no están en el
 catálogo y dos cosas donde el día se dijo solo en una.
+
+### Aprender lo que oye mal (26-dic-2026)
+
+`asistente/aprendizaje/palabras.dart`, sin IA. Cuando corrige una palabra se guarda
+el par ("paje" → "pasaje"). Con una vez solo lo sugiere; con dos lo cambia y lo dice:
+«Entendí «pasaje» donde oí «paje»». Deshacer le quita una vez.
+
+- **De dónde aprende:** de arreglar la caja de texto, de corregir una tarjeta y de
+  decirlo ("no, quise decir pasaje", "pasaje, no paje", "con i").
+- **Enseñar y olvidar hablando:** "cuando digo la chamba es Tambora" vale desde la
+  primera vez. "Olvida eso" y "ya no cambies paje" lo quitan.
+- **Solo si suena parecido** (`comoSuena` y distancia de edición). "No, a Marco" donde
+  dijo Luis es otra idea y no se aprende.
+- **Nunca** montos, fechas, horas, el nombre de otra persona suya ni una palabra de
+  todos los días (`palabras_comunes.dart`). Si la palabra cambiada cae en un pago, una
+  deuda o una meta, sale la tarjeta.
+- **Dos nombres que suenan igual:** pregunta cuál.
+- **Dónde vive:** en `asistente_alias`, como `empate` con clave `oi …` y valor
+  `oido:…`, sin migración. Se ve y se borra en Ajustes, con lo demás aprendido.
+
+Dos bancos de 50 correcciones en secuencia, escritos sin ver el código (51 frases
+juzgadas cada uno). El segundo se midió después de corregir con el primero:
+
+| Banco | Sin aprender | Aprendiendo, a ciegas | Empeoró | Graves | Tras corregir (ya no a ciegas) |
+|---|---|---|---|---|---|
+| aprender_a | 25 | 33 | 1 | 0 | 50 |
+| aprender_b | 22 | 40 | 0 | 0 | 50 |
+
+El puntaje no lo ve todo: en B aprendió «la cuenta» → «finandina» sin que ninguna
+frase juzgada lo notara. Ya está corregido. `lecciones_test.dart` comprueba que más de
+3000 frases de los bancos no se tomen por una corrección.
+
+**Sus palabras para el reconocedor** (`palabras_para_oir.dart`): hasta 80, primero las
+que ya oyó mal, luego personas, proyectos, metas, cuentas, cursos, gastos recientes y
+tareas. Solo se mandan si el teléfono confirma que oye sin internet; si no, esos
+nombres saldrían a Apple o Google. Android las usa desde la versión 13. Pide
+`speech_to_text` 7.6.0-beta.4, porque la 7.5.0 estable no las pasa. Sin probar en un
+teléfono.

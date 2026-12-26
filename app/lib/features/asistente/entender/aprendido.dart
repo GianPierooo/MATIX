@@ -1,9 +1,11 @@
 import '../../../core/comandos/fechas_es.dart' show ahoraLima, normFecha;
 import '../aprendizaje/aprendizaje_repository.dart';
+import '../aprendizaje/palabras.dart';
 import '../conversar/asunto.dart';
 import 'cosa.dart';
 import 'plata_y_metas.dart' show conTipo;
 import 'hora_dudosa.dart';
+import 'ruido.dart' show NombresPropios;
 
 /// Lo que Matix aprende de cómo Gian corrige las tarjetas, sin IA:
 /// - "a las 5" es de la mañana para él;
@@ -59,6 +61,21 @@ Cosa _una(Cosa c, AprendizajeRepository repo) {
 void aprenderMitad(Asunto a, DateTime hora, AprendizajeRepository repo) => repo
     .aprender(TipoAlias.hora, claveMitad(hora, a), mitadDe(hora))
     .catchError((_) {});
+
+/// Lo que cambió a mano en una tarjeta: el nombre de la cosa o de la persona.
+void aprenderPalabrasDe(
+  Cosa antes,
+  Cosa despues,
+  AprendizajeRepository repo, {
+  NombresPropios suyos = const NombresPropios(),
+}) {
+  final quien = antes.orden()?.persona, ahora = despues.orden()?.persona;
+  aprenderPalabras([
+    ...palabrasCorregidas(antes.titulo, despues.titulo, suyos: suyos),
+    if (quien != null && ahora != null)
+      ...palabrasCorregidas(quien, ahora, suyos: suyos),
+  ], repo);
+}
 
 /// Recuerda la corrección de [antes] a [despues] (lo que al final guardó).
 void aprenderDe(Cosa antes, Cosa despues, AprendizajeRepository repo) {

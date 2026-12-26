@@ -16,6 +16,7 @@ import '../../../widgets/chat_pronto.dart';
 import '../../../widgets/matix_personaje.dart';
 import '../../asistente/aprendizaje/aprendizaje_providers.dart';
 import '../../asistente/aprendizaje/aprendizaje_repository.dart';
+import '../../asistente/aprendizaje/palabras.dart';
 import '../../asistente/conversar/conversar_providers.dart';
 import '../../asistente/conversar/pregunta_sheet.dart';
 import '../../asistente/entender/aprendido.dart';
@@ -445,6 +446,38 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   /// Cómo se llaman sus proyectos, cuentas y personas (solo en memoria).
   NombresPropios _propios = const NombresPropios();
 
+  /// Lo dictado tal como llegó, para ver qué palabras arregló a mano.
+  String? _dictada;
+  final _arregladas = <Palabra>[];
+
+  /// Lo que ya sabe que el teléfono le oye mal, cambiado.
+  Aplicado _oidoBien(String s) => conPalabras(
+    s,
+    _atajo == null ? palabrasDe(_aprendizaje) : const [],
+    suyos: _propios,
+  );
+
+  void _verArregladas() {
+    final d = _dictada;
+    if (d != null) {
+      _arregladas.addAll(
+        palabrasCorregidas(d, _ctrl.text.trim(), suyos: _propios),
+      );
+    }
+    _dictada = null;
+  }
+
+  /// Sí era esa palabra: se arregla en la caja y vale una vez más.
+  void _eraEsa(Palabra p) {
+    Tacto.ligero();
+    aprenderPalabras([p], _aprendizaje);
+    _verArregladas();
+    _ctrl.text = conPalabras(_ctrl.text, [
+      Palabra(p.oida, p.es, usos: Palabra.vecesSegura),
+    ], suyos: _propios).texto;
+    _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
+  }
+
   String get _texto {
     final a = _atajo;
     if (a != null && a.comando != Atajo.cmdCrearApunte) {
@@ -458,7 +491,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   /// Lo que se entendió, cada cosa por su lado, antes de las correcciones.
   List<Cosa> _leer(String crudo) {
     if (crudo.isEmpty) return const [];
-    final texto = corregirNombres(crudo, _propios);
+    final texto = corregirNombres(_oidoBien(crudo).texto, _propios);
     final ahora = ahoraLima();
     final a = _atajo;
     if (_forzado == TipoCaptura.apunte ||
@@ -631,6 +664,20 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     final g = ref.read(guardadorCosasProvider);
     final cont = ProviderScope.containerOf(context, listen: false);
     final repoAprende = _aprendizaje;
+    final oido = _oidoBien(_texto);
+    _verArregladas();
+    aprenderPalabras(_arregladas, repoAprende);
+    _arregladas.clear();
+    // Vio la sugerencia y la dejó como estaba: quizá sí quiso decir eso.
+    for (final p in oido.sugeridas) {
+      dudarPalabra(p, repoAprende);
+    }
+    void dudar() {
+      for (final c in oido.cambios) {
+        dudarPalabra(c.palabra, repoAprende);
+      }
+    }
+
     final quedan = <_Tarjeta>[];
     var fallo = false;
     String? falta;
@@ -673,8 +720,16 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
               ? recordatorioPorDefectoMin
               : kAvisoMinutos,
         );
-        _hechas.add(r.conCorto(g.cortoDe(t.cosa, r, t.lectura)));
-        if (repoAprende != null) aprenderDe(t.leida, t.cosa, repoAprende);
+        _hechas.add(
+          r.conCorto(g.cortoDe(t.cosa, r, t.lectura)).alDeshacer(dudar),
+        );
+        if (repoAprende != null) {
+          aprenderDe(t.leida, t.cosa, repoAprende);
+          final aMano = _cambios[t.i]?.corregida;
+          if (aMano != null) {
+            aprenderPalabrasDe(t.leida, aMano, repoAprende, suyos: _propios);
+          }
+        }
       } on FaltaDato catch (e) {
         falta = e.que;
         quedan.add(t);
@@ -906,6 +961,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
       await _dictado.detener();
       return;
     }
+    _verArregladas();
     // Sin teclado se ven las tarjetas mientras habla.
     FocusScope.of(context).unfocus();
     _previo = _ctrl.text.trim();
@@ -928,6 +984,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     if (t.trim().isNotEmpty) {
       _ctrl.text = _previo.isEmpty ? t.trim() : '$_previo ${t.trim()}';
       _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
+      _dictada = _ctrl.text;
     }
     setState(() {
       _escuchando = false;
@@ -946,6 +1003,18 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     _ctrl.text = e;
     _ctrl.selection = TextSelection.collapsed(offset: e.length);
   }
+
+  Widget _avisoPalabra(String texto, String boton, VoidCallback alTocar) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          texto,
+          style: TextStyle(fontSize: 13, color: MatixColors.muted),
+        ),
+      ),
+      TextButton(onPressed: alTocar, child: Text(boton)),
+    ],
+  );
 
   /// Con una sola tarea o evento: día, hora y aviso como etiquetas tocables.
   Widget _etiquetas(_Tarjeta t) {
@@ -1219,6 +1288,20 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
                           color: MatixColors.amber,
                         ),
                       ),
+                    ),
+                  for (final c in _oidoBien(_ctrl.text.trim()).cambios)
+                    _avisoPalabra(
+                      avisoPalabras([c])!,
+                      'Déjalo así',
+                      () => setState(
+                        () => olvidarPalabra(c.palabra, _aprendizaje),
+                      ),
+                    ),
+                  for (final p in _oidoBien(_ctrl.text.trim()).sugeridas.take(1))
+                    _avisoPalabra(
+                      '¿«${p.oida}» era «${p.es}»?',
+                      'Sí',
+                      () => _eraEsa(p),
                     ),
                   if (_hechas.isNotEmpty)
                     Padding(

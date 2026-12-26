@@ -7,7 +7,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:matix/core/comandos/fechas_es.dart' as fechas;
+import 'package:matix/features/asistente/aprendizaje/aprendizaje_repository.dart';
 import 'package:matix/features/asistente/entender/cosa.dart';
+import 'package:matix/features/asistente/entender/ruido.dart' show NombresPropios;
 import 'package:matix/features/finanzas/domain/deudas.dart';
 import 'package:matix/features/matix/data/matix_chat_local.dart';
 
@@ -104,8 +106,18 @@ class FilaDictado {
   final NotaDictado nota;
 }
 
-Future<FilaDictado> revisarDictado(Map<String, dynamic> f) async {
-  final m = MundoVoz(conversa: true, conFijos: false, confirma: true);
+Future<FilaDictado> revisarDictado(
+  Map<String, dynamic> f, {
+  AprendizajeRepository? aprendizaje,
+  NombresPropios suyos = const NombresPropios(),
+}) async {
+  final m = MundoVoz(
+    conversa: true,
+    conFijos: false,
+    confirma: true,
+    aprende: aprendizaje,
+    suyos: suyos,
+  );
   final t = await m.chat.enviar(historial: const [], mensaje: f['frase'] as String);
   final antes = await _todo(m);
   final enTarjeta = [...?m.tarjeta.actual?.cosas];

@@ -58,6 +58,9 @@ class AliasAprendido {
       'a las ${clave.substring(1)} es ${valor == 'am' ? 'de la mañana' : 'de la tarde o noche'}',
     TipoAlias.empate when valor.startsWith('tipo:') =>
       '«$clave» va como ${valor.substring(5)}',
+    TipoAlias.empate when valor.startsWith('oido:') =>
+      'si oigo «${clave.replaceFirst('oi ', '')}», es «${valor.substring(5)}»'
+          '${usos < 2 ? ' (visto una vez)' : ''}',
     TipoAlias.empate => '«$clave» → $valor',
   };
 }
@@ -160,8 +163,13 @@ class AprendizajeRepository {
       tipo == TipoAlias.hora ? clave : normalizarFrase(clave);
 
   /// Aprende (o refuerza) un alias. Best-effort: sin red queda en cola.
-  Future<void> aprender(TipoAlias tipo, String clave, String valor) =>
-      _enFila(() async {
+  /// [suma]: cuánto vale esta vez (enseñarlo hablando vale por dos).
+  Future<void> aprender(
+    TipoAlias tipo,
+    String clave,
+    String valor, {
+    int suma = 1,
+  }) => _enFila(() async {
         final k = _clave(tipo, clave);
         if (k.isEmpty || valor.trim().isEmpty) return;
         final local = await _cargar();
@@ -170,13 +178,38 @@ class AprendizajeRepository {
           tipo: tipo,
           clave: k,
           valor: valor,
-          usos: previo != null && previo.valor == valor ? previo.usos + 1 : 1,
+          usos: previo != null && previo.valor == valor
+              ? previo.usos + suma
+              : suma,
         );
         local[a.id] = a;
         _encolar({'alias': a.toJson()}, a.id);
         await _persistir();
         await _subirSinRomper();
       });
+
+  /// Clave de la última palabra aprendida; solo en memoria.
+  String? ultimaPalabra;
+
+  /// Todo lo que ya está en la copia local, al instante.
+  Iterable<AliasAprendido> get yaTodo => _local?.values ?? const [];
+
+  /// Lo deshizo: pierde una vez, y sin ninguna se olvida.
+  Future<void> bajar(AliasAprendido a) => a.usos <= 1
+      ? olvidar(a)
+      : _enFila(() async {
+          final local = await _cargar();
+          final b = AliasAprendido(
+            tipo: a.tipo,
+            clave: a.clave,
+            valor: a.valor,
+            usos: (a.usos > 2 ? 2 : a.usos) - 1,
+          );
+          local[b.id] = b;
+          _encolar({'alias': b.toJson()}, b.id);
+          await _persistir();
+          await _subirSinRomper();
+        });
 
   Future<void> olvidar(AliasAprendido a) => _enFila(() async {
     final local = await _cargar();

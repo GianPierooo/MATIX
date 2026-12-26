@@ -182,8 +182,12 @@ final _trasPreposicion = RegExp(
 );
 
 /// Cambia una palabra mal oída por un nombre suyo que se le parece. Si se
-/// parece a dos, o si no está claro, la deja como vino.
-String corregirNombres(String texto, NombresPropios suyos) {
+/// parece a dos, la deja como vino y avisa por [parejos] cuáles eran.
+String corregirNombres(
+  String texto,
+  NombresPropios suyos, {
+  void Function(String oida, List<String> cuales)? parejos,
+}) {
   if (suyos.isEmpty) return texto;
   List<String> partes(List<String> xs) => {
     for (final x in xs)
@@ -215,6 +219,7 @@ String corregirNombres(String texto, NombresPropios suyos) {
           if (comoSuena(c) == suena) c,
     };
     if (iguales.length == 1) return iguales.single;
+    if (iguales.length == 2) parejos?.call(w, iguales.toList());
     if (iguales.isNotEmpty || !sitio || n.length < 6) return w;
     // "tanbora" por "Tambora": palabras largas, del mismo largo y principio.
     final parecidas = {
@@ -227,6 +232,7 @@ String corregirNombres(String texto, NombresPropios suyos) {
             lejos(comoSuena(c), suena) <= 1)
           c,
     };
+    if (parecidas.length == 2) parejos?.call(w, parecidas.toList());
     return parecidas.length == 1 ? parecidas.single : w;
   });
 }

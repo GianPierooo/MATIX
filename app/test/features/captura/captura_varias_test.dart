@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:matix/features/asistente/aprendizaje/aprendizaje_providers.dart';
+import 'package:matix/features/asistente/aprendizaje/aprendizaje_repository.dart';
+import 'package:matix/features/asistente/aprendizaje/palabras.dart';
 import 'package:matix/features/asistente/entender/cosa.dart';
 import 'package:matix/features/asistente/entender/entender_providers.dart';
 import 'package:matix/features/asistente/entender/guardar_cosas.dart';
@@ -17,10 +20,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agenda/comandos_agenda_test.dart' show MemEventos;
 import '../asistente/fakes_asistente.dart';
-import '../asistente/voz_chat.dart' show CuentasVoz;
+import '../asistente/voz_chat.dart' show CuentasVoz, MemAprendizaje, MemAlmacen;
 
 class MundoHoja {
-  MundoHoja({this.confirma = false});
+  MundoHoja({this.confirma = false, this.aprende});
+
+  final AprendizajeRepository? aprende;
 
   /// "Confirmar pagos y deudas antes de guardar".
   final bool confirma;
@@ -84,6 +89,8 @@ class MundoHoja {
           guardadorCosasProvider.overrideWithValue(guardador),
           datosAreasYaProvider.overrideWithValue(datos),
           leerDatosAreasProvider.overrideWithValue(() async => datos),
+          if (aprende != null)
+            aprendizajeRepoProvider.overrideWithValue(aprende!),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -401,6 +408,35 @@ void main() {
     // La meta en duda se queda en la hoja con sus dos botones.
     expect(find.text('Es una meta'), findsOneWidget);
     expect(m.metas.filas, isEmpty);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('lo que aprendió se ve en la hoja y se puede rechazar', (
+    t,
+  ) async {
+    final repo = AprendizajeRepository(
+      remoto: MemAprendizaje(),
+      almacen: MemAlmacen(),
+    );
+    aprenderPalabras(const [Palabra('paje', 'pasaje')], repo, ensenada: true);
+    aprenderPalabras(const [Palabra('sulamar', 'Zulimar')], repo);
+    await repo.listar();
+    final m = MundoHoja(aprende: repo);
+    await m.abrir(t);
+    await m.escribir(t, 'gasté 5 en paje');
+    expect(find.text('Entendí «pasaje» donde oí «paje».'), findsOneWidget);
+    await m.tocar(t, 'Déjalo así');
+    expect(find.textContaining('Entendí'), findsNothing);
+    expect(palabrasDe(repo).map((p) => p.oida), ['sulamar']);
+
+    await m.escribir(t, 'gasté 9 en sulamar');
+    expect(find.text('¿«sulamar» era «Zulimar»?'), findsOneWidget);
+    await m.tocar(t, 'Sí');
+    expect(
+      t.widget<TextField>(find.byType(TextField)).controller!.text,
+      'gasté 9 en Zulimar',
+    );
+    expect(palabrasDe(repo).single.segura, isTrue);
     await t.pump(const Duration(seconds: 8));
   });
 }
