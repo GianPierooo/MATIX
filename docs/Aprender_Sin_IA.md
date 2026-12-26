@@ -53,11 +53,11 @@ Ya conectado: la ruta `aprender` (`main.dart`), la fila en Más y la frase de la
 semana en Hoy (`avisosAprenderProvider`). Sale solo el día en que Matix la dice y
 va con `soloHoy`: ni notificación, ni bandeja, ni widget.
 
+El chat se pausa aparte, con su propio botón: `pausadas` contiene `chat`. La pausa
+general no lo toca.
+
 Pendiente de otras sesiones:
 
-- **VOZ**: `lo_aprendido.dart` ya no se usa en la app (solo en pruebas) y se
-  puede borrar; respetar `memoria.estaPausada(AreaAprender.chat)` para que la
-  pausa valga también en el chat.
 - **SUEÑO**: el modo cama puede usar `concluir` con `Momento` en vez de su
   propia cuenta.
 
