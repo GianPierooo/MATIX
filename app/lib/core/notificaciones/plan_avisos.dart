@@ -484,8 +484,37 @@ List<SolicitudAviso> materializar(
   unicos = aplicarTopeDiario(agruparAvisos(unicos));
   if (tope == null) return [...repetidos, ...unicos];
   final libres = (tope - repetidos.length).clamp(0, unicos.length);
-  return [...repetidos.take(tope), ...unicos.take(libres)];
+  if (libres >= unicos.length) return [...repetidos.take(tope), ...unicos];
+  // No cabe todo (iPhone, 64): entra todo lo de las próximas
+  // [kHorizonteSeguro]; después, lo Urgente y lo Importante de los próximos
+  // [kHorizonteSinAbrir]; y luego lo demás, lo más cercano primero. Al abrir
+  // la app se rehace.
+  int rango(SolicitudAviso s) {
+    if (s.cuando.isBefore(ahora.add(kHorizonteSeguro))) return 0;
+    if (s.nivel != NivelAviso.normal &&
+        s.cuando.isBefore(ahora.add(kHorizonteSinAbrir))) {
+      return 1;
+    }
+    return 2;
+  }
+
+  final elegidos =
+      ([...unicos]..sort((a, b) {
+            final r = rango(a).compareTo(rango(b));
+            return r != 0 ? r : a.cuando.compareTo(b.cuando);
+          }))
+          .take(libres)
+          .toList()
+        ..sort((a, b) => a.cuando.compareTo(b.cuando));
+  return [...repetidos.take(tope), ...elegidos];
 }
+
+/// En el iPhone, lo que cae en este plazo entra siempre (si cabe).
+const kHorizonteSeguro = Duration(hours: 24);
+
+/// Y lo Urgente e Importante de estos días va antes que lo Normal (por si
+/// no abres la app en ese tiempo).
+const kHorizonteSinAbrir = Duration(days: 3);
 
 /// Payload del cierre del día.
 const kPayloadCierre = 'cierre_dia';
