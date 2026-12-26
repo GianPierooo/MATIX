@@ -736,20 +736,7 @@ def exportar_app() -> dict:
             "brillo_calido_ref": round(float(ref)),
             "lufs": round(sonoridad(y), 1), "pico_dbtp": round(pico_real(y), 1),
         }
-    # Ambientes para la app: AAC (m4a) estéreo a 96 kbps, que leen Android e
-    # iOS. El relleno del códec al inicio no importa: la app no repite el
-    # archivo pegado, cruza dos reproductores (ver ambientes.dart).
-    ff = shutil.which("ffmpeg")
-    if ff:
-        for clave in ("lluvia", "mar", "pad"):
-            destino = APP_ASSETS / "ambientes" / f"{clave}.m4a"
-            destino.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run([ff, "-y", "-loglevel", "error", "-i",
-                            str(SALIDA / "ambientes" / f"{clave}.wav"),
-                            "-c:a", "aac", "-b:a", "96k", "-ar", "44100",
-                            "-movflags", "+faststart", str(destino)],
-                           check=True)
-            info[f"kb_ambiente_{clave}"] = round(destino.stat().st_size / 1024, 1)
+    # Los ambientes de la app salen de ambientes_v2.py (capas).
     for carpeta in ("calido", "cristal", "mixto"):
         kb = sum(f.stat().st_size for f in (APP_ASSETS / carpeta).glob("*.wav"))
         info[f"kb_{carpeta}"] = round(kb / 1024, 1)

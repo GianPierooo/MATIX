@@ -50,21 +50,22 @@ abstract final class Tacto {
   static void ligero() => HapticFeedback.selectionClick();
 
   /// Algo salió bien (completar, guardar, crear). Suena [efecto]: por
-  /// defecto "guardado"; al completar, `EfectoMatix.completado`.
-  static void exito([EfectoMatix efecto = EfectoMatix.guardado]) {
+  /// defecto "guardado"; al completar, `EfectoMatix.completado`; `null`
+  /// vibra sin sonar (cuando otro sonido ya cuenta lo que pasa).
+  static void exito([EfectoMatix? efecto = EfectoMatix.guardado]) {
     HapticFeedback.lightImpact();
     _sonar(efecto);
   }
 
-  /// Algo serio (borrar, vaciar). Suena "borrar".
-  static void fuerte() {
+  /// Algo serio (borrar, vaciar). Suena "borrar"; `null` vibra sin sonar.
+  static void fuerte([EfectoMatix? efecto = EfectoMatix.borrar]) {
     HapticFeedback.mediumImpact();
-    _sonar(EfectoMatix.borrar);
+    _sonar(efecto);
   }
 
-  static void _sonar(EfectoMatix e) {
+  static void _sonar(EfectoMatix? e) {
     final s = SonidoMatix.global;
-    if (s == null) return;
+    if (s == null || e == null) return;
     // Sin esperar: el sonido nunca demora ni rompe un toque.
     unawaited(s.tocar(e).catchError((_) => null));
   }

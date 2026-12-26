@@ -80,7 +80,8 @@ class _BoxScreenState extends ConsumerState<BoxScreen>
   }
 
   Future<void> _empezar(ConfigRounds c) async {
-    Tacto.exito();
+    // Sin sonido: la campana del primer round ya avisa.
+    Tacto.exito(null);
     final ahora = DateTime.now();
     setState(() {
       _c = c;

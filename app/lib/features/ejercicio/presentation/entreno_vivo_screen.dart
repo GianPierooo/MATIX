@@ -260,7 +260,8 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
   Future<void> _registrar() async {
     final e = _v.actual;
     if (e == null) return;
-    Tacto.exito(EfectoMatix.completado);
+    // Sin sonido: cada serie ya termina con el aviso del descanso.
+    Tacto.exito(null);
     final ahora = DateTime.now();
     setState(() {
       _v = _v.registrar(
