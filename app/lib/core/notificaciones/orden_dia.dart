@@ -87,27 +87,72 @@ List<SolicitudAviso> expandirRepetidos(
   return fuera;
 }
 
-bool _esperaOficina(SolicitudAviso s) =>
-    !s.prioridad &&
-    s.nivel == NivelAviso.normal &&
-    s.canal != CanalNotif.sueno &&
-    s.canal != CanalNotif.resumen;
+/// Un bloque de la agenda en que no conviene que suene lo de siempre. En
+/// uno de trabajo (oficina, turno) lo Normal espera a que termine; en uno
+/// [estricto] (iglesia, misa, velorio) nada suena salvo lo Urgente.
+typedef FranjaOcupado = ({DateTime inicio, DateTime fin, bool estricto});
 
-/// Lo Normal que cae en un bloque [ocupado] (oficina, trabajo) sale al
-/// terminar el bloque. Devuelve la lista ordenada.
+FranjaOcupado? bloqueDe(DateTime t, List<FranjaOcupado> bloques) {
+  for (final f in bloques) {
+    if (!t.isBefore(f.inicio) && t.isBefore(f.fin)) return f;
+  }
+  return null;
+}
+
+/// ¿Lo puso él (tarea, evento, pago o deuda con su fecha)? Lo demás es
+/// automático (resumen, cierre, agua, comidas, metas, entreno, rutina).
+bool esDeUsuario(SolicitudAviso s) {
+  final p = s.payload ?? '';
+  return s.prioridad ||
+      s.canal == CanalNotif.pagos ||
+      p.startsWith('tarea:') ||
+      p.startsWith('evento:');
+}
+
+/// Cuánto antes de entrar a la oficina sale un pago que vence ese día.
+const kAntesDeSalir = Duration(minutes: 60);
+
+/// Lo que cae en un bloque ocupado:
+/// - Un pago Urgente (vence ese día) sale antes de salir de casa (una hora
+///   antes del bloque, no antes de despertar): así no se vence. Si ya no se
+///   puede, al terminar.
+/// - Lo Normal (y en un bloque estricto también lo Importante automático)
+///   espera a que termine.
+/// - En un bloque estricto, lo Importante que pusiste tú entra callado.
+/// Devuelve la lista ordenada.
 List<SolicitudAviso> esperarOcupado(
   List<SolicitudAviso> ordenados,
-  List<FranjaSueno> ocupado,
-) {
+  List<FranjaOcupado> ocupado, {
+  List<FranjaSueno> sueno = const [],
+  DateTime? ahora,
+}) {
   if (ocupado.isEmpty) return ordenados;
-  final fuera = [
-    for (final s in ordenados)
-      if (_esperaOficina(s) && franjaDe(s.cuando, ocupado) != null)
-        s.copyWith(cuando: franjaDe(s.cuando, ocupado)!.fin)
-      else
-        s,
-  ]..sort((a, b) => a.cuando.compareTo(b.cuando));
-  return fuera;
+  SolicitudAviso mover(SolicitudAviso s) {
+    final f = bloqueDe(s.cuando, ocupado);
+    if (f == null || s.prioridad || s.canal == CanalNotif.sueno) return s;
+    if (s.canal == CanalNotif.pagos && s.nivel == NivelAviso.urgente) {
+      var t = f.inicio.subtract(kAntesDeSalir);
+      final dormido = franjaDe(t, sueno);
+      if (dormido != null) t = dormido.fin;
+      final ok = (ahora == null || t.isAfter(ahora)) && t.isBefore(f.inicio);
+      return s.copyWith(cuando: ok ? t : f.fin);
+    }
+    if (s.nivel == NivelAviso.urgente) return s;
+    // Lo de plata que no vence ese día, al terminar.
+    if (s.canal == CanalNotif.pagos) return s.copyWith(cuando: f.fin);
+    if (s.nivel == NivelAviso.normal && s.canal != CanalNotif.resumen) {
+      return s.copyWith(cuando: f.fin);
+    }
+    if (f.estricto) {
+      return esDeUsuario(s) || s.canal == CanalNotif.resumen
+          ? s.copyWith(callado: true)
+          : s.copyWith(cuando: f.fin);
+    }
+    return s;
+  }
+
+  return [for (final s in ordenados) mover(s)]
+    ..sort((a, b) => a.cuando.compareTo(b.cuando));
 }
 
 /// ¿Puede ir junto con otros? Solo lo Normal automático (agua, comidas,
@@ -161,7 +206,7 @@ List<SolicitudAviso> juntarCercanos(List<SolicitudAviso> ordenados) {
     final vistos = <String>{};
     final unicos = [
       for (final r in racimo)
-        if (vistos.add(r.titulo)) r,
+        if (vistos.add(r.clave ?? r.titulo)) r,
     ];
     fuera.add(unicos.length == 1 ? s : avisoJunto(unicos));
   }
@@ -201,8 +246,20 @@ SolicitudAviso avisoJunto(List<SolicitudAviso> racimo) {
 
 /// Deja como mucho [kTopeNormalDia] avisos Normales automáticos por día de
 /// Lima (los primeros; ver [cuentaParaTope]).
-List<SolicitudAviso> topeNormal(List<SolicitudAviso> ordenados) {
+List<SolicitudAviso> topeNormal(
+  List<SolicitudAviso> ordenados, {
+  List<SolicitudAviso> pasados = const [],
+  DateTime? ahora,
+}) {
   final cuenta = <DateTime, int>{};
+  // Lo que ya sonó hoy (lo programó una pasada anterior) también cuenta.
+  if (ahora != null) {
+    final hoy = _diaLima(ahora);
+    cuenta[hoy] = _deHoy(
+      pasados,
+      ahora,
+    ).where((s) => s.grupo != kGrupoInsiste && cuentaParaTope(s)).length;
+  }
   return [
     for (final s in ordenados)
       if (!cuentaParaTope(s))
@@ -251,12 +308,15 @@ List<SolicitudAviso> conInsistencia(
   return [...ordenados, ...extra]..sort((a, b) => a.cuando.compareTo(b.cuando));
 }
 
-/// Bloques de trabajo de la agenda (oficina, trabajo, chamba, turno) con
-/// hora de inicio y fin.
-List<FranjaSueno> franjasOcupado(List<OcurrenciaAviso> eventos) => [
+/// Bloques de la agenda con inicio y fin: de trabajo (oficina, trabajo,
+/// chamba, turno, jornada) y de recogimiento (iglesia, misa, culto, velorio),
+/// estos estrictos.
+List<FranjaOcupado> franjasOcupado(List<OcurrenciaAviso> eventos) => [
   for (final o in eventos)
-    if (!o.todoElDia && o.fin != null && esTrabajo(o.titulo))
-      (inicio: o.inicio, fin: o.fin!),
+    if (!o.todoElDia &&
+        o.fin != null &&
+        (esTrabajo(o.titulo) || esRecogimiento(o.titulo)))
+      (inicio: o.inicio, fin: o.fin!, estricto: esRecogimiento(o.titulo)),
 ];
 
 final _trabajo = RegExp(
@@ -264,5 +324,470 @@ final _trabajo = RegExp(
   caseSensitive: false,
 );
 
+final _recogimiento = RegExp(
+  r'\b(iglesia|misa|culto|velorio|funeral|entierro)\b',
+  caseSensitive: false,
+);
+
 /// ¿El título es de un bloque de trabajo?
 bool esTrabajo(String titulo) => _trabajo.hasMatch(titulo);
+
+/// ¿El título es de un bloque en que nada debe sonar?
+bool esRecogimiento(String titulo) => _recogimiento.hasMatch(titulo);
+
+// ─── La noche en dos avisos ────────────────────────────────────────────────
+
+final _reUnaHora = RegExp(r'^En una hora a dormir');
+final _reHoraCama = RegExp(r'a las (.+?) toca cama');
+
+/// La noche a la que pertenece [t] (las 0:30 cuentan como la noche de antes).
+DateTime nocheDe(DateTime t) => _diaLima(t.subtract(const Duration(hours: 6)));
+
+/// El cierre del día va dentro de "En una hora a dormir" (la rutina de
+/// Sueño): de noche quedan dos avisos, ese y "Hora de ir a la cama".
+/// - Si esa noche ya no hay rutina pero sí la hay la siguiente, ya tocaste
+///   "Me voy a dormir": el cierre no sale.
+/// - Si la rutina está apagada, el cierre sale solo, como siempre.
+/// - Si ya cerraste el día, el sincronizador no pide el cierre y la rutina
+///   queda como es.
+/// Clave del cierre del día: si ya lo cerraste, `hechos[kClaveCierre]`.
+const kClaveCierre = 'cierre-dia';
+
+/// [cerradoHasta]: si ya cerraste el día, "En una hora a dormir" de esa
+/// noche entra callado (Hora de ir a la cama sigue sonando).
+List<SolicitudAviso> fundirNoche(
+  List<SolicitudAviso> l, {
+  DateTime? cerradoHasta,
+}) {
+  if (cerradoHasta != null) {
+    l = [
+      for (final s in l)
+        if (s.canal == CanalNotif.sueno &&
+            _reUnaHora.hasMatch(s.titulo) &&
+            s.cuando.isBefore(cerradoHasta))
+          s.copyWith(callado: true)
+        else
+          s,
+    ];
+  }
+  final rutinas = <DateTime, SolicitudAviso>{
+    for (final s in l)
+      if (s.canal == CanalNotif.sueno && _reUnaHora.hasMatch(s.titulo))
+        nocheDe(s.cuando): s,
+  };
+  if (rutinas.isEmpty) return l;
+  final ultima = rutinas.keys.reduce((a, b) => a.isAfter(b) ? a : b);
+  final cierres = <DateTime, SolicitudAviso>{
+    for (final s in l)
+      if (s.payload == kPayloadCierre) nocheDe(s.cuando): s,
+  };
+  return [
+    for (final s in l)
+      if (s.payload == kPayloadCierre) ...[
+        if (!rutinas.containsKey(nocheDe(s.cuando)) &&
+            nocheDe(s.cuando).isAfter(ultima))
+          s,
+      ] else if (s.canal == CanalNotif.sueno &&
+          _reUnaHora.hasMatch(s.titulo) &&
+          cierres[nocheDe(s.cuando)] != null)
+        cierreEnRutina(s, cierres[nocheDe(s.cuando)]!)
+      else
+        s,
+  ];
+}
+
+/// "En una hora a dormir" con el cierre del día adentro. Tocarlo abre el
+/// cierre; el id sigue siendo el de Sueño (si lo cancela, se va).
+SolicitudAviso cierreEnRutina(SolicitudAviso rutina, SolicitudAviso cierre) {
+  final h = _reHoraCama.firstMatch(rutina.cuerpo)?.group(1);
+  return rutina.copyWith(
+    titulo: 'En una hora a dormir: cierra el día',
+    cuerpo: h == null ? cierre.cuerpo : '${cierre.cuerpo} A las $h, a la cama.',
+    payload: kPayloadCierre,
+  );
+}
+
+// ─── El desayuno según tu hora de despertar ────────────────────────────────
+
+/// Clave del aviso del desayuno (Nutrición).
+const kClaveDesayuno = 'nutricion-desayuno';
+
+/// El desayuno se avisa esto después de despertar.
+const kDesayunoTrasDespertar = Duration(minutes: 45);
+
+/// "¿Ya desayunaste?" sale [kDesayunoTrasDespertar] después de tu hora de
+/// despertar de ese día (si Sueño la sabe), no a una hora fija que te agarra
+/// en camino.
+List<SolicitudAviso> desayunoAlDespertar(
+  List<SolicitudAviso> l,
+  List<FranjaSueno> sueno, {
+  DateTime? ahora,
+}) {
+  if (sueno.isEmpty) return l;
+  return [
+    for (final s in l)
+      if (s.clave != kClaveDesayuno)
+        s
+      else if (_alDespertar(s, sueno, ahora) case final d?)
+        d,
+  ]..sort((a, b) => a.cuando.compareTo(b.cuando));
+}
+
+/// El desayuno de ese día a su hora nueva; null si esa hora ya pasó (ya
+/// sonó: lo programó la pasada de antes).
+SolicitudAviso? _alDespertar(
+  SolicitudAviso s,
+  List<FranjaSueno> sueno,
+  DateTime? ahora,
+) {
+  final dia = _diaLima(s.cuando);
+  for (final f in sueno) {
+    if (_diaLima(f.fin) != dia) continue;
+    final t = f.fin.add(kDesayunoTrasDespertar);
+    if (ahora != null && !t.isAfter(ahora)) return null;
+    return s.copyWith(cuando: t);
+  }
+  return s;
+}
+
+// ─── Agua: pocas veces y sin repetir el texto ──────────────────────────────
+
+/// Clave del aviso de agua (Nutrición).
+const kClaveAgua = 'nutricion-agua';
+
+/// Avisos de agua por día, como mucho. Si ya llegaste a tu meta, ninguno
+/// (el sincronizador lo marca hecho hasta el fin del día).
+const kAguaMaxDia = 3;
+
+const _textosAgua = [
+  ('Toma un vaso de agua', 'Y súmalo en Nutrición de un toque.'),
+  ('Otro vaso de agua', 'Vas bien. Anótalo en Nutrición.'),
+  ('El último vaso de agua del día', 'Anótalo y quedas al día.'),
+];
+
+/// Deja [kAguaMaxDia] avisos de agua por día (repartidos: el primero, el
+/// del medio y el último) y a cada uno le da su texto.
+List<SolicitudAviso> aguaMedida(List<SolicitudAviso> ordenados) {
+  final porDia = <DateTime, List<SolicitudAviso>>{};
+  for (final s in ordenados) {
+    if (s.clave == kClaveAgua) (porDia[_diaLima(s.cuando)] ??= []).add(s);
+  }
+  if (porDia.isEmpty) return ordenados;
+  final quedan = <int, (String, String)>{};
+  for (final del in porDia.values) {
+    final idx = del.length <= kAguaMaxDia
+        ? [for (var i = 0; i < del.length; i++) i]
+        : [0, del.length ~/ 2, del.length - 1];
+    for (var k = 0; k < idx.length; k++) {
+      final texto = k == idx.length - 1 && idx.length > 1
+          ? _textosAgua[2]
+          : _textosAgua[k.clamp(0, 1)];
+      quedan[del[idx[k]].id] = texto;
+    }
+  }
+  return [
+    for (final s in ordenados)
+      if (s.clave != kClaveAgua)
+        s
+      else if (quedan[s.id] case final t?)
+        s.copyWith(titulo: t.$1, cuerpo: t.$2),
+  ];
+}
+
+// ─── Nunca dos timbres a la vez ─────────────────────────────────────────────
+
+/// Dos avisos a menos de esto suenan "a la vez".
+const kVentanaChoque = Duration(minutes: 10);
+
+/// Urgente pesa más que Importante y este más que Normal (el índice va al
+/// revés); a igual nivel, lo tuyo pesa más.
+int _peso(SolicitudAviso s) =>
+    (NivelAviso.values.length - s.nivel.index) * 10 + (esDeUsuario(s) ? 5 : 0);
+
+/// ¿[a] le gana a [b] para sonar? Más peso; a igual peso, el mejor rango
+/// (la rutina y el resumen antes que el agua).
+bool _gana(SolicitudAviso a, SolicitudAviso b) {
+  final p = _peso(a) - _peso(b);
+  if (p != 0) return p > 0;
+  return _rangoSonoro(a) < _rangoSonoro(b);
+}
+
+/// Si varios caen dentro de [kVentanaChoque], suena uno: lo Urgente (todo lo
+/// Urgente suena) o, si no hay, el de más nivel (lo tuyo antes que lo
+/// automático). Los demás entran callados. Recibe y devuelve la lista
+/// ordenada.
+List<SolicitudAviso> noChocar(List<SolicitudAviso> ordenados) {
+  final fuera = [...ordenados];
+  var i = 0;
+  while (i < fuera.length) {
+    var j = i + 1;
+    while (j < fuera.length &&
+        fuera[j].cuando.difference(fuera[i].cuando) < kVentanaChoque) {
+      j++;
+    }
+    if (j - i > 1) {
+      final grupo = [for (var k = i; k < j; k++) k];
+      final sonoros = grupo.where((k) => !fuera[k].callado).toList();
+      final urgentes = sonoros
+          .where((k) => fuera[k].nivel == NivelAviso.urgente)
+          .toSet();
+      final suena = urgentes.isNotEmpty
+          ? urgentes
+          : {
+              if (sonoros.isNotEmpty)
+                sonoros.reduce((a, b) => _gana(fuera[b], fuera[a]) ? b : a),
+            };
+      for (final k in grupo) {
+        if (!suena.contains(k) && fuera[k].nivel != NivelAviso.urgente) {
+          fuera[k] = fuera[k].copyWith(callado: true);
+        }
+      }
+    }
+    i = j;
+  }
+  return fuera;
+}
+
+// ─── Máximo de avisos automáticos que suenan al día ─────────────────────────
+
+/// De lo automático (sin contar lo que pusiste tú), cuántos suenan al día.
+const kMaxSuenanDia = 6;
+
+/// Orden para quedarse sonando: más nivel primero; a igual nivel, la rutina
+/// de la noche y el resumen (los que ordenan el día) antes que lo demás.
+int _rangoSonoro(SolicitudAviso s) =>
+    s.nivel.index * 10 +
+    (s.canal == CanalNotif.sueno
+        ? 0
+        : s.canal == CanalNotif.resumen
+        ? 1
+        : 2);
+
+/// Deja sonar como mucho [kMaxSuenanDia] avisos automáticos por día de Lima
+/// (ver [_rangoSonoro]; a igual rango, los primeros). Los demás entran
+/// callados: están en la barra y en la bandeja, sin sonar. Lo Urgente
+/// siempre suena. [yaSonaron]: los automáticos que ya sonaron hoy (los
+/// programó una pasada anterior), para no pasarse al replanear.
+List<SolicitudAviso> topeSonoros(
+  List<SolicitudAviso> ordenados, {
+  int yaSonaron = 0,
+  DateTime? ahora,
+}) {
+  final porDia = <DateTime, List<int>>{};
+  for (var i = 0; i < ordenados.length; i++) {
+    final s = ordenados[i];
+    if (s.callado ||
+        esDeUsuario(s) ||
+        s.nivel == NivelAviso.urgente ||
+        s.grupo == kGrupoInsiste) {
+      continue;
+    }
+    (porDia[_diaLima(s.cuando)] ??= []).add(i);
+  }
+  final hoy = ahora == null ? null : _diaLima(ahora);
+  final callar = <int>{};
+  for (final e in porDia.entries) {
+    final idx = e.value;
+    final usados = e.key == hoy ? yaSonaron : 0;
+    final cupo = (kMaxSuenanDia - usados).clamp(0, kMaxSuenanDia);
+    if (idx.length <= cupo) continue;
+    final orden = [...idx]
+      ..sort((a, b) {
+        final n = _rangoSonoro(ordenados[a]) - _rangoSonoro(ordenados[b]);
+        return n != 0 ? n : a.compareTo(b);
+      });
+    callar.addAll(orden.skip(cupo));
+  }
+  if (callar.isEmpty) return ordenados;
+  return [
+    for (var i = 0; i < ordenados.length; i++)
+      callar.contains(i) ? ordenados[i].copyWith(callado: true) : ordenados[i],
+  ];
+}
+
+// ─── Lo que decidiste sobre avisos que no atendías ──────────────────────────
+
+/// Qué tipo de aviso es, para aprender de él ('nutricion-agua', 'metas'…).
+String tipoAviso(SolicitudAviso s) => s.clave ?? s.canal.id;
+
+/// ¿De este aviso se puede aprender (y ofrecer bajarlo)? Solo lo Normal
+/// automático: nunca tareas, pagos, deudas, eventos, Sueño ni la alarma.
+bool aprendible(SolicitudAviso s) =>
+    s.nivel == NivelAviso.normal &&
+    !esDeUsuario(s) &&
+    s.canal != CanalNotif.sueno &&
+    s.canal != CanalNotif.recordatorios &&
+    s.grupo != kGrupoInsiste;
+
+/// Lo que respondiste a "¿Bajo este aviso?": entra callado, o a otra hora.
+class AjusteAprendido {
+  const AjusteAprendido({this.callado = false, this.minutos = 0});
+
+  /// Entra a la barra sin sonar.
+  final bool callado;
+
+  /// Se corre esto (puede ser negativo).
+  final int minutos;
+
+  Map<String, dynamic> toJson() => {'q': callado, 'm': minutos};
+
+  static AjusteAprendido deJson(Map<String, dynamic> j) => AjusteAprendido(
+    callado: (j['q'] as bool?) ?? false,
+    minutos: (j['m'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// Aplica a cada aviso [aprendible] lo que decidiste sobre su tipo.
+List<SolicitudAviso> aplicarAprendido(
+  List<SolicitudAviso> ordenados,
+  Map<String, AjusteAprendido> aprendido, {
+  DateTime? ahora,
+}) {
+  if (aprendido.isEmpty) return ordenados;
+  return [
+    for (final s in ordenados)
+      if (!aprendible(s) || aprendido[tipoAviso(s)] == null)
+        s
+      else
+        _ajustar(s, aprendido[tipoAviso(s)]!, ahora),
+  ]..sort((a, b) => a.cuando.compareTo(b.cuando));
+}
+
+SolicitudAviso _ajustar(SolicitudAviso s, AjusteAprendido a, DateTime? ahora) {
+  final t = s.cuando.add(Duration(minutes: a.minutos));
+  final vale = ahora == null || t.isAfter(ahora);
+  return s.copyWith(
+    cuando: vale ? t : s.cuando,
+    callado: a.callado || s.callado,
+  );
+}
+
+// ─── La lista de pasadas: espaciar y proponer una salida ───────────────────
+
+/// Payload del aviso que propone qué hacer con las pasadas (abre Matix y
+/// pide confirmar).
+const kPayloadSalidaVencidas = 'vencidas_salida';
+
+/// Prefijo de la clave del aviso de pasadas: lleva la firma de la lista.
+const kClaveVencidas = 'vencidas:';
+
+/// Días entre un aviso de la misma lista y el siguiente, si no la tocas: la
+/// 2.ª vez a los 2 días, la 3.ª (con la salida) a los 4 más; después, nada
+/// hasta que la lista cambie.
+const kEsperaVencidas = [2, 4];
+
+/// La lista que sale y cuántas veces seguidas salió igual sin que la tocaras.
+class RachaVencidas {
+  const RachaVencidas({
+    required this.firma,
+    required this.veces,
+    required this.ultimo,
+  });
+  final String firma;
+  final int veces;
+
+  /// Día (Lima, a medianoche UTC) en que salió por última vez.
+  final DateTime ultimo;
+
+  Map<String, dynamic> toJson() => {
+    'f': firma,
+    'v': veces,
+    'u': ultimo.toIso8601String(),
+  };
+
+  static RachaVencidas deJson(Map<String, dynamic> j) => RachaVencidas(
+    firma: j['f'] as String,
+    veces: (j['v'] as num).toInt(),
+    ultimo: DateTime.parse(j['u'] as String),
+  );
+}
+
+/// La firma de una lista de pasadas (la misma lista, la misma firma).
+String firmaVencidas(Iterable<String> ids) => (ids.toList()..sort()).join(',');
+
+enum TurnoVencidas { normal, salida, no }
+
+/// ¿Qué toca el [dia] con la lista [firma]? Una lista nueva (o que tocaste)
+/// sale normal; la misma sin tocar, espaciada; a la tercera, la salida.
+TurnoVencidas turnoVencidas(String firma, RachaVencidas? r, DateTime dia) {
+  if (r == null || r.firma != firma || r.veces <= 0) {
+    return TurnoVencidas.normal;
+  }
+  final d = _diaLima(dia);
+  if (!d.isAfter(r.ultimo)) return TurnoVencidas.normal; // el mismo día
+  if (r.veces > kEsperaVencidas.length) return TurnoVencidas.no;
+  final espera = kEsperaVencidas[r.veces - 1];
+  if (d.difference(r.ultimo).inDays < espera) return TurnoVencidas.no;
+  return r.veces == kEsperaVencidas.length
+      ? TurnoVencidas.salida
+      : TurnoVencidas.normal;
+}
+
+/// La racha después de que salió un aviso de pasadas el [dia].
+RachaVencidas rachaSiguiente(
+  RachaVencidas? r,
+  String firma,
+  DateTime dia, {
+  bool tocado = false,
+  bool salida = false,
+}) {
+  final d = _diaLima(dia);
+  if (tocado) return RachaVencidas(firma: firma, veces: 0, ultimo: d);
+  if (salida) {
+    return RachaVencidas(
+      firma: firma,
+      veces: kEsperaVencidas.length + 1,
+      ultimo: d,
+    );
+  }
+  if (r == null || r.firma != firma) {
+    return RachaVencidas(firma: firma, veces: 1, ultimo: d);
+  }
+  if (!d.isAfter(r.ultimo)) return r;
+  return RachaVencidas(firma: firma, veces: r.veces + 1, ultimo: d);
+}
+
+/// El próximo sábado después de [dia] (Lima, a medianoche UTC).
+DateTime proximoSabado(DateTime dia) {
+  var d = _diaLima(dia).add(const Duration(days: 1));
+  while (d.weekday != DateTime.saturday) {
+    d = d.add(const Duration(days: 1));
+  }
+  return d;
+}
+
+/// "¿Suelto estas 5 tareas o las paso al sábado?": nada cambia sin que
+/// confirmes en Matix.
+(String, String) textoSalidaVencidas(List<String> titulos) {
+  final n = titulos.length;
+  final titulo = n == 1
+      ? '¿Suelto ${titulos.single} o la paso al sábado?'
+      : '¿Suelto estas $n tareas o las paso al sábado?';
+  return (
+    titulo,
+    n == 1
+        ? 'Lleva días igual. Toca y eliges; nada cambia sin que confirmes.'
+        : 'Llevan días igual: ${enumerar(titulos)}. Toca y eliges; nada '
+              'cambia sin que confirmes.',
+  );
+}
+
+/// Lo entregado que sonó hoy (Lima) hasta [ahora].
+Iterable<SolicitudAviso> _deHoy(List<SolicitudAviso> pasados, DateTime ahora) {
+  final hoy = _diaLima(ahora);
+  return pasados.where(
+    (s) => !s.cuando.isAfter(ahora) && _diaLima(s.cuando) == hoy,
+  );
+}
+
+/// De lo ya entregado, cuántos automáticos sonaron hoy (Lima) hasta [ahora].
+int sonaronHoy(List<SolicitudAviso> entregados, DateTime ahora) =>
+    _deHoy(entregados, ahora)
+        .where(
+          (s) =>
+              !s.callado &&
+              !esDeUsuario(s) &&
+              s.nivel != NivelAviso.urgente &&
+              s.grupo != kGrupoInsiste,
+        )
+        .length;

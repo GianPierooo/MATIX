@@ -176,6 +176,7 @@ Future<void> _sacarDeLosAvisosDelDia(
         ahora: ahora,
         ritualesPush: await RegistroAvisos.ritualesPush(),
         avisadasEnLaTarde: await RegistroAvisos.leerAvisadasTarde(ahora),
+        racha: await RegistroAvisos.rachaVencidas(),
       ),
     );
   } catch (e) {

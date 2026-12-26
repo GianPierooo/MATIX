@@ -585,6 +585,8 @@ class NotificacionesService {
       hechos: await RegistroAvisos.hechos(),
       sueno: await RegistroAvisos.franjasSueno(),
       ocupado: await RegistroAvisos.franjasOcupado(),
+      aprendido: await RegistroAvisos.aprendido(),
+      pasados: await RegistroAvisos.entregados(),
     );
     final entregar = {for (final s in lista) s.id};
     // Lo del registro y lo que se programó antes con otro id (cada día de
@@ -726,6 +728,9 @@ class NotificacionesService {
         actions: botones,
         // Toca y se va; los botones también la cierran.
         autoCancel: true,
+        // Callado: entra a la barra sin sonido ni vibración (el canal no se
+        // toca; Android lo permite por notificación).
+        silent: s.callado,
       ),
       iOS: DarwinNotificationDetails(
         threadIdentifier: c.id,
@@ -738,7 +743,7 @@ class NotificacionesService {
           AccionesAviso.dormir => 'matix_dormir',
           AccionesAviso.ninguna => null,
         },
-        presentSound: c != CanalNotif.nutricion,
+        presentSound: c != CanalNotif.nutricion && !s.callado,
         // timeSensitive pide un permiso de Apple (entitlement) que la app no
         // tiene: lo urgente va como "active" y se distingue por el subtítulo.
         subtitle: etiqueta,

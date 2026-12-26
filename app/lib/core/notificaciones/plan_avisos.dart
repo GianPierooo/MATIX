@@ -211,6 +211,7 @@ class SolicitudAviso {
     NivelAviso? nivel,
     this.tituloPublico,
     this.cuerpoPublico,
+    this.callado = false,
   }) : _politica = politica,
        _nivel = nivel;
 
@@ -253,6 +254,10 @@ class SolicitudAviso {
   final String? tituloPublico;
   final String? cuerpoPublico;
 
+  /// Entra a la barra sin sonar ni vibrar (choca con otro, ya sonaron
+  /// muchos ese día, o lo bajaste). Lo Urgente nunca entra callado.
+  final bool callado;
+
   /// Urgente, Importante o Normal. Lo pone quien arma el aviso; los
   /// guardados de antes (sin nivel) lo deducen del canal.
   NivelAviso get nivel => _nivel ?? canal.nivel;
@@ -265,6 +270,8 @@ class SolicitudAviso {
     String? grupo,
     PoliticaSilencio? politica,
     NivelAviso? nivel,
+    bool? callado,
+    String? payload,
   }) => SolicitudAviso(
     id: id ?? this.id,
     canal: canal,
@@ -272,7 +279,7 @@ class SolicitudAviso {
     cuerpo: cuerpo ?? this.cuerpo,
     cuando: cuando ?? this.cuando,
     repite: repite,
-    payload: payload,
+    payload: payload ?? this.payload,
     acciones: acciones,
     grupo: grupo ?? this.grupo,
     politica: politica ?? _politica,
@@ -284,6 +291,7 @@ class SolicitudAviso {
     tituloPublico: tituloPublico,
     // Un cuerpo nuevo (rehecho) ya no trae datos privados.
     cuerpoPublico: cuerpo != null ? null : cuerpoPublico,
+    callado: callado ?? this.callado,
   );
 
   Map<String, dynamic> toJson() => {
@@ -304,6 +312,7 @@ class SolicitudAviso {
     if (_nivel != null) 'n': _nivel.name,
     if (tituloPublico != null) 'tp': tituloPublico,
     if (cuerpoPublico != null) 'bp': cuerpoPublico,
+    if (callado) 'q': true,
   };
 
   static SolicitudAviso? fromJson(Map<String, dynamic> j) {
@@ -328,6 +337,7 @@ class SolicitudAviso {
         nivel: NivelAviso.deNombre(j['n'] as String?),
         tituloPublico: j['tp'] as String?,
         cuerpoPublico: j['bp'] as String?,
+        callado: (j['q'] as bool?) ?? false,
       );
     } catch (_) {
       return null;
@@ -417,7 +427,9 @@ List<SolicitudAviso> materializar(
   int? tope,
   Map<String, DateTime> hechos = const {},
   List<FranjaSueno> sueno = const [],
-  List<FranjaSueno> ocupado = const [],
+  List<FranjaOcupado> ocupado = const [],
+  Map<String, AjusteAprendido> aprendido = const {},
+  List<SolicitudAviso> pasados = const [],
 }) {
   final repetidos = <SolicitudAviso>[];
   // Lo repetido por el sistema (agua, comidas) que se arma día por día.
@@ -494,8 +506,24 @@ List<SolicitudAviso> materializar(
     }
   }
   unicos.sort((a, b) => a.cuando.compareTo(b.cuando));
-  unicos = juntarCercanos(esperarOcupado(unicos, ocupado));
-  unicos = topeNormal(aplicarTopeDiario(agruparAvisos(unicos)));
+  // Menos y mejor (ver orden_dia.dart), en este orden.
+  unicos = aplicarAprendido(unicos, aprendido, ahora: ahora);
+  unicos = fundirNoche(
+    desayunoAlDespertar(unicos, sueno, ahora: ahora),
+    cerradoHasta: hechos[kClaveCierre],
+  );
+  unicos = esperarOcupado(unicos, ocupado, sueno: sueno, ahora: ahora);
+  unicos = juntarCercanos(aguaMedida(unicos));
+  unicos = topeNormal(
+    aplicarTopeDiario(agruparAvisos(unicos)),
+    pasados: pasados,
+    ahora: ahora,
+  );
+  unicos = topeSonoros(
+    noChocar(unicos),
+    yaSonaron: sonaronHoy(pasados, ahora),
+    ahora: ahora,
+  );
   unicos = conInsistencia(unicos, sueno: sueno);
   if (tope == null) return [...repetidos, ...unicos];
   final libres = (tope - repetidos.length).clamp(0, unicos.length);
@@ -1738,21 +1766,41 @@ List<SolicitudAviso> avisosDeTareas({
   required DateTime ahora,
   Set<String> ritualesPush = const {},
   Set<String>? avisadasEnLaTarde,
+  RachaVencidas? racha,
 }) {
   final fuera = <SolicitudAviso>[];
 
   final horas = proximasHoras(ahora, prefs.horaVencidas, kDiasVencidas);
+  // La racha avanza con cada día que se planea (como si hubiera salido).
+  var r = racha;
   for (var i = 0; i < horas.length; i++) {
     final h = horas[i];
     final hoy = prefs.recordatorios
         ? tareasSinHoraDelDia(tareas, _diaLima(h))
         : const <TareaAviso>[];
-    final atrasadas = prefs.vencidas
+    var atrasadas = prefs.vencidas
         ? atrasadasA(tareas, h)
         : const <TareaAviso>[];
-    final texto = textoTarde(hoy, atrasadas);
+    // La misma lista sin tocar no sale todos los días (ver turnoVencidas).
+    final firma = firmaVencidas([for (final t in atrasadas) t.id]);
+    var turno = atrasadas.isEmpty
+        ? TurnoVencidas.normal
+        : turnoVencidas(firma, r, h);
+    if (turno == TurnoVencidas.no) atrasadas = const [];
+    // La salida va sola: con cosas de hoy, ese día sale lo de hoy.
+    if (turno == TurnoVencidas.salida && hoy.isNotEmpty) {
+      atrasadas = const [];
+      turno = TurnoVencidas.no;
+    }
+    final texto = turno == TurnoVencidas.salida
+        ? textoSalidaVencidas([for (final t in atrasadas) t.titulo])
+        : textoTarde(hoy, atrasadas);
     if (texto == null) continue;
     final hayAtrasadas = atrasadas.isNotEmpty;
+    if (hayAtrasadas) {
+      r = rachaSiguiente(r, firma, h, salida: turno == TurnoVencidas.salida);
+    }
+    final salida = turno == TurnoVencidas.salida;
     fuera.add(
       SolicitudAviso(
         id: idVencidas(i),
@@ -1760,8 +1808,15 @@ List<SolicitudAviso> avisosDeTareas({
         titulo: texto.$1,
         cuerpo: texto.$2,
         cuando: h,
-        payload: hayAtrasadas ? 'vencidas' : 'hoy',
-        acciones: hayAtrasadas ? AccionesAviso.vencidas : AccionesAviso.ninguna,
+        clave: hayAtrasadas ? '$kClaveVencidas$firma' : null,
+        payload: salida
+            ? kPayloadSalidaVencidas
+            : hayAtrasadas
+            ? 'vencidas'
+            : 'hoy',
+        acciones: hayAtrasadas && !salida
+            ? AccionesAviso.vencidas
+            : AccionesAviso.ninguna,
         grupo: GrupoAviso.sync,
         politica: PoliticaSilencio.mover,
         exacto: false,
@@ -1821,6 +1876,7 @@ List<SolicitudAviso> avisosDeTareas({
           cuando: horas[i],
           payload: kPayloadCierre,
           grupo: GrupoAviso.sync,
+          clave: kClaveCierre,
         ),
       );
     }
@@ -1846,6 +1902,7 @@ List<SolicitudAviso> planSincronizado({
   LoImportante? loImportante,
   Map<DateTime, String> motivaciones = const {},
   Set<String>? avisadasEnLaTarde,
+  RachaVencidas? rachaVencidas,
 }) {
   final fuera = <SolicitudAviso>[];
 
@@ -1889,6 +1946,7 @@ List<SolicitudAviso> planSincronizado({
       ahora: ahora,
       ritualesPush: ritualesPush,
       avisadasEnLaTarde: avisadasEnLaTarde,
+      racha: rachaVencidas,
     ),
   );
 

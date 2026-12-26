@@ -13,8 +13,11 @@ void main() {
     for (var i = 0; i < 7; i++) {
       final l = lineaDelDia(i, semana);
       total += l.length;
+      final c = cuentaDia(l);
       b.writeln(
-        '== ${kDias[i]} ${diaN(i).day}/${diaN(i).month} (${l.length} avisos)',
+        '== ${kDias[i]} ${diaN(i).day}/${diaN(i).month} (${l.length} avisos: '
+        'suenan ${c.suenan}, automáticos que suenan ${c.automaticos}, '
+        'callados ${c.callados})',
       );
       for (final d in l) {
         b.writeln(lineaTexto(d));

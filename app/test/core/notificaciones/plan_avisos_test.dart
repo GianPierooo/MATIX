@@ -352,7 +352,9 @@ void main() {
 
     test('las atrasadas van en UNA notificación por día', () {
       final v = plan().where((s) => s.canal == CanalNotif.vencidas).toList();
-      expect(v, hasLength(kDiasVencidas));
+      // El 3.er día es la misma lista del 2.º sin tocar: espera (ver
+      // turnoVencidas), así que salen 2 de 3.
+      expect(v, hasLength(kDiasVencidas - 1));
       final hoy = v.first;
       expect(hoy.cuando, lima(2026, 12, 14, 17));
       expect(hoy.titulo, 'Ordena 2 tareas que se pasaron');

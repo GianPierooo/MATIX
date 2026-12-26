@@ -14,7 +14,8 @@ import 'core/error_api.dart';
 import 'theme/matix_typography.dart';
 import 'core/notificaciones/acciones_notif.dart'
     show atenderAccionNotif, posponerAvisoA, tituloDeAviso;
-import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
+import 'core/notificaciones/plan_avisos.dart'
+    show AccionNotif, kPayloadSalidaVencidas;
 import 'core/idioma_app.dart';
 import 'core/undo_snackbar.dart';
 import 'features/eventos/presentation/calendario_screen.dart';
@@ -23,6 +24,7 @@ import 'features/sueno/application/acciones_sueno.dart';
 import 'features/sueno/presentation/sueno_screen.dart';
 import 'features/asistente/conversar/como_te_fue_sheet.dart';
 import 'features/avisos/application/mover_vencidas_hoy.dart';
+import 'features/avisos/application/salida_vencidas.dart';
 import 'features/avisos/presentation/confirmar_pago_aviso.dart';
 import 'core/notificaciones/registro_avisos.dart' show RegistroAvisos;
 import 'core/notificaciones_service.dart';
@@ -549,6 +551,43 @@ class _MatixAppState extends ConsumerState<MatixApp>
     }
   }
 
+  Future<void> _salidaVencidas() async {
+    final ctx = _navigatorKey.currentState?.overlay?.context;
+    if (ctx == null) return;
+    try {
+      final r = await salidaVencidas(ctx, ref);
+      if (r == null || !mounted) return;
+      final (n, eleccion, deshacer) = r;
+      invalidarHub(ref);
+      ref.read(sincronizadorAvisosProvider).pedirSincronizar();
+      if (!ctx.mounted) return;
+      mostrarSnackbarDeshacer(
+        ctx,
+        mensaje: eleccion == SalidaVencidas.sabado
+            ? (n == 1
+                  ? 'Listo, la pasé al sábado.'
+                  : 'Listo, las $n pasaron al sábado.')
+            : (n == 1
+                  ? 'Listo, le quité la fecha.'
+                  : 'Listo, les quité la fecha a las $n.'),
+        onUndo: (_) async {
+          await deshacer();
+          if (!mounted) return;
+          invalidarHub(ref);
+          ref.read(sincronizadorAvisosProvider).pedirSincronizar();
+        },
+      );
+    } catch (_) {
+      if (ctx.mounted) {
+        ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+          const SnackBar(
+            content: Text('No pude cambiarlas. Revisa tu conexión.'),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _confirmarPagoDesdeNotif(int? id, String? payload) async {
     final ctx = _navigatorKey.currentState?.overlay?.context;
     if (ctx == null) return;
@@ -675,6 +714,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const RepasoSemanalScreen()),
       );
+    } else if (payload == kPayloadSalidaVencidas) {
+      // "¿Las suelto o las paso al sábado?": pregunta antes de cambiar.
+      unawaited(_salidaVencidas());
     } else if (payload == 'vencidas') {
       // Aviso de atrasadas: revisarlas una por una.
       _navigatorKey.currentState?.push(

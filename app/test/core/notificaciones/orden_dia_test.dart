@@ -86,10 +86,12 @@ void main() {
     }
   });
 
-  test('franjasOcupado toma solo bloques de trabajo con fin', () {
+  test('franjasOcupado toma el trabajo y la iglesia (estricta), con fin', () {
     final f = franjasOcupado(eventosSemana());
-    // Martes a jueves, las dos semanas que arma la agenda simulada.
-    expect(f, hasLength(6));
+    // Martes a jueves y la iglesia del domingo, las dos semanas simuladas.
+    expect(f, hasLength(8));
+    expect(f.where((x) => x.estricto), hasLength(2));
+    expect(esRecogimiento('Iglesia'), isTrue);
     expect(esTrabajo('Iglesia'), isFalse);
     expect(esTrabajo('Turno en la tienda'), isTrue);
   });
