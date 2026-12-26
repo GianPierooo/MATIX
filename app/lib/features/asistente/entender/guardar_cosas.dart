@@ -113,7 +113,13 @@ class CosaGuardada {
     required this.herramienta,
     this.deshacer,
     this.id,
+    this.inicio,
+    this.otrasHoras = const [],
   });
+
+  /// La hora de Lima que le puse yo ("en la tarde") y las otras que ofrezco.
+  final DateTime? inicio;
+  final List<DateTime> otrasHoras;
   final String mensaje;
   final List<String> tablas;
 
@@ -127,6 +133,10 @@ class FaltaDato implements Exception {
   const FaltaDato(this.que);
   final String que;
 }
+
+/// Horas para "mañana en la tarde" o "saliendo del trabajo", la mejor primero.
+/// Vacía si no hay de dónde sacarla.
+typedef ProponerHoras = Future<List<DateTime>> Function(Cosa c);
 
 typedef CrearApunteConDeshacer =
     Future<(String, Future<void> Function())> Function(String titulo);
@@ -306,6 +316,8 @@ class LectorCosas {
     if (i == null) {
       return c.noAntes == null ? null : 'no antes del ${diaCorto(c.noAntes!)}';
     }
+    final m = c.momento;
+    if (m != null && m.sinDia && !c.conHora) return m.dicho;
     final base = c.conHora
         ? fraseFecha(i, ahora)
         // Sin hora se dice solo el día.
@@ -313,7 +325,11 @@ class LectorCosas {
             DateTime.utc(i.year, i.month, i.day),
             ahora,
           ).split(' a las ').first +
-              (c.franja == null ? '' : ' en la ${c.franja}');
+              (m != null
+                  ? ', ${m.dicho}'
+                  : c.franja == null
+                  ? ''
+                  : ' en la ${c.franja}');
     var fin = c.fin == null
         ? ''
         : c.conHora
@@ -522,8 +538,12 @@ class GuardadorCosas extends LectorCosas {
     this.ponerAlarma,
     this.deudaPorFrase,
     this.planificacion,
+    this.proponer,
     super.reloj,
   });
+
+  /// Qué hora ponerle a lo que dice una parte del día y ninguna hora.
+  final ProponerHoras? proponer;
 
   final TareasRepository tareas;
   final EventosRepository eventos;
@@ -592,7 +612,54 @@ class GuardadorCosas extends LectorCosas {
 
   /// Guarda [c]. Lanza [FaltaDato] si aún no se puede. [avisoMin] es cuánto
   /// antes avisar (null = sin aviso) en tareas y eventos con hora.
+  ///
+  /// "mañana en la tarde" no puede avisar: se le pone una hora y se ofrecen
+  /// otras ([CosaGuardada.otrasHoras]). Si apagó el aviso, queda como lo dijo.
   Future<CosaGuardada> guardar(Cosa c, DatosAreas d, {int? avisoMin}) async {
+    if (!c.pideHora) return _guardarYa(c, d, avisoMin: avisoMin);
+    var horas = const <DateTime>[];
+    if (avisoMin != null) {
+      try {
+        horas = await proponer?.call(c) ?? const [];
+      } catch (_) {
+        // Sin poder calcularla, queda con su día.
+      }
+    }
+    if (horas.isEmpty) return _guardarYa(sinResolver(c), d, avisoMin: avisoMin);
+    final g = await _guardarYa(
+      c.copyWith(inicio: horas.first, conHora: true),
+      d,
+      avisoMin: avisoMin,
+    );
+    return CosaGuardada(
+      '${g.mensaje}${c.recurrencia == null ? ' por ahora' : ''}. '
+      'Te aviso $avisoMin minutos antes',
+      tablas: g.tablas,
+      herramienta: g.herramienta,
+      deshacer: g.deshacer,
+      id: g.id,
+      inicio: horas.first,
+      otrasHoras: horas.skip(1).toList(),
+    );
+  }
+
+  /// "saliendo del trabajo" sin nada de trabajo en la agenda: no se inventa la
+  /// hora. Si tampoco dijo el día, queda en el título y sin fecha.
+  static Cosa sinResolver(Cosa c) {
+    final m = c.momento;
+    if (m == null || !m.sinDia) return c;
+    return c.copyWith(
+      titulo: '${c.titulo} ${m.dicho}',
+      sinFecha: true,
+      sinMomento: true,
+    );
+  }
+
+  Future<CosaGuardada> _guardarYa(
+    Cosa c,
+    DatosAreas d, {
+    int? avisoMin,
+  }) async {
     final l = leer(c, d);
     if (l.falta != null && c.tipo != TipoCosa.deuda && !l.abono) {
       throw FaltaDato(l.falta!);
@@ -810,7 +877,7 @@ class GuardadorCosas extends LectorCosas {
     if (i != null &&
         c.recurrencia != null &&
         repeticionDe(c.recurrencia) == null) {
-      final g = await guardar(
+      final g = await _guardarYa(
         c.copyWith(tipo: TipoCosa.evento),
         const DatosAreas(),
         avisoMin: avisoMin,
@@ -932,10 +999,16 @@ String alimentoDicho(String texto) {
 }
 
 /// Lo que dijo y no cabe en la fecha: "En la tarde", "No antes del lunes 21".
-String? notaDe(Cosa c) {
+/// Con [momento] false, sin "Saliendo del trabajo" (eso no lo cambia una
+/// respuesta).
+String? notaDe(Cosa c, {bool momento = true}) {
   final d = c.noAntes;
+  final m = c.momento;
   final l = [
-    if (c.franja != null) 'En la ${c.franja}',
+    if (m != null && momento)
+      m.dicho[0].toUpperCase() + m.dicho.substring(1)
+    else if (m == null && c.franja != null)
+      'En la ${c.franja}',
     if (d != null) 'No antes del ${diaCorto(d)}',
   ];
   return l.isEmpty ? null : l.join('. ');

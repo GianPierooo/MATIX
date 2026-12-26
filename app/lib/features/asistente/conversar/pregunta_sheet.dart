@@ -44,6 +44,7 @@ Future<ChatTurno?> primeraPregunta(
         respuesta: g.mensaje.endsWith('.') ? g.mensaje : '${g.mensaje}.',
         toolsUsadas: const [],
         tablasCambiadas: const [],
+        correcciones: Conversador.chipsHoras(g.otrasHoras),
         deshacer: u == null
             ? null
             : DeshacerAccion(

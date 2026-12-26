@@ -46,6 +46,7 @@ void main() {
       movimientos: MemMovs(),
       nutricion: nutri,
       planificacion: MemPlan(),
+      proponer: (c) => charla.horasPara(c, fechas.ahoraLima()),
     );
     final datos = DatosAreas(
       arbol: ArbolCategorias(CuentasVoz.categorias),
@@ -203,9 +204,23 @@ void main() {
   });
 
   testWidgets('si no falta nada, se cierra como siempre', (t) async {
-    await anotar(t, 'llamar al banco mañana en la tarde');
+    await anotar(t, 'llamar al banco mañana a las 3 de la tarde');
     expect(find.byType(TextField), findsNothing);
     expect(await tareas.listar(), hasLength(1));
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('dicho de una vez: muestra la hora puesta con sus botones', (
+    t,
+  ) async {
+    await anotar(t, 'llamar al banco mañana en la tarde');
+    expect(find.textContaining('3 pm'), findsOneWidget);
+    expect(find.textContaining('¿'), findsNothing);
+    var d = await suena();
+    expect((d.hour, d.minute), (14, 45));
+    await tocar(t, '4 pm');
+    d = await suena();
+    expect((d.hour, d.minute), (15, 45));
     await t.pump(const Duration(seconds: 8));
   });
 }

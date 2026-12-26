@@ -232,6 +232,9 @@ extension _Cosas on MatixChatLocal {
         if (c.recurrencia != null || c.franja != null || c.noAntes != null) {
           return false;
         }
+        // "recuérdame X mañana": el comando pondría 9 am, una hora que él no
+        // dijo y que no avisaría.
+        if (c.inicio != null && !c.conHora) return false;
         final v = r.entidades['vence_en'];
         final DateTime? pared;
         if (v is String) {
@@ -388,7 +391,7 @@ extension _Cosas on MatixChatLocal {
           id: r.id!,
           titulo: c.titulo,
           cuando: ahora,
-          fecha: c.inicio,
+          fecha: r.inicio ?? c.inicio,
         ),
       );
     }
@@ -401,6 +404,17 @@ extension _Cosas on MatixChatLocal {
       correcciones: [
         if (quitar != null)
           ChipCorreccion(etiqueta: 'Quitar de la agenda', mensaje: quitar),
+        for (final h in r.otrasHoras)
+          ChipCorreccion(
+            etiqueta: varias
+                ? '${_corto(c.titulo)}: ${horaCorta(h)}'
+                : horaCorta(h),
+            mensaje: varias
+                ? 'mueve ${tipo == 'tarea' ? 'la tarea' : 'el evento'} '
+                      '${c.titulo} para el ${h.day} de ${_Asistente._mes[h.month - 1]} '
+                      'a las ${_Asistente._horaDicha(h)}'
+                : 'mejor a las ${horaCorta(h)}',
+          ),
         if (alt != null && tipo != null)
           ChipCorreccion(
             etiqueta: varias

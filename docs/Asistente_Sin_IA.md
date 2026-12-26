@@ -458,7 +458,21 @@ frases raras.
   Si dice "así está bien", "no sé" o cierra, queda la propuesta y se ve. La hora
   que repite dos veces para ese asunto (`hora_tarde` en `asistente_habitos`) se
   pone sin preguntar, con botones para cambiarla. Salta las horas ocupadas y las
-  que ya pasaron. "Temprano" hace lo mismo desde que lo anota.
+  que ya pasaron.
+- **Dicho de una vez no pregunta la hora.** "Llamar al banco mañana en la tarde"
+  se guarda con hora y aviso (`GuardadorCosas.guardar` + `Conversador.horasPara`)
+  y la respuesta trae botones para cambiarla; la que él elija es la primera que se
+  propone la próxima vez. Vale para "en la noche", "temprano", cosas repetidas y
+  varias cosas en una frase.
+- **Momentos** (`momentos.dart`): "saliendo del trabajo", "antes de clases" sacan
+  la hora de la agenda; sin nada de eso ahí no se inventa. Las comidas, dormir y
+  levantarse tienen hora fija ("después de almuerzo", 2 pm). Lo que dijo queda en
+  la nota.
+- **Solo el día** ("mañana llamar al banco"): sin aviso propio; lo cuenta el
+  resumen de esa mañana (7 am) y, si se atrasa, el de las 5 pm. Dicho para hoy
+  después de las 7 am no avisa nada ese día.
+- **Mover una tarea** desde el chat mueve también su aviso; "para el sábado"
+  conserva la hora que tenía.
 - **"¿Dónde es?"** Lo que no tiene sentido no se guarda: vuelve a preguntar una
   vez. Lo que no suena a lugar se guarda, lo dice y trae el botón "Quitar lugar".
 - **Una sola cosa** (`separar.dart`): "antes que me la corten", o un segundo verbo

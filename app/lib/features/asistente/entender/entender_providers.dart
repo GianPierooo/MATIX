@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../apuntes/providers/apuntes_providers.dart';
 import '../../ejercicio/providers/ejercicio_providers.dart';
 import '../../eventos/providers/eventos_providers.dart';
@@ -10,6 +11,7 @@ import '../../finanzas/providers/movimientos_providers.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../sueno/providers/sueno_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
+import '../conversar/conversar_providers.dart';
 import 'guardar_cosas.dart';
 
 /// Plata por frases. Una sola instancia: el chat y el guardador comparten la
@@ -27,6 +29,8 @@ final finanzasChatProvider = Provider<FinanzasChat>(
 /// Guarda cada cosa entendida en su área (lo usan la hoja y el chat).
 final guardadorCosasProvider = Provider<GuardadorCosas>((ref) {
   return GuardadorCosas(
+    proponer: (c) =>
+        ref.read(conversadorProvider).horasPara(c, fechas.ahoraLima()),
     tareas: ref.watch(tareasRepositoryProvider),
     eventos: ref.watch(eventosRepositoryProvider),
     movimientos: ref.watch(movimientosRepoProvider),

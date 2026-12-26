@@ -1,4 +1,5 @@
 import '../../../core/comandos/fechas_ampliadas.dart';
+import 'momentos.dart';
 
 /// Qué es cada cosa que se dijo.
 enum TipoCosa {
@@ -52,7 +53,11 @@ class Cosa {
     this.franja,
     this.noAntes,
     this.dudaHora = false,
+    this.momento,
   });
+
+  /// "saliendo del trabajo": la hora la pone la agenda al guardar.
+  final MomentoDicho? momento;
 
   /// "a las 7" sin pista de si es de mañana o de noche: hay que preguntar.
   final bool dudaHora;
@@ -113,6 +118,8 @@ class Cosa {
     bool sinFecha = false,
     bool sinRecurrencia = false,
     bool? dudaHora,
+    MomentoDicho? momento,
+    bool sinMomento = false,
   }) => Cosa(
     tipo: tipo ?? this.tipo,
     texto: texto ?? this.texto,
@@ -127,8 +134,11 @@ class Cosa {
     segura: segura ?? this.segura,
     anual: anual,
     noVa: noVa,
-    franja: conHora ?? this.conHora ? null : franja,
+    franja: sinFecha || sinMomento || (conHora ?? this.conHora)
+        ? null
+        : franja,
     noAntes: noAntes ?? this.noAntes,
+    momento: sinMomento ? null : momento ?? this.momento,
     dudaHora: !sinFecha && !sinAlternativa && (dudaHora ?? this.dudaHora),
   );
 
@@ -170,6 +180,15 @@ class Cosa {
       anual: anual,
     );
   }
+
+  /// Dijo una parte del día y ninguna hora: se le propone una al guardar.
+  bool get pideHora =>
+      (tipo == TipoCosa.tarea || tipo == TipoCosa.evento) &&
+      inicio != null &&
+      !conHora &&
+      fin == null &&
+      noAntes == null &&
+      (franja != null || momento != null);
 
   DateTime? get dia => inicio == null
       ? null

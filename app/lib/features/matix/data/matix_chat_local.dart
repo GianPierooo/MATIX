@@ -14,6 +14,7 @@ import '../../eventos/domain/borrador_evento.dart'
 import '../../asistente/entender/dicho.dart';
 import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
+import '../../asistente/entender/tiempo.dart' show tiemposDe;
 import '../../asistente/entender/guardar_cosas.dart';
 import '../../asistente/entender/vocabulario.dart' show reConQue;
 import '../../asistente/nlu/compuestos.dart';
@@ -955,18 +956,47 @@ class MatixChatLocal implements MatixChatRepository {
           ),
         );
       case AccionTarea.mover:
-        final f = o.nuevaFecha!;
+        bool conHora(DateTime d) =>
+            !(d.hour == 23 && d.minute == 59) && !(d.hour == 0 && d.minute == 0);
+        var f = o.nuevaFecha!;
+        final antes = vence != null && conHora(vence) ? vence : null;
+        // "para el viernes" no pierde la hora que ya tenía.
+        if (!tiemposDe(fechas.normFecha(_dicho)).any((x) => x.hora)) {
+          f = DateTime.utc(
+            f.year,
+            f.month,
+            f.day,
+            antes?.hour ?? 23,
+            antes?.minute ?? 59,
+          );
+        }
+        // El aviso va con la hora nueva, con la misma anticipación. Si lo
+        // tenía apagado, sigue apagado.
+        final previo = antes == null
+            ? const Duration(minutes: kAvisoMinutos)
+            : t.recordarEn == null
+            ? null
+            : t.venceEn!.difference(t.recordarEn!);
+        final nueva = fechas.limaAInstante(f);
         await _tareas.actualizar(t.id, {
-          'vence_en': fechas.limaAInstante(f).toIso8601String(),
+          'vence_en': nueva.toIso8601String(),
+          'recordar_en': !conHora(f) || previo == null
+              ? null
+              : nueva.subtract(previo).toIso8601String(),
+          'bloque_inicio': null,
+          'bloque_fin': null,
         });
         return _turno(
-          'Moví «${t.titulo}» para ${fraseFecha(f, ahora)}',
+          'Moví «${t.titulo}» para ${conHora(f) ? fraseFecha(f, ahora) : fraseFecha(f, ahora).split(' a las ').first}',
           tablas: const ['tareas'],
           tools: const ['editar_tarea'],
           deshacer: DeshacerAccion(
             ejecutar: () async {
               await _tareas.actualizar(t.id, {
                 'vence_en': t.venceEn?.toUtc().toIso8601String(),
+                'recordar_en': t.recordarEn?.toUtc().toIso8601String(),
+                'bloque_inicio': t.bloqueInicio?.toUtc().toIso8601String(),
+                'bloque_fin': t.bloqueFin?.toUtc().toIso8601String(),
               });
               return 'Listo, «${t.titulo}» volvió a su fecha.';
             },

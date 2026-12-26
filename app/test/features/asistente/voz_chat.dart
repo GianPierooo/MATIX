@@ -157,6 +157,9 @@ class MundoVoz {
       guardador: !nuevo
           ? null
           : GuardadorCosas(
+              proponer: charla == null
+                  ? null
+                  : (c) => charla!.horasPara(c, (reloj ?? () => ahoraBanco)()),
               tareas: tareas,
               eventos: eventos,
               movimientos: movs,
@@ -251,7 +254,8 @@ class MundoVoz {
         Obtenida(
           // Una alarma para otro día queda como aviso a esa hora.
           t.titulo == 'Levantarme' ? 'alarma' : 'tarea',
-          t.titulo,
+          // "En la tarde" va en la nota: también quedó guardado.
+          '${t.titulo} ${t.nota ?? ''}'.trim(),
           inicio: p,
           conHora: p != null && tieneHora(p),
           repite: t.repeticion != null,

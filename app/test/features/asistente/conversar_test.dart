@@ -180,7 +180,8 @@ void main() {
 
     test('temprano al anotar: Así está bien también deja aviso', () async {
       await di('mañana temprano ir al mercado');
-      expect(await di('Así está bien'), contains('7 am'));
+      expect(m.ultimo.respuesta, contains('7 am'));
+      await di('Así está bien');
       expect(await suena(), (18, 6, 45));
     });
 
@@ -190,6 +191,178 @@ void main() {
       await m.ultimo.deshacer!.ejecutar();
       expect(await plan(), isEmpty);
       expect((await unica()).venceEn, isNull);
+    });
+  });
+
+  group('todo dicho de una vez', () {
+    // Día, hora y minuto en que suena cada cosa, por título.
+    Future<Map<String, (int, int, int)>> suenan() async {
+      final ts = await m.tareas.listar(), es = await m.eventos.listar();
+      final titulos = {
+        for (final t in ts) 'tarea:${t.id}': t.titulo,
+        for (final e in es) 'evento:${e.id}': e.titulo,
+      };
+      return {
+        for (final x in avisosPlaneados(
+          ts,
+          es,
+          fechas.limaAInstante(ahoraBanco),
+        ).entries)
+          titulos[x.key]!: (
+            fechas.ahoraLima(x.value).day,
+            fechas.ahoraLima(x.value).hour,
+            fechas.ahoraLima(x.value).minute,
+          ),
+      };
+    }
+
+    List<String> chips() => [
+      for (final c in m.ultimo.correcciones) c.etiqueta,
+    ];
+
+    test('cada momento sin hora queda con hora, aviso y botones', () async {
+      const casos = {
+        'llamar al banco mañana en la tarde': (18, 14, 45),
+        'llamar al banco en la noche': (17, 18, 45),
+        'llamar al banco en la mañana': (18, 8, 45),
+        'mañana temprano llamar al banco': (18, 6, 45),
+        'llamar al banco después de almuerzo': (17, 13, 45),
+        'después del almuerzo llamar al banco mañana': (18, 13, 45),
+        'llamar al banco antes de dormir': (17, 21, 45),
+        'llamar al banco todos los días en la noche': (17, 18, 45),
+      };
+      for (final MapEntry(key: f, value: v) in casos.entries) {
+        m = MundoVoz(conversa: true);
+        final r = await di(f);
+        expect(r, isNot(contains('¿')), reason: f);
+        expect(chips(), hasLength(2), reason: f);
+        expect(await suenan(), {'Llamar al banco': v}, reason: f);
+      }
+    });
+
+    test('tocar otra hora mueve el aviso, y la próxima empieza por esa', () async {
+      await di('llamar al banco mañana en la tarde');
+      await di(m.ultimo.correcciones.first.mensaje);
+      expect(await suenan(), {'Llamar al banco': (18, 15, 45)});
+      await di('llamar a Luis el sábado en la tarde');
+      expect((await suenan())['Llamar a Luis'], (19, 15, 45));
+    });
+
+    test('saliendo del trabajo: a la hora en que acaba en la agenda', () async {
+      await di('trabajo mañana de 9 a 6 de la tarde');
+      await di('Así está bien');
+      await di('llamar al banco saliendo del trabajo');
+      expect((await suenan())['Llamar al banco'], (18, 17, 45));
+      final t = await unica();
+      expect(t.titulo, 'Llamar al banco');
+      expect(t.nota, 'Saliendo del trabajo');
+      await di('comprar pan mañana antes del trabajo');
+      expect((await suenan())['Comprar pan'], (18, 8, 15));
+      // También como respuesta.
+      m = MundoVoz(conversa: true);
+      await di('trabajo mañana de 9 a 6 de la tarde');
+      await di('Así está bien');
+      await di('lavar la ropa');
+      await di('saliendo del trabajo');
+      expect((await suenan())['Lavar la ropa'], (18, 17, 45));
+    });
+
+    test('sin trabajo en la agenda no inventa la hora', () async {
+      expect(
+        await di('llamar al banco saliendo del trabajo'),
+        contains('¿Cuándo lo haces?'),
+      );
+      expect((await unica()).titulo, 'Llamar al banco saliendo del trabajo');
+      expect((await unica()).venceEn, isNull);
+      // Un "trabajo de mate" no es ir a trabajar.
+      m = MundoVoz(conversa: true);
+      await di('exposición trabajo de mate mañana de 9 a 11 de la mañana');
+      await di('Así está bien');
+      await di('llamar al banco mañana saliendo del trabajo');
+      final t = await unica();
+      expect(t.recordarEn, isNull);
+      expect(t.nota, 'Saliendo del trabajo');
+    });
+
+    test('mover una tarea mueve su aviso, y Deshacer lo devuelve', () async {
+      await di('llamar al banco mañana a las 3 de la tarde');
+      await di('mueve la tarea llamar al banco para el sábado a las 5 pm');
+      expect(await suenan(), {'Llamar al banco': (19, 16, 45)});
+      await m.ultimo.deshacer!.ejecutar();
+      expect(await suenan(), {'Llamar al banco': (18, 14, 45)});
+      await di('mueve la tarea llamar al banco para el sábado');
+      expect(await suenan(), {'Llamar al banco': (19, 14, 45)});
+    });
+
+    test('mover una reunión mueve su aviso', () async {
+      await di('reunión con Ana mañana a las 3 de la tarde');
+      await di('Así está bien');
+      await di('mueve la reunión con Ana para el sábado a las 5 pm');
+      expect(await suenan(), {'Reunión con Ana': (19, 16, 50)});
+    });
+
+    test('varias cosas: cada una con su hora y sus botones', () async {
+      await di('llamar al banco mañana en la tarde y comprar pan en la noche');
+      expect(await suenan(), {
+        'Llamar al banco': (18, 14, 45),
+        'Comprar pan': (18, 18, 45),
+      });
+      final x = m.ultimo.correcciones.firstWhere(
+        (c) => c.etiqueta == 'Comprar pan: 8 pm',
+      );
+      await di(x.mensaje);
+      expect((await suenan())['Comprar pan'], (18, 19, 45));
+    });
+
+    test('reunión: la hora no se pregunta, y cambiarla no cierra la charla', () async {
+      final r = await di('reunión con Ana mañana en la tarde');
+      expect(r, allOf(contains('3 pm'), isNot(contains('¿A qué hora?'))));
+      expect(await suenan(), {'Reunión con Ana': (18, 14, 50)});
+      await di(m.ultimo.correcciones.first.mensaje);
+      expect(await suenan(), {'Reunión con Ana': (18, 15, 50)});
+      await di('en el depa de Luis');
+      expect((await evento()).ubicacion, 'El depa de Luis');
+    });
+
+    test('lo que es manera y no momento se queda como lo dijo', () async {
+      await di('acostarme temprano mañana');
+      expect((await unica()).titulo, 'Acostarme temprano');
+      expect((await unica()).recordarEn, isNull);
+      m = MundoVoz(conversa: true);
+      await di('gasté 20 saliendo del trabajo');
+      expect(m.movs.lista.single.monto, 20);
+    });
+
+    test('Deshacer quita la tarea con su aviso', () async {
+      await di('llamar al banco mañana en la tarde');
+      await m.ultimo.deshacer!.ejecutar();
+      expect(await suenan(), isEmpty);
+    });
+
+    test('solo el día: la cuenta el resumen de esa mañana', () async {
+      await di('mañana llamar al banco');
+      expect((await unica()).recordarEn, isNull);
+      final r = resumenPlaneado(
+        await m.tareas.listar(),
+        await m.eventos.listar(),
+        fechas.limaAInstante(ahoraBanco),
+      );
+      expect(r[18], contains('1 tarea'));
+      expect(r[19], isNot(contains('1 tarea')));
+      // Para hoy, dicho después de las 7 am, ya no queda resumen.
+      expect(r.keys, isNot(contains(17)));
+    });
+
+    test('recuérdame X mañana: no dice una hora que no avisaría', () async {
+      for (final f in [
+        'recuérdame llamar al banco mañana',
+        'crea tarea llamar al banco mañana',
+      ]) {
+        m = MundoVoz(conversa: true);
+        expect(await di(f), isNot(contains('9 am')), reason: f);
+        final v = fechas.ahoraLima((await unica()).venceEn!);
+        expect((v.day, v.hour, v.minute), (18, 23, 59), reason: f);
+      }
     });
   });
 
@@ -278,13 +451,13 @@ void main() {
       );
     });
 
-    test('temprano no inventa hora: la pregunta y pone el aviso', () async {
+    test('temprano: pone una hora, sin preguntar, y se puede cambiar', () async {
       expect(
         await di('mañana temprano ir al mercado'),
-        contains('Temprano, ¿a qué hora?'),
+        allOf(contains('7 am por ahora'), isNot(contains('¿'))),
       );
       expect((await unica()).titulo, 'Ir al mercado');
-      await di('a las 6 y media');
+      await di('mejor a las 6 y media');
       final t = await unica();
       final v = fechas.ahoraLima(t.venceEn!);
       expect((v.day, v.hour, v.minute), (18, 6, 30));
@@ -325,7 +498,9 @@ void main() {
       expect(m.charla!.abierta, isFalse);
       await di('llamar al banco mañana en la tarde');
       expect(botones(), isEmpty);
-      expect((await unica()).nota, contains('En la tarde'));
+      final t = await unica();
+      expect(fechas.ahoraLima(t.venceEn!).hour, 15);
+      expect(t.venceEn!.difference(t.recordarEn!).inMinutes, 15);
     });
 
     test('dos veces sin entender: cierra y lo anotado queda', () async {

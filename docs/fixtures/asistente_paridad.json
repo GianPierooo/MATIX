@@ -439,7 +439,7 @@
       "turnos": [
         {
           "mensaje": "mueve la tarea dentista para el viernes",
-          "respuesta": "Moví «llamar al dentista» para mañana a las 9 am",
+          "respuesta": "Moví «llamar al dentista» para mañana",
           "tools": [
             "editar_tarea"
           ],

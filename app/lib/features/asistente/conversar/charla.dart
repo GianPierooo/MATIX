@@ -93,6 +93,9 @@ class Charla {
   /// Dijo "en la tarde" y la hora la puse yo: se pregunta y se puede cambiar.
   String? propuesta;
 
+  /// La hora salió de "saliendo del trabajo": no dice nada de su costumbre.
+  bool deMomento = false;
+
   /// Si lo que tenga hora lleva su aviso previo (lo apagó en la hoja).
   bool aviso;
 

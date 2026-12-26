@@ -17,6 +17,7 @@ import 'cosa.dart';
 import 'dicho.dart';
 import 'hora_dudosa.dart';
 import 'restriccion.dart';
+import 'momentos.dart';
 import 'separar.dart';
 import 'tiempo.dart';
 import 'vocabulario.dart';
@@ -37,7 +38,57 @@ final _todoFue = RegExp(
   r'[,\s]+(?:y\s+)?(?:todo\s+)?(?:eso|esto|todo)\s+(?:fue|paso|ha\s+sido)\s+((?:ayer|anteayer|anoche|el\s+(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo))(?:\s+pasado)?)$',
 );
 
-List<Cosa> entender(String texto, DateTime ahora) => [
+List<Cosa> entender(String texto, DateTime ahora) =>
+    _conMomentos(texto, ahora) ?? _entenderTodo(texto, ahora);
+
+/// "llamar al banco saliendo del trabajo": se lee como "en la tarde" y se
+/// recuerda qué dijo. null si no hay nada de eso o si no es algo por hacer
+/// ("gasté 20 saliendo del trabajo").
+List<Cosa>? _conMomentos(String texto, DateTime ahora) {
+  final s = sacarMomentos(texto);
+  if (s == null) return null;
+  final cs = _entenderTodo(s.texto, ahora);
+  if (cs.any((c) => c.tipo != TipoCosa.tarea && c.tipo != TipoCosa.evento)) {
+    return null;
+  }
+  // En orden: cada parte del día dicha, con su momento si vino de uno.
+  final n = normFecha(s.texto);
+  final dichas = <(String, MomentoDicho?)>[];
+  for (final m in reFranjaDicha.allMatches(n)) {
+    final k = s.en.indexOf(m.start);
+    dichas.add((
+      m[1] == 'manana' ? 'mañana' : m[1]!,
+      k < 0 ? null : s.dichos[k],
+    ));
+  }
+  if (dichas.where((x) => x.$2 != null).length != s.dichos.length) return null;
+  final out = <Cosa>[];
+  for (final c in cs) {
+    final i = c.franja == null
+        ? -1
+        : dichas.indexWhere((x) => x.$1 == c.franja);
+    final m = i < 0 ? null : dichas[i].$2;
+    if (i >= 0) dichas.removeRange(0, i + 1);
+    out.add(
+      m == null
+          ? c
+          : c.copyWith(
+              momento: MomentoDicho(m.momento, m.dicho, sinDia: !diceDia(c)),
+              segura: true,
+            ),
+    );
+  }
+  // Se quedó sin dueño: mejor la frase tal como vino.
+  return dichas.any((x) => x.$2 != null) ? null : out;
+}
+
+/// Si el día lo dijo (en esta parte o en la anterior) o lo puse yo.
+bool diceDia(Cosa c) =>
+    c.heredado ||
+    c.recurrencia != null ||
+    tiemposDe(normFecha(c.texto)).any((t) => t.dia);
+
+List<Cosa> _entenderTodo(String texto, DateTime ahora) => [
   for (final linea in lineasDichas(texto))
     for (final c in _entenderLinea(linea, ahora)) resolverMitad(c),
 ];
@@ -78,7 +129,13 @@ List<String> lineasDichas(String texto) {
 }
 
 List<Cosa> _entenderLinea(String texto, DateTime ahora) {
-  final s = prepararDicho(texto, ahora);
+  final s = prepararDicho(texto, ahora).replaceFirst(
+    RegExp(
+      r'^(?:mi|una|la)\s+(?:nueva\s+)?meta\s+(?:de\s+(?:este|el)\s+(?:año|mes)\s+)?es\s+(?=[a-zñáéíóú]+[aei]r\s)',
+      caseSensitive: false,
+    ),
+    '',
+  );
   if (s.isEmpty) return const [];
   final corte = quitarRestriccion(s, ahora);
   if (corte != null) {
@@ -1397,7 +1454,9 @@ _Cuando _cuando(
       suelto.removeWhere((x) => _reFranjaSola.hasMatch(normFecha(x)));
     }
     // "mañana temprano": en la mañana, y la hora se pregunta.
-    if (franja == null && suelto.any((x) => reTemprano.hasMatch(normFecha(x)))) {
+    if (franja == null &&
+        !_temprano.hasMatch(n) &&
+        suelto.any((x) => reTemprano.hasMatch(normFecha(x)))) {
       franja = 'mañana';
       suelto.removeWhere((x) => reTemprano.hasMatch(normFecha(x)));
     }
@@ -1407,6 +1466,22 @@ _Cuando _cuando(
         .nonNulls
         .firstOrNull;
     franja = f == null ? null : (f[1] == 'manana' ? 'mañana' : f[1]);
+    if (franja == null) {
+      // "lavar la ropa en la noche": hoy, o mañana si ya pasó.
+      for (final t in usados) {
+        final f = _reFranjaSola.firstMatch(n.substring(t.ini, t.fin));
+        if (f == null) continue;
+        franja = f[1] == 'manana' ? 'mañana' : f[1];
+        suelto.removeWhere((x) => _reFranjaSola.hasMatch(normFecha(x)));
+      }
+    }
+    // "enviar el informe temprano". "Llegar temprano" es cómo, no cuándo.
+    if (franja == null &&
+        !_modoTemprano.hasMatch(n) &&
+        suelto.any((x) => reTemprano.hasMatch(normFecha(x)))) {
+      franja = 'mañana';
+      suelto.removeWhere((x) => reTemprano.hasMatch(normFecha(x)));
+    }
   }
   if (deOtro == null && !hayNumero && suelto.isNotEmpty) {
     titulo = '$titulo ${suelto.join(' ')}';
@@ -1517,7 +1592,7 @@ _Cuando _cuando(
     heredado: heredado,
     // Si no se pudo calcular, la fecha se queda en el título: no se pierde.
     titulo: l == null ? _limpiarTitulo(texto) : titulo,
-    franja: l == null || conHora || l.recurrencia != null ? null : franja,
+    franja: l == null || conHora ? null : franja,
     dicha: dicha,
     hasta: l == null || conHora ? null : hasta,
   );
@@ -1525,6 +1600,15 @@ _Cuando _cuando(
 
 final _reFranjaSola = RegExp(
   r'(?:^|\s)(?:(?:en|por)\s+la|esta)\s+(manana|tarde|noche)$',
+);
+
+/// "acostarme temprano" es cómo, no cuándo: a las 7 de la mañana no va.
+final _temprano = RegExp(
+  r'\b(?:dormir(?:me)?|acostar(?:me|se)?)\s+(?:\w+\s+)?temprano\b',
+);
+
+final _modoTemprano = RegExp(
+  r'\b(?:dormir|acostar|llegar|salir|ir|levantar|despertar|volver|regresar|terminar|acabar)(?:me|se|nos|le)?\s+(?:.*\s)?(?:mas\s+)?temprano\b',
 );
 
 /// "temprano", "a primera hora": en la mañana, sin hora todavía.
