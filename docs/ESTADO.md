@@ -230,6 +230,25 @@
 > mismos `AvisoHoy` de Hoy (`avisosHoyProvider`); la bandeja los muestra arriba
 > como Pendiente hoy, con su botón y Quitar por hoy.
 >
+> **AVISOS, segunda pasada (26-dic-2026), en `main`:** con una semana simulada
+> (`test/features/avisos/semana_simulada.dart`, datos inventados) se corrigió:
+> el cierre del día va 30 min antes de dormir (salía a las 6 am); una tarea que
+> cae de noche sale al despertar con "La pusiste para las 11:00 pm y no te quise
+> despertar"; sin hora dice "Es para hoy"; el resumen no cuenta A DORMIR. "Ya
+> pagué" ya no anota plata solo: abre Matix con "¿Ya pagaste Luz?" (Todavía no
+> / Sí, ya pagué). En la pantalla bloqueada no se ven montos ni a quién le
+> debes ("Paga Luz hoy", "Hoy vence una deuda"), con Mostrar montos en los
+> avisos en Notificaciones. Textos con la acción primero y sin culpa. En
+> iPhone (tope de 64) entra todo lo de 24 h y luego lo Urgente e Importante de
+> 3 días. Si sigues el plan de dormir más temprano, el silencio de esa noche
+> empieza en la meta (la rutina de Sueño necesita un parche de dos líneas en
+> `acciones_sueno.dart`, pendiente de SUEÑO).
+> En la rama `avisos-menos-y-mejor` (falta decidir): lo Normal automático
+> cercano va junto ("2 cosas para esta tarde"), tope de 4 al día, en la oficina
+> lo Normal espera a que termines, lo Urgente nunca se junta e insiste una vez
+> a los 12 min, un pago vencido avisa al día siguiente, a los 3 y a los 7. La
+> semana simulada baja de 116 a 87 avisos.
+>
 > **Eventos por comando (CALENDARIO, 16-dic-2026):** el chat sin IA agenda,
 > mueve, cambia la duración y cancela eventos (`features/agenda/domain/
 > orden_evento.dart` puro + `application/comandos_agenda.dart`, prioridad 500

@@ -68,6 +68,14 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   previa de cada aviso en Más > Notificaciones. Después: canales Ejercicio y
   Sueño, silencio mientras duermes, bandeja de avisos en la campana de Hoy
   (con Pendiente hoy) y resumen de la mañana con "Lo importante hoy".
+- ✅ Avisos, segunda pasada (26-dic-2026): cierre antes de dormir, tareas de
+  noche al despertar, "Ya pagué" confirma antes de anotar, montos y deudas
+  ocultos en la pantalla bloqueada (con opción), textos con la acción primero,
+  prioridad en el tope de 64 del iPhone y silencio según la meta de sueño.
+- [ ] Decidir la rama `avisos-menos-y-mejor` (juntar lo cercano, tope de 4
+  Normales al día, oficina, insistencia de lo Urgente, pagos vencidos 1-3-7).
+- [ ] Parche de dos líneas en `sueno/application/acciones_sueno.dart` para que
+  la rutina de la noche siga la meta del plan gradual (lo hace SUEÑO).
 - ✅ Widgets de pantalla de inicio Android (16-dic-2026): Anotar, Hoy,
   Próximo, Plata, Sueño, Agua y comida, Metas y Pregúntale a Matix, con
   botones que actúan sin abrir la app (cola local + subida en segundo plano).
@@ -279,6 +287,9 @@ hay y qué falta.
   ya no: el teléfono salta su copia mientras `config_rituales` los tenga
   activos). Segunda ronda: probar "Posponer…" (abre la hoja), "Mover a hoy"
   en el aviso de atrasadas, el aviso de tope de Finanzas y la guía de Honor.
+  Segunda pasada: en la pantalla bloqueada "Paga Luz hoy" sin monto; "Ya
+  pagué" con la app cerrada abre Matix y pregunta (en iPhone también); el
+  cierre a las 9:30 pm con sueño a las 10.
 - ⚠️ Widgets de inicio (16-dic-2026): tras un release completo, poner en el
   Honor los ocho widgets y probar claro/oscuro, tamaños, Hecho, Ya pagué,
   Hoy sí, +1 vaso, Me voy a dormir y Ya estoy despierto sin red y con la app
