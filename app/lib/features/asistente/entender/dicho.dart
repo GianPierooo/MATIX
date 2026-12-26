@@ -257,6 +257,7 @@ final List<(RegExp, String)> _dictado = [
     'en',
   ),
   (_re('${_i}cada (\\d{1,2}) de(?:l)? mes$_f'), r'cada $1 del mes'),
+  (_re('${_i}(?:para )?la pr[oó]xima\$'), 'la próxima semana'),
   (_re('$_i(?:la otra semana|la semana siguiente)$_f'), 'la próxima semana'),
   (
     _re(

@@ -212,7 +212,9 @@ extension _Cosas on MatixChatLocal {
               c.dia ?? ahora,
             );
       case TipoCosa.tarea:
-        if (c.recurrencia != null) return false;
+        if (c.recurrencia != null || c.franja != null || c.noAntes != null) {
+          return false;
+        }
         final v = r.entidades['vence_en'];
         final DateTime? pared;
         if (v is String) {
@@ -226,6 +228,8 @@ extension _Cosas on MatixChatLocal {
       case TipoCosa.evento:
         final o = r.dato;
         return o is OrdenAgendar &&
+            c.franja == null &&
+            c.noAntes == null &&
             _mismoCuando(o.inicio, c) &&
             (o.repeticion != null) == (c.recurrencia != null);
       case TipoCosa.transferencia:

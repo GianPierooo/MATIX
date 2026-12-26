@@ -49,7 +49,15 @@ class Cosa {
     this.segura = true,
     this.anual = false,
     this.noVa,
+    this.franja,
+    this.noAntes,
   });
+
+  /// "mañana en la tarde": 'mañana', 'tarde' o 'noche' cuando no dijo hora.
+  final String? franja;
+
+  /// "esta semana no puedo": primer día (de Lima) en que sí podría.
+  final DateTime? noAntes;
 
   /// "no hay clase": lo que se puede pedir para quitarla de la agenda.
   final String? noVa;
@@ -95,6 +103,7 @@ class Cosa {
     bool? conHora,
     double? monto,
     bool? segura,
+    DateTime? noAntes,
     bool sinFin = false,
     bool sinAlternativa = false,
     bool sinFecha = false,
@@ -113,6 +122,8 @@ class Cosa {
     segura: segura ?? this.segura,
     anual: anual,
     noVa: noVa,
+    franja: conHora ?? this.conHora ? null : franja,
+    noAntes: noAntes ?? this.noAntes,
   );
 
   /// Cambia el día u hora a mano: el fin de un rango se corre igual y ya no
@@ -130,6 +141,7 @@ class Cosa {
     monto: monto,
     segura: segura,
     anual: anual,
+    franja: conHora ? null : franja,
   );
 
   /// La otra lectura de la hora ("a las 7" de la noche en vez de la mañana);

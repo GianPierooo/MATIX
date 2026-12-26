@@ -15,6 +15,7 @@ import '../nlu/tema_pregunta.dart' show esPreguntaSuelta;
 import '../../finanzas/domain/deudas.dart';
 import 'cosa.dart';
 import 'dicho.dart';
+import 'restriccion.dart';
 import 'separar.dart';
 import 'tiempo.dart';
 import 'vocabulario.dart';
@@ -77,6 +78,15 @@ List<String> lineasDichas(String texto) {
 List<Cosa> _entenderLinea(String texto, DateTime ahora) {
   final s = prepararDicho(texto, ahora);
   if (s.isEmpty) return const [];
+  final corte = quitarRestriccion(s, ahora);
+  if (corte != null) {
+    final cs = _entenderPreparado(corte.resto, ahora);
+    if (cs.length == 1 &&
+        (cs.single.tipo == TipoCosa.tarea || cs.single.tipo == TipoCosa.evento)) {
+      final c = cs.single;
+      return [c.copyWith(segura: true, noAntes: corte.desde)];
+    }
+  }
   final n = normFecha(s);
   final fue = n.length == s.length ? _todoFue.firstMatch(n) : null;
   if (fue != null && fue.start > 0) {
@@ -1231,9 +1241,13 @@ class _Cuando {
     this.conHora = false,
     this.heredado = false,
     required this.titulo,
+    this.franja,
     this.dicha = '',
     this.hasta,
   });
+
+  /// 'mañana', 'tarde' o 'noche' si no dijo una hora.
+  final String? franja;
 
   /// Último día de "del 10 al 14 de enero".
   final DateTime? hasta;
@@ -1266,14 +1280,14 @@ _Cuando _cuando(
       hora = t;
     }
   }
-  final franja = tramos.where(
+  final otraFranja = tramos.where(
     (t) =>
         t.hora &&
         t != hora &&
         !t.dia &&
         !_numeroHora.hasMatch(n.substring(t.ini, t.fin)),
   );
-  final usados = <TramoTiempo>{?dia, ?hora, ...franja}.toList()
+  final usados = <TramoTiempo>{?dia, ?hora, ...otraFranja}.toList()
     ..sort((a, b) => a.ini.compareTo(b.ini));
   var titulo = texto;
   for (final t in usados.reversed) {
@@ -1305,6 +1319,22 @@ _Cuando _cuando(
         ).firstMatch(n.substring(0, dia.ini));
   if (deOtro != null) titulo = texto;
   titulo = _limpiarTitulo(titulo);
+  // "mañana en la tarde": la tarde va aparte, no en el título.
+  String? franja;
+  if (deOtro == null && !hayNumero && dia != null) {
+    for (final t in usados) {
+      final f = _reFranjaSola.firstMatch(n.substring(t.ini, t.fin));
+      if (f == null) continue;
+      franja = f[1] == 'manana' ? 'mañana' : f[1];
+      suelto.removeWhere((x) => _reFranjaSola.hasMatch(normFecha(x)));
+    }
+  } else if (deOtro == null && !hayNumero && dia == null) {
+    final f = usados
+        .map((t) => RegExp(r'esta\s+(manana|tarde|noche)').firstMatch(n.substring(t.ini, t.fin)))
+        .nonNulls
+        .firstOrNull;
+    franja = f == null ? null : (f[1] == 'manana' ? 'mañana' : f[1]);
+  }
   if (deOtro == null && !hayNumero && suelto.isNotEmpty) {
     titulo = '$titulo ${suelto.join(' ')}';
   }
@@ -1325,7 +1355,7 @@ _Cuando _cuando(
     }
   }
   final antesDe = RegExp(r'antes\s+de').hasMatch(normFecha(dicha));
-  dicha = _canonica(dicha);
+  dicha = _canonica(_mesDicho(dicha, ahora));
   if (RegExp(r'\bmismo\s+dia\b').hasMatch(normFecha(dicha))) {
     final previo = previas.reversed
         .where((c) => c.dia != null && !c.tipo.esPasado)
@@ -1406,8 +1436,65 @@ _Cuando _cuando(
     heredado: heredado,
     // Si no se pudo calcular, la fecha se queda en el título: no se pierde.
     titulo: l == null ? _limpiarTitulo(texto) : titulo,
+    franja: l == null || conHora || l.recurrencia != null ? null : franja,
     dicha: dicha,
     hasta: l == null || conHora ? null : hasta,
+  );
+}
+
+final _reFranjaSola = RegExp(
+  r'(?:^|\s)(?:(?:en|por)\s+la|esta)\s+(manana|tarde|noche)$',
+);
+
+final _reMesSuelto = RegExp('(?<![a-z])$mesSuelto(?![a-z0-9])');
+
+/// "para febrero" → "el 28 de febrero"; "a mediados de enero" → "el 15 de
+/// enero"; "antes de marzo" queda "antes de el 1 de marzo".
+String _mesDicho(String s, DateTime ahora) {
+  final n = normFecha(s);
+  final m = _reMesSuelto.firstMatch(n);
+  if (m == null || n.length != s.length) return s;
+  final d = m[0]!;
+  final i = _mesNombre.indexWhere(
+    (x) => RegExp('\\b$x\\b').hasMatch(d.replaceAll('septiembre', 'setiembre')),
+  );
+  final int mes;
+  if (i >= 0) {
+    mes = i + 1;
+  } else if (d.contains(' ano')) {
+    mes = 12;
+  } else {
+    mes = d.contains('este') ? ahora.month : ahora.month % 12 + 1;
+  }
+  final anio = mes < ahora.month ? ahora.year + 1 : ahora.year;
+  final ultimo = DateTime.utc(anio, mes + 1, 0).day;
+  var dia = RegExp(r'mediados').hasMatch(d)
+      ? 15
+      : RegExp(r'inicio|principio|comienzo').hasMatch(d)
+      ? 5
+      : ultimo;
+  final antes = RegExp(r'^antes\s+de').hasMatch(d);
+  if (antes && dia == ultimo) dia = 1;
+  if (mes == ahora.month && dia < ahora.day) dia = ultimo;
+  return s.replaceRange(
+    m.start,
+    m.end,
+    '${antes ? 'antes de ' : ''}el $dia de ${_mesNombre[mes - 1]}',
+  );
+}
+
+/// El día y la hora de una respuesta suelta ("el viernes en la tarde", "a las
+/// 4", "para febrero"), con lo que sobra de la frase.
+({DateTime? dia, DateTime? inicio, String? franja, String resto, bool recurrente})
+leerCuando(String texto, DateTime ahora) {
+  final q = _cuando('x ${prepararDicho(texto, ahora)}', ahora, const []);
+  final l = q.lectura;
+  return (
+    dia: l == null ? null : _soloDia(l.inicio),
+    inicio: q.conHora ? l?.inicio : null,
+    franja: q.franja,
+    resto: q.titulo.replaceFirst(RegExp(r'^[xX]\b[\s,]*'), '').trim(),
+    recurrente: l?.recurrencia != null,
   );
 }
 
@@ -1590,6 +1677,7 @@ Cosa _tarea(
     recurrencia: l?.recurrencia,
     heredado: heredado,
     segura: segura,
+    franja: q.franja,
   );
 }
 
@@ -1627,8 +1715,9 @@ Cosa _evento(
   final cumple = RegExp(r'\b(?:cumple|cumpleanos|aniversario)\b').hasMatch(n);
   final q = _cuando(cuerpo, ahora, previas);
   final l = q.lectura;
-  if (l == null) {
-    // Sin fecha no hay evento que poner en el calendario.
+  if (l == null ||
+      !q.conHora && q.hasta == null && _reMesSuelto.hasMatch(normFecha(cuerpo))) {
+    // Sin fecha (o solo con un mes) no hay evento que poner en el calendario.
     return _tarea(cuerpo, s, ahora, previas, segura: segura);
   }
   return Cosa(
@@ -1643,6 +1732,7 @@ Cosa _evento(
     heredado: q.heredado,
     segura: segura,
     anual: cumple,
+    franja: q.franja,
   );
 }
 

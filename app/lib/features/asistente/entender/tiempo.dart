@@ -31,6 +31,15 @@ const _mes =
     r'(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|'
     r'setiembre|octubre|noviembre|diciembre)';
 const _h = r'\d{1,2}(?::\d{2})?(?:\s?[ap]m)?';
+
+/// "para febrero", "en marzo", "a fines de enero", "el próximo mes": un mes
+/// sin día. Vale por su último día (ver `mesDicho`).
+const mesSuelto =
+    '(?:(?:para|en|hasta|durante|antes\\s+de|todo)\\s+(?:el\\s+mes\\s+de\\s+)?$_mes(?!\\s+\\d|\\s+pasado)'
+    '|(?:(?:para|en|hasta|antes\\s+de)\\s+)?(?:a\\s+)?(?:fin(?:es)?|final(?:es)?|mediados|inicios?|principios?|comienzos?)\\s+(?:de\\s+)?$_mes(?!\\s+\\d|\\s+pasado)'
+    '|(?:(?:para|en|hasta|durante)\\s+)?(?:este\\s+mes|(?:el\\s+)?(?:proximo|otro)\\s+mes|el\\s+mes\\s+que\\s+viene)'
+    '|(?:(?:para|hasta)\\s+)?(?:a\\s+)?(?:fin(?:es)?|finales)\\s+de\\s+ano)';
+
 const _franja = r'(?:\s+de\s+la\s+(?:manana|tarde|noche|madrugada))?';
 const _n = r'(?:\d{1,3}|un|una|dos|tres|media)';
 
@@ -50,7 +59,7 @@ final reRangoDias = RegExp(
 );
 
 final _dia = RegExp(
-  '${reRangoDias.pattern}|$_previo(?:'
+  '${reRangoDias.pattern}|$mesSuelto|$_previo(?:'
   '(?:el\\s+)?(?:dia\\s+)?\\d{1,2}\\s+de\\s+cada\\s+mes|'
   // Repetidos y listas de días.
   '(?:a\\s+|al\\s+|el\\s+)?(?:fin|final|ultimo\\s+dia)\\s+de\\s+(?:cada\\s+mes|todos\\s+los\\s+meses)|quincenal(?:mente)?|'

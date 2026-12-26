@@ -149,7 +149,7 @@ class LectorCosas {
       case TipoCosa.tarea:
         return LecturaCosa(_cuando(c) ?? 'sin fecha');
       case TipoCosa.evento:
-        final q = _cuando(c);
+        final q = c.inicio == null ? null : _cuando(c);
         return q == null
             ? const LecturaCosa('', falta: 'Ponle día para agendarlo')
             : LecturaCosa(q);
@@ -303,14 +303,17 @@ class LectorCosas {
   /// "mañana a las 5:00 p. m., cada lunes".
   String? _cuando(Cosa c) {
     final i = c.inicio;
-    if (i == null) return null;
+    if (i == null) {
+      return c.noAntes == null ? null : 'no antes del ${diaCorto(c.noAntes!)}';
+    }
     final base = c.conHora
         ? fraseFecha(i, ahora)
         // Sin hora se dice solo el día.
         : fraseFecha(
             DateTime.utc(i.year, i.month, i.day),
             ahora,
-          ).split(' a las ').first;
+          ).split(' a las ').first +
+              (c.franja == null ? '' : ' en la ${c.franja}');
     var fin = c.fin == null
         ? ''
         : c.conHora
@@ -602,6 +605,7 @@ class GuardadorCosas extends LectorCosas {
         final rec = c.recurrencia;
         final e = await eventos.crear(
           titulo: c.titulo,
+          descripcion: notaDe(c),
           iniciaEn: fechas.limaAInstante(c.conHora ? i : c.dia!),
           terminaEn: !c.conHora
               ? (c.fin == null ? null : fechas.limaAInstante(c.fin!))
@@ -826,6 +830,7 @@ class GuardadorCosas extends LectorCosas {
     final vence = plazo == null ? null : fechas.limaAInstante(plazo);
     final t = await tareas.crear(
       titulo: c.titulo,
+      nota: notaDe(c),
       venceEn: vence,
       repeticion: repeticionDe(c.recurrencia),
       repeticionDia: c.recurrencia?.diaMes,
@@ -925,6 +930,21 @@ String alimentoDicho(String texto) {
       .trim();
   return s.isEmpty ? texto : s;
 }
+
+/// Lo que dijo y no cabe en la fecha: "En la tarde", "No antes del lunes 21".
+String? notaDe(Cosa c) {
+  final d = c.noAntes;
+  final l = [
+    if (c.franja != null) 'En la ${c.franja}',
+    if (d != null) 'No antes del ${diaCorto(d)}',
+  ];
+  return l.isEmpty ? null : l.join('. ');
+}
+
+/// "lunes 21 de diciembre".
+String diaCorto(DateTime d) =>
+    '${const ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][d.weekday - 1]} '
+    '${d.day} de ${const ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][d.month - 1]}';
 
 /// La repetición de tareas es simple; lo que no entra devuelve null.
 Repeticion? repeticionDe(RecurrenciaLeida? r) {
