@@ -464,36 +464,71 @@ class _ChipMeta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = duracionMov(context, MovMatix.corta);
+    // Bug del iPhone (26-dic): con `alignment` y sin ancho propio, cada
+    // opción se estiraba a todo el ancho dentro del Wrap, la elegida (sólida
+    // y agrandada) se salía y se cortaba en recto, y se confundía con
+    // "Siguiente". Ahora mide lo que su texto, y elegida va en tono suave
+    // con borde y check: se distingue de la no elegida y del botón.
+    final morado = MatixColors.moradoFuerte;
+    final fondo = elegida
+        ? Color.alphaBlend(
+            morado.withValues(alpha: MatixColors.esOscuro ? 0.32 : 0.12),
+            MatixColors.card,
+          )
+        : MatixColors.card;
+    final tinta = elegida
+        ? (MatixColors.esOscuro ? Colors.white : morado)
+        : MatixColors.text;
     return Semantics(
       button: true,
       selected: elegida,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedScale(
-          scale: elegida ? 1.04 : 1,
-          duration: d,
-          curve: MovMatix.resorte,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
           child: AnimatedContainer(
             duration: d,
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
+            curve: MovMatix.curva,
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: EdgeInsets.fromLTRB(elegida ? 12 : 16, 10, 16, 10),
             decoration: BoxDecoration(
-              color: elegida ? MatixColors.moradoFuerte : MatixColors.card,
-              borderRadius: BorderRadius.circular(20),
+              color: fondo,
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(
-                color: elegida
-                    ? MatixColors.moradoFuerte
-                    : MatixColors.hairline,
+                color: elegida ? morado : MatixColors.hairline,
+                width: elegida ? 1.5 : 1,
               ),
             ),
-            child: Text(
-              texto,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: elegida ? Colors.white : MatixColors.text,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSize(
+                  duration: d,
+                  curve: MovMatix.curva,
+                  child: elegida
+                      ? Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 18,
+                            color: tinta,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                Flexible(
+                  child: Text(
+                    texto,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: tinta,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

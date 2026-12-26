@@ -4,6 +4,8 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../tareas/providers/tareas_providers.dart';
+
 const kBienvenidaVista = 'matix.bienvenida_vista';
 
 /// `true` si la bienvenida ya se vio (o se saltó). Si no se puede leer el
@@ -13,9 +15,30 @@ class BienvenidaVistaNotifier extends AsyncNotifier<bool> {
   Future<bool> build() async {
     try {
       final p = await SharedPreferences.getInstance();
-      return p.getBool(kBienvenidaVista) ?? false;
+      final vista = p.getBool(kBienvenidaVista);
+      if (vista != null) return vista;
+      // Sin la marca en ESTE teléfono (otro teléfono, reinstalar): si el hub
+      // ya tiene tus cosas, no eres nuevo y no se repite la bienvenida
+      // (iPhone, 26-dic: le salió a Gian, que ya usaba Matix). Sin internet
+      // o sin datos, sí se muestra.
+      if (await _yaTieneDatos()) {
+        await p.setBool(kBienvenidaVista, true);
+        return true;
+      }
+      return false;
     } catch (_) {
       return true;
+    }
+  }
+
+  Future<bool> _yaTieneDatos() async {
+    try {
+      final tareas = await ref
+          .read(tareasProvider.future)
+          .timeout(const Duration(seconds: 4));
+      return tareas.isNotEmpty;
+    } catch (_) {
+      return false;
     }
   }
 
