@@ -10,6 +10,12 @@
 > 2-dic con los datos intactos. Rumbo decidido: Matix sin servidor propio y
 > sin IA → `docs/Plan_Sin_Servidor.md`.
 >
+> **ANDROID NO ABRÍA (26-dic-2026):** desde AGP 9, R8 quitaba el constructor
+> de `WorkDatabase_Impl` y la app release se cerraba al arrancar (vista en la
+> 488). Arreglado en `proguard-rules.pro` y `gradle.properties`.
+> `.github/workflows/arranque-android.yml` abre el APK release en un emulador
+> (Android 16) y bloquea la publicación completa si la app se cierra.
+>
 > **VOZ SIN IA (23-dic-2026):** motor nuevo en `features/asistente/entender/`.
 > Dictas varias cosas de un tiro y cada una sale en su tarjeta con tipo, día,
 > hora y monto; se corrige, se quita o se guarda todo con un toque, con

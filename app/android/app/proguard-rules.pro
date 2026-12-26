@@ -71,3 +71,13 @@
 -keep class ai.onnxruntime.** { *; }
 -keepclassmembers class ai.onnxruntime.** { *; }
 -dontwarn ai.onnxruntime.**
+
+# AGP 9 (R8 "strict full mode"): `-keep class X` YA NO conserva el constructor
+# sin argumentos. Las reglas que traen estas librerías cuentan con lo de antes,
+# y la app se cerraba al abrir (versión 488): WorkManager crea
+# WorkDatabase_Impl por reflexión en androidx.startup, antes de la primera
+# pantalla. Mismo caso en los registradores de Firebase y ML Kit.
+# gradle.properties además vuelve al comportamiento anterior; estas reglas
+# quedan por si algún día se quita. Lo vigila arranque-android.yml.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }

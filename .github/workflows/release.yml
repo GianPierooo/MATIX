@@ -333,10 +333,28 @@ jobs:
             exit 1
           fi
 
-  build-and-publish:
-    needs: [changes, gate-flutter, gate-cerebro, gate-agente-pc]
-    # Solo se publica a mano o con tag `v*`; un push a main corre solo el gate.
+  # ── ¿Matix ABRE en un Android? ───────────────────────────────────────────
+  # Compila el APK release y lo abre en un emulador; si se cierra, no se
+  # publica (la 488 pasó todos los tests y no abría). En cada push que toque lo
+  # nativo de Android y en todo release completo.
+  arranque-android:
+    needs: [changes]
     if: >-
+      needs.changes.outputs.android == 'true' ||
+      (needs.changes.outputs.app == 'true' && needs.changes.outputs.modo == 'release')
+    uses: ./.github/workflows/arranque-android.yml
+
+  build-and-publish:
+    needs: [changes, gate-flutter, gate-cerebro, gate-agente-pc, arranque-android]
+    # Solo se publica a mano o con tag `v*`; un push a main corre solo el gate.
+    # `patch` no compila APK: ahí la prueba de arranque se salta y no bloquea.
+    if: >-
+      !cancelled() &&
+      needs.gate-flutter.result == 'success' &&
+      needs.gate-cerebro.result == 'success' &&
+      needs.gate-agente-pc.result == 'success' &&
+      (needs.arranque-android.result == 'success' ||
+       (needs.arranque-android.result == 'skipped' && needs.changes.outputs.modo == 'patch')) &&
       needs.changes.outputs.app == 'true' &&
       (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
