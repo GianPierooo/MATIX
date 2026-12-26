@@ -142,10 +142,7 @@ void main() {
         despertado: lima(2026, 12, 15, 6, 30),
         usos: [
           (inicio: lima(2026, 12, 14, 21), fin: lima(2026, 12, 14, 21, 30)),
-          (
-            inicio: lima(2026, 12, 14, 23, 40),
-            fin: lima(2026, 12, 14, 23, 52),
-          ),
+          (inicio: lima(2026, 12, 14, 23, 40), fin: lima(2026, 12, 14, 23, 52)),
         ],
       );
       expect(t, lima(2026, 12, 15, 0, 5));

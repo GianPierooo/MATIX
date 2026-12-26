@@ -70,6 +70,19 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   previa de cada aviso en Más > Notificaciones. Después: canales Ejercicio y
   Sueño, silencio mientras duermes, bandeja de avisos en la campana de Hoy
   (con Pendiente hoy) y resumen de la mañana con "Lo importante hoy".
+- ✅ Avisos, segunda pasada (26-dic-2026): cierre antes de dormir, tareas de
+  noche al despertar, "Ya pagué" confirma antes de anotar, montos y deudas
+  ocultos en la pantalla bloqueada (con opción), textos con la acción primero,
+  prioridad en el tope de 64 del iPhone y silencio según la meta de sueño.
+- ✅ Avisos menos y mejor (26-dic-2026): máximo 6 automáticos que suenan al
+  día, nunca dos timbres a la vez salvo lo Urgente, noche en 2, oficina,
+  pesarte al despertar, agua medida, pasadas espaciadas con salida, aprender
+  sin IA qué avisos no atiendes. Falta verlo en el teléfono (5 pasos en la
+  nota de NOTIFICACIONES).
+- [ ] Usar el motor de `core/aprender` (BASE) en el aprendizaje de avisos
+  cuando BASE esté en main (adaptador, commit aparte).
+- [ ] Parche de dos líneas en `sueno/application/acciones_sueno.dart` para que
+  la rutina de la noche siga la meta del plan gradual (lo hace SUEÑO).
 - ✅ Widgets de pantalla de inicio Android (16-dic-2026): Anotar, Hoy,
   Próximo, Plata, Sueño, Agua y comida, Metas y Pregúntale a Matix, con
   botones que actúan sin abrir la app (cola local + subida en segundo plano).
@@ -269,9 +282,14 @@ hay y qué falta.
   de Flambo, agendarla (avisos de acostarse y despertar), probar Otra hora y
   Hoy no (docs/Sueno_Recuperar.md). Elegir corta o larga con la tarde libre;
   en Sueño ver TU PLAN PARA DORMIR MÁS TEMPRANO con la meta de esta noche.
+- [ ] Probar en el Honor que la alarma calle Spotify y el ambiente de Matix,
+  que suene en una llamada y con audífonos, y el despertar suave (muestra,
+  subida de 60 s y paso al tono normal). Rama sueno/modo-cama.
 - [ ] Probar en teléfono la alarma reforzada: la suma y "Apagar sin la suma"
   en Android; "¿Sigues de pie?" a los 5 min en Android y en iPhone con iOS 26;
   posponer 0 a 3 veces.
+- [ ] Probar el Modo cama en el teléfono (docs/Modo_Cama.md, "Lo que solo se
+  puede comprobar en un teléfono").
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos
@@ -281,6 +299,9 @@ hay y qué falta.
   ya no: el teléfono salta su copia mientras `config_rituales` los tenga
   activos). Segunda ronda: probar "Posponer…" (abre la hoja), "Mover a hoy"
   en el aviso de atrasadas, el aviso de tope de Finanzas y la guía de Honor.
+  Segunda pasada: en la pantalla bloqueada "Paga Luz hoy" sin monto; "Ya
+  pagué" con la app cerrada abre Matix y pregunta (en iPhone también); el
+  cierre a las 9:30 pm con sueño a las 10.
 - ⚠️ Widgets de inicio (16-dic-2026): tras un release completo, poner en el
   Honor los ocho widgets y probar claro/oscuro, tamaños, Hecho, Ya pagué,
   Hoy sí, +1 vaso, Me voy a dormir y Ya estoy despierto sin red y con la app
@@ -318,9 +339,13 @@ hay y qué falta.
   asistente_no_entendido (RPC `anotar_no_entendido` de la app), latido (RPC
   `latir` del keepalive) y recuerdos (el trigger `trg_tareas_olvidar` de tareas
   borra ahí). Borrarlas pierde datos: lo decide Gian.
-- Sonidos por probar en el iPhone de Gian: que el bucle cruzado de los
-  ambientes no se note y que los efectos respeten el modo silencio. Pendiente
-  de otras zonas: aparece y error en el chat, dictado inicio y fin (VOZ).
+- Sonidos por probar en el telefono de Gian: que el cruce de las capas de los
+  ambientes no se note, que sigan con la pantalla apagada toda la noche (en
+  Android con el servicio y su notificacion), que la alarma los calle, que los
+  efectos respeten el modo silencio y no corten Spotify, y si la noche y la
+  concentracion suenan premium (rondas 2 y 3 en la rama, entran a main cuando
+  el DIRECTOR avise). Por decidir: sonido propio de avisos (3 candidatos) y
+  despertar con subida (de Sueño).
 
 ---
 

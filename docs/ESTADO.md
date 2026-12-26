@@ -16,6 +16,17 @@
 > `.github/workflows/arranque-android.yml` abre el APK release en un emulador
 > (Android 16) y bloquea la publicación completa si la app se cierra.
 >
+> **MATIX APRENDE, MOTOR COMÚN (26-dic-2026):** `core/aprender/` cuenta lo que
+> repites, sin IA: con dos veces lo ofrece y con tres lo deja puesto a la vista; si
+> lo cambias, baja. Plata nunca se decide sola. Dos primeros usos: Anotar gasto
+> ofrece la categoría y la cuenta de siempre de cada comercio (la cuenta ahora se
+> ve y se cambia ahí), y Nueva tarea pone la hora a la que de verdad terminas cosas
+> así en vez de las 9. "Lo que Matix sabe de ti" (en Más y en Atajos) reúne lo
+> aprendido, con el porqué, corregir, olvidar una o todo y pausar. En una persona
+> inventada de 60 días acertó 93 % en categoría, 88 % en cuenta y 83 % en hora. Sin
+> migraciones. Sin probar en teléfono. Hoy muestra una frase por semana, un solo día.
+> Detalle y cómo se conecta otra área: `docs/Aprender_Sin_IA.md`.
+>
 > **SIN IA DE VERDAD, LIMPIEZA (26-dic-2026):** se borró el código viejo de IA
 > que estaba apagado (unas 21 000 líneas): `cerebroActivo`, `chatIaActivo` y el
 > interruptor por sección ya no existen; `MatixClient` y los repositorios HTTP
@@ -47,7 +58,7 @@
 > Tarjeta antes de guardar (26-dic): pagos, deudas y metas dichos se ven con monto,
 > fecha y sentido ("Tú le debes a Luis") y no se escriben hasta Guardar o "sí", en
 > el chat y en la hoja. Sin contestar, la tarjeta espera en Matix y sale en Hoy. Se
-> apaga en Atajos, "Confirmar pagos y deudas antes de guardar". Sin probar en teléfono.
+> apaga en Lo que Matix sabe de ti, "Confirmar pagos y deudas antes de guardar". Sin probar en teléfono.
 >
 > **CONFIANZA Y RELATOS (26-dic-2026):** la voz mide cuánto de lo dicho quedó
 > explicado. Si cuadra guarda con Deshacer, si no lo muestra antes, y si no lo
@@ -243,6 +254,36 @@
 > El resumen de la mañana de hoy dice "Lo importante hoy: A, B y C." con los
 > mismos `AvisoHoy` de Hoy (`avisosHoyProvider`); la bandeja los muestra arriba
 > como Pendiente hoy, con su botón y Quitar por hoy.
+>
+> **AVISOS, segunda pasada (26-dic-2026), en `main`:** con una semana simulada
+> (`test/features/avisos/semana_simulada.dart`, datos inventados) se corrigió:
+> el cierre del día va 30 min antes de dormir (salía a las 6 am); una tarea que
+> cae de noche sale al despertar con "La pusiste para las 11:00 pm y no te quise
+> despertar"; sin hora dice "Es para hoy"; el resumen no cuenta A DORMIR. "Ya
+> pagué" ya no anota plata solo: abre Matix con "¿Ya pagaste Luz?" (Todavía no
+> / Sí, ya pagué). En la pantalla bloqueada no se ven montos ni a quién le
+> debes ("Paga Luz hoy", "Hoy vence una deuda"), con Mostrar montos en los
+> avisos en Notificaciones. Textos con la acción primero y sin culpa. En
+> iPhone (tope de 64) entra todo lo de 24 h y luego lo Urgente e Importante de
+> 3 días. Si sigues el plan de dormir más temprano, el silencio de esa noche
+> empieza en la meta y la rutina de la noche también ("En una hora a dormir"
+> y "Hora de ir a la cama" según la meta; si abres la app entre tu hora
+> guardada y la meta, esa noche no se pierde).
+> **Menos y mejor (NOTIFICACIONES, 26-dic-2026, en main):** como mucho 6
+> avisos automáticos suenan al día (lo demás entra callado a la barra), nunca
+> dos timbres en 15 min salvo lo Urgente (el resumen le gana al desayuno), lo
+> Normal cercano de la misma clase va junto y los pagos juntos van en frases;
+> la noche en 2 avisos (el cierre dentro de "En una hora a dormir"; si ya
+> cerraste el día, entra callado); en la oficina lo Normal espera y el pago
+> Urgente sale antes de salir de casa; pesarte va 10 min tras despertar y ese
+> día el desayuno entra callado; el agua 3 veces con textos distintos ("Vas
+> bien" solo si ya anotaste) y callada si cumpliste la meta; la misma lista de
+> pasadas se espacia (día 1, 2 y 4, con una salida que pide confirmar); Matix
+> aprende sin IA qué aviso automático no atiendes y pregunta una vez en la
+> bandeja si lo baja (nunca tareas, pagos, deudas, eventos ni la alarma).
+> "Luz e Internet" (y/e, o/u en `enumerar`). Semana simulada: de 94 a 42
+> automáticos que suenan. Código en `core/notificaciones/orden_dia.dart` y
+> `features/avisos/domain/aprender_avisos.dart`.
 >
 > **Eventos por comando (CALENDARIO, 16-dic-2026):** el chat sin IA agenda,
 > mueve, cambia la duración y cancela eventos (`features/agenda/domain/
@@ -483,6 +524,8 @@
 > Matix en Hoy, segunda vuelta (26-dic-2026): un solo Matix por pantalla (Cierre del día lleva un ícono; "Terminaste todo" ya no sale aparte porque lo dice Matix). La motivación "Para hoy" pasó a ser una frase de Matix con su botón Mis porqués, así que AHORA sube. Matix mide 104 px y sale por arriba de su tarjeta, con sombra en el piso y brillo propio. Entra cayendo y rebotando una vez por apertura de la app, se inclina hacia AHORA y después se calma. El cambio de ánimo es con transición, y celebra en el momento si completas algo en Hoy. Debajo de AHORA va la tarjeta de SUEÑO para recuperar sueño (`TarjetaRecuperarSueno`); sin sugerencia no deja hueco.
 >
 > Hoy, pasada de detalle (26-dic-2026): la tarjeta de SUEÑO tiene la misma caja que las demás (borde fino y sombra suave), con el ícono en un círculo y título, texto y "Hoy no" en un solo margen. Las sombras moradas de Matix y AHORA son más suaves y van metidas bajo la tarjeta, para que no parezca otra tarjeta asomando. Matix deja 14 px de aire a la izquierda y en pantallas angostas mide 88 px. Con el día terminado, en vez del vacío sale MAÑANA con tus tareas de mañana (o "Mañana está libre por ahora.") y "Cerrar el día ahora" si aún no es de noche. Los títulos de las filas de Hoy y de las listas de tareas toman la letra de la app (antes `AnimatedDefaultTextStyle` la reemplazaba por la del sistema). También el bloque "Llevas apartado" de Metas de plata; `test/core/estilo_texto_hereda_test.dart` falla si vuelve un `DefaultTextStyle` / `AnimatedDefaultTextStyle` sin heredar o un `RichText` (fuera de asistente/ y modo_cama/).
+>
+> Letra Inter dentro de la app (26-dic-2026): `app/assets/fuentes/` lleva Inter 3.019 en los 5 pesos que se usan (400, 500, 600, 700 y 800; mismos SHA-256 que fija google_fonts 6.3.3; 1 545 505 bytes con OFL.txt). `prepararLetraMatix()` en main apaga la descarga (`allowRuntimeFetching = false`) y registra la licencia SIL OFL 1.1 en Licencias: la letra se ve igual desde la primera apertura, sin red y sin pedir nada a Google. Fuera JetBrains Mono (nadie la usaba). `test/theme/letra_inter_test.dart` falla si el código usa un peso sin su archivo; `test/flutter_test_config.dart` precarga Inter para que las pruebas midan con la letra real. Con letra grande en 320 px, "Hecho"/"Después" de AHORA se achican en vez de partirse y la frase de Matix admite 4 renglones. El tipo de cambio ya no toca `ref` si su notifier se desechó mientras esperaba (fallo latente que destaparon las pruebas).
 >
 > Matix protagonista en Hoy (26-dic-2026): arriba de Hoy, Matix grande (88 px) en una tarjeta con el saludo y una frase con tus datos (lo que toca y cuándo, cuántas cosas te quedan, lo que se te pasó, cuántas cerraste). Su ánimo sale de la hora y de tu día (`hoy/domain/animo_matix.dart`, puro): saluda de mañana, está atento de día, se preocupa con lo atrasado de esta semana, celebra al cerrar todo y duerme de 22:00 a 5:59, con su halo del color del ánimo. Flota y respira; al tocarlo rebota, hace su gesto y cambia la frase. Sin IA. Con reducir movimiento queda quieto; la pestaña oculta silencia sus tickers. La tarjeta AHORA se sigue viendo sin deslizar desde 320x568.
 >
@@ -867,6 +910,31 @@
 > (Android hasta 3 veces si no responde; iPhone con iOS 26 una vez). En
 > iPhone no hay suma: el botón de apagar de AlarmKit es del sistema. Antes de
 > iOS 26 solo hay avisos, sin estas opciones. No probado en teléfono.
+> Rama sueno/modo-cama (para la versión siguiente): en Android la alarma toma
+> el audio mientras suena (sin poder retrasarse) y hay despertar suave
+> apagado de fábrica (sube 60 s y pasa al tono normal; se prende tras
+> escuchar la muestra). docs/Sueno_Recuperar.md.
+> Modo cama (prueba, rama sueno/modo-cama): pantalla negra con la hora, lo de
+> mañana y Matix tenue, espejo y girar 180°, atenuar y mover contra el
+> quemado; conversación por turnos con el asistente de siempre (nunca escucha
+> mientras habla), "me voy a dormir", cierre del día hablado y lo que suele
+> pedir a esa hora aprendido solo en el teléfono. docs/Modo_Cama.md.
+> Ronda visual: Matix grande que respira y cambia por fase (escucha, piensa,
+> habla, dormido), letra para el techo en horizontal, sonidos para dormir de
+> core/sonido que se callan mientras escucha.
+> Ronda 3 (noche real): lugares fijos, avisos claros por tipo de error (una
+> vez en voz), toque que corta, vibración al escuchar, salir con dos veces
+> atrás, voz de noche, respuestas en partes con "¿sigo?", repite/más
+> bajo/para, "acuérdame de..." con borra, hora del plan y alarma de mañana,
+> soltar la pantalla a los 20 min dormido, cero repintados atenuado o dormido.
+> Remates: alarmas por voz confirmadas con día y parte del día; "borra" solo
+> quita lo último dictado en esa charla; aviso sin internet según el teléfono.
+> Bancos sellados (agentes sin ver el código, una medida): 27/40 y 32/40,
+> ninguna alarma con hora equivocada.
+> Rutina de la noche programada 4 noches adelante (antes 2): si no abre la
+> app, igual le llega "Hora de ir a la cama"; 8 avisos dentro del tope de
+> iPhone, la de esta noche primero. La meta del plan va en la noche de hoy;
+> las siguientes con la hora guardada hasta que la app recalcule.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración
@@ -1876,6 +1944,16 @@ estancamiento). Todo respeta el silencio 22:00–08:00 (America/Lima).
   Offline-first: copia local en SharedPreferences con cola de cambios que se
   sube a Supabase con red. Ajustes > Lo que Matix aprendió los lista y borra.
   Sin IA (`features/atajos/`, integrado en `MatixChatLocal`).
+- Sonidos, rondas 2 y 3 (26-dic-2026, en la rama `claude/matix-app-ac7897`,
+  entran a main cuando el DIRECTOR avise): seis ambientes por capas de largos
+  distintos que arrancan al azar (lluvia, mar, ruido marron, noche tranquila,
+  concentracion, fondo suave), medidos sin oido (aspereza, golpes, tonos fijos,
+  estereo, mono y parlante) y corregidos; version "Para dormir" que en 30 min
+  se vuelve mas oscura y baja; temporizador con bajada suave; llamadas,
+  audifonos, dictado y voz de Matix; en Android un servicio en primer plano
+  con notificacion (Pausar, Apagar, cuenta regresiva) solo mientras suena, y
+  la alarma de Sueño lo calla. Propuestas sin tocar otras zonas: despertar con
+  subida de 60 s y 3 sonidos propios para avisos. Detalle en docs/Sonidos.md.
 - Sonidos, etapa C (26-dic-2026): Matix suena (audioplayers 6.8.1, solo
   efectos con sesion ambiente). Estilo Mixto por defecto (calido el dia a dia,
   cristal nivelado para aparece y meta), cambiable en Ajustes > Sonidos con

@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/estados.dart';
-import '../../asistente/aprendizaje/aprendizaje_providers.dart';
-import '../../asistente/conversar/conversar_providers.dart';
-import '../../asistente/conversar/lo_aprendido.dart';
+import '../../aprender/presentation/lo_que_sabe_screen.dart';
 import '../domain/atajo.dart';
 import '../providers/atajos_providers.dart';
 import '../../../widgets/refresco_matix.dart';
@@ -44,8 +42,6 @@ class AtajosScreen extends ConsumerWidget {
         data: (lista) => RefrescoMatix(
           onRefresh: () async {
             ref.invalidate(atajosListProvider);
-            ref.invalidate(aliasAprendidosProvider);
-            ref.invalidate(loAprendidoProvider);
           },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -57,7 +53,7 @@ class AtajosScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'Cuando corriges algo que anoté mal, lo aprendo aquí. '
+                  'Frases que me enseñaste: las dices y las hago al toque. '
                   'Sin internet y sin IA.',
                   style: TextStyle(fontSize: 13, color: MatixColors.text),
                 ),
@@ -88,8 +84,24 @@ class AtajosScreen extends ConsumerWidget {
                 ),
                 for (final a in lista) _TarjetaAtajo(atajo: a),
               ],
-              const _AliasAprendidos(),
-              const LoAprendido(),
+              const SizedBox(height: 16),
+              Card(
+                margin: EdgeInsets.zero,
+                color: MatixColors.card,
+                child: ListTile(
+                  leading: const IconoArea(AreaMatix.matix),
+                  title: const Text('Lo que Matix sabe de ti'),
+                  subtitle: const Text(
+                    'Lo que aprendió solo, con el porqué. Corrige u olvida',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LoQueSabeScreen(),
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: () => editarAtajo(context, ref),
@@ -103,63 +115,6 @@ class AtajosScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Lo que aprendió de las correcciones en el chat (nombres de tareas, horas
-/// sin a. m./p. m., cuál de dos lecturas prefiere). Se puede olvidar.
-class _AliasAprendidos extends ConsumerWidget {
-  const _AliasAprendidos();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final lista = ref.watch(aliasAprendidosProvider).value ?? const [];
-    if (lista.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-          child: Text(
-            'TAMBIÉN APRENDÍ',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-              color: MatixColors.muted,
-            ),
-          ),
-        ),
-        for (final a in lista)
-          Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-            decoration: BoxDecoration(
-              color: MatixColors.card,
-              border: Border.all(color: MatixColors.hairline),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    a.describir(),
-                    style: TextStyle(fontSize: 14, color: MatixColors.text),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Olvidar',
-                  icon: Icon(Icons.close, color: MatixColors.muted),
-                  onPressed: () async {
-                    await ref.read(aprendizajeRepoProvider).olvidar(a);
-                    ref.invalidate(aliasAprendidosProvider);
-                  },
-                ),
-              ],
-            ),
-          ),
-      ],
     );
   }
 }

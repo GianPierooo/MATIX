@@ -1,4 +1,6 @@
+import 'package:matix/features/matix/data/dictado_nativo_service.dart';
 import 'package:matix/core/sonido/sonido_matix.dart';
+
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -9,17 +11,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/error_api.dart';
+import 'theme/matix_typography.dart';
 import 'core/notificaciones/acciones_notif.dart'
-    show posponerAvisoA, tituloDeAviso;
-import 'core/notificaciones/plan_avisos.dart' show AccionNotif;
+    show atenderAccionNotif, posponerAvisoA, tituloDeAviso;
+import 'core/notificaciones/plan_avisos.dart'
+    show AccionNotif, kPayloadSalidaVencidas;
 import 'core/idioma_app.dart';
 import 'core/undo_snackbar.dart';
 import 'features/eventos/presentation/calendario_screen.dart';
 import 'features/ejercicio/presentation/entreno_screen.dart';
 import 'features/sueno/application/acciones_sueno.dart';
 import 'features/sueno/presentation/sueno_screen.dart';
+import 'features/aprender/presentation/lo_que_sabe_screen.dart';
 import 'features/asistente/conversar/como_te_fue_sheet.dart';
 import 'features/avisos/application/mover_vencidas_hoy.dart';
+import 'features/avisos/application/salida_vencidas.dart';
+import 'features/avisos/presentation/confirmar_pago_aviso.dart';
+import 'core/notificaciones/registro_avisos.dart' show RegistroAvisos;
 import 'core/notificaciones_service.dart';
 import 'widgets/hoja_posponer.dart' show elegirPosponer;
 import 'core/supabase/supabase_base.dart';
@@ -76,7 +84,9 @@ import 'screens/home_shell.dart';
 import 'theme/matix_colors.dart';
 import 'theme/matix_theme.dart';
 import 'theme/modo_tema.dart';
+
 import 'package:home_widget/home_widget.dart';
+
 import 'core/error_amable.dart';
 import 'features/bienvenida/presentation/arranque.dart';
 import 'features/cuerpo/presentation/cuerpo_screen.dart';
@@ -84,6 +94,8 @@ import 'features/metas/presentation/mis_metas_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Inter va dentro de la app; nunca se baja de internet.
+  prepararLetraMatix();
   // Sin esto, `DateFormat('...', 'es')` lanza LocaleDataException en
   // dispositivos que no traen pre-cargado el locale español.
   await initializeDateFormatting('es', null);
@@ -141,6 +153,13 @@ class _MatixAppState extends ConsumerState<MatixApp>
 
   Timer? _precargaSonido;
 
+  void _alHablar() =>
+      SonidoMatix.global?.marcarHabla(VozDispositivoFlutterTts.hablando.value);
+
+  void _alMicrofono() => SonidoMatix.global?.marcarMicrofono(
+    DictadoNativoService.microfonoAbierto.value,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -148,6 +167,13 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // y precarga los efectos del estilo sin demorar el arranque.
     final sonido = ref.read(sonidoMatixProvider);
     SonidoMatix.global = sonido;
+    // Mientras el micrófono esté abierto en cualquier pantalla, nada suena
+    // (el teléfono se oiría a sí mismo) y los ambientes se callan.
+    DictadoNativoService.microfonoAbierto.addListener(_alMicrofono);
+    if (DictadoNativoService.microfonoAbierto.value) _alMicrofono();
+    // Mientras Matix habla (cualquier voz de la app), los efectos callan.
+    VozDispositivoFlutterTts.hablando.addListener(_alHablar);
+    if (VozDispositivoFlutterTts.hablando.value) _alHablar();
     _precargaSonido = Timer(const Duration(seconds: 2), sonido.preparar);
     // Registrar el handler de tap de notificaciones: si el payload
     // es 'briefing', abrimos la pantalla del briefing. Capa 8
@@ -177,6 +203,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
             _enrutarPayload('vencidas');
           case AccionNotif.moverHoy:
             unawaited(_moverVencidasHoy());
+          case AccionNotif.pague:
+            // "Ya pagué": pregunta antes de anotar plata.
+            unawaited(_confirmarPagoDesdeNotif(id, payload));
           case AccionNotif.dormir:
             // "Me voy a dormir": registra la hora real y abre Sueño.
             unawaited(ref.read(accionesSuenoProvider).meVoyADormir());
@@ -281,7 +310,10 @@ class _MatixAppState extends ConsumerState<MatixApp>
     // PDF compartido o abierto con Matix: se lee en el teléfono y se
     // revisa antes de guardar (features/captura_camara).
     unawaited(
-      escucharPdfsCompartidos(ref.read(lectorPdfServiceProvider), _navigatorKey),
+      escucharPdfsCompartidos(
+        ref.read(lectorPdfServiceProvider),
+        _navigatorKey,
+      ),
     );
 
     WidgetsBinding.instance.addObserver(this);
@@ -290,6 +322,8 @@ class _MatixAppState extends ConsumerState<MatixApp>
   @override
   void dispose() {
     _precargaSonido?.cancel();
+    DictadoNativoService.microfonoAbierto.removeListener(_alMicrofono);
+    VozDispositivoFlutterTts.hablando.removeListener(_alHablar);
     _widgetMedianoche?.cancel();
     _publicarWidgets?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -518,6 +552,70 @@ class _MatixAppState extends ConsumerState<MatixApp>
     }
   }
 
+  Future<void> _salidaVencidas() async {
+    final ctx = _navigatorKey.currentState?.overlay?.context;
+    if (ctx == null) return;
+    try {
+      final r = await salidaVencidas(ctx, ref);
+      if (r == null || !mounted) return;
+      final (n, eleccion, deshacer) = r;
+      invalidarHub(ref);
+      ref.read(sincronizadorAvisosProvider).pedirSincronizar();
+      if (!ctx.mounted) return;
+      mostrarSnackbarDeshacer(
+        ctx,
+        mensaje: eleccion == SalidaVencidas.sabado
+            ? (n == 1
+                  ? 'Listo, la pasé al sábado.'
+                  : 'Listo, las $n pasaron al sábado.')
+            : (n == 1
+                  ? 'Listo, le quité la fecha.'
+                  : 'Listo, les quité la fecha a las $n.'),
+        onUndo: (_) async {
+          await deshacer();
+          if (!mounted) return;
+          invalidarHub(ref);
+          ref.read(sincronizadorAvisosProvider).pedirSincronizar();
+        },
+      );
+    } catch (_) {
+      if (ctx.mounted) {
+        ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+          const SnackBar(
+            content: Text('No pude cambiarlas. Revisa tu conexión.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmarPagoDesdeNotif(int? id, String? payload) async {
+    final ctx = _navigatorKey.currentState?.overlay?.context;
+    if (ctx == null) return;
+    final svc = ref.read(notificacionesServiceProvider);
+    final ok = await confirmarPagoDeAviso(
+      ctx,
+      payload: payload,
+      pagos: RegistroAvisos.leerPagos,
+      registrar: () => atenderAccionNotif(
+        accion: AccionNotif.pague,
+        notifId: id,
+        payload: payload,
+        enFondo: false,
+        servicio: svc,
+      ),
+    );
+    if (!ok || !mounted) return;
+    invalidarHub(ref);
+    ref.invalidate(programadosProvider);
+    ref.read(sincronizadorAvisosProvider).pedirSincronizar();
+    if (ctx.mounted) {
+      ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+        const SnackBar(content: Text('Listo, lo anoté en Plata.')),
+      );
+    }
+  }
+
   void _enrutarPayloadWidget(Uri? uri) {
     if (uri == null) return;
     final payload = uri.queryParameters['payload'];
@@ -617,6 +715,9 @@ class _MatixAppState extends ConsumerState<MatixApp>
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const RepasoSemanalScreen()),
       );
+    } else if (payload == kPayloadSalidaVencidas) {
+      // "¿Las suelto o las paso al sábado?": pregunta antes de cambiar.
+      unawaited(_salidaVencidas());
     } else if (payload == 'vencidas') {
       // Aviso de atrasadas: revisarlas una por una.
       _navigatorKey.currentState?.push(
@@ -690,6 +791,11 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // pantalla, reusando la cadena probada de rendición de cuentas.
       final idc = tareaIdDeCompletar(payload);
       if (idc != null) unawaited(_completarDesdeWidget(idc));
+    } else if (payload == 'aprender') {
+      // La frase de la semana en Hoy: abre lo que Matix sabe de ti.
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const LoQueSabeScreen()),
+      );
     } else if (payload == 'calendario') {
       // Widget Calendario: el encabezado del mes abre el calendario.
       _navigatorKey.currentState?.push(

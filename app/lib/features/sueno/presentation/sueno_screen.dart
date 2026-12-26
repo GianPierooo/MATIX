@@ -21,6 +21,7 @@ import '../domain/estimar_dormido.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
 import '../providers/sueno_providers.dart';
+import '../../modo_cama/presentation/modo_cama_screen.dart' show abrirModoCama;
 import 'hora_dormir.dart';
 
 /// Sueño como pantalla suelta (mientras llega la carcasa de Cuerpo).
@@ -123,6 +124,7 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
               _CompletarCard(horario: h, noches: n, faltan: viejas),
             _Ahora(horario: h, noches: n, ahora: ahora),
             const _AjusteCard(),
+            const _ModoCamaCard(),
             _Semana(horario: h, noches: n, ahora: ahora),
             const _AlarmaCard(),
             if (SaludNativa.soportado) const _SaludCard(),
@@ -711,7 +713,12 @@ class _AlarmaCard extends ConsumerWidget {
           if (prefs.alarma &&
               (estado?.tipo == TipoAlarma.android ||
                   estado?.tipo == TipoAlarma.alarmKit))
-            _ParaLevantarte(prefs: prefs, estado: estado!, guardar: guardar),
+            _ParaLevantarte(
+              prefs: prefs,
+              estado: estado!,
+              guardar: guardar,
+              muestra: () => ref.read(alarmaNativaProvider).muestraSuave(),
+            ),
           if (prefs.alarma && falta != null) ...[
             const SizedBox(height: 6),
             Row(
@@ -786,11 +793,28 @@ class _ParaLevantarte extends StatelessWidget {
     required this.prefs,
     required this.estado,
     required this.guardar,
+    required this.muestra,
   });
 
   final PrefsSueno prefs;
   final EstadoAlarma estado;
   final Future<void> Function(PrefsSueno) guardar;
+
+  /// Toca la muestra del despertar suave; false si no se pudo.
+  final Future<bool> Function() muestra;
+
+  Future<void> _escuchar(BuildContext context) async {
+    final ok = await muestra();
+    if (!ok) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No pude tocar la muestra.')),
+        );
+      }
+      return;
+    }
+    if (!prefs.muestraSuave) await guardar(prefs.copyWith(muestraSuave: true));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -825,6 +849,33 @@ class _ParaLevantarte extends StatelessWidget {
           value: prefs.comprobar,
           onChanged: (v) => guardar(prefs.copyWith(comprobar: v)),
         ),
+        if (android) ...[
+          SwitchListTile(
+            key: const ValueKey('despertar-suave'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Despertar suave'),
+            subtitle: Text(
+              prefs.muestraSuave
+                  ? 'El primer minuto sube despacio un sonido suave. Si no la '
+                        'apagas en 60 s, suena la alarma de siempre con '
+                        'vibración. Al posponer y al volver a sonar suena '
+                        'firme.'
+                  : 'Primero escucha cómo suena; después lo puedes prender.',
+            ),
+            value: prefs.suave,
+            onChanged: prefs.muestraSuave || prefs.suave
+                ? (v) => guardar(prefs.copyWith(suave: v))
+                : null,
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _escuchar(context),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Escuchar muestra'),
+            ),
+          ),
+        ],
         const SizedBox(height: 4),
         Text('Veces que puedes posponer ($min min cada una)'),
         const SizedBox(height: 6),
@@ -848,6 +899,34 @@ class _ParaLevantarte extends StatelessWidget {
         ],
         const SizedBox(height: 4),
       ],
+    );
+  }
+}
+
+/// Entrada al Modo cama (prueba): conversar con Matix echado en la cama.
+class _ModoCamaCard extends StatelessWidget {
+  const _ModoCamaCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Tarjeta(
+      child: Row(
+        children: [
+          const Icon(Icons.bed_outlined),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Modo cama: la hora, lo de mañana y Matix para conversar, '
+              'con la pantalla oscura.',
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonal(
+            onPressed: () => abrirModoCama(context),
+            child: const Text('Abrir'),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -63,6 +63,8 @@ class PrefsSueno {
     this.reto = false,
     this.comprobar = false,
     this.posponerMax = kPosponerMaximo,
+    this.suave = false,
+    this.muestraSuave = false,
   });
 
   /// La alarma de despertar está prendida en este teléfono.
@@ -90,6 +92,14 @@ class PrefsSueno {
   /// Cuántas veces puede posponer (0 a 3).
   final int posponerMax;
 
+  /// Android: el primer minuto sube despacio un sonido suave y, si no la
+  /// apagó, entra la alarma normal con vibración. Apagado de fábrica; lo
+  /// pospuesto y el "¿Sigues de pie?" suenan siempre firmes.
+  final bool suave;
+
+  /// Ya escuchó la muestra del despertar suave (antes no se puede prender).
+  final bool muestraSuave;
+
   PrefsSueno copyWith({
     bool? alarma,
     bool? rutina,
@@ -98,6 +108,8 @@ class PrefsSueno {
     bool? reto,
     bool? comprobar,
     int? posponerMax,
+    bool? suave,
+    bool? muestraSuave,
   }) => PrefsSueno(
     alarma: alarma ?? this.alarma,
     rutina: rutina ?? this.rutina,
@@ -106,6 +118,8 @@ class PrefsSueno {
     reto: reto ?? this.reto,
     comprobar: comprobar ?? this.comprobar,
     posponerMax: posponerMax ?? this.posponerMax,
+    suave: suave ?? this.suave,
+    muestraSuave: muestraSuave ?? this.muestraSuave,
   );
 }
 
@@ -117,6 +131,8 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
   static const _kReto = 'sueno_alarma_reto';
   static const _kComprobar = 'sueno_alarma_comprobar';
   static const _kPosponerMax = 'sueno_alarma_posponer_max';
+  static const _kSuave = 'sueno_alarma_suave';
+  static const _kMuestraSuave = 'sueno_alarma_suave_muestra';
 
   @override
   Future<PrefsSueno> build() async {
@@ -130,6 +146,8 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
         reto: p.getBool(_kReto) ?? false,
         comprobar: p.getBool(_kComprobar) ?? false,
         posponerMax: (p.getInt(_kPosponerMax) ?? kPosponerMaximo).clamp(0, 3),
+        suave: p.getBool(_kSuave) ?? false,
+        muestraSuave: p.getBool(_kMuestraSuave) ?? false,
       );
     } catch (_) {
       return const PrefsSueno();
@@ -147,6 +165,8 @@ class PrefsSuenoNotifier extends AsyncNotifier<PrefsSueno> {
       await p.setBool(_kReto, n.reto);
       await p.setBool(_kComprobar, n.comprobar);
       await p.setInt(_kPosponerMax, n.posponerMax);
+      await p.setBool(_kSuave, n.suave);
+      await p.setBool(_kMuestraSuave, n.muestraSuave);
     } catch (_) {}
   }
 }

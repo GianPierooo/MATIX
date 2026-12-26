@@ -24,7 +24,16 @@ import '../../metas/domain/resumen_meta.dart';
 import '../../metas/domain/motivacion.dart' show Porque;
 import '../../metas/providers/metas_providers.dart';
 import '../../metas/providers/porques_providers.dart';
+import '../../sueno/application/recuperar_sueno.dart' show ajusteSuenoProvider;
+import '../../sueno/domain/ajuste_sueno.dart' show AjusteSueno;
 import '../../tareas/domain/tarea.dart';
+import '../../nutricion/providers/nutricion_providers.dart'
+    show hoyLima, metasDeHoyProvider, resumenDiaProvider;
+import '../../cierre/providers/cierres_providers.dart'
+    show cierreDeFechaProvider;
+import '../domain/racha_vencidas.dart';
+import 'aprender_avisos_app.dart' show contarAvisos;
+import '../domain/sueno_meta.dart';
 import '../../tareas/providers/tareas_providers.dart';
 
 /// Días de eventos que se miran hacia adelante (recordatorios de series y
@@ -70,6 +79,7 @@ List<OcurrenciaAviso> ocurrenciasAviso(
           ubicacion: e.ubicacion,
           variosDias: ocupaVariosDias(e),
           repetido: esInstanciaDeGoogle(e.externalId),
+          fin: e.terminaEn,
         ),
       );
       continue;
@@ -94,6 +104,9 @@ List<OcurrenciaAviso> ocurrenciasAviso(
           ubicacion: e.ubicacion,
           variosDias: ocupaVariosDias(e),
           repetido: true,
+          fin: e.terminaEn == null
+              ? null
+              : occ.toUtc().add(e.terminaEn!.difference(e.iniciaEn)),
         ),
       );
     }
@@ -176,6 +189,9 @@ SolicitudAviso solicitudDeuda(AvisoPago a) => SolicitudAviso(
   payload: 'pagos',
   grupo: GrupoAviso.sync,
   exacto: false,
+  // En la pantalla bloqueada, sin a quién ni cuánto.
+  tituloPublico: tituloDeudaPublico(a.titulo),
+  cuerpoPublico: 'Toca para ver el detalle en Matix.',
 );
 
 /// Los rituales activos de las filas de `config_rituales`. Pura.
@@ -252,6 +268,14 @@ class SincronizadorAvisos {
     _ref.listen<AsyncValue<List<Porque>>>(porquesProvider, (_, s) {
       if (s.hasValue) _programarPronto();
     });
+    // Al cerrar el día, la rutina de la noche ya no te lo pide.
+    _ref.listen(cierreDeFechaProvider(hoyLima()), (_, s) {
+      if (s.hasValue && s.value != null) _programarPronto();
+    });
+    // Agua: al llegar a tu meta de hoy, el agua deja de sonar.
+    _ref.listen(resumenDiaProvider(hoyLima()), (_, s) {
+      if (s.hasValue) _programarPronto();
+    });
     _ref.listen<MetasDeTodas>(todasLasMetasProvider, (_, t) {
       if (t.cargando) return;
       unawaited(actualizarMetas([for (final m in t.metas) metaAvisoDe(m)]));
@@ -299,6 +323,14 @@ class SincronizadorAvisos {
       if (enLaTarde != null) {
         await RegistroAvisos.guardarAvisadasTarde(ahora, enLaTarde);
       }
+      final racha = await _rachaAlDia(ahora);
+      await _aguaCumplida(ahora);
+      await _diaCerrado(ahora);
+      // Cuenta lo que no atendiste antes de que salga de lo entregado (3
+      // días); la pregunta la hace la bandeja.
+      try {
+        await contarAvisos(_ref.read(notificacionesServiceProvider));
+      } catch (_) {}
       final plan = planSincronizado(
         tareas: tareas,
         eventos: eventos,
@@ -312,7 +344,10 @@ class SincronizadorAvisos {
         motivaciones: await motivacionesParaAvisos(_ref),
         avisadasEnLaTarde:
             enLaTarde ?? await RegistroAvisos.leerAvisadasTarde(ahora),
+        rachaVencidas: racha,
       );
+      // La oficina (bloques de trabajo de la agenda): lo Normal espera.
+      await RegistroAvisos.guardarFranjasOcupado(franjasOcupado(eventos));
       plan.addAll([for (final a in _avisosMetas) solicitudMeta(a, ahora)]);
       if (prefs.pagos) {
         plan.addAll([
@@ -327,6 +362,53 @@ class SincronizadorAvisos {
     } catch (err) {
       debugPrint('Avisos: no pude sincronizar ($err).');
     }
+  }
+
+  /// Pone al día la racha de la lista de pasadas con lo que ya sonó y lo
+  /// que hiciste con eso (ver `turnoVencidas`).
+  Future<RachaVencidas?> _rachaAlDia(DateTime ahora) async {
+    var r = await RegistroAvisos.rachaVencidas();
+    try {
+      final r0 = r;
+      final nuevos = rachaConEntregados(
+        r,
+        await RegistroAvisos.entregados(),
+        await RegistroAvisos.bitacora(),
+        ahora,
+      );
+      if (nuevos != null && nuevos != r0) {
+        r = nuevos;
+        await RegistroAvisos.guardarRachaVencidas(nuevos);
+      }
+    } catch (_) {}
+    return r;
+  }
+
+  /// Si hoy ya cerraste el día, "En una hora a dormir" entra callado.
+  Future<void> _diaCerrado(DateTime ahora) async {
+    try {
+      final c = await _ref.read(cierreDeFechaProvider(hoyLima()).future);
+      if (c != null) {
+        await RegistroAvisos.marcarHecho(kClaveCierre, finDelDiaLima(ahora));
+      }
+    } catch (_) {}
+  }
+
+  /// Si hoy ya llegaste a tu meta de agua, el agua no suena más hoy.
+  Future<void> _aguaCumplida(DateTime ahora) async {
+    try {
+      final resumen = await _ref.read(resumenDiaProvider(hoyLima()).future);
+      final metas = await _ref.read(metasDeHoyProvider.future);
+      if (resumen.aguaMl > 0) {
+        await RegistroAvisos.marcarHecho(
+          kClaveAguaAnotada,
+          finDelDiaLima(ahora),
+        );
+      }
+      if (metas.aguaMl > 0 && resumen.aguaMl >= metas.aguaMl) {
+        await RegistroAvisos.marcarHecho(kClaveAgua, finDelDiaLima(ahora));
+      }
+    } catch (_) {}
   }
 
   /// Rituales que el servidor todavía manda por push (ver
@@ -378,8 +460,15 @@ class SincronizadorAvisos {
 
   /// Franjas de sueño de los próximos días (sección Sueño): mientras
   /// duermes no suena nada salvo el canal Sueño y lo de prioridad.
+  ///
+  /// Si sigues el plan de dormir más temprano, la noche del plan empieza en
+  /// la meta de esta noche (antes de eso estás despierto).
   Future<void> actualizarSueno(List<FranjaSueno> franjas) async {
-    await RegistroAvisos.guardarFranjasSueno(franjas);
+    AjusteSueno? plan;
+    try {
+      plan = await _ref.read(ajusteSuenoProvider.future);
+    } catch (_) {}
+    await RegistroAvisos.guardarFranjasSueno(franjasConMeta(franjas, plan));
     await _ref.read(notificacionesServiceProvider).reaplicar();
   }
 

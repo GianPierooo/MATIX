@@ -60,6 +60,26 @@ dormirse a su hora. Ya hecha la siesta, la tarjeta da el total del día
 | Posponer de 0 a 3 veces | Sí | Sí | No (son avisos) |
 | Apagar con una suma | Sí, con "Apagar sin la suma" manteniendo presionado | No: el botón de apagar es del sistema | No |
 | Volver a sonar a los 5 min ("¿Sigues de pie?") | Sí, hasta 3 veces si no responde | Sí, una vez | No |
+| Despertar suave | Sí, apagado de fábrica | No (AlarmKit no deja subir el volumen) | No |
+| La alarma toma el audio | Sí | Lo maneja el sistema | Lo maneja el sistema |
+
+**La alarma toma el audio (Android).** Al sonar pide el audio de forma
+transitoria (uso alarma): Spotify, el ambiente de Matix y otras apps se pausan
+o callan mientras suena, y lo recuperan al apagarla, posponerla o si el
+servicio termina por un fallo. Primero empieza a sonar y después pide el
+audio, así pedirlo nunca la retrasa; si el sistema no se lo da (por ejemplo,
+en una llamada en curso) suena igual. Con audífonos: Android saca las alarmas
+por el parlante además de los audífonos (es regla del sistema para el canal de
+alarma); no se puede forzar solo parlante desde la app. Falta verlo en el
+Honor.
+
+**Despertar suave (Android, apagado de fábrica).** Solo en el primer sonar de
+la mañana: el sonido suave (el pad de los sonidos para dormir) sube de -30 dB
+a 0 en 60 s, sin vibrar. Si a los 60 s no la apagó, entra el tono de alarma de
+siempre con vibración. Si el sonido suave no carga, suena directo el tono del
+sistema. Lo pospuesto y el "¿Sigues de pie?" suenan siempre firmes, y la suma
+para apagar sigue igual. No se puede prender sin escuchar antes la muestra
+(12 s de la misma subida, por el canal de alarma).
 
 Todo viene apagado. No se usa contar pasos ni escanear algo: pedirían
 permisos de sensores o de cámara para algo que la suma ya cubre.

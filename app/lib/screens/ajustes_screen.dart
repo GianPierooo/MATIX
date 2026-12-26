@@ -11,6 +11,7 @@ import '../core/notificaciones_service.dart';
 import '../core/plataforma.dart';
 import '../features/widgets_inicio/presentation/widgets_inicio_screen.dart';
 import '../features/avisos/presentation/notificaciones_screen.dart';
+import '../features/aprender/presentation/lo_que_sabe_screen.dart';
 import '../features/atajos/presentation/atajos_screen.dart';
 import '../features/autoupdate/data/update_service.dart';
 import '../features/autoupdate/presentation/update_dialog.dart';
@@ -1267,6 +1268,11 @@ class MasPrincipal extends ConsumerWidget {
                       ? '1 atajo que le enseñaste'
                       : '$atajos atajos que le enseñaste',
                   onTap: () => _ir(context, const AtajosScreen()),
+                ),
+                _FilaMas(
+                  titulo: 'Lo que Matix sabe de ti',
+                  sub: 'Lo que aprendió solo. Corrige, olvida o pausa',
+                  onTap: () => _ir(context, const LoQueSabeScreen()),
                 ),
                 _FilaMas(
                   titulo: 'Voz de Matix',

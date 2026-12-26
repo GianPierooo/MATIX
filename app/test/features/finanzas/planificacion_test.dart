@@ -115,9 +115,9 @@ void main() {
     final ahora = DateTime.utc(2026, 12, 9, 13);
     final s = solicitudesPago(pagoAvisoDe(_p(proxima: DateTime(2026, 12, 11))), ahora);
     expect(s.map((x) => x.titulo), [
-      'Te toca pagar Netflix mañana',
-      'Hoy vence Netflix',
-      'Se te pasó Netflix',
+      'Paga Netflix mañana',
+      'Paga Netflix hoy',
+      'Paga Netflix, venció ayer',
     ]);
     expect(s.first.cuerpo, startsWith('S/ 44.90.'));
     expect(s.first.payload, 'pago:p1:2026-12-11');

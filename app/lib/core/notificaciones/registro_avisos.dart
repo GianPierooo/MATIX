@@ -23,6 +23,11 @@ class RegistroAvisos {
   static const _kPagos = 'matix.notif.pagos';
   static const _kMetas = 'matix.notif.metas';
   static const _kSueno = 'matix.notif.sueno';
+  static const _kOcupado = 'matix.notif.ocupado';
+  static const _kAprendido = 'matix.notif.aprendido';
+  static const _kPreguntados = 'matix.notif.preguntados';
+  static const _kCuentas = 'matix.notif.cuentas';
+  static const _kRacha = 'matix.notif.racha_vencidas';
   static const _kEntregados = 'matix.notif.entregados';
   static const _kImportante = 'matix.notif.lo_importante';
   static const _kBitacora = 'matix.notif.bitacora';
@@ -203,11 +208,161 @@ class RegistroAvisos {
   }
 
   /// Franjas de sueño de los próximos días (las manda la sección Sueño).
-  static Future<void> guardarFranjasSueno(List<FranjaSueno> franjas) async {
+  static Future<void> guardarFranjasSueno(List<FranjaSueno> franjas) =>
+      _guardarFranjas(_kSueno, franjas);
+
+  static Future<List<FranjaSueno>> franjasSueno() => _leerFranjas(_kSueno);
+
+  /// Bloques de la agenda (oficina, iglesia): ver `esperarOcupado`.
+  static Future<void> guardarFranjasOcupado(List<FranjaOcupado> f) async {
     try {
       final p = await _p();
       await p.setString(
-        _kSueno,
+        _kOcupado,
+        jsonEncode([
+          for (final x in f)
+            [
+              x.inicio.toUtc().toIso8601String(),
+              x.fin.toUtc().toIso8601String(),
+              x.estricto,
+            ],
+        ]),
+      );
+    } catch (_) {}
+  }
+
+  static Future<List<FranjaOcupado>> franjasOcupado() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kOcupado);
+      if (raw == null) return const [];
+      return [
+        for (final f in jsonDecode(raw) as List)
+          (
+            inicio: DateTime.parse((f as List)[0] as String),
+            fin: DateTime.parse(f[1] as String),
+            estricto: f.length > 2 && f[2] == true,
+          ),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Lo que decidiste sobre tipos de avisos que no atendías.
+  static Future<Map<String, AjusteAprendido>> aprendido() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kAprendido);
+      if (raw == null) return const {};
+      return {
+        for (final e in (jsonDecode(raw) as Map).entries)
+          e.key as String: AjusteAprendido.deJson(
+            (e.value as Map).cast<String, dynamic>(),
+          ),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static Future<void> guardarAprendido(String tipo, AjusteAprendido a) async {
+    try {
+      final todo = {...await aprendido(), tipo: a};
+      final p = await _p();
+      await p.setString(
+        _kAprendido,
+        jsonEncode({for (final e in todo.entries) e.key: e.value.toJson()}),
+      );
+    } catch (_) {}
+  }
+
+  /// La cuenta por tipo de aviso (ver `actualizarCuentas`), en crudo: el
+  /// dominio de avisos la interpreta.
+  static Future<Map<String, Map<String, dynamic>>> cuentasCrudas() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kCuentas);
+      if (raw == null) return const {};
+      return {
+        for (final e in (jsonDecode(raw) as Map).entries)
+          e.key as String: (e.value as Map).cast<String, dynamic>(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static Future<void> guardarCuentasCrudas(
+    Map<String, Map<String, dynamic>> c,
+  ) async {
+    try {
+      final p = await _p();
+      await p.setString(_kCuentas, jsonEncode(c));
+    } catch (_) {}
+  }
+
+  /// Vuelve un tipo a como estaba (sin ajuste).
+  static Future<void> olvidarAprendido(String tipo) async {
+    try {
+      final todo = {...await aprendido()}..remove(tipo);
+      final p = await _p();
+      await p.setString(
+        _kAprendido,
+        jsonEncode({for (final e in todo.entries) e.key: e.value.toJson()}),
+      );
+    } catch (_) {}
+  }
+
+  /// Tipos a los que ya se les preguntó "¿Bajo este aviso?" (una sola vez).
+  static Future<Set<String>> preguntados() async {
+    try {
+      final p = await _p();
+      return (p.getStringList(_kPreguntados) ?? const []).toSet();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static Future<void> anotarPreguntado(String tipo) async {
+    try {
+      final p = await _p();
+      await p.setStringList(
+        _kPreguntados,
+        {...?p.getStringList(_kPreguntados), tipo}.toList(),
+      );
+    } catch (_) {}
+  }
+
+  /// Cuántas veces seguidas salió la misma lista de pasadas sin que la
+  /// tocaras (ver `rachaSiguiente`).
+  static Future<RachaVencidas?> rachaVencidas() async {
+    try {
+      final p = await _p();
+      final raw = p.getString(_kRacha);
+      return raw == null
+          ? null
+          : RachaVencidas.deJson((jsonDecode(raw) as Map).cast());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> guardarRachaVencidas(RachaVencidas r) async {
+    try {
+      final p = await _p();
+      await p.setString(_kRacha, jsonEncode(r.toJson()));
+    } catch (_) {}
+  }
+
+  static Future<void> _guardarFranjas(
+    String clave,
+    List<FranjaSueno> franjas,
+  ) async {
+    try {
+      final p = await _p();
+      await p.setString(
+        clave,
         jsonEncode([
           for (final f in franjas)
             [
@@ -219,10 +374,10 @@ class RegistroAvisos {
     } catch (_) {}
   }
 
-  static Future<List<FranjaSueno>> franjasSueno() async {
+  static Future<List<FranjaSueno>> _leerFranjas(String clave) async {
     try {
       final p = await _p();
-      final raw = p.getString(_kSueno);
+      final raw = p.getString(clave);
       if (raw == null) return const [];
       return [
         for (final f in jsonDecode(raw) as List)

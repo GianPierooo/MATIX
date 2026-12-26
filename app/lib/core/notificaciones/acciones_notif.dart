@@ -72,6 +72,8 @@ Future<bool> _registrarPago(String programadoId, String fechaEsperada) async {
 ///
 /// - Hecho (tareas): completa la tarea en Supabase y suelta sus avisos. Si
 ///   no hay red, avisa con una notificación para que no se pierda.
+/// - Ya pagué: solo con la app abierta y después de confirmar (ver
+///   `confirmarPagoDeAviso`). Desde el fondo no anota plata.
 /// - Posponer: vuelve a mostrar el mismo aviso en 10 min, 1 hora o mañana a
 ///   las 9:00 (Lima). En Android la opción llega en [opcion] (la elegida en
 ///   el botón "Posponer"); en iPhone cada opción es su propio botón.
@@ -88,6 +90,7 @@ Future<void> atenderAccionNotif({
     final svc = servicio ?? NotificacionesService();
     await svc.inicializar();
     await RegistroAvisos.anotarAccion(notifId, accion);
+    await svc.soltarInsistencia(notifId);
 
     if (accion == AccionNotif.hecho) {
       final tareaId = tareaDePayload(payload);
@@ -112,6 +115,18 @@ Future<void> atenderAccionNotif({
     if (accion == AccionNotif.pague) {
       final pago = pagoDePayload(payload);
       if (pago == null) return;
+      if (enFondo) {
+        // Un aviso viejo (de antes de pedir confirmación) con la app
+        // cerrada: no se anota plata sin confirmar. Se pide abrir Matix.
+        await svc.mostrarAhora(
+          id: idPagoDia(pago.$1),
+          titulo: 'Confirma el pago en Matix',
+          cuerpo: 'Toca aquí y confírmalo. No anoto plata sin que me digas.',
+          payload: payload,
+          canal: CanalNotif.pagos,
+        );
+        return;
+      }
       final ok = await _registrarPago(pago.$1, pago.$2);
       if (ok) {
         for (final id in idsPago(pago.$1)) {
@@ -161,6 +176,7 @@ Future<void> _sacarDeLosAvisosDelDia(
         ahora: ahora,
         ritualesPush: await RegistroAvisos.ritualesPush(),
         avisadasEnLaTarde: await RegistroAvisos.leerAvisadasTarde(ahora),
+        racha: await RegistroAvisos.rachaVencidas(),
       ),
     );
   } catch (e) {

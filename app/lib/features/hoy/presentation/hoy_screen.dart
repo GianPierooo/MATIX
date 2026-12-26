@@ -455,7 +455,12 @@ class _TarjetaAhora extends ConsumerWidget {
                               minimumSize: const Size(0, 44),
                             ),
                             icon: const Icon(Icons.check_rounded, size: 18),
-                            label: const Text('Hecho'),
+                            label: const FittedBox(
+                              // Con letra grande en 320 px: se achica en
+                              // vez de partirse en dos renglones.
+                              fit: BoxFit.scaleDown,
+                              child: Text('Hecho', maxLines: 1),
+                            ),
                             onPressed: () {
                               Tacto.exito();
                               completarConDeshacer(context, ref, tarea);
@@ -472,7 +477,12 @@ class _TarjetaAhora extends ConsumerWidget {
                             ),
                             onPressed: () =>
                                 posponerConHoja(context, ref, tarea),
-                            child: const Text('Después'),
+                            child: const FittedBox(
+                              // Con letra grande en 320 px: se achica en
+                              // vez de partirse en dos renglones.
+                              fit: BoxFit.scaleDown,
+                              child: Text('Después', maxLines: 1),
+                            ),
                           ),
                         ),
                       ],

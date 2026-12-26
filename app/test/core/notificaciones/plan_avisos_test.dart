@@ -104,7 +104,7 @@ void main() {
         [sol(1, lima(2026, 12, 14, 23), canal: CanalNotif.vencidas)],
         prefs,
         ahora,
-      );
+      ).where((s) => s.grupo != kGrupoInsiste);
       expect(r.single.cuando, lima(2026, 12, 15, 7));
     });
 
@@ -142,11 +142,12 @@ void main() {
       ];
       final r = materializar(lista, prefs, ahora, tope: kTopeIos);
       expect(r, hasLength(kTopeIos));
-      expect(r.first.id, 1); // el repetido entra siempre
-      final unicos = r.skip(1).toList();
-      // Los 59 más cercanos, en orden.
-      expect(unicos.first.cuando, ahora.add(const Duration(hours: 1)));
-      expect(unicos.last.cuando, ahora.add(const Duration(hours: 59)));
+      // Lo más cercano entra (el repetido de esta noche, armado día por
+      // día, también), lo más lejano no.
+      final cuandos = r.map((s) => s.cuando).toList();
+      expect(cuandos, contains(lima(2026, 12, 14, 22)));
+      expect(cuandos, contains(ahora.add(const Duration(hours: 1))));
+      expect(cuandos, isNot(contains(ahora.add(const Duration(hours: 80)))));
     });
 
     test('un repetido se entrega en su próximo disparo', () {
@@ -155,7 +156,10 @@ void main() {
         prefs,
         ahora,
       );
-      expect(r.single.cuando, lima(2026, 12, 14, 22));
+      // Uno por día, los próximos días, desde el próximo disparo.
+      expect(r, hasLength(kDiasExpandir));
+      expect(r.first.cuando, lima(2026, 12, 14, 22));
+      expect(r.first.id, idRepetidoDia(1, 0));
     });
   });
 
@@ -348,14 +352,16 @@ void main() {
 
     test('las atrasadas van en UNA notificación por día', () {
       final v = plan().where((s) => s.canal == CanalNotif.vencidas).toList();
-      expect(v, hasLength(kDiasVencidas));
+      // El 3.er día es la misma lista del 2.º sin tocar: espera (ver
+      // turnoVencidas), así que salen 2 de 3.
+      expect(v, hasLength(kDiasVencidas - 1));
       final hoy = v.first;
       expect(hoy.cuando, lima(2026, 12, 14, 17));
-      expect(hoy.titulo, 'Tienes 2 tareas atrasadas');
+      expect(hoy.titulo, 'Ordena 2 tareas que se pasaron');
       expect(hoy.cuerpo, startsWith('Informe y Llamar al banco.'));
       expect(hoy.payload, 'vencidas');
       // Al día siguiente también cuenta "Pagar la luz" (venció a las 18:00).
-      expect(v[1].titulo, 'Tienes 3 tareas atrasadas');
+      expect(v[1].titulo, 'Ordena 3 tareas que se pasaron');
     });
 
     test('sin atrasadas no hay aviso', () {
@@ -370,8 +376,8 @@ void main() {
 
     test('una sola atrasada habla de ella', () {
       final t = textoVencidas([const TareaAviso(id: 'x', titulo: 'Informe')])!;
-      expect(t.$1, 'Se te quedó una tarea atrás');
-      expect(t.$2, 'Informe. ¿La haces hoy o la mueves?');
+      expect(t.$1, 'Decide qué haces con Informe');
+      expect(t.$2, 'Se pasó su fecha. Hazla hoy o muévela a otro día.');
     });
 
     test('resumen de la mañana con lo de ese día', () {
@@ -381,7 +387,7 @@ void main() {
       expect(m.first.cuando, lima(2026, 12, 15, 7));
       expect(
         m.first.cuerpo,
-        'Hoy tienes 1 evento. Lo primero: Dentista a las 10:00 am.',
+        'Hoy: Dentista a las 10:00 am.',
       );
       expect(
         m[1].cuerpo,

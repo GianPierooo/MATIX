@@ -51,8 +51,10 @@ void main() {
       final h = HorarioSueno.igual(
         const DiaSueno(dormir: 5 * 60, despertar: 4 * 60),
       );
-      expect(h.nocheDe(DateTime.utc(2026, 12, 14)).duracion.isNegative,
-          isFalse);
+      expect(
+        h.nocheDe(DateTime.utc(2026, 12, 14)).duracion.isNegative,
+        isFalse,
+      );
     });
   });
 
@@ -101,10 +103,9 @@ void main() {
     });
 
     test('días con menos de 7 h', () {
-      final h = HorarioSueno({}).conDia(
-        3,
-        const DiaSueno(dormir: 23 * 60 + 30, despertar: 6 * 60),
-      );
+      final h = HorarioSueno(
+        {},
+      ).conDia(3, const DiaSueno(dormir: 23 * 60 + 30, despertar: 6 * 60));
       // Miércoles a las 23:30 y jueves 6:00 → 6 h 30.
       expect(h.diasCortos(), [3]);
     });
@@ -145,12 +146,18 @@ void main() {
     }
 
     test('a qué noche pertenece cada botón', () {
-      expect(nocheDeAcostarse(lima(2026, 12, 14, 22, 10)),
-          DateTime.utc(2026, 12, 14));
-      expect(nocheDeAcostarse(lima(2026, 12, 15, 0, 40)),
-          DateTime.utc(2026, 12, 14));
-      expect(nocheDeDespertar(lima(2026, 12, 15, 6, 2)),
-          DateTime.utc(2026, 12, 14));
+      expect(
+        nocheDeAcostarse(lima(2026, 12, 14, 22, 10)),
+        DateTime.utc(2026, 12, 14),
+      );
+      expect(
+        nocheDeAcostarse(lima(2026, 12, 15, 0, 40)),
+        DateTime.utc(2026, 12, 14),
+      );
+      expect(
+        nocheDeDespertar(lima(2026, 12, 15, 6, 2)),
+        DateTime.utc(2026, 12, 14),
+      );
     });
 
     test('cumplida: 7-8,5 h y acostado a tiempo', () {
@@ -187,8 +194,11 @@ void main() {
         h,
         lima(2026, 12, 15, 9),
       );
-      expect(c, 'Anoche dormiste 6 h 40 min, hoy intenta acostarte a las '
-          '9:30 pm.');
+      expect(
+        c,
+        'Anoche dormiste 6 h 40 min, hoy intenta acostarte a las '
+        '9:30 pm.',
+      );
     });
 
     test('consejo cuando cumplió', () {

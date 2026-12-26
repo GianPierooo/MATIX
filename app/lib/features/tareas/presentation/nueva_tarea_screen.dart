@@ -2,6 +2,8 @@ import 'package:matix/core/formatos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/aprender/aprender_providers.dart';
+import '../../../core/aprender/motor.dart';
 import '../../../core/comandos/fechas_es.dart';
 import '../../../core/errores_legibles.dart';
 import '../../../core/movimiento.dart';
@@ -13,9 +15,11 @@ import '../../../core/urgencia.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../theme/matix_button_styles.dart';
 import '../../eventos/presentation/nuevo_evento_screen.dart';
+import '../domain/aprendido_tareas.dart';
 import '../domain/cuando_tarea.dart';
 import '../domain/selectores.dart';
 import '../domain/tarea.dart';
+import '../providers/aprendido_tareas_providers.dart';
 import '../providers/tareas_providers.dart';
 import 'dividir_en_pasos_sheet.dart';
 import 'widgets/mover_hueco.dart';
@@ -48,6 +52,13 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
   /// (del planificador) se quita para que no mande sobre la fecha nueva.
   DateTime? _venceOriginal;
   bool _moviendo = false;
+
+  /// La hora que puso Matix con lo aprendido, mientras siga puesta.
+  ({Conclusion c, DateTime puesta})? _horaDeMatix;
+
+  /// El día salió de un chip y la hora es la de fábrica: solo así vale la
+  /// pena ofrecer otra. Si la eligió Gian, no se le discute.
+  bool _horaDeFabrica = false;
   Prioridad _prioridad = Prioridad.media;
   Repeticion? _repeticion;
   Repeticion? _repeticionOriginal;
@@ -138,6 +149,51 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     }
   }
 
+  Conclusion? _horaSabida(DateTime? dia) => horaAprendida(
+    _tituloCtrl.text,
+    ref.read(senalesTareasProvider),
+    memoria: ref.read(memoriaAprenderProvider),
+    ahora: DateTime.now(),
+    dia: dia,
+  );
+
+  /// Un chip de día. Si aún no había hora y Matix está seguro de a qué hora
+  /// terminas cosas así, pone esa en vez de las 9 (y lo dice abajo).
+  void _elegirDia(DateTime? v) {
+    final sinHora = _venceEn == null;
+    final c = v != null && sinHora ? _horaSabida(v) : null;
+    setState(() {
+      if (v == null) _horaDeMatix = null;
+      if (v == null || sinHora) _horaDeFabrica = v != null;
+      if (c != null && c.puesto) {
+        final f = conHoraDe(c, v!);
+        // Si hoy esa hora ya pasó, queda la que daba el chip.
+        if (f.isAfter(ahoraLima())) {
+          _horaDeMatix = (c: c, puesta: f);
+          _horaDeFabrica = false;
+          _venceEn = f;
+          return;
+        }
+      }
+      _venceEn = v;
+    });
+  }
+
+  /// "Mejor a las 9": quita la hora de Matix y él lo toma en cuenta.
+  void _quitarHoraDeMatix() {
+    final h = _horaDeMatix, v = _venceEn;
+    if (h == null || v == null) return;
+    ref.read(memoriaAprenderProvider.notifier).deshacer(h.c.tema, h.c.valor);
+    setState(() {
+      _horaDeMatix = null;
+      _horaDeFabrica = false;
+      _venceEn = fechaCuando(
+        DateTime.utc(v.year, v.month, v.day),
+        ahoraLima(),
+      );
+    });
+  }
+
   Future<void> _guardar() async {
     if (_guardando) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -195,6 +251,12 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
           repeticion: _repeticion,
           recordarEn: _aInstante(_recordarEn),
         );
+      }
+      final h = _horaDeMatix;
+      if (h != null && cambioLaHora(h.puesta, _venceEn)) {
+        ref
+            .read(memoriaAprenderProvider.notifier)
+            .deshacer(h.c.tema, h.c.valor);
       }
       ref.invalidate(tareasProvider);
       Tacto.exito();
@@ -284,6 +346,9 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Desde que abre, para que lo aprendido ya esté al tocar un día.
+    ref.watch(senalesTareasProvider);
+    ref.watch(memoriaAprenderProvider);
     final cats = ref.watch(categoriasProvider);
     final cursos = ref.watch(cursosProvider);
     final proys = ref.watch(proyectosProvider);
@@ -392,14 +457,30 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                         const _SeccionTitulo('Cuándo'),
                         _ChipsCuando(
                           valor: _venceEn,
-                          onCambiar: (v) => setState(() => _venceEn = v),
+                          onCambiar: _elegirDia,
                         ),
                         const SizedBox(height: 8),
                         _DateTimeRow(
                           valor: _venceEn,
-                          onPick: (v) => setState(() => _venceEn = v),
-                          onClear: () => setState(() => _venceEn = null),
+                          onPick: (v) => setState(() {
+                            _venceEn = v;
+                            _horaDeFabrica = false;
+                          }),
+                          onClear: () => _elegirDia(null),
                           placeholder: 'Elegir día y hora',
+                        ),
+                        ListenableBuilder(
+                          listenable: _tituloCtrl,
+                          builder: (_, _) => _HoraDeSiempre(
+                            puesta: _horaDeMatix,
+                            sabida: _horaDeFabrica ? _horaSabida(_venceEn) : null,
+                            valor: _venceEn,
+                            onQuitar: _quitarHoraDeMatix,
+                            onPoner: (f) => setState(() {
+                              _venceEn = f;
+                              _horaDeFabrica = false;
+                            }),
+                          ),
                         ),
                         if (_esEdicion)
                           Align(
@@ -598,6 +679,73 @@ class _ChipsCuando extends StatelessWidget {
   }
 }
 
+/// Lo que Matix sabe de la hora: dice por qué la puso, o la ofrece si todavía
+/// no está seguro. Si no sabe nada, no ocupa lugar.
+class _HoraDeSiempre extends StatelessWidget {
+  const _HoraDeSiempre({
+    required this.puesta,
+    required this.sabida,
+    required this.valor,
+    required this.onQuitar,
+    required this.onPoner,
+  });
+
+  final ({Conclusion c, DateTime puesta})? puesta;
+  final Conclusion? sabida;
+  final DateTime? valor;
+  final VoidCallback onQuitar;
+  final ValueChanged<DateTime> onPoner;
+
+  String _porque(Conclusion c) => c.dichoPorTi
+      ? 'me dijiste que terminas cosas así a esa hora'
+      : 'a esa hora terminas cosas así, '
+            '${c.porque[0].toLowerCase()}${c.porque.substring(1)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final v = valor, p = puesta;
+    if (v == null) return const SizedBox.shrink();
+    if (p != null && !cambioLaHora(p.puesta, v)) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8, left: 2),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Puse ${lasHora(p.c.valor)}: ${_porque(p.c)}.',
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
+            TextButton(onPressed: onQuitar, child: const Text('Mejor otra')),
+          ],
+        ),
+      );
+    }
+    final c = sabida;
+    if (p != null || c == null) return const SizedBox.shrink();
+    final f = conHoraDe(c, v);
+    if (!cambioLaHora(f, v) || !f.isAfter(ahoraLima())) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ActionChip(
+            avatar: Icon(Icons.schedule, size: 18, color: MatixColors.accent),
+            label: Text('Mejor a ${lasHora(c.valor)}'),
+            onPressed: () => onPoner(f),
+          ),
+          Text(
+            '${_porque(c)[0].toUpperCase()}${_porque(c).substring(1)}.',
+            style: TextStyle(fontSize: 12, color: MatixColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SeccionTitulo extends StatelessWidget {
   const _SeccionTitulo(this.text);
   final String text;
@@ -753,18 +901,20 @@ class _DateTimeRow extends StatelessWidget {
                 children: [
                   Icon(Icons.event, size: 18, color: MatixColors.muted),
                   const SizedBox(width: 10),
-                  Text(
-                    hasVal
-                        ? fechaYHoraMatix(
-                            valor!,
-                            'EEE d MMM',
-                            union: ' a las ',
-                          )
-                        : placeholder,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: hasVal ? MatixColors.text : MatixColors.muted,
-                      fontWeight: FontWeight.w500,
+                  Expanded(
+                    child: Text(
+                      hasVal
+                          ? fechaYHoraMatix(
+                              valor!,
+                              'EEE d MMM',
+                              union: ' a las ',
+                            )
+                          : placeholder,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: hasVal ? MatixColors.text : MatixColors.muted,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],

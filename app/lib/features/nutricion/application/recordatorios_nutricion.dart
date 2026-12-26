@@ -23,6 +23,13 @@ const horasComidas = <({String titulo, int hora, int minuto, Comida comida})>[
 String? claveComida(Comida c) =>
     c == Comida.snack ? null : 'nutricion-${c.valor}';
 const claveAgua = 'nutricion-agua';
+
+/// Cada comida con su texto (sin repetir y sin sonar a chat).
+String cuerpoComida(Comida c) => switch (c) {
+  Comida.desayuno => 'Anótalo en Nutrición, es un toque.',
+  Comida.almuerzo => 'Si ya comiste, anótalo en Nutrición.',
+  _ => 'Anota la cena y cierras el día de comidas.',
+};
 const clavePeso = 'nutricion-peso';
 
 /// Después de tomar un vaso, el siguiente aviso de agua espera esto.
@@ -127,9 +134,7 @@ List<RecordatorioNutricion> planRecordatoriosNutricion(PerfilNutricion p) => [
     RecordatorioNutricion(
       id: idRecordatorioComida(i),
       titulo: horasComidas[i].titulo,
-      cuerpo:
-          'Anótalo en Nutrición de un toque, o dile a Matix qué '
-          'comiste.',
+      cuerpo: cuerpoComida(horasComidas[i].comida),
       hora: horasComidas[i].hora,
       minuto: horasComidas[i].minuto,
       activo: p.recordatorioComidas,

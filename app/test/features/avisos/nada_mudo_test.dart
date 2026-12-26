@@ -66,7 +66,7 @@ void main() {
       final r = plan(ahora, tareas: [sinHora('a', 26)]);
       final tarde = r.firstWhere((s) => s.id == idVencidas(0));
       expect(tarde.cuando, lima(2026, 12, 26, 17));
-      expect(tarde.titulo, 'Para hoy te queda Tarea a');
+      expect(tarde.titulo, 'Haz hoy Tarea a');
       expect(tarde.canal, CanalNotif.recordatorios);
       // No hay aviso de la noche: ya va en el de la tarde.
       expect(r.where((s) => s.id == idNocheHoy), isEmpty);
@@ -79,7 +79,7 @@ void main() {
       final hoy = r.where((s) => s.id == idVencidas(0)).toList();
       expect(hoy, isEmpty); // hoy 26 no hay nada pendiente
       final manana = r.firstWhere((s) => s.cuando == lima(2026, 12, 27, 17));
-      expect(manana.titulo, 'Para hoy te queda Tarea b');
+      expect(manana.titulo, 'Haz hoy Tarea b');
     });
 
     test('con atrasadas: UN solo aviso, no dos', () {
@@ -96,8 +96,8 @@ void main() {
       final a17 = r.where((s) => s.cuando == lima(2026, 12, 26, 17)).toList();
       expect(a17, hasLength(1));
       expect(a17.single.canal, CanalNotif.vencidas);
-      expect(a17.single.titulo, 'Te quedan 2 para hoy y 1 atrasada');
-      expect(a17.single.cuerpo, 'Hoy: Tarea a y Tarea c. Atrasadas: Vieja.');
+      expect(a17.single.titulo, 'Elige qué va hoy: 2 de hoy y 1 pasada');
+      expect(a17.single.cuerpo, 'Hoy: Tarea a y Tarea c. Pasadas: Vieja.');
       expect(a17.single.lineas, contains('Atrasada: Vieja'));
     });
 
@@ -125,7 +125,7 @@ void main() {
         );
         final noche = r.singleWhere((s) => s.id == idNocheHoy);
         expect(noche.cuando, lima(2026, 12, 26, 20));
-        expect(noche.titulo, 'Aún te queda Tarea nueva');
+        expect(noche.titulo, 'Haz Tarea nueva o pásala a mañana');
         expect(noche.politica, PoliticaSilencio.omitir);
       },
     );
@@ -137,7 +137,7 @@ void main() {
       );
       expect(
         r.singleWhere((s) => s.id == idNocheHoy).titulo,
-        'Aún te quedan 2 cosas de hoy',
+        'Haz una o pasa a mañana tus 2 cosas de hoy',
       );
     });
 
@@ -170,7 +170,7 @@ void main() {
       final r = plan(ahora, tareas: [sinHora('a', 26)]);
       final a17 = r.firstWhere((s) => s.cuando == lima(2026, 12, 27, 17));
       expect(a17.canal, CanalNotif.vencidas);
-      expect(a17.titulo, 'Se te quedó una tarea atrás');
+      expect(a17.titulo, 'Decide qué haces con Tarea a');
       expect(r.where((s) => s.id == idNocheHoy), isEmpty);
     });
 
@@ -439,7 +439,7 @@ void main() {
         );
         expect(
           antes.firstWhere((s) => s.id == idVencidas(0)).titulo,
-          'Te quedan 2 cosas para hoy',
+          'Elige una de tus 2 cosas de hoy',
         );
         final despues = avisosDeTareas(
           tareas: conTareaHecha(tareas, 'a'),
@@ -448,7 +448,7 @@ void main() {
         );
         expect(
           despues.firstWhere((s) => s.id == idVencidas(0)).titulo,
-          'Para hoy te queda Tarea b',
+          'Haz hoy Tarea b',
         );
         expect(
           despues.firstWhere((s) => s.id == idCierre(0)).cuerpo,
@@ -483,7 +483,7 @@ void main() {
       expect(r.where((s) => s.cuando == lima(2026, 12, 26, 17)), isEmpty);
       expect(
         r.firstWhere((s) => s.cuando == lima(2026, 12, 27, 17)).titulo,
-        'Para hoy te queda Tarea a',
+        'Haz hoy Tarea a',
       );
       // En la papelera ya no llega en la lista: no queda nada.
       expect(

@@ -40,6 +40,7 @@
 	<string>Matix abre tus contactos solo cuando eliges uno para compartirlo en el chat.</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>remote-notification</string>
 	</array>
 	<key>CFBundleURLTypes</key>
