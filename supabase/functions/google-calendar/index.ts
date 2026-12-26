@@ -18,7 +18,10 @@ import {
   cambiosDeRegla,
   COLUMNAS_REGLA,
   cuerpoGoogle,
+  decisionExistente,
   decisionSubida,
+  LIMITE_BORRADO_GOOGLE,
+  retenerBorradoGoogle,
   estadoValido,
   Fila,
   filaDesdeGoogle,
@@ -124,6 +127,8 @@ interface Resumen {
   mandados_a_papelera: number;
   total_remoto: number;
   empujados_a_google: number;
+  /** Borrados en Matix que NO se mandaron a Google por ser masivos. */
+  retenidos_en_papelera?: number;
 }
 
 // Marca de "esto lo escribió el sync": el trigger de 0075 la cambia por now()
@@ -221,14 +226,26 @@ async function subirHubAGoogle(
   });
   // c) En la papelera del hub: se borran en Google.
   const enPapelera = await filas(base.from("eventos").select("id,external_id")
-    .eq("external_account", email).not("external_id", "is", null).not("eliminado_en", "is", null).limit(500));
-  await enParalelo(enPapelera, 6, async (f) => {
-    const r = await google(token, urlEvento(f.external_id), { method: "DELETE" });
-    if (r.ok || r.status === 404 || r.status === 410) {
-      await base.from("eventos").update({ ...desligar, ...SYNC() }).eq("id", f.id);
-    }
-  });
+    .eq("external_account", email).not("external_id", "is", null).not("eliminado_en", "is", null)
+    .limit(LIMITE_BORRADO_GOOGLE + 1));
+  // Borrado masivo (más de LIMITE_BORRADO_GOOGLE): se queda en la Papelera de
+  // Matix y NO se toca Google hasta que Gian lo decida. Lo mismo con los
+  // borrados para siempre.
+  if (retenerBorradoGoogle(enPapelera.length)) {
+    res.retenidos_en_papelera = enPapelera.length;
+  } else {
+    await enParalelo(enPapelera, 6, async (f) => {
+      const r = await google(token, urlEvento(f.external_id), { method: "DELETE" });
+      if (r.ok || r.status === 404 || r.status === 410) {
+        await base.from("eventos").update({ ...desligar, ...SYNC() }).eq("id", f.id);
+      }
+    });
+  }
   // d) Borrados para siempre en el hub: se borran en Google y la lápida se va.
+  if (retenerBorradoGoogle(borradosEnHub.size)) {
+    res.retenidos_en_papelera = (res.retenidos_en_papelera ?? 0) + borradosEnHub.size;
+    return;
+  }
   await enParalelo([...borradosEnHub], 6, async (id) => {
     const r = await google(token, urlEvento(id), { method: "DELETE" });
     if (r.ok || r.status === 404 || r.status === 410) {
@@ -261,7 +278,7 @@ async function subir(base: Db, c: Fila): Promise<Fila> {
   } finally {
     await base.from("oauth_google").update({ sincronizando_desde: null }).eq("email", email);
   }
-  return { estado: "subido", empujados_a_google: res.empujados_a_google };
+  return { estado: "subido", empujados_a_google: res.empujados_a_google, retenidos_en_papelera: res.retenidos_en_papelera ?? 0 };
 }
 
 async function reglasDesdeGoogle(
@@ -332,7 +349,7 @@ async function sincronizarConCandado(base: Db, c: Fila, res: Resumen): Promise<v
   res.total_remoto = remotos.length;
 
   const delHub = await filas(base.from("eventos")
-    .select(`id,external_id,actualizado_en,eliminado_en,google_updated_at,${COLUMNAS_REGLA.join(",")}`)
+    .select(`id,external_id,actualizado_en,eliminado_en,google_updated_at,sincronizado_en,${COLUMNAS_REGLA.join(",")}`)
     .eq("external_account", email).not("external_id", "is", null).limit(10000));
   const porExternal = new Map(delHub.map((f) => [String(f.external_id), f]));
   // Series del hub subidas a Google: sus instancias no se importan aparte.
@@ -351,8 +368,7 @@ async function sincronizarConCandado(base: Db, c: Fila, res: Resumen): Promise<v
     vistos.add(id);
     const existente = porExternal.get(id);
     if (existente) {
-      if (existente.recurrencia_freq) continue; // la serie la manda el hub
-      if (!googleGana(ev.updated, existente.actualizado_en)) continue;
+      if (decisionExistente(existente, ev.updated) === "saltar") continue;
       const { origen: _o, ...cambios } = fila;
       aActualizar.push({
         id: existente.id,

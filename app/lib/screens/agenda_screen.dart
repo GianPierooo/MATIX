@@ -7,7 +7,10 @@ import 'package:intl/intl.dart';
 
 import '../core/movimiento.dart';
 import '../core/reloj.dart';
+import '../features/agenda/domain/agenda_viva.dart';
 import '../features/agenda/domain/linea_tiempo.dart';
+import '../features/agenda/presentation/estilo_bloque.dart';
+import '../features/eventos/domain/titulo_visible.dart';
 import '../features/ejercicio/presentation/entreno_screen.dart';
 import '../features/ejercicio/providers/ejercicio_providers.dart';
 import '../features/eventos/domain/evento.dart';
@@ -313,10 +316,24 @@ class _VistaHoy extends ConsumerWidget {
             entreno?.minutos ?? 0,
           );
     var h = 0;
-    final proximos = [
+    final vivo = enVivo(d.conHora, ahora);
+    // Un rato libre sugiere algo pendiente que quepa ahí.
+    final paraHuecos = tareasParaHuecos(
+      huecos,
+      ref.watch(tareasProvider).valueOrNull ?? const <Tarea>[],
+      hoy,
+      ahora,
+    );
+    final siguientes = [
       for (final dia in diasDesde(hoy.add(const Duration(days: 1)), 6))
         _dia(ref, dia),
-    ].where((x) => !x.vacio).take(3).toList();
+    ];
+    // Despertar, A dormir…: se repiten todos los días y no llenan la lista.
+    final rutinas = titulosRutina(siguientes);
+    final proximos = siguientes
+        .where((x) => !_soloRutinas(x, rutinas))
+        .take(3)
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,17 +370,34 @@ class _VistaHoy extends ConsumerWidget {
                       huecos[h].inicio.isBefore(pared(d.conHora[i].cuando));
                   h++
                 )
-                  _FilaHueco(huecos[h]),
+                  _FilaHueco(
+                    huecos[h],
+                    texto: textoHueco(huecos[h], noche?.inicio),
+                    tarea: paraHuecos[h],
+                  ),
                 Aparecer(
                   orden: min(i, 8),
                   child: _FilaHora(
                     d.conHora[i],
                     pasado: d.conHora[i].pasado(ahora),
+                    enVivo: i == vivo.actual || i == vivo.siguiente
+                        ? textoEnVivo(
+                            d.conHora[i],
+                            ahora,
+                            esActual: i == vivo.actual,
+                          )
+                        : null,
+                    destacado: i == vivo.actual,
                   ),
                 ),
               ],
               if (iAhora == d.conHora.length) const _LineaAhora(),
-              for (; h < huecos.length; h++) _FilaHueco(huecos[h]),
+              for (; h < huecos.length; h++)
+                _FilaHueco(
+                  huecos[h],
+                  texto: textoHueco(huecos[h], noche?.inicio),
+                  tarea: paraHuecos[h],
+                ),
               // Si ya hay un evento para dormir, no se repite.
               if (noche != null && !hayEventoDeDormir(d.conHora, noche.inicio))
                 _FilaDormir(noche),
@@ -375,7 +409,7 @@ class _VistaHoy extends ConsumerWidget {
         if (proximos.isNotEmpty) ...[
           const SizedBox(height: 8),
           const _Etiqueta('PRÓXIMOS DÍAS'),
-          for (final p in proximos) _ResumenDia(p),
+          for (final p in proximos) _ResumenDia(p, rutinas: rutinas),
         ],
       ],
     );
@@ -442,16 +476,37 @@ void _abrirItem(BuildContext context, ItemAgenda it) {
   );
 }
 
+/// Un día sin nada más que rutinas que se repiten.
+bool _soloRutinas(DiaAgenda d, Set<String> rutinas) =>
+    d.vacio ||
+    (d.todoElDia.isEmpty &&
+        d.sinHora.isEmpty &&
+        d.conHora.every((it) => esRutina(it, rutinas)));
+
+/// Color de un ítem: el que el evento trae puesto, o el de su tipo.
+Color _tonoDe(ItemAgenda it, TipoBloque tipo) =>
+    (it.esEvento ? _hex(it.evento!.color) : null) ?? tipo.color;
+
 class _FilaHora extends StatelessWidget {
-  const _FilaHora(this.it, {required this.pasado});
+  const _FilaHora(
+    this.it, {
+    required this.pasado,
+    this.enVivo,
+    this.destacado = false,
+  });
   final ItemAgenda it;
   final bool pasado;
 
+  /// "Ahora · termina en 25 min" o "Empieza en 40 min"; null si no aplica.
+  final String? enVivo;
+
+  /// Es lo que está pasando ahora: se resalta.
+  final bool destacado;
+
   @override
   Widget build(BuildContext context) {
-    final tono = it.esEvento
-        ? (_hex(it.evento!.color) ?? AreaMatix.matix.fg)
-        : AreaMatix.tareas.fg;
+    final tipo = tipoDeItem(it);
+    final tono = _tonoDe(it, tipo);
     final sub = it.esEvento
         ? [
             if (it.fin != null) 'hasta ${horaCorta(it.fin!)}',
@@ -481,8 +536,13 @@ class _FilaHora extends StatelessWidget {
           ),
           Expanded(
             child: Material(
-              color: tono.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(12),
+              color: tono.withValues(alpha: destacado ? 0.20 : 0.10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: destacado
+                    ? BorderSide(color: tono, width: 1.5)
+                    : BorderSide.none,
+              ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => _abrirItem(context, it),
@@ -499,12 +559,30 @@ class _FilaHora extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
+                      Icon(
+                        tipo.icono,
+                        size: 18,
+                        color: tono,
+                        semanticLabel: tipo.etiqueta,
+                      ),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (enVivo != null)
+                              Text(
+                                enVivo!,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: destacado
+                                      ? MatixColors.text
+                                      : MatixColors.accent,
+                                ),
+                              ),
                             Text(
-                              it.titulo,
+                              tituloVisible(it.titulo),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -578,20 +656,25 @@ class _BloqueSuave extends StatelessWidget {
   const _BloqueSuave({
     required this.icono,
     required this.texto,
-    required this.abre,
+    this.abre,
     this.compacta = false,
   });
   final IconData icono;
   final String texto;
-  final Widget abre;
+
+  /// Pantalla que abre al tocarlo; null = solo informa.
+  final Widget? abre;
   final bool compacta;
 
   @override
   Widget build(BuildContext context) {
     final tono = MatixColors.muted;
     return InkWell(
-      onTap: () =>
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => abre)),
+      onTap: abre == null
+          ? null
+          : () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => abre!)),
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: 14,
@@ -618,15 +701,46 @@ class _BloqueSuave extends StatelessWidget {
   }
 }
 
-class _FilaHueco extends StatelessWidget {
-  const _FilaHueco(this.h);
+class _FilaHueco extends ConsumerWidget {
+  const _FilaHueco(this.h, {required this.texto, this.tarea});
   final HuecoLibre h;
+
+  /// "Libre hasta las 4:00 pm" o "…hasta tu hora de dormir, 10:00 pm".
+  final String texto;
+
+  /// Algo pendiente que cabe aquí (se separa con un toque), o null.
+  final Tarea? tarea;
 
   String _hm(DateTime t) => horaMatix(t);
 
+  Future<void> _separar(BuildContext context, WidgetRef ref, Tarea t) async {
+    final ini = h.inicioInstante.toUtc();
+    final fin = ini.add(Duration(minutes: minutosParaTarea(h)));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await ref.read(tareasRepositoryProvider).actualizar(t.id, {
+        'bloque_inicio': ini.toIso8601String(),
+        'bloque_fin': fin.toIso8601String(),
+      });
+      ref.invalidate(tareasProvider);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Listo: «${tituloVisible(t.titulo)}» a las ${_hm(h.inicio)}.',
+          ),
+        ),
+      );
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('No pude separarlo. Inténtalo otra vez.')),
+      );
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final dur = h.minutos >= 60 ? 60 : h.minutos;
+    final t = tarea;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       child: Row(
@@ -657,27 +771,62 @@ class _FilaHueco extends StatelessWidget {
                     color: MatixColors.muted.withValues(alpha: 0.35),
                   ),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Libre hasta las ${_hm(h.fin)}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: MatixColors.muted,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            texto,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: MatixColors.muted,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.add, size: 18, color: MatixColors.muted),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Agregar',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: MatixColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (t != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => _separar(context, ref, t),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline,
+                                size: 16,
+                                color: AreaMatix.tareas.fg,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Avanza «${tituloVisible(t.titulo)}» aquí',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AreaMatix.tareas.fg,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    Icon(Icons.add, size: 18, color: MatixColors.muted),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Agregar',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: MatixColors.muted,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -694,7 +843,8 @@ class _FilaTodoElDia extends StatelessWidget {
   final Evento e;
   @override
   Widget build(BuildContext context) {
-    final tono = _hex(e.color) ?? AreaMatix.matix.fg;
+    final tipo = tipoDeEvento(e);
+    final tono = _hex(e.color) ?? tipo.color;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -707,6 +857,8 @@ class _FilaTodoElDia extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
+                Icon(tipo.icono, size: 16, color: tono, semanticLabel: tipo.etiqueta),
+                const SizedBox(width: 6),
                 Text(
                   'Todo el día',
                   style: TextStyle(
@@ -718,7 +870,7 @@ class _FilaTodoElDia extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    e.titulo,
+                    tituloVisible(e.titulo),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -781,8 +933,13 @@ class _ResumenDia extends StatelessWidget {
     this.conAgregar = false,
     this.noche,
     this.entreno,
+    this.rutinas = const {},
   });
   final DiaAgenda d;
+
+  /// Títulos que se repiten casi todos los días: van juntos en una línea
+  /// discreta al final en vez de uno por fila.
+  final Set<String> rutinas;
 
   /// Entreno planificado ese día (texto del bloque); null = no hay.
   final String? entreno;
@@ -800,6 +957,10 @@ class _ResumenDia extends StatelessWidget {
     final ahora = DateTime.now();
     final esHoy = conAgregar && d.dia == _hoy();
     final iAhora = esHoy ? indiceAhora(d.conHora, ahora) : -1;
+    final deRutina = [
+      for (final it in d.conHora)
+        if (!esHoy && esRutina(it, rutinas)) it,
+    ];
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
@@ -843,32 +1004,34 @@ class _ResumenDia extends StatelessWidget {
             for (final e in d.todoElDia)
               _LineaCompacta(
                 hora: 'Día',
-                titulo: e.titulo,
-                tono: _hex(e.color) ?? AreaMatix.matix.fg,
+                item: ItemAgenda.evento(e),
                 onTap: () => _abrirItem(context, ItemAgenda.evento(e)),
               ),
             for (var i = 0; i < d.conHora.length; i++) ...[
               if (i == iAhora) const _LineaAhora(),
-              Opacity(
-                opacity: esHoy && d.conHora[i].pasado(ahora) ? 0.5 : 1,
-                child: _LineaCompacta(
-                  hora: horaCorta(d.conHora[i].cuando),
-                  titulo: d.conHora[i].titulo,
-                  tono: d.conHora[i].esEvento
-                      ? (_hex(d.conHora[i].evento!.color) ?? AreaMatix.matix.fg)
-                      : AreaMatix.tareas.fg,
-                  onTap: () => _abrirItem(context, d.conHora[i]),
+              if (!deRutina.contains(d.conHora[i]))
+                Opacity(
+                  opacity: esHoy && d.conHora[i].pasado(ahora) ? 0.5 : 1,
+                  child: _LineaCompacta(
+                    hora: horaCorta(d.conHora[i].cuando),
+                    item: d.conHora[i],
+                    onTap: () => _abrirItem(context, d.conHora[i]),
+                  ),
                 ),
-              ),
             ],
             if (esHoy && d.conHora.isNotEmpty && iAhora == d.conHora.length)
               const _LineaAhora(),
             for (final t in d.sinHora)
               _LineaCompacta(
                 hora: '',
-                titulo: t.titulo,
-                tono: AreaMatix.tareas.fg,
+                item: ItemAgenda.tarea(t),
                 onTap: () => _abrirItem(context, ItemAgenda.tarea(t)),
+              ),
+            if (deRutina.isNotEmpty)
+              _BloqueSuave(
+                icono: Icons.repeat,
+                texto: 'Rutina · ${lineaRutinas(deRutina)}',
+                compacta: true,
               ),
             if (noche != null) _FilaDormir(noche!, compacta: true),
             if (!d.vacio || noche != null) const SizedBox(height: 6),
@@ -882,17 +1045,17 @@ class _ResumenDia extends StatelessWidget {
 class _LineaCompacta extends StatelessWidget {
   const _LineaCompacta({
     required this.hora,
-    required this.titulo,
-    required this.tono,
+    required this.item,
     required this.onTap,
   });
   final String hora;
-  final String titulo;
-  final Color tono;
+  final ItemAgenda item;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final tipo = tipoDeItem(item);
+    final tono = _tonoDe(item, tipo);
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -906,15 +1069,11 @@ class _LineaCompacta extends StatelessWidget {
                 style: TextStyle(fontSize: 12, color: MatixColors.muted),
               ),
             ),
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: tono, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 10),
+            Icon(tipo.icono, size: 16, color: tono, semanticLabel: tipo.etiqueta),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
-                titulo,
+                tituloVisible(item.titulo),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 14, color: MatixColors.text),
@@ -938,12 +1097,14 @@ class _VistaSemana extends ConsumerWidget {
     ref.watch(relojMinutoProvider);
     final hoy = _hoy();
     final dias = diasDesde(hoy, 7);
+    final rutinas = titulosRutina([for (final d in dias) _dia(ref, d)]);
     return Column(
       children: [
         for (var i = 0; i < dias.length; i++)
           _ResumenDia(
             _dia(ref, dias[i]),
             conAgregar: true,
+            rutinas: rutinas,
             noche: _sinDormirRepetido(_noche(ref, dias[i]), _dia(ref, dias[i])),
             entreno: _entreno(ref, dias[i])?.texto,
             titulo: i == 0

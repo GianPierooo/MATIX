@@ -114,7 +114,31 @@ export function hubGana(hubActualizado: unknown, ultimoSync: unknown): boolean {
   return h > g + EPSILON_MS;
 }
 
+/** Qué hace el sync con un evento de Google que ya está en el hub:
+ *  - una serie del hub la manda el hub ("saltar");
+ *  - lo que TÚ mandaste a la Papelera de Matix no vuelve aunque cambie en
+ *    Google (p. ej. el organizador edita la reunión y falló el borrado allá);
+ *    solo revive lo que el propio sync mandó a la papelera porque se borró
+ *    en Google y luego se restauró allá;
+ *  - si no, gana el más reciente. */
+export function decisionExistente(hub: Fila, googleUpdated: unknown): "saltar" | "actualizar" {
+  if (hub.recurrencia_freq) return "saltar";
+  if (hub.eliminado_en && hubGana(hub.actualizado_en, hub.sincronizado_en ?? hub.google_updated_at)) {
+    return "saltar";
+  }
+  return googleGana(googleUpdated, hub.actualizado_en) ? "actualizar" : "saltar";
+}
+
 // ─── hub → Google ────────────────────────────────────────────────────────
+
+/** Más de esto en la Papelera de Matix esperando borrarse en Google es un
+ *  borrado masivo (p. ej. limpiar una rutina repetida en Matix): no se
+ *  borra nada allá hasta que Gian lo decida. */
+export const LIMITE_BORRADO_GOOGLE = 25;
+
+export function retenerBorradoGoogle(pendientes: number): boolean {
+  return pendientes > LIMITE_BORRADO_GOOGLE;
+}
 
 const DIA_RRULE = ["", "MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 

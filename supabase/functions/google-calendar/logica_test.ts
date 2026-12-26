@@ -15,6 +15,9 @@ import {
   recurrenciaGoogle,
   reglaDesdeGoogle,
   cambiosDeRegla,
+  decisionExistente,
+  retenerBorradoGoogle,
+  LIMITE_BORRADO_GOOGLE,
   refreshPideReconectar,
   tieneEscritura,
   ultimoDiaTodoElDia,
@@ -214,4 +217,32 @@ test("cambiosDeRegla: cambiar a cada 2 semanas en Google reescribe la regla ente
   };
   const google = reglaDesdeGoogle(["RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", "EXDATE;TZID=America/Lima:20261221T100000"])!;
   assert.deepEqual(cambiosDeRegla(hub, google), { ...hub, recurrencia_intervalo: 2 });
+});
+
+test("lo que mandaste a la Papelera de Matix no vuelve aunque cambie en Google", () => {
+  // Gian lo borró hoy en Matix (actualizado_en después del último sync).
+  const enPapelera = {
+    eliminado_en: "2026-12-26T15:00:00Z", actualizado_en: "2026-12-26T15:00:00Z",
+    sincronizado_en: "2026-12-17T12:00:00Z", google_updated_at: "2026-12-10T00:00:00Z",
+  };
+  assert.equal(decisionExistente(enPapelera, "2026-12-27T09:00:00Z"), "saltar");
+  assert.equal(decisionExistente(enPapelera, "2026-12-10T00:00:00Z"), "saltar");
+  // El sync lo mandó a la papelera (se borró en Google) y luego se restauró allá.
+  const porSync = {
+    eliminado_en: "2026-12-20T10:00:00Z", actualizado_en: "2026-12-20T10:00:00Z",
+    sincronizado_en: "2026-12-20T10:00:00Z",
+  };
+  assert.equal(decisionExistente(porSync, "2026-12-22T10:00:00Z"), "actualizar");
+  // Vivo: gana el más reciente; una serie del hub la manda el hub.
+  const vivo = { actualizado_en: "2026-12-20T10:00:00Z", sincronizado_en: "2026-12-20T10:00:00Z" };
+  assert.equal(decisionExistente(vivo, "2026-12-22T10:00:00Z"), "actualizar");
+  assert.equal(decisionExistente(vivo, "2026-12-19T10:00:00Z"), "saltar");
+  assert.equal(decisionExistente({ ...vivo, recurrencia_freq: "semanal" }, "2027-01-01T00:00:00Z"), "saltar");
+});
+
+test("un borrado masivo en Matix no se manda a Google", () => {
+  assert.equal(retenerBorradoGoogle(1), false);
+  assert.equal(retenerBorradoGoogle(LIMITE_BORRADO_GOOGLE), false);
+  assert.equal(retenerBorradoGoogle(LIMITE_BORRADO_GOOGLE + 1), true);
+  assert.equal(retenerBorradoGoogle(717), true);
 });

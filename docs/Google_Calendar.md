@@ -50,6 +50,14 @@ La app la llama con `GoogleRepositorySupabase` (flag `calendario`).
   varios días guarda su último día. Un 5xx del refresh no pide reconectar;
   solo el 400/401. El primer sync tras conectar corre en segundo plano.
   Medido: primer sync tras el arreglo 22 s, el siguiente 4 s sin cambios.
+- 26-dic-2026 (en el repo, SIN desplegar): lo que Gian manda a la papelera de
+  Matix ya no revive aunque el evento cambie en Google (`decisionExistente`);
+  solo revive lo que el propio sync mandó a la papelera porque se borró en
+  Google y luego se restauró allá. Freno: si hay más de 25 borrados pendientes
+  (papelera ligada o lápidas) el sync no borra nada en Google y lo informa en
+  `retenidos_en_papelera`. Ese día había 717 en la papelera ligados a Google
+  (678 ocurrencias de rutinas, Flambo y Catch-up): con la versión desplegada,
+  el próximo sync las borraría una por una en el Google de Gian.
 - 16-dic-2026: empuje inmediato. Cada cambio de evento guardado en Matix (UI o
   comando; el gancho es `EventosRepository.alCambiar`) llama a la acción
   `subir` de la función, que manda a Google solo lo pendiente del hub con el

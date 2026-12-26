@@ -17,6 +17,7 @@ import '../../cursos/domain/curso.dart';
 import '../../cursos/domain/sesion_clase.dart';
 import '../../google/presentation/indicador_sync_google.dart';
 import '../../universidad/providers/universidad_providers.dart';
+import '../domain/titulo_visible.dart';
 import '../domain/choque.dart';
 import '../domain/evento.dart';
 import '../domain/recurrencia.dart';
@@ -460,7 +461,7 @@ class _ListaDelDia extends StatelessWidget {
         _Fila(
           inicio: e.iniciaEn.toLocal(),
           fin: e.terminaEn?.toLocal(),
-          titulo: e.titulo,
+          titulo: tituloVisible(e.titulo),
           subtitulo: e.ubicacion,
           color: color,
           esClase: false,
@@ -481,7 +482,7 @@ class _ListaDelDia extends StatelessWidget {
         _Fila(
           inicio: occ,
           fin: duracion == null ? null : occ.add(duracion),
-          titulo: e.titulo,
+          titulo: tituloVisible(e.titulo),
           subtitulo: e.ubicacion,
           color: color,
           esClase: false,
@@ -648,7 +649,7 @@ class _ListaDelDia extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                f.titulo,
+                                tituloVisible(f.titulo),
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -936,7 +937,7 @@ class _DiaSemanaSeccion extends ConsumerWidget {
         items.add(
           _ItemSemana(
             inicio: e.iniciaEn.toLocal(),
-            titulo: e.titulo,
+            titulo: tituloVisible(e.titulo),
             color: color,
             todoElDia: e.todoElDia,
             evento: e,
@@ -952,7 +953,7 @@ class _DiaSemanaSeccion extends ConsumerWidget {
           items.add(
             _ItemSemana(
               inicio: occ,
-              titulo: e.titulo,
+              titulo: tituloVisible(e.titulo),
               color: color,
               todoElDia: e.todoElDia,
               evento: e,
@@ -1075,7 +1076,7 @@ class _ItemSemanaTile extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              item.titulo,
+              tituloVisible(item.titulo),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 13.5, color: MatixColors.text),
