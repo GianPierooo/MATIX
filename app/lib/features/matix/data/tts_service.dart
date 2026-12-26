@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show ValueNotifier, debugPrint;
 import 'package:flutter_tts/flutter_tts.dart';
 
 import 'voz_config.dart';
@@ -45,6 +45,32 @@ abstract class VozDispositivo {
 class VozDispositivoFlutterTts implements VozDispositivo {
   VozDispositivoFlutterTts({VozPrefs? prefs}) : _prefs = prefs ?? VozPrefs();
 
+  /// Matix está hablando en alguna parte de la app: los efectos callan y el
+  /// ambiente baja. Es de todas las instancias porque el motor es uno solo.
+  static final ValueNotifier<bool> hablando = ValueNotifier(false);
+
+  /// Por si el motor nunca avisa que terminó.
+  static Timer? _seguroHabla;
+
+  static void _habla(String texto) {
+    _seguroHabla?.cancel();
+    _seguroHabla = Timer(_tope(texto) * 1.5, _callo);
+    hablando.value = true;
+  }
+
+  static void _callo() {
+    _seguroHabla?.cancel();
+    _seguroHabla = null;
+    hablando.value = false;
+  }
+
+  /// Cuánto puede durar una frase: ~12 letras por segundo y margen.
+  static Duration _tope(String texto) =>
+      Duration(milliseconds: (texto.length * 90).clamp(2000, 60000));
+
+  /// La última frase pedida, para volver a marcarla cuando arranca.
+  static String _frase = '';
+
   final VozPrefs _prefs;
   FlutterTts? _instancia;
   FlutterTts get _tts => _instancia ??= FlutterTts();
@@ -76,11 +102,15 @@ class VozDispositivoFlutterTts implements VozDispositivo {
   void _instalarHandlers() {
     if (_handlersListos) return;
     void resolver() {
+      _callo();
       final c = _finHabla;
       if (c != null && !c.isCompleted) c.complete();
       _finHabla = null;
     }
 
+    // El "cortada" de la frase anterior puede llegar con la nueva ya pedida:
+    // al arrancar la nueva se vuelve a marcar.
+    _tts.setStartHandler(() => _habla(_frase));
     _tts.setCompletionHandler(resolver);
     _tts.setCancelHandler(resolver);
     _tts.setErrorHandler((_) => resolver());
@@ -205,9 +235,13 @@ class VozDispositivoFlutterTts implements VozDispositivo {
       // En modo FLUSH `stop()` no haría falta, pero algunos motores no respetan
       // el queueMode al pie de la letra; con esto garantizamos interrupción.
       await _tts.stop();
+      _habla(_frase = texto);
       final r = await _tts.speak(texto);
-      return r == null || r == 1;
+      final ok = r == null || r == 1;
+      if (!ok) _callo();
+      return ok;
     } catch (e) {
+      _callo();
       debugPrint('[tts][dispositivo] speak falló: $e');
       return false;
     }
@@ -222,22 +256,22 @@ class VozDispositivoFlutterTts implements VozDispositivo {
       }
       await _tts.stop();
       final fin = _finHabla = Completer<void>();
+      _habla(_frase = texto);
       final r = await _tts.speak(texto);
       if (r != null && r != 1) {
         _finHabla = null;
+        _callo();
         return false;
       }
       // Espera a que el handler de completion resuelva. Tope de seguridad por
-      // si el motor no dispara el handler (algún OEM): estimamos ~12 chars/s y
-      // dejamos margen, capado a 60s, para no colgar el flujo manos-libres.
-      final tope = Duration(
-        milliseconds: (texto.length * 90).clamp(2000, 60000),
-      );
-      await fin.future.timeout(tope, onTimeout: () {});
+      // si el motor no dispara el handler (algún OEM), para no colgar el flujo
+      // manos-libres.
+      await fin.future.timeout(_tope(texto), onTimeout: () {});
       return true;
     } catch (e) {
       debugPrint('[tts][dispositivo] hablarYEsperar falló: $e');
       _finHabla = null;
+      _callo();
       return false;
     }
   }
@@ -248,6 +282,7 @@ class VozDispositivoFlutterTts implements VozDispositivo {
     try {
       await _instancia!.stop();
     } catch (_) {}
+    _callo();
     // Resuelve cualquier `hablarYEsperar` en curso (el stop no siempre dispara
     // el cancel handler en todos los motores).
     final c = _finHabla;
