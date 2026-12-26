@@ -21,6 +21,7 @@ import '../domain/estimar_dormido.dart';
 import '../domain/horario_sueno.dart';
 import '../domain/registro_sueno.dart';
 import '../providers/sueno_providers.dart';
+import '../../modo_cama/presentation/modo_cama_screen.dart' show abrirModoCama;
 import 'hora_dormir.dart';
 
 /// Sueño como pantalla suelta (mientras llega la carcasa de Cuerpo).
@@ -123,6 +124,7 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
               _CompletarCard(horario: h, noches: n, faltan: viejas),
             _Ahora(horario: h, noches: n, ahora: ahora),
             const _AjusteCard(),
+            const _ModoCamaCard(),
             _Semana(horario: h, noches: n, ahora: ahora),
             const _AlarmaCard(),
             if (SaludNativa.soportado) const _SaludCard(),
@@ -848,6 +850,34 @@ class _ParaLevantarte extends StatelessWidget {
         ],
         const SizedBox(height: 4),
       ],
+    );
+  }
+}
+
+/// Entrada al Modo cama (prueba): conversar con Matix echado en la cama.
+class _ModoCamaCard extends StatelessWidget {
+  const _ModoCamaCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Tarjeta(
+      child: Row(
+        children: [
+          const Icon(Icons.bed_outlined),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Modo cama: la hora, lo de mañana y Matix para conversar, '
+              'con la pantalla oscura.',
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonal(
+            onPressed: () => abrirModoCama(context),
+            child: const Text('Abrir'),
+          ),
+        ],
+      ),
     );
   }
 }

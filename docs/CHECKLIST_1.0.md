@@ -269,6 +269,8 @@ hay y qué falta.
 - [ ] Probar en teléfono la alarma reforzada: la suma y "Apagar sin la suma"
   en Android; "¿Sigues de pie?" a los 5 min en Android y en iPhone con iOS 26;
   posponer 0 a 3 veces.
+- [ ] Probar el Modo cama en el teléfono (docs/Modo_Cama.md, "Lo que solo se
+  puede comprobar en un teléfono").
 - ⚠️ Notificaciones locales (13-dic-2026): probar en el Honor y en el iPhone
   (recordatorio a la hora, Hecho y Posponer con la app cerrada, reinicio del
   teléfono, tocar abre la tarea; "Ya pagué" con la app cerrada, avisos

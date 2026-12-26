@@ -842,6 +842,11 @@
 > (Android hasta 3 veces si no responde; iPhone con iOS 26 una vez). En
 > iPhone no hay suma: el botón de apagar de AlarmKit es del sistema. Antes de
 > iOS 26 solo hay avisos, sin estas opciones. No probado en teléfono.
+> Modo cama (prueba, rama sueno/modo-cama): pantalla negra con la hora, lo de
+> mañana y Matix tenue, espejo y girar 180°, atenuar y mover contra el
+> quemado; conversación por turnos con el asistente de siempre (nunca escucha
+> mientras habla), "me voy a dormir", cierre del día hablado y lo que suele
+> pedir a esa hora aprendido solo en el teléfono. docs/Modo_Cama.md.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración
