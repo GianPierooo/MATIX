@@ -407,6 +407,38 @@ void main() {
     expect(find.text('Super Norte va en Mercado'), findsOneWidget);
   });
 
+  for (final conChat in [true, false]) {
+    testWidgets('el chat se pausa aparte, con todo pausado (sabe: $conChat)', (
+      t,
+    ) async {
+      final c = await abrir(
+        t,
+        const LoQueSabeScreen(),
+        movimientos: const [],
+        tareas: const [],
+        conChat: conChat,
+        memoria: Memoria(
+          pausaTotal: true,
+          pausadas: {if (!conChat) AreaAprender.chat},
+        ),
+      );
+      if (conChat) {
+        await t.scrollUntilVisible(find.text('Pausar'), 200);
+        await t.tap(find.text('Pausar'));
+        await t.pumpAndSettle();
+        expect(guardada(c).pausadas, {AreaAprender.chat});
+      }
+      expect(
+        find.text('En pausa: no uso ni aprendo tus palabras.'),
+        findsOneWidget,
+      );
+      await t.tap(find.text('Reanudar'));
+      await t.pumpAndSettle();
+      expect(guardada(c).pausadas, isEmpty);
+      expect(guardada(c).pausaTotal, isTrue, reason: 'la general no cambia');
+    });
+  }
+
   testWidgets('la frase de la semana se responde y no vuelve', (t) async {
     final c = await abrir(t, const LoQueSabeScreen());
     expect(find.textContaining('Noté que'), findsOneWidget);

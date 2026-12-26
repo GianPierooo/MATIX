@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/aprender/aprender_providers.dart';
+import '../../../core/aprender/memoria.dart';
 import '../../../core/aprender/motor.dart';
 import '../../../core/aprender/sabido.dart';
 import '../../../theme/area_colors.dart';
@@ -21,8 +22,13 @@ class LoQueSabeScreen extends ConsumerStatefulWidget {
   ConsumerState<LoQueSabeScreen> createState() => _LoQueSabeScreenState();
 }
 
-/// Las áreas que cuentan con el motor común y por eso se pueden pausar.
-const _pausables = {AreaAprender.plata, AreaAprender.tareas};
+/// Las áreas que se pueden pausar.
+const _pausables = {AreaAprender.plata, AreaAprender.tareas, AreaAprender.chat};
+
+/// Si el botón de pausa del área manda. El chat va aparte: la pausa general
+/// no lo toca, así que su botón vale siempre.
+bool _conBoton(AreaAprender a, Memoria m) =>
+    _pausables.contains(a) && (a == AreaAprender.chat || !m.pausaTotal);
 
 /// Cuántas se ven de un área antes de "Ver las demás".
 const _aLaVista = 5;
@@ -158,10 +164,7 @@ class _LoQueSabeScreenState extends ConsumerState<LoQueSabeScreen> {
     final areas = [
       for (final a in AreaAprender.values)
         if (todo.any((s) => s.area == a) ||
-            (_leida &&
-                !memoria.pausaTotal &&
-                _pausables.contains(a) &&
-                memoria.estaPausada(a)))
+            (_leida && _conBoton(a, memoria) && memoria.pausadas.contains(a)))
           a,
     ];
 
@@ -214,7 +217,8 @@ class _LoQueSabeScreenState extends ConsumerState<LoQueSabeScreen> {
               ),
             )
           else
-            for (final a in areas) ..._area(a, todo, memoria.estaPausada(a)),
+            for (final a in areas)
+              ..._area(a, todo, memoria.pausadas.contains(a)),
           const _Rotulo('CÓMO APRENDO'),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -265,8 +269,7 @@ class _LoQueSabeScreenState extends ConsumerState<LoQueSabeScreen> {
     final abierta = _abiertas.contains(a) || suyos.length <= _aLaVista + 1;
     final visibles = abierta ? suyos : suyos.take(_aLaVista).toList();
     // Con la pausa general, el interruptor de abajo es el que manda.
-    final conPausa =
-        _pausables.contains(a) && !ref.read(memoriaAprenderProvider).pausaTotal;
+    final conPausa = _conBoton(a, ref.read(memoriaAprenderProvider));
     return [
       _Rotulo(
         a.nombre.toUpperCase(),
@@ -279,11 +282,12 @@ class _LoQueSabeScreenState extends ConsumerState<LoQueSabeScreen> {
               ),
       ),
       if (pausada && conPausa)
-        _Nota(
-          a == AreaAprender.plata
-              ? 'En pausa: no miro ni propongo nada de tu plata.'
-              : 'En pausa: no miro a qué hora terminas tus tareas.',
-        ),
+        _Nota(switch (a) {
+          AreaAprender.plata =>
+            'En pausa: no miro ni propongo nada de tu plata.',
+          AreaAprender.chat => 'En pausa: no uso ni aprendo tus palabras.',
+          _ => 'En pausa: no miro a qué hora terminas tus tareas.',
+        }),
       for (final s in visibles)
         _Tarjeta(
           key: ValueKey(s.id),
@@ -469,8 +473,7 @@ class _Nota extends StatelessWidget {
             style: TextStyle(fontSize: 13, color: MatixColors.muted),
           ),
         ),
-        if (boton != null)
-          TextButton(onPressed: onBoton, child: Text(boton!)),
+        if (boton != null) TextButton(onPressed: onBoton, child: Text(boton!)),
       ],
     ),
   );
