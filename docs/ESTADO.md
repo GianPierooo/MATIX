@@ -580,6 +580,27 @@
 > el cerebro está apagado (`lectura_local.dart`). Nada se guarda sin pasar
 > por la hoja de revisión. Falta: probarlo en el teléfono con fotos reales.
 >
+> PDF en el teléfono, SIN IA ni servidor (26-dic-2026): el menú de adjuntar
+> del chat trae "PDF" y Matix aparece en Compartir / Abrir con (Android:
+> intent-filter application/pdf; iPhone: CFBundleDocumentTypes, sin firma ni
+> extensión nueva). Se lee con lo del sistema, 0 MB extra: PDFKit en iPhone y
+> PdfRenderer en Android (texto con posición en Android 15+; en 14 o menos
+> toda página va al OCR). Página por página: si trae texto legible se usa,
+> si no (escaneada) se pasa a imagen y la lee ML Kit; avance con Cancelar.
+> Clave pedida y nunca guardada (en Android 14 o menos un PDF con clave da
+> un mensaje claro), tope de 50 MB y de 30 páginas por tramo (eliges
+> cuáles), dañado o vacío con mensaje y salida. Columnas y tablas se rearman
+> por filas (`domain/renglones.dart`); lo entendido va a la misma pantalla
+> de la foto (editable, con tipo corregible) y nada se guarda sin
+> confirmar. Estado de cuenta o lista de movimientos: tabla revisable
+> (`revision_movimientos_screen.dart`) con quitar filas, gasto/ingreso, y
+> lo ya registrado sin marcar (`domain/estado_cuenta.dart`: 1,234.50 /
+> 1.234,50, S/ y US$, dd/mm, signo por saldo o CR). Apunte con título (el
+> nombre del PDF). Las fotos usan el mismo rearmado por renglones (foto
+> girada enderezada) y avisan si salió borrosa o con dos boletas. Probado
+> con PDF inventados (`tools/pdf_prueba/generar_pdfs.py`); el lector nativo
+> solo lo compila el CI: falta probarlo en el teléfono.
+>
 > Finanzas "más dinámico y simple" (13-dic-2026): el botón + abre "Anotar
 > gasto": escribes el monto y tocas la categoría (sugerida por el comercio,
 > un monto parecido o la última vez; `categoriasSugeridas` en

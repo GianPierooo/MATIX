@@ -210,6 +210,12 @@ estado" — para que el dueño NO dependa de un advisor externo para saber qué
 hay y qué falta.
 
 ### Validación en device estable
+- ⚠️ PDF (26-dic-2026): probar en el teléfono adjuntar un PDF desde el chat
+  y compartirlo desde otra app (Android y iPhone, con la app abierta y
+  cerrada); un estado de cuenta real con texto, uno escaneado, uno con
+  clave (en Android 16), uno de más de 30 páginas con Cancelar a la mitad, y
+  que la tabla marque como "Ya registrado" lo que ya está en Plata. Fotos:
+  una tabla, una girada, una borrosa y dos boletas juntas.
 - ⚠️ Entreno (13-dic-2026): probar en el teléfono un plan listo,
   un entreno en vivo completo con el descanso avisando con la pantalla
   apagada, subir de nivel, un box con campanas con el teléfono bloqueado y
