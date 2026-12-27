@@ -23,7 +23,12 @@ class LoQueSabeScreen extends ConsumerStatefulWidget {
 }
 
 /// Las áreas que se pueden pausar.
-const _pausables = {AreaAprender.plata, AreaAprender.tareas, AreaAprender.chat};
+const _pausables = {
+  AreaAprender.plata,
+  AreaAprender.tareas,
+  AreaAprender.avisos,
+  AreaAprender.chat,
+};
 
 /// Si el botón de pausa del área manda. El chat va aparte: la pausa general
 /// no lo toca, así que su botón vale siempre.
@@ -222,7 +227,7 @@ class _LoQueSabeScreenState extends ConsumerState<LoQueSabeScreen> {
           const _Rotulo('CÓMO APRENDO'),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            title: const Text('Aprender de tu plata y tus horas'),
+            title: const Text('Aprender de tu plata, tus horas y tus avisos'),
             subtitle: const Text(
               'Apagado no miro ni propongo. Lo del chat va aparte',
             ),
@@ -286,6 +291,9 @@ class _LoQueSabeScreenState extends ConsumerState<LoQueSabeScreen> {
           AreaAprender.plata =>
             'En pausa: no miro ni propongo nada de tu plata.',
           AreaAprender.chat => 'En pausa: no uso ni aprendo tus palabras.',
+          AreaAprender.avisos =>
+            'En pausa: tus avisos suenan como siempre y no te pregunto si '
+                'los bajo.',
           _ => 'En pausa: no miro a qué hora terminas tus tareas.',
         }),
       for (final s in visibles)

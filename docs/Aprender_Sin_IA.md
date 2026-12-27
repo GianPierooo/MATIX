@@ -9,6 +9,7 @@ se repite, pesa más lo reciente y pide confirmación.
 |---|---|---|---|
 | Categoría y cuenta de cada comercio | `finanzas/domain/aprendido_plata.dart` (motor) | No se copia: se cuenta de `movimientos` | Lo que Matix sabe de ti |
 | Hora real en que terminas cada tipo de tarea | `tareas/domain/aprendido_tareas.dart` (motor) | No se copia: se cuenta de `tareas` | Lo que Matix sabe de ti |
+| Qué aviso automático no atiendes y qué respondiste a "¿Bajo este aviso?" | `avisos/domain/aprender_avisos.dart` (motor) y `core/notificaciones/memoria_avisos.dart` | Las veces que sonó: `matix.notif.cuentas`. Lo que respondiste: la memoria común | Lo que Matix sabe de ti |
 | Lo que decides sobre lo anterior (sí, no, corregir, olvidar, pausar) | `core/aprender/memoria.dart` | Solo en el teléfono (`matix_aprender_v1`) | Lo que Matix sabe de ti |
 | Cuánto te toman las cosas, franjas, preguntas que saltas | `asistente/conversar/habitos.dart` | `asistente_habitos` (0124) y copia local | Lo que Matix sabe de ti |
 | Correcciones del chat (nombres, am o pm) | `asistente/aprendizaje/` | `asistente_alias` (0110) y copia local | Lo que Matix sabe de ti |
@@ -52,6 +53,16 @@ semana o más; aquí el peso baja de a pocos.
 Ya conectado: la ruta `aprender` (`main.dart`), la fila en Más y la frase de la
 semana en Hoy (`avisosAprenderProvider`). Sale solo el día en que Matix la dice y
 va con `soloHoy`: ni notificación, ni bandeja, ni widget.
+
+Avisos (NOTIFICACIONES): cada aviso Normal automático que sonó es una señal
+"atendido" o "ignorado" del tema `avisos|aviso|<tipo>`. Con `concluir` y las
+últimas 5 (Android) u 8 (iPhone) todas ignoradas, la bandeja pregunta una vez.
+Lo que respondes va con `corregir` (callado, `mover:<min>` o `igual`) y es lo
+único que cambia un aviso: el motor nunca baja nada solo, y lo Importante o
+Urgente no se cuenta. En pausa los avisos suenan como siempre. Si olvidas uno,
+vuelve a contar de cero y puede preguntar otra vez. Lo respondido en la ronda 3
+(`matix.notif.aprendido` y `matix.notif.preguntados`) pasa una sola vez con
+`MemoriaAprenderNotifier.migrar`.
 
 El chat se pausa aparte, con su propio botón: `pausadas` contiene `chat`. La pausa
 general no lo toca.

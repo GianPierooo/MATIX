@@ -350,6 +350,7 @@ List<Disparo> semanaCompleta({
   Set<int> feriados = const {},
   bool vacio = false,
   List<SolicitudAviso> extra = const [],
+  Map<String, AjusteAprendido> aprendido = const {},
 }) {
   final fuera = <Disparo>[];
   final abre = [
@@ -389,6 +390,7 @@ List<Disparo> semanaCompleta({
           : franjasOcupado(eventosSemana(feriados: feriados)),
       // Lo que ya sonó hoy (de la pasada anterior) cuenta para el tope.
       pasados: pasados,
+      aprendido: aprendido,
     );
     if (ajustar != null) lista = ajustar(lista, ahora);
     for (final s in lista) {
