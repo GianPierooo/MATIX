@@ -296,8 +296,8 @@ class _LoQueSabeScreenState extends ConsumerState<LoQueSabeScreen> {
             'En pausa: tus avisos suenan como siempre y no te pregunto si '
                 'los bajo.',
           AreaAprender.sueno =>
-            'En pausa: no miro a qué hora te acuestas ni lo que pides en la '
-                'cama. Sin plan gradual: la rutina va a tu hora guardada.',
+            'En pausa: no anoto ni te sugiero lo que pides en la cama. Tu '
+                'plan de sueño y tus avisos de la noche siguen igual.',
           _ => 'En pausa: no miro a qué hora terminas tus tareas.',
         }),
       for (final s in visibles)

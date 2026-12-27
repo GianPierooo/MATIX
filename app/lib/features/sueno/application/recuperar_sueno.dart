@@ -140,12 +140,9 @@ PrimeroManana? primeroDe(List<Evento> eventosManana) {
 /// suficientes). Solo sugiere: el horario guardado no cambia.
 final ajusteSuenoProvider = FutureProvider<AjusteSueno?>((ref) async {
   final horario = await ref.watch(horarioSuenoProvider.future);
-  final todas = await ref.watch(nochesSuenoProvider.future);
-  // Con el aprendizaje común: en pausa no hay plan gradual; lo olvidado no
-  // cuenta. Hasta leer tus decisiones no se arma nada a ciegas.
-  await ref.read(memoriaAprenderProvider.notifier).listo;
-  final noches = nochesParaAprender(todas, ref.watch(memoriaAprenderProvider));
-  if (noches == null) return null;
+  // El plan lo pediste tú y sale de tus noches registradas: pausar u olvidar
+  // lo aprendido no lo toca. Solo cambia con lo que cambies en Sueño.
+  final noches = await ref.watch(nochesSuenoProvider.future);
   return ajusteSueno(
     horario: horario,
     noches: noches,
@@ -254,7 +251,11 @@ class AccionesRecuperar {
 final sabidoSuenoProvider = Provider<List<Sabido>>((ref) {
   final memoria = ref.watch(memoriaAprenderProvider);
   return [
-    ...sabidoSueno(ref.watch(ajusteSuenoProvider).valueOrNull),
+    ...sabidoSueno(
+      ref.watch(ajusteSuenoProvider).valueOrNull,
+      memoria,
+      DateTime.now(),
+    ),
     ...sabidoCama(
       ref.watch(loAprendidoCamaProvider).valueOrNull ?? const [],
       memoria,

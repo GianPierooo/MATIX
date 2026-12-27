@@ -950,9 +950,10 @@
 > las siguientes con la hora guardada hasta que la app recalcule.
 > Sueño y el Modo cama aprenden con el motor común (`core/aprender`): en "Lo
 > que Matix sabe de ti" sale el área Sueño con la hora en que te acuestas y lo
-> que pides en la cama; se corrige la hora del pedido, se olvida y se pausa
-> (en pausa no hay plan gradual y la rutina va a tu hora guardada). Migración
-> local sin preguntar: el interruptor viejo del Modo cama pasa a la pausa.
+> que pides en la cama; se corrige la hora del pedido, se olvida y se pausa.
+> La pausa solo corta lo de la cama: el plan gradual y la rutina siguen igual
+> con pausa, con todo en pausa y tras olvidar. Migración local sin preguntar:
+> el interruptor viejo del Modo cama pasa a la pausa.
 > Bancos sellados sin excepción y sin errores en silencio.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño

@@ -89,8 +89,8 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 - ✅ La rutina de la noche sigue la meta del plan gradual y se programa 4
   noches adelante (SUEÑO, 26-dic-2026).
 - ✅ Sueño y Modo cama con el aprendizaje común (26-dic-2026): se ven, se
-  olvidan y se pausan en Lo que Matix sabe de ti. Falta verlo en el teléfono:
-  pausar Sueño y comprobar que la rutina vuelve a la hora guardada.
+  olvidan y se pausan en Lo que Matix sabe de ti; la pausa no toca el plan
+  gradual ni la rutina. Falta verlo en el teléfono.
 - ✅ Widgets de pantalla de inicio Android (16-dic-2026): Anotar, Hoy,
   Próximo, Plata, Sueño, Agua y comida, Metas y Pregúntale a Matix, con
   botones que actúan sin abrir la app (cola local + subida en segundo plano).

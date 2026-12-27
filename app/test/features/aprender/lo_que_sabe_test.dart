@@ -464,7 +464,8 @@ void main() {
     expect(find.text(acostarse), findsOneWidget);
     await _foto(t, 'sabe_sueno');
 
-    // Pausar Sueño: se calla y el plan gradual se detiene.
+    final plan = await c.read(ajusteSuenoProvider.future);
+    // Pausar Sueño: se calla lo de la cama; el plan sigue igual.
     final pausar = find.descendant(
       of: find.ancestor(of: find.text('SUEÑO'), matching: find.byType(Row)),
       matching: find.text('Pausar'),
@@ -472,8 +473,10 @@ void main() {
     await t.tap(pausar.first);
     await t.pumpAndSettle();
     expect(find.text(enCama), findsNothing);
-    expect(find.textContaining('Sin plan gradual'), findsOneWidget);
-    expect(await c.read(ajusteSuenoProvider.future), isNull);
+    expect(find.text(acostarse), findsNothing);
+    expect(find.textContaining('plan de sueño y tus avisos'), findsOneWidget);
+    final enPausa = await c.read(ajusteSuenoProvider.future);
+    expect(enPausa!.metaHoy, plan!.metaHoy);
     await _foto(t, 'sabe_sueno_pausa');
     await t.tap(find.text('Reanudar'));
     await t.pumpAndSettle();

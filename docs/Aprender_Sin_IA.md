@@ -16,7 +16,7 @@ se repite, pesa más lo reciente y pide confirmación.
 | Frases enseñadas a mano | `features/atajos/` | `atajos_aprendidos` (0060) y copia local | Atajos, una por una |
 | Categoría de lo capturado solo | disparador de `0081` y reglas de Plata | `movimientos`, `fin_captura_reglas` | Reglas de captura |
 | Lo que pides en el Modo cama y a qué hora | `modo_cama/domain/aprendizaje_cama.dart` (motor, `Regla.hora()`) | Los pedidos, solo en el teléfono (`modo_cama_aprendido_v1`) | Lo que Matix sabe de ti (Sueño) |
-| Hora en que te acuestas (plan gradual) | `sueno/domain/aprendido_sueno.dart` (de tus noches; no se corrige a mano) | No se copia: sale de tus noches | Lo que Matix sabe de ti (Sueño); en pausa no hay plan gradual |
+| Hora en que te acuestas (solo se muestra) | `sueno/domain/aprendido_sueno.dart` (la del plan gradual, de tus noches; no se corrige a mano) | No se copia: sale de tus noches | La X o la pausa solo la ocultan; el plan gradual y la rutina no cambian |
 
 La duración de las tareas ya se aprendía en `habitos.dart`; no se repitió.
 
@@ -70,9 +70,10 @@ general no lo toca.
 
 Pendiente de otras sesiones:
 
-- Ninguno de SUEÑO: el modo cama ya usa `concluir`, y la hora en que te
-  acuestas respeta la pausa y el olvido. Lo aprendido solo sugiere: nunca
-  cambia sola la hora de una alarma ni tu objetivo de sueño.
+- Ninguno de SUEÑO: el modo cama ya usa `concluir`. El plan gradual lo pidió
+  Gian y sale de sus noches registradas: ni la pausa (de Sueño o de todo) ni
+  olvidar lo tocan, y lo aprendido nunca cambia la alarma ni el objetivo de
+  sueño. La pausa de Sueño solo corta lo de la cama (anotar y sugerir).
 
 ## Medición
 

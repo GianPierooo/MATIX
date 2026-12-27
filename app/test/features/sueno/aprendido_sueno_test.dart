@@ -8,6 +8,8 @@ import 'package:matix/core/aprender/motor.dart';
 import 'package:matix/core/comandos/fechas_es.dart';
 import 'package:matix/features/aprender/providers/lo_que_sabe_providers.dart';
 import 'package:matix/features/modo_cama/data/lo_aprendido_cama.dart';
+import 'package:matix/features/sueno/application/acciones_sueno.dart'
+    show nochesDeRutina;
 import 'package:matix/features/sueno/application/recuperar_sueno.dart';
 import 'package:matix/features/sueno/domain/aprendido_sueno.dart';
 import 'package:matix/features/sueno/domain/horario_sueno.dart';
@@ -136,53 +138,100 @@ void main() {
     });
   });
 
-  group('la hora en que te acuestas (plan gradual)', () {
-    test('se ve, sin corregir a mano, y no toca tu objetivo', () async {
+  group('el plan gradual no depende de lo aprendido', () {
+    /// El plan y las horas de la rutina de las próximas noches, para comparar.
+    Future<List<DateTime>> planYRutina(ProviderContainer c) async {
+      final plan = (await c.read(ajusteSuenoProvider.future))!;
+      final rutina = nochesDeRutina(
+        HorarioSueno({}),
+        plan,
+        DateTime.now().toUtc(),
+      );
+      return [plan.metaHoy, plan.objetivo, for (final n in rutina) n.inicio];
+    }
+
+    Future<void> cambiar(
+      ProviderContainer c,
+      Future<void> Function(MemoriaAprenderNotifier m) f,
+    ) async {
+      final m = c.read(memoriaAprenderProvider.notifier);
+      await m.listo;
+      await f(m);
+      c.invalidate(ajusteSuenoProvider);
+    }
+
+    test(
+      'igual con Sueño en pausa, con todo en pausa y tras olvidar',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final c = contenedor(noches(5));
+        final antes = await planYRutina(c);
+        // Lo aprendido arma la meta; tu objetivo sigue a las 10 pm.
+        expect(minutoLima(antes[1]), 22 * 60);
+
+        for (final paso in <Future<void> Function(MemoriaAprenderNotifier)>[
+          (m) => m.pausar(AreaAprender.sueno, true),
+          (m) => m.pausarTodo(true),
+          (m) async {
+            await m.pausarTodo(false);
+            await m.pausar(AreaAprender.sueno, false);
+            await m.olvidar(temaAcostarse);
+          },
+          (m) => m.olvidarTodo(),
+        ]) {
+          await cambiar(c, paso);
+          expect(await planYRutina(c), antes);
+        }
+      },
+    );
+
+    test('igual tras migrar con el interruptor viejo apagado', () async {
       SharedPreferences.setMockInitialValues({});
+      final antes = await planYRutina(contenedor(noches(5)));
+      SharedPreferences.setMockInitialValues({kAprenderCamaViejo: false});
       final c = contenedor(noches(5));
-      final plan = await c.read(ajusteSuenoProvider.future);
-      expect(plan, isNotNull);
-      // Lo aprendido arma la meta de la noche; tu objetivo sigue a las 10 pm.
-      expect(minutoLima(plan!.objetivo), 22 * 60);
-      final s = sabidoSueno(plan).single;
+      await c.read(loAprendidoCamaProvider.future);
+      expect(
+        c.read(memoriaAprenderProvider).estaPausada(AreaAprender.sueno),
+        isTrue,
+      );
+      c.invalidate(ajusteSuenoProvider);
+      expect(await planYRutina(c), antes);
+    });
+  });
+
+  group('la tarjeta "Estos días te acuestas…" (solo informativa)', () {
+    final ahora = DateTime.utc(2026, 12, 26, 15);
+
+    test('se ve con el porqué y no se corrige a mano', () async {
+      SharedPreferences.setMockInitialValues({});
+      final plan = await contenedor(noches(5)).read(ajusteSuenoProvider.future);
+      final s = sabidoSueno(plan, const Memoria(), ahora).single;
       expect(s.texto, 'Estos días te acuestas cerca de la 1 am');
-      expect(s.porque, contains('tu objetivo no cambia'));
+      expect(s.porque, contains('Quitarla de aquí no cambia el plan'));
       expect(s.sePuedeCorregir, isFalse);
       expect(s.pregunta, isNull);
     });
 
-    test('en pausa no hay plan gradual; al reanudar vuelve', () async {
+    test('la pausa y la X solo la ocultan (la X por 30 días)', () async {
       SharedPreferences.setMockInitialValues({});
-      final c = contenedor(noches(5));
-      await c.read(memoriaAprenderProvider.notifier).listo;
-      await c
-          .read(memoriaAprenderProvider.notifier)
-          .pausar(AreaAprender.sueno, true);
-      expect(await c.read(ajusteSuenoProvider.future), isNull);
-      await c
-          .read(memoriaAprenderProvider.notifier)
-          .pausar(AreaAprender.sueno, false);
-      expect(await c.read(ajusteSuenoProvider.future), isNotNull);
-    });
-
-    test('olvidar: las noches de antes dejan de contar', () async {
-      SharedPreferences.setMockInitialValues({});
-      final c = contenedor(noches(5));
-      await c.read(memoriaAprenderProvider.notifier).listo;
-      await c.read(memoriaAprenderProvider.notifier).olvidar(temaAcostarse);
-      expect(await c.read(ajusteSuenoProvider.future), isNull);
-      expect(sabidoSueno(null), isEmpty);
-    });
-
-    test('olvidar todo también', () {
-      final ahora = DateTime.now().toUtc();
-      final m = const Memoria().olvidarTodo(ahora);
-      expect(nochesParaAprender(noches(5), m), isEmpty);
-      expect(nochesParaAprender(noches(5), const Memoria()), hasLength(5));
+      final plan = await contenedor(noches(5)).read(ajusteSuenoProvider.future);
+      const m = Memoria();
       expect(
-        nochesParaAprender(noches(5), const Memoria(pausaTotal: true)),
-        isNull,
+        sabidoSueno(plan, m.pausar(AreaAprender.sueno, true), ahora),
+        isEmpty,
       );
+      expect(sabidoSueno(plan, m.pausarTodo(true), ahora), isEmpty);
+      final x = m.olvidar(temaAcostarse, ahora);
+      expect(
+        sabidoSueno(plan, x, ahora.add(const Duration(days: 29))),
+        isEmpty,
+      );
+      expect(
+        sabidoSueno(plan, x, ahora.add(const Duration(days: 31))),
+        hasLength(1),
+      );
+      expect(sabidoSueno(null, m, ahora), isEmpty);
     });
   });
 }
