@@ -60,6 +60,13 @@
 > el chat y en la hoja. Sin contestar, la tarjeta espera en Matix y sale en Hoy. Se
 > apaga en Lo que Matix sabe de ti, "Confirmar pagos y deudas antes de guardar". Sin probar en teléfono.
 >
+> **CUENTAS ENTRE VARIOS (26-dic-2026):** «entre Ana y yo le debemos 200 a
+> Luis», «Luis y Ana me deben 100» y «pagué 90 de la cena, somos tres» salen en
+> tarjeta; si no dijiste el reparto, lo pregunta. A ciegas, deudas entre varios
+> de 10 % a 42,5 % bien y en silencio de 11 a 4; relatos con dos cosas juntas
+> casi igual (22,5 % a 25 %). Falta probarlo en el teléfono. Detalle en
+> `docs/Asistente_Sin_IA.md`, 16.
+
 > **CONFIANZA Y RELATOS (26-dic-2026):** la voz mide cuánto de lo dicho quedó
 > explicado. Si cuadra guarda con Deshacer, si no lo muestra antes, y si no lo
 > entiende lo deja en Apuntes como «Por revisar». Lo largo sale en una lista

@@ -48,6 +48,7 @@ const _depila = {
   'viviana', 'wendy', 'yaneth', 'zoila', 'abel', 'abigail', 'adrian', 'aldo',
   'alex', 'alvaro', 'armando', 'augusto', 'benjamin', 'cristina', 'dante',
   'david', 'edgar', 'edwin', 'efrain', 'elvis', 'emilio', 'erick', 'esteban',
+  'brenda', 'dayana', 'kiara', 'noemi', 'evaristo', 'adriano',
   'fabricio', 'federico', 'franco', 'freddy', 'german', 'gino', 'guillermo',
   'henry', 'hector', 'ignacio', 'isabel', 'ismael', 'israel', 'jesus', 'jhon',
   'joel', 'johana', 'jonathan', 'josue', 'julian', 'leonel', 'lorenzo', 'luciana',
@@ -390,7 +391,7 @@ final _debo = RegExp(
 const _hastaMonto =
     r'(?:(?!(?:y|pero|luego|despues|me|le|les|que|entre|con(?!\s+(?:mi\s+tarjeta|la\s+tarjeta|yape|plin))|somos|mitad)\s)[a-z/]+\s+){0,7}?(?=(?:s/\s*)?\d)';
 final _pague = RegExp(
-  '^(?:(?:yo|ya|la|lo)\\s+)*(?:pague|puse|gaste|cancele|yapee|pline[eo]|compre|pedi|saque|acabo\\s+de\\s+pagar)\\s+(?:yo\\s+)?$_hastaMonto',
+  '^(?:(?:yo|ya|la|lo)\\s+)*(?:pague|puse|gaste|cancele|yapee|pline[eo]|compre|pedi|saque|llene|acabo\\s+de\\s+pagar)\\s+(?:yo\\s+)?$_hastaMonto',
 );
 final _laCuenta = RegExp(
   '^(?:(?:la|el|los|las)\\s+[a-z]+(?:\\s+(?:de|del)\\s+(?:la\\s+|el\\s+)?[a-z]+)?\\s+(?:salio|fue|costo|costaron|salieron|fueron|vino|llego)\\s+'
@@ -858,7 +859,7 @@ Compartida? leerCompartida(
 /// Qué fue: "la cuenta del chifa", "la cena", "la gasolina".
 String? _paraQue(String n, String s) {
   final m = RegExp(
-    r'(?:^|\s)(?:pague|puse|gaste|cancele|yapee|pline[eo]|compre|pedi|partimos|dividimos|repartimos|pagamos|compramos|pedimos|alquilamos)\s+(?:yo\s+)?(?:(?:l[oa]s\s+)?(?:s/\s*)?\d[\d.,]*\s*(?:soles\s+)?(?:del?|en|por|para)\s+)?((?!soles|l[oa]s\s+\d|l[oa]s$)[a-z][a-z ]*?)(?=\s+(?:a|por|de|en|que|costo|salio|fue|era)\s+(?:s/\s*)?\d|\s+(?:s/\s*)?\d|\s*$|\s*,)',
+    r'(?:^|\s)(?:pague|puse|gaste|cancele|yapee|pline[eo]|compre|pedi|llene|partimos|dividimos|repartimos|pagamos|compramos|pedimos|alquilamos)\s+(?:yo\s+)?(?:(?:l[oa]s\s+)?(?:s/\s*)?\d[\d.,]*\s*(?:soles\s+)?(?:del?|en|por|para)\s+)?((?!soles|l[oa]s\s+\d|l[oa]s$)[a-z][a-z ]*?)(?=\s+(?:a|por|de|en|que|costo|salio|fue|era)\s+(?:s/\s*)?\d|\s+(?:s/\s*)?\d|\s*$|\s*,)',
   ).firstMatch(n) ??
       RegExp(r'^((?:el|la|los|las)\s+[a-z ]+?)\s+(?:salio|fue|costo|costaron|salieron|fueron)(?![a-z])').firstMatch(n);
   if (m == null) return null;
@@ -906,7 +907,7 @@ String? _paraQue(String n, String s) {
     marca(y.start, y.end);
   }
   // "éramos Tatiana, Joel y yo".
-  final er = RegExp(r'(?<![a-z])(?:somos|eramos|fuimos)\s+').firstMatch(cola);
+  final er = RegExp(r'(?<![a-z])(?:somos|eramos|fuimos|ibamos|estabamos)\s+').firstMatch(cola);
   final quienes = er == null ? null : _lista(s, n, fm + er.end);
   if (quienes != null && quienes.yo) {
     nombres = quienes.nombres;

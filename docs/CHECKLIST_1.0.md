@@ -28,7 +28,11 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 - [x] Confianza y relatos, sin IA (26-dic-2026): lo que no cuadra se ve antes, un relato sale en lista para marcar y lo no entendido queda en Apuntes por revisar. Última medición a ciegas, en silencio por cada 60: cortas de 2 a 1 y relatos de 17 a 3; tarjeta en 1 de 31 cortas claras, sin contar pagos, deudas ni metas.
 - [ ] Probar en el teléfono: las 15 frases, la lista para marcar de un relato y las frases de noche.
 - [x] Voz: «mil 200», «dos mil 300» y «1,200» valen completos en gasto, ingreso, pago, deuda y meta; si no se sabe el monto, tarjeta.
-- [ ] Voz, próxima ronda: en relatos, dos cosas en un mismo trozo y deudas entre varios.
+- [x] Voz: cuentas entre varios, con tarjeta que pregunta el reparto (26-dic-2026).
+- [x] Voz: enseñar una palabra en pausa dice que se usará al reanudar (26-dic-2026).
+- [ ] Voz: probar en el teléfono las cuentas entre varios y los relatos con dos cosas.
+- [ ] Voz, próxima ronda: relatos (solo uno de cada cuatro sale perfecto) y deudas entre varios en dólares.
+- [ ] Decidir: en «Ana me debe la mitad», ¿el gasto queda entero o solo tu parte?
 - [x] Aprende las palabras que oye mal, sin IA (26-dic-2026): sugiere a la primera, cambia a la segunda, se enseña y se olvida hablando. Falta probarlo en el teléfono, sobre todo si pasarle sus nombres al reconocedor ayuda de verdad.
 - [x] Dictado a fondo, sin IA (26-dic-2026): limpieza del ruido, nombres propios del teléfono, señal de duda antes de guardar y micrófono que explica por qué se detuvo. Tres bancos a ciegas: 74,2, 46,7 y 77,5 % (11, 35 y 9 errores en silencio). Falta probarlo en el teléfono: llamada entrante, sin internet, sin permiso y sonidos a la vez.
 - [x] Hora única "1:23 pm" en toda la app, horas de Agenda en una línea, anillo de Sueño con duración y colores del tema sin los de fábrica (23-dic-2026).

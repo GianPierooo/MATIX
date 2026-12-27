@@ -114,7 +114,7 @@ final _corrige = _w(
 );
 
 final _deVarios = _w(
-  r'(?:somos|eramos|fuimos)\s+(?:los\s+)?(?:\d+|[a-z]+\s+[a-z]*\s*y\s+yo)|a\s+medias|mitad|miti|(?:entre|para)\s+(?:los\s+)?\d+|partes\s+iguales|su\s+parte|por\s+cabeza|cada\s+un[oa]\s+(?:me|pone|debe)',
+  r'(?:somos|eramos|fuimos|ibamos|estabamos)\s+(?:los\s+)?(?:\d+|(?:[a-z]+\s+){1,4}y\s+yo)|a\s+medias|mitad|miti|(?:entre|para)\s+(?:los\s+)?\d+|partes\s+iguales|su\s+parte|por\s+cabeza|cada\s+un[oa]\s+(?:me|pone|debe)',
 );
 final _suyoNomas = _w(
   r'invite|invito\s+yo|cada\s+(?:uno|quien|cual)\s+(?:puso|pago|paga)\s+lo\s+su[yo]+|a\s+mitad|la\s+mitad\s+de\s+(?:precio|un)|voy\s+por\s+la\s+mitad',
@@ -309,6 +309,12 @@ Confianza confianzaDe(String original, List<Cosa> cosas, DateTime ahora) {
         tipos.intersection(const {TipoCosa.ingreso, TipoCosa.transferencia, TipoCosa.deuda}).isEmpty) {
       pon('entró plata', 1);
     }
+  }
+
+  // Dos montos y ninguno quedó: preguntar "¿cuánto fue?" pierde lo demás.
+  if (montosDichos(n).length > 1 &&
+      g.any((c) => c.tipo == TipoCosa.gasto && c.monto == null)) {
+    pon('varios montos', 1);
   }
 
   // Suena a cuenta de varios y se iba a guardar como un gasto entero.

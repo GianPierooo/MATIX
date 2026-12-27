@@ -194,7 +194,8 @@ final List<(RegExp, String)> _dictado = [
   ),
   (_re('${_i}el otro (lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)$_f'), r'el próximo $1'),
   // Horas.
-  (_re(r'(\d)\s*([ap])\s*\.?\s*m\b\.?'), r'$1$2m'),
+  // "efraín 50 a mí me tocan 80" no es una hora.
+  (_re(r'(\d)\s*([ap])\s*\.?\s*m(?![\wáéíóúñ])\.?'), r'$1$2m'),
   (_re('${_i}hoy d[ií]a$_f'), 'hoy'),
   (_re('$_i(mañana|manana|hoy) mismo$_f'), r'$1'),
   (_re('${_i}medio d[ií]a$_f'), 'mediodía'),
@@ -830,5 +831,7 @@ String prepararDicho(String texto, DateTime ahora) {
       .trim();
   s = s.replaceFirst(_re('^ya (?=recuérdame$_f)'), '');
   s = aplicarCorrecciones(s);
+  // "Franco 25 nada más": el "nada más" del final no dice nada.
+  s = s.replaceFirst(_re('(?<=\\d(?: soles)?) (?:nada más|nada mas|nomás|nomas)[.]?\$'), '');
   return s.replaceAll(RegExp(r'\s+'), ' ').trim();
 }

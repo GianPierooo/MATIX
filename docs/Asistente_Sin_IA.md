@@ -734,5 +734,40 @@ quedaban bien enteros. Con 60 frases, la diferencia de las cortas (2 a 1) es muy
 palabra y cifra («dos mil 300», «mil 200 con 50», «1,200»); «mil 5» o «mil y 200 en el
 cable» muestran la tarjeta. Pruebas en `mil_y_cifra_test.dart`.
 
-**Sigue flojo:** en relatos, dos cosas en un mismo trozo y
-deudas entre varios. Falta probarlo en el teléfono.
+### Cuentas entre varios y dos cosas en un trozo (26-dic-2026)
+
+`compartida.dart` lee «entre Ana y yo le debemos 200 a Luis», «Luis y Ana me deben 100»,
+«pagué 90 de la cena, somos tres». La base no cambió: sigue siendo una deuda por persona.
+Lo compartido va siempre en tarjeta. Si no dijo el reparto (`Reparto`), la tarjeta lo
+pregunta con botones y no guarda esa parte hasta que conteste; si faltan nombres, pregunta quiénes.
+
+- «A medias» o «partes iguales»: tu gasto es solo tu parte y el resto es deuda.
+- «Ana me debe la mitad»: el gasto queda entero y además la deuda, como antes. Está por
+  decidir si debe quedar solo tu parte.
+- «Comercial Luis y Ana» es un solo negocio.
+- Un grupo sin nombres («mis primos me deben 400») es una sola deuda, en tarjeta.
+
+En los relatos, `partirRelato` corta un segundo gasto sin verbo («y 15 en almuerzo»), otro
+día y «y de paso…». El motivo («porque ya no tenía saldo») se recorta (`sinMotivo`) y ni él,
+ni la hora, ni un título largo cuentan ya como duda.
+
+En pausa, enseñar una palabra responde que la guardó y que la usará al reanudar.
+
+**A ciegas**, bancos sellados, medidos una vez. «Antes» es `main` en `bf4886ae`.
+
+| Banco | Todo bien, antes | Todo bien, después | En silencio |
+|---|---|---|---|
+| Dos cosas, ronda 1 (60) | 21,7 % | 23,3 % | 3 → 3 |
+| Deudas, ronda 1 (60) | 18,3 % | 50,0 % | 21 → 8 |
+| Dos cosas, ronda 2 (40) | 22,5 % | 25,0 % | 3 → 2 |
+| Deudas, ronda 2 (40) | 10,0 % | 42,5 % | 11 → 4 |
+
+Después se arreglaron causas vistas en esos bancos. Ya vistos, y por eso no a ciegas:
+25,0 % / 0, 73,3 % / 1, 25,0 % / 1 y 52,5 % / 1. Son `dictado_dos`, `dictado_deudas`,
+`dictado_dos2` y `dictado_deudas2`. Los siete bancos anteriores no bajaron.
+
+**Sigue flojo:** un relato entero sale perfecto una de cada cuatro veces; lo demás se ve en la
+tarjeta, a veces sin marcar. Fallan «kiara, su hermano y el flaco», «entre cinco» antes del
+monto, deudas entre varios en dólares y «le devolví 100 a Ana y 20 a Luis». Una exageración
+como «ya me quiero morir» tras un examen da el mensaje de ayuda: no se tocó, por seguridad.
+Falta probarlo en el teléfono.

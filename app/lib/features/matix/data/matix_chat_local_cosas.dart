@@ -195,6 +195,8 @@ extension _Cosas on MatixChatLocal {
       final pregunta =
           sola &&
           !entreVarios &&
+          // Dijo dos montos: la pregunta sola perdería lo demás.
+          !duda.pesos.containsKey('varios montos') &&
           suyas.single.deuda == null &&
           ls.single.$2.falta != null;
       if (revisar && !pregunta ||

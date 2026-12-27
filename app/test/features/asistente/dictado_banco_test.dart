@@ -15,9 +15,14 @@ void main() {
     // relato casi nada sale perfecto; lo que cuenta es que se vea.
     ('dictado_corto', 80.0, 2, 5),
     // Era 11.6 y 16: uno que salía marcado entero ahora trae algo sin marcar.
-    ('dictado_relato', 10.8, 14, 2),
+    ('dictado_relato', 11.6, 13, 2),
     ('dictado_corto2', 80.0, 0, 3),
     ('dictado_relato2', 16.0, 3, 1),
+    // Dos cosas en un mismo trozo y cuentas entre varios (26-dic-2026).
+    ('dictado_dos', 25.0, 0, 12),
+    ('dictado_dos2', 25.0, 1, 5),
+    ('dictado_deudas', 73.0, 1, 3),
+    ('dictado_deudas2', 52.0, 1, 2),
   ]) {
     // Lo último son frases claras que igual muestran la tarjeta: es lo que
     // cuesta que casi nada quede mal en silencio (Asistente_Sin_IA.md, 16).

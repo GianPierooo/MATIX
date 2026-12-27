@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matix/features/asistente/entender/compartida.dart';
 import 'package:matix/features/asistente/entender/cosa_json.dart';
+import 'package:matix/features/asistente/entender/dicho.dart' show prepararDicho;
 import 'package:matix/features/asistente/entender/entender.dart';
 import 'package:matix/features/asistente/entender/relato.dart';
 import 'package:matix/features/finanzas/domain/deudas.dart';
@@ -145,6 +146,33 @@ void main() {
       expect(await guardado(m), isEmpty);
       expect(m.tarjeta.actual, isNull);
     });
+  });
+
+  test('una lista de nombres tras "íbamos" o "estábamos" también es de varios', () async {
+    for (final (f, cuantos) in [
+      ('pagué 65 soles del taxi íbamos brenda gustavo y yo', 3),
+      ('yapeé la pizza 94 soles estábamos ruth césar pamela y yo', 4),
+    ]) {
+      final m = MundoVoz(conversa: true, conFijos: false, confirma: true);
+      await m.chat.enviar(historial: const [], mensaje: f);
+      expect(m.tarjeta.actual, isNotNull, reason: f);
+      expect(entender(f, ahoraBanco).single.reparto?.entre, cuantos, reason: f);
+    }
+  });
+
+  test('lo que se perdía: el "ni" del motivo, "50 a mí" y dos montos', () async {
+    expect(
+      entender('tengo que comprar papa que en la casa ya no hay ni para la cena', ahoraBanco).single.tipo,
+      TipoCosa.tarea,
+    );
+    expect(entender('no tengo ni un sol', ahoraBanco).single.tipo, TipoCosa.charla);
+    expect(prepararDicho('efraín 50 a mí me tocan 80', ahoraBanco), contains('50 a mí'));
+    final m = MundoVoz(conversa: true, conFijos: false, confirma: true);
+    await m.chat.enviar(
+      historial: const [],
+      mensaje: 'compré un cargador 40 soles 45 soles perdón y también unos audífonos a veinticinco',
+    );
+    expect(m.tarjeta.actual, isNotNull);
   });
 
   group('dos cosas en un mismo trozo de un relato', () {

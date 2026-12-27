@@ -1,0 +1,1893 @@
+[
+ {
+  "frase": "rosa y martin me deben 180 soles del regalo de la profesora",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Rosa",
+    "clave": "regalo",
+    "falta": [
+     "reparto"
+    ],
+    "total": 180
+   }
+  ]
+ },
+ {
+  "frase": "entre kevin y yo le debemos 350 a don hugo por la reparacion del caño",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Hugo",
+    "clave": "reparacion",
+    "falta": [
+     "reparto"
+    ],
+    "total": 350
+   }
+  ]
+ },
+ {
+  "frase": "pague la cuenta del chifa 146 soles y eramos cinco",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [
+     "gasto"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "chifa",
+    "falta": [
+     "reparto"
+    ],
+    "total": 146
+   }
+  ]
+ },
+ {
+  "frase": "mis primos me deben cuatrocientos soles de las entradas del concierto",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "numero en palabras"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "concierto",
+    "falta": [
+     "reparto"
+    ],
+    "total": 400
+   }
+  ]
+ },
+ {
+  "frase": "sandra lucho y pepe me están debiendo 1 200 del alquiler de la casa de playa",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "numero partido"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Sandra",
+    "clave": "alquiler",
+    "falta": [
+     "reparto"
+    ],
+    "total": 1200
+   }
+  ]
+ },
+ {
+  "frase": "anota que puse 95 soles de la gasolina íbamos cuatro en el carro",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [
+     "gasto"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "gasolina",
+    "falta": [
+     "reparto"
+    ],
+    "total": 95
+   }
+  ]
+ },
+ {
+  "frase": "le debemos 600 soles al electricista mi hermana y yo",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": null,
+    "clave": "electricista",
+    "falta": [
+     "reparto"
+    ],
+    "total": 600
+   }
+  ]
+ },
+ {
+  "frase": "yo pagué la cancha ciento veinte soles fuimos diez patas",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "numero en palabras"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [
+     "gasto"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "cancha",
+    "falta": [
+     "reparto"
+    ],
+    "total": 120
+   }
+  ]
+ },
+ {
+  "frase": "con daniela le estamos debiendo dos mil soles a mi tía norma para el 30 de diciembre",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "numero en palabras"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-30",
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Norma",
+    "clave": null,
+    "falta": [
+     "reparto"
+    ],
+    "total": 2000
+   }
+  ]
+ },
+ {
+  "frase": "este los chicos de la oficina me deben ochenta no ochenta y cinco de la torta",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "muletilla",
+   "autocorreccion"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "torta",
+    "falta": [
+     "reparto"
+    ],
+    "total": 85
+   }
+  ]
+ },
+ {
+  "frase": "me deben 70 dólares entre fabricio y noelia por lo del hotel",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "USD",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Fabricio",
+    "clave": "hotel",
+    "falta": [
+     "reparto"
+    ],
+    "total": 70
+   }
+  ]
+ },
+ {
+  "frase": "acabo de pagar el tasi al aeropuerto 65 soles con renzo y abigail me tienen que dar su parte",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "palabra mal oida"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [
+     "gasto"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Renzo",
+    "clave": "aeropuerto",
+    "falta": [
+     "reparto"
+    ],
+    "total": 65
+   }
+  ]
+ },
+ {
+  "frase": "beto y yo quedamos debiendo 240 en la ferreteria de don anselmo",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Anselmo",
+    "clave": "ferreteria",
+    "falta": [
+     "reparto"
+    ],
+    "total": 240
+   }
+  ]
+ },
+ {
+  "frase": "puse yo los 310 de la parrilla y fuimos ocho personas falta que me paguen",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [
+     "gasto"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "parrilla",
+    "falta": [
+     "reparto"
+    ],
+    "total": 310
+   }
+  ]
+ },
+ {
+  "frase": "yesenia y omar me deven 45 soles de los pasajes",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "palabra mal oida"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Yesenia",
+    "clave": "pasajes",
+    "falta": [
+     "reparto"
+    ],
+    "total": 45
+   }
+  ]
+ },
+ {
+  "frase": "a ver compre el regalo de cumpleaños de mi jefa a s/ 160 es de parte de seis",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "muletilla",
+   "sin tildes"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [
+     "gasto"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "regalo",
+    "falta": [
+     "reparto"
+    ],
+    "total": 160
+   }
+  ]
+ },
+ {
+  "frase": "miguel carla y yo le debemos a la profesora irma 270 de los libros",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Irma",
+    "clave": "libros",
+    "falta": [
+     "reparto"
+    ],
+    "total": 270
+   }
+  ]
+ },
+ {
+  "frase": "pucha los vecinos del segundo y del tercero me deben me deben 130 del agua",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "muletilla",
+   "repeticion"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "agua",
+    "falta": [
+     "reparto"
+    ],
+    "total": 130
+   }
+  ]
+ },
+ {
+  "frase": "pague 52 soles con 50 de las pizzas eramos tatiana joel y yo",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "numero partido",
+   "sin tildes"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [
+     "gasto"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Tatiana",
+    "clave": "pizzas",
+    "falta": [
+     "reparto"
+    ],
+    "total": 52.5
+   }
+  ]
+ },
+ {
+  "frase": "mi cuñado y mi suegro me deben 900 soles quedaron en pagarme el lunes",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-21",
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": null,
+    "falta": [
+     "reparto"
+    ],
+    "total": 900
+   }
+  ]
+ },
+ {
+  "frase": "yo saqué con mi tarjeta los pasajes a cusco 840 soles somos tres los que viajamos",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [
+     "gasto"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "cusco",
+    "falta": [
+     "reparto"
+    ],
+    "total": 840
+   }
+  ]
+ },
+ {
+  "frase": "le debemos plata a gustavo entre edith y yo son quinientos soles del parlante",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "numero en palabras"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Gustavo",
+    "clave": "parlante",
+    "falta": [
+     "reparto"
+    ],
+    "total": 500
+   }
+  ]
+ },
+ {
+  "frase": "los que viven conmigo me deben el internet 99 soles",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "internet",
+    "falta": [
+     "reparto"
+    ],
+    "total": 99
+   }
+  ]
+ },
+ {
+  "frase": "llape 210 por el almuerzo del equipo eramos siete y nadie me ha devuelto nada",
+  "clara": false,
+  "dudosa": true,
+  "trampa": false,
+  "ruido": [
+   "palabra mal oida",
+   "sin tildes"
+  ],
+  "reparto": "no_dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [
+     "gasto"
+    ],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "almuerzo",
+    "falta": [
+     "reparto"
+    ],
+    "total": 210
+   }
+  ]
+ },
+ {
+  "frase": "ines y raul me deben 40 soles cada uno",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 40,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Ines",
+    "clave": null,
+    "falta": [],
+    "total": null
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 40,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Raul",
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "pagué el ceviche 90 soles a medias con patricia",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 45,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "ceviche",
+    "falta": [],
+    "total": 90
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 45,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Patricia",
+    "clave": null,
+    "falta": [],
+    "total": 90
+   }
+  ]
+ },
+ {
+  "frase": "entre alonso y yo le debemos 300 a doña julia mitad y mitad",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 150,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Julia",
+    "clave": null,
+    "falta": [],
+    "total": 300
+   }
+  ]
+ },
+ {
+  "frase": "la cuenta del bar salió 160 la pagué yo y es en partes iguales con diego vanessa y toño",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 40,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "bar",
+    "falta": [],
+    "total": 160
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 40,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Diego",
+    "clave": null,
+    "falta": [],
+    "total": 160
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 40,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Vanessa",
+    "clave": null,
+    "falta": [],
+    "total": 160
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 40,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Toño",
+    "clave": null,
+    "falta": [],
+    "total": 160
+   }
+  ]
+ },
+ {
+  "frase": "ximena y bruno me deben 60 del delivery ximena 25 y bruno 35",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 25,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Ximena",
+    "clave": "delivery",
+    "falta": [],
+    "total": 60
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 35,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Bruno",
+    "clave": "delivery",
+    "falta": [],
+    "total": 60
+   }
+  ]
+ },
+ {
+  "frase": "le debemos 480 a wilfredo con mi hermano a mí me tocan 180",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 180,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Wilfredo",
+    "clave": null,
+    "falta": [],
+    "total": 480
+   }
+  ]
+ },
+ {
+  "frase": "pague la cena 150 somos cinco a 30 cada uno",
+  "clara": false,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 30,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "cena",
+    "falta": [],
+    "total": 150
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 30,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": null,
+    "falta": [
+     "persona"
+    ],
+    "total": 150
+   }
+  ]
+ },
+ {
+  "frase": "gloria ruben y yeni me deben veinte soles por cabeza de la rifa",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero en palabras",
+   "sin tildes"
+  ],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 20,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Gloria",
+    "clave": "rifa",
+    "falta": [],
+    "total": null
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 20,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Ruben",
+    "clave": "rifa",
+    "falta": [],
+    "total": null
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 20,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Yeni",
+    "clave": "rifa",
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "puse 78 soles del taxi a lurín mitad yo mitad leonardo",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 39,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "taxi",
+    "falta": [],
+    "total": 78
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 39,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Leonardo",
+    "clave": null,
+    "falta": [],
+    "total": 78
+   }
+  ]
+ },
+ {
+  "frase": "eh a don teofilo le debemos mil soles entre tres no entre cuatro en partes iguales o sea yo le debo 250",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "muletilla",
+   "autocorreccion"
+  ],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 250,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Teofilo",
+    "clave": null,
+    "falta": [],
+    "total": 1000
+   }
+  ]
+ },
+ {
+  "frase": "compré las entradas del cine 54 soles en tres partes iguales con mirtha y joaquin",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 18,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "cine",
+    "falta": [],
+    "total": 54
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 18,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Mirtha",
+    "clave": null,
+    "falta": [],
+    "total": 54
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 18,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Joaquin",
+    "clave": null,
+    "falta": [],
+    "total": 54
+   }
+  ]
+ },
+ {
+  "frase": "mi prima zoila y yo le debemos doscientos veinte a ernesto cada quien la mitad",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero en palabras"
+  ],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 110,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Ernesto",
+    "clave": null,
+    "falta": [],
+    "total": 220
+   }
+  ]
+ },
+ {
+  "frase": "nestor y pilar me deben 500 nestor pone 300 y pilar 200",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 300,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Nestor",
+    "clave": null,
+    "falta": [],
+    "total": 500
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 200,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Pilar",
+    "clave": null,
+    "falta": [],
+    "total": 500
+   }
+  ]
+ },
+ {
+  "frase": "pague el hospedaje 120 dolares miti miti con sofia",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 60,
+    "moneda": "USD",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "hospedaje",
+    "falta": [],
+    "total": 120
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 60,
+    "moneda": "USD",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Sofia",
+    "clave": null,
+    "falta": [],
+    "total": 120
+   }
+  ]
+ },
+ {
+  "frase": "yo puse los 200 de la torta y los bocaditos lidia me debe 70 y efraín 50 a mí me tocan 80",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 80,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "torta",
+    "falta": [],
+    "total": 200
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 70,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Lidia",
+    "clave": null,
+    "falta": [],
+    "total": 200
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 50,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Efraín",
+    "clave": null,
+    "falta": [],
+    "total": 200
+   }
+  ]
+ },
+ {
+  "frase": "la luz vino 186 la pagué yo y la dividimos entre tres 62 cada uno con rocío y dante",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 62,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "luz",
+    "falta": [],
+    "total": 186
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 62,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Rocío",
+    "clave": null,
+    "falta": [],
+    "total": 186
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 62,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Dante",
+    "clave": null,
+    "falta": [],
+    "total": 186
+   }
+  ]
+ },
+ {
+  "frase": "a medias con fiorella le debemos 90 dólares a iván",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 45,
+    "moneda": "USD",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Iván",
+    "clave": null,
+    "falta": [],
+    "total": 90
+   }
+  ]
+ },
+ {
+  "frase": "los tres de mi grupo me deben quince soles cada uno de las copias",
+  "clara": false,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero en palabras"
+  ],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 15,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": null,
+    "clave": "copias",
+    "falta": [
+     "persona"
+    ],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "adrian y celeste me deben ochenta soles la mitad cada uno",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero en palabras",
+   "sin tildes"
+  ],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 40,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Adrian",
+    "clave": null,
+    "falta": [],
+    "total": 80
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 40,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Celeste",
+    "clave": null,
+    "falta": [],
+    "total": 80
+   }
+  ]
+ },
+ {
+  "frase": "gaste 64 en el mercado con mi vecina elvira la mitad es suya me la da el sabado",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": "dicho",
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 32,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "mercado",
+    "falta": [],
+    "total": 64
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 32,
+    "moneda": "PEN",
+    "fecha": "2026-12-19",
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Elvira",
+    "clave": null,
+    "falta": [],
+    "total": 64
+   }
+  ]
+ },
+ {
+  "frase": "jose luis me debe 75 soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 75,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Jose Luis",
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "le debo 110 a la polleria leña y sabor",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 110,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Leña y Sabor",
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "le debo 50 a carmen y 30 a felipe",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 50,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Carmen",
+    "clave": null,
+    "falta": [],
+    "total": null
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 30,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Felipe",
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "invité yo el almuerzo a mis suegros fueron 138 soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 138,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "almuerzo",
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "cené con los amigos y cada quien pagó lo suyo lo mío fue 47 soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 47,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "percy le debe 200 a maribel y andan peleados por eso",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "nada",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "somos tres para el trabajo de estadistica ay que avisarle al profe",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [
+   "palabra mal oida",
+   "sin tildes"
+  ],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "tarea",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "estadistica",
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "maría del carmen me prestó ciento cincuenta soles",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [
+   "numero en palabras"
+  ],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 150,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "María del Carmen",
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "ana lucía me debe 60 de las rifas y aparte yo le debo 90 a juan carlos",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 60,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Ana Lucía",
+    "clave": "rifas",
+    "falta": [],
+    "total": null
+   },
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 90,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Juan Carlos",
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "mi hermana y su esposo le deben como cinco mil al banco pobrecitos",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [
+   "numero en palabras"
+  ],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "nada",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "fuimos seis a la pollada pero invitó mi tío ramiro yo no gasté nada",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "nada",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "le debo 320 al taller hermanos quispe por el embrague",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 320,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Hermanos Quispe",
+    "clave": "embrague",
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "luz marina ya me devolvió los 40 soles que me debía",
+  "clara": true,
+  "dudosa": false,
+  "trampa": false,
+  "ruido": [],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "abono",
+    "tambien": [],
+    "monto": 40,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": "me_deben",
+    "persona": "Luz Marina",
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "me gasté 28 soles en helados para mis sobrinos yo les invité",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "gasto",
+    "tambien": [],
+    "monto": 28,
+    "moneda": "PEN",
+    "fecha": "2026-12-17",
+    "hora": null,
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "helados",
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "a la bodega rosita y pancho le debo 18 con 50",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [
+   "numero partido"
+  ],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "deuda",
+    "tambien": [],
+    "monto": 18.5,
+    "moneda": "PEN",
+    "fecha": null,
+    "hora": null,
+    "repite": null,
+    "sentido": "debo",
+    "persona": "Rosita y Pancho",
+    "clave": null,
+    "falta": [],
+    "total": null
+   }
+  ]
+ },
+ {
+  "frase": "este sabado somos cuatro para el fulbito a las 5 de la tarde",
+  "clara": true,
+  "dudosa": false,
+  "trampa": true,
+  "ruido": [
+   "sin tildes"
+  ],
+  "reparto": null,
+  "cosas": [
+   {
+    "tipo": "evento",
+    "tambien": [],
+    "monto": null,
+    "moneda": "PEN",
+    "fecha": "2026-12-19",
+    "hora": "17:00",
+    "repite": null,
+    "sentido": null,
+    "persona": null,
+    "clave": "fulbito",
+    "falta": [],
+    "total": null
+   }
+  ]
+ }
+]

@@ -21,6 +21,7 @@ import 'restriccion.dart';
 import 'momentos.dart';
 import 'plata_dicha.dart' show aclararPlata, todaviaNo;
 import 'plata_y_metas.dart';
+import 'relato.dart' show empiezaAccion;
 import 'separar.dart';
 import 'tiempo.dart';
 import 'vocabulario.dart';
@@ -690,7 +691,9 @@ Cosa? _leer(String original, DateTime ahora, List<Cosa> previas) {
     }
   }
   // "no tengo ni un ferro": no gastó diez céntimos.
-  if (RegExp(r'\bno\s+(?:tengo|me\s+queda|hay|traje)\s+ni\s').hasMatch(n)) {
+  // "tengo que comprar papa, que ya no hay ni para la cena" sí pide algo.
+  if (RegExp(r'^(?:[a-z]+\s+){0,4}?no\s+(?:tengo|me\s+queda|hay|traje)\s+ni\s').hasMatch(n) &&
+      !empiezaAccion(n)) {
     return Cosa(tipo: TipoCosa.charla, texto: s, titulo: s);
   }
   final fijo = _fijo(s, n);
