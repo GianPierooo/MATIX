@@ -1,5 +1,9 @@
 part of 'matix_chat_local.dart';
 
+final _preguntaDeVerdad = RegExp(
+  r'[?¿]|(?<![a-z])(?:cuanto|cuanta|cuantos|cuantas|cual|cuando|dime|muestrame|como\s+voy|que\s+(?:tengo|hay|toca|me\s+falta))(?![a-z])',
+);
+
 /// El motor que separa por significado (`asistente/entender`) dentro del chat:
 /// "gasté 25 en taxi, reunión el viernes 4pm y comprar pan" son tres cosas y
 /// las tres se guardan. Lo que no queda claro se dice y se ofrece como tarea;
@@ -149,7 +153,8 @@ extension _Cosas on MatixChatLocal {
     final cosas = segunLoAprendido(entender(original, ahora), _aprendizaje);
     if (cosas.isEmpty) return null;
     final suelta = cosas.every((c) => !_conversa(c) && !c.segura && c.inicio == null);
-    if (esRelato(original) && !cosas.every(_conversa)) {
+    if ((esRelato(original) || porPartesClaro(original, cosas, ahora) != null) &&
+        !cosas.every(_conversa)) {
       return _contado(original, cosas, ahora);
     }
     // Un resto sin plata ya se dice ("no supe qué hacer con…"): la duda es
@@ -343,7 +348,9 @@ extension _Cosas on MatixChatLocal {
     if (r.cosas.isEmpty) return _porRevisarLuego(original);
     final charla = [
       for (final c in cosas)
-        if (c.tipo == TipoCosa.pregunta) await _conversar(c, ahora),
+        // En medio de una historia solo se contesta lo que de verdad pregunta.
+        if (c.tipo == TipoCosa.pregunta && _preguntaDeVerdad.hasMatch(fechas.normFecha(c.texto)))
+          await _conversar(c, ahora),
     ];
     return _unir([...charla, await _mostrarTarjeta(original, r.cosas, relato: r)]);
   }
@@ -515,11 +522,13 @@ extension _Cosas on MatixChatLocal {
           texto: c.texto,
           titulo: c.titulo,
           reparto: Reparto(
-            total: o.monto!,
+            total: o.dolares ?? o.monto!,
+            dolares: o.dolares != null,
+            abono: o.accion == AccionDeuda.abono,
             personas: nombres,
             debo: o.direccion == DireccionDeuda.debo,
             entre: nombres.length,
-            nota: o.nota,
+            nota: o.nota.replaceFirst(RegExp(r'^US\$ [\d.,]+(?:, )?'), ''),
             dia: o.dia,
             plazo: o.plazo,
           ),

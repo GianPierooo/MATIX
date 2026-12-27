@@ -15,6 +15,7 @@ import '../nlu/tema_pregunta.dart' show esPreguntaSuelta;
 import '../../finanzas/domain/deudas.dart';
 import 'compartida.dart';
 import 'cosa.dart';
+import 'acomodar.dart' show sinEstorbo;
 import 'dicho.dart';
 import 'hora_dudosa.dart';
 import 'restriccion.dart';
@@ -96,7 +97,9 @@ List<Cosa> _entenderTodo(String texto, DateTime ahora) => [
   for (final linea in lineasDichas(texto)) ..._entenderUna(linea, ahora),
 ];
 
-List<Cosa> _entenderUna(String linea, DateTime ahora) {
+List<Cosa> _entenderUna(String dicha, DateTime ahora) {
+  final linea = sinEstorbo(dicha, ahora);
+  if (linea.isEmpty) return const [];
   // Lo que se debe entre varios se lee aparte: partido por la "y" perdía a
   // uno y le cargaba todo al otro.
   final k = compartidaEn(linea, ahora);
@@ -108,8 +111,57 @@ List<Cosa> _entenderUna(String linea, DateTime ahora) {
     ];
   }
   return [
-    for (final c in _entreSi(_entenderLinea(linea, ahora), ahora)) resolverMitad(_sinCola(c)),
+    for (final c in _unSoloPago(linea, _entreSi(_entenderLinea(linea, ahora), ahora)))
+      ..._conPrecio(resolverMitad(_sinCola(c)), ahora),
   ];
+}
+
+/// "pagué el cable y el teléfono 129": un solo pago, no uno sin monto y otro.
+List<Cosa> _unSoloPago(String linea, List<Cosa> cs) {
+  final n = normFecha(linea);
+  final out = <Cosa>[];
+  for (final c in cs) {
+    final a = out.lastOrNull;
+    if (a != null &&
+        a.tipo == TipoCosa.gasto &&
+        c.tipo == TipoCosa.gasto &&
+        a.monto == null &&
+        c.monto != null &&
+        a.dia == c.dia &&
+        _servicio.hasMatch(normFecha(a.titulo)) == _servicio.hasMatch(normFecha(c.titulo)) &&
+        RegExp(r'^(?:el|la|los|las|un|una|unos|unas)\s').hasMatch(normFecha(c.titulo)) &&
+        n.contains('${normFecha(a.titulo)} y ${normFecha(c.titulo)}')) {
+      final t = c.titulo;
+      final junto = '${a.titulo} y ${t[0].toLowerCase()}${t.substring(1)}';
+      out.last = c.copyWith(titulo: junto, texto: 'pagué ${junto[0].toLowerCase()}${junto.substring(1)}');
+      continue;
+    }
+    out.add(c);
+  }
+  return out;
+}
+
+final _servicio = RegExp(
+  r'(?<![a-z])(?:luz|agua|cable|telefono|celular|internet|gas|mantenimiento|cochera|alquiler|colegio|pension)(?![a-z])',
+);
+
+/// "almorcé un menú de 13 soles": lo que comió y lo que le costó.
+List<Cosa> _conPrecio(Cosa c, DateTime ahora) {
+  if (c.tipo != TipoCosa.comida) return [c];
+  final m = RegExp(
+    r'\s+(?:de\s+|a\s+|por\s+|en\s+)?(\d[\d.]*)(?:\s+soles(?![a-z])|\s*$)',
+  ).firstMatch(normFecha(c.titulo));
+  if (m == null || c.titulo.length != normFecha(c.titulo).length) return [c];
+  final v = double.tryParse(m[1]!);
+  if (v == null || v <= 0) return [c];
+  final que = '${c.titulo.substring(0, m.start)}${c.titulo.substring(m.end)}'.trim();
+  final g = _entenderLinea('gasté ${m[1]} soles en ${que.isEmpty ? 'comida' : '${que[0].toLowerCase()}${que.substring(1)}'}', ahora);
+  return g.length == 1 && g.single.tipo == TipoCosa.gasto
+      ? [
+          c.copyWith(titulo: que, texto: que),
+          g.single.copyWith(titulo: que, inicio: c.dia),
+        ]
+      : [c];
 }
 
 /// "le presté 100 a mi cuñada, que anda ajustada, y": la deuda es lo primero.
@@ -126,7 +178,8 @@ Cosa _sinCola(Cosa c) {
       : c.copyWith(texto: corto, titulo: corto);
 }
 
-Compartida? compartidaEn(String dicho, DateTime ahora) => leerCompartida(
+Compartida? compartidaEn(String dicho, DateTime ahora) =>
+    leerCompartida(
   dicho,
   ahora,
   gastoDe: (t) {
@@ -134,7 +187,13 @@ Compartida? compartidaEn(String dicho, DateTime ahora) => leerCompartida(
     return cs.length == 1 && cs.single.tipo == TipoCosa.gasto ? cs.single : null;
   },
   diaDe: (t) => diaDicho(t, ahora),
-);
+) ??
+    leerDevueltos(dicho, ahora, (t) => _entenderLinea(t, ahora)) ??
+    leerGrupo(dicho, ahora) ??
+    switch (acomodada(dicho, ahora)) {
+      final x? => Compartida('', const [], x),
+      _ => null,
+    };
 
 /// El día de un tramo suelto, también si ya pasó: "ayer", "el lunes pasado".
 DateTime? diaDicho(String tramo, DateTime ahora) {

@@ -57,7 +57,7 @@ final _familias = <(String, RegExp, Set<TipoCosa>)>[
   (
     'meta',
     _w(
-      r'ahorrar(?:me)?|juntar(?:me)?|junt(?:o|e|ando)|guarde\s+\d+|chanchito|alcancia|mi\s+(?:meta|sueno|objetivo|reto|proposito)|me\s+propongo|proponerme',
+      r'ahorrar(?:me)?|juntar(?:me)?|(?<!\b(?:todo|vino|vienen|viene|en)\s)junt(?:o|e|ando)|guarde\s+\d+|chanchito|alcancia|mi\s+(?:meta|sueno|objetivo|reto|proposito)|me\s+propongo|proponerme',
     ),
     {TipoCosa.meta, TipoCosa.transferencia},
   ),
@@ -90,18 +90,20 @@ final _familias = <(String, RegExp, Set<TipoCosa>)>[
 
 /// Plata que ya se movió, en cualquier forma de contarlo.
 final _salio = _w(
-  r'gaste|pague|compre|me\s+(?:costo|costaron|cobro|cobraron|salio|salieron|clavaron|sacaron|quitaron)|se\s+me\s+(?:fue|fueron)|solte|desembolse|yapee|plinee|transferi|deposite|cancele|abone|recargue|di\s+\d+|puse\s+\d+|deje\s+\d+|gastamos|pagamos|invite|fueron\s+\d+',
+  r'gaste|pague|compre|acabo\s+de\s+(?:gastar|pagar|comprar)|nos\s+(?:cobro|cobraron|costo|salio)|me\s+(?:costo|costaron|cobro|cobraron|salio|salieron|clavaron|sacaron|quitaron)|se\s+me\s+(?:fue|fueron)|solte|desembolse|yapee|plinee|transferi|deposite|cancele|abone|recargue|di\s+\d+|puse\s+\d+|deje\s+\d+|gastamos|pagamos|invite|fueron\s+\d+',
 );
 final _entro = _w(
-  r'cobre|vendi|gane|recibi|me\s+(?:pag(?:o|aron)|yape(?:o|aron)|pline(?:o|aron)|deposit(?:o|aron)|transfiri(?:o|eron)|cay(?:o|eron)|entr(?:o|aron)|lleg(?:o|aron)|di(?:o|eron)\s+\d|mand(?:o|aron)\s+\d|gire?aron)|(?:cayo|llego|entro)\s+(?:el|la|mi)\s+(?:sueldo|pago|quincena|gratificacion|grati|cts|bono)',
+  r'cobre|vendi|gane|recibi|me\s+(?:adelant(?:o|aron)|abon(?:o|aron)|devolv(?:io|ieron)|reembols(?:o|aron)|pag(?:o|aron)|yape(?:o|aron)|pline(?:o|aron)|deposit(?:o|aron)|transfiri(?:o|eron)|cay(?:o|eron)|entr(?:o|aron)|lleg(?:o|aron)|di(?:o|eron)\s+\d|mand(?:o|aron)\s+\d|gire?aron)|(?:cayo|llego|entro)\s+(?:el|la|mi)\s+(?:sueldo|pago|quincena|gratificacion|grati|cts|bono)',
 );
+
+final _meDevolvio = _w(r'me\s+(?:devolv(?:io|ieron)|pag(?:o|aron)|abon(?:o|aron)|dio)');
 
 /// Un pasado cualquiera, con su tilde.
 final _otroVerbo = RegExp(r'[a-zñ]{2,}(?:ó|aron|ieron)(?![a-záéíóúñ])');
 
 /// No pasó, no es suyo o no es seguro.
 final _irreal = _w(
-  r'casi|creo\s+que|como\s+que|iba\s+a|iban\s+a|queria[ns]?|pensaba|pense\s+en|costaba[n]?|cuesta[n]?|esta[n]?\s+a\s+\d+|vale[n]?|valia[n]?|dice[n]?|dicen|dijo|dijeron|me\s+conto|al\s+final\s+no|no\s+(?:pague|compre|gaste|le\s+(?:di|pague|compre)|me\s+(?:cobro|cobraron|alcanzo|pago|pagaron|dio|dieron)|lo\s+compre|la\s+compre)|nunca|gratis|me\s+(?:invito|invitaron|regalo|regalaron)(?!\s+\d)|hubiera|habria|ojala|creo|parece|capaz|quizas?|tal\s+vez|supuestamente|pedia[n]?|pide[n]?|ofrec\w+|(?<!\ben\s)oferta|presupuesto|cotiz\w+|gastaria|deberia[n]?|si\s+(?:me|lo|la|junto|gano|vendo|consigo)|imaginate|como\s+si',
+  r'casi|estaba[n]?\s+por\s+[a-z]+|me\s+arrepenti|creo\s+que|como\s+que|iba\s+a|iban\s+a|queria[ns]?|pensaba|pense\s+en|costaba[n]?|cuesta[n]?|esta[n]?\s+a\s+\d+|vale[n]?|valia[n]?|dice[n]?|dicen|dijo|dijeron|me\s+conto|al\s+final\s+no|no\s+(?:pague|compre|gaste|le\s+(?:di|pague|compre)|me\s+(?:cobro|cobraron|alcanzo|pago|pagaron|dio|dieron)|lo\s+compre|la\s+compre)|nunca|gratis|me\s+(?:invito|invitaron|regalo|regalaron)(?!\s+\d)|hubiera|habria|ojala|creo|parece|capaz|quizas?|tal\s+vez|supuestamente|pedia[n]?|pide[n]?|ofrec\w+|(?<!\ben\s)oferta|presupuesto|cotiz\w+|gastaria|deberia[n]?|si\s+(?:me|lo|la|junto|gano|vendo|consigo)|imaginate|como\s+si',
 );
 final _deTercero = RegExp(
   r'(?<!\ba\s)\b(?:mi|su|el|la)\s+(?!sueldo|pago|quincena|gratificacion|grati|cts|bono|taxi\w*|menu|almuerzo)[a-z]+\s+(?:[a-z]+\s+)?(?<!\bme\s)(?:gasto|compro|cobra|gana|gano|vendio|debe|gastaron|compraron)\b',
@@ -259,7 +261,7 @@ Confianza confianzaDe(String original, List<Cosa> cosas, DateTime ahora) {
       final s = n.substring(x.ini, x.fin);
       // "a media mañana", "por navidad": cuándo del día, o el motivo.
       if (RegExp(r'\b(?:media|medio|por|por\s+navidad)\s*$').hasMatch(n.substring(0, x.ini))) continue;
-      if (RegExp(r'^(?:(?:(?:en|por|de|a)\s+)?la\s+(?:manana|tarde|noche)|(?:ese|el)\s+mismo\s+dia)$').hasMatch(s.trim())) continue;
+      if (RegExp(r'^(?:(?:(?:en|por|de|a)\s+)?(?:toda\s+)?la\s+(?:misma\s+)?(?:manana|tarde|noche)|(?:ese|el)\s+mismo\s+dia)$').hasMatch(s.trim())) continue;
       if (x.hora) {
         if (!RegExp(r'\d').hasMatch(s) || RegExp(r'^(?:en|dentro|por|durante)\b').hasMatch(s)) continue;
         final i = leerCuando(s, ahora);
@@ -296,6 +298,9 @@ Confianza confianzaDe(String original, List<Cosa> cosas, DateTime ahora) {
   for (final (k, re, valen) in _familias) {
     if (re.hasMatch(n) && tipos.intersection(valen).isEmpty) {
       // "devolver el libro", "ahorrar luz": sin plata es algo por hacer.
+      // "me devolvió los 40 que me debía": entró plata, y al guardar se
+      // descuenta de su deuda.
+      if (k == 'deuda' && tipos.contains(TipoCosa.ingreso) && _meDevolvio.hasMatch(n)) continue;
       final leve = !hayPlata && (k == 'deuda' || k == 'meta');
       pon('familia $k', leve ? .3 : 1);
     }
@@ -358,6 +363,12 @@ Confianza confianzaDe(String original, List<Cosa> cosas, DateTime ahora) {
   if (r > .25) pon('sin cubrir', (r - .25) * 1.2);
   return Confianza(p);
 }
+
+/// Ni corta ni larga, y leída de una vez deja dudas: mejor por partes.
+bool mejorPorPartes(String original, List<Cosa> cosas, DateTime ahora) =>
+    original.trim().split(RegExp(r'\s+')).length >= 14 &&
+    cosas.every((c) => c.reparto == null && c.deuda == null) &&
+    !confianzaDe(original, cosas, ahora).alta;
 
 /// Tan larga que es una historia: no se adivina todo, se muestra una lista.
 bool esRelato(String original) {

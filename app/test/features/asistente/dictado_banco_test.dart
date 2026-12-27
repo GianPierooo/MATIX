@@ -19,10 +19,18 @@ void main() {
     ('dictado_corto2', 80.0, 0, 3),
     ('dictado_relato2', 16.0, 3, 1),
     // Dos cosas en un mismo trozo y cuentas entre varios (26-dic-2026).
-    ('dictado_dos', 25.0, 0, 12),
-    ('dictado_dos2', 25.0, 1, 5),
-    ('dictado_deudas', 73.0, 1, 3),
-    ('dictado_deudas2', 52.0, 1, 2),
+    ('dictado_dos', 67.0, 0, 24),
+    ('dictado_dos2', 69.0, 0, 17),
+    ('dictado_deudas', 87.0, 0, 2),
+    ('dictado_deudas2', 84.0, 0, 2),
+    // Escritas aparte (27-dic-2026). Las _c se midieron a ciegas antes de
+    // tocar nada con ellas: ver Asistente_Sin_IA.md.
+    ('dictado_dos_a', 71.0, 0, 27),
+    ('dictado_dos_b', 69.0, 0, 17),
+    ('dictado_dos_c', 55.0, 1, 24),
+    ('dictado_deudas_a', 79.0, 2, 2),
+    ('dictado_deudas_b', 77.0, 4, 5),
+    ('dictado_deudas_c', 71.0, 1, 5),
   ]) {
     // Lo último son frases claras que igual muestran la tarjeta: es lo que
     // cuesta que casi nada quede mal en silencio (Asistente_Sin_IA.md, 16).

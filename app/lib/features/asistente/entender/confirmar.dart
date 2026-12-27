@@ -6,7 +6,8 @@ import '../../../core/comandos/fechas_es.dart' show normFecha;
 import '../../../core/comandos/plazo_dicho.dart' show plazoDicho;
 import '../../finanzas/domain/deudas.dart';
 import '../../finanzas/domain/planificacion.dart' show Frecuencia;
-import '../../finanzas/presentation/formato_finanzas.dart' show montoSoles;
+import '../../finanzas/presentation/formato_finanzas.dart' show montoMoneda, montoSoles;
+import '../../finanzas/domain/moneda.dart' show Moneda;
 import 'compartida.dart' show esNegocio;
 import 'cosa.dart';
 import 'guardar_cosas.dart';
@@ -176,7 +177,7 @@ LineaConfirmar lineaDe(Cosa c, LecturaCosa l, DateTime ahora) {
               : r.conmigo
               ? '${r.personas.isEmpty ? 'Entre ${n ?? 'varios'}' : '${r.personas.join(', ')} y tú'} le deben a ${r.acreedor.isEmpty ? 'alguien' : _suelto(r.acreedor)}'.replaceFirst(' a el ', ' al ')
               : sentidoDicho(c.orden()!),
-          monto: montoSoles(r.total),
+          monto: r.dinero(r.total),
           extra: r.pagado || r.nota.isEmpty ? null : r.nota,
           falta: l.falta,
         );
@@ -247,7 +248,11 @@ LineaConfirmar lineaDe(Cosa c, LecturaCosa l, DateTime ahora) {
     case TipoCosa.gasto || TipoCosa.ingreso:
       return LineaConfirmar(
         titulo,
-        monto: c.monto == null ? null : montoSoles(c.monto!),
+        monto: c.monto == null
+            ? null
+            : RegExp(r'\d\s*(?:dolar(?:es)?|usd)(?![a-z])').hasMatch(normFecha(c.texto))
+            ? montoMoneda(c.monto!, Moneda.usd)
+            : montoSoles(c.monto!),
         cuando: fechaClara(c.dia ?? hoy, hoy),
         falta: l.falta,
       );

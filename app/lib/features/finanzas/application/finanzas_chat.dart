@@ -542,7 +542,7 @@ class FinanzasChat implements ExtensionConComandos {
     // Filtro barato antes de ir a la base: casi ningún mensaje es de deudas.
     if (orden == null && detectarDeuda(mensaje) == null) return null;
     final ctx = await _contexto();
-    final o = orden ?? detectarDeuda(
+    final o = orden?.alCambio(_tipoCambio?.call()) ?? detectarDeuda(
       mensaje,
       tipoCambio: _tipoCambio?.call(),
       cuentasNombres: [

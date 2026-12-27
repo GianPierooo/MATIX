@@ -771,8 +771,34 @@ Después se arreglaron causas vistas en esos bancos. Ya vistos, y por eso no a c
 25,0 % / 0, 73,3 % / 1, 25,0 % / 1 y 52,5 % / 1. Son `dictado_dos`, `dictado_deudas`,
 `dictado_dos2` y `dictado_deudas2`. Los siete bancos anteriores no bajaron.
 
-**Sigue flojo:** un relato entero sale perfecto entre el 12 y el 25 % de las veces, según el banco; lo demás se ve en la
-tarjeta, a veces sin marcar. Fallan «kiara, su hermano y el flaco», «entre cinco» antes del
-monto, deudas entre varios en dólares y «le devolví 100 a Ana y 20 a Luis». Una exageración
-como «ya me quiero morir» tras un examen da el mensaje de ayuda: no se tocó, por seguridad.
-Falta probarlo en el teléfono.
+#### Más formas de decir una deuda y un relato (27-dic-2026)
+
+- `sinonimos_deuda.dart`: lleva los verbos («me adeuda», «le regresé», «me fui a medias»,
+  «falta que Elena y Gustavo me pasen») a los pocos que se leen.
+- `devueltos.dart`: varias personas, cada una con su monto, también en dólares: «le devolví
+  100 a Ana y 20 a Luis». Un nombre que no está en la lista vale si viene tras «a» con su monto.
+- `acomodar.dart`: reescribe un relato en frases sueltas. `sinEstorbo` usa solo la parte segura
+  (lo que no se compró, «no mentira fueron 95», comentarios) y vale también en frases cortas.
+- En dólares se guarda al cambio del día y la nota dice cuánto fue en dólares.
+- «Lucas» tras «con», «a» o «y» es una persona; las lucas siguen siendo soles.
+- Los títulos mostraban un «$1» suelto en unos pocos casos (`dicho.dart`, `orden_evento.dart`).
+
+**A ciegas**, 50 frases por banco, medido una vez. «Antes» es `39b03f87`, la versión publicada.
+«Entendido» suma lo que sale bien aunque pida confirmar.
+
+| Banco | Entendido, antes | Entendido, después | En silencio |
+|---|---|---|---|
+| `dictado_deudas_b` | 24 % | 24 % | 17 → 17 |
+| `dictado_dos_b` | 48 % | 52 % | 3 → 3 |
+| `dictado_deudas_c` | 30 % | 60 % | 14 → 6 |
+| `dictado_dos_c` | 34 % | 42 % | 1 → 1 |
+
+Los `_b` se midieron con la primera ronda, que no servía para frases nuevas. De ahí salieron los
+sinónimos, y los `_c` se escribieron después y se midieron con ellos. Ya vistos, y por eso no a
+ciegas, los `_c` están en 72 % y 56 %.
+
+**Sigue flojo:** los relatos con dos cosas. Mejoran en lo ya visto y poco en lo nuevo, porque
+cada quien los cuenta distinto; por eso salen en tarjeta. Fallan «estaba con Paula y Hernán»
+sin decir quién paga y tres nombres seguidos poco comunes. Una exageración como «ya me quiero
+morir» tras un examen da el mensaje de ayuda: no se tocó, por seguridad. Falta probarlo en el
+teléfono.

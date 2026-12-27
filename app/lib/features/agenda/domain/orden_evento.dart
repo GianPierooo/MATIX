@@ -36,7 +36,7 @@ class _Texto {
 
 String _limpiarEspacios(String s) => s
     .replaceAll(RegExp(r'\s+'), ' ')
-    .replaceAll(RegExp(r'\s+([,.;:!?])'), r'$1')
+    .replaceAllMapped(RegExp(r'\s+([,.;:!?])'), (m) => m[1]!)
     .trim();
 
 String _recortarPuntuacion(String s) =>

@@ -1,6 +1,7 @@
 import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../finanzas/domain/deudas.dart' show AccionDeuda, DireccionDeuda, OrdenDeuda, detectarDeuda;
-import '../../finanzas/presentation/formato_finanzas.dart' show montoSoles;
+import '../../finanzas/presentation/formato_finanzas.dart' show montoMoneda;
+import '../../finanzas/domain/moneda.dart' show Moneda;
 import 'momentos.dart';
 import 'plata_y_metas.dart' show MetaDicha, PagoDicho;
 
@@ -50,6 +51,9 @@ class Reparto {
     this.conmigo = false,
     this.pagado = false,
     this.entero = false,
+    this.abono = false,
+    this.cadaCual = false,
+    this.dolares = false,
     this.acreedor = '',
     this.entre,
     this.gasto,
@@ -73,6 +77,17 @@ class Reparto {
 
   /// El gasto se anota entero aunque le deban una parte.
   final bool entero;
+
+  /// No es una deuda nueva: devolvieron, o devolvió, parte de la que había.
+  final bool abono;
+
+  /// Dijo cuánto le debe cada uno, no tiene que sumar lo que pagó.
+  final bool cadaCual;
+
+  /// El total y las partes van en dólares.
+  final bool dolares;
+
+  String dinero(double v) => montoMoneda(v, dolares ? Moneda.usd : Moneda.pen);
 
   /// A quién le deben entre varios.
   final String acreedor;
@@ -122,13 +137,13 @@ class Reparto {
 
   /// Lo que se ofrece de un toque.
   List<({String etiqueta, List<double> partes})> get opciones {
-    final a = conmigo || !debo ? '' : 'a ';
+    final a = conmigo || !debo || abono ? '' : 'a ';
     final i = iguales;
     if (pagado) {
       return [
         if (i != null)
           (
-            etiqueta: '${montoSoles(_c(total / entre!))} cada uno',
+            etiqueta: '${dinero(_c(total / entre!))} cada uno',
             partes: i,
           ),
         (
@@ -139,28 +154,31 @@ class Reparto {
     }
     if (conmigo) {
       return [
-        if (i != null) (etiqueta: 'Me tocan ${montoSoles(i.single)}', partes: i),
-        (etiqueta: 'Debo los ${montoSoles(total)}', partes: [total]),
+        if (i != null) (etiqueta: 'Me tocan ${dinero(i.single)}', partes: i),
+        (etiqueta: 'Debo los ${dinero(total)}', partes: [total]),
       ];
     }
     return [
-      (etiqueta: '${montoSoles(_c(total / personas.length))} ${a}cada uno', partes: i!),
+      (etiqueta: '${dinero(_c(total / personas.length))} ${a}cada uno', partes: i!),
       (
-        etiqueta: '${montoSoles(total)} ${a}cada uno',
+        etiqueta: '${dinero(total)} ${a}cada uno',
         partes: [for (final _ in personas) total],
       ),
     ];
   }
 
-  Reparto con({String? nota, String? dia, DateTime? vence}) => Reparto(
+  Reparto con({String? nota, String? dia, DateTime? vence, int? entre, bool? dolares}) => Reparto(
     total: total,
     personas: personas,
     debo: debo,
     conmigo: conmigo,
     pagado: pagado,
     entero: entero,
+    abono: abono,
+    cadaCual: cadaCual,
+    dolares: dolares ?? this.dolares,
     acreedor: acreedor,
-    entre: entre,
+    entre: entre ?? this.entre,
     gasto: gasto,
     nota: nota ?? this.nota,
     dia: dia ?? this.dia,
@@ -211,7 +229,7 @@ class Cosa {
   final OrdenDeuda? deuda;
 
   OrdenDeuda? orden([double? tipoCambio]) =>
-      deuda ?? detectarDeuda(texto, tipoCambio: tipoCambio);
+      deuda?.alCambio(tipoCambio) ?? detectarDeuda(texto, tipoCambio: tipoCambio);
 
   /// Cómo se paga; el monto y el día que valen son los de la cosa.
   final PagoDicho? pago;

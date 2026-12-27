@@ -204,6 +204,19 @@ class OrdenDeuda {
   /// Lo dicho en dólares; [monto] ya va en soles.
   final double? dolares;
 
+  /// Con el cambio de hoy, si todavía iba con el de referencia. La que ya se
+  /// mostró en soles no cambia de monto.
+  OrdenDeuda alCambio(double? tc) {
+    final d = dolares, m = monto;
+    if (tc == null || d == null || m == null || (m - enSoles(d)).abs() > .005) {
+      return this;
+    }
+    return OrdenDeuda(
+      accion, direccion, persona, enSoles(d, tc), //
+      cuenta: cuenta, nota: nota, dia: dia, plazo: plazo, todo: todo, dolares: d,
+    );
+  }
+
   /// «Luis ya me pagó todo».
   final bool todo;
   final AccionDeuda accion;
@@ -324,6 +337,15 @@ class OrdenDeuda {
   @override
   String toString() => 'OrdenDeuda($accion, $direccion, "$persona", $monto)';
 }
+
+double enSoles(double dolares, [double? tc]) =>
+    double.parse((dolares * (tc ?? tipoCambioReferencia)).toStringAsFixed(2));
+
+/// «US$ 50, hotel»: lo que se anota de una deuda en dólares.
+String notaEnDolares(double dolares, String nota) => [
+  'US\$ ${numeroMatix(dolares, hastaDecimales: 2)}',
+  if (nota.trim().isNotEmpty) nota.trim(),
+].join(', ');
 
 const _mesesPlazo = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', //
@@ -673,11 +695,7 @@ OrdenDeuda? detectarDeuda(
       if (x == null) continue;
       final dicho = gMonto == null ? null : montoDeTexto(x.group(gMonto)!);
       if (gMonto != null && dicho == null) continue;
-      final monto = !usd || dicho == null
-          ? dicho
-          : double.parse(
-              (dicho * (tipoCambio ?? tipoCambioReferencia)).toStringAsFixed(2),
-            );
+      final monto = !usd || dicho == null ? dicho : enSoles(dicho, tipoCambio);
       var persona = gPersona == null ? '' : x.group(gPersona)!.trim();
       if (gPersona != null && !_esPersona(persona, accion, dir)) continue;
       // Un abono sin nombre («me pagaron 80») es plata que entró, no deuda.
@@ -690,11 +708,9 @@ OrdenDeuda? detectarDeuda(
         _cap(comoLoDijo(persona)),
         monto,
         cuenta: cuenta,
-        nota: [
-          if (usd && dicho != null)
-            'US\$ ${numeroMatix(dicho, hastaDecimales: 2)}',
-          if (motivo.trim().isNotEmpty) comoLoDijo(motivo.trim()),
-        ].join(', '),
+        nota: usd && dicho != null
+            ? notaEnDolares(dicho, comoLoDijo(motivo.trim()))
+            : comoLoDijo(motivo.trim()),
         dolares: usd ? dicho : null,
         dia: limpia.dia,
         plazo: limpia.plazo,

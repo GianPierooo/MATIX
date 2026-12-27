@@ -5,9 +5,9 @@
 library;
 
 import '../../../core/comandos/fechas_es.dart' show normFecha;
+import 'acomodar.dart';
 import 'confianza.dart';
 import 'cosa.dart';
-import 'dicho.dart' show prepararDicho;
 import 'entender.dart' show compartidaEn, diaDicho, entender;
 import 'plata_dicha.dart' show montosDichos;
 import 'tiempo.dart';
@@ -32,7 +32,7 @@ final _empiezan = [
 /// Deudas, citas y pedidos que no están en [_empiezan].
 final _otros = RegExp(
   r'^(?:debo\s+\d|'
-  r'(?:tengo|hay|tenemos)\s+(?:(?:un|una|el|la|mi|otra?)\s+)?(?:cita|reunion|examen|parcial|clase|control|turno|vuelo|viaje|partido|concierto|fiesta|cumpleanos|matrimonio|boda|entrega|exposicion|sustentacion|entrevista|ensayo|misa|almuerzo|cena|pichanga|consulta|terapia|taller|charla)|'
+  r'(?:tengo|hay|tenemos)\s+(?:(?:un|una|el|la|mi|otra?)\s+)?(?:cita|reunion|examen|parcial|clase|control|turno|vuelo|viaje|partido|concierto|fiesta|cumpleanos|matrimonio|boda|entrega|exposicion|sustentacion|entrevista|ensayo|misa|almuerzo|cena|pichanga|consulta|terapia|taller|charla|junta|asamblea|feria|show|parrillada|bautizo|capacitacion)|'
   r'dime\s|cuanto\s+(?:he|gaste|tengo|debo)|se\s+me\s+(?:ocurrio|fue|fueron))(?![a-z])',
 );
 
@@ -43,9 +43,9 @@ final _hice = RegExp(
 
 /// Lo que hizo otro o le pasa a algo: va con su sujeto, que está antes.
 final _aMi = RegExp(
-  r'^(?:me\s+(?:debe[n]?|quedo\s+debiendo|presto|prestaron|pago|pagaron|devolvio|devolvieron|yapeo|yapearon|plineo|deposito|depositaron|dio|dieron|fio|fiaron|tiene[n]?\s+que|cobro|cobraron|sacaron|saco|costo|costaron|salio|salieron|escribio|llamo|dijo|pidio|pide|ayudo|trajo|invito|regalo|cayo|llego|adelantaron|conto|encargo)|'
-  r'(?:le\s+|se\s+)?(?:gasto|gana|pago|compro|puso|pone|queria[n]?|dice|dijo|vino|necesita(?:ba)?|cuesta[n]?|costo|costaron|costaba|vence[n]?|cobra[n]?|invito|malogro|rompio)|'
-  r'(?:es|era|son|seria)\s+(?:el|la|mi|hoy|manana|a\s+las|\d))(?![a-z])',
+  r'^(?:(?:me|nos)\s+l[oa]s?\s+(?:dejaron|dejo|cobro|cobraron|vendio|vendieron)\s+(?:a|en|por)\s+\d|nos\s+(?:cobro|cobraron|costo|costaron|salio|salieron)|(?:fue|fueron|estaba|estaban)\s+(?:en\s+|a\s+)?\d[\d.]*\s+soles|me\s+(?:debe[n]?|quedo\s+debiendo|presto|prestaron|pago|pagaron|devolvio|devolvieron|yapeo|yapearon|plineo|deposito|depositaron|dio|dieron|fio|fiaron|tiene[n]?\s+que|cobro|cobraron|sacaron|saco|costo|costaron|salio(?!\s+con\s+que)|salieron|escribio|llamo|dijo|pidio|pide|ayudo|trajo|invito|regalo|cayo|llego|adelantaron|adelanto|abonaron|abono|reembolsaron|conto|encargo)|'
+  r'(?:le\s+|se\s+)?(?:gasto|toca|gana|pago|compro|puso|pone|queria[n]?|dice|dijo|vino|necesita(?:ba)?|cuesta[n]?|costo|costaron|costaba|vence[n]?|cobra[n]?|invito|malogro|rompio)|'
+  r'(?:es|era|son|seria)\s+(?:el|la|mi|hoy|manana|todos|todas|cada|a\s+las|\d))(?![a-z])',
 );
 final _infinitivo = RegExp(r'^(?!(?:azucar|mujer|lugar|hogar|celular|alquiler|taller|collar|dolar|bar|mar|ayer|chofer|paladar|calamar|familiar|pulgar|auxiliar|placer|poder)(?![a-z]))[a-z]{2,}[aei]r(?:l[eoa]s?|me|se)?(?![a-z])');
 
@@ -76,7 +76,7 @@ const _pegan = {
 const _unen = {
   'y', 'e', 'pero', 'entonces', 'luego', 'despues', 'ademas', 'tambien', 'ya', //
   'ah', 'ahora', 'bueno', 'asi', 'aparte', 'encima', 'solo', 'recien',
-  'yo', 'ahi', 'todavia',
+  'yo', 'ahi', 'todavia', 'ahorita',
 };
 
 /// Si va antes del día, el día es de lo anterior: "vence el 29", "para el lunes".
@@ -85,7 +85,7 @@ const _conDia = {
   'el', 'antes', 'que', 'seria', 'sera', 'fue', 'cae', 'queda', 'al', 'toda', 'a', 'por', 'este', 'esta', 'cada', 'todos',
 };
 final _llevaDia = RegExp(
-  r'(?<![a-z])(?:vence[n]?|cumpleanos|cita|reunion|examen|parcial|entrega|clase|fiesta)(?:\s+[a-z]+){0,4}\s*$',
+  r'(?<![a-z])(?:vence[n]?|cumpleanos|cita|reunion|examen|parcial|entrega|clase|fiesta)(?:\s+(?!(?:y|e)\s)[a-z]+){0,4}\s*$',
 );
 
 bool _esQue(List<Match> ps, int k) =>
@@ -100,7 +100,7 @@ bool _otroDia(String n, TramoTiempo dia, Set<int> cortes, List<TramoTiempo> ts) 
 }
 
 final _motivo = RegExp(
-  r'\s+(?:porque|ya\s+que|aunque|a\s+ver\s+si|que\s+ojala|asi\s+que\s+(?:ya\s+)?(?:nada|no)|viendo|que\s+ya\s+no|que\s+con\s+(?:el|la|este|esta)|no\s+me\s+puedo\s+olvidar|ya\s+quedo)(?![a-z])',
+  r'\s+(?:porque|ya\s+que|aunque|a\s+ver\s+si|que\s+ojala|asi\s+que\s+(?:ya\s+)?(?:nada|no)|asi\s+que\s+(?:los|las)|que\s+en\s+la\s+casa\s+ya\s+no|para\s+celebrar|viendo|que\s+ya\s+no|que\s+con\s+(?:el|la|este|esta)|no\s+me\s+puedo\s+olvidar|ya\s+quedo|pero\s+bueno|carisim[oa]|(?:que\s+|un\s+)robo|ya\s+era\s+hora|ya\s+(?:me\s+)?tocaba|imaginate|la\s+verdad|gracias\s+a\s+dios|ojala|caro\s+esta\s+vez|ya\s+no\s+debo\s+nada|estaba[n]?\s+(?:buen[a-z]*|ric[a-z]*|llen[a-z]*|car[a-z]*)|que\s+(?:no\s+quiero|ya\s+se|me\s+lo|se\s+me|esta\s+hech[oa]|me\s+reconcilio)|antes\s+(?:de\s+)?que|sin\s+falta|y\s+salieron|en\s+fin|que\s+dicen|menos\s+mal|pobrecit[oa]|que\s+cocina|estaban?\s+en\s+oferta|la\s+(?:senora|administradora|chica|vendedora|casera)\s+(?:ya\s+|no\s+)?(?:me|tenia)|esta[n]?\s+las\s+calles|con\s+tanta\s+gente|no\s+me\s+quiero|y\s+encima\s+habia|y\s+me\s+tuvo\s+que|y\s+no\s+tengo\s+regalo|nadie\s+recoge|que\s+nadie|y\s+casi\s+(?:me|no)|pobre|y\s+la\s+(?:senora|chica|vendedora|casera)\s+(?:me\s+regalo|no\s+tenia))(?![a-z])',
 );
 
 bool _enMotivo(String n, int i, Set<int> cortes) {
@@ -118,6 +118,23 @@ String sinMotivo(String trozo) {
   return RegExp(r'\d').hasMatch(cola) || tiemposDe(cola).any((t) => t.dia)
       ? trozo
       : trozo.substring(0, m.start);
+}
+
+/// "cambié", "retiré", "escogí": un pasado suyo aunque no esté en la lista.
+bool _yoHice(String palabra) {
+  final w = palabra.toLowerCase();
+  if (!RegExp(r'^[a-zñáéíóú]{3,}[éí]$').hasMatch(w)) return false;
+  if (const {
+    'café', 'así', 'aquí', 'ahí', 'allí', 'bebé', 'josé', 'rené', 'noé', 'sofí', //
+    'maní', 'ají', 'rubí', 'colibrí', 'puré', 'paté', 'bufé', 'chalé', 'comité', 'andré', 'porqué',
+    'perú', 'casí', 'también', 'filé', 'tupí', 'esquí', 'consomé', 'canapé', 'peluquí', 'salomé',
+  }.contains(w)) {
+    return false;
+  }
+  // "iré", "pagaré": eso todavía no pasó.
+  return !RegExp(r'[aei]ré$').hasMatch(w) ||
+      const {'retiré', 'tiré', 'miré', 'giré', 'estiré', 'admiré', 'compré', 'preparé', 'reparé', 'separé', 'comparé', 'esperé', 'operé', 'recuperé', 'paré'}
+          .contains(w);
 }
 
 /// ¿[resto], ya sin tildes, empieza con algo que hizo o va a hacer?
@@ -156,7 +173,7 @@ final _gastoDicho = RegExp(
 
 /// Dónde empieza cada acción.
 List<String> partirRelato(String dicho, DateTime ahora) {
-  final s = prepararDicho(dicho, ahora);
+  final s = acomodar(dicho, ahora);
   final n = normFecha(s);
   if (n.length != s.length) return [s];
   final ps = [for (final m in RegExp(r'[^\s,.;]+').allMatches(n)) m];
@@ -169,7 +186,7 @@ List<String> partirRelato(String dicho, DateTime ahora) {
     final r = n.substring(i);
     final antes = ps[k - 1][0]!;
     final aMi = _aMi.hasMatch(r);
-    final otro = _otros.hasMatch(r) || _hice.hasMatch(r);
+    final otro = _otros.hasMatch(r) || _hice.hasMatch(r) || _yoHice(s.substring(i, ps[k].end));
     final fuerte = _empiezan.any((re) => re.hasMatch(r)) && !r.startsWith('a ');
     // Lo que hay antes, saltando el día: "y el viernes llevar".
     final dia = tiempos
@@ -179,7 +196,8 @@ List<String> partirRelato(String dicho, DateTime ahora) {
         ? antes
         : RegExp(r'([a-z]+)\s+$').firstMatch(n.substring(0, dia.ini))?[1] ?? '';
     final sigue = const {'y', 'e', 'tambien', 'luego', 'despues'}.contains(previa);
-    final inf = sigue && _infinitivo.hasMatch(r);
+    // "a firmar y legalizar la carta": un solo mandado.
+    final inf = sigue && _infinitivo.hasMatch(r) && !(k > 1 && _infinitivo.hasMatch(ps[k - 2][0]!));
     final hare =
         (sigue || dia != null && !_pegan.contains(previa)) && _hare.hasMatch(r);
     // "el martes a las 11 hay entrega y el miércoles a las 9 examen": otro
@@ -192,7 +210,7 @@ List<String> partirRelato(String dicho, DateTime ahora) {
         _otroDia(n, dia, cortes, tiempos);
     final coma = RegExp(r',\s*$').hasMatch(n.substring(0, i));
     final gasto =
-        (sigue && dia == null || coma) &&
+        (sigue && dia == null || coma || RegExp(r'^\d[\d.]*\s+(?:soles\s+)?(?:en|del?)\s').hasMatch(r)) &&
         !enTiempo(i) &&
         _esOtroGasto(n, i, cortes, tiempos);
     if (!fuerte && !aMi && !otro && !inf && !hare && !gasto && !otroDia) continue;
@@ -217,7 +235,8 @@ List<String> partirRelato(String dicho, DateTime ahora) {
       while (j > 0 && tope-- > 0) {
         final w = ps[j - 1][0]!;
         if (_unen.contains(w) ||
-            enTiempo(ps[j - 1].start) ||
+            // "el almuerzo de hoy me salió 32": ese día es del almuerzo.
+            enTiempo(ps[j - 1].start) && !(j > 1 && w == 'hoy' && ps[j - 2][0] == 'de') ||
             RegExp(r'^\d|^(?:que|soles|porque|no|cuando|si)$').hasMatch(w)) {
           break;
         }
@@ -239,8 +258,10 @@ List<String> partirRelato(String dicho, DateTime ahora) {
         // "el sábado pruebo el sonido a las 3 y…", "el martes a las 8, después
         // pagué": eso es de lo anterior.
         if (cruzo || !t.dia && !_unen.contains(w)) break;
-        if (_conDia.contains(w) || _llevaDia.hasMatch(n.substring(0, t.ini))) break;
-        j = ini;
+        // "dormí cinco horas y que hoy a las 8 tengo ensayo".
+        final yQue = w == 'que' && ini > 1 && ps[ini - 2][0] == 'y';
+        if (!yQue && _conDia.contains(w) || _llevaDia.hasMatch(n.substring(0, t.ini))) break;
+        j = yQue ? ini - 1 : ini;
       } else if (_unen.contains(p[0]) || _esQue(ps, j - 1)) {
         cruzo = cruzo || const {'y', 'e', 'luego', 'despues', 'pero', 'entonces'}.contains(p[0]);
         j--;
@@ -251,21 +272,47 @@ List<String> partirRelato(String dicho, DateTime ahora) {
     cortes.add(ps[j].start);
   }
   final orden = cortes.toList()..sort();
-  return [
+  final trozos = [
     for (final (k, i) in orden.indexed)
       s.substring(i, k + 1 < orden.length ? orden[k + 1] : s.length)
           .replaceFirst(RegExp(r'^[\s,.;]+'), '')
           .replaceFirst(_entrada, '')
           .replaceFirst(_salida, ''),
   ].where((x) => x.isNotEmpty).toList();
+  // "hoy en la bodega de la esquina | gasté 26": el lugar solo no dice nada; el
+  // día sí, y va con lo que sigue.
+  for (var k = trozos.length - 2; k >= 0; k--) {
+    // "mañana después del trabajo | tengo que…": solo cuándo.
+    final t = normFecha(trozos[k]);
+    final u = tiemposDe(t).fold(0, (a, x) => a + x.fin - x.ini);
+    if (u > 0 &&
+        t.replaceAll(RegExp(r'despues\s+del?\s+(?:trabajo|almuerzo|colegio|gimnasio)|\s'), '').length <=
+            u + 1) {
+      trozos[k + 1] = '${trozos[k]} ${trozos[k + 1]}';
+      trozos.removeAt(k);
+      continue;
+    }
+    final m = _soloLugar.firstMatch(normFecha(trozos[k]));
+    if (m == null || !_gastoDicho.hasMatch(normFecha(trozos[k + 1]))) continue;
+    final dia = m[1] ?? '';
+    trozos[k + 1] = tiemposDe(normFecha(trozos[k + 1])).any((t) => t.dia) || dia.isEmpty
+        ? trozos[k + 1]
+        : '$dia ${trozos[k + 1]}';
+    trozos.removeAt(k);
+  }
+  return trozos;
 }
 
+final _soloLugar = RegExp(
+  r'^(?:(hoy|ayer|anoche)\s+)?(?:sali\s+[a-z]+\s+y\s+)?en\s+(?:el|la|los|las|mi|un|una)\s+[a-z]+(?:\s+(?:del?|la|el|los|las|[a-z]{4,})){0,4}\s*$',
+);
+
 final _entrada = RegExp(
-  r'^(?:(?:y|e|pero|entonces|luego|despu[eé]s|adem[aá]s|ah|bueno|as[ií] que|o sea que|aparte|encima|de paso|(?:de )?ah[ií](?: mismo)?|tambi[eé]n)[\s,]+)+',
+  r'^(?:(?:y|e|pero|entonces|luego|despu[eé]s|adem[aá]s|ah|bueno|as[ií] que|o sea que|aparte|encima|de paso|(?:de |de regreso )?(?:ah[ií]|all[aá]|aqu[ií])(?: mismo)?|que(?= (?:hoy|ma[nñ]ana|el) )|tambi[eé]n)[\s,]+)+',
   caseSensitive: false,
 );
 final _salida = RegExp(
-  r'(?:[\s,.;]+|\s+(?:y|e|pero|entonces|as[ií] que|con eso|de paso|de|(?:de )?ah[ií](?: mismo)?|ah|aparte|tambi[eé]n|luego|despu[eé]s))+$',
+  r'(?:[\s,.;]+|\s+(?:y|e|pero|entonces|as[ií] que|con eso|de paso|de regreso|de|(?:de )?(?:ah[ií]|all[aá])(?: mismo)?|ahorita|ah|aparte|tambi[eé]n|luego|despu[eé]s))+$',
   caseSensitive: false,
 );
 
@@ -273,7 +320,16 @@ final _pasado = RegExp(
   r'(?<![a-z])(?:ayer|anoche|anteayer|el\s+(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\s+pasado)(?![a-z])',
 );
 
-Relato leerRelato(String dicho, DateTime ahora) {
+/// Ni corta ni larga: leída por partes solo si así queda todo claro y leída de
+/// una vez no.
+Relato? porPartesClaro(String original, List<Cosa> cosas, DateTime ahora) {
+  if (!mejorPorPartes(original, cosas, ahora)) return null;
+  final r = leerRelato(original, ahora);
+  return r.fuera.isEmpty && r.sueltos.isEmpty && r.cosas.length >= cosas.length ? r : null;
+}
+
+Relato leerRelato(String original, DateTime ahora) {
+  final dicho = acomodar(original, ahora);
   // Lo que se debe entre varios va entero, no partido por la "y".
   final k = compartidaEn(dicho, ahora);
   if (k != null) {
@@ -324,10 +380,10 @@ Relato leerRelato(String dicho, DateTime ahora) {
     final elidido =
         soloGasto(trozo) &&
         (tras || t + 1 < trozos.length && soloGasto(trozos[t + 1]));
-    final cs = [
+    final cs = _unSoloMandado(trozo, [
       for (final c in entender(elidido ? 'gasté $trozo' : trozo, ahora))
         if (!const {TipoCosa.pregunta, TipoCosa.orden, TipoCosa.charla}.contains(c.tipo)) c,
-    ];
+    ]);
     // Si el trozo entero no cuadra, algo quedó fuera: se ve tal cual.
     // Un trozo largo con una sola cosa casi siempre traía otra.
     // El día y la hora no cuentan: "a las 6 de la tarde" ya quedó en su sitio.
@@ -335,7 +391,8 @@ Relato leerRelato(String dicho, DateTime ahora) {
       for (final x in tiemposDe(n)) n.substring(x.ini, x.fin).trim().split(' ').length,
     ].fold(0, (a, b) => a + b);
     final largo = cs.length == 1 &&
-        trozo.split(' ').length - enTiempos - cs.single.titulo.split(' ').length > 7;
+        trozo.split(' ').length - enTiempos - cs.single.titulo.split(' ').length >
+            (cs.single.tipo == TipoCosa.pago ? 10 : 7);
     final claras = cs.where((c) => c.segura || c.inicio != null).length;
     final cuadra = cs.isNotEmpty && !largo && confianzaDe(trozo, cs, ahora).sin(_yaMirado(cs)).duda < _topeTrozo;
     var falta = cs.isEmpty;
@@ -345,6 +402,22 @@ Relato leerRelato(String dicho, DateTime ahora) {
       if (!dijo && contando != null && c.tipo.esPasado && (c.dia == null || c.dia == hoy)) {
         c = c.copyWith(inicio: contando);
       }
+      // "y antes tengo que planchar la camisa": el mismo día que lo de antes.
+      if (!dijo &&
+          c.tipo == TipoCosa.tarea &&
+          c.inicio == null &&
+          dentro.isNotEmpty &&
+          (dentro.last.dia?.isAfter(hoy) ?? false) &&
+          RegExp(r'^antes\s+(?:tengo|hay|debo|voy)(?![a-z])').hasMatch(n)) {
+        c = c.copyWith(inicio: dentro.last.dia, heredado: true);
+      }
+      // "vino el gasfitero y me cobró 90": en qué se fue está antes.
+      if (c.tipo == TipoCosa.gasto && t > 0 && _sinQue.hasMatch(normFecha(c.titulo).trim())) {
+        final q = _enQue(trozos[t - 1]);
+        if (q != null) c = c.copyWith(titulo: q);
+      }
+      // "mi hermana tiene que pagar su tarjeta": es de ella, no suyo.
+      final ajena = c.tipo == TipoCosa.tarea && _deOtro.hasMatch(n);
       // "recogí la ropa, que me costó 25": salió plata, no entró.
       if (c.tipo == TipoCosa.ingreso &&
           RegExp(r'(?<![a-z])me\s+(?:costo|costaron|salio|cobro|cobraron)(?![a-z])').hasMatch(n)) {
@@ -369,7 +442,7 @@ Relato leerRelato(String dicho, DateTime ahora) {
       // ofrece sin marcar y se señala el trozo.
       final tragada = _tragoOtra(c);
       if (tragada) falta = true;
-      if (duda >= Confianza.tope || !cuadra || tragada) fuera.add(dentro.length);
+      if (duda >= Confianza.tope || !cuadra || tragada || ajena) fuera.add(dentro.length);
       dentro.add(c);
     }
     if ((!cuadra || falta) && traeAlgo(trozo, ahora)) sueltos.add(trozo.trim());
@@ -388,6 +461,49 @@ Relato leerRelato(String dicho, DateTime ahora) {
   return Relato(dentro, fuera, sueltos);
 }
 
+/// "ir a la notaría a firmar y legalizar la carta": un mandado, no dos.
+List<Cosa> _unSoloMandado(String trozo, List<Cosa> cs) {
+  if (cs.length != 2 || cs.any((c) => c.tipo != TipoCosa.tarea)) return cs;
+  final a = cs[0], b = cs[1], n = normFecha(trozo);
+  final ta = normFecha(a.titulo), tb = normFecha(b.titulo);
+  if (!_dosVerbos.hasMatch(n) ||
+      !n.contains('$ta y $tb') ||
+      a.dia != null && b.dia != null && a.dia != b.dia) {
+    return cs;
+  }
+  final con = a.inicio != null ? a : b;
+  return [
+    con.copyWith(
+      texto: trozo,
+      titulo: '${a.titulo} y ${b.titulo[0].toLowerCase()}${b.titulo.substring(1)}',
+    ),
+  ];
+}
+
+final _dosVerbos = RegExp(r'(?<![a-z])[a-z]{2,}[aei]r\s+y\s+[a-z]{2,}[aei]r(?![a-z])');
+
+final _deOtro = RegExp(
+  r'^(?:pero\s+)?mi\s+[a-z]+\s+(?:[a-z]+\s+)?(?:tiene|debe|va|quiere)\s+(?:que\s+|a\s+)?[a-z]+[aei]r(?![a-z])',
+);
+
+/// Un título de puro monto: "me cobró 90 soles", "44 soles por todo".
+final _sinQue = RegExp(
+  r'^(?:(?:me|nos)\s+(?:cobro|cobraron|salio|costo)\s+|le\s+di\s+|fueron\s+)?\d[\d.]*(?:\s+soles)?(?:\s+(?:por\s+todo|en\s+total|todo))?$',
+);
+
+/// "fui a la lavandería con…" → "Lavandería"; "vino el gasfitero" → "Gasfitero".
+String? _enQue(String trozo) {
+  final n = normFecha(trozo);
+  if (n.length != trozo.length || RegExp(r'\d').hasMatch(n) && montosDichos(n).isNotEmpty) return null;
+  final m = RegExp(
+    r'(?<![a-z])(?:fui|fuimos|pase|lleve\s+[a-z ]+?|vino|vinieron|llame)\s+(?:a\s+|al\s+|por\s+)?(?:(?:el|la|los|las|un|una)\s+)?((?!a\s|al\s|mi\s|ver\s)[a-z]{4,}(?:\s+del?\s+(?:la\s+)?[a-z]{3,})?)',
+  ).firstMatch(n);
+  if (m == null) return null;
+  final a = n.indexOf(m[1]!, m.start);
+  final q = trozo.substring(a, a + m[1]!.length);
+  return '${q[0].toUpperCase()}${q.substring(1)}';
+}
+
 /// En un trozo ya separado, un título largo no es duda por sí solo: si se
 /// tragó otra cosa lo dice [_tragoOtra].
 Set<String> _yaMirado(List<Cosa> cs) =>
@@ -396,23 +512,34 @@ Set<String> _yaMirado(List<Cosa> cs) =>
 /// ¿Esta cosa se quedó también con la que sigue?
 bool _tragoOtra(Cosa c) {
   final n = normFecha(c.texto);
-  final montos = montosDichos(n).length, palabras = c.texto.split(' ').length;
-  return palabras > (c.tipo.esPlata ? 15 : 18) ||
+  final montos = montosDichos(n).length, palabras = c.texto.split(' ').length -
+      tiemposDe(n).fold(0, (a, t) => a + n.substring(t.ini, t.fin).trim().split(' ').length);
+  final cita = c.conHora && (c.tipo == TipoCosa.evento || c.tipo == TipoCosa.tarea);
+  return palabras > (c.tipo.esPlata ? 16 : cita ? 24 : 18) ||
       montos > 1 ||
       // "una cuerda en 18 y salté 20 minutos", "me salió 198, me los tienen
       // que devolver": ahí hay algo más que un gasto.
       c.tipo.esPlata &&
           RegExp(
-            r'\d+\s+(?:minutos|horas|km|kilometros|vueltas)(?![a-z])|(?<![a-z])(?:tienen?\s+que\s+(?:devolver|pagar|dar)|me\s+deben?)(?![a-z])',
+            r'(?<!por\s)(?<!\d)\d+\s+(?:minutos|horas|km|kilometros|vueltas)(?![a-z])|(?<![a-z])(?:tienen?\s+que\s+(?:devolver|pagar|dar)|me\s+deben?)(?![a-z])',
           ).hasMatch(n) ||
       // Una cita o una tarea con plata dentro: ahí había un gasto.
-      montos > 0 && (c.tipo == TipoCosa.evento || c.tipo == TipoCosa.tarea) ||
+      (c.tipo == TipoCosa.evento || c.tipo == TipoCosa.tarea) &&
+          (montos > 0 || _precioDicho.hasMatch(n)) ||
       _variosTiempos(n);
 }
 
+final _precioDicho = RegExp(r'(?<![a-z])(?:esta|estaba|costaba|cuesta|vale|valia)n?\s+(?:a\s+|en\s+)?\d{2,}(?!\s*(?:de|minutos|horas))');
+
 /// Dos días o dos horas en una sola cosa: una de las dos es de otra.
 bool _variosTiempos(String n) {
-  final ts = tiemposDe(n);
+  // "hace una semana", "el plan del otro año": no es cuándo.
+  final ts = [
+    for (final t in tiemposDe(n))
+      if (!RegExp(r'^(?:hace|desde)\s|otro\s+ano').hasMatch(n.substring(t.ini, t.fin)) &&
+          !RegExp(r'hace\s*$').hasMatch(n.substring(0, t.ini)))
+        t,
+  ];
   return ts.where((t) => t.dia).length > 1 || ts.where((t) => t.hora).length > 1;
 }
 

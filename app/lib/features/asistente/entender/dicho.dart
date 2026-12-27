@@ -540,7 +540,7 @@ String _montoHablado(String s) {
   );
   return t.replaceAllMapped(
     _re(
-      '$_i(${u.join('|')}|uno)\\s+(${d.keys.join('|')})$_f(?=\\s+(?:en|de|por|a|un|una|el|la)\\s|\\s*(?:\$|,|\\sy\\s))',
+      '$_i(${u.join('|')}|uno)\\s+(${d.keys.join('|')})$_f(?=\\s+(?:en|de|por|porque|que|pero|luego|m[aá]s|a|un|una|el|la)\\s|\\s*(?:\$|,|\\sy\\s))',
     ),
     (m) {
       final a = m[1]!.toLowerCase();
@@ -827,7 +827,7 @@ String prepararDicho(String texto, DateTime ahora) {
   s = s.replaceFirst(_re('^(?:mis )?gastos(?: de)? hoy$_f[:,]?'), 'gasté hoy');
   s = s
       .replaceAll(RegExp(r'\s+'), ' ')
-      .replaceAll(RegExp(r'\s+([,.;])'), r'$1')
+      .replaceAllMapped(RegExp(r'\s+([,.;])'), (m) => m[1]!)
       .trim();
   s = s.replaceFirst(_re('^ya (?=recuérdame$_f)'), '');
   s = aplicarCorrecciones(s);

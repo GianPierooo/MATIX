@@ -12,7 +12,7 @@ bool esPreguntaSuelta(String n) =>
 
 final _suelta = RegExp(
   r'\bo\s+(?:no|si|todavia(?:\s+no)?|que|aun\s+no)\s*$|'
-  r'\b(?:verdad|cierto)\s*$|'
+  r'(?<!\bla\s)\b(?:verdad|cierto)\s*$|'
   r'^(?:y\s+)?(?:con|a|de)\s+quien(?:es)?\b|^(?:a|hasta|desde|por|para)\s+(?:cuanto|cuando|donde)\b|'
   r'^si\s+(?:divido|reparto|sumo|resto|multiplico|dividimos|repartimos)\b|\ba\s+cuanto\s+(?:nos|me|les)?\s*(?:toca|sale)\b|'
   r'^(?:puedo|podria|podre)\s+(?:darme|permitirme|gastar|gastarme|comprar|comprarme|salir)\b|^(?:me|nos)\s+(?:da|daria|alcanza|alcanzaria)\s+(?:para|la\s+plata)|'

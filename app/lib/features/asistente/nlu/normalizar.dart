@@ -235,6 +235,13 @@ String _quitarMuletillas(String s) {
 
 // ── Jerga y abreviaturas ───────────────────────────────────────────────────
 
+/// Lo que va delante de Lucas cuando es una persona.
+final _lucasPersona = RegExp(
+  r'(?:^|(?<!\d\s)(?<!\p{L})(?:a|con|de|para|por|y|e|que|don|mi|primo|hermano|amigo|mellizos|gemelos|hermanos))\s*$',
+  caseSensitive: false,
+  unicode: true,
+);
+
 /// Reemplazos de palabra completa (sin importar mayúsculas). El orden importa
 /// poco: ninguno produce otro.
 const Map<String, String> _jergaPalabras = {
@@ -280,6 +287,8 @@ String _jerga(String s) {
   r = r.replaceAllMapped(_palabra, (m) {
     final w = m.group(0)!;
     final rep = _jergaPalabras[w.toLowerCase()];
+    // "con Lucas", "Lucas y Adrián": la persona, no la plata.
+    if (w.toLowerCase() == 'lucas' && _lucasPersona.hasMatch(m.input.substring(0, m.start))) return w;
     return rep ?? w;
   });
   // "la U" (la universidad) solo con artículo, para no tocar otras "u".
