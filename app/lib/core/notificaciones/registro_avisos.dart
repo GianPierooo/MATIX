@@ -2,7 +2,10 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../aprender/aprender_providers.dart' show MemoriaAprenderNotifier;
+import '../aprender/memoria.dart';
 import '../comandos/fechas_es.dart' show ahoraLima;
+import 'memoria_avisos.dart';
 import 'plan_avisos.dart';
 import 'preferencias_notif.dart';
 
@@ -27,6 +30,7 @@ class RegistroAvisos {
   static const _kAprendido = 'matix.notif.aprendido';
   static const _kPreguntados = 'matix.notif.preguntados';
   static const _kCuentas = 'matix.notif.cuentas';
+  static const _kEnMemoria = 'matix.notif.aprendido_en_memoria';
   static const _kRacha = 'matix.notif.racha_vencidas';
   static const _kEntregados = 'matix.notif.entregados';
   static const _kImportante = 'matix.notif.lo_importante';
@@ -249,8 +253,42 @@ class RegistroAvisos {
     }
   }
 
-  /// Lo que decidiste sobre tipos de avisos que no atendías.
+  /// Lo que decidiste sobre tipos de avisos que no atendías: desde que se
+  /// pasó a la memoria común, lo que diga ella (en pausa, nada).
   static Future<Map<String, AjusteAprendido>> aprendido() async {
+    if (await enMemoria()) return ajustesDeMemoria(await memoriaComun());
+    return aprendidoViejo();
+  }
+
+  /// La memoria común de lo aprendido, leída del disco (sirve también en el
+  /// isolate de fondo, donde no hay providers).
+  static Future<Memoria> memoriaComun() async {
+    try {
+      final p = await _p();
+      return Memoria.deTexto(p.getString(MemoriaAprenderNotifier.clavePrefs));
+    } catch (_) {
+      return const Memoria();
+    }
+  }
+
+  /// Si lo decidido ya vive en la memoria común.
+  static Future<bool> enMemoria() async {
+    try {
+      return (await _p()).getBool(_kEnMemoria) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> marcarEnMemoria() async {
+    try {
+      await (await _p()).setBool(_kEnMemoria, true);
+    } catch (_) {}
+  }
+
+  /// Lo guardado aparte en la ronda 3 (antes de la memoria común). Se deja
+  /// como estaba: solo se lee una vez, para pasarlo.
+  static Future<Map<String, AjusteAprendido>> aprendidoViejo() async {
     try {
       final p = await _p();
       final raw = p.getString(_kAprendido);
@@ -264,17 +302,6 @@ class RegistroAvisos {
     } catch (_) {
       return const {};
     }
-  }
-
-  static Future<void> guardarAprendido(String tipo, AjusteAprendido a) async {
-    try {
-      final todo = {...await aprendido(), tipo: a};
-      final p = await _p();
-      await p.setString(
-        _kAprendido,
-        jsonEncode({for (final e in todo.entries) e.key: e.value.toJson()}),
-      );
-    } catch (_) {}
   }
 
   /// La cuenta por tipo de aviso (ver `actualizarCuentas`), en crudo: el
@@ -302,19 +329,8 @@ class RegistroAvisos {
     } catch (_) {}
   }
 
-  /// Vuelve un tipo a como estaba (sin ajuste).
-  static Future<void> olvidarAprendido(String tipo) async {
-    try {
-      final todo = {...await aprendido()}..remove(tipo);
-      final p = await _p();
-      await p.setString(
-        _kAprendido,
-        jsonEncode({for (final e in todo.entries) e.key: e.value.toJson()}),
-      );
-    } catch (_) {}
-  }
-
-  /// Tipos a los que ya se les preguntó "¿Bajo este aviso?" (una sola vez).
+  /// Tipos a los que se les preguntó "¿Bajo este aviso?" en la ronda 3 (solo
+  /// se lee para pasarlos a la memoria común).
   static Future<Set<String>> preguntados() async {
     try {
       final p = await _p();
@@ -322,16 +338,6 @@ class RegistroAvisos {
     } catch (_) {
       return const {};
     }
-  }
-
-  static Future<void> anotarPreguntado(String tipo) async {
-    try {
-      final p = await _p();
-      await p.setStringList(
-        _kPreguntados,
-        {...?p.getStringList(_kPreguntados), tipo}.toList(),
-      );
-    } catch (_) {}
   }
 
   /// Cuántas veces seguidas salió la misma lista de pasadas sin que la

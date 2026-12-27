@@ -1,6 +1,8 @@
 // Ronda 3 de avisos: la noche en 2, la oficina, ningún choque, máximo 6 que
 // suenan, el agua, las pasadas espaciadas y lo aprendido. Datos inventados.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/core/aprender/memoria.dart';
+import 'package:matix/core/notificaciones/memoria_avisos.dart';
 import 'package:matix/core/notificaciones/plan_avisos.dart';
 import 'package:matix/features/avisos/domain/aprender_avisos.dart';
 import 'package:matix/features/avisos/domain/racha_vencidas.dart';
@@ -295,23 +297,27 @@ void main() {
         hechos: const {},
         ahora: ahora,
       );
-      expect(c[kClaveAgua]!.seguidos, 5);
+      expect(c[kClaveAgua]!.seguidos(), 5);
       expect(
         tipoParaPreguntar(
           c,
-          preguntados: const {},
-          ajustados: const [],
+          memoria: const Memoria(),
           sabeSiLoQuitaste: true,
+          ahora: ahora,
         ),
         kClaveAgua,
       );
-      // Ya preguntado: nunca otra vez.
+      // Ya respondiste (aunque sea "No"): nunca otra vez.
       expect(
         tipoParaPreguntar(
           c,
-          preguntados: {kClaveAgua},
-          ajustados: const [],
+          memoria: const Memoria().corregir(
+            temaAviso(kClaveAgua),
+            kValorIgual,
+            ahora,
+          ),
           sabeSiLoQuitaste: true,
+          ahora: ahora,
         ),
         isNull,
       );
@@ -329,9 +335,9 @@ void main() {
       expect(
         tipoParaPreguntar(
           c,
-          preguntados: const {},
-          ajustados: const [],
+          memoria: const Memoria(),
           sabeSiLoQuitaste: false,
+          ahora: ahora,
         ),
         isNull,
       );
@@ -346,7 +352,7 @@ void main() {
         hechos: {kClaveAgua: lima(diaN(4), 11, 30)},
         ahora: ahora,
       );
-      expect(c[kClaveAgua]!.seguidos, 0);
+      expect(c[kClaveAgua]!.seguidos(), 0);
     });
 
     test('si sigue en la barra, todavía no cuenta', () {

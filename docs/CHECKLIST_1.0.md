@@ -86,10 +86,15 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   pesarte al despertar, agua medida, pasadas espaciadas con salida, aprender
   sin IA qué avisos no atiendes. Falta verlo en el teléfono (5 pasos en la
   nota de NOTIFICACIONES).
-- [ ] Usar el motor de `core/aprender` (BASE) en el aprendizaje de avisos
-  cuando BASE esté en main (adaptador, commit aparte).
-- [ ] Parche de dos líneas en `sueno/application/acciones_sueno.dart` para que
-  la rutina de la noche siga la meta del plan gradual (lo hace SUEÑO).
+- ✅ Avisos aprenden con el motor y la memoria de `core/aprender`
+  (26-dic-2026): lo respondido se ve, se corrige, se olvida y se pausa en "Lo
+  que Matix sabe de ti"; lo de la ronda 3 pasó sin volver a preguntar. Falta
+  verlo en el teléfono.
+- ✅ La rutina de la noche sigue la meta del plan gradual y se programa 4
+  noches adelante (SUEÑO, 26-dic-2026).
+- ✅ Sueño y Modo cama con el aprendizaje común (26-dic-2026): se ven, se
+  olvidan y se pausan en Lo que Matix sabe de ti; la pausa no toca el plan
+  gradual ni la rutina. Falta verlo en el teléfono.
 - ✅ Widgets de pantalla de inicio Android (16-dic-2026): Anotar, Hoy,
   Próximo, Plata, Sueño, Agua y comida, Metas y Pregúntale a Matix, con
   botones que actúan sin abrir la app (cola local + subida en segundo plano).

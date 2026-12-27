@@ -1,5 +1,6 @@
 // "Lo que Matix sabe de ti" y los dos primeros usos: Anotar gasto y Nueva
 // tarea. Con CAPTURAS=carpeta y FUENTES=carpeta deja un PNG de cada pantalla.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -12,6 +13,11 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:matix/core/aprender/aprender_providers.dart';
 import 'package:matix/core/aprender/memoria.dart';
 import 'package:matix/core/aprender/motor.dart';
+import 'package:matix/core/notificaciones/memoria_avisos.dart';
+import 'package:matix/core/notificaciones/plan_avisos.dart'
+    show AjusteAprendido, kClaveAgua;
+import 'package:matix/features/avisos/application/aprender_avisos_app.dart';
+import 'package:matix/features/avisos/domain/aprender_avisos.dart';
 import 'package:matix/features/aprender/presentation/lo_que_sabe_screen.dart';
 import 'package:matix/features/aprender/providers/lo_que_sabe_providers.dart';
 import 'package:matix/features/asistente/aprendizaje/aprendizaje_providers.dart';
@@ -35,6 +41,13 @@ import 'package:matix/features/tareas/domain/tarea.dart';
 import 'package:matix/features/tareas/presentation/nueva_tarea_screen.dart';
 import 'package:matix/features/tareas/providers/tareas_providers.dart';
 import 'package:matix/theme/matix_colors.dart';
+import 'package:matix/core/comandos/fechas_es.dart'
+    show ahoraLima, limaAInstante;
+import 'package:matix/features/sueno/application/recuperar_sueno.dart'
+    show ajusteSuenoProvider;
+import 'package:matix/features/sueno/domain/horario_sueno.dart';
+import 'package:matix/features/sueno/domain/registro_sueno.dart';
+import 'package:matix/features/sueno/providers/sueno_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _capturas = Platform.environment['CAPTURAS'];
@@ -177,9 +190,13 @@ void main() {
     List<Movimiento>? movimientos,
     List<Tarea>? tareas,
     bool conChat = true,
+    Map<String, Object> prefs = const {},
+    List<Override> mas = const [],
+    Map<String, CuentaAviso> cuentasAvisos = const {},
   }) async {
     SharedPreferences.setMockInitialValues({
       MemoriaAprenderNotifier.clavePrefs: memoria.aTexto(),
+      ...prefs,
     });
     MatixColors.usar(brillo);
     addTearDown(() => MatixColors.usar(Brightness.light));
@@ -192,9 +209,11 @@ void main() {
     await t.pumpWidget(
       ProviderScope(
         overrides: [
+          ...mas,
           movimientosRepoProvider.overrideWithValue(movs),
           tareasRepositoryProvider.overrideWithValue(_TareasRepo()),
           tareasProvider.overrideWith((_) async => tareas ?? _tareas),
+          cuentasAvisosProvider.overrideWith((_) async => cuentasAvisos),
           categoriasFinProvider.overrideWith(
             (_) async => const [
               CategoriaFin(id: 'comida', nombre: 'Comida', tipo: _g),
@@ -396,6 +415,88 @@ void main() {
     expect(guardada(c).fijados, isEmpty);
   });
 
+  testWidgets('Sueño y el Modo cama: se ven, se pausan y se olvidan', (
+    t,
+  ) async {
+    // Datos inventados: 5 noches acostándose a la 1 am y 3 pedidos en la
+    // cama a las 11 pm.
+    final hoy = ahoraLima();
+    final noches = [
+      for (var i = 1; i <= 5; i++)
+        NocheSueno(
+          noche: DateTime.utc(hoy.year, hoy.month, hoy.day - i),
+          acostado: limaAInstante(
+            DateTime.utc(hoy.year, hoy.month, hoy.day - i + 1, 1),
+          ),
+        ),
+    ];
+    final pedidos = jsonEncode([
+      for (var i = 1; i <= 3; i++)
+        {
+          't': 'qué tengo mañana',
+          'en': DateTime.utc(
+            hoy.year,
+            hoy.month,
+            hoy.day - i,
+            23,
+          ).toIso8601String(),
+        },
+    ]);
+    final c = await abrir(
+      t,
+      const LoQueSabeScreen(),
+      prefs: {'modo_cama_aprendido_v1': pedidos},
+      mas: [
+        horarioSuenoProvider.overrideWith((_) async => HorarioSueno({})),
+        nochesSuenoProvider.overrideWith((_) async => noches),
+      ],
+    );
+    const enCama =
+        'En la cama sueles pedir «qué tengo mañana» cerca de las 11 pm';
+    const acostarse = 'Estos días te acuestas cerca de la 1 am';
+    await t.scrollUntilVisible(find.text(acostarse), 200);
+    await t.pumpAndSettle();
+    // Que se vea el área entera, con su título.
+    await t.scrollUntilVisible(find.text('SUEÑO', skipOffstage: false), -60);
+    await t.pumpAndSettle();
+    expect(find.text('SUEÑO'), findsOneWidget);
+    expect(find.text(enCama), findsOneWidget);
+    expect(find.text(acostarse), findsOneWidget);
+    await _foto(t, 'sabe_sueno');
+
+    final plan = await c.read(ajusteSuenoProvider.future);
+    // Pausar Sueño: se calla lo de la cama; el plan sigue igual.
+    final pausar = find.descendant(
+      of: find.ancestor(of: find.text('SUEÑO'), matching: find.byType(Row)),
+      matching: find.text('Pausar'),
+    );
+    await t.tap(pausar.first);
+    await t.pumpAndSettle();
+    expect(find.text(enCama), findsNothing);
+    expect(find.text(acostarse), findsNothing);
+    expect(find.textContaining('plan de sueño y tus avisos'), findsOneWidget);
+    final enPausa = await c.read(ajusteSuenoProvider.future);
+    expect(enPausa!.metaHoy, plan!.metaHoy);
+    await _foto(t, 'sabe_sueno_pausa');
+    await t.tap(find.text('Reanudar'));
+    await t.pumpAndSettle();
+    expect(find.text(enCama), findsOneWidget);
+
+    // Olvidar lo de la cama no toca lo de acostarse.
+    await t.tap(
+      find.descendant(
+        of: find
+            .ancestor(of: find.text(enCama), matching: find.byType(Row))
+            .first,
+        matching: find.byTooltip('Olvidar'),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text(enCama), findsNothing);
+    expect(find.text(acostarse), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('pausar Plata la calla; reanudar la devuelve', (t) async {
     await abrir(t, const LoQueSabeScreen());
     await t.tap(find.text('Pausar').first);
@@ -506,6 +607,118 @@ void main() {
     expect(habitos.olvidado, isTrue);
     expect(alias.olvidados.single.clave, 'gym');
     expect(c.read(todoLoSabidoProvider).where((s) => s.tema != null), isEmpty);
+  });
+
+  // Avisos: lo que respondiste a "¿Bajo este aviso?" y lo que va notando.
+  final lunes = DateTime.utc(2027, 1, 4, 15);
+  Memoria memoriaAvisos() => const Memoria()
+      .corregir(temaAviso(kClaveAgua), kValorCallado, lunes)
+      .corregir(
+        temaAviso('nutricion-cena'),
+        valorDeAjuste(const AjusteAprendido(minutos: 60)),
+        lunes,
+      )
+      .corregir(temaAviso('metas'), kValorIgual, lunes);
+  final cuentasAvisos = {
+    kClaveAgua: CuentaAviso(
+      veces: const [],
+      hasta: lunes,
+      titulo: 'Toma un vaso de agua',
+      hora: 10 * 60,
+    ),
+    'nutricion-cena': CuentaAviso(
+      veces: const [],
+      hasta: lunes,
+      titulo: 'La cena',
+      hora: 20 * 60,
+    ),
+    'metas': CuentaAviso(
+      veces: const [],
+      hasta: lunes,
+      titulo: 'Ahorrar para el viaje',
+    ),
+    'nutricion-desayuno': CuentaAviso(
+      veces: [for (var i = 0; i < 3; i++) (cuando: lunes, atendido: false)],
+      hasta: lunes,
+      titulo: 'El desayuno',
+    ),
+  };
+
+  for (final brillo in Brightness.values) {
+    testWidgets('avisos en lo que sabe, ${brillo.name}', (t) async {
+      await abrir(
+        t,
+        const LoQueSabeScreen(),
+        brillo: brillo,
+        memoria: memoriaAvisos(),
+        movimientos: const [],
+        tareas: const [],
+        conChat: false,
+        cuentasAvisos: cuentasAvisos,
+      );
+      expect(find.text('AVISOS'), findsOneWidget);
+      expect(find.text('"Toma un vaso de agua" llega callado'), findsOneWidget);
+      expect(find.text('"La cena" llega a las 9:00 pm'), findsOneWidget);
+      expect(
+        find.text('"Ahorrar para el viaje" suena aunque no lo toques'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('sonó 3 veces seguidas'), findsOneWidget);
+      await _foto(t, 'sabe_avisos_${brillo.name}');
+    });
+  }
+
+  testWidgets('avisos: se corrigen, se olvidan y se pausan', (t) async {
+    final c = await abrir(
+      t,
+      const LoQueSabeScreen(),
+      memoria: memoriaAvisos(),
+      movimientos: const [],
+      tareas: const [],
+      conChat: false,
+      cuentasAvisos: cuentasAvisos,
+    );
+    // Corregir: que el agua vuelva a sonar.
+    final agua = find.ancestor(
+      of: find.text('"Toma un vaso de agua" llega callado'),
+      matching: find.byType(Row),
+    );
+    await t.tap(
+      find.descendant(of: agua.first, matching: find.byTooltip('Corregir')),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Que suene como siempre'));
+    await t.pumpAndSettle();
+    expect(guardada(c).fijado(temaAviso(kClaveAgua))!.valor, kValorIgual);
+    expect(ajustesDeMemoria(guardada(c)).containsKey(kClaveAgua), isFalse);
+
+    // Olvidar la cena: vuelve a la hora de siempre.
+    final cena = find.ancestor(
+      of: find.text('"La cena" llega a las 9:00 pm'),
+      matching: find.byType(Row),
+    );
+    await t.tap(
+      find.descendant(of: cena.first, matching: find.byTooltip('Olvidar')),
+    );
+    await t.pumpAndSettle();
+    expect(guardada(c).fijado(temaAviso('nutricion-cena')), isNull);
+    expect(find.text('"La cena" llega a las 9:00 pm'), findsNothing);
+
+    // Pausar avisos: nada se aplica y la cuenta en curso no se muestra.
+    await t.tap(find.text('Pausar'));
+    await t.pumpAndSettle();
+    expect(guardada(c).estaPausada(AreaAprender.avisos), isTrue);
+    expect(find.textContaining('tus avisos suenan como siempre'), findsOne);
+    expect(find.textContaining('sonó 3 veces seguidas'), findsNothing);
+    final disco = Memoria.deTexto(
+      (await SharedPreferences.getInstance()).getString(
+        MemoriaAprenderNotifier.clavePrefs,
+      ),
+    );
+    expect(disco.estaPausada(AreaAprender.avisos), isTrue);
+    await t.tap(find.text('Reanudar'));
+    await t.pumpAndSettle();
+    expect(guardada(c).estaPausada(AreaAprender.avisos), isFalse);
   });
 
   testWidgets('sin nada aprendido lo dice claro', (t) async {

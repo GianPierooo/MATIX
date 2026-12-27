@@ -293,6 +293,18 @@
 > automáticos que suenan. Código en `core/notificaciones/orden_dia.dart` y
 > `features/avisos/domain/aprender_avisos.dart`.
 >
+> **Avisos en el aprendizaje común (NOTIFICACIONES, 26-dic-2026):** lo que
+> aprende avisos usa el motor y la memoria de `core/aprender`: cada aviso que
+> sonó es una señal (atendido o ignorado) y `concluir` decide cuándo preguntar
+> "¿Bajo este aviso?" (5 seguidas en Android, 8 en iPhone, una sola vez). Lo
+> que respondes queda en la memoria común (`matix_aprender_v1`) y sale en "Lo
+> que Matix sabe de ti" en Avisos: se ve, se corrige, se olvida y se pausa (en
+> pausa los avisos suenan como siempre). Lo ya respondido en la ronda 3 pasa
+> solo y una vez, sin volver a preguntar (`core/notificaciones/
+> memoria_avisos.dart`). Las reglas siguen: 6 al día, nada a 15 min de otro,
+> lo Importante y Urgente nunca se baja. La semana simulada no cambia. Sin
+> probar en teléfono.
+>
 > **Eventos por comando (CALENDARIO, 16-dic-2026):** el chat sin IA agenda,
 > mueve, cambia la duración y cancela eventos (`features/agenda/domain/
 > orden_evento.dart` puro + `application/comandos_agenda.dart`, prioridad 500
@@ -943,6 +955,13 @@
 > app, igual le llega "Hora de ir a la cama"; 8 avisos dentro del tope de
 > iPhone, la de esta noche primero. La meta del plan va en la noche de hoy;
 > las siguientes con la hora guardada hasta que la app recalcule.
+> Sueño y el Modo cama aprenden con el motor común (`core/aprender`): en "Lo
+> que Matix sabe de ti" sale el área Sueño con la hora en que te acuestas y lo
+> que pides en la cama; se corrige la hora del pedido, se olvida y se pausa.
+> La pausa solo corta lo de la cama: el plan gradual y la rutina siguen igual
+> con pausa, con todo en pausa y tras olvidar. Migración local sin preguntar:
+> el interruptor viejo del Modo cama pasa a la pausa.
+> Bancos sellados sin excepción y sin errores en silencio.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

@@ -75,4 +75,8 @@ class MemoriaAprenderNotifier extends Notifier<Memoria> {
       _cambiar((m) => m.verFrase(id, DateTime.now()));
 
   Future<void> responderFrase() => _cambiar((m) => m.responderFrase());
+
+  /// Para que un área pase a la memoria lo que guardaba aparte. Va en la
+  /// misma fila que los demás cambios, así no pisa nada.
+  Future<void> migrar(Memoria Function(Memoria) f) => _cambiar(f);
 }

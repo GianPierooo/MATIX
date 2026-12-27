@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/notificaciones/plan_avisos.dart'
     show idCierreDia, idResumenManana, idTuSemana;
 import '../../core/notificaciones/preferencias_notif.dart';
+import 'application/aprender_avisos_app.dart' show vigiaAprenderAvisosProvider;
 import 'application/sincronizador_avisos.dart';
 import 'application/vigia_topes.dart';
 
@@ -53,6 +54,8 @@ class AvisosLocalesNotifier extends Notifier<PreferenciasNotif> {
     final s = ref.read(sincronizadorAvisosProvider);
     s.iniciar();
     ref.read(vigiaTopesProvider).iniciar();
+    // Antes de armar los avisos: lo que respondiste pasa a la memoria común.
+    await ref.read(vigiaAprenderAvisosProvider).iniciar();
     await aplicar();
   }
 

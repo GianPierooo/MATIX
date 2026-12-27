@@ -210,7 +210,10 @@ void main() {
           if (!d.cuando.isAfter(ahora)) d.s.copyWith(cuando: d.cuando),
       ];
       final cuenta = CuentaAviso(
-        seguidos: 6,
+        veces: [
+          for (var i = 0; i < 6; i++)
+            (cuando: lima(diaN(3), 15), atendido: false),
+        ],
         hasta: lima(diaN(3), 15),
         titulo: 'Otro vaso de agua',
         hora: 15 * 60,
@@ -230,7 +233,7 @@ void main() {
             ),
             avisosHoyProvider.overrideWith((ref) async => const []),
             preguntaAvisoProvider.overrideWith(
-              (ref) async => (tipo: kClaveAgua, cuenta: cuenta),
+              (ref) async => (tipo: kClaveAgua, cuenta: cuenta, desde: null),
             ),
           ],
           child: const BandejaAvisosScreen(),

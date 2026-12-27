@@ -1,9 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/core/aprender/memoria.dart';
+import 'package:matix/core/aprender/motor.dart';
+import 'package:matix/core/comandos/fechas_es.dart' show limaAInstante;
 import 'package:matix/features/modo_cama/domain/aprendizaje_cama.dart';
 import 'package:matix/features/modo_cama/domain/frases_cama.dart';
 import 'package:matix/features/modo_cama/domain/pantalla_cama.dart';
 
-DateTime d(int dia, int h, [int m = 0]) => DateTime(2026, 12, dia, h, m);
+/// Hora de pared de Lima, como la da `ahoraLima()`.
+DateTime d(int dia, int h, [int m = 0]) => DateTime.utc(2026, 12, dia, h, m);
 
 List<PedidoCama> anotar(List<(String, DateTime)> xs) {
   var l = <PedidoCama>[];
@@ -14,19 +18,30 @@ List<PedidoCama> anotar(List<(String, DateTime)> xs) {
 }
 
 void main() {
-  group('aprender', () {
-    test('una sola vez no basta; dos veces recientes sí', () {
+  const nada = Memoria();
+  group('aprender (motor común)', () {
+    test('una sola vez no basta; dos sugiere; tres lo deja puesto', () {
       final una = anotar([('qué tengo mañana', d(25, 23))]);
-      expect(sugerenciasCama(una, d(26, 23)), isEmpty);
+      expect(sugerenciasCama(una, nada, d(26, 23)), isEmpty);
       final dos = anotar([
         ('qué tengo mañana', d(24, 23)),
         ('Oye Matix, ¿qué tengo mañana?', d(25, 23, 10)),
       ]);
-      final s = sugerenciasCama(dos, d(26, 23));
+      final s = sugerenciasCama(dos, nada, d(26, 23));
       expect(s, hasLength(1));
-      expect(s.single.veces, 2);
+      expect(s.single.conclusion.veces, 2);
+      expect(s.single.conclusion.nivel, NivelAprender.sugiere);
       // Se muestra como lo dijo la última vez.
       expect(s.single.texto, 'Oye Matix, ¿qué tengo mañana?');
+      final tres = anotar([
+        ('qué tengo mañana', d(23, 23)),
+        ('qué tengo mañana', d(24, 23)),
+        ('qué tengo mañana', d(25, 23)),
+      ]);
+      expect(
+        sugerenciasCama(tres, nada, d(26, 23)).single.conclusion.puesto,
+        isTrue,
+      );
     });
 
     test('solo lo de esta hora (± 1 h), dando la vuelta a medianoche', () {
@@ -36,23 +51,30 @@ void main() {
         ('qué tengo hoy', d(20, 9)),
         ('qué tengo hoy', d(21, 9)),
       ]);
-      expect(sugerenciasCama(l, d(26, 0)).map((h) => h.clave), [
+      expect(sugerenciasCama(l, nada, d(26, 0)).map((h) => h.clave), [
         'como dormi esta semana',
       ]);
-      expect(sugerenciasCama(l, d(26, 9)).map((h) => h.clave), [
+      expect(sugerenciasCama(l, nada, d(26, 9)).map((h) => h.clave), [
         'que tengo hoy',
       ]);
-      expect(sugerenciasCama(l, d(26, 15)), isEmpty);
+      expect(sugerenciasCama(l, nada, d(26, 15)), isEmpty);
     });
 
-    test('lo reciente pesa más que lo viejo aunque sea menos', () {
+    test('lo que ya es costumbre va primero; lo de hace meses no cuenta', () {
       final l = anotar([
-        for (var i = 0; i < 4; i++) ('cuánto gasté hoy', d(1 + i, 22)),
+        for (var i = 0; i < 4; i++) ('cuánto gasté hoy', d(20 + i, 22)),
         ('pon música para dormir', d(24, 22)),
         ('pon música para dormir', d(25, 22)),
       ]);
-      final s = sugerenciasCama(l, d(26, 22));
-      expect(s.first.clave, 'pon musica para dormir');
+      expect(sugerenciasCama(l, nada, d(26, 22)).map((h) => h.clave), [
+        'cuanto gaste hoy',
+        'pon musica para dormir',
+      ]);
+      final viejo = [
+        PedidoCama(texto: 'algo de antes', en: DateTime.utc(2026, 3, 1, 22)),
+        PedidoCama(texto: 'algo de antes', en: DateTime.utc(2026, 3, 2, 22)),
+      ];
+      expect(sugerenciasCama(viejo, nada, d(26, 22)), isEmpty);
     });
 
     test('como mucho 3 sugerencias', () {
@@ -60,7 +82,7 @@ void main() {
         for (final f in ['uno dos', 'tres cuatro', 'cinco seis', 'siete ocho'])
           for (var i = 0; i < 2; i++) (f, d(25 - i, 22)),
       ]);
-      expect(sugerenciasCama(l, d(26, 22)), hasLength(3));
+      expect(sugerenciasCama(l, nada, d(26, 22)), hasLength(3));
     });
 
     test('no aprende sí, no, gracias ni una sola palabra', () {
@@ -77,7 +99,67 @@ void main() {
       expect(aprendible('qué tengo mañana'), isTrue);
     });
 
-    test('olvidar una frase y olvidar lo muy viejo', () {
+    final l = anotar([
+      ('qué tengo mañana', d(23, 23)),
+      ('qué tengo mañana', d(24, 23)),
+      ('qué tengo mañana', d(25, 23)),
+    ]);
+    final tema = temaPedidoCama('que tengo manana');
+
+    test('en pausa no sugiere ni se ve; al reanudar vuelve', () {
+      final m = nada.pausar(AreaAprender.sueno, true);
+      expect(sugerenciasCama(l, m, d(26, 23)), isEmpty);
+      expect(sabidoCama(l, m, d(26, 23)), isEmpty);
+      expect(
+        sugerenciasCama(l, m.pausar(AreaAprender.sueno, false), d(26, 23)),
+        hasLength(1),
+      );
+      // La pausa general también.
+      expect(sugerenciasCama(l, nada.pausarTodo(true), d(26, 23)), isEmpty);
+    });
+
+    test('olvidar: lo de antes deja de contar, lo nuevo vuelve a contar', () {
+      final m = nada.olvidar(tema, limaAInstante(d(26, 10)));
+      expect(sugerenciasCama(l, m, d(26, 23)), isEmpty);
+      final despues = anotar([
+        ('qué tengo mañana', d(26, 23)),
+        ('qué tengo mañana', d(27, 23)),
+      ]);
+      expect(sugerenciasCama([...l, ...despues], m, d(28, 23)), hasLength(1));
+      // Olvidar todo también.
+      final todo = nada.olvidarTodo(limaAInstante(d(26, 10)));
+      expect(sabidoCama(l, todo, d(26, 23)), isEmpty);
+    });
+
+    test('corregir la hora con el reloj: manda lo que dijiste', () {
+      final m = nada.corregir(tema, '${22 * 60}', DateTime.utc(2026, 12, 26));
+      final h = todoLoAprendido(l, m, d(26, 10)).single;
+      expect(h.minuto, 22 * 60);
+      expect(h.conclusion.porque, 'Me lo dijiste tú');
+      expect(sugerenciasCama(l, m, d(26, 22)), hasLength(1));
+    });
+
+    test('se ve en Lo que Matix sabe de ti, con el porqué', () {
+      final s = sabidoCama(l, nada, d(26, 10)).single;
+      expect(s.area, AreaAprender.sueno);
+      expect(
+        s.texto,
+        'En la cama sueles pedir «qué tengo mañana» cerca de las 11 pm',
+      );
+      expect(s.porque, 'Tus últimas 3 veces');
+      expect(s.sePuedeCorregir, isTrue);
+      expect(s.pregunta, isNull);
+      final una = anotar([
+        ('cuánto dormí', d(24, 1)),
+        ('cuánto dormí', d(25, 1)),
+      ]);
+      expect(
+        sabidoCama(una, nada, d(26, 10)).single.texto,
+        endsWith('cerca de la 1 am'),
+      );
+    });
+
+    test('olvidar una frase guardada y lo muy viejo', () {
       var l = anotar([
         ('qué tengo mañana', d(24, 23)),
         ('cómo dormí', d(24, 23)),
@@ -85,22 +167,11 @@ void main() {
       l = olvidarPedido(l, claveCama('¿Qué tengo mañana?'));
       expect(l.map((p) => p.clave), ['como dormi']);
       final viejo = anotarPedido(
-        [PedidoCama(texto: 'algo viejo ya', en: DateTime(2026, 8, 1))],
+        [PedidoCama(texto: 'algo viejo ya', en: DateTime.utc(2026, 5, 1))],
         'algo nuevo hoy',
         d(26, 22),
       );
       expect(viejo.map((p) => p.texto), ['algo nuevo hoy']);
-    });
-
-    test('lo aprendido guarda la hora típica y se ve todo', () {
-      final l = anotar([
-        ('qué tengo mañana', d(23, 22)),
-        ('qué tengo mañana', d(24, 23)),
-        ('qué tengo mañana', d(25, 23)),
-      ]);
-      final t = todoLoAprendido(l, d(26, 10));
-      expect(t.single.horaTipica, 23);
-      expect(t.single.veces, 3);
     });
 
     test('ida y vuelta a JSON', () {
