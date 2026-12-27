@@ -327,6 +327,19 @@ final _olvidarEsa = [
   _re('^olv[ií]da(?:te)?\\s+(?:de\\s+)?(?:lo\\s+de\\s+|la\\s+palabra\\s+|que\\s+)?$_x(?:\\s+(?:es|son|por)\\s+$_x)?\$'),
 ];
 
+/// Cómo se nombra una letra al deletrear. "Con Ana" no deletrea nada.
+const _letra =
+    'ch|ll|rr|sh|be|ce|de|ge|pe|te|ve|cu|ka|ye|efe|ele|eme|ene|eñe|ere|ese|uve|erre|hache|jota|equis|zeta';
+
+/// "cuándo es la reunión con Ana" pregunta algo: no corrige "revisión".
+/// "que era…", "que es…" se dejan pasar: pueden corregir.
+final _pregunta = RegExp(
+  r'^(?:y\s+)?(?:(?:a|de|en|con|por|para|desde|hasta)\s+)?(?:cuando|cuant[oa]s?|cual(?:es)?|donde|como|quien(?:es)?|que(?!\s+(?:es|era|eran|son|dije|digo|quise|queria|quiero|no|si)(?![a-z])))(?![a-z])',
+);
+bool _pregunto(String frase) =>
+    RegExp(r'^\s*(?:¿|qué\s)|\?\s*$', caseSensitive: false).hasMatch(frase) ||
+    _pregunta.hasMatch(normFecha(frase).trim());
+
 /// ¿Está enseñando una palabra? [anterior] es lo último que dijo; [aplicadas],
 /// lo que se cambió ahí. [sabidas] sirve para "olvida lo de paje".
 Leccion? leccionDe(
@@ -343,7 +356,7 @@ Leccion? leccionDe(
   if (f.isEmpty || f.split(' ').length > 16) return null;
   // "mantenimiento, con i", "Rosaura es un solo nombre".
   final corta = f.replaceFirst(
-    _re(r'\s+(?:con\s+\p{L}{1,3}|(?:es|son)\s+un[oa]?\s+sol[oa]\s+(?:nombre|palabra)|(?:va\s+)?(?:todo\s+)?junto|pues|pe|por\s+favor)$'),
+    _re('\\s+(?:con\\s+(?:\\p{L}|$_letra)|(?:es|son)\\s+un[oa]?\\s+sol[oa]\\s+(?:nombre|palabra)|(?:va\\s+)?(?:todo\\s+)?junto|pues|pe|por\\s+favor)\$'),
     '',
   );
   for (final re in _ensenar) {
@@ -374,8 +387,9 @@ Leccion? leccionDe(
       }
     }
   }
-  // Una frase larga, o la misma repetida, es algo que anotar.
+  // Una pregunta, una frase larga o la misma repetida no corrige nada.
   if (anterior == null ||
+      _pregunto(frase) ||
       f.split(' ').length > 9 ||
       normFecha(f) == normFecha(_partes(anterior).join(' '))) {
     return null;
@@ -412,6 +426,11 @@ Leccion? leccionDe(
   for (final (re, bueno, malo) in _corregir) {
     final m = re.firstMatch(dicho);
     if (m == null) continue;
+    // "en marzo es mi mudanza": dice cuándo es, no cómo se llama.
+    if (re == _corregir.last.$1 &&
+        tiemposDe(normFecha(dicho.substring(0, dicho.length - m[bueno]!.length))).isNotEmpty) {
+      continue;
+    }
     final y = _sinEntrada(m[bueno]!), ny = normFecha(y);
     if (ny.isEmpty || _partes(y).every(_intocable)) continue;
     if (RegExp(r'\d').hasMatch(ny) || tiemposDe(ny).isNotEmpty) continue;

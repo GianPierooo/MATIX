@@ -753,6 +753,11 @@ ni la hora, ni un título largo cuentan ya como duda.
 
 En pausa, enseñar una palabra responde que la guardó y que la usará al reanudar.
 
+Una pregunta ya no corrige lo anterior: «cuándo es la reunión con Ana» tras «la revisión
+técnica me salió 240» cambiaba «revisión» por «reunión» (`_pregunto`, en `palabras.dart`).
+`lecciones_test.dart` fallaba a veces porque el orden de los archivos cambia entre máquinas;
+ahora va ordenado y prueba cada frase tras unas 25 de todo el banco.
+
 **A ciegas**, bancos sellados, medidos una vez. «Antes» es `main` en `bf4886ae`.
 
 | Banco | Todo bien, antes | Todo bien, después | En silencio |
@@ -766,7 +771,7 @@ Después se arreglaron causas vistas en esos bancos. Ya vistos, y por eso no a c
 25,0 % / 0, 73,3 % / 1, 25,0 % / 1 y 52,5 % / 1. Son `dictado_dos`, `dictado_deudas`,
 `dictado_dos2` y `dictado_deudas2`. Los siete bancos anteriores no bajaron.
 
-**Sigue flojo:** un relato entero sale perfecto una de cada cuatro veces; lo demás se ve en la
+**Sigue flojo:** un relato entero sale perfecto entre el 12 y el 25 % de las veces, según el banco; lo demás se ve en la
 tarjeta, a veces sin marcar. Fallan «kiara, su hermano y el flaco», «entre cinco» antes del
 monto, deudas entre varios en dólares y «le devolví 100 a Ana y 20 a Luis». Una exageración
 como «ya me quiero morir» tras un examen da el mensaje de ayuda: no se tocó, por seguridad.
