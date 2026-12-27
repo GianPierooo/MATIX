@@ -12,6 +12,7 @@ library;
 import '../../../core/comandos/fechas_es.dart' show normFecha;
 import '../entender/ruido.dart' show NombresPropios, comoSuena, distancia;
 import '../entender/tiempo.dart' show tiemposDe;
+import '../nlu/tema_pregunta.dart' show esPreguntaSuelta;
 import 'aprendizaje_repository.dart';
 import 'palabras_comunes.dart';
 
@@ -338,7 +339,8 @@ final _pregunta = RegExp(
 );
 bool _pregunto(String frase) =>
     RegExp(r'^\s*(?:¿|qué\s)|\?\s*$', caseSensitive: false).hasMatch(frase) ||
-    _pregunta.hasMatch(normFecha(frase).trim());
+    _pregunta.hasMatch(normFecha(frase).trim()) ||
+    esPreguntaSuelta(normFecha(frase).trim());
 
 /// ¿Está enseñando una palabra? [anterior] es lo último que dijo; [aplicadas],
 /// lo que se cambió ahí. [sabidas] sirve para "olvida lo de paje".

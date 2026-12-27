@@ -51,6 +51,7 @@ void main() {
       ('estirar 10 minutos', 'para cuándo es estudiar para el examen'),
       ('cancélame la alarma de mañana', 'cancela la reunión con Ana'),
       ('les presté 400 para la mudanza', 'en marzo es mi mudanza'),
+      ('el viernes 8 y todavía no le compro nada', 'ya son las diez o todavía'),
     ]) {
       expect(leccionDe(luego, anterior: antes, suyos: _suyos), isNull, reason: '$antes | $luego');
     }
