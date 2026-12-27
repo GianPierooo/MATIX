@@ -222,7 +222,24 @@ Future<FilaDictado> revisarDictado(
     por.add('${n.name}: $s');
   }
 
-  final cosas = (f['cosas'] as List).cast<Map<String, dynamic>>();
+  final todas = (f['cosas'] as List).cast<Map<String, dynamic>>();
+  // Entre varios y sin decir cuánto cada uno: lo correcto es preguntarlo. Si
+  // guardó un monto por su cuenta, sale abajo como "de más".
+  bool sinReparto(Map<String, dynamic> e) =>
+      f['reparto'] == 'no_dicho' && (e['falta'] as List).contains('reparto');
+  final cosas = [for (final e in todas) if (!sinReparto(e)) e];
+  if (cosas.length < todas.length) {
+    final pregunto = RegExp(
+      r'¿[^?]*(?:cuánto|cada uno|repart)[^?]*\?',
+    ).hasMatch(t.respuesta);
+    cuento(pregunto ? 'bien' : visible ? 'señalada' : 'callada');
+    if (!pregunto) {
+      pon(
+        visible ? NotaDictado.aviso : NotaDictado.silencio,
+        'no preguntó cómo se reparte',
+      );
+    }
+  }
   final dudosa = f['dudosa'] == true;
   // Primero lo que calza entero: con dos gastos, cada uno con el suyo.
   int mejor(Map<String, dynamic> e) {
@@ -267,6 +284,13 @@ Future<FilaDictado> revisarDictado(
         if (dudosa && visible) continue;
         final falta = (e['falta'] as List).isNotEmpty;
         final marcar = porMarcar(e), dice = dicho(e);
+        // Dijo cuánto pero no quién: lo pregunta y no lo guarda.
+        if (f['reparto'] == 'dicho' &&
+            (e['falta'] as List).contains('persona') &&
+            RegExp('¿(?:A quién|Quién)').hasMatch(t.respuesta)) {
+          cuento('bien');
+          continue;
+        }
         cuento(marcar ? 'sin marcar' : dice || porRevisar ? 'señalada' : 'callada');
         pon(
           porRevisar
@@ -340,7 +364,7 @@ Future<FilaDictado> revisarDictado(
     f['frase'] as String,
     nota,
     '${por.join(' | ')}\n      M: ${r.length > 260 ? r.substring(0, 260) : r}',
-    f['trampa'] == true ? 'trampa' : '${cosas.first['tipo']}',
+    f['trampa'] == true ? 'trampa' : '${todas.first['tipo']}',
     tarjeta: huboTarjeta,
     cuenta: cuenta,
     clara: f['clara'] == true,

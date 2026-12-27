@@ -8,7 +8,7 @@ import '../../../core/comandos/fechas_es.dart' show normFecha;
 import 'confianza.dart';
 import 'cosa.dart';
 import 'dicho.dart' show prepararDicho;
-import 'entender.dart' show entender;
+import 'entender.dart' show compartidaEn, diaDicho, entender;
 import 'plata_dicha.dart' show montosDichos;
 import 'tiempo.dart';
 import 'vocabulario.dart';
@@ -47,7 +47,23 @@ final _aMi = RegExp(
   r'(?:le\s+|se\s+)?(?:gasto|gana|pago|compro|puso|pone|queria[n]?|dice|dijo|vino|necesita(?:ba)?|cuesta[n]?|costo|costaron|costaba|vence[n]?|cobra[n]?|invito|malogro|rompio)|'
   r'(?:es|era|son|seria)\s+(?:el|la|mi|hoy|manana|a\s+las|\d))(?![a-z])',
 );
-final _infinitivo = RegExp(r'^[a-z]{2,}[aei]r(?:l[eoa]s?|me|se)?(?![a-z])');
+final _infinitivo = RegExp(r'^(?!(?:azucar|mujer|lugar|hogar|celular|alquiler|taller|collar|dolar|bar|mar|ayer|chofer|paladar|calamar|familiar|pulgar|auxiliar|placer|poder)(?![a-z]))[a-z]{2,}[aei]r(?:l[eoa]s?|me|se)?(?![a-z])');
+
+/// Lo que va a hacer, dicho en presente: "mañana llamo al gasfitero". Solo
+/// cuenta tras un día o una "y"; suelto puede ser otra cosa.
+final _hare = RegExp(
+  r'^(?:(?:me|le|les|lo|la|los|las|se|nos|te)\s+){0,2}(?:llamo|llevo|entrego|recojo|compro|viajo|salgo|bajo|lavo|escribo|voy|vamos|mando|envio|reviso|termino|empiezo|visito|cocino|paso|saco|pago|devuelvo|presento|preparo|renuevo|reservo|confirmo|hago|veo|busco|corro|entreno|deposito|yapeo|imprimo|subo|dejo|traigo|firmo|rindo|expongo|juego|acompano|aviso|pregunto|averiguo|ordeno|riego|plancho|instalo|pinto|cobro|vendo|publico|inscribo|matriculo)(?![a-z])',
+);
+
+/// Otro gasto sin repetir el verbo: "la entrada 22 y la canchita 19", "20 en
+/// taxi y 15 en almuerzo".
+final _otroGasto = RegExp(
+  r'^(?:(?:en\s+)?(?:(?:el|la|los|las|un|una|unos|unas)\s+)?(?!en\s|a\s|la\s|el\s|con\s|de\s|para\s|y\s)[a-z]{3,}(?:\s+(?:de\s+|del\s+|para\s+)?(?!a\s|en\s|por\s|y\s)[a-z]{3,}){0,2}\s+(?:a\s+|en\s+|por\s+)?\d[\d.]*(?:\s+soles)?(?=\s*$|\s*[,.]|\s+(?:y|pero|luego|despues|ademas|tambien|aparte)\s)'
+  r'|\d[\d.]*\s+(?:soles\s+)?(?:en|del?|por|para)\s+(?:(?:el|la|los|las|un|una)\s+)?[a-z]{3,})',
+);
+final _unidad = RegExp(
+  r'\d\s+(?:kilos?|gramos|litros|vasos?|personas|horas?|minutos|km|kilometros|veces|dias|semanas|meses|anos|paginas|repeticiones|series|de\s+(?:la\s+(?:manana|tarde|noche)|enero|febrero|marzo|abril|mayo|junio|julio|agosto|setiembre|septiembre|octubre|noviembre|diciembre))(?![a-z])',
+);
 
 /// Tras esto el verbo sigue la misma idea: "que me costó 30", "para comprar".
 const _pegan = {
@@ -75,6 +91,40 @@ final _llevaDia = RegExp(
 bool _esQue(List<Match> ps, int k) =>
     ps[k][0] == 'que' && k > 0 && const {'asi', 'sea'}.contains(ps[k - 1][0]);
 
+/// ¿[resto], ya sin tildes, empieza con algo que hizo o va a hacer?
+bool empiezaAccion(String resto) =>
+    _hice.hasMatch(resto) ||
+    _hare.hasMatch(resto) ||
+    _empiezan.any((re) => re.hasMatch(resto));
+
+/// ¿Desde [i] viene otro gasto con su monto? Solo si lo de la izquierda ya es
+/// un gasto con el suyo: "pan y leche 20" es una sola compra.
+bool _esOtroGasto(String n, int i, Set<int> cortes, List<TramoTiempo> tiempos) {
+  final m = _otroGasto.firstMatch(n.substring(i));
+  if (m == null || _unidad.hasMatch(n.substring(i, (i + m.end + 14).clamp(0, n.length)))) {
+    return false;
+  }
+  final d = i + m[0]!.indexOf(RegExp(r'\d'));
+  if (tiempos.any((t) => d >= t.ini && d < t.fin)) return false;
+  final desde = cortes.where((c) => c < i).reduce((a, b) => a > b ? a : b);
+  final izq = n.substring(desde, i);
+  if (montosDichos(izq).isNotEmpty &&
+      (_gastoDicho.hasMatch(izq) || _otroGasto.hasMatch(izq))) {
+    return true;
+  }
+  // "la entrada 22 y la canchita 19": dos seguidas con su artículo.
+  final sigue = RegExp(r'^\s*,?\s*(?:y\s+)?').firstMatch(n.substring(i + m.end))!;
+  final otra = n.substring(i + m.end + sigue.end);
+  final art = RegExp(r'^(?:el|la|los|las|un|una)\s');
+  return art.hasMatch(n.substring(i)) &&
+      art.hasMatch(otra) &&
+      _otroGasto.hasMatch(otra);
+}
+
+final _gastoDicho = RegExp(
+  r'(?<![a-z])(?:gaste|pague|compre|gastamos|pagamos|compramos|costo|costaron|salio|cobro|cobraron|puse|cancele)(?![a-z])',
+);
+
 /// Dónde empieza cada acción.
 List<String> partirRelato(String dicho, DateTime ahora) {
   final s = prepararDicho(dicho, ahora);
@@ -92,13 +142,36 @@ List<String> partirRelato(String dicho, DateTime ahora) {
     final aMi = _aMi.hasMatch(r);
     final otro = _otros.hasMatch(r) || _hice.hasMatch(r);
     final fuerte = _empiezan.any((re) => re.hasMatch(r)) && !r.startsWith('a ');
-    final inf =
-        const {'y', 'e', 'tambien', 'luego', 'despues'}.contains(antes) &&
-        _infinitivo.hasMatch(r);
-    if (!fuerte && !aMi && !otro && !inf) continue;
+    // Lo que hay antes, saltando el día: "y el viernes llevar".
+    final dia = tiempos
+        .where((t) => t.dia && t.ini < i && n.substring(t.fin > i ? i : t.fin, i).trim().isEmpty)
+        .firstOrNull;
+    final previa = dia == null
+        ? antes
+        : RegExp(r'([a-z]+)\s+$').firstMatch(n.substring(0, dia.ini))?[1] ?? '';
+    final sigue = const {'y', 'e', 'tambien', 'luego', 'despues'}.contains(previa);
+    final inf = sigue && _infinitivo.hasMatch(r);
+    final hare =
+        (sigue || dia != null && !_pegan.contains(previa)) && _hare.hasMatch(r);
+    final coma = RegExp(r',\s*$').hasMatch(n.substring(0, i));
+    final gasto =
+        (sigue && dia == null || coma) &&
+        !enTiempo(i) &&
+        _esOtroGasto(n, i, cortes, tiempos);
+    if (!fuerte && !aMi && !otro && !inf && !hare && !gasto) continue;
     // "así que tengo que…" sí es otra idea; "me dijo que compré", no.
-    if (!aMi && _pegan.contains(antes) && !_esQue(ps, k - 1)) continue;
+    if (!aMi && dia == null && _pegan.contains(antes) && !_esQue(ps, k - 1)) continue;
     var j = k;
+    // "las pelotas ya las compré": lo que compró va delante.
+    if (RegExp(r'^(?:l[ao]s?)\s+[a-z]').hasMatch(r) && otro) {
+      final o = RegExp(
+        r'(?<![a-z])(?:el|la|los|las)\s+[a-z]+(?:\s+(?:de|del|para)\s+(?:la\s+|el\s+)?[a-z]+)?\s*,?\s+(?:ya\s+)?$',
+      ).firstMatch(n.substring(0, i));
+      if (o != null) {
+        final a = ps.indexWhere((x) => x.start == o.start);
+        if (a > 0 && !_pegan.contains(ps[a - 1][0])) j = a;
+      }
+    }
     if (aMi && (!fuerte || !_unen.contains(antes))) {
       // El sujeto: hasta cuatro palabras hacia atrás.
       var tope = 4;
@@ -149,11 +222,11 @@ List<String> partirRelato(String dicho, DateTime ahora) {
 }
 
 final _entrada = RegExp(
-  r'^(?:(?:y|e|pero|entonces|luego|despu[eé]s|adem[aá]s|ah|bueno|as[ií] que|o sea que|aparte|encima)\s+)+',
+  r'^(?:(?:y|e|pero|entonces|luego|despu[eé]s|adem[aá]s|ah|bueno|as[ií] que|o sea que|aparte|encima|de paso|tambi[eé]n)[\s,]+)+',
   caseSensitive: false,
 );
 final _salida = RegExp(
-  r'(?:[\s,.;]+|\s+(?:y|e|pero|entonces|as[ií] que))+$',
+  r'(?:[\s,.;]+|\s+(?:y|e|pero|entonces|as[ií] que|con eso|de paso|ah|aparte|tambi[eé]n|luego|despu[eé]s))+$',
   caseSensitive: false,
 );
 
@@ -162,6 +235,18 @@ final _pasado = RegExp(
 );
 
 Relato leerRelato(String dicho, DateTime ahora) {
+  // Lo que se debe entre varios va entero, no partido por la "y".
+  final k = compartidaEn(dicho, ahora);
+  if (k != null) {
+    final a = k.antes.isEmpty ? null : leerRelato(k.antes, ahora);
+    final d = k.despues.isEmpty ? null : leerRelato(k.despues, ahora);
+    final antes = [...?a?.cosas, ...k.cosas];
+    return Relato(
+      [...antes, ...?d?.cosas],
+      {...?a?.fuera, for (final i in d?.fuera ?? const <int>{}) i + antes.length},
+      [...?a?.sueltos, ...?d?.sueltos],
+    );
+  }
   final dentro = <Cosa>[], fuera = <int>{}, sueltos = <String>[];
   final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
   DateTime? contando;
@@ -177,12 +262,30 @@ Relato leerRelato(String dicho, DateTime ahora) {
       confianzaDe(dicho, todo, ahora).alta) {
     return Relato(todo, const {}, const []);
   }
-  for (final trozo in trozos) {
+  bool soloGasto(String x) {
+    final n = normFecha(x);
+    return (_otroGasto.firstMatch(n)?.end ?? -1) == n.trimRight().length;
+  }
+
+  for (final (t, trozo) in trozos.indexed) {
     final n = normFecha(trozo);
     final dijo = tiemposDe(n).any((t) => t.dia);
-    if (dijo) contando = null;
+    if (dijo) {
+      contando = null;
+      // "ayer fui al mercado": nada que anotar, pero ya se sabe el día.
+      final p = _pasado.firstMatch(n);
+      if (p != null) {
+        final d = diaDicho(trozo.substring(p.start, p.end), ahora);
+        if (d != null && d.isBefore(hoy)) contando = d;
+      }
+    }
+    // "y la canchita 19", detrás de un gasto: también lo gastó.
+    final tras = dentro.isNotEmpty && dentro.last.tipo == TipoCosa.gasto;
+    final elidido =
+        soloGasto(trozo) &&
+        (tras || t + 1 < trozos.length && soloGasto(trozos[t + 1]));
     final cs = [
-      for (final c in entender(trozo, ahora))
+      for (final c in entender(elidido ? 'gasté $trozo' : trozo, ahora))
         if (!const {TipoCosa.pregunta, TipoCosa.orden, TipoCosa.charla}.contains(c.tipo)) c,
     ];
     // Si el trozo entero no cuadra, algo quedó fuera: se ve tal cual.
@@ -197,6 +300,16 @@ Relato leerRelato(String dicho, DateTime ahora) {
       // "ayer fui a la clínica y llevé flores de 38": también fue ayer.
       if (!dijo && contando != null && c.tipo.esPasado && (c.dia == null || c.dia == hoy)) {
         c = c.copyWith(inicio: contando);
+      }
+      // "recogí la ropa, que me costó 25": salió plata, no entró.
+      if (c.tipo == TipoCosa.ingreso &&
+          RegExp(r'(?<![a-z])me\s+(?:costo|costaron|salio|cobro|cobraron)(?![a-z])').hasMatch(n)) {
+        c = c.copyWith(tipo: TipoCosa.gasto);
+      }
+      // "fuimos al cine": ya pasó, no es algo por hacer.
+      if (c.tipo == TipoCosa.tarea && _hice.hasMatch(normFecha(c.titulo))) {
+        falta = true;
+        continue;
       }
       if (!c.segura && c.monto == null && c.inicio == null) {
         falta = true;

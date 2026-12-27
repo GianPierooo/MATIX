@@ -55,6 +55,14 @@ extension _Palabras on MatixChatLocal {
       case Ensena(:final palabra):
         aprenderPalabras([palabra], repo, ensenada: true);
         _recienAprendida = palabra;
+        // Con la pausa puesta se guarda, pero no se usa: no se dice "Listo".
+        if (repo.enPausa()) {
+          return _turno(
+            'Guardé que «${palabra.oida}» es «${palabra.es}», pero todavía no '
+            'lo uso: tienes en pausa lo que aprendo del chat. Lo usaré cuando '
+            'toques Reanudar en «Lo que Matix sabe de ti».',
+          );
+        }
         return _turno(
           'Listo: cuando digas «${palabra.oida}», entiendo «${palabra.es}». '
           'Para quitarlo dime «olvida eso».',
@@ -93,6 +101,9 @@ extension _Palabras on MatixChatLocal {
           final aviso = sabe
               ? 'Corregido. Desde ahora, si oigo «${palabra.oida}» entiendo '
                     '«${palabra.es}».'
+              : palabra != null && ensenada && repo.enPausa()
+              ? 'Corregido. Lo de «${palabra.oida}» lo usaré cuando quites la '
+                    'pausa de lo que aprendo del chat.'
               : 'Corregido.';
           final t = await _rehacer(antes, nueva);
           return t == null

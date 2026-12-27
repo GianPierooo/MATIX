@@ -5,6 +5,7 @@ import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../captura/presentation/tarjeta_cosa.dart';
+import 'compartida.dart' show preguntaReparto;
 import 'confirmar.dart';
 import 'cosa.dart';
 import 'entender_providers.dart';
@@ -140,6 +141,48 @@ class FilaConfirmar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "S/ 50.00 cada uno", "S/ 100.00 cada uno": cómo se reparte, de un toque.
+class BotonesReparto extends StatelessWidget {
+  const BotonesReparto({super.key, required this.reparto, this.onElegir});
+  final Reparto reparto;
+  final ValueChanged<List<double>>? onElegir;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          preguntaReparto(reparto, opciones: false),
+          style: TextStyle(fontSize: 14, color: MatixColors.text),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final o in reparto.opciones)
+              OutlinedButton(
+                onPressed: onElegir == null
+                    ? null
+                    : () {
+                        Tacto.ligero();
+                        onElegir!(o.partes);
+                      },
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                child: Text(o.etiqueta),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 /// La caja con todo lo que espera, una sola aunque sean varias cosas.
@@ -368,6 +411,13 @@ class TarjetaPendiente extends ConsumerWidget {
               onTocar: enabled ? () => corregir(i) : null,
               marcada: p.relato ? !p.fuera.contains(i) : null,
               onMarcar: enabled ? (v) => s.marcar(i, v) : null,
+              acciones: [
+                if (p.cosas[i].reparto case final r?)
+                  BotonesReparto(
+                    reparto: r,
+                    onElegir: enabled ? (x) => s.repartida(i, x) : null,
+                  ),
+              ],
             ),
         ],
         dicho: p.relato ? p.original : null,

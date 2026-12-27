@@ -73,6 +73,21 @@ Map<String, dynamic> cosaAJson(Cosa c) {
         'duda': m.duda,
       },
     'deuda': c.deuda?.toJson(),
+    if (c.reparto case final r?)
+      'reparto': {
+        'total': r.total,
+        'personas': r.personas,
+        'debo': r.debo,
+        'conmigo': r.conmigo,
+        'pagado': r.pagado,
+        'entero': r.entero,
+        'acreedor': r.acreedor,
+        'entre': r.entre,
+        'gasto': r.gasto == null ? null : cosaAJson(r.gasto!),
+        'nota': r.nota,
+        'dia': r.dia,
+        'plazo': r.plazo,
+      },
   };
 }
 
@@ -149,5 +164,24 @@ Cosa cosaDeJson(Map<String, dynamic> j) {
             duda: m['duda'] == true,
           ),
     deuda: d == null ? null : OrdenDeuda.fromJson(d),
+    reparto: switch (j['reparto']) {
+      final Map<String, dynamic> r => Reparto(
+        total: _num(r['total'])!,
+        personas: (r['personas'] as List).cast<String>(),
+        debo: r['debo'] == true,
+        conmigo: r['conmigo'] == true,
+        pagado: r['pagado'] == true,
+        entero: r['entero'] == true,
+        acreedor: r['acreedor'] as String,
+        entre: r['entre'] as int?,
+        gasto: r['gasto'] == null
+            ? null
+            : cosaDeJson(r['gasto'] as Map<String, dynamic>),
+        nota: r['nota'] as String,
+        dia: r['dia'] as String?,
+        plazo: r['plazo'] as String?,
+      ),
+      _ => null,
+    },
   );
 }

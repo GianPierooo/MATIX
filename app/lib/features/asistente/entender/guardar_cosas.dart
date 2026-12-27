@@ -245,6 +245,9 @@ class LectorCosas {
       case TipoCosa.gasto || TipoCosa.ingreso || TipoCosa.transferencia:
         return _leerAbono(c, d) ?? _leerPlata(c, d);
       case TipoCosa.deuda:
+        if (c.reparto != null) {
+          return const LecturaCosa('', falta: 'Falta decir cómo se reparte');
+        }
         final o = c.orden(d.tipoCambio);
         if (o == null) {
           return const LecturaCosa('', falta: 'Dímelo así: le presté 50 a Ana');

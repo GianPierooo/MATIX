@@ -16,6 +16,8 @@ import '../../asistente/entender/dicho.dart';
 import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
 import '../../asistente/entender/tiempo.dart' show tiemposDe;
+import '../../asistente/entender/compartida.dart';
+import '../../finanzas/presentation/formato_finanzas.dart' show montoSoles;
 import '../../asistente/entender/confirmar.dart';
 import '../../asistente/entender/guardar_cosas.dart';
 import '../../asistente/entender/confianza.dart';

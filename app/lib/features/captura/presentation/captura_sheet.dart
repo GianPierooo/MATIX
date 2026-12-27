@@ -21,6 +21,7 @@ import '../../asistente/aprendizaje/palabras.dart';
 import '../../asistente/conversar/conversar_providers.dart';
 import '../../asistente/conversar/pregunta_sheet.dart';
 import '../../asistente/entender/aprendido.dart';
+import '../../asistente/entender/compartida.dart' show repartir;
 import '../../asistente/entender/confianza.dart';
 import '../../asistente/entender/confirmar.dart';
 import '../../asistente/entender/relato.dart';
@@ -320,6 +321,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   /// Si algo no cuadra se ve aunque haya apagado la tarjeta, como en el chat.
   bool _pide(List<_Tarjeta> ts, {required bool confirma}) =>
       _relato != null ||
+      ts.any((t) => t.cosa.reparto != null) ||
       confirma && ts.any((t) => pideTarjeta(t.cosa, t.lectura, ahoraLima())) ||
       _cambios.isEmpty &&
           _forzado == null &&
@@ -405,6 +407,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
       if (_ctrl.text != _textoDeMarcas) {
         _textoDeMarcas = _ctrl.text;
         _marcas.clear();
+        _partes.clear();
       }
       _nota = null;
     });
@@ -577,7 +580,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     final out = <_Tarjeta>[];
     // Lo ya corregido a mano no cambia porque terminó de cargar algo.
     if (_cambios.isEmpty && !d.propios.isEmpty) _propios = d.propios;
-    for (final (i, c) in _leer(_texto).indexed) {
+    for (final (i, c) in _leidas().indexed) {
       final k = _cambios[i];
       final r = k != null && k.vale(c) ? k.sobre(c) : c;
       if (r != null) out.add(_Tarjeta(i, c, r, _lector.leer(r, d)));
@@ -594,6 +597,37 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
       if (_relato != null && nueva != null) _marcas[t.i] = true;
     });
     _buscarHoras().ignore();
+  }
+
+  /// Cómo se repartió lo que era entre varios, por la frase de cada cosa.
+  final _partes = <String, List<double>>{};
+
+  List<Cosa> _leidas() => [
+    for (final c in _leer(_texto))
+      if (c.reparto != null && _partes[c.texto] != null)
+        ...repartir(c, _partes[c.texto]!)
+      else
+        c,
+  ];
+
+  /// Una deuda de varios pasa a ser una por persona: lo que venía después se
+  /// corre, con sus marcas y lo ya corregido.
+  void _repartir(_Tarjeta t, List<double> partes) {
+    final mas = repartir(t.leida, partes).length - 1;
+    final marcas = [for (var i = 0; i < _leidas().length; i++) _marcada(i)];
+    setState(() {
+      _nota = null;
+      _partes[t.leida.texto] = partes;
+      final cambios = {..._cambios};
+      _cambios.clear();
+      cambios.forEach((i, c) {
+        if (i != t.i) _cambios[i > t.i ? i + mas : i] = c;
+      });
+      _marcas.clear();
+      for (var i = 0; i < marcas.length + mas; i++) {
+        _marcas[i] = i < t.i ? marcas[i] : i <= t.i + mas || marcas[i - mas];
+      }
+    });
   }
 
   Future<void> _abrirCorregir(_Tarjeta t) async {
@@ -1142,6 +1176,8 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
       acciones: [
         if (hora != null)
           Text(hora, style: TextStyle(fontSize: 14, color: MatixColors.muted)),
+        if (t.cosa.reparto case final r?)
+          BotonesReparto(reparto: r, onElegir: (x) => _repartir(t, x)),
         if (t.cosa.tipo == TipoCosa.pago ||
             t.cosa.tipo == TipoCosa.meta ||
             !t.cosa.segura)

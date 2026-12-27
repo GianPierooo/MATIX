@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../atajos/data/atajos_repository.dart';
 import '../../hoy/domain/aviso_hoy.dart';
+import 'compartida.dart' show repartir;
 import 'confirmar.dart';
 import 'cosa.dart';
 import 'cosa_json.dart';
@@ -175,6 +176,32 @@ class ConfirmacionPendiente extends ChangeNotifier {
     await poner(p.con([for (final (j, x) in p.cosas.indexed) j == i ? c : x]));
     // Si la corrigió, la quiere.
     if (c != null && p.fuera.contains(i)) await marcar(i, true);
+  }
+
+  /// Ya dijo cómo se reparte: esa cosa pasa a ser una por persona.
+  Future<void> repartida(int i, List<double> partes) async {
+    final p = _actual;
+    if (p == null || i >= p.cosas.length || p.cosas[i].reparto == null) return;
+    await cambiarPor(i, repartir(p.cosas[i], partes));
+  }
+
+  /// Cambia una cosa por varias; quedan marcadas.
+  Future<void> cambiarPor(int i, List<Cosa> nuevas) async {
+    final p = _actual;
+    if (p == null || i >= p.cosas.length) return;
+    final mas = nuevas.length - 1;
+    await poner(
+      PorConfirmar(
+        p.original,
+        [...p.cosas.take(i), ...nuevas, ...p.cosas.skip(i + 1)],
+        fuera: {
+          for (final k in p.fuera)
+            if (k != i) k > i ? k + mas : k,
+        },
+        sueltos: p.sueltos,
+        relato: p.relato,
+      ),
+    );
   }
 
   Future<void> marcar(int i, bool si) async {

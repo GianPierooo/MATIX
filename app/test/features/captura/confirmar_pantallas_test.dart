@@ -199,6 +199,31 @@ void main() {
       await t.pump(const Duration(seconds: 8));
     });
 
+    testWidgets('entre varios: pregunta cómo se reparte y luego guarda', (
+      t,
+    ) async {
+      final h = _Hoja();
+      await h.abrir(t);
+      await h.m.escribir(t, 'Luis y Ana me deben 100');
+      expect(find.text('Luis y Ana te deben'), findsOneWidget);
+      await _foto(t, 'compartida_hoja');
+      await _tocar(t, 'S/ 50.00 cada uno');
+      expect(find.text('Luis te debe'), findsOneWidget);
+      expect(find.text('Ana te debe'), findsOneWidget);
+      expect(h.m.deudas.lista, isEmpty);
+      await _foto(t, 'compartida_hoja_repartida');
+      for (var i = 0; i < 2 && h.m.deudas.lista.isEmpty; i++) {
+        final b = find.textContaining(RegExp(r'^Guardar')).last;
+        await t.ensureVisible(b);
+        await t.pump();
+        await t.tap(b);
+        await _pausa(t);
+      }
+      expect([for (final d in h.m.deudas.lista) d.monto], [50, 50]);
+      expect(t.takeException(), isNull);
+      await t.pump(const Duration(seconds: 8));
+    });
+
     testWidgets('Cancelar no guarda ni deja nada esperando', (t) async {
       final h = _Hoja();
       await h.abrir(t);
@@ -367,6 +392,62 @@ void main() {
       await _pausa(t);
       expect(m.deudas.lista.single.monto, 50);
       expect(find.byType(CajaConfirmar), findsNothing);
+      await t.pump(const Duration(seconds: 8));
+    });
+
+    for (final (frase, boton, montos, foto) in const [
+      ('Luis y Ana me deben 100', 'S/ 50.00 cada uno', [50, 50], 'varios'),
+      ('entre Ana y yo le debemos 200 a Luis', 'Me tocan S/ 100.00', [100], 'entre'),
+      ('pagué 90 de la cena, somos tres', 'Nadie me debe', <int>[], 'cuenta'),
+    ]) {
+      testWidgets('entre varios, de un toque: $frase', (t) async {
+        for (final letra in [1.8, 1.0]) {
+          m = mundo(telefono = MemAlmacen());
+          await abrir(t, letra: letra);
+          await decir(t, frase);
+          expect(t.takeException(), isNull);
+          await t.ensureVisible(find.text('Guardar'));
+          await _pausa(t);
+          await _foto(t, 'compartida_chat_${foto}_$letra');
+          // Guardar sin elegir no guarda ni inventa.
+          await t.tap(find.text('Guardar'));
+          await _pausa(t);
+          expect(m.deudas.lista, isEmpty);
+          expect(m.movs.lista, isEmpty);
+          await _tocar(t, boton);
+          expect(find.text(boton), findsNothing);
+          await _foto(t, 'compartida_chat_${foto}_${letra}_lista');
+          await t.ensureVisible(find.text('Guardar'));
+          await t.pump();
+          await t.tap(find.text('Guardar'));
+          await _pausa(t);
+          expect([for (final d in m.deudas.lista) d.monto], montos);
+          expect(m.movs.lista, hasLength(foto == 'cuenta' ? 1 : 0));
+          expect(t.takeException(), isNull);
+          await t.pump(const Duration(seconds: 8));
+          await t.pumpWidget(const SizedBox());
+        }
+      });
+    }
+
+    testWidgets('un relato con dos cosas por trozo y plata entre varios', (
+      t,
+    ) async {
+      await abrir(t);
+      await decir(
+        t,
+        'ayer pagué 80 de luz y mañana llamo al gasfitero porque el caño '
+        'gotea, además gasté 20 en taxi y 15 en almuerzo, y el viernes llevar '
+        'los papeles a la notaría, Luis y Ana me deben 100 del regalo',
+      );
+      expect(t.takeException(), isNull);
+      // Alta, para ver la lista entera.
+      t.view.physicalSize = const Size(360, 1500);
+      await _pausa(t);
+      await _foto(t, 'relato_dos_arriba');
+      await t.ensureVisible(find.text('Guardar'));
+      await _pausa(t);
+      expect(find.byType(FilaConfirmar), findsNWidgets(6));
       await t.pump(const Duration(seconds: 8));
     });
 

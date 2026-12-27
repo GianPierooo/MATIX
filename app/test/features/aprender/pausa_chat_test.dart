@@ -97,6 +97,34 @@ void main() {
     expect([for (final p in palabrasDe(repo)) p.oida], contains('tasi'));
   });
 
+  test('enseñar una palabra en pausa dice que todavía no se usa', () async {
+    SharedPreferences.setMockInitialValues({});
+    const frase = 'cuando diga paje es pasaje';
+    for (final pausada in [true, false]) {
+      final p = await SharedPreferences.getInstance();
+      await p.clear();
+      await p.setString(
+        MemoriaAprenderNotifier.clavePrefs,
+        Memoria(pausadas: {if (pausada) AreaAprender.chat}).aTexto(),
+      );
+      final c = ProviderContainer();
+      final repo = c.read(aprendizajeRepoProvider);
+      final m = MundoVoz(conversa: true, confirma: true, aprende: repo);
+      await m.correr(frase);
+      final r = m.ultimo.respuesta;
+      expect(r, contains('«paje»'));
+      expect(r, pausada ? contains('todavía no lo uso') : startsWith('Listo'));
+      expect(r, pausada ? isNot(contains('Listo')) : isNot(contains('pausa')));
+      // Y es verdad: la frase siguiente la usa o no.
+      await m.correr('gasté 4 en paje');
+      expect(
+        m.ultimo.respuesta,
+        pausada ? isNot(contains(_entendi)) : contains(_entendi),
+      );
+      c.dispose();
+    }
+  });
+
   test('recién abierta la app, la primera frase ya respeta la pausa', () async {
     SharedPreferences.setMockInitialValues({});
     final antes = ProviderContainer();

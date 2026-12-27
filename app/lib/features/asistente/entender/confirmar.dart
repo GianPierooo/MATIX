@@ -7,6 +7,7 @@ import '../../../core/comandos/plazo_dicho.dart' show plazoDicho;
 import '../../finanzas/domain/deudas.dart';
 import '../../finanzas/domain/planificacion.dart' show Frecuencia;
 import '../../finanzas/presentation/formato_finanzas.dart' show montoSoles;
+import 'compartida.dart' show esNegocio;
 import 'cosa.dart';
 import 'guardar_cosas.dart';
 import 'plata_dicha.dart' show todaviaNo;
@@ -57,6 +58,7 @@ Cosa paraTarjeta(Cosa dicha, LectorCosas lector, DatosAreas d) {
   if (!c.segura && c.inicio == null) {
     c = conTipo(c, TipoCosa.tarea, ahora).copyWith(segura: true);
   }
+  if (c.reparto != null) return c;
   if (c.tipo == TipoCosa.deuda || lector.leer(c, d).abono) {
     final o = c.orden(d.tipoCambio);
     if (o == null || o.direccion == null || o.accion == AccionDeuda.consulta) {
@@ -130,15 +132,20 @@ String fechaClara(DateTime f, DateTime hoy) {
       '${f.year == hoy.year ? '' : ' de ${f.year}'}';
 }
 
+String _suelto(String s) =>
+    RegExp(r'^(?:Mi|Mis|La|Las|Los|El)\s').hasMatch(s) ? _min(s) : s;
+
 String _min(String s) =>
     s.isEmpty ? s : '${s[0].toLowerCase()}${s.substring(1)}';
 
 /// Quién le debe a quién, sin que haya que pensarlo.
 String sentidoDicho(OrdenDeuda o) {
   final debo = o.direccion == DireccionDeuda.debo;
-  final varios = RegExp(
-    r'^(?:los|las|mis|unos)\s|\sy\s',
-  ).hasMatch(normFecha(o.persona));
+  final varios =
+      !esNegocio(o.persona) &&
+      RegExp(
+        r'^(?:los|las|mis|unos)\s|\sy\s',
+      ).hasMatch(normFecha(o.persona));
   final quien = o.persona.isEmpty ? null : o.persona;
   final a = quien == null
       ? 'alguien'
@@ -151,7 +158,7 @@ String sentidoDicho(OrdenDeuda o) {
         : '${quien ?? 'Alguien'} te ${varios ? 'pagaron' : 'pagó'} lo que te ${varios ? 'debían' : 'debía'}';
   }
   return debo
-      ? 'Tú le debes a $a'
+      ? 'Tú ${varios ? 'les' : 'le'} debes a $a'.replaceFirst(' a el ', ' al ')
       : '${quien ?? 'Alguien'} te ${varios ? 'deben' : 'debe'}';
 }
 
@@ -160,6 +167,20 @@ LineaConfirmar lineaDe(Cosa c, LecturaCosa l, DateTime ahora) {
   final titulo = c.titulo.trim().isEmpty ? c.texto.trim() : c.titulo.trim();
   switch (c.tipo) {
     case TipoCosa.deuda:
+      final r = c.reparto;
+      if (r != null) {
+        final n = r.entre;
+        return LineaConfirmar(
+          r.pagado
+              ? 'Pagaste ${r.nota.isEmpty ? 'la cuenta' : r.nota}${n == null ? '' : ' de $n personas'}'
+              : r.conmigo
+              ? '${r.personas.isEmpty ? 'Entre ${n ?? 'varios'}' : '${r.personas.join(', ')} y tú'} le deben a ${r.acreedor.isEmpty ? 'alguien' : _suelto(r.acreedor)}'.replaceFirst(' a el ', ' al ')
+              : sentidoDicho(c.orden()!),
+          monto: montoSoles(r.total),
+          extra: r.pagado || r.nota.isEmpty ? null : r.nota,
+          falta: l.falta,
+        );
+      }
       final o = c.orden();
       if (o == null || o.direccion == null) {
         return LineaConfirmar(c.texto, falta: l.falta);

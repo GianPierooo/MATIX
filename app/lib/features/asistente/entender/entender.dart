@@ -13,6 +13,7 @@ import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../../core/comandos/fechas_es.dart' show normFecha;
 import '../nlu/tema_pregunta.dart' show esPreguntaSuelta;
 import '../../finanzas/domain/deudas.dart';
+import 'compartida.dart';
 import 'cosa.dart';
 import 'dicho.dart';
 import 'hora_dudosa.dart';
@@ -91,9 +92,42 @@ bool diceDia(Cosa c) =>
     tiemposDe(normFecha(c.texto)).any((t) => t.dia);
 
 List<Cosa> _entenderTodo(String texto, DateTime ahora) => [
-  for (final linea in lineasDichas(texto))
-    for (final c in _entreSi(_entenderLinea(linea, ahora), ahora)) resolverMitad(c),
+  for (final linea in lineasDichas(texto)) ..._entenderUna(linea, ahora),
 ];
+
+List<Cosa> _entenderUna(String linea, DateTime ahora) {
+  // Lo que se debe entre varios se lee aparte: partido por la "y" perdía a
+  // uno y le cargaba todo al otro.
+  final k = compartidaEn(linea, ahora);
+  if (k != null) {
+    return [
+      if (k.antes.isNotEmpty) ..._entenderTodo(k.antes, ahora),
+      ...k.cosas,
+      if (k.despues.isNotEmpty) ..._entenderTodo(k.despues, ahora),
+    ];
+  }
+  return [
+    for (final c in _entreSi(_entenderLinea(linea, ahora), ahora)) resolverMitad(c),
+  ];
+}
+
+Compartida? compartidaEn(String dicho, DateTime ahora) => leerCompartida(
+  dicho,
+  ahora,
+  gastoDe: (t) {
+    final cs = _entenderLinea(t, ahora);
+    return cs.length == 1 && cs.single.tipo == TipoCosa.gasto ? cs.single : null;
+  },
+  diaDe: (t) => diaDicho(t, ahora),
+);
+
+/// El día de un tramo suelto, también si ya pasó: "ayer", "el lunes pasado".
+DateTime? diaDicho(String tramo, DateTime ahora) {
+  if (_pasadoDicho.hasMatch(normFecha(tramo))) {
+    return _entenderLinea('gasté 10 en pan $tramo', ahora).firstOrNull?.dia;
+  }
+  return leerCuando(tramo, ahora).dia;
+}
 
 final _pasadoDicho = RegExp(
   '(?<![a-z])(ayer|anoche|anteayer|antier|el\\s+(?:$_semana)\\s+pasado)(?![a-z])',

@@ -169,7 +169,10 @@ extension _Cosas on MatixChatLocal {
         duda.pesos.keys.every(const {'sin cubrir', 'pedazo', 'sin clasificar'}.contains) &&
         (_soloLee(gana.comando.nombre) ||
             _actuaSobreAlgo.contains(gana.comando.nombre));
+    // Entre varios: siempre se ve, y sin reparto dicho se pregunta.
+    final entreVarios = cosas.any((c) => c.reparto != null);
     final revisar =
+        entreVarios ||
         // Lo que no se sabe qué es ya se pregunta o queda por revisar.
         !suelta && !atiende && !duda.alta ||
         _palabrasCambiadas &&
@@ -189,13 +192,17 @@ extension _Cosas on MatixChatLocal {
       ];
       final sola = suyas.length == 1;
       // A lo único que dijo le falta algo: primero se pregunta.
-      final pregunta = sola && ls.single.$2.falta != null;
+      final pregunta =
+          sola &&
+          !entreVarios &&
+          suyas.single.deuda == null &&
+          ls.single.$2.falta != null;
       if (revisar && !pregunta ||
           ls.any(
             (x) =>
                 pideTarjeta(x.$1, x.$2, ahora) &&
                 // A lo único que dijo le falta algo: primero se pregunta.
-                (!sola || x.$2.falta == null),
+                (!sola || x.$1.deuda != null || x.$2.falta == null),
           )) {
         // Un resto que no se entendió se muestra y se ofrece, no se cuela en
         // la tarjeta como una tarea más.
@@ -415,8 +422,14 @@ extension _Cosas on MatixChatLocal {
     final lineas = p.marcadas.map(linea);
     final dudosas = [for (final i in p.fuera) linea(cosas[i])];
     final sola = cosas.length == 1;
+    final (pendiente, _) = _porCompletar(p);
+    final reparto = pendiente?.reparto;
     final q = p.marcadas.isEmpty
         ? '¿Marcas lo que sí va?'
+        : reparto != null
+        ? preguntaReparto(reparto)
+        : pendiente != null
+        ? _preguntaQuien(p, pendiente)
         : sola
         ? '¿Lo guardo así?'
         : dudosas.isEmpty
@@ -446,7 +459,92 @@ extension _Cosas on MatixChatLocal {
     );
   }
 
-  /// "sí", "no", "es una tarea", "son 60", "es para el sábado". null = habló
+  static bool _sinQuien(Cosa c) =>
+      c.reparto == null && (c.deuda?.persona.isEmpty ?? false);
+
+  /// La primera marcada a la que le falta el reparto o de quién es.
+  static (Cosa?, int) _porCompletar(PorConfirmar p) {
+    for (final (i, c) in p.cosas.indexed) {
+      if (!p.fuera.contains(i) && (c.reparto != null || _sinQuien(c))) {
+        return (c, i);
+      }
+    }
+    return (null, -1);
+  }
+
+  static String _preguntaQuien(PorConfirmar p, Cosa c) {
+    final o = c.deuda!;
+    final m = o.monto == null ? '' : ' ${montoSoles(o.monto!)}';
+    return o.direccion == DireccionDeuda.debo
+        ? '¿A quién le debes$m?'
+        : p.marcadas.where(_sinQuien).length > 1
+        ? '¿Quiénes te deben$m cada uno?'
+        : '¿Quién te debe$m?';
+  }
+
+  /// "50 cada uno", "a medias", "Luis y Ana": lo que faltaba saber.
+  Future<ChatTurno?> _completarTarjeta(String respuesta, DateTime ahora) async {
+    final p = _porConfirmar.actual!;
+    final (c, i) = _porCompletar(p);
+    if (c == null) return null;
+    final r = c.reparto;
+    if (r != null) {
+      final partes = respuestaReparto(prepararDicho(respuesta, ahora), r);
+      if (partes == null) return null;
+      await _porConfirmar.repartida(i, partes);
+      return _preguntarTarjeta('Ya lo repartí, falta guardarlo.');
+    }
+    final n = fechas.normFecha(respuesta).trim();
+    if (_reSi.hasMatch(n) || _reNo.hasMatch(n) || _reTarea.hasMatch(n)) return null;
+    final nombres = nombresDichos(respuesta, ahora);
+    if (nombres.isEmpty) return null;
+    final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+    final vacias = [
+      for (final (k, x) in p.cosas.indexed)
+        if (_sinQuien(x) && !p.fuera.contains(k)) k,
+    ];
+    if (nombres.length > vacias.length) {
+      final o = c.deuda!;
+      if (vacias.length > 1 || o.monto == null) return null;
+      // Una sola suma y varios nombres: falta saber cuánto cada uno.
+      await _porConfirmar.cambiarPor(i, [
+        Cosa(
+          tipo: TipoCosa.deuda,
+          texto: c.texto,
+          titulo: c.titulo,
+          reparto: Reparto(
+            total: o.monto!,
+            personas: nombres,
+            debo: o.direccion == DireccionDeuda.debo,
+            entre: nombres.length,
+            nota: o.nota,
+            dia: o.dia,
+            plazo: o.plazo,
+          ),
+          deuda: OrdenDeuda(o.accion, o.direccion, nombres.join(' y '), null),
+        ),
+      ]);
+    } else {
+      for (final (k, quien) in nombres.indexed) {
+        final x = p.cosas[vacias[k]], o = x.deuda!;
+        final d = o.corregida(
+          direccion: o.direccion!,
+          persona: quien,
+          monto: o.monto,
+          vence: o.vence(hoy),
+          desde: o.dia == null ? null : o.fecha(hoy),
+        );
+        final t = o.monto == null ? x.texto : d.conPersona(quien, hoy);
+        await _porConfirmar.cambiar(
+          vacias[k],
+          x.copyWith(texto: t, titulo: t, deuda: d),
+        );
+      }
+    }
+    return _preguntarTarjeta('Lo cambié, falta guardarlo.');
+  }
+
+  /// "sí", "no", "es una tarea", "son 60\", "es para el sábado". null = habló
   /// de otra cosa: sigue su camino y la tarjeta queda donde está.
   Future<ChatTurno?> _contestarTarjeta(String respuesta, DateTime ahora) async {
     final p = _porConfirmar.actual!;
@@ -457,6 +555,8 @@ extension _Cosas on MatixChatLocal {
           ? _preguntarTarjeta('Esto sigue sin guardar.')
           : null;
     }
+    final completa = await _completarTarjeta(respuesta, ahora);
+    if (completa != null) return completa;
     if (_reNo.hasMatch(n)) return _resolverTarjeta(guardar: false, ahora);
     if (_reTarea.hasMatch(n)) {
       final g = _guardador!;
@@ -609,7 +709,24 @@ extension _Cosas on MatixChatLocal {
       return _preguntarTarjeta('No hay nada marcado, no guardé nada.');
     }
     _fallidas.clear();
-    final t = await _variasCosas(_guardador!, p.marcadas, ahora, confirmadas: true);
+    // Sin reparto o sin nombre no se guarda: espera y se vuelve a preguntar.
+    bool falta(Cosa c) => c.reparto != null || _sinQuien(c);
+    final listas = [for (final c in p.marcadas) if (!falta(c)) c];
+    final pendientes = p.marcadas.where(falta).toList();
+    if (listas.isEmpty) return _preguntarTarjeta('Todavía no lo guardé.');
+    final t = await _variasCosas(_guardador!, listas, ahora, confirmadas: true);
+    if (pendientes.isNotEmpty) {
+      _paraDeshacer(t, ahora);
+      await _porConfirmar.poner(
+        PorConfirmar(
+          p.original,
+          [..._fallidas, ...pendientes],
+          sueltos: p.sueltos,
+          relato: p.relato,
+        ),
+      );
+      return _unir([t, await _preguntarTarjeta('Falta completar esto.')]);
+    }
     final quedan = [..._fallidas];
     await _porConfirmar.poner(
       quedan.isEmpty
