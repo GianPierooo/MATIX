@@ -12,12 +12,14 @@ import '../../sueno/domain/recuperar_sueno.dart' show PrimeroManana;
 import '../application/ambientes_cama.dart';
 import '../application/conversacion_cama.dart';
 import '../application/puertos_cama.dart';
+import '../../../core/aprender/aprender_providers.dart';
+import '../../../core/aprender/motor.dart';
 import '../data/lo_aprendido_cama.dart';
 import '../domain/aprendizaje_cama.dart';
 import '../domain/frases_cama.dart';
 import '../domain/pantalla_cama.dart';
 import '../domain/sueno_cama.dart';
-import 'lo_aprendido_screen.dart';
+import '../../aprender/presentation/lo_que_sabe_screen.dart';
 import 'matix_vivo.dart';
 
 /// Tonos cálidos sobre negro puro: no encandilan de noche.
@@ -44,10 +46,12 @@ final relojCamaProvider = Provider<DateTime Function()>((_) => ahoraLima);
 
 /// Hasta 3 cosas que sueles pedir a esta hora.
 final sugerenciasCamaProvider = Provider.autoDispose<List<Habito>>((ref) {
-  final prefs = ref.watch(prefsCamaProvider).valueOrNull;
-  if (prefs != null && !prefs.aprender) return const [];
   final l = ref.watch(loAprendidoCamaProvider).valueOrNull ?? const [];
-  return sugerenciasCama(l, ref.watch(relojCamaProvider)());
+  return sugerenciasCama(
+    l,
+    ref.watch(memoriaAprenderProvider),
+    ref.watch(relojCamaProvider)(),
+  );
 });
 
 /// La hora de dormir de esta noche y la alarma de mañana (de los puertos,
@@ -802,21 +806,32 @@ class _AjustesCama extends ConsumerWidget {
               value: prefs.mostrarPlata,
               onChanged: (v) => g(prefs.copyWith(mostrarPlata: v)),
             ),
-            SwitchListTile(
-              title: const Text('Aprender de lo que me pides', style: t),
-              subtitle: const Text(
-                'Solo en este teléfono, para sugerirte lo de siempre.',
-                style: s,
-              ),
-              value: prefs.aprender,
-              onChanged: (v) => g(prefs.copyWith(aprender: v)),
+            Consumer(
+              builder: (context, ref, _) {
+                final m = ref.watch(memoriaAprenderProvider);
+                return SwitchListTile(
+                  title: const Text('Aprender de lo que me pides', style: t),
+                  subtitle: Text(
+                    m.pausaTotal
+                        ? 'Está todo en pausa en Lo que Matix sabe de ti.'
+                        : 'Solo en este teléfono, para sugerirte lo de siempre.',
+                    style: s,
+                  ),
+                  value: !m.estaPausada(AreaAprender.sueno),
+                  onChanged: m.pausaTotal
+                      ? null
+                      : (v) => ref
+                            .read(memoriaAprenderProvider.notifier)
+                            .pausar(AreaAprender.sueno, !v),
+                );
+              },
             ),
             ListTile(
               leading: const Icon(Icons.psychology_outlined, color: _tenue),
-              title: const Text('Lo que aprendí de ti', style: t),
+              title: const Text('Lo que Matix sabe de ti', style: t),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const LoAprendidoScreen(),
+                  builder: (_) => const LoQueSabeScreen(),
                 ),
               ),
             ),

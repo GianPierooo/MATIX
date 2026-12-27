@@ -14,7 +14,8 @@ se repite, pesa más lo reciente y pide confirmación.
 | Correcciones del chat (nombres, am o pm) | `asistente/aprendizaje/` | `asistente_alias` (0110) y copia local | Lo que Matix sabe de ti |
 | Frases enseñadas a mano | `features/atajos/` | `atajos_aprendidos` (0060) y copia local | Atajos, una por una |
 | Categoría de lo capturado solo | disparador de `0081` y reglas de Plata | `movimientos`, `fin_captura_reglas` | Reglas de captura |
-| Pedidos del modo cama | rama `sueno/modo-cama` | Solo en el teléfono | En esa pantalla |
+| Lo que pides en el Modo cama y a qué hora | `modo_cama/domain/aprendizaje_cama.dart` (motor, `Regla.hora()`) | Los pedidos, solo en el teléfono (`modo_cama_aprendido_v1`) | Lo que Matix sabe de ti (Sueño) |
+| Hora en que te acuestas (plan gradual) | `sueno/domain/aprendido_sueno.dart` (de tus noches; no se corrige a mano) | No se copia: sale de tus noches | Lo que Matix sabe de ti (Sueño); en pausa no hay plan gradual |
 
 La duración de las tareas ya se aprendía en `habitos.dart`; no se repitió.
 
@@ -58,8 +59,9 @@ general no lo toca.
 
 Pendiente de otras sesiones:
 
-- **SUEÑO**: el modo cama puede usar `concluir` con `Momento` en vez de su
-  propia cuenta.
+- Ninguno de SUEÑO: el modo cama ya usa `concluir`, y la hora en que te
+  acuestas respeta la pausa y el olvido. Lo aprendido solo sugiere: nunca
+  cambia sola la hora de una alarma ni tu objetivo de sueño.
 
 ## Medición
 

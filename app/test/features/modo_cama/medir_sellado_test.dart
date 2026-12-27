@@ -113,12 +113,12 @@ void main() {
   });
 
   test('el Modo cama no guarda en silencio lo que no es suyo', () {
-    // El que queda ("juntar plata para unas zapatillas") lo guarda el motor
-    // del asistente como tarea: se lo pasé a VOZ.
+    // Sin excepciones: "juntar plata para unas zapatillas" ya es meta en el
+    // motor del asistente (arreglo de VOZ) y pregunta cuánto antes de guardar.
     final s = [
       ...medir(frasesSelladas).silenciosos,
       ...medir(frasesSelladas2).silenciosos,
     ];
-    expect(s.where((x) => !x.contains('juntar plata')), isEmpty);
+    expect(s, isEmpty);
   });
 }

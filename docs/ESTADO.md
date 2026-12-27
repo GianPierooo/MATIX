@@ -936,6 +936,12 @@
 > app, igual le llega "Hora de ir a la cama"; 8 avisos dentro del tope de
 > iPhone, la de esta noche primero. La meta del plan va en la noche de hoy;
 > las siguientes con la hora guardada hasta que la app recalcule.
+> Sueño y el Modo cama aprenden con el motor común (`core/aprender`): en "Lo
+> que Matix sabe de ti" sale el área Sueño con la hora en que te acuestas y lo
+> que pides en la cama; se corrige la hora del pedido, se olvida y se pausa
+> (en pausa no hay plan gradual y la rutina va a tu hora guardada). Migración
+> local sin preguntar: el interruptor viejo del Modo cama pasa a la pausa.
+> Bancos sellados sin excepción y sin errores en silencio.
 >
 > **Sin servidor, Fase 8 (NUTRICIÓN, 10-dic-2026):** sección NUEVA, diseño
 > aprobado por Gian en `docs/Nutricion.md`. N1 HECHA: migración

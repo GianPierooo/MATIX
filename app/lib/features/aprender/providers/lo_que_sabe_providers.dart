@@ -12,6 +12,7 @@ import '../../asistente/conversar/habitos.dart';
 import '../../finanzas/providers/aprendido_plata_providers.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../hoy/domain/aviso_hoy.dart';
+import '../../sueno/application/recuperar_sueno.dart' show sabidoSuenoProvider;
 import '../../tareas/providers/aprendido_tareas_providers.dart';
 import '../../tareas/providers/tareas_providers.dart';
 
@@ -19,6 +20,7 @@ import '../../tareas/providers/tareas_providers.dart';
 final List<ProviderListenable<List<Sabido>>> fuentesSabido = [
   sabidoPlataProvider,
   sabidoTareasProvider,
+  sabidoSuenoProvider,
   _deTusRespuestas,
   _deTusCorrecciones,
 ];

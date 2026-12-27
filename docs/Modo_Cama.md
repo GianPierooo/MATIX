@@ -32,14 +32,17 @@ Entrada: Sueño > tarjeta "Modo cama" > Abrir. Código en
   cierre del día": pide hasta 3 cosas que sí hiciste y la descarga mental, lo
   lee y pregunta "¿lo guardo?"; solo con un sí claro lo guarda en Cierre del
   día (si no entiende dos veces, no guarda).
-- **Aprender sin IA**: cuenta qué pides y a qué hora. Cada vez pesa menos con
-  el tiempo (la mitad a los 10 días); arriba salen hasta 3 cosas que sueles
-  pedir cerca de esta hora (± 1 h), si pasan un puntaje mínimo (una sola vez
-  no basta). No aprende respuestas ("sí", "mañana"), cerrar ni frases de una
-  palabra. Se guarda solo en el teléfono (SharedPreferences), como mucho 300
-  pedidos y 90 días, nunca en Supabase ni en logs. "Lo que aprendí de ti"
-  (ajustes del modo) muestra cada frase con sus veces y hora típica, la borra,
-  borra todo o apaga el aprendizaje.
+- **Aprender sin IA, con el motor común** (`core/aprender`,
+  docs/Aprender_Sin_IA.md): cada frase es un tema de Sueño cuyo valor es la
+  hora en que la pides. Con 2 veces la ofrece, con 3 la deja puesta; arriba
+  salen hasta 3 cosas que sueles pedir cerca de esta hora (± 1 h). No aprende
+  respuestas ("sí", "mañana"), cerrar ni frases de una palabra. Los pedidos se
+  guardan solo en el teléfono (SharedPreferences, `modo_cama_aprendido_v1`),
+  como mucho 300 y 180 días, nunca en Supabase ni en logs. Se ve, se corrige
+  la hora, se olvida y se pausa en "Lo que Matix sabe de ti" (área Sueño); el
+  interruptor de los ajustes del modo es la misma pausa. Migración local: si
+  lo tenías apagado, Sueño queda en pausa una vez, sin preguntar; lo pedido
+  se queda.
 - **Ambientes**: en ajustes del modo, "Sonido para dormir" ofrece los de
   `core/sonido/ambientes.dart` (lluvia, mar, fondo suave) y "Apagar el
   sonido". Suenan con el volumen de Ajustes > Sonidos. Mientras el micrófono

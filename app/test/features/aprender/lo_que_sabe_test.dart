@@ -1,5 +1,6 @@
 // "Lo que Matix sabe de ti" y los dos primeros usos: Anotar gasto y Nueva
 // tarea. Con CAPTURAS=carpeta y FUENTES=carpeta deja un PNG de cada pantalla.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -35,6 +36,13 @@ import 'package:matix/features/tareas/domain/tarea.dart';
 import 'package:matix/features/tareas/presentation/nueva_tarea_screen.dart';
 import 'package:matix/features/tareas/providers/tareas_providers.dart';
 import 'package:matix/theme/matix_colors.dart';
+import 'package:matix/core/comandos/fechas_es.dart'
+    show ahoraLima, limaAInstante;
+import 'package:matix/features/sueno/application/recuperar_sueno.dart'
+    show ajusteSuenoProvider;
+import 'package:matix/features/sueno/domain/horario_sueno.dart';
+import 'package:matix/features/sueno/domain/registro_sueno.dart';
+import 'package:matix/features/sueno/providers/sueno_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _capturas = Platform.environment['CAPTURAS'];
@@ -177,9 +185,12 @@ void main() {
     List<Movimiento>? movimientos,
     List<Tarea>? tareas,
     bool conChat = true,
+    Map<String, Object> prefs = const {},
+    List<Override> mas = const [],
   }) async {
     SharedPreferences.setMockInitialValues({
       MemoriaAprenderNotifier.clavePrefs: memoria.aTexto(),
+      ...prefs,
     });
     MatixColors.usar(brillo);
     addTearDown(() => MatixColors.usar(Brightness.light));
@@ -192,6 +203,7 @@ void main() {
     await t.pumpWidget(
       ProviderScope(
         overrides: [
+          ...mas,
           movimientosRepoProvider.overrideWithValue(movs),
           tareasRepositoryProvider.overrideWithValue(_TareasRepo()),
           tareasProvider.overrideWith((_) async => tareas ?? _tareas),
@@ -394,6 +406,85 @@ void main() {
     );
     expect(disco.olvidadoDesde(superCat), isNotNull);
     expect(guardada(c).fijados, isEmpty);
+  });
+
+  testWidgets('Sueño y el Modo cama: se ven, se pausan y se olvidan', (
+    t,
+  ) async {
+    // Datos inventados: 5 noches acostándose a la 1 am y 3 pedidos en la
+    // cama a las 11 pm.
+    final hoy = ahoraLima();
+    final noches = [
+      for (var i = 1; i <= 5; i++)
+        NocheSueno(
+          noche: DateTime.utc(hoy.year, hoy.month, hoy.day - i),
+          acostado: limaAInstante(
+            DateTime.utc(hoy.year, hoy.month, hoy.day - i + 1, 1),
+          ),
+        ),
+    ];
+    final pedidos = jsonEncode([
+      for (var i = 1; i <= 3; i++)
+        {
+          't': 'qué tengo mañana',
+          'en': DateTime.utc(
+            hoy.year,
+            hoy.month,
+            hoy.day - i,
+            23,
+          ).toIso8601String(),
+        },
+    ]);
+    final c = await abrir(
+      t,
+      const LoQueSabeScreen(),
+      prefs: {'modo_cama_aprendido_v1': pedidos},
+      mas: [
+        horarioSuenoProvider.overrideWith((_) async => HorarioSueno({})),
+        nochesSuenoProvider.overrideWith((_) async => noches),
+      ],
+    );
+    const enCama =
+        'En la cama sueles pedir «qué tengo mañana» cerca de las 11 pm';
+    const acostarse = 'Estos días te acuestas cerca de la 1 am';
+    await t.scrollUntilVisible(find.text(acostarse), 200);
+    await t.pumpAndSettle();
+    // Que se vea el área entera, con su título.
+    await t.scrollUntilVisible(find.text('SUEÑO', skipOffstage: false), -60);
+    await t.pumpAndSettle();
+    expect(find.text('SUEÑO'), findsOneWidget);
+    expect(find.text(enCama), findsOneWidget);
+    expect(find.text(acostarse), findsOneWidget);
+    await _foto(t, 'sabe_sueno');
+
+    // Pausar Sueño: se calla y el plan gradual se detiene.
+    final pausar = find.descendant(
+      of: find.ancestor(of: find.text('SUEÑO'), matching: find.byType(Row)),
+      matching: find.text('Pausar'),
+    );
+    await t.tap(pausar.first);
+    await t.pumpAndSettle();
+    expect(find.text(enCama), findsNothing);
+    expect(find.textContaining('Sin plan gradual'), findsOneWidget);
+    expect(await c.read(ajusteSuenoProvider.future), isNull);
+    await _foto(t, 'sabe_sueno_pausa');
+    await t.tap(find.text('Reanudar'));
+    await t.pumpAndSettle();
+    expect(find.text(enCama), findsOneWidget);
+
+    // Olvidar lo de la cama no toca lo de acostarse.
+    await t.tap(
+      find.descendant(
+        of: find
+            .ancestor(of: find.text(enCama), matching: find.byType(Row))
+            .first,
+        matching: find.byTooltip('Olvidar'),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text(enCama), findsNothing);
+    expect(find.text(acostarse), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('pausar Plata la calla; reanudar la devuelve', (t) async {

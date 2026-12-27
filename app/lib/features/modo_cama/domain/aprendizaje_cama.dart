@@ -1,12 +1,19 @@
-/// Aprender de Gian sin IA: qué pide y a qué hora. Frecuencia + recencia con
-/// decaimiento (lo de hace un mes pesa poco), mirando solo la franja de la
-/// hora actual. Vive solo en el teléfono.
+/// Aprender de Gian sin IA: qué pide en la cama y a qué hora. Los pedidos
+/// son la evidencia (solo en el teléfono); quien cuenta y decide es el motor
+/// común (`core/aprender`, docs/Aprender_Sin_IA.md): cada frase es un tema de
+/// Sueño cuyo valor es la hora en que la pides. Así se ve, se corrige, se
+/// olvida y se pausa desde "Lo que Matix sabe de ti".
 library;
 
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/aprender/memoria.dart';
+import '../../../core/aprender/motor.dart';
+import '../../../core/aprender/sabido.dart';
+import '../../../core/comandos/fechas_es.dart' show limaAInstante;
+import '../../sueno/domain/aprendido_sueno.dart' show cercaDe;
 import 'frases_cama.dart';
 
 /// Cada vez que pidió algo.
@@ -33,18 +40,9 @@ class PedidoCama {
 /// Dos frases iguales salvo tildes, signos o "oye Matix" son la misma.
 String claveCama(String texto) => sinLlamadoCama(planoCama(texto));
 
-/// Lo que pesa la mitad tras este tiempo.
-const Duration kVidaMedia = Duration(days: 10);
-
-/// Franja: la hora de ahora ± esto (dando la vuelta a medianoche).
-const int kFranjaHoras = 1;
-
-/// Debajo de este puntaje no se sugiere (una sola vez hace tiempo no basta).
-const double kPuntajeMinimo = 1.2;
-
 /// Lo que se guarda como mucho, y hasta cuándo.
 const int kMaxPedidos = 300;
-const Duration kOlvidarTras = Duration(days: 90);
+const Duration kOlvidarTras = Duration(days: 180);
 
 /// ¿Vale la pena aprender esta frase? No: respuestas cortas ("sí", "mañana"),
 /// cerrar, ni frases de una sola palabra.
@@ -56,91 +54,109 @@ bool aprendible(String texto) {
   return n.length <= 80;
 }
 
-int _distanciaHoras(int a, int b) {
-  final d = (a - b).abs() % 24;
-  return math.min(d, 24 - d);
+int _distanciaMin(int a, int b) {
+  final d = (a - b).abs() % Duration.minutesPerDay;
+  return math.min(d, Duration.minutesPerDay - d);
 }
 
-double _peso(DateTime en, DateTime ahora) {
-  final dias = ahora.difference(en).inMinutes / (60 * 24);
-  if (dias < 0) return 1;
-  return math.pow(0.5, dias / kVidaMedia.inDays).toDouble();
-}
-
-/// Una sugerencia con lo que costó llegar a ella (para "Lo que aprendí").
+/// Lo que suele pedir: la frase y a qué hora.
 @immutable
 class Habito {
   const Habito({
     required this.texto,
     required this.clave,
-    required this.veces,
-    required this.puntaje,
-    required this.horaTipica,
+    required this.conclusion,
   });
 
+  /// Tal como lo dijo la última vez.
   final String texto;
   final String clave;
-  final int veces;
-  final double puntaje;
+  final Conclusion conclusion;
 
-  /// La hora en que más lo pide (0-23).
-  final int horaTipica;
+  /// La hora en que lo pide (minutos del día, de Lima).
+  int get minuto => int.parse(conclusion.valor);
 }
 
-/// Hasta [n] cosas que suele pedir a esta hora, la más fuerte primero.
-List<Habito> sugerenciasCama(
+/// El tema de una frase del Modo cama.
+Tema temaPedidoCama(String clave) => Tema(AreaAprender.sueno, 'pide', clave);
+
+/// Cada pedido como señal: la frase y la hora en que la pidió.
+List<Senal> senalesCama(List<PedidoCama> pedidos) => [
+  for (final p in pedidos)
+    Senal(
+      temaPedidoCama(p.clave),
+      '${p.en.hour * 60 + p.en.minute}',
+      p.en,
+      anotada: limaAInstante(p.en),
+    ),
+];
+
+/// Todo lo que el motor concluye de tus pedidos (ya sin lo olvidado ni lo
+/// pausado), lo más seguro primero.
+List<Habito> todoLoAprendido(
   List<PedidoCama> pedidos,
-  DateTime ahora, {
-  int n = 3,
-}) {
-  final porClave = <String, List<PedidoCama>>{};
+  Memoria memoria,
+  DateTime ahora,
+) {
+  final senales = senalesCama(pedidos);
+  final ultimo = <String, PedidoCama>{};
   for (final p in pedidos) {
-    if (_distanciaHoras(p.en.hour, ahora.hour) > kFranjaHoras) continue;
-    (porClave[p.clave] ??= []).add(p);
+    final u = ultimo[p.clave];
+    if (u == null || !p.en.isBefore(u.en)) ultimo[p.clave] = p;
   }
   final hs = <Habito>[];
-  for (final e in porClave.entries) {
-    final puntaje = e.value.fold<double>(0, (s, p) => s + _peso(p.en, ahora));
-    if (puntaje < kPuntajeMinimo) continue;
-    hs.add(_habito(e.key, e.value, puntaje));
+  for (final e in ultimo.entries) {
+    final c = concluir(
+      temaPedidoCama(e.key),
+      senales,
+      memoria: memoria,
+      ahora: ahora,
+      regla: const Regla.hora(),
+    );
+    if (c == null) continue;
+    hs.add(Habito(texto: e.value.texto.trim(), clave: e.key, conclusion: c));
   }
-  hs.sort((a, b) => b.puntaje.compareTo(a.puntaje));
-  return hs.take(n).toList();
-}
-
-/// Todo lo aprendido, a cualquier hora (para verlo y borrarlo).
-List<Habito> todoLoAprendido(List<PedidoCama> pedidos, DateTime ahora) {
-  final porClave = <String, List<PedidoCama>>{};
-  for (final p in pedidos) {
-    (porClave[p.clave] ??= []).add(p);
-  }
-  final hs = [
-    for (final e in porClave.entries)
-      _habito(
-        e.key,
-        e.value,
-        e.value.fold<double>(0, (s, p) => s + _peso(p.en, ahora)),
-      ),
-  ];
-  hs.sort((a, b) => b.puntaje.compareTo(a.puntaje));
+  double fuerza(Habito h) =>
+      h.conclusion.confianza * h.conclusion.veces +
+      (h.conclusion.puesto ? 100 : 0);
+  hs.sort((a, b) => fuerza(b).compareTo(fuerza(a)));
   return hs;
 }
 
-Habito _habito(String clave, List<PedidoCama> ps, double puntaje) {
-  final porHora = <int, int>{};
-  for (final p in ps) {
-    porHora[p.en.hour] = (porHora[p.en.hour] ?? 0) + 1;
-  }
-  final hora = porHora.entries.reduce((a, b) => b.value > a.value ? b : a).key;
-  final ultimo = ps.reduce((a, b) => b.en.isAfter(a.en) ? b : a);
-  return Habito(
-    texto: ultimo.texto.trim(),
-    clave: clave,
-    veces: ps.length,
-    puntaje: puntaje,
-    horaTipica: hora,
-  );
+/// Hasta [n] cosas que sueles pedir a esta hora (una hora antes o después).
+List<Habito> sugerenciasCama(
+  List<PedidoCama> pedidos,
+  Memoria memoria,
+  DateTime ahora, {
+  int n = 3,
+}) {
+  final m = ahora.hour * 60 + ahora.minute;
+  return todoLoAprendido(
+    pedidos,
+    memoria,
+    ahora,
+  ).where((h) => _distanciaMin(h.minuto, m) <= 60).take(n).toList();
 }
+
+/// Para "Lo que Matix sabe de ti". La hora se corrige con el reloj; nunca se
+/// pregunta en la frase de la semana (son solo botones de la cama).
+List<Sabido> sabidoCama(
+  List<PedidoCama> pedidos,
+  Memoria memoria,
+  DateTime ahora,
+) => [
+  for (final h in todoLoAprendido(pedidos, memoria, ahora))
+    Sabido(
+      id: h.conclusion.tema.clave,
+      area: AreaAprender.sueno,
+      texto: 'En la cama sueles pedir «${h.texto}» ${cercaDe(h.minuto)}',
+      porque: h.conclusion.porque,
+      nivel: h.conclusion.nivel,
+      tema: h.conclusion.tema,
+      valor: h.conclusion.valor,
+      esHora: true,
+    ),
+];
 
 /// Suma un pedido; olvida lo muy viejo y deja como mucho [kMaxPedidos].
 List<PedidoCama> anotarPedido(

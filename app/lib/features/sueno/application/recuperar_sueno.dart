@@ -14,7 +14,12 @@ import '../../eventos/domain/evento.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../../tareas/domain/tarea.dart';
 import '../../tareas/providers/tareas_providers.dart';
+import '../../../core/aprender/aprender_providers.dart';
+import '../../../core/aprender/sabido.dart';
 import '../domain/ajuste_sueno.dart';
+import '../domain/aprendido_sueno.dart';
+import '../../modo_cama/data/lo_aprendido_cama.dart';
+import '../../modo_cama/domain/aprendizaje_cama.dart' show sabidoCama;
 import '../domain/horario_sueno.dart';
 import '../domain/recuperar_sueno.dart';
 import '../domain/registro_sueno.dart';
@@ -135,7 +140,12 @@ PrimeroManana? primeroDe(List<Evento> eventosManana) {
 /// suficientes). Solo sugiere: el horario guardado no cambia.
 final ajusteSuenoProvider = FutureProvider<AjusteSueno?>((ref) async {
   final horario = await ref.watch(horarioSuenoProvider.future);
-  final noches = await ref.watch(nochesSuenoProvider.future);
+  final todas = await ref.watch(nochesSuenoProvider.future);
+  // Con el aprendizaje común: en pausa no hay plan gradual; lo olvidado no
+  // cuenta. Hasta leer tus decisiones no se arma nada a ciegas.
+  await ref.read(memoriaAprenderProvider.notifier).listo;
+  final noches = nochesParaAprender(todas, ref.watch(memoriaAprenderProvider));
+  if (noches == null) return null;
   return ajusteSueno(
     horario: horario,
     noches: noches,
@@ -239,3 +249,16 @@ class AccionesRecuperar {
   Future<void> quitar() => quitarSiesta(_ref);
   Future<void> hoyNo() => recuperarHoyNo(_ref);
 }
+
+/// Lo que Sueño y el Modo cama saben de ti, para "Lo que Matix sabe de ti".
+final sabidoSuenoProvider = Provider<List<Sabido>>((ref) {
+  final memoria = ref.watch(memoriaAprenderProvider);
+  return [
+    ...sabidoSueno(ref.watch(ajusteSuenoProvider).valueOrNull),
+    ...sabidoCama(
+      ref.watch(loAprendidoCamaProvider).valueOrNull ?? const [],
+      memoria,
+      ahoraLima(),
+    ),
+  ];
+});
