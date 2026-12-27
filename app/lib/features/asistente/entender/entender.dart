@@ -107,8 +107,22 @@ List<Cosa> _entenderUna(String linea, DateTime ahora) {
     ];
   }
   return [
-    for (final c in _entreSi(_entenderLinea(linea, ahora), ahora)) resolverMitad(c),
+    for (final c in _entreSi(_entenderLinea(linea, ahora), ahora)) resolverMitad(_sinCola(c)),
   ];
+}
+
+/// "le presté 100 a mi cuñada, que anda ajustada, y": la deuda es lo primero.
+Cosa _sinCola(Cosa c) {
+  if (c.tipo != TipoCosa.deuda || c.deuda != null) return c;
+  final o = detectarDeuda(c.texto);
+  if (o != null && o.persona.isNotEmpty) return c;
+  final corto = c.texto
+      .replaceFirst(RegExp(r'\s+(?:que|porque|pero)\s.*$'), '')
+      .replaceFirst(RegExp(r'[\s,]+(?:y|e)$'), '');
+  final d = corto == c.texto ? null : detectarDeuda(corto);
+  return d == null || d.persona.isEmpty || d.monto == null
+      ? c
+      : c.copyWith(texto: corto, titulo: corto);
 }
 
 Compartida? compartidaEn(String dicho, DateTime ahora) => leerCompartida(

@@ -50,7 +50,7 @@ final _familias = <(String, RegExp, Set<TipoCosa>)>[
   (
     'deuda',
     _w(
-      r'deb[oe]n?(?!\s+(?:de\s+)?[a-z]+[aei]r(?:me|lo|la|le|se)?\b)|debia[ns]?|deudas?|prest(?:e|o|aron|ado|ada|ame)|fi(?:o|aron|ado|ada)|devolvi|devuelv\w+|se\s+l[oa]s?\s+(?:devuelvo|pago|doy)|me\s+(?:tiene|tienen|falta|faltan)\s+que\s+(?:dar|pagar|devolver)|por\s+mi\s+cuenta',
+      r'debemos|deve[n]?|deb[oe]n?(?!\s+(?:de\s+)?[a-z]+[aei]r(?:me|lo|la|le|se)?\b)|debia[ns]?|deudas?|prest(?:e|o|aron|ado|ada|ame)|fi(?:o|aron|ado|ada)|devolvi|devuelv\w+|se\s+l[oa]s?\s+(?:devuelvo|pago|doy)|me\s+(?:tiene|tienen|falta|faltan)\s+que\s+(?:dar|pagar|devolver)|por\s+mi\s+cuenta',
     ),
     {TipoCosa.deuda, TipoCosa.pago},
   ),
@@ -101,7 +101,7 @@ final _otroVerbo = RegExp(r'[a-zñ]{2,}(?:ó|aron|ieron)(?![a-záéíóúñ])');
 
 /// No pasó, no es suyo o no es seguro.
 final _irreal = _w(
-  r'casi|creo\s+que|como\s+que|iba\s+a|iban\s+a|queria[ns]?|pensaba|pense\s+en|costaba[n]?|cuesta[n]?|esta[n]?\s+a\s+\d+|vale[n]?|valia[n]?|dice[n]?|dicen|dijo|dijeron|me\s+conto|al\s+final\s+no|no\s+(?:pague|compre|gaste|le\s+(?:di|pague|compre)|me\s+(?:cobro|cobraron|alcanzo|pago|pagaron|dio|dieron)|lo\s+compre|la\s+compre)|nunca|gratis|me\s+(?:invito|invitaron|regalo|regalaron)(?!\s+\d)|hubiera|habria|ojala|creo|parece|capaz|quizas?|tal\s+vez|supuestamente|pedia[n]?|pide[n]?|ofrec\w+|oferta|presupuesto|cotiz\w+|gastaria|deberia[n]?|si\s+(?:me|lo|la|junto|gano|vendo|consigo)|imaginate|como\s+si',
+  r'casi|creo\s+que|como\s+que|iba\s+a|iban\s+a|queria[ns]?|pensaba|pense\s+en|costaba[n]?|cuesta[n]?|esta[n]?\s+a\s+\d+|vale[n]?|valia[n]?|dice[n]?|dicen|dijo|dijeron|me\s+conto|al\s+final\s+no|no\s+(?:pague|compre|gaste|le\s+(?:di|pague|compre)|me\s+(?:cobro|cobraron|alcanzo|pago|pagaron|dio|dieron)|lo\s+compre|la\s+compre)|nunca|gratis|me\s+(?:invito|invitaron|regalo|regalaron)(?!\s+\d)|hubiera|habria|ojala|creo|parece|capaz|quizas?|tal\s+vez|supuestamente|pedia[n]?|pide[n]?|ofrec\w+|(?<!\ben\s)oferta|presupuesto|cotiz\w+|gastaria|deberia[n]?|si\s+(?:me|lo|la|junto|gano|vendo|consigo)|imaginate|como\s+si',
 );
 final _deTercero = RegExp(
   r'(?<!\ba\s)\b(?:mi|su|el|la)\s+(?!sueldo|pago|quincena|gratificacion|grati|cts|bono|taxi\w*|menu|almuerzo)[a-z]+\s+(?:[a-z]+\s+)?(?<!\bme\s)(?:gasto|compro|cobra|gana|gano|vendio|debe|gastaron|compraron)\b',
@@ -111,6 +111,13 @@ final _yaNo = _w(
 );
 final _corrige = _w(
   r'digo|perdon|miento|mejor\s+dicho|no\s+espera|(?<!\b(?:me|te|nos|la|lo)\s)espera|me\s+equivoque|o\s+sea|no\s+mejor|corrijo',
+);
+
+final _deVarios = _w(
+  r'(?:somos|eramos|fuimos)\s+(?:los\s+)?(?:\d+|[a-z]+\s+[a-z]*\s*y\s+yo)|a\s+medias|mitad|miti|(?:entre|para)\s+(?:los\s+)?\d+|partes\s+iguales|su\s+parte|por\s+cabeza|cada\s+un[oa]\s+(?:me|pone|debe)',
+);
+final _suyoNomas = _w(
+  r'invite|invito\s+yo|cada\s+(?:uno|quien|cual)\s+(?:puso|pago|paga)\s+lo\s+su[yo]+|a\s+mitad|la\s+mitad\s+de\s+(?:precio|un)|voy\s+por\s+la\s+mitad',
 );
 
 /// Termina donde nadie termina.
@@ -302,6 +309,14 @@ Confianza confianzaDe(String original, List<Cosa> cosas, DateTime ahora) {
         tipos.intersection(const {TipoCosa.ingreso, TipoCosa.transferencia, TipoCosa.deuda}).isEmpty) {
       pon('entró plata', 1);
     }
+  }
+
+  // Suena a cuenta de varios y se iba a guardar como un gasto entero.
+  if (tipos.contains(TipoCosa.gasto) &&
+      !tipos.contains(TipoCosa.deuda) &&
+      _deVarios.hasMatch(n) &&
+      !_suyoNomas.hasMatch(n)) {
+    pon('entre varios', .8);
   }
 
   final unaPlata = g.where((c) => c.tipo.esPlata).length == 1;

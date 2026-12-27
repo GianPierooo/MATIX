@@ -40,6 +40,21 @@ const _depila = {
   'hernan', 'ines', 'jaime', 'joaquin', 'katia', 'leonardo', 'lorena', 'manuel',
   'marcos', 'mariana', 'milagros', 'nicolas', 'omar', 'rafael', 'renato', 'ruben',
   'sebastian', 'teresa', 'vanessa', 'wilmer', 'gisela', 'jimena', 'valentina',
+  'gloria', 'gladys', 'norma', 'nelly', 'nora', 'olga', 'irma', 'edith', 'yeni',
+  'jenny', 'yesenia', 'yessica', 'jessica', 'karina', 'karen', 'katherine',
+  'kelly', 'leslie', 'liliana', 'liz', 'lourdes', 'lidia', 'luisa', 'magaly',
+  'margarita', 'maritza', 'mirtha', 'miriam', 'nancy', 'natalia', 'pamela',
+  'rebeca', 'roxana', 'ruth', 'sara', 'silvana', 'stephanie', 'tatiana',
+  'viviana', 'wendy', 'yaneth', 'zoila', 'abel', 'abigail', 'adrian', 'aldo',
+  'alex', 'alvaro', 'armando', 'augusto', 'benjamin', 'cristina', 'dante',
+  'david', 'edgar', 'edwin', 'efrain', 'elvis', 'emilio', 'erick', 'esteban',
+  'fabricio', 'federico', 'franco', 'freddy', 'german', 'gino', 'guillermo',
+  'henry', 'hector', 'ignacio', 'isabel', 'ismael', 'israel', 'jesus', 'jhon',
+  'joel', 'johana', 'jonathan', 'josue', 'julian', 'leonel', 'lorenzo', 'luciana',
+  'marcela', 'marcelo', 'mauricio', 'maximo', 'micaela', 'moises', 'nestor',
+  'orlando', 'percy', 'piero', 'ramiro', 'ramon', 'raquel', 'richard', 'rodolfo',
+  'romina', 'ronald', 'samuel', 'santiago', 'saul', 'segundo', 'teofilo', 'ursula',
+  'vicente', 'wilfredo', 'william', 'wilson', 'yahaira', 'zulema', 'nico',
   'lucho', 'pepe', 'pancho', 'toño', 'lalo', 'coco', 'memo', 'nando', 'kike',
 };
 const _compuestos = {
@@ -197,7 +212,7 @@ double? _valor(String s) {
 }
 
 final _iguales = RegExp(
-  r'(?<![a-z])(?:a\s+medias|mitad\s*(?:y|,|-)?\s*mitad|miti\s*(?:y\s*)?miti|(?:la\s+)?mitad\s+(?:de\s+)?cada\s+(?:uno|una|quien)|(?:cada\s+(?:uno|una)|yo)\s+(?:pone\s+|debe\s+|me\s+debe\s+|pago\s+|pongo\s+|debo\s+)?la\s+mitad|la\s+mitad|mitad(?=\s+y\s|\s*$)|(?:a|en|por)\s+partes\s+iguales|partes\s+iguales|por\s+igual|(?:a\s+)?(?:todos\s+)?lo\s+mismo\s+cada\s+uno|50\s*(?:/|y)\s*50|dividido\s+(?:por\s+)?igual)(?![a-z])',
+  r'(?<![a-z])(?:a\s+medias|mitad\s*(?:y|,|-)?\s*mitad|miti(?:\s*(?:y\s*)?miti)?|(?:la\s+)?mitad\s+(?:de\s+)?cada\s+(?:uno|una|quien)|(?:cada\s+(?:uno|una)|yo)\s+(?:pone\s+|debe\s+|me\s+debe\s+|pago\s+|pongo\s+|debo\s+)?la\s+mitad|la\s+mitad|mitad(?=\s+y\s|\s*$)|(?:a|en|por)\s+partes\s+iguales|partes\s+iguales|por\s+igual|(?:a\s+)?(?:todos\s+)?lo\s+mismo\s+cada\s+uno|50\s*(?:/|y)\s*50|dividido\s+(?:por\s+)?igual)(?![a-z])',
 );
 final _cadaUno = RegExp(
   '(?<![a-z])(?:(?<!(?:somos|eramos|fuimos|ibamos|estabamos|entre|los|para)\\s+)(?:de\\s+a\\s+|a\\s+)?$_cuanto\\s+(?:a\\s+)?(?:cada\\s+(?:uno|una|quien)|c/u|por\\s+(?:cabeza|persona))'
@@ -238,7 +253,9 @@ List<double>? repartoDicho(String dicho, Reparto r) {
     final v = _valor(c[1] ?? c[2]!);
     return v == null ? null : r.cada(v);
   }
-  if (_iguales.hasMatch(n)) return r.iguales;
+  if (_iguales.hasMatch(n) || RegExp(r'(?<![a-z])mitad\s+yo\b').hasMatch(n)) {
+    return r.iguales;
+  }
   return null;
 }
 
@@ -356,7 +373,7 @@ bool esNegocio(String persona) =>
     _negocio.hasMatch(normFecha(persona).split(' ').first);
 
 final _meDeben = RegExp(
-  r'^\s+(?:(?:ya|todavia|aun|tambien|entre\s+(?:los\s+)?(?:dos|tres|\d+))\s+)*me\s+(?:deben?|adeudan?|(?:quedaron|estan|andan)\s+debiendo|tienen\s+que\s+(?:dar|pagar|devolver)|pidieron(?:\s+prestad[oa]s?)?|sacaron\s+fiado)\s+(?:cada\s+(?:uno|una)\s+)?',
+  r'^\s+(?:(?:ya|todavia|aun|tambien|entre\s+(?:los\s+)?(?:dos|tres|\d+))\s+)*me\s+(?:de[bv]en?|adeudan?|(?:quedaron|estan|andan)\s+debiendo|tienen\s+que\s+(?:dar|pagar|devolver)|pidieron(?:\s+prestad[oa]s?)?|sacaron\s+fiado)\s+(?:cada\s+(?:uno|una)\s+)?',
 );
 final _mePrestaron = RegExp(
   r'^\s+(?:(?:ya|tambien)\s+)*me\s+(?:prestaron|fiaron|dieron\s+prestad[oa]s?)\s+(?:cada\s+(?:uno|una)\s+)?',
@@ -371,12 +388,12 @@ final _debo = RegExp(
   r'^(?:(?:le|les)\s+)?(?:debo|adeudo|(?:quede|estoy)\s+debiendo)\s+',
 );
 const _hastaMonto =
-    r'(?:(?!(?:y|pero|luego|despues|me|le|les|que|entre|con|somos|mitad)\s)[a-z/]+\s+){0,7}?(?=(?:s/\s*)?\d)';
+    r'(?:(?!(?:y|pero|luego|despues|me|le|les|que|entre|con(?!\s+(?:mi\s+tarjeta|la\s+tarjeta|yape|plin))|somos|mitad)\s)[a-z/]+\s+){0,7}?(?=(?:s/\s*)?\d)';
 final _pague = RegExp(
-  '^(?:(?:yo|ya|la|lo)\\s+)*(?:pague|puse|gaste|cancele|yapee|pline[eo]|compre|pedi)\\s+(?:yo\\s+)?$_hastaMonto',
+  '^(?:(?:yo|ya|la|lo)\\s+)*(?:pague|puse|gaste|cancele|yapee|pline[eo]|compre|pedi|saque|acabo\\s+de\\s+pagar)\\s+(?:yo\\s+)?$_hastaMonto',
 );
 final _laCuenta = RegExp(
-  '^(?:(?:la|el|los|las)\\s+[a-z]+(?:\\s+(?:de|del)\\s+(?:la\\s+|el\\s+)?[a-z]+)?\\s+(?:salio|fue|costo|costaron|salieron|fueron)\\s+'
+  '^(?:(?:la|el|los|las)\\s+[a-z]+(?:\\s+(?:de|del)\\s+(?:la\\s+|el\\s+)?[a-z]+)?\\s+(?:salio|fue|costo|costaron|salieron|fueron|vino|llego)\\s+'
   '|(?:partimos|dividimos|repartimos|pagamos|compramos|pedimos|alquilamos)\\s+$_hastaMonto)',
 );
 final _yoPague = RegExp(
@@ -386,7 +403,7 @@ final _dividimos = RegExp(
   r'(?:[\s,]+(?:y\s+)?(?:l[ao]s?\s+)?(?:dividimos|partimos|repartimos|ibamos|era|fue))+\s*$',
 );
 final _somos = RegExp(
-  r'(?<![a-z0-9])(?:(?:somos|eramos|fuimos|estabamos|ibamos|comimos)\s+(\d{1,2})(?!\s+(?:soles|de\s+la|horas))|(?:entre|para)\s+(?:los\s+|las\s+|nosotros\s+)?(\d{1,2})(?!\d|\s+(?:soles|dias|horas|meses))(?:\s+personas)?)',
+  r'(?<![a-z0-9])(?:(?:somos|eramos|fuimos|estabamos|ibamos|comimos)\s+(\d{1,2})(?!\s+(?:soles|de\s+la|horas))(?:\s+personas)?(?:\s+en\s+(?:el|la)\s+(?:carro|auto|taxi|mesa))?|(?:entre|para)\s+(?:los\s+|las\s+|nosotros\s+)?(\d{1,2})(?!\d|\s+(?:soles|dias|horas|meses))(?:\s+personas)?)',
 );
 final _cadaQuienLoSuyo = RegExp(
   r'(?<![a-z])(?:cada\s+(?:uno|una|quien|cual)\s+(?:puso|pago|pone|paga|pagamos|pusimos)\s+(?:lo\s+su[yo]+|su\s+parte|lo\s+de)|(?:yo\s+)?(?:los\s+|las\s+|les\s+)?invit[eo]|(?:yo\s+)?invito\s+yo|me\s+invit|(?:ya\s+)?(?:todos\s+)?(?:me\s+)?(?:pagaron|devolvieron|yapearon)|a\s+mi\s+me\s+tocaron|nadie\s+me\s+debe|estamos\s+a\s+mano|quedamos\s+a\s+mano)',
@@ -430,6 +447,9 @@ Compartida? leerCompartida(
       }
       x ??= RegExp(r'^(?:a\s+)?cada\s+(?:uno|una|quien)(?![a-z])').firstMatch(r);
       x ??= RegExp(r'^(?:entre|de)\s+(?:los\s+|las\s+)?(?:dos|tres|cuatro|todos|todas|ambos)(?![a-z])|^(?:en\s+)?total(?![a-z])').firstMatch(r);
+      x ??= RegExp(
+        r'^(?:(?:quedaron|quedo|quedamos)\s+en\s+(?:pagarme|darme|devolverme|pagarle|darle|devolverle)(?:l[oa]s?)?|(?:todavia\s+|aun\s+)?(?:falta|faltan)\s+que\s+me\s+paguen|(?:todavia|aun)\s+no\s+me\s+pagan?|(?:(?:es\s+)?suya\s+)?(?:y\s+)?me\s+l[oa]s?\s+(?:da|dan|pagan?|devuelven?))(?![a-z])',
+      ).firstMatch(r);
       // "Luis 60 y Ana 40".
       if (x == null && r0.personas.length > 1) {
         final uno = [
@@ -440,7 +460,7 @@ Compartida? leerCompartida(
       }
       // "por el taxi", "de la cena": hasta la coma o la "y".
       if (x == null && r0.nota.isEmpty && m[0]!.trim().isEmpty) {
-        x = RegExp(r'^(?:del?|por|para)\s+(?!cada|partes)(?:(?:el|la|los|las|un|una|lo\s+del?)\s+)?[a-z]+(?:\s+de(?:l|\s+la)?\s+[a-z]+)?(?=\s*$|\s*[,.]|\s+(?:y|entre|a|cada|mitad|pero|para|el|la)\s)').firstMatch(r);
+        x = RegExp(r'^(?:del?|por|para)\s+(?!cada|partes)(?:(?:el|la|los|las|un|una|lo\s+del?)\s+)?[a-z]+(?:\s+de(?:l|\s+la)?\s+[a-z]+)?(?=\s*$|\s*[,.]|\s+(?:y|entre|a|cada|mitad|pero|para|el|la|quedaron|quedo)\s|\s+(?:' + (r0.personas.isEmpty ? '-' : r0.personas.map((p) => RegExp.escape(clavePersona(p).split(' ').last)).join('|')) + r')\s+\d)').firstMatch(r);
         if (x != null) {
           if (tiempos.any((t) => i >= t.ini && i < t.fin)) break;
           r0 = r0.con(nota: s.substring(i, i + x.end).replaceFirst(RegExp(r'^\S+\s+'), ''));
@@ -483,6 +503,7 @@ Compartida? leerCompartida(
       ),
     );
     String limpio(String x) => x
+        .replaceFirst(RegExp(r'^\s*(?:anota(?:me)?|apunta(?:me)?|registra|pon(?:me)?)(?:\s+que)?\s*$', caseSensitive: false), '')
         .replaceFirst(RegExp(r'^[\s,.;]+(?:y\s+)?|^\s*y\s+', caseSensitive: false), '')
         .replaceFirst(RegExp(r'(?:[\s,.;]+|\s+(?:y|e|entre))+$', caseSensitive: false), '')
         .trim();
@@ -562,6 +583,29 @@ Compartida? leerCompartida(
         if (p != null) return arma(i, p.fin, p.reparto, desde: previo?.ini);
       }
       if (l.yo || entre != null) {
+        // "le debemos a la profesora 270 de los libros".
+        final da = RegExp(r'^\s*,?\s*(?:(?:le|les)\s+)?debemos(?=\s+(?:a|al)\s)').firstMatch(resto);
+        if (da != null) {
+          final x = _aQuien(s, n, l.fin + da.end);
+          final en = x.fin + RegExp(r'^\s*').firstMatch(n.substring(x.fin))!.end;
+          final m = x.nombre.isEmpty ? null : monto(en);
+          if (m != null) {
+            return arma(
+              i,
+              en + m.end,
+              Reparto(
+                total: _valor(m[1]!)!,
+                personas: l.nombres,
+                debo: true,
+                conmigo: true,
+                acreedor: x.nombre,
+                nota: x.nota,
+                entre: l.nombres.length + 1,
+              ),
+              desde: previo?.ini,
+            );
+          }
+        }
         final v = _debemos.firstMatch(resto);
         final m = v == null ? null : monto(l.fin + v.end);
         if (m != null) {
@@ -677,6 +721,26 @@ Compartida? leerCompartida(
           );
         }
       }
+    }
+    final dn = RegExp(
+      '^(?:(?:le|les)\\s+)?debo\\s+$_cuanto\\s+(?:a|al)\\s+((?:la\\s+|el\\s+)?${_negocio.pattern.substring(1, _negocio.pattern.length - 1)}(?:\\s+(?!del?\\s|por\\s|para\\s|y\\s)[a-z]+)?\\s+y\\s+(?!yo\\s)[a-z]+)',
+    ).firstMatch(r);
+    if (dn != null && !empiezaAccion(r.substring(dn.end - RegExp(r'[a-z]+$').firstMatch(dn[0]!)![0]!.length))) {
+      final a = i + dn.end - dn[2]!.length;
+      final v = _valor(dn[1]!)!;
+      return Compartida(
+        s.substring(0, i).trim(),
+        [
+          Cosa(
+            tipo: TipoCosa.deuda,
+            texto: s.substring(i, i + dn.end),
+            titulo: s.substring(i, i + dn.end),
+            monto: v,
+            deuda: OrdenDeuda(AccionDeuda.prestamo, DireccionDeuda.debo, _nombre(s.substring(a, i + dn.end)), v),
+          ),
+        ],
+        s.substring(i + dn.end).replaceFirst(RegExp(r'^[\s,.;]+(?:y\s+)?'), '').trim(),
+      );
     }
     final dm = _debemos.firstMatch(r);
     if (dm != null) {
@@ -794,13 +858,13 @@ Compartida? leerCompartida(
 /// Qué fue: "la cuenta del chifa", "la cena", "la gasolina".
 String? _paraQue(String n, String s) {
   final m = RegExp(
-    r'(?:^|\s)(?:pague|puse|gaste|cancele|yapee|pline[eo]|compre|pedi|partimos|dividimos|repartimos|pagamos|compramos|pedimos|alquilamos)\s+(?:yo\s+)?(?:(?:s/\s*)?\d[\d.,]*\s*(?:soles\s+)?(?:del?|en|por|para)\s+)?((?!soles)[a-z][a-z ]*?)(?=\s+(?:a|por|de|en|que|costo|salio|fue|era)\s+(?:s/\s*)?\d|\s+(?:s/\s*)?\d|\s*$|\s*,)',
+    r'(?:^|\s)(?:pague|puse|gaste|cancele|yapee|pline[eo]|compre|pedi|partimos|dividimos|repartimos|pagamos|compramos|pedimos|alquilamos)\s+(?:yo\s+)?(?:(?:l[oa]s\s+)?(?:s/\s*)?\d[\d.,]*\s*(?:soles\s+)?(?:del?|en|por|para)\s+)?((?!soles|l[oa]s\s+\d|l[oa]s$)[a-z][a-z ]*?)(?=\s+(?:a|por|de|en|que|costo|salio|fue|era)\s+(?:s/\s*)?\d|\s+(?:s/\s*)?\d|\s*$|\s*,)',
   ).firstMatch(n) ??
       RegExp(r'^((?:el|la|los|las)\s+[a-z ]+?)\s+(?:salio|fue|costo|costaron|salieron|fueron)(?![a-z])').firstMatch(n);
   if (m == null) return null;
   final a = m.start + m[0]!.indexOf(m[1]!, m[0]!.length > m[1]!.length ? m[0]!.lastIndexOf(m[1]!) : 0);
   final t = s.substring(a, a + m[1]!.length).trim();
-  return RegExp(r'^(?:yo|todo|de|del|en)$').hasMatch(normFecha(t)) ? null : t;
+  return RegExp(r'^(?:yo|todo|de|del|en|los|las|un|una)$').hasMatch(normFecha(t)) ? null : t;
 }
 
 /// Pagó él una cuenta de varios.
@@ -840,6 +904,22 @@ String? _paraQue(String n, String s) {
   if (cuenta != null) {
     final y = _yoPague.firstMatch(cola)!;
     marca(y.start, y.end);
+  }
+  // "éramos Tatiana, Joel y yo".
+  final er = RegExp(r'(?<![a-z])(?:somos|eramos|fuimos)\s+').firstMatch(cola);
+  final quienes = er == null ? null : _lista(s, n, fm + er.end);
+  if (quienes != null && quienes.yo) {
+    nombres = quienes.nombres;
+    entre = nombres.length + 1;
+    marca(er!.start, quienes.fin - fm);
+  }
+  // "mitad yo, mitad Leonardo".
+  final mm = RegExp(r'(?<![a-z])(?:la\s+)?mitad\s+yo\s*,?\s*(?:y\s+)?(?:la\s+)?(?:otra\s+)?mitad\s+').firstMatch(cola);
+  final otra = mm == null ? null : _persona(s, n, fm + mm.end);
+  if (otra != null) {
+    nombres = [_nombre(otra.nombre)];
+    entre = 2;
+    marca(mm!.start, otra.fin - fm);
   }
   final so = _somos.firstMatch(cola);
   if (so != null) {
@@ -884,7 +964,7 @@ String? _paraQue(String n, String s) {
     _miParte.firstMatch(cola),
   ].nonNulls.toList();
   // "con Ana y Luis" a secas solo dice con quién fue.
-  if (so == null && con.isEmpty && !suParte && comoSe.isEmpty && !RegExp(r'(?<![a-z])entre\s').hasMatch(cola)) return null;
+  if (so == null && quienes == null && otra == null && con.isEmpty && !suParte && comoSe.isEmpty && !RegExp(r'(?<![a-z])entre\s').hasMatch(cola)) return null;
   if (entre == null && nombres.isEmpty || (entre ?? 2) < 2) return null;
   for (final x in comoSe) {
     marca(x.start, x.end);

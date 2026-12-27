@@ -38,7 +38,7 @@ final _otros = RegExp(
 
 /// Lo que uno hizo, en primera persona, con o sin "me", "le", "se los".
 final _hice = RegExp(
-  r'^(?:(?:me|le|les|lo|la|los|las|se|nos|te)\s+){0,2}(?:fui|fuimos|vi|vine|llegue|llegamos|tuve|hice|hicimos|estuve|sali|entre|pase|llene|lleve|llame|saque|puse|deje|quede|quedamos|devolvi|di|pedi|recogi|tome|sente|subi|subimos|baje|regrese|volvi|acorde|acompane|encontre|encontramos|perdi|gane|empece|termine|avance|estudie|lei|camine|corri|nade|dormi|desperte|levante|acoste|comi|almorce|almorzamos|cene|desayune|gaste|pague|pagamos|compre|compramos|yapee|plinee|vendi|cobre|preste|debo|invite|cancele|abone|recargue|guarde|junte|ahorre|separe|encargue|prometi)(?![a-z])',
+  r'^(?:(?:me|le|les|lo|la|los|las|se|nos|te)\s+){0,2}(?:fui|fuimos|vi|vine|tomamos|salimos|comimos|gastamos|pusimos|acabo\s+de\s+[a-z]+[aei]r|llegue|llegamos|tuve|hice|hicimos|estuve|sali|entre|pase|llene|lleve|llame|saque|puse|deje|quede|quedamos|devolvi|di|pedi|recogi|tome|sente|subi|subimos|baje|regrese|volvi|acorde|acompane|encontre|encontramos|perdi|gane|empece|termine|avance|estudie|lei|camine|corri|nade|dormi|desperte|levante|acoste|comi|almorce|almorzamos|cene|desayune|gaste|pague|pagamos|compre|compramos|yapee|plinee|vendi|cobre|preste|debo|invite|cancele|abone|recargue|guarde|junte|ahorre|separe|encargue|prometi)(?![a-z])',
 );
 
 /// Lo que hizo otro o le pasa a algo: va con su sujeto, que está antes.
@@ -90,6 +90,35 @@ final _llevaDia = RegExp(
 
 bool _esQue(List<Match> ps, int k) =>
     ps[k][0] == 'que' && k > 0 && const {'asi', 'sea'}.contains(ps[k - 1][0]);
+
+/// ¿Hay ya un día dicho para otra cosa a la izquierda de [dia]?
+bool _otroDia(String n, TramoTiempo dia, Set<int> cortes, List<TramoTiempo> ts) {
+  final desde = cortes.where((c) => c < dia.ini).reduce((a, b) => a > b ? a : b);
+  final antes = ts.where((t) => t.dia && t.ini >= desde && t.fin < dia.ini).lastOrNull;
+  if (antes == null) return false;
+  return RegExp(r'[a-z]{4,}').hasMatch(n.substring(antes.fin, dia.ini));
+}
+
+final _motivo = RegExp(
+  r'\s+(?:porque|ya\s+que|aunque|a\s+ver\s+si|que\s+ojala|asi\s+que\s+(?:ya\s+)?(?:nada|no)|viendo|que\s+ya\s+no|que\s+con\s+(?:el|la|este|esta)|no\s+me\s+puedo\s+olvidar|ya\s+quedo)(?![a-z])',
+);
+
+bool _enMotivo(String n, int i, Set<int> cortes) {
+  final desde = cortes.where((c) => c < i).reduce((a, b) => a > b ? a : b);
+  return _motivo.hasMatch(n.substring(desde, i));
+}
+
+/// "comprar zapatillas porque estas ya tienen hueco": lo que se guarda es
+/// comprar zapatillas. Si el motivo trae plata o un día, no se corta.
+String sinMotivo(String trozo) {
+  final n = normFecha(trozo);
+  final m = n.length == trozo.length ? _motivo.firstMatch(n) : null;
+  if (m == null || n.substring(0, m.start).trim().split(' ').length < 2) return trozo;
+  final cola = n.substring(m.start);
+  return RegExp(r'\d').hasMatch(cola) || tiemposDe(cola).any((t) => t.dia)
+      ? trozo
+      : trozo.substring(0, m.start);
+}
 
 /// ¿[resto], ya sin tildes, empieza con algo que hizo o va a hacer?
 bool empiezaAccion(String resto) =>
@@ -153,12 +182,22 @@ List<String> partirRelato(String dicho, DateTime ahora) {
     final inf = sigue && _infinitivo.hasMatch(r);
     final hare =
         (sigue || dia != null && !_pegan.contains(previa)) && _hare.hasMatch(r);
+    // "el martes a las 11 hay entrega y el miércoles a las 9 examen": otro
+    // día, otra cosa. "lunes y miércoles" es el mismo dato.
+    final otroDia =
+        dia != null &&
+        dia.fin <= i &&
+        sigue &&
+        !const {'y', 'e', 'a', 'de', 'en', 'por', 'que', 'para', 'hasta', 'no'}.contains(ps[k][0]) &&
+        _otroDia(n, dia, cortes, tiempos);
     final coma = RegExp(r',\s*$').hasMatch(n.substring(0, i));
     final gasto =
         (sigue && dia == null || coma) &&
         !enTiempo(i) &&
         _esOtroGasto(n, i, cortes, tiempos);
-    if (!fuerte && !aMi && !otro && !inf && !hare && !gasto) continue;
+    if (!fuerte && !aMi && !otro && !inf && !hare && !gasto && !otroDia) continue;
+    // "porque la última vez lo manché": el motivo no es otra cosa.
+    if (!coma && !_unen.contains(previa) && !fuerte && dia == null && _enMotivo(n, i, cortes)) continue;
     // "así que tengo que…" sí es otra idea; "me dijo que compré", no.
     if (!aMi && dia == null && _pegan.contains(antes) && !_esQue(ps, k - 1)) continue;
     var j = k;
@@ -222,11 +261,11 @@ List<String> partirRelato(String dicho, DateTime ahora) {
 }
 
 final _entrada = RegExp(
-  r'^(?:(?:y|e|pero|entonces|luego|despu[eé]s|adem[aá]s|ah|bueno|as[ií] que|o sea que|aparte|encima|de paso|tambi[eé]n)[\s,]+)+',
+  r'^(?:(?:y|e|pero|entonces|luego|despu[eé]s|adem[aá]s|ah|bueno|as[ií] que|o sea que|aparte|encima|de paso|(?:de )?ah[ií](?: mismo)?|tambi[eé]n)[\s,]+)+',
   caseSensitive: false,
 );
 final _salida = RegExp(
-  r'(?:[\s,.;]+|\s+(?:y|e|pero|entonces|as[ií] que|con eso|de paso|ah|aparte|tambi[eé]n|luego|despu[eé]s))+$',
+  r'(?:[\s,.;]+|\s+(?:y|e|pero|entonces|as[ií] que|con eso|de paso|de|(?:de )?ah[ií](?: mismo)?|ah|aparte|tambi[eé]n|luego|despu[eé]s))+$',
   caseSensitive: false,
 );
 
@@ -267,7 +306,8 @@ Relato leerRelato(String dicho, DateTime ahora) {
     return (_otroGasto.firstMatch(n)?.end ?? -1) == n.trimRight().length;
   }
 
-  for (final (t, trozo) in trozos.indexed) {
+  for (final (t, entero) in trozos.indexed) {
+    final trozo = sinMotivo(entero);
     final n = normFecha(trozo);
     final dijo = tiemposDe(n).any((t) => t.dia);
     if (dijo) {
@@ -290,10 +330,14 @@ Relato leerRelato(String dicho, DateTime ahora) {
     ];
     // Si el trozo entero no cuadra, algo quedó fuera: se ve tal cual.
     // Un trozo largo con una sola cosa casi siempre traía otra.
+    // El día y la hora no cuentan: "a las 6 de la tarde" ya quedó en su sitio.
+    final enTiempos = [
+      for (final x in tiemposDe(n)) n.substring(x.ini, x.fin).trim().split(' ').length,
+    ].fold(0, (a, b) => a + b);
     final largo = cs.length == 1 &&
-        trozo.split(' ').length - cs.single.titulo.split(' ').length > 7;
+        trozo.split(' ').length - enTiempos - cs.single.titulo.split(' ').length > 7;
     final claras = cs.where((c) => c.segura || c.inicio != null).length;
-    final cuadra = cs.isNotEmpty && !largo && confianzaDe(trozo, cs, ahora).duda < _topeTrozo;
+    final cuadra = cs.isNotEmpty && !largo && confianzaDe(trozo, cs, ahora).sin(_yaMirado(cs)).duda < _topeTrozo;
     var falta = cs.isEmpty;
     for (var c in cs) {
       if (dijo && _pasado.hasMatch(n) && c.dia != null && c.dia!.isBefore(hoy)) contando = c.dia;
@@ -316,7 +360,7 @@ Relato leerRelato(String dicho, DateTime ahora) {
         continue;
       }
       // Cada cosa, contra lo suyo: lo de al lado no es una duda de esta.
-      final duda = confianzaDe(claras < 2 ? trozo : c.texto, [c], ahora).duda;
+      final duda = confianzaDe(claras < 2 ? trozo : c.texto, [c], ahora).sin(_yaMirado([c])).duda;
       if (duda >= 1.6) {
         falta = true;
         continue;
@@ -344,12 +388,23 @@ Relato leerRelato(String dicho, DateTime ahora) {
   return Relato(dentro, fuera, sueltos);
 }
 
+/// En un trozo ya separado, un título largo no es duda por sí solo: si se
+/// tragó otra cosa lo dice [_tragoOtra].
+Set<String> _yaMirado(List<Cosa> cs) =>
+    cs.any(_tragoOtra) ? const {} : const {'largo'};
+
 /// ¿Esta cosa se quedó también con la que sigue?
 bool _tragoOtra(Cosa c) {
   final n = normFecha(c.texto);
   final montos = montosDichos(n).length, palabras = c.texto.split(' ').length;
-  return palabras > (c.tipo.esPlata ? 12 : 16) ||
+  return palabras > (c.tipo.esPlata ? 15 : 18) ||
       montos > 1 ||
+      // "una cuerda en 18 y salté 20 minutos", "me salió 198, me los tienen
+      // que devolver": ahí hay algo más que un gasto.
+      c.tipo.esPlata &&
+          RegExp(
+            r'\d+\s+(?:minutos|horas|km|kilometros|vueltas)(?![a-z])|(?<![a-z])(?:tienen?\s+que\s+(?:devolver|pagar|dar)|me\s+deben?)(?![a-z])',
+          ).hasMatch(n) ||
       // Una cita o una tarea con plata dentro: ahí había un gasto.
       montos > 0 && (c.tipo == TipoCosa.evento || c.tipo == TipoCosa.tarea) ||
       _variosTiempos(n);
