@@ -26,6 +26,7 @@ class LoQueSabeScreen extends ConsumerStatefulWidget {
 const _pausables = {
   AreaAprender.plata,
   AreaAprender.tareas,
+  AreaAprender.avisos,
   AreaAprender.sueno,
   AreaAprender.chat,
 };
@@ -227,7 +228,7 @@ class _LoQueSabeScreenState extends ConsumerState<LoQueSabeScreen> {
           const _Rotulo('CÓMO APRENDO'),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            title: const Text('Aprender de tu plata y tus horas'),
+            title: const Text('Aprender de tu plata, tus horas y tus avisos'),
             subtitle: const Text(
               'Apagado no miro ni propongo. Lo del chat va aparte',
             ),
@@ -291,6 +292,9 @@ class _LoQueSabeScreenState extends ConsumerState<LoQueSabeScreen> {
           AreaAprender.plata =>
             'En pausa: no miro ni propongo nada de tu plata.',
           AreaAprender.chat => 'En pausa: no uso ni aprendo tus palabras.',
+          AreaAprender.avisos =>
+            'En pausa: tus avisos suenan como siempre y no te pregunto si '
+                'los bajo.',
           AreaAprender.sueno =>
             'En pausa: no miro a qué hora te acuestas ni lo que pides en la '
                 'cama. Sin plan gradual: la rutina va a tu hora guardada.',

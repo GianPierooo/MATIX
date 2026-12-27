@@ -286,6 +286,18 @@
 > automáticos que suenan. Código en `core/notificaciones/orden_dia.dart` y
 > `features/avisos/domain/aprender_avisos.dart`.
 >
+> **Avisos en el aprendizaje común (NOTIFICACIONES, 26-dic-2026):** lo que
+> aprende avisos usa el motor y la memoria de `core/aprender`: cada aviso que
+> sonó es una señal (atendido o ignorado) y `concluir` decide cuándo preguntar
+> "¿Bajo este aviso?" (5 seguidas en Android, 8 en iPhone, una sola vez). Lo
+> que respondes queda en la memoria común (`matix_aprender_v1`) y sale en "Lo
+> que Matix sabe de ti" en Avisos: se ve, se corrige, se olvida y se pausa (en
+> pausa los avisos suenan como siempre). Lo ya respondido en la ronda 3 pasa
+> solo y una vez, sin volver a preguntar (`core/notificaciones/
+> memoria_avisos.dart`). Las reglas siguen: 6 al día, nada a 15 min de otro,
+> lo Importante y Urgente nunca se baja. La semana simulada no cambia. Sin
+> probar en teléfono.
+>
 > **Eventos por comando (CALENDARIO, 16-dic-2026):** el chat sin IA agenda,
 > mueve, cambia la duración y cancela eventos (`features/agenda/domain/
 > orden_evento.dart` puro + `application/comandos_agenda.dart`, prioridad 500

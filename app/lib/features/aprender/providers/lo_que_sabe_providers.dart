@@ -9,6 +9,8 @@ import '../../asistente/aprendizaje/aprendizaje_providers.dart';
 import '../../asistente/aprendizaje/aprendizaje_repository.dart';
 import '../../asistente/conversar/conversar_providers.dart';
 import '../../asistente/conversar/habitos.dart';
+import '../../avisos/application/aprender_avisos_app.dart'
+    show sabidoAvisosProvider;
 import '../../finanzas/providers/aprendido_plata_providers.dart';
 import '../../finanzas/providers/movimientos_providers.dart';
 import '../../hoy/domain/aviso_hoy.dart';
@@ -20,6 +22,7 @@ import '../../tareas/providers/tareas_providers.dart';
 final List<ProviderListenable<List<Sabido>>> fuentesSabido = [
   sabidoPlataProvider,
   sabidoTareasProvider,
+  sabidoAvisosProvider,
   sabidoSuenoProvider,
   _deTusRespuestas,
   _deTusCorrecciones,

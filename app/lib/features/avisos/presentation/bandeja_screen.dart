@@ -14,6 +14,7 @@ import '../../../widgets/refresco_matix.dart';
 import '../../hoy/domain/aviso_hoy.dart';
 import '../../hoy/providers/avisos_hoy_providers.dart';
 import '../../../core/undo_snackbar.dart';
+import '../../../core/aprender/aprender_providers.dart';
 import '../application/aprender_avisos_app.dart';
 import '../domain/aprender_avisos.dart';
 import '../domain/bandeja.dart';
@@ -443,18 +444,19 @@ class _Mensaje extends StatelessWidget {
 
 /// "¿Bajo este aviso?": sale una sola vez por tipo, cuando sonó muchas veces
 /// seguidas sin que lo atendieras (ver aprender_avisos.dart). Nunca cambia
-/// nada sin que elijas.
+/// nada sin que elijas; lo que eliges queda en "Lo que Matix sabe de ti".
 class PreguntaAvisoTarjeta extends ConsumerWidget {
   const PreguntaAvisoTarjeta({super.key, required this.pregunta});
   final PreguntaAviso pregunta;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = textoPregunta(pregunta.cuenta);
+    final t = textoPregunta(pregunta.cuenta, desde: pregunta.desde);
     final svc = ref.read(notificacionesServiceProvider);
+    final memoria = ref.read(memoriaAprenderProvider.notifier);
 
     Future<void> responder(AjusteAprendido? a, String hecho) async {
-      await responderPregunta(svc, pregunta.tipo, a);
+      await responderPregunta(memoria, svc, pregunta.tipo, a);
       ref.invalidate(preguntaAvisoProvider);
       if (!context.mounted) return;
       if (a == null) {
@@ -464,7 +466,7 @@ class PreguntaAvisoTarjeta extends ConsumerWidget {
       mostrarSnackbarDeshacer(
         context,
         mensaje: hecho,
-        onUndo: (_) => deshacerAjuste(svc, pregunta.tipo),
+        onUndo: (_) => deshacerAjuste(memoria, svc, pregunta.tipo),
       );
     }
 

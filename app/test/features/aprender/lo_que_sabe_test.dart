@@ -13,6 +13,11 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:matix/core/aprender/aprender_providers.dart';
 import 'package:matix/core/aprender/memoria.dart';
 import 'package:matix/core/aprender/motor.dart';
+import 'package:matix/core/notificaciones/memoria_avisos.dart';
+import 'package:matix/core/notificaciones/plan_avisos.dart'
+    show AjusteAprendido, kClaveAgua;
+import 'package:matix/features/avisos/application/aprender_avisos_app.dart';
+import 'package:matix/features/avisos/domain/aprender_avisos.dart';
 import 'package:matix/features/aprender/presentation/lo_que_sabe_screen.dart';
 import 'package:matix/features/aprender/providers/lo_que_sabe_providers.dart';
 import 'package:matix/features/asistente/aprendizaje/aprendizaje_providers.dart';
@@ -187,6 +192,7 @@ void main() {
     bool conChat = true,
     Map<String, Object> prefs = const {},
     List<Override> mas = const [],
+    Map<String, CuentaAviso> cuentasAvisos = const {},
   }) async {
     SharedPreferences.setMockInitialValues({
       MemoriaAprenderNotifier.clavePrefs: memoria.aTexto(),
@@ -207,6 +213,7 @@ void main() {
           movimientosRepoProvider.overrideWithValue(movs),
           tareasRepositoryProvider.overrideWithValue(_TareasRepo()),
           tareasProvider.overrideWith((_) async => tareas ?? _tareas),
+          cuentasAvisosProvider.overrideWith((_) async => cuentasAvisos),
           categoriasFinProvider.overrideWith(
             (_) async => const [
               CategoriaFin(id: 'comida', nombre: 'Comida', tipo: _g),
@@ -597,6 +604,118 @@ void main() {
     expect(habitos.olvidado, isTrue);
     expect(alias.olvidados.single.clave, 'gym');
     expect(c.read(todoLoSabidoProvider).where((s) => s.tema != null), isEmpty);
+  });
+
+  // Avisos: lo que respondiste a "¿Bajo este aviso?" y lo que va notando.
+  final lunes = DateTime.utc(2027, 1, 4, 15);
+  Memoria memoriaAvisos() => const Memoria()
+      .corregir(temaAviso(kClaveAgua), kValorCallado, lunes)
+      .corregir(
+        temaAviso('nutricion-cena'),
+        valorDeAjuste(const AjusteAprendido(minutos: 60)),
+        lunes,
+      )
+      .corregir(temaAviso('metas'), kValorIgual, lunes);
+  final cuentasAvisos = {
+    kClaveAgua: CuentaAviso(
+      veces: const [],
+      hasta: lunes,
+      titulo: 'Toma un vaso de agua',
+      hora: 10 * 60,
+    ),
+    'nutricion-cena': CuentaAviso(
+      veces: const [],
+      hasta: lunes,
+      titulo: 'La cena',
+      hora: 20 * 60,
+    ),
+    'metas': CuentaAviso(
+      veces: const [],
+      hasta: lunes,
+      titulo: 'Ahorrar para el viaje',
+    ),
+    'nutricion-desayuno': CuentaAviso(
+      veces: [for (var i = 0; i < 3; i++) (cuando: lunes, atendido: false)],
+      hasta: lunes,
+      titulo: 'El desayuno',
+    ),
+  };
+
+  for (final brillo in Brightness.values) {
+    testWidgets('avisos en lo que sabe, ${brillo.name}', (t) async {
+      await abrir(
+        t,
+        const LoQueSabeScreen(),
+        brillo: brillo,
+        memoria: memoriaAvisos(),
+        movimientos: const [],
+        tareas: const [],
+        conChat: false,
+        cuentasAvisos: cuentasAvisos,
+      );
+      expect(find.text('AVISOS'), findsOneWidget);
+      expect(find.text('"Toma un vaso de agua" llega callado'), findsOneWidget);
+      expect(find.text('"La cena" llega a las 9:00 pm'), findsOneWidget);
+      expect(
+        find.text('"Ahorrar para el viaje" suena aunque no lo toques'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('sonó 3 veces seguidas'), findsOneWidget);
+      await _foto(t, 'sabe_avisos_${brillo.name}');
+    });
+  }
+
+  testWidgets('avisos: se corrigen, se olvidan y se pausan', (t) async {
+    final c = await abrir(
+      t,
+      const LoQueSabeScreen(),
+      memoria: memoriaAvisos(),
+      movimientos: const [],
+      tareas: const [],
+      conChat: false,
+      cuentasAvisos: cuentasAvisos,
+    );
+    // Corregir: que el agua vuelva a sonar.
+    final agua = find.ancestor(
+      of: find.text('"Toma un vaso de agua" llega callado'),
+      matching: find.byType(Row),
+    );
+    await t.tap(
+      find.descendant(of: agua.first, matching: find.byTooltip('Corregir')),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Que suene como siempre'));
+    await t.pumpAndSettle();
+    expect(guardada(c).fijado(temaAviso(kClaveAgua))!.valor, kValorIgual);
+    expect(ajustesDeMemoria(guardada(c)).containsKey(kClaveAgua), isFalse);
+
+    // Olvidar la cena: vuelve a la hora de siempre.
+    final cena = find.ancestor(
+      of: find.text('"La cena" llega a las 9:00 pm'),
+      matching: find.byType(Row),
+    );
+    await t.tap(
+      find.descendant(of: cena.first, matching: find.byTooltip('Olvidar')),
+    );
+    await t.pumpAndSettle();
+    expect(guardada(c).fijado(temaAviso('nutricion-cena')), isNull);
+    expect(find.text('"La cena" llega a las 9:00 pm'), findsNothing);
+
+    // Pausar avisos: nada se aplica y la cuenta en curso no se muestra.
+    await t.tap(find.text('Pausar'));
+    await t.pumpAndSettle();
+    expect(guardada(c).estaPausada(AreaAprender.avisos), isTrue);
+    expect(find.textContaining('tus avisos suenan como siempre'), findsOne);
+    expect(find.textContaining('sonó 3 veces seguidas'), findsNothing);
+    final disco = Memoria.deTexto(
+      (await SharedPreferences.getInstance()).getString(
+        MemoriaAprenderNotifier.clavePrefs,
+      ),
+    );
+    expect(disco.estaPausada(AreaAprender.avisos), isTrue);
+    await t.tap(find.text('Reanudar'));
+    await t.pumpAndSettle();
+    expect(guardada(c).estaPausada(AreaAprender.avisos), isFalse);
   });
 
   testWidgets('sin nada aprendido lo dice claro', (t) async {
