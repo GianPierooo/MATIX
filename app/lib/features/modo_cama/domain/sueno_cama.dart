@@ -15,10 +15,19 @@ class SuenoCama {
   /// La alarma de mañana (null = no hay).
   final DateTime? alarma;
 
-  /// Ya pasó la hora de dormir: no se alarga la charla.
+  /// Ya pasó la hora de dormir: no se alarga la charla. A la mañana siguiente
+  /// ya no cuenta.
   bool pasada(DateTime ahora) {
     final h = horaDormir;
-    return h != null && !ahora.isBefore(h);
+    return h != null && !ahora.isBefore(h) && !vieja(ahora);
+  }
+
+  /// Es de la noche anterior (el modo quedó abierto): hay que leerlo otra vez.
+  bool vieja(DateTime ahora) {
+    final a = alarma;
+    if (a != null) return ahora.isAfter(a);
+    final h = horaDormir;
+    return h != null && ahora.difference(h) >= const Duration(hours: 8);
   }
 }
 

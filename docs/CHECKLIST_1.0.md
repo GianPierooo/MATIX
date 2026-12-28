@@ -22,6 +22,8 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 ## ✅ Hecho (capacidades cerradas)
 
 - [x] Inglés en 60 días y hábitos con versión mínima, "después de" y hora propia, sin IA (28-dic-2026).
+- [x] Modo cama más vivo y dictado del iPhone sin cortes (28-dic-2026).
+- [ ] Probar en el iPhone: que Modo cama y Anotar oigan bien, y las guías para dormir.
 - [ ] Probar en el teléfono: voz y dictado en inglés, grabar y escuchar "Tu minuto", y el aviso del día siguiente.
 - [x] Sin IA de verdad (26-dic-2026): se borró el código viejo de IA (cerebro, chat con modelo, Whisper, voz en la nube, wake word, manos libres, cámara en vivo, proactividad, nudges, modos); todo va directo a Supabase y la voz es la del teléfono. En Android también salieron el servicio de accesibilidad (leer pantalla y WhatsApp automático), las burbujas flotantes y los permisos de overlay, micrófono en segundo plano y galería; el canal nativo que queda se llama `dev.matix.matix/permisos`. `test/core/sin_ia_test.dart` impide que vuelva un proveedor de IA o un host no permitido. El chat local aprende atajos de Gian (0060, Ajustes > Lo que Matix aprendió).
 - [x] Pagos, deudas con fecha y metas por voz o texto, sin IA (26-dic-2026): crean el pago de Plata, la deuda con vencimiento o la meta, con aviso y Deshacer; la hoja de anotar dice qué guardó y para cuándo y muestra la hora propuesta antes de guardar. Primera medición a ciegas: 72,2 %; falta probarlo en el teléfono.

@@ -17,7 +17,9 @@ import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../asistente/entender/cosa.dart' show Cosa;
 import '../domain/aprendizaje_cama.dart' show aprendible;
 import '../domain/frases_cama.dart';
+import '../domain/guias_cama.dart';
 import '../domain/ruta_cama.dart';
+import '../domain/sonido_dicho.dart';
 import '../domain/sueno_cama.dart';
 
 /// Lo que devolvió el micrófono.
@@ -48,13 +50,24 @@ class OidoSinReconocedor extends Oido {
   const OidoSinReconocedor();
 }
 
+/// El dictado del iPhone está apagado en sus ajustes.
+class OidoApagado extends Oido {
+  const OidoApagado();
+}
+
 /// Otra app o una llamada tiene el micrófono.
 class OidoOcupado extends Oido {
   const OidoOcupado();
 }
 
 abstract class OidoCama {
-  Future<Oido> escuchar(Duration limite);
+  /// [limite] es cuánto espera a que empiece a hablar. [alAbrir]: el micrófono
+  /// ya oye de verdad. [alOir]: lo que va entendiendo.
+  Future<Oido> escuchar(
+    Duration limite, {
+    void Function()? alAbrir,
+    void Function(String texto)? alOir,
+  });
 
   /// Corta ya, sin devolver nada.
   Future<void> cancelar();
@@ -72,7 +85,8 @@ abstract class VozCama {
 }
 
 /// Vibración distinta al abrir y al cerrar el micrófono (sin sonido).
-enum Vibra { escucha, deja }
+/// [toma] marca cada respiración, para seguirla con los ojos cerrados.
+enum Vibra { escucha, deja, toma }
 
 /// Lo que quedó guardado con "acuérdame de ...".
 class RecordadoCama {
@@ -118,6 +132,10 @@ class PuertosCama {
     this.vibrar,
     this.bajarAmbiente,
     this.reloj,
+    this.sonido,
+    this.turnoRelato,
+    this.resumenManana,
+    this.esperar,
   });
 
   final OidoCama oido;
@@ -146,9 +164,23 @@ class PuertosCama {
 
   /// El instante de ahora (se cambia en las pruebas).
   final DateTime Function()? reloj;
+
+  /// "pon lluvia": lo hace y devuelve qué decir.
+  final Future<String> Function(SonidoDicho s)? sonido;
+
+  /// Qué relato toca (sube uno cada vez, para no repetir).
+  final Future<int> Function()? turnoRelato;
+
+  /// Lo primero de mañana, dicho corto. null = nada con hora.
+  final Future<String?> Function()? resumenManana;
+
+  /// Los silencios de las guías (se cambia en las pruebas).
+  final Future<void> Function(Duration d)? esperar;
 }
 
-enum FaseCama { reposo, escuchando, pensando, hablando }
+/// [abriendo]: el micrófono todavía no oye; decir "te escucho" ahí haría que
+/// se pierda lo primero que dices.
+enum FaseCama { reposo, abriendo, escuchando, pensando, hablando, guia }
 
 @immutable
 class EstadoCama {
@@ -157,6 +189,7 @@ class EstadoCama {
     this.dijiste = '',
     this.matix = '',
     this.oscuro = false,
+    this.inhala,
   });
 
   final FaseCama fase;
@@ -169,6 +202,9 @@ class EstadoCama {
 
   /// Ya se fue a dormir: la pantalla casi negra.
   final bool oscuro;
+
+  /// En la respiración: true = toma aire, false = suelta. null = no respira.
+  final bool? inhala;
 
   bool get activa => fase != FaseCama.reposo;
 
@@ -183,6 +219,10 @@ class EstadoCama {
     matix: matix ?? this.matix,
     oscuro: oscuro ?? this.oscuro,
   );
+
+  /// Un momento de la guía: el texto y, si toca, hacia dónde va el aire.
+  EstadoCama enGuia(String texto, {bool? inhala}) =>
+      EstadoCama(fase: FaseCama.guia, matix: texto, inhala: inhala);
 }
 
 /// La primera escucha, larga; las siguientes, solo unos segundos.
@@ -211,6 +251,9 @@ String avisoSinReconocedor([TargetPlatform? plataforma]) =>
 String get kSinReconocedor => avisoSinReconocedor();
 const kOcupado =
     'El micrófono lo está usando otra app o una llamada. Prueba en un rato.';
+const kApagado =
+    'El dictado de tu iPhone está apagado. Préndelo en Ajustes, General, '
+    'Teclado, Activar dictado.';
 const kErrorVoz = 'No te pude escuchar bien. Toca otra vez para intentarlo.';
 const kSinRed =
     'Parece que no hay internet. Lo que está en tu teléfono sí lo veo; lo '
@@ -255,6 +298,18 @@ class ConversacionCama {
   SuenoCama? _sueno;
   bool _ofrecioDormir = false;
 
+  /// Preguntó "¿respiramos, te aflojo el cuerpo o te cuento algo?".
+  bool _ofrecioGuia = false;
+
+  /// Cuándo dijo buenas noches en esta apertura del modo.
+  DateTime? _durmioEn;
+
+  /// Ya se había ido a dormir esta noche.
+  bool get yaDormia {
+    final d = _durmioEn;
+    return d != null && _ahora.difference(d) < const Duration(hours: 14);
+  }
+
   EstadoCama get _e => estado.value;
   void _poner(EstadoCama e) {
     if (!_cerrado) estado.value = e;
@@ -291,7 +346,12 @@ class ConversacionCama {
     _deshacerFresco = false;
     await _p.oido.cancelar();
     await _p.voz.detener();
-    _poner(_e.copyWith(fase: FaseCama.reposo));
+    _poner(
+      _e.copyWith(
+        fase: FaseCama.reposo,
+        matix: _e.fase == FaseCama.guia ? kAyudaCama : null,
+      ),
+    );
   }
 
   /// Al salir del Modo cama.
@@ -304,6 +364,7 @@ class ConversacionCama {
 
   Future<void> _conversar(int yo, String? primera) async {
     _esperaba = false;
+    _ofrecioGuia = false;
     // "borra" vale solo dentro de una misma charla.
     _deshacer = null;
     _deshacerFresco = false;
@@ -317,6 +378,7 @@ class ConversacionCama {
           OidoSinPermiso() => kSinPermiso,
           OidoSinReconocedor() => kSinReconocedor,
           OidoOcupado() => kOcupado,
+          OidoApagado() => kApagado,
           OidoError() => kErrorVoz,
           OidoTexto() => null,
         };
@@ -357,6 +419,20 @@ class ConversacionCama {
       return _borrar(yo, deshacer);
     }
     final r = rutaCama(dicho, ahoraLima(_ahora));
+    if (_ofrecioGuia) {
+      _ofrecioGuia = false;
+      final g = r.guia ?? guiaElegida(dicho);
+      final suelto = r.tipo == RutaCama.asistente || r.tipo == RutaCama.guia;
+      if (g != null && suelto) {
+        await _guiar(yo, g);
+        return false;
+      }
+      if (siONoCama(dicho) == false) {
+        await _decir(yo, 'Va. Aquí estoy.');
+        if (_vigente(yo)) _poner(_e.copyWith(oscuro: true, matix: ''));
+        return false;
+      }
+    }
     if (pendientes.isNotEmpty) {
       final si = siONoCama(dicho);
       if (r.tipo == RutaCama.seguir || si == true) {
@@ -402,6 +478,27 @@ class ConversacionCama {
         return false;
       case RutaCama.cierre:
         await _cierre(yo);
+        return false;
+      case RutaCama.guia:
+        await _guiar(yo, r.guia!);
+        return false;
+      case RutaCama.desvelo:
+        await _decir(yo, kOfreceGuia);
+        _ofrecioGuia = true;
+        return true;
+      case RutaCama.rutina:
+        await _rutina(yo);
+        return false;
+      case RutaCama.sonido:
+        final poner = _p.sonido;
+        if (poner == null) return _asistente(yo, dicho, r.frase);
+        String texto;
+        try {
+          texto = await poner(r.sonido!);
+        } catch (_) {
+          texto = 'No pude con el sonido. Pruébalo en Sonidos.';
+        }
+        await _decir(yo, texto, guardar: false);
         return false;
       case RutaCama.consultaAlarma:
         if (!_esperaba && aprendible(dicho)) unawaited(_anotar(dicho));
@@ -568,7 +665,108 @@ class ConversacionCama {
     return false;
   }
 
-  Future<void> _dormir(int yo) async {
+  // ── Guías para dormir ──────────────────────────────────────────────────
+
+  Future<void> _silencio(Duration d) => (_p.esperar ?? Future<void>.delayed)(d);
+
+  /// Una línea dicha en modo guía: poca luz y Matix respirando lento.
+  Future<void> _susurrar(int yo, String texto) async {
+    if (!_vigente(yo)) return;
+    _poner(_e.enGuia(texto));
+    try {
+      await _p.voz.decir(texto);
+    } catch (_) {
+      // Sin voz, igual se lee.
+    }
+  }
+
+  /// Hace la guía y termina en silencio y a oscuras: nada de preguntas, puede
+  /// que ya se haya dormido. Un toque la corta.
+  Future<void> _guiar(int yo, GuiaCama g) async {
+    switch (g) {
+      case GuiaCama.respirar:
+        await _respirar(yo);
+      case GuiaCama.cuerpo:
+        for (final p in kGuiaCuerpo) {
+          await _susurrar(yo, p.voz);
+          if (!_vigente(yo)) return;
+          await _silencio(Duration(seconds: p.silencio));
+          if (!_vigente(yo)) return;
+        }
+      case GuiaCama.relato:
+        var turno = 0;
+        try {
+          turno = await (_p.turnoRelato?.call() ?? Future.value(0));
+        } catch (_) {}
+        for (final l in relatoDe(turno).lineas) {
+          await _susurrar(yo, l);
+          if (!_vigente(yo)) return;
+          await _silencio(const Duration(seconds: 3));
+          if (!_vigente(yo)) return;
+        }
+    }
+    if (!_vigente(yo)) return;
+    _poner(const EstadoCama(oscuro: true));
+  }
+
+  /// Matix crece al tomar aire y se achica al soltarlo. El ritmo manda: la voz
+  /// va encima y no lo atrasa.
+  Future<void> _respirar(int yo) async {
+    await _susurrar(yo, 'Sigue a Matix. Toma aire cuando crece.');
+    for (var i = 0; i < kRespiraciones; i++) {
+      for (final toma in const [true, false]) {
+        if (!_vigente(yo)) return;
+        final texto = toma ? 'Toma aire' : 'Suelta despacio';
+        _poner(_e.enGuia(texto, inhala: toma));
+        if (toma) _vibrar(Vibra.toma);
+        if (i < kRespiracionesConVoz) {
+          unawaited(_p.voz.decir(texto).catchError((Object _) {}));
+        }
+        await _silencio(toma ? kTomaAire : kSuelta);
+      }
+    }
+  }
+
+  /// "ayúdame a dormir": lo de mañana, vaciar la cabeza, anotar la noche y
+  /// respirar, de corrido y sin tener que pedir cada cosa.
+  Future<void> _rutina(int yo) async {
+    _poner(_e.copyWith(fase: FaseCama.pensando));
+    String? manana;
+    try {
+      manana = await _p.resumenManana?.call();
+    } catch (_) {}
+    if (!_vigente(yo)) return;
+    await _decir(
+      yo,
+      '${manana ?? 'Mañana no tienes nada con hora.'} '
+      '¿Algo que quieras dejar anotado? Si no, di no.',
+    );
+    for (var i = 0; i < 4 && _vigente(yo); i++) {
+      final t = (await _texto(
+        yo,
+        i == 0 ? kEscuchaPrimera : kEscuchaSigue,
+      ))?.trim();
+      if (!_vigente(yo)) return;
+      if (t == null || t.isEmpty) break;
+      final tipo = rutaCama(t, ahoraLima(_ahora)).tipo;
+      if (tipo == RutaCama.parar) {
+        _poner(_e.copyWith(fase: FaseCama.reposo, matix: kAyudaCama));
+        return;
+      }
+      if (tipo == RutaCama.cerrar || tipo == RutaCama.dormir) break;
+      // Un "no" cierra, salvo que conteste a algo que Matix preguntó.
+      if (!_esperaba && _deshacer == null && siONoCama(t) == false) break;
+      _poner(_e.copyWith(dijiste: t));
+      final sigue = await _atender(yo, t);
+      if (!_vigente(yo) || _e.oscuro) return;
+      if (!sigue) break;
+    }
+    await _dormir(yo, oscurecer: false);
+    if (!_vigente(yo)) return;
+    await _guiar(yo, GuiaCama.respirar);
+  }
+
+  Future<void> _dormir(int yo, {bool oscurecer = true}) async {
     _poner(_e.copyWith(fase: FaseCama.pensando));
     try {
       await _p.meVoyADormir();
@@ -579,18 +777,21 @@ class ConversacionCama {
       );
       return;
     }
+    _durmioEn = _ahora;
     final s = await _suenoActual();
     try {
       await _p.bajarAmbiente?.call();
     } catch (_) {}
     if (!_vigente(yo)) return;
     await _decir(yo, textoBuenasNoches(s));
-    if (_vigente(yo)) _poner(_e.copyWith(oscuro: true, matix: ''));
+    if (oscurecer && _vigente(yo)) {
+      _poner(_e.copyWith(oscuro: true, matix: ''));
+    }
   }
 
   Future<SuenoCama> _suenoActual() async {
     final s = _sueno;
-    if (s != null) return s;
+    if (s != null && !s.vieja(_ahora)) return s;
     var nuevo = const SuenoCama();
     try {
       nuevo = await (_p.sueno?.call() ?? Future.value(nuevo));
@@ -693,10 +894,28 @@ class ConversacionCama {
     // Nunca a la vez que habla: aquí ya terminó y se espera un respiro.
     if (_respiro > Duration.zero) await Future<void>.delayed(_respiro);
     if (!_vigente(yo)) return const OidoTexto('');
-    _poner(_e.copyWith(fase: FaseCama.escuchando));
-    _vibrar(Vibra.escucha);
+    // La ayuda y el "no te oí" se van: ya está tocando y hablando.
+    final viejo = _e.matix == kNoOi || _e.matix == kAyudaCama;
+    _poner(
+      _e.copyWith(
+        fase: FaseCama.abriendo,
+        dijiste: '',
+        matix: viejo ? '' : null,
+      ),
+    );
     try {
-      return await _p.oido.escuchar(limite);
+      return await _p.oido.escuchar(
+        limite,
+        alAbrir: () {
+          if (!_vigente(yo) || _e.fase != FaseCama.abriendo) return;
+          _poner(_e.copyWith(fase: FaseCama.escuchando));
+          _vibrar(Vibra.escucha);
+        },
+        alOir: (t) {
+          if (!_vigente(yo) || _e.fase != FaseCama.escuchando) return;
+          _poner(_e.copyWith(dijiste: t));
+        },
+      );
     } catch (_) {
       return const OidoError();
     } finally {

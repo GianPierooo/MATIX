@@ -178,6 +178,8 @@ ResultadoFecha? parsear(String texto, DateTime ahora) {
   if (f.fecha == null && !dt.isAfter(ahora)) {
     dt = DateTime.utc(dt.year, dt.month, dt.day + 1, dt.hour, dt.minute);
   }
+  // "el lunes" dicho un lunes cuando ya pasó esa hora: es el que viene.
+  if (f.semanal && !dt.isAfter(ahora)) dt = _masDiasConHora(dt, 7);
   // NUNCA una fecha en el pasado.
   if (!dt.isAfter(ahora)) return null;
 
@@ -187,10 +189,16 @@ ResultadoFecha? parsear(String texto, DateTime ahora) {
 // ── Fecha (día) ──────────────────────────────────────────────────────────────
 
 class _Fecha {
-  const _Fecha(this.fecha, this.span);
+  const _Fecha(this.fecha, this.span, {this.semanal = false});
   final DateTime? fecha;
   final List<int>? span;
+
+  /// Se dijo como día de la semana ("el lunes").
+  final bool semanal;
 }
+
+DateTime _masDiasConHora(DateTime d, int n) =>
+    DateTime.utc(d.year, d.month, d.day + n, d.hour, d.minute);
 
 const _Fecha _sinFecha = _Fecha(null, null);
 
@@ -256,7 +264,7 @@ _Fecha _parseFecha(String normOriginal, DateTime ahora) {
     final skipHoy = m.group(1) == 'proximo' || m.group(1) == 'siguiente';
     var delta = (objetivo - _weekday(hoy)) % 7;
     if (delta == 0 && skipHoy) delta = 7;
-    return _Fecha(_masDias(hoy, delta), _span(m));
+    return _Fecha(_masDias(hoy, delta), _span(m), semanal: true);
   }
 
   m = RegExp(r'\bel\s+(\d{1,2})\b').firstMatch(norm);

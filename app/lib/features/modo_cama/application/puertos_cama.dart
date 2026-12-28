@@ -22,8 +22,11 @@ import '../../matix/data/voz_config.dart';
 import '../../matix/domain/mensaje.dart';
 import '../../matix/providers/matix_chat_providers.dart';
 import '../../sueno/application/acciones_sueno.dart';
-import '../../sueno/application/recuperar_sueno.dart' show ajusteSuenoProvider;
-import '../../sueno/domain/ajuste_sueno.dart' show AjusteSueno;
+import '../../eventos/providers/eventos_providers.dart';
+import '../../sueno/application/recuperar_sueno.dart'
+    show ajusteSuenoProvider, primeroDe;
+import '../../sueno/domain/ajuste_sueno.dart' show AjusteSueno, aLasHora;
+import '../../sueno/domain/recuperar_sueno.dart' show PrimeroManana;
 import '../../sueno/providers/sueno_providers.dart';
 import '../data/lo_aprendido_cama.dart';
 import '../domain/sueno_cama.dart';
@@ -31,9 +34,14 @@ import 'ambientes_cama.dart';
 import 'conversacion_cama.dart';
 
 class OidoDictado implements OidoCama {
-  OidoDictado([DictadoNativoService? d]) : _d = d ?? DictadoNativoService();
+  /// De noche se contesta rápido: con 2,5 s callado ya responde.
+  OidoDictado([DictadoNativoService? d])
+    : _d = d ?? DictadoNativoService(calla: const Duration(milliseconds: 2500));
 
   final DictadoNativoService _d;
+
+  /// Ya hablando, cuánto puede durar lo que dice.
+  static const largo = Duration(seconds: 50);
 
   Future<bool> _sinPermiso() async {
     try {
@@ -45,7 +53,11 @@ class OidoDictado implements OidoCama {
   }
 
   @override
-  Future<Oido> escuchar(Duration limite) async {
+  Future<Oido> escuchar(
+    Duration limite, {
+    void Function()? alAbrir,
+    void Function(String texto)? alOir,
+  }) async {
     if (await _sinPermiso()) return const OidoSinPermiso();
     if (!await _d.disponible()) {
       try {
@@ -54,10 +66,25 @@ class OidoDictado implements OidoCama {
       } catch (_) {}
       return const OidoSinReconocedor();
     }
-    // Cierra solo al callarse; [limite] es el tope.
-    final t = await _d.escuchar(limite: limite);
-    if (t.trim().isNotEmpty) return OidoTexto(t);
-    return oidoPorFin(_d.fin);
+    void abre() {
+      if (_d.oyendo.value) alAbrir?.call();
+    }
+
+    void oye() {
+      if (_d.enVivo.value.isNotEmpty) alOir?.call(_d.enVivo.value);
+    }
+
+    _d.oyendo.addListener(abre);
+    _d.enVivo.addListener(oye);
+    try {
+      // Cierra solo al callarse; [limite] es para empezar a hablar.
+      final t = await _d.escuchar(limite: limite, siHabla: largo);
+      if (t.trim().isNotEmpty) return OidoTexto(t);
+      return oidoPorFin(_d.fin);
+    } finally {
+      _d.oyendo.removeListener(abre);
+      _d.enVivo.removeListener(oye);
+    }
   }
 
   @override
@@ -69,6 +96,7 @@ Oido oidoPorFin(FinDictado? fin) => switch (fin) {
   FinDictado.sinPermiso => const OidoSinPermiso(),
   FinDictado.sinReconocedor ||
   FinDictado.sinInternet => const OidoSinReconocedor(),
+  FinDictado.dictadoApagado => const OidoApagado(),
   FinDictado.interrumpido => const OidoOcupado(),
   _ => const OidoTexto(''),
 };
@@ -194,6 +222,7 @@ Future<RecordadoCama> recordarDeVerdad(Ref ref, Cosa cosa) async {
 void vibrarCama(Vibra v) => switch (v) {
   Vibra.escucha => HapticFeedback.mediumImpact(),
   Vibra.deja => HapticFeedback.lightImpact(),
+  Vibra.toma => HapticFeedback.selectionClick(),
 };
 
 /// Pasa la frase al chat de siempre y trae lo que contestó.
@@ -235,10 +264,14 @@ class OidoQueCallaAmbiente implements OidoCama {
   }
 
   @override
-  Future<Oido> escuchar(Duration limite) async {
+  Future<Oido> escuchar(
+    Duration limite, {
+    void Function()? alAbrir,
+    void Function(String texto)? alOir,
+  }) async {
     await _aviso(EstadoVoz.dictando);
     try {
-      return await _oido.escuchar(limite);
+      return await _oido.escuchar(limite, alAbrir: alAbrir, alOir: alOir);
     } finally {
       await _aviso(EstadoVoz.libre);
     }
@@ -249,6 +282,35 @@ class OidoQueCallaAmbiente implements OidoCama {
     await _oido.cancelar();
     await _aviso(EstadoVoz.libre);
   }
+}
+
+/// Lo primero con hora: de hoy si ya pasó la medianoche, si no de mañana.
+final primeroMananaCamaProvider = FutureProvider.autoDispose<PrimeroManana?>((
+  ref,
+) async {
+  try {
+    final eventos = await ref.watch(eventosProvider.future);
+    final p = ahoraLima();
+    final hoy = p.hour < 12;
+    final ahora = DateTime.now();
+    final dia = DateTime(p.year, p.month, p.day + (hoy ? 0 : 1));
+    return primeroDe([
+      for (final e in eventosDelDia(eventos, dia))
+        if (!hoy || e.iniciaEn.isAfter(ahora)) e,
+    ]);
+  } catch (_) {
+    return null;
+  }
+});
+
+/// "Mañana lo primero es Clase, a las 9 am.": con lo que ya está leído.
+Future<String?> resumenMananaCama(Ref ref) async {
+  final p = await ref.read(primeroMananaCamaProvider.future);
+  if (p == null) return null;
+  final l = ahoraLima();
+  final d = p.inicio.toUtc().subtract(const Duration(hours: 5));
+  final cuando = d.day == l.day ? 'Hoy' : 'Mañana';
+  return '$cuando lo primero es ${p.titulo}, ${aLasHora(p.inicio)}.';
 }
 
 PuertosCama puertosDeVerdad(Ref ref) => PuertosCama(
@@ -275,6 +337,9 @@ PuertosCama puertosDeVerdad(Ref ref) => PuertosCama(
   sueno: () => suenoDeVerdad(ref),
   vibrar: vibrarCama,
   bajarAmbiente: () => bajarAmbienteCama(ref),
+  sonido: (s) => sonidoCama(ref, s),
+  turnoRelato: turnoRelatoCama,
+  resumenManana: () => resumenMananaCama(ref),
 );
 
 /// Se puede cambiar en las pruebas.

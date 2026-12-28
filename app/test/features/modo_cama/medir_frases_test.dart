@@ -24,6 +24,10 @@ String despues(String d) {
     RutaCama.consultaAlarma => 'pregunta',
     RutaCama.alarma => 'alarma',
     RutaCama.borrarOtra => 'borrar',
+    RutaCama.guia => r.guia!.name,
+    RutaCama.desvelo => 'desvelo',
+    RutaCama.rutina => 'rutina',
+    RutaCama.sonido => 'sonido',
     RutaCama.asistente => _asistente(r.frase),
   };
 }

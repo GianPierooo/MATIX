@@ -105,6 +105,27 @@ Entrada: Sueño > tarjeta "Modo cama" > Abrir. Código en
     minuto: antes 3750 abierta, atenuada y dormida; ahora 2870 abierta, 0
     atenuada y 0 dormida (57 solo el minuto del fundido).
 
+- **Ronda 4, más vivo y que oiga bien**:
+  - Oír en el iPhone: escucha de corrido (10 s para empezar, 2,5 s callado
+    para terminar, hasta 50 s hablando) sin reabrir el micrófono, con el
+    reconocedor normal de Apple; si falla prueba el del teléfono una vez.
+    "Te escucho" sale solo con el micrófono ya abierto (antes dice "Un
+    segundo") y lo que va entendiendo se ve en grande. Si el dictado del
+    iPhone está apagado, dice dónde prenderlo. En todos los teléfonos el
+    límite de 7 s al seguir la charla es para empezar, no para terminar.
+  - "respira conmigo": 12 respiraciones (4 s y 6 s), Matix crece y se achica
+    y vibra al tomar aire; voz solo en las 3 primeras. "relájame": el cuerpo
+    por partes. "cuéntame algo": 5 relatos propios que rotan. Terminan a
+    oscuras y sin preguntar; un toque las corta. No anotan la noche.
+  - "no puedo dormir" ofrece las tres. "ayúdame a dormir" hace todo de
+    corrido: lo de mañana, anotar lo que falte, buenas noches y respirar.
+  - "pon lluvia", "pon el mar toda la noche", "apaga el sonido en media hora".
+  - Cielo: estrellas, luna que cruza de 7 pm a 7 am y lluvia, olas o
+    luciérnagas según lo que suena. Quieto y sin repintar al atenuarse; se
+    apaga en ajustes ("Cielo de noche").
+  - Cambia con la hora: cuánto falta para dormir, tu hora, madrugada (menos
+    luz) y buenos días. Pasada la medianoche "lo primero" es lo de hoy.
+
 ## Capturas
 
 `flutter test test/features/modo_cama/modo_cama_screen_test.dart` con

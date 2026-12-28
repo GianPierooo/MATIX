@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../widgets/matix_personaje.dart';
 import '../application/conversacion_cama.dart';
+import '../domain/guias_cama.dart' show kSuelta, kTomaAire;
 
 /// Cómo se ve Matix en cada fase: gesto, halo, ritmo de respiración y su
 /// nombre corto. Escuchando late rápido con un aro ámbar, pensando respira
@@ -26,6 +27,15 @@ aspectoMatix(FaseCama f) => switch (f) {
     aro: true,
     nombre: 'Te escucho',
   ),
+  FaseCama.abriendo => (
+    gesto: GestoMatix.normal,
+    halo: const Color(0xFFFFB067),
+    fuerzaHalo: 0.25,
+    ritmo: const Duration(milliseconds: 1200),
+    amplitud: 0.03,
+    aro: false,
+    nombre: 'Un segundo',
+  ),
   FaseCama.pensando => (
     gesto: GestoMatix.piensa,
     halo: const Color(0xFF9B8CFF),
@@ -43,6 +53,15 @@ aspectoMatix(FaseCama f) => switch (f) {
     amplitud: 0.04,
     aro: false,
     nombre: 'Hablando',
+  ),
+  FaseCama.guia => (
+    gesto: GestoMatix.duerme,
+    halo: const Color(0xFFFFB067),
+    fuerzaHalo: 0.4,
+    ritmo: const Duration(milliseconds: 5000),
+    amplitud: 0.05,
+    aro: false,
+    nombre: 'Contigo',
   ),
   FaseCama.reposo => (
     gesto: GestoMatix.duerme,
@@ -70,6 +89,7 @@ class MatixVivo extends StatefulWidget {
     required this.fase,
     required this.size,
     this.quieto = false,
+    this.inhala,
   });
 
   final FaseCama fase;
@@ -77,6 +97,9 @@ class MatixVivo extends StatefulWidget {
 
   /// Pantalla atenuada o dormida: no respira (cero repintados).
   final bool quieto;
+
+  /// En la respiración guiada: true crece, false se achica. null = lo suyo.
+  final bool? inhala;
 
   /// Cuántas veces se pintó (para medir los repintados en las pruebas).
   @visibleForTesting
@@ -102,7 +125,9 @@ class _MatixVivoState extends State<MatixVivo>
   @override
   void didUpdateWidget(MatixVivo old) {
     super.didUpdateWidget(old);
-    if (old.fase != widget.fase || old.quieto != widget.quieto) {
+    if (old.fase != widget.fase ||
+        old.quieto != widget.quieto ||
+        old.inhala != widget.inhala) {
       _c.duration = aspectoMatix(widget.fase).ritmo;
       _animar();
     }
@@ -114,6 +139,9 @@ class _MatixVivoState extends State<MatixVivo>
       _c
         ..stop()
         ..value = 0.5;
+    } else if (widget.inhala != null) {
+      final toma = widget.inhala!;
+      _c.animateTo(toma ? 1 : 0, duration: toma ? kTomaAire : kSuelta);
     } else {
       _c.repeat(reverse: true);
     }
@@ -129,6 +157,7 @@ class _MatixVivoState extends State<MatixVivo>
   Widget build(BuildContext context) {
     final a = aspectoMatix(widget.fase);
     final s = widget.size;
+    final respira = widget.inhala != null;
     return Semantics(
       label: 'Matix, ${a.nombre.toLowerCase()}',
       child: RepaintBoundary(
@@ -144,8 +173,8 @@ class _MatixVivoState extends State<MatixVivo>
                 children: [
                   // Halo que respira con él.
                   Container(
-                    width: s * (0.92 + 0.08 * t),
-                    height: s * (0.92 + 0.08 * t),
+                    width: s * (respira ? 0.6 + 0.4 * t : 0.92 + 0.08 * t),
+                    height: s * (respira ? 0.6 + 0.4 * t : 0.92 + 0.08 * t),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
@@ -167,7 +196,7 @@ class _MatixVivoState extends State<MatixVivo>
                   Opacity(
                     opacity: widget.fase == FaseCama.reposo ? 0.8 : 1,
                     child: Transform.scale(
-                      scale: 1 + a.amplitud * (t - 0.5) * 2,
+                      scale: 1 + (respira ? 0.15 : a.amplitud) * (t - 0.5) * 2,
                       child: MatixPersonaje(gesto: a.gesto, size: s * 0.76),
                     ),
                   ),

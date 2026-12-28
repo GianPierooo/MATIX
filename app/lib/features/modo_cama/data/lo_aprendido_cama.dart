@@ -14,6 +14,7 @@ class PrefsCama {
     this.espejo = false,
     this.girar = false,
     this.mostrarPlata = false,
+    this.paisaje = true,
   });
 
   /// Para proyectar: la imagen al revés de izquierda a derecha.
@@ -25,18 +26,27 @@ class PrefsCama {
   /// La plata se oculta en pantalla salvo que lo pidas.
   final bool mostrarPlata;
 
-  PrefsCama copyWith({bool? espejo, bool? girar, bool? mostrarPlata}) =>
-      PrefsCama(
-        espejo: espejo ?? this.espejo,
-        girar: girar ?? this.girar,
-        mostrarPlata: mostrarPlata ?? this.mostrarPlata,
-      );
+  /// Estrellas, luna y lo que suena, detrás de Matix.
+  final bool paisaje;
+
+  PrefsCama copyWith({
+    bool? espejo,
+    bool? girar,
+    bool? mostrarPlata,
+    bool? paisaje,
+  }) => PrefsCama(
+    espejo: espejo ?? this.espejo,
+    girar: girar ?? this.girar,
+    mostrarPlata: mostrarPlata ?? this.mostrarPlata,
+    paisaje: paisaje ?? this.paisaje,
+  );
 }
 
 class PrefsCamaNotifier extends AsyncNotifier<PrefsCama> {
   static const _kEspejo = 'modo_cama_espejo';
   static const _kGirar = 'modo_cama_girar';
   static const _kPlata = 'modo_cama_mostrar_plata';
+  static const _kPaisaje = 'modo_cama_paisaje';
 
   @override
   Future<PrefsCama> build() async {
@@ -45,6 +55,7 @@ class PrefsCamaNotifier extends AsyncNotifier<PrefsCama> {
       espejo: p.getBool(_kEspejo) ?? false,
       girar: p.getBool(_kGirar) ?? false,
       mostrarPlata: p.getBool(_kPlata) ?? false,
+      paisaje: p.getBool(_kPaisaje) ?? true,
     );
   }
 
@@ -54,12 +65,22 @@ class PrefsCamaNotifier extends AsyncNotifier<PrefsCama> {
     await p.setBool(_kEspejo, n.espejo);
     await p.setBool(_kGirar, n.girar);
     await p.setBool(_kPlata, n.mostrarPlata);
+    await p.setBool(_kPaisaje, n.paisaje);
   }
 }
 
 final prefsCamaProvider = AsyncNotifierProvider<PrefsCamaNotifier, PrefsCama>(
   PrefsCamaNotifier.new,
 );
+
+/// Qué relato toca: uno distinto cada vez, hasta darles la vuelta a todos.
+Future<int> turnoRelatoCama() async {
+  const k = 'modo_cama_relato';
+  final p = await SharedPreferences.getInstance();
+  final n = p.getInt(k) ?? 0;
+  await p.setInt(k, n + 1);
+  return n;
+}
 
 /// El interruptor viejo "Aprender de lo que me pides" (antes de usar el
 /// aprendizaje común). Solo se lee una vez, para migrar.

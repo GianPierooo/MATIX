@@ -66,6 +66,7 @@ final oidoInglesProvider = Provider<CrearOido>(
       (elegir) => DictadoNativoService(
         otroIdioma: 'en_US',
         unaFrase: true,
+        calla: const Duration(seconds: 2),
         elegir: elegir,
       ),
 );

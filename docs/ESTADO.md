@@ -16,6 +16,15 @@
 > `.github/workflows/arranque-android.yml` abre el APK release en un emulador
 > (Android 16) y bloquea la publicación completa si la app se cierra.
 >
+> **MODO CAMA MÁS VIVO Y OÍDO DEL IPHONE (28-dic-2026):** el dictado del iPhone
+> (`DictadoNativoService`, toda la app) escucha de corrido, sin reabrir el
+> micrófono a los 4 s, con el reconocedor normal de Apple (el audio va a Apple,
+> como el dictado del teclado) y el del teléfono de respaldo; "Te escucho" sale
+> solo con el micrófono abierto y se ve lo que va entendiendo. Modo cama: respirar
+> juntos, aflojar el cuerpo, relatos, "ayúdame a dormir" de corrido, sonidos por
+> voz, cielo de noche y pantalla que cambia con la hora (`docs/Modo_Cama.md`).
+> Sin probar en iPhone real.
+>
 > **INGLÉS EN 60 DÍAS Y HÁBITOS QUE AGUANTAN (28-dic-2026):** sección Inglés en
 > Vida (`features/idiomas/`), sin IA: 300 frases propias por temas (5 nuevas al
 > día), repaso espaciado con reglas fijas (1, 2, 4, 8, 16, 30 y 60 días), "Repite

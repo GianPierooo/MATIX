@@ -6,8 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima, limaAInstante;
-import '../../eventos/providers/eventos_providers.dart';
-import '../../sueno/application/recuperar_sueno.dart' show primeroDe;
 import '../../sueno/domain/recuperar_sueno.dart' show PrimeroManana;
 import '../application/ambientes_cama.dart';
 import '../application/conversacion_cama.dart';
@@ -17,29 +15,17 @@ import '../../../core/aprender/motor.dart';
 import '../data/lo_aprendido_cama.dart';
 import '../domain/aprendizaje_cama.dart';
 import '../domain/frases_cama.dart';
+import '../domain/guias_cama.dart';
 import '../domain/pantalla_cama.dart';
 import '../domain/sueno_cama.dart';
 import '../../aprender/presentation/lo_que_sabe_screen.dart';
 import 'matix_vivo.dart';
+import 'paisaje_noche.dart';
 
 /// Tonos cálidos sobre negro puro: no encandilan de noche.
 const _ambar = Color(0xFFFFB067);
 const _ambarSuave = Color(0xFFE8A86A);
 const _tenue = Color(0xFF9C7A58);
-
-/// Lo primero de mañana (evento con hora), o null.
-final primeroMananaCamaProvider = FutureProvider.autoDispose<PrimeroManana?>((
-  ref,
-) async {
-  try {
-    final eventos = await ref.watch(eventosProvider.future);
-    final p = ahoraLima();
-    final manana = DateTime(p.year, p.month, p.day + 1);
-    return primeroDe(eventosDelDia(eventos, manana));
-  } catch (_) {
-    return null;
-  }
-});
 
 /// La hora de Lima "de pared" (se cambia en las pruebas).
 final relojCamaProvider = Provider<DateTime Function()>((_) => ahoraLima);
@@ -98,8 +84,7 @@ final pantallaCamaProvider = Provider<PantallaCama>(
   (_) => const PantallaTelefono(),
 );
 
-/// Lo que se ofrece como primer toque: lo aprendido a esta hora o, pasada la
-/// hora de dormir, solo irse a dormir.
+/// Lo primero que se ofrece pasada la hora de dormir.
 const kSugerenciaDormir = 'me voy a dormir';
 
 void abrirModoCama(BuildContext context) => Navigator.of(context).push(
@@ -151,7 +136,18 @@ class _ModoCamaScreenState extends ConsumerState<ModoCamaScreen>
     WidgetsBinding.instance.addObserver(this);
     unawaited(_pantalla.encender());
     _minuto = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted && !_suelta) setState(() {});
+      if (!mounted) return;
+      // Quedó abierto de un día a otro: la hora de dormir, la alarma y lo
+      // primero que viene se leen otra vez.
+      final ahora = limaAInstante(_ahora);
+      final p = ref.read(primeroMananaCamaProvider).valueOrNull;
+      if (ref.read(suenoCamaProvider).valueOrNull?.vieja(ahora) ?? false) {
+        ref.invalidate(suenoCamaProvider);
+        ref.invalidate(primeroMananaCamaProvider);
+      } else if (p != null && p.inicio.isBefore(ahora)) {
+        ref.invalidate(primeroMananaCamaProvider);
+      }
+      if (!_suelta) setState(() {});
     });
     _c.estado.addListener(_alCambiar);
     _programar();
@@ -262,11 +258,23 @@ class _ModoCamaScreenState extends ConsumerState<ModoCamaScreen>
     final aprendidas = ref.watch(sugerenciasCamaProvider);
     final ahora = _ahora;
     final mover = desplazamientoCama(ahora.minute);
-    // Pasada la hora de dormir no se proponen más temas.
-    final tarde = sueno?.pasada(limaAInstante(ahora)) ?? false;
-    final sugerencias = tarde
-        ? const [kSugerenciaDormir]
-        : [for (final h in aprendidas) h.texto];
+    final instante = limaAInstante(ahora);
+    final vieja = sueno?.vieja(instante) ?? false;
+    final dormir = vieja ? null : sueno?.horaDormir;
+    final alarma = vieja ? null : sueno?.alarma;
+    final momento = momentoCama(
+      ahora: instante,
+      hora: ahora.hour,
+      yaDormia: _c.yaDormia,
+      dormir: dormir,
+      alarma: alarma,
+    );
+    final sugerencias = ofrecerCama(
+      momento,
+      yaDormia: _c.yaDormia,
+      aprendidas: [for (final h in aprendidas) h.texto],
+    );
+    final sonido = ref.watch(ambienteCamaSonandoProvider);
 
     return PopScope(
       canPop: false,
@@ -283,22 +291,46 @@ class _ModoCamaScreenState extends ConsumerState<ModoCamaScreen>
                 : brilloCama(
                     dormido: e.oscuro,
                     conversando: e.activa,
+                    guia: e.fase == FaseCama.guia,
+                    madrugada: momento == MomentoCama.madrugada,
                     sinTocar: _atenuado
                         ? kAtenuarTras
                         : DateTime.now().difference(_ultimoToque),
                   );
+            final quieto = !e.activa && (_atenuado || _suelta || e.oscuro);
             Widget contenido = _Contenido(
               estado: e,
               ahora: ahora,
               primero: primero,
-              alarma: sueno?.alarma,
+              alarma: alarma,
+              saludo: saludoCama(momento, dormir: dormir, ahora: instante),
               // Las sugerencias son para empezar: no mientras conversa.
               sugerencias: e.oscuro || e.activa ? const [] : sugerencias,
               mostrarPlata: prefs.mostrarPlata,
-              quieto: !e.activa && (_atenuado || _suelta || e.oscuro),
+              quieto: quieto,
               aviso: _avisoSalir ? kAvisoSalir : null,
               alPedir: _pedir,
             );
+            if (prefs.paisaje) {
+              contenido = Stack(
+                fit: StackFit.expand,
+                clipBehavior: Clip.none,
+                children: [
+                  // Un poco más grande: al moverse no deja ver el borde.
+                  Positioned.fill(
+                    left: -kRadioMovimiento,
+                    right: -kRadioMovimiento,
+                    bottom: -kRadioMovimiento,
+                    child: PaisajeNoche(
+                      avance: avanceNoche(ahora),
+                      sonido: sonido,
+                      quieto: quieto,
+                    ),
+                  ),
+                  contenido,
+                ],
+              );
+            }
             contenido = Transform.translate(offset: mover, child: contenido);
             if (prefs.espejo) {
               contenido = Transform.flip(flipX: true, child: contenido);
@@ -388,6 +420,7 @@ class _Contenido extends StatelessWidget {
     required this.ahora,
     required this.primero,
     required this.alarma,
+    required this.saludo,
     required this.sugerencias,
     required this.mostrarPlata,
     required this.quieto,
@@ -399,6 +432,9 @@ class _Contenido extends StatelessWidget {
   final DateTime ahora;
   final PrimeroManana? primero;
   final DateTime? alarma;
+
+  /// Lo que se lee en reposo en vez de la ayuda de siempre.
+  final String? saludo;
   final List<String> sugerencias;
   final bool mostrarPlata;
   final bool quieto;
@@ -419,7 +455,9 @@ class _Contenido extends StatelessWidget {
           sinMovimiento: sinMovimiento,
         );
         Widget charla(double letra) => _Charla(
-          estado: estado,
+          estado: saludo != null && !estado.activa && estado.matix == kAyudaCama
+              ? estado.copyWith(matix: saludo)
+              : estado,
           mostrarPlata: mostrarPlata,
           letra: letra,
           aviso: aviso,
@@ -458,6 +496,7 @@ class _Contenido extends StatelessWidget {
                 SizedBox(width: h * 0.04),
                 _MatixConNombre(
                   fase: estado.fase,
+                  inhala: estado.inhala,
                   size: (h * 0.62).clamp(0.0, box.maxWidth * 0.34).toDouble(),
                   letra: h * 0.055,
                   quieto: quieto,
@@ -503,6 +542,7 @@ class _Contenido extends StatelessWidget {
                 child: Center(
                   child: _MatixConNombre(
                     fase: estado.fase,
+                    inhala: estado.inhala,
                     size: matix,
                     letra: w * 0.045,
                     quieto: quieto,
@@ -522,12 +562,14 @@ class _Contenido extends StatelessWidget {
 class _MatixConNombre extends StatelessWidget {
   const _MatixConNombre({
     required this.fase,
+    required this.inhala,
     required this.size,
     required this.letra,
     required this.quieto,
   });
 
   final FaseCama fase;
+  final bool? inhala;
   final double size;
   final double letra;
   final bool quieto;
@@ -538,7 +580,7 @@ class _MatixConNombre extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        MatixVivo(fase: fase, size: size, quieto: quieto),
+        MatixVivo(fase: fase, size: size, quieto: quieto, inhala: inhala),
         Text(
           a.nombre,
           style: TextStyle(
@@ -574,6 +616,9 @@ class _Reloj extends StatelessWidget {
     final hp = p == null
         ? null
         : horaGrande(p.inicio.toUtc().subtract(const Duration(hours: 5)));
+    final esHoy =
+        p != null &&
+        p.inicio.toUtc().subtract(const Duration(hours: 5)).day == ahora.day;
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -609,7 +654,7 @@ class _Reloj extends StatelessWidget {
         if (p != null && hp != null) ...[
           SizedBox(height: letra * 0.6),
           Text(
-            'Mañana ${hp.hora.replaceAll(':00', '')} ${hp.ampm}',
+            '${esHoy ? 'Hoy' : 'Mañana'} ${hp.hora.replaceAll(':00', '')} ${hp.ampm}',
             style: TextStyle(color: _ambarSuave, fontSize: letra),
           ),
           // El título en una línea: si es largo, se achica en vez de partirse.
@@ -655,8 +700,12 @@ class _Charla extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = estado;
     String plata(String t) => mostrarPlata ? t : ocultarPlata(t);
-    final texto = aviso ?? plata(e.matix);
-    final oido = e.dijiste.isNotEmpty && e.activa ? plata(e.dijiste) : '';
+    // Mientras hablas se ve en grande lo que va entendiendo.
+    final enVivo = e.fase == FaseCama.escuchando && e.dijiste.isNotEmpty;
+    final texto = aviso ?? plata(enVivo ? e.dijiste : e.matix);
+    final oido = !enVivo && e.dijiste.isNotEmpty && e.activa
+        ? plata(e.dijiste)
+        : '';
     return Column(
       children: [
         SizedBox(
@@ -680,7 +729,8 @@ class _Charla extends StatelessWidget {
               children: [...previos, ?actual],
             ),
             child: LayoutBuilder(
-              key: ValueKey(texto),
+              // En vivo cambia a cada palabra: sin fundir cada vez.
+              key: ValueKey(enVivo ? 'en vivo' : texto),
               builder: (context, c) {
                 // Las respuestas largas bajan la letra hasta entrar enteras
                 // en vez de cortarse (medido, no por cantidad de letras).
@@ -734,30 +784,38 @@ class _Sugerencias extends StatelessWidget {
       duration: sinMovimiento
           ? Duration.zero
           : const Duration(milliseconds: 300),
-      child: Center(
-        child: SingleChildScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final t in lista)
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _ambarSuave,
-                    side: const BorderSide(color: _tenue),
-                    shape: const StadiumBorder(),
+      // Si no entran en su espacio se achican: nunca salen cortadas.
+      child: LayoutBuilder(
+        builder: (context, c) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: c.maxWidth),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final t in lista)
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _ambarSuave,
+                      side: const BorderSide(color: _tenue),
+                      shape: const StadiumBorder(),
+                      // Dos filas tienen que entrar enteras en su espacio.
+                      minimumSize: const Size(0, 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () => alPedir(t),
+                    child: Text(
+                      t,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: letra),
+                    ),
                   ),
-                  onPressed: () => alPedir(t),
-                  child: Text(
-                    t,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: letra),
-                  ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -805,6 +863,15 @@ class _AjustesCama extends ConsumerWidget {
               ),
               value: prefs.mostrarPlata,
               onChanged: (v) => g(prefs.copyWith(mostrarPlata: v)),
+            ),
+            SwitchListTile(
+              title: const Text('Cielo de noche', style: t),
+              subtitle: const Text(
+                'Estrellas, luna y lo que suena, muy tenue.',
+                style: s,
+              ),
+              value: prefs.paisaje,
+              onChanged: (v) => g(prefs.copyWith(paisaje: v)),
             ),
             Consumer(
               builder: (context, ref, _) {

@@ -18,6 +18,10 @@ class _Oido extends Fake implements SpeechToText {
   bool permiso = true;
   Completer<void>? preguntaPermiso;
   int cancelados = 0;
+  final pausas = <Duration>[];
+
+  @override
+  void changePauseFor(Duration pauseFor) => pausas.add(pauseFor);
   final opciones = <SpeechListenOptions>[];
   SpeechResultListener? _oye;
   @override
@@ -327,6 +331,99 @@ void main() {
       expect(await d.iniciarSesion(), isTrue);
       expect(o.opciones.single.localeId, 'es_PE');
       await d.cancelarSesion();
+    });
+  });
+
+  group('iPhone', () {
+    DictadoNativoService iphone(_Oido o) =>
+        DictadoNativoService(stt: o, iphone: true);
+
+    test('escucha de corrido con el oído normal, sin reabrir', () async {
+      final o = _Oido();
+      final d = iphone(o);
+      final texto = d.escuchar();
+      expect(d.oyendo.value, isFalse, reason: 'aún no abre el micrófono');
+      await _espera(20);
+      expect(d.oyendo.value, isTrue);
+      expect(o.opciones.single.onDevice, isFalse);
+      expect(o.opciones.single.pauseFor, DictadoNativoService.paraEmpezar);
+      o.dice(['qué tengo']);
+      o.dice(['qué tengo mañana']);
+      expect(o.pausas, [d.calla], reason: 'una vez, con la primera palabra');
+      o.dice(['qué tengo mañana'], fin: true);
+      expect(await texto, 'qué tengo mañana');
+      expect(o.opciones, hasLength(1));
+      expect(d.oyendo.value, isFalse);
+    });
+
+    test('callado: termina sin abrirlo de nuevo', () async {
+      final o = _Oido();
+      final texto = iphone(o).escuchar();
+      await _espera(20);
+      o.falla('error_no_match');
+      expect(await texto, '');
+      expect(o.opciones, hasLength(1));
+    });
+
+    test('si falla el oído prueba el otro; si no, lo dice', () async {
+      final o = _Oido();
+      final d = iphone(o);
+      final texto = d.escuchar();
+      await _espera(20);
+      o.falla('error_unknown (300)');
+      await _espera(350);
+      expect(o.opciones.last.onDevice, isTrue);
+      o.falla('error_assets_not_installed');
+      expect(await texto, '');
+      expect(d.fin, FinDictado.sinInternet);
+      // La próxima vuelve a empezar por el normal.
+      final otra = d.escuchar();
+      await _espera(20);
+      expect(o.opciones.last.onDevice, isFalse);
+      o.dice(['hola'], fin: true);
+      expect(await otra, 'hola');
+    });
+
+    test('un error con algo ya dicho no lo pierde', () async {
+      final o = _Oido();
+      final texto = iphone(o).escuchar();
+      await _espera(20);
+      o.dice(['comprar pan']);
+      o.falla('error_unknown (300)');
+      expect(await texto, 'comprar pan');
+    });
+
+    test('dictado apagado en Ajustes lo dice', () async {
+      final o = _Oido();
+      final d = iphone(o);
+      final texto = d.escuchar();
+      await _espera(20);
+      o.falla('error_speech_recognizer_disabled');
+      await _espera(350);
+      o.falla('error_speech_recognizer_disabled');
+      expect(await texto, '');
+      expect(d.fin, FinDictado.dictadoApagado);
+    });
+
+    test('empezar tiene su tiempo; ya hablando, otro más largo', () async {
+      final o = _Oido();
+      final d = iphone(o);
+      final texto = d.escuchar(
+        limite: const Duration(seconds: 7),
+        siHabla: const Duration(seconds: 50),
+      );
+      await _espera(20);
+      expect(o.opciones.single.pauseFor, const Duration(seconds: 7));
+      expect(o.opciones.single.listenFor, const Duration(seconds: 50));
+      o.dice(['ya'], fin: true);
+      expect(await texto, 'ya');
+    });
+
+    test('el idioma: el es-PE del iPhone no sabe dictar', () {
+      String? e(List<String> l) =>
+          DictadoNativoService.elegirIdioma(l, iphone: true);
+      expect(e(['es-PE', 'es-MX', 'es-419']), 'es-419');
+      expect(e(['es-PE', 'en-US']), 'es-419');
     });
   });
 

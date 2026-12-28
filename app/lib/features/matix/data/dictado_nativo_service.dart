@@ -14,9 +14,10 @@ import '../../asistente/entender/alternativas.dart';
 enum FinDictado {
   sinPermiso('Falta el permiso del micrófono. Actívalo en los ajustes del teléfono.'),
   sinReconocedor('Este teléfono no tiene el dictado activo. Revisa la app de Google o escríbelo.'),
-  sinInternet('El dictado se quedó sin internet. Escríbelo, o descarga el español en el dictado de Google.'),
+  sinInternet('El dictado se quedó sin internet. Escríbelo o prueba en un rato.'),
   interrumpido('Se cortó el dictado. Revisa si quedó completo.'),
   tope('Paré porque ya iba minuto y medio. Toca el micrófono y sigue.'),
+  dictadoApagado('El dictado del iPhone está apagado. Préndelo en Ajustes, General, Teclado, Activar dictado.'),
   cancelado('');
 
   const FinDictado(this.aviso);
@@ -34,6 +35,12 @@ enum FinDictado {
 ///   Termina cuando de verdad no se dice nada más.
 /// - De las versiones que da el reconocedor se queda con la que mejor se
 ///   entiende.
+/// - En el iPhone es distinto: Apple no corta en las pausas, y abrir el
+///   micrófono otra vez hace que el cierre del oído anterior apague al nuevo.
+///   Ahí se escucha de corrido: un rato largo para empezar y, ya hablando,
+///   [calla] de silencio para terminar. Oye el reconocedor normal de Apple
+///   (el de adentro del teléfono falla callado si no tiene el español); si
+///   ese falla, se prueba el otro una vez.
 /// - Con la app fuera de pantalla no se queda escuchando: vale lo oído.
 class DictadoNativoService with WidgetsBindingObserver {
   DictadoNativoService({
@@ -43,7 +50,11 @@ class DictadoNativoService with WidgetsBindingObserver {
     Future<bool> Function()? oyeSinRed,
     this.otroIdioma,
     this.unaFrase = false,
-  }) : _palabras = palabras,
+    this.calla = const Duration(seconds: 4),
+    bool? iphone,
+  }) : _iphone =
+           iphone ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS),
+       _palabras = palabras,
        _oyeSinRed =
            oyeSinRed ?? (() => SpeechToTextPlatform.instance.hasOnDeviceSupport()),
        _stt = stt ?? SpeechToText(),
@@ -56,6 +67,20 @@ class DictadoNativoService with WidgetsBindingObserver {
 
   /// Termina apenas se calla, sin esperar por si sigue (una frase y ya).
   final bool unaFrase;
+
+  /// En el iPhone: cuánto silencio, ya con algo dicho, da por terminado.
+  final Duration calla;
+  final bool _iphone;
+
+  /// En el iPhone: cuánto espera la primera palabra.
+  static const paraEmpezar = Duration(seconds: 10);
+
+  /// Apple corta cada dictado cerca del minuto: pasado esto, se sigue.
+  static const _largoApple = Duration(seconds: 50);
+
+  /// El micrófono ya está abierto DE VERDAD: recién ahora se puede decir "te
+  /// escucho".
+  final ValueNotifier<bool> oyendo = ValueNotifier(false);
 
   /// Sus nombres y palabras, para que el reconocedor los espere.
   final List<String> Function()? _palabras;
@@ -127,11 +152,22 @@ class DictadoNativoService with WidgetsBindingObserver {
   Timer? _vigia;
   bool _cerrando = false;
   DateTime _tope = DateTime(0);
+  Duration _limite = Duration.zero;
+  Duration? _siHabla;
+  bool _hablo = false;
 
   Future<bool> _asegurarInit() async {
     if (_inicializado) return true;
     try {
-      _inicializado = await _stt.initialize(onError: (_) {}, onStatus: (_) {});
+      _inicializado = await _stt.initialize(
+        onError: (_) {},
+        onStatus: (_) {},
+        // Cuánto se espera la versión final tras callarse: ya se tiene la
+        // que se fue oyendo.
+        finalTimeout: _iphone
+            ? const Duration(seconds: 1)
+            : SpeechToText.defaultFinalTimeout,
+      );
       final p = await SharedPreferences.getInstance();
       _enTelefono = !(p.getBool(_kSinLocal) ?? false);
       if (_inicializado && !_idiomaVisto && otroIdioma == null) {
@@ -143,7 +179,7 @@ class DictadoNativoService with WidgetsBindingObserver {
             const Duration(milliseconds: 1500),
           ))
             l.localeId,
-        ]);
+        ], iphone: _iphone);
       }
     } catch (_) {
       // Sin saber los idiomas igual se puede escuchar en el del sistema.
@@ -152,12 +188,13 @@ class DictadoNativoService with WidgetsBindingObserver {
   }
 
   /// es-PE, luego un español de América, luego cualquiera. null = no se sabe:
-  /// se pide es-PE y el teléfono decide.
+  /// se pide es-PE y el teléfono decide. El iPhone pone su idioma primero en
+  /// la lista aunque no sepa dictarlo: el es-PE no lo tiene, se usa es-419.
   @visibleForTesting
-  static String? elegirIdioma(List<String> hay) {
+  static String? elegirIdioma(List<String> hay, {bool iphone = false}) {
     String plano(String s) => s.toLowerCase().replaceAll('_', '-');
     for (final q in [
-      'es-pe',
+      if (!iphone) 'es-pe',
       'es-419',
       'es-us',
       'es-mx',
@@ -170,19 +207,22 @@ class DictadoNativoService with WidgetsBindingObserver {
       }
     }
     for (final h in hay) {
+      if (iphone && plano(h) == 'es-pe') continue;
       if (plano(h).split('-').first == 'es') return h;
     }
-    return null;
+    return iphone ? 'es-419' : null;
   }
 
   /// ¿Hay reconocedor nativo disponible en este dispositivo?
   Future<bool> disponible() => _asegurarInit();
 
-  /// Escucha hasta que se calla y devuelve lo dicho ('' si nada).
+  /// Escucha hasta que se calla y devuelve lo dicho ('' si nada). Con
+  /// [siHabla], [limite] es solo para empezar: ya hablando, vale el otro.
   Future<String> escuchar({
     Duration limite = const Duration(seconds: 90),
+    Duration? siHabla,
   }) async {
-    if (!await iniciarSesion(limite: limite)) return '';
+    if (!await iniciarSesion(limite: limite, siHabla: siHabla)) return '';
     final s = _sesion;
     if (s == null) return '';
     final t = await s.future;
@@ -194,6 +234,7 @@ class DictadoNativoService with WidgetsBindingObserver {
   /// micrófono ([fin] dice cuál). El texto se recoge con [terminarSesion].
   Future<bool> iniciarSesion({
     Duration limite = const Duration(seconds: 90),
+    Duration? siHabla,
   }) async {
     final pedido = ++_pedido;
     fin = null;
@@ -219,15 +260,25 @@ class DictadoNativoService with WidgetsBindingObserver {
     enVivo.value = '';
     _cerrando = false;
     _rescates = _vacias = 0;
+    _limite = limite;
+    _siHabla = siHabla;
+    _hablo = false;
+    if (_iphone) _enTelefono = false;
     _tope = DateTime.now().add(limite);
     microfonoAbierto.value = true;
     WidgetsBinding.instance.addObserver(this);
-    if (await _arrancar(unaFrase ? pausaExtra : pausa)) return true;
+    if (await _arrancar(_primerSilencio)) return true;
     fin ??= FinDictado.sinReconocedor;
     _acabar();
     _sesion = null;
     return false;
   }
+
+  Duration get _primerSilencio => _iphone
+      ? (_limite < paraEmpezar ? _limite : paraEmpezar)
+      : unaFrase
+      ? pausaExtra
+      : pausa;
 
   /// Salió de la app o entró una llamada a pantalla completa.
   @override
@@ -254,10 +305,16 @@ class DictadoNativoService with WidgetsBindingObserver {
   Future<bool> _arrancar(Duration silencio) async {
     final v = ++_vuelta;
     var cerrada = false;
+    final desde = DateTime.now();
     void cerrar({bool conError = false}) {
       if (cerrada || v != _vuelta) return;
       cerrada = true;
-      unawaited(_cerrarVuelta(conError: conError));
+      unawaited(
+        _cerrarVuelta(
+          conError: conError,
+          cortoApple: DateTime.now().difference(desde) >= _largoApple,
+        ),
+      );
     }
 
     void vigilar() {
@@ -268,6 +325,24 @@ class DictadoNativoService with WidgetsBindingObserver {
     _stt.errorListener = (e) {
       if (v != _vuelta || cerrada) return;
       final m = e.errorMsg;
+      if (_iphone) {
+        // No oyó nada, o ya tiene lo que dijo: vale lo que hay.
+        if (_hablo || m.contains('no_match')) return cerrar(conError: true);
+        if (_rescates < 1) {
+          cerrada = true;
+          // Si no pudo abrir el micrófono es el mismo oído otra vez; si
+          // falló el oído, el otro.
+          if (!m.contains('listen_failed')) _enTelefono = !_enTelefono;
+          unawaited(_reintentar(silencio));
+          return;
+        }
+        fin = m.contains('disabled')
+            ? FinDictado.dictadoApagado
+            : m.contains('listen_failed')
+            ? FinDictado.interrumpido
+            : FinDictado.sinInternet;
+        return cerrar(conError: true);
+      }
       // El idioma no está descargado: se usa el reconocedor de siempre y no
       // se vuelve a intentar.
       if (_enTelefono && m.contains('language')) {
@@ -312,6 +387,7 @@ class DictadoNativoService with WidgetsBindingObserver {
         onResult: (r) {
           if (v != _vuelta || cerrada) return;
           vigilar();
+          if (r.recognizedWords.trim().isNotEmpty) _empezoAHablar();
           if (!r.finalResult) {
             _oir(r.recognizedWords);
             return;
@@ -332,15 +408,36 @@ class DictadoNativoService with WidgetsBindingObserver {
           listenMode: ListenMode.dictation,
           cancelOnError: true,
           pauseFor: silencio,
-          listenFor: _queda(),
+          listenFor: _siHabla != null && _siHabla! > _queda()
+              ? _siHabla!
+              : _queda(),
           localeId: otroIdioma ?? _idioma ?? 'es_PE',
           contextualPhrases: suyas,
         ),
       );
+      if (v == _vuelta && !cerrada) oyendo.value = true;
       return true;
     } catch (_) {
+      // El iPhone avisa así cuando ese oído no existe en el teléfono.
+      if (_iphone && _enTelefono && v == _vuelta) {
+        _enTelefono = false;
+        return _arrancar(silencio);
+      }
       return false;
     }
+  }
+
+  /// La primera palabra: desde aquí manda cuánto se calla, no cuánto demoró
+  /// en empezar.
+  void _empezoAHablar() {
+    if (_hablo) return;
+    _hablo = true;
+    final h = _siHabla;
+    if (h != null) _tope = DateTime.now().add(h);
+    if (!_iphone) return;
+    try {
+      _stt.changePauseFor(calla);
+    } catch (_) {}
   }
 
   static int _cuantas(String s) =>
@@ -419,7 +516,10 @@ class DictadoNativoService with WidgetsBindingObserver {
   /// Terminó una vuelta. Si dijo algo, se escucha otra vez por si sigue; si
   /// no dijo nada más, se acabó. Al empezar se perdona un silencio: tocó el
   /// micrófono y está pensando.
-  Future<void> _cerrarVuelta({bool conError = false}) async {
+  Future<void> _cerrarVuelta({
+    bool conError = false,
+    bool cortoApple = false,
+  }) async {
     final dijo = _parcial.trim();
     if (dijo.isNotEmpty) _trozos.add(dijo);
     _parcial = '';
@@ -429,6 +529,12 @@ class DictadoNativoService with WidgetsBindingObserver {
       return _acabar();
     }
     if (unaFrase && dijo.isNotEmpty) return _acabar();
+    if (_iphone) {
+      if (_cerrando || fin != null || dijo.isEmpty || !cortoApple) {
+        return _acabar();
+      }
+      return _seguir(calla);
+    }
     final piensa = dijo.isEmpty && _trozos.isEmpty && _vacias++ == 0;
     if (_cerrando || fin != null || dijo.isEmpty && !piensa) return _acabar();
     // Tras un error el complemento cancela lo suyo un instante después, y se
@@ -442,6 +548,7 @@ class DictadoNativoService with WidgetsBindingObserver {
 
   void _acabar() {
     _vigia?.cancel();
+    oyendo.value = false;
     _publicar();
     if (identical(_duenio, this)) {
       _duenio = null;

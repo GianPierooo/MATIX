@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/features/modo_cama/application/ambientes_cama.dart';
 import 'package:matix/features/modo_cama/application/conversacion_cama.dart';
 import 'package:matix/features/modo_cama/application/puertos_cama.dart';
 import 'package:matix/features/modo_cama/domain/pantalla_cama.dart'
@@ -416,6 +417,119 @@ void main() {
       panel: const Size(844, 390),
       columnas: 2,
       nombre: 'lamina_modo_cama_horizontal',
+    );
+  });
+
+  testWidgets('la noche: guía, en vivo, madrugada y mañana', (tester) async {
+    Future<void> foto(
+      String nombre,
+      DateTime ahora,
+      EstadoCama e, {
+      String? sonido,
+      Size tam = const Size(390, 844),
+      String? texto,
+    }) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = tam;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final k = GlobalKey();
+      final esc = _Escena(const []);
+      final p = PuertosCama(
+        oido: esc.oido,
+        voz: esc.voz,
+        preguntar: (_) async => const RespuestaCama(''),
+        meVoyADormir: () async {},
+        guardarCierre: (_, _) async {},
+        anotar: (_) async {},
+        sueno: () async => SuenoCama(
+          horaDormir: DateTime.utc(2026, 12, 27, 3), // 10 pm
+          alarma: DateTime.utc(2026, 12, 27, 11),
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            puertosCamaProvider.overrideWithValue(p),
+            pantallaCamaProvider.overrideWithValue(FakePantalla()),
+            primeroMananaCamaProvider.overrideWith((_) async => _manana),
+            relojCamaProvider.overrideWithValue(() => ahora),
+            ambienteCamaSonandoProvider.overrideWithValue(sonido),
+            conversacionCamaProvider.overrideWith((_) => _enFase(e)),
+          ],
+          child: MaterialApp(
+            theme: _tema,
+            debugShowCheckedModeBanner: false,
+            home: RepaintBoundary(key: k, child: const ModoCamaScreen()),
+          ),
+        ),
+      );
+      await _cargarImagenes(tester);
+      await tester.pump(const Duration(seconds: 3));
+      expect(tester.takeException(), isNull, reason: nombre);
+      if (texto != null) {
+        expect(find.textContaining(texto), findsOneWidget, reason: nombre);
+      }
+      await _capturar(tester, k, nombre);
+      await _cerrar(tester);
+    }
+
+    const ayuda = EstadoCama(matix: kAyudaCama);
+    await foto(
+      'noche_cerca',
+      DateTime(2026, 12, 26, 21, 40),
+      ayuda,
+      sonido: 'noche',
+      texto: 'Te quedan 20 minutos',
+    );
+    await foto(
+      'noche_tarde',
+      DateTime(2026, 12, 26, 22, 30),
+      ayuda,
+      sonido: 'lluvia',
+      texto: 'cuéntame algo',
+    );
+    await foto(
+      'noche_respira',
+      DateTime(2026, 12, 26, 22, 35),
+      const EstadoCama(fase: FaseCama.guia, matix: 'Toma aire', inhala: true),
+      sonido: 'mar',
+      texto: 'Toma aire',
+    );
+    await foto(
+      'noche_en_vivo',
+      DateTime(2026, 12, 26, 22, 10),
+      const EstadoCama(
+        fase: FaseCama.escuchando,
+        dijiste: 'acuérdame mañana de comprar pan',
+      ),
+      texto: 'acuérdame mañana',
+    );
+    await foto(
+      'noche_madrugada',
+      DateTime(2026, 12, 27, 3, 10),
+      ayuda,
+      texto: 'Todavía es de noche',
+    );
+    await foto(
+      'noche_manana',
+      DateTime(2026, 12, 27, 6, 20),
+      ayuda,
+      texto: 'Hoy 9 am',
+    );
+    await foto(
+      'noche_techo',
+      DateTime(2026, 12, 26, 22, 30),
+      ayuda,
+      sonido: 'mar',
+      tam: const Size(844, 390),
+    );
+    // Teléfono chico.
+    await foto(
+      'noche_chico',
+      DateTime(2026, 12, 26, 22, 30),
+      ayuda,
+      tam: const Size(360, 640),
     );
   });
 

@@ -70,6 +70,14 @@ void main() {
       expect(m.venceEn, DateTime.utc(2026, 12, 11, 22));
     });
 
+    test('"el jueves" dicho un jueves: el que viene, no sin fecha', () {
+      final c = interpretarCaptura('enviar avance el jueves', ahora);
+      expect(c.titulo, 'enviar avance');
+      expect(c.venceEn, DateTime.utc(2026, 12, 17, 14));
+      final h = interpretarCaptura('enviar avance el jueves a las 5pm', ahora);
+      expect(h.venceEn, DateTime.utc(2026, 12, 10, 22), reason: 'aún es hoy');
+    });
+
     test('sin fecha: solo título', () {
       final c = interpretarCaptura('comprar leche', ahora);
       expect(c.titulo, 'comprar leche');

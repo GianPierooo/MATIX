@@ -43,7 +43,12 @@ class FakeOido implements OidoCama {
   bool escuchoMientrasHablaba = false;
 
   @override
-  Future<Oido> escuchar(Duration limite) {
+  Future<Oido> escuchar(
+    Duration limite, {
+    void Function()? alAbrir,
+    void Function(String texto)? alOir,
+  }) {
+    alAbrir?.call();
     if (voz.hablando) escuchoMientrasHablaba = true;
     limites.add(limite);
     if (cola.isEmpty) return Future.value(const OidoTexto(''));

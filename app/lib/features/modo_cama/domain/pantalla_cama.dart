@@ -12,6 +12,11 @@ const double kBrilloNormal = 1;
 const double kBrilloAtenuado = 0.35;
 const double kBrilloDormido = 0.08;
 
+/// Mientras respira o escucha un relato (con los ojos cerrados) y al tocarla
+/// de madrugada: que se vea sin encandilar.
+const double kBrilloGuia = 0.45;
+const double kBrilloMadrugada = 0.6;
+
 /// Cuánto se mueve el contenido, en píxeles, para no quemar la pantalla.
 const double kRadioMovimiento = 12;
 
@@ -29,10 +34,14 @@ double brilloCama({
   required bool dormido,
   required bool conversando,
   required Duration sinTocar,
+  bool guia = false,
+  bool madrugada = false,
 }) {
+  if (guia) return kBrilloGuia;
   if (conversando) return kBrilloNormal;
   if (dormido) return kBrilloDormido;
-  return sinTocar >= kAtenuarTras ? kBrilloAtenuado : kBrilloNormal;
+  if (sinTocar >= kAtenuarTras) return kBrilloAtenuado;
+  return madrugada ? kBrilloMadrugada : kBrilloNormal;
 }
 
 /// "10:42" y "pm" aparte, para la hora grande.
@@ -51,6 +60,14 @@ const _dias = [
   'sábado',
   'domingo',
 ];
+
+/// Cuánto va de la noche (7 pm a 7 am), de 0 a 1; null de día.
+double? avanceNoche(DateTime limaPared) {
+  final h = limaPared.hour;
+  if (h >= 7 && h < 19) return null;
+  final m = ((h + 24 - 19) % 24) * 60 + limaPared.minute;
+  return m / 720;
+}
 
 /// "viernes 26".
 String fechaCama(DateTime limaPared) =>

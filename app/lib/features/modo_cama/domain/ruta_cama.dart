@@ -5,6 +5,8 @@ library;
 
 import '../../asistente/entender/entender.dart';
 import 'frases_cama.dart';
+import 'guias_cama.dart' show GuiaCama;
+import 'sonido_dicho.dart';
 
 enum RutaCama {
   cerrar,
@@ -28,12 +30,31 @@ enum RutaCama {
 
   /// "borra la tarea de...": en el Modo cama solo se borra lo último dictado.
   borrarOtra,
+
+  /// "respira conmigo", "relájame", "cuéntame algo".
+  guia,
+
+  /// "no puedo dormir": ofrece las tres.
+  desvelo,
+
+  /// "ayúdame a dormir": lo de mañana, vaciar la cabeza, buenas noches y
+  /// respirar, de corrido.
+  rutina,
+
+  /// "pon lluvia", "apaga el sonido en media hora".
+  sonido,
   asistente,
 }
 
 /// La ruta y, para el asistente, la frase que se le pasa (a veces dicha de
 /// otra forma: "me despierto a las 7" va como "despiértame mañana a las 7").
-typedef Ruta = ({RutaCama tipo, String frase, Cosa? cosa});
+typedef Ruta = ({
+  RutaCama tipo,
+  String frase,
+  Cosa? cosa,
+  GuiaCama? guia,
+  SonidoDicho? sonido,
+});
 
 /// Muletillas de noche que no cambian la orden: "oye ya", "pe", "causa",
 /// "porfa", "nomás". Y palabras repetidas ("para para").
@@ -97,6 +118,36 @@ final _reRecordar = RegExp(
   r'^(?:acuerdame|recuerdame|anota|anotame|apunta|apuntame|no me dejes olvidar|no te olvides de recordarme|avisame)\b',
 );
 
+final _reRespirar = RegExp(
+  r'^(?:quiero |vamos a |ayudame a |hagamos (?:una |la )?|haz (?:una |la )?|empieza (?:la )?)?(?:respira|respirar|respiremos|respiramos|respiracion|respiraciones|ejercicio de respiracion)(?: conmigo| juntos| contigo| profundo| un rato| para dormir)*$',
+);
+final _reCuerpo = RegExp(
+  r'^(?:quiero |ayudame a |necesito )?(?:relaja|relajar|relajame|relajarme|relajemos|relajacion|aflojame|aflojar|aflojemos)(?: (?:mi|el|con el|todo el) cuerpo| los musculos| un poco| un rato| para dormir)*$',
+);
+final _reRelato = RegExp(
+  r'^(?:(?:cuentame|cuenta|leeme|dime|quiero|ponme|pon) )?(?:(?:un|una|otro|otra|el|la) )?(?:cuento|cuentito|historia|historita|relato)(?: (?:para dormir|tranquil[oa]|cort[oa]|aburrid[oa]))*$|^(?:cuentame|leeme) (?:algo|otr[oa]|un[oa])(?: (?:para dormir|tranquilo|bonito))*$',
+);
+final _reDesvelo = RegExp(
+  r'^(?:(?:otra vez|sigo|todavia|aun) )?(?:no (?:puedo|logro|consigo) (?:dormir|dormirme|conciliar el sueno)|no me (?:puedo dormir|duermo|da sueno|viene el sueno)|no tengo sueno|estoy (?:desvelado|despierto)|sigo (?:despierto|desvelado)|sin sueno|tengo insomnio)(?: todavia| aun| otra vez| de nuevo)*$',
+);
+final _reRutina = RegExp(
+  r'^(?:ayudame|acompaname|preparame) (?:a|para) (?:dormir|dormirme|descansar)$|^(?:hazme dormir|(?:haz(?:me)? |hagamos |empieza |vamos con )?(?:la |mi )?rutina (?:de (?:la )?noche|de dormir|para dormir|nocturna))$',
+);
+
+GuiaCama? _guia(String m) {
+  if (_reRespirar.hasMatch(m)) return GuiaCama.respirar;
+  if (_reCuerpo.hasMatch(m)) return GuiaCama.cuerpo;
+  if (_reRelato.hasMatch(m)) return GuiaCama.relato;
+  return null;
+}
+
+/// "me desperté" a secas: de madrugada es desvelo; de día va al asistente,
+/// que anota a qué hora despertó.
+bool _desvelo(String m, DateTime ahora) =>
+    _reDesvelo.hasMatch(m) ||
+    (ahora.hour < 5 &&
+        RegExp(r'^me desperte(?: otra vez| de nuevo)?$').hasMatch(m));
+
 bool _guardable(Cosa c) =>
     c.monto == null &&
     (c.tipo == TipoCosa.tarea ||
@@ -111,7 +162,8 @@ final _rePlata = RegExp(
 /// [ahora]: hora de pared de Lima.
 Ruta rutaCama(String dicho, DateTime ahora) {
   final n = sinLlamadoCama(planoCama(dicho));
-  Ruta solo(RutaCama t) => (tipo: t, frase: dicho, cosa: null);
+  Ruta solo(RutaCama t) =>
+      (tipo: t, frase: dicho, cosa: null, guia: null, sonido: null);
   if (n.isEmpty) return solo(RutaCama.cerrar);
   final m = sinMuletillas(n);
   // El porqué se quita para bajar, subir, despacio o cerrar, no para "para"
@@ -119,6 +171,28 @@ Ruta rutaCama(String dicho, DateTime ahora) {
   final mp = sinMuletillas(sinPorque(m));
   bool es(RegExp re, {bool porque = false}) =>
       re.hasMatch(n) || re.hasMatch(m) || (porque && re.hasMatch(mp));
+  final sonido = sonidoDicho(n) ?? sonidoDicho(m);
+  if (sonido != null) {
+    return (
+      tipo: RutaCama.sonido,
+      frase: dicho,
+      cosa: null,
+      guia: null,
+      sonido: sonido,
+    );
+  }
+  if (es(_reRutina)) return solo(RutaCama.rutina);
+  final guia = _guia(n) ?? _guia(m);
+  if (guia != null) {
+    return (
+      tipo: RutaCama.guia,
+      frase: dicho,
+      cosa: null,
+      guia: guia,
+      sonido: null,
+    );
+  }
+  if (_desvelo(n, ahora) || _desvelo(m, ahora)) return solo(RutaCama.desvelo);
   if (es(_reParar)) return solo(RutaCama.parar);
   if (es(_reRepetir)) return solo(RutaCama.repetir);
   if (es(_reBajar, porque: true)) return solo(RutaCama.bajar);
@@ -148,15 +222,34 @@ Ruta rutaCama(String dicho, DateTime ahora) {
       cs.single.tipo == TipoCosa.alarma &&
       cs.single.conHora &&
       cs.single.inicio != null) {
-    return (tipo: RutaCama.alarma, frase: frase, cosa: cs.single);
+    return (
+      tipo: RutaCama.alarma,
+      frase: frase,
+      cosa: cs.single,
+      guia: null,
+      sonido: null,
+    );
   }
-  if (d != null) return (tipo: RutaCama.asistente, frase: frase, cosa: null);
+  if (d != null)
+    return (
+      tipo: RutaCama.asistente,
+      frase: frase,
+      cosa: null,
+      guia: null,
+      sonido: null,
+    );
   final pide = _reRecordar.hasMatch(n) || _reRecordar.hasMatch(m);
   if (cs.length == 1 &&
       _guardable(cs.single) &&
       !_rePlata.hasMatch(n) &&
       (pide || cs.single.segura)) {
-    return (tipo: RutaCama.recordar, frase: dicho, cosa: cs.single);
+    return (
+      tipo: RutaCama.recordar,
+      frase: dicho,
+      cosa: cs.single,
+      guia: null,
+      sonido: null,
+    );
   }
   return solo(RutaCama.asistente);
 }

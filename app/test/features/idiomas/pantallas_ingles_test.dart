@@ -127,7 +127,7 @@ class _Oido extends Fake implements DictadoNativoService {
   @override
   final enVivo = ValueNotifier('');
   @override
-  Future<String> escuchar({Duration limite = Duration.zero}) async => oye;
+  Future<String> escuchar({Duration limite = Duration.zero, Duration? siHabla}) async => oye;
   @override
   Future<String> terminarSesion({Duration espera = Duration.zero}) async => '';
 }
