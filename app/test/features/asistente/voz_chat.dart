@@ -32,6 +32,9 @@ import 'package:matix/features/ejercicio/data/ejercicio_repository.dart';
 import 'package:matix/features/ejercicio/domain/sesion.dart';
 import 'package:matix/features/finanzas/domain/catalogo_finanzas.dart';
 import 'package:matix/features/matix/data/matix_chat_repository.dart';
+import 'package:matix/features/asistente/habitos/habitos_voz.dart';
+import 'package:matix/features/metas/data/metas_repository.dart';
+import 'package:matix/features/metas/domain/meta.dart';
 import 'package:matix/features/sueno/data/sueno_repository.dart';
 import 'package:matix/features/sueno/domain/registro_sueno.dart';
 import 'package:flutter_test/flutter_test.dart' show Fake;
@@ -126,6 +129,64 @@ class MemAprendizaje extends Fake implements AprendizajeRemoto {
   Future<void> borrarAlias(AliasAprendido a) async => m.remove(a.id);
   @override
   Future<void> anotarNoEntendido(String f, String n, int veces) async {}
+}
+
+/// Hábitos diarios de prueba: qué marcó, a qué hora avisan y qué abrió.
+class HabitosDia extends Fake implements MetasGeneralesRepository {
+  static const _suyos = [
+    ('ingles', 'Inglés, 10 minutos al día', '5 frases', 21 * 60),
+    ('leer', 'Leer 20 minutos', '1 página', 22 * 60),
+    ('meditar', 'Meditar', null, 7 * 60),
+    ('estirar', 'Estirar', '2 minutos', null),
+  ];
+  final _marcas = <String, AvanceMeta>{};
+  final horas = <String, String>{};
+  String? abierto;
+  int _n = 0;
+
+  List<({String clave, String dia, bool minimo})> get hechos => [
+    for (final a in _marcas.values)
+      (clave: a.metaId, dia: diaIso(a.fecha), minimo: a.nota == 'Lo mínimo'),
+  ];
+
+  @override
+  Future<List<MetaCompleta>> listar() async => [
+    for (final (id, t, min, aviso) in _suyos)
+      MetaCompleta(
+        Meta(
+          id: id,
+          titulo: t,
+          tipo: TipoMeta.habito,
+          inicio: DateTime.utc(2026, 12, 1),
+          clave: id == 'ingles' ? id : null,
+          versionMinima: min,
+          avisoMinuto: minutoDesdeHora(horas[id]) ?? aviso,
+        ),
+        [for (final a in _marcas.values) if (a.metaId == id) a],
+        const [],
+      ),
+  ];
+
+  @override
+  Future<String> registrarAvance(String metaId, {required DateTime dia, double cantidad = 1, String? nota}) async {
+    final id = 'av${++_n}';
+    _marcas[id] = AvanceMeta(id: id, metaId: metaId, fecha: dia, nota: nota);
+    return id;
+  }
+
+  @override
+  Future<void> borrarAvance(String id) async => _marcas.remove(id);
+
+  @override
+  Future<void> actualizar(String id, Map<String, dynamic> cambios) async {
+    final h = cambios['aviso_hora'] as String?;
+    final antes = _suyos.firstWhere((s) => s.$1 == id).$4;
+    if (h == null || minutoDesdeHora(h) == antes) {
+      horas.remove(id);
+    } else {
+      horas[id] = h;
+    }
+  }
 }
 
 class MundoVoz {
@@ -224,6 +285,7 @@ class MundoVoz {
               ],
               quitarAvisosPago: (id) async => avisosPago.remove(id),
             ),
+      habitosVoz: HabitosVoz(metas: habitosDia.listar, repo: () => habitosDia),
       datosAreas: () async => DatosAreas(
         arbol: ArbolCategorias(await CuentasVoz().listarCategorias()),
         cuentas: await CuentasVoz().listarCuentas(),
@@ -287,6 +349,7 @@ class MundoVoz {
   final avisosPago = <String, List<DateTime>>{};
   final ejercicio = MemEjercicio();
   final alarmas = <DateTime>[];
+  final habitosDia = HabitosDia();
   late final MatixChatLocal chat;
   late final Conversador? charla;
   late final HabitosRepository habitos;
@@ -299,6 +362,11 @@ class MundoVoz {
   /// [acepta]: si sale la tarjeta, la guarda tal cual.
   Future<List<Obtenida>> correr(String frase, {bool acepta = false}) async {
     ultimo = await chat.enviar(historial: const [], mensaje: frase);
+    return recoger(frase, acepta: acepta);
+  }
+
+  /// Lo que hay guardado ahora; [frase] es lo último que dijo.
+  Future<List<Obtenida>> recoger(String frase, {bool acepta = false}) async {
     if (acepta && (tarjeta.actual?.marcadas.isNotEmpty ?? false)) {
       await chat.enviar(historial: const [], mensaje: MatixChatLocal.guardarTarjeta);
     }
@@ -456,7 +524,7 @@ class MundoVoz {
         ),
       );
     }
-    if (r.contains('de qué hora a qué hora dormiste') ||
+    if (r.contains('e qué hora a qué hora dormiste') ||
         r.contains('Sueño solo guarda noches')) {
       out.add(Obtenida('sueno', frase, sinGuardar: true));
     }

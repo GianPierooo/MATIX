@@ -27,7 +27,8 @@ void main() {
     // tocar nada con ellas: ver Asistente_Sin_IA.md.
     ('dictado_dos_a', 71.0, 0, 27),
     ('dictado_dos_b', 69.0, 0, 17),
-    ('dictado_dos_c', 55.0, 1, 24),
+    // De 24 a 25: una que salía mal ahora sale bien, en tarjeta (28-dic-2026).
+    ('dictado_dos_c', 57.0, 1, 25),
     ('dictado_deudas_a', 79.0, 2, 2),
     ('dictado_deudas_b', 77.0, 4, 5),
     ('dictado_deudas_c', 71.0, 1, 5),

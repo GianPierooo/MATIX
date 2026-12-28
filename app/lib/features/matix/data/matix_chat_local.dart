@@ -1,6 +1,7 @@
 import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../../core/comandos/ruta_rapida.dart' as ruta;
+import '../../../core/formatos.dart' show horaMatix;
 import '../../asistente/aprendizaje/aprendizaje_repository.dart';
 import '../../asistente/aprendizaje/palabras.dart';
 import '../../asistente/entender/cosa.dart';
@@ -12,9 +13,13 @@ import '../../asistente/conversar/respuestas.dart' show Pregunta, sinEntrada;
 import '../../asistente/entender/hora_dudosa.dart';
 import '../../eventos/domain/borrador_evento.dart'
     show recordatorioPorDefectoMin;
+import '../../asistente/entender/corregir_dicho.dart';
 import '../../asistente/entender/dicho.dart';
+import '../../asistente/habitos/habito_dicho.dart';
+import '../../asistente/habitos/habitos_voz.dart';
 import '../../asistente/entender/aprendido.dart';
 import '../../asistente/entender/entender.dart';
+import '../../asistente/entender/sueno_dicho.dart' show horasDeSueno;
 import '../../asistente/entender/tiempo.dart' show tiemposDe;
 import '../../asistente/entender/compartida.dart';
 import '../../finanzas/presentation/formato_finanzas.dart' show montoSoles;
@@ -58,6 +63,7 @@ import 'matix_chat_repository.dart';
 
 part 'matix_chat_local_asistente.dart';
 part 'matix_chat_local_cosas.dart';
+part 'matix_chat_local_habitos.dart';
 part 'matix_chat_local_palabras.dart';
 
 /// Crea un apunte (lo inyecta el provider; vive en la sección de apuntes).
@@ -90,9 +96,11 @@ class MatixChatLocal implements MatixChatRepository {
     Conversador? conversador,
     ConfirmacionPendiente? porConfirmar,
     Future<bool> Function()? confirmar,
+    HabitosVoz? habitosVoz,
   }) : _tareas = tareas,
        _porConfirmar = porConfirmar ?? ConfirmacionPendiente(),
        _pideConfirmar = confirmar,
+       _habitosVoz = habitosVoz,
        _conversador = conversador,
        _guardador = guardador,
        _datosAreas = datosAreas,
@@ -113,6 +121,13 @@ class MatixChatLocal implements MatixChatRepository {
       }
     }
   }
+
+  /// Hábitos diarios por voz; null = apagado.
+  final HabitosVoz? _habitosVoz;
+
+  /// Lo último que se hizo con un hábito, por si lo corrige enseguida.
+  List<_HabitoReciente> _habitosRecientes = const [];
+  bool _sinHabitos = false;
 
   /// Lo entendido que espera un "Guardar".
   final ConfirmacionPendiente _porConfirmar;
@@ -378,6 +393,9 @@ class MatixChatLocal implements MatixChatRepository {
   /// ("no, mejor a las 6", "eran 40").
   ({String frase, Cosa cosa, DeshacerAccion deshacer, DateTime cuando})? _ultima;
 
+  /// Lo último que dijo y quedó anotado o en la tarjeta.
+  ({String frase, DateTime cuando})? _fraseReciente;
+
   /// Lo último que dijo y la palabra que acaba de aprender.
   _Dicha? _dichaAntes;
   Palabra? _recienAprendida;
@@ -430,6 +448,18 @@ class MatixChatLocal implements MatixChatRepository {
         ),
       ]);
     }
+    if (t.tablasCambiadas.isNotEmpty ||
+        t.conTarjeta ||
+        t.toolsUsadas.contains('poner_alarma')) {
+      final r = _fraseReciente;
+      // "perdón eran 80": sigue siendo sobre lo mismo.
+      _fraseReciente = (
+        frase: r != null && aclararCorreccion(mensaje, r.frase) != null
+            ? '${r.frase}, $mensaje'
+            : mensaje,
+        cuando: _reloj(),
+      );
+    }
     _preguntaTarjeta = t.conTarjeta;
     _loQueDije = t.respuesta;
     _chips = {for (final c in t.correcciones) c.mensaje};
@@ -459,6 +489,14 @@ class MatixChatLocal implements MatixChatRepository {
       );
     }
     final ahora = _reloj();
+    final antes = _fraseReciente;
+    final reciente = antes != null && ahora.difference(antes.cuando).inMinutes.abs() <= 10
+        ? antes.frase
+        : null;
+    // Una corrección dicha a la carrera, en su forma corta.
+    final aclarada = _chips.contains(mensaje) ? null : aclararCorreccion(mensaje, reciente);
+    final original = mensaje;
+    mensaje = aclarada ?? mensaje;
     _dicho = mensaje;
     // Paso 1 del pipeline: sin llamado, muletillas ni números en palabras.
     final limpio = prepararFrase(quitarRuido(mensaje));
@@ -476,6 +514,11 @@ class MatixChatLocal implements MatixChatRepository {
     if (_porConfirmar.actual != null && !(_conversador?.abierta ?? false)) {
       final r = await _contestarTarjeta(limpio, ahora);
       if (r != null) return r;
+    }
+
+    if (!_sinHabitos) {
+      final h = await _porHabitos(original, ahora);
+      if (h != null) return h;
     }
 
     final charla = _conversador;
@@ -517,6 +560,13 @@ class MatixChatLocal implements MatixChatRepository {
     if (atajo != null) {
       final t = await _usarAtajo(atajo, ahora);
       if (t != null) return t;
+    }
+
+    if (aclarada != null &&
+        reciente == null &&
+        _ultima == null &&
+        memoria.ultimo(ahora: ahora) == null) {
+      return _turno('No tengo nada recién anotado que cambiar. ¿De qué me hablas?');
     }
 
     final deshecho = await _deshacerDicho(limpio, ahora);
@@ -1214,6 +1264,14 @@ class MatixChatLocal implements MatixChatRepository {
         }
         if (elegida == null) return null;
         return _aplicar(e.orden, elegida, ahora);
+      case _EsperaUnaHora():
+        final h = RegExp(
+          r'^(?:(?:a|para|como|tipo)\s+)*(?:las?\s+)?(\d{1,2}(?::\d{2})?(?:\s?[ap]m|\s+de\s+la\s+(?:manana|tarde|noche|madrugada))?)$',
+        ).firstMatch(fechas.normFecha(horasDichas(horasDeSueno(respuesta))).trim());
+        if (h == null) return null;
+        return enviar(historial: const [], mensaje: '${e.frase} a las ${h[1]!.replaceAll('manana', 'mañana')}');
+      case _EsperaHabito():
+        return _responderHabito(e, respuesta, ahora);
       case _EsperaSueno():
         final rango = RegExp(
           r'^(?:(?:de|desde)\s+)?(?:las?\s+)?\d{1,2}(?::\d{2})?.*\s(?:a|hasta)\s+(?:las?\s+)?\d',
@@ -1338,6 +1396,13 @@ class _EsperaMeridiano extends _Espera {
 class _EsperaSueno extends _Espera {
   const _EsperaSueno(this.verbo);
   final String verbo;
+}
+
+/// Falta una sola hora: la de la alarma o la de despertar. [frase] ya trae lo
+/// demás y la hora se le pega al final.
+class _EsperaUnaHora extends _Espera {
+  const _EsperaUnaHora(this.frase);
+  final String frase;
 }
 
 /// Pagos y metas a los que les falta algo; se pregunta por el primero.

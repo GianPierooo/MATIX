@@ -247,7 +247,7 @@ void main() {
     final w = MundoVoz();
     await w.correr('me acosté a las 11');
     expect(w.sueno.lista, isEmpty);
-    expect(w.ultimo.respuesta, contains('a qué hora te despertaste'));
+    expect(w.ultimo.respuesta, contains('A qué hora te despertaste'));
   });
 
   group('préstamos', () {

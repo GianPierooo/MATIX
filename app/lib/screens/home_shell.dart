@@ -10,6 +10,7 @@ import '../features/autoupdate/presentation/update_dialog.dart';
 import '../features/autoupdate/providers/update_providers.dart';
 import '../features/apuntes/presentation/apuntes_list_screen.dart';
 import '../features/finanzas/presentation/finanzas_screen.dart';
+import '../features/idiomas/presentation/ingles_screen.dart';
 import '../features/metas/presentation/mis_metas_screen.dart';
 import '../features/vida/presentation/vida_screen.dart';
 import '../features/matix/presentation/matix_chat_screen.dart';
@@ -86,6 +87,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         push(const MisMetasScreen());
       case SeccionMatix.finanzas:
         push(const FinanzasScreen());
+      case SeccionMatix.ingles:
+        push(const InglesScreen());
       case SeccionMatix.apuntes:
         push(const ApuntesListScreen());
       case SeccionMatix.universidad:

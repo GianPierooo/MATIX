@@ -95,7 +95,9 @@ extension _Asistente on MatixChatLocal {
     ];
     GuardadoChat? guardado;
     BloqueOpciones? opciones;
+    String? navegacion;
     for (final t in ts) {
+      navegacion = t.navegacion ?? navegacion;
       guardado = t.guardado ?? guardado;
       opciones = t.opciones ?? opciones;
     }
@@ -108,6 +110,7 @@ extension _Asistente on MatixChatLocal {
       tablasCambiadas: {for (final t in ts) ...t.tablasCambiadas}.toList(),
       opciones: opciones,
       guardado: guardado,
+      navegacion: navegacion,
       tarjetas: [for (final t in ts) ...t.tarjetas],
       correcciones: [for (final t in ts) ...t.correcciones],
       deshacer: deshaceres.isEmpty

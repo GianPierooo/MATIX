@@ -2006,6 +2006,7 @@ class Conversador {
       mas,
     ].join(' ').trim(),
     toolsUsadas: b.toolsUsadas,
+    navegacion: b.navegacion,
     tablasCambiadas: {...b.tablasCambiadas, ...tablas}.toList(),
     opciones: opciones == null ? b.opciones : _bloque(mas, opciones),
     guardado: b.guardado,

@@ -22,6 +22,9 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 ## ✅ Hecho (capacidades cerradas)
 
 - [x] Inglés en 60 días y hábitos con versión mínima, "después de" y hora propia, sin IA (28-dic-2026).
+- [x] Hábitos, inglés, sueño, alarma y correcciones por voz en el chat, sin IA (28-dic-2026): a ciegas, de 58 a 114 de 150 bien y de 24 a 16 en silencio.
+- [ ] Probar en el teléfono: marcar y corregir hábitos hablando, y que la alarma dicha abra el Reloj a la hora correcta.
+- [ ] Que la hoja de anotar también entienda los hábitos (hoy solo el chat).
 - [x] Modo cama más vivo y dictado del iPhone sin cortes (28-dic-2026).
 - [ ] Probar en el iPhone: que Modo cama y Anotar oigan bien, y las guías para dormir.
 - [ ] Probar en el teléfono: voz y dictado en inglés, grabar y escuchar "Tu minuto", y el aviso del día siguiente.

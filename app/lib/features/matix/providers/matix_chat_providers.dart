@@ -18,6 +18,7 @@ import '../../asistente/entender/entender_providers.dart';
 import '../../asistente/entender/por_confirmar.dart';
 import '../../asistente/entender/refrescar.dart';
 import '../../finanzas/providers/plata_providers.dart';
+import '../../asistente/habitos/habitos_voz.dart';
 import '../../metas/domain/motivacion.dart';
 import '../../asistente/utilidades/utilidades_asistente.dart';
 import '../../ejercicio/providers/ejercicio_providers.dart';
@@ -103,6 +104,12 @@ final matixChatRepositoryProvider = Provider<MatixChatRepository>((ref) {
     // Pagos, deudas y metas se ven en una tarjeta antes de guardar.
     porConfirmar: ref.read(porConfirmarProvider),
     confirmar: () => ref.read(confirmarPagosProvider.future),
+    // «Ya hice mi inglés», «avísame de leer a las 9».
+    habitosVoz: HabitosVoz(
+      metas: () => ref.read(metasProvider.future),
+      repo: () => ref.read(metasRepositoryProvider),
+      alCambiar: () => ref.invalidate(metasProvider),
+    ),
   );
 });
 

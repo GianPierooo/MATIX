@@ -29,17 +29,37 @@ extension _Cosas on MatixChatLocal {
       c.tipo == TipoCosa.orden ||
       c.tipo == TipoCosa.charla;
 
+  static const _enReloj = 'Reloj';
+  static const _alarmaSigue =
+      'Esa alarma ya está en el Reloj del teléfono y desde aquí no la puedo quitar: apágala ahí.';
+
   static final _reCorrige = RegExp(
     r'^(?:(?:no|ay|uy|perdon|espera|digo|miento|me\s+equivoque)[,\s]+)*(?:mejor|digo|perdon|era|eran|fue|fueron|en\s+realidad|que\s+sea|ponl[oa]|cambial[oa]|no)(?![a-z])',
   );
 
   /// "no a las 7", "no 40", "eran tres": solo un dato, nada nuevo.
   static final _soloUnDato = RegExp(
-    r'^no,?\s+(?:(?:eran?|fue|fueron|son)\s+)?(?:a\s+las?\s+)?[\w:.]+(?:\s+(?:minutos|horas|vasos|soles|kilos|[ap]m|de\s+la\s+(?:manana|tarde|noche)))?$',
+    r'^no,?\s+(?:(?:mejor|eran?|fue|fueron|son)\s+)?(?:a\s+las?\s+)?[\w:.]+(?:\s+(?:minutos|horas|vasos|soles|kilos|[ap]m|de\s+la\s+(?:manana|tarde|noche)))?$',
   );
 
   void _recordarUltima(String frase, ChatTurno t, DateTime ahora) {
     _ultima = null;
+    if (_guardador != null &&
+        t.deshacer == null &&
+        t.toolsUsadas.length == 1 &&
+        t.toolsUsadas.single == 'poner_alarma') {
+      // La alarma ya está en el Reloj: se puede poner otra, no quitar esa.
+      final cs = entender(frase, ahora);
+      if (cs.length == 1 && cs.single.tipo == TipoCosa.alarma) {
+        _ultima = (
+          frase: frase,
+          cosa: cs.single,
+          deshacer: DeshacerAccion(etiqueta: _enReloj, ejecutar: () async => _alarmaSigue),
+          cuando: ahora,
+        );
+      }
+      return;
+    }
     if (_guardador == null || t.deshacer == null) return;
     _deshacible = (
       deshacer: t.deshacer!,
@@ -78,12 +98,35 @@ extension _Cosas on MatixChatLocal {
       return null;
     // "no, a las 7" tras "dormí de 11 a 6": la hora a la que despertó.
     final horaSola = RegExp(
-      r'^(?:me\s+desperte\s+)?a\s+las?\s+(\d{1,2}(?::\d\d)?)$',
+      r'^(?:me\s+(?:desperte|levante|pare)\s+)?a\s+las?\s+(\d{1,2}(?::\d\d)?)$',
     ).firstMatch(fechas.normFecha(prepararDicho(resto, ahora)).trim());
     final horas = u.cosa.tipo != TipoCosa.sueno || horaSola == null
         ? const <RegExpMatch>[]
         : RegExp(r'\d{1,2}(?::\d\d)?').allMatches(u.frase).toList();
-    final frase = horas.length < 2
+    // "no, de 1 a 7": el rango entero.
+    final rango = u.cosa.tipo == TipoCosa.sueno &&
+        RegExp(r'^(?:fue\s+)?(?:de|desde)\s+(?:las?\s+)?\d.*\s(?:a|hasta)\s+(?:las?\s+)?\d')
+            .hasMatch(fechas.normFecha(prepararDicho(horasDeSueno(resto, siempre: true), ahora)));
+    // "no, fue ayer" donde no dijo el día.
+    final soloDia = RegExp(r'^(?:fue\s+)?(?:el\s+)?(?:ayer|anteayer|antier|anoche|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo)(?:\s+pasado)?$')
+            .hasMatch(fechas.normFecha(resto).trim()) &&
+        u.cosa.monto != null &&
+        !tiemposDe(fechas.normFecha(u.frase)).any((t) => t.dia);
+    // "un vaso de agua", "eran dos": cambia cuántos.
+    final cuantos = u.cosa.tipo != TipoCosa.agua
+        ? null
+        : RegExp(r'^(?:eran?\s+|fueron\s+)?(\d{1,2})(?:\s+vasos?)?$')
+              .firstMatch(fechas.normFecha(prepararDicho(resto, ahora)).trim())?[1];
+    final frase = cuantos != null
+        ? prepararDicho(u.frase, ahora).replaceFirst(
+            RegExp(r'\b(?:\d+|una?)\b(?=\s+(?:vaso|botella|taza|litro))'),
+            cuantos,
+          )
+        : rango
+        ? '${fechas.normFecha(u.frase).contains('ayer') ? 'ayer ' : ''}dormí ${resto.replaceFirst(RegExp(r'^fue\s+', caseSensitive: false), '')}'
+        : soloDia
+        ? '${resto.replaceFirst(RegExp(r'^fue\s+', caseSensitive: false), '')} ${u.frase}'
+        : horas.length < 2
         ? '${u.frase}, no, mejor $resto'
         : u.frase.replaceRange(horas.last.start, horas.last.end, horaSola![1]!);
     final cs = entender(frase, ahora);
@@ -112,6 +155,7 @@ extension _Cosas on MatixChatLocal {
     } else if (c.tipo != u.cosa.tipo ||
         !c.segura ||
         c.inicio == u.cosa.inicio &&
+            c.dia == u.cosa.dia &&
             c.monto == u.cosa.monto &&
             c.conHora == u.cosa.conHora ||
         c.titulo != u.cosa.titulo && c.monto == u.cosa.monto) {
@@ -127,7 +171,9 @@ extension _Cosas on MatixChatLocal {
         ? null
         : (frase: frase, cosa: c, deshacer: t.deshacer!, cuando: ahora);
     return ChatTurno(
-      respuesta: 'Corregido. ${t.respuesta}',
+      respuesta: u.deshacer.etiqueta == _enReloj
+          ? '${t.respuesta} La de antes sigue puesta: apágala en el Reloj.'
+          : 'Corregido. ${t.respuesta}',
       toolsUsadas: t.toolsUsadas,
       tablasCambiadas: t.tablasCambiadas,
       correcciones: t.correcciones,
@@ -244,6 +290,12 @@ extension _Cosas on MatixChatLocal {
         c.tipo == TipoCosa.tarea &&
         c.titulo.trim().split(' ').length <= 8 &&
         asuntoDe(c.titulo, dicho: c.texto) != Asunto.general) {
+      c = c.copyWith(segura: true);
+    }
+    // "ponme alarma": se sabe qué es, falta la hora.
+    if (c.tipo == TipoCosa.alarma &&
+        !c.conHora &&
+        c.texto.trim().split(RegExp(r'\s+')).length <= 7) {
       c = c.copyWith(segura: true);
     }
     // Sin fecha y sin saber qué es: se pregunta qué quiso decir.
@@ -635,7 +687,7 @@ extension _Cosas on MatixChatLocal {
   /// "no, son 60", "para el sábado": el monto o el día de lo que se ve.
   Cosa? _corregidaDicha(Cosa c, String respuesta, DateTime ahora) {
     final sin = respuesta.replaceFirst(
-      RegExp(r'^\s*(?:no|mejor|perdón|perdon)[\s,]+', caseSensitive: false),
+      RegExp(r'^\s*(?:no|mejor|perdón|perdon)[\s,]+(?:(?:eran|fueron)\s+(?=\d))?', caseSensitive: false),
       '',
     );
     if (c.tipo == TipoCosa.pago || c.tipo == TipoCosa.meta) {
@@ -972,7 +1024,17 @@ extension _Cosas on MatixChatLocal {
         !fechas.normFecha(c.texto).contains('siest')) {
       // "dormí 7 horas": la respuesta "de 11 a 6" se completa sola.
       final ayer = fechas.normFecha(c.texto).contains('ayer');
-      _espera = _EsperaSueno(ayer ? 'ayer dormí' : 'dormí');
+      _espera = c.conHora
+          ? _EsperaUnaHora('${c.texto} y me desperté')
+          : _EsperaSueno(ayer ? 'ayer dormí' : 'dormí');
+    }
+    if (c.tipo == TipoCosa.alarma && !c.conHora) {
+      _espera = _EsperaUnaHora(
+        c.texto.replaceAll(
+          RegExp(r'\s*(?:bien |muy )?temprano|\s*a la misma hora.*$', caseSensitive: false),
+          '',
+        ),
+      );
     }
     final CosaGuardada r;
     try {
@@ -996,7 +1058,13 @@ extension _Cosas on MatixChatLocal {
           correcciones: cuentas,
         );
       }
-      return _noGuardada(c, 'No guardé «${c.titulo}». ${e.que}.');
+      final q = switch (c.tipo) {
+        TipoCosa.alarma when !c.conHora => '¿A qué hora te la pongo?',
+        TipoCosa.sueno when _espera is _EsperaUnaHora => '¿A qué hora te despertaste?',
+        TipoCosa.sueno when _espera is _EsperaSueno => '¿De qué hora a qué hora dormiste?',
+        _ => '${e.que}.',
+      };
+      return _noGuardada(c, 'No guardé «${c.titulo}». $q');
     } catch (_) {
       _fallidas.add(c);
       return _noGuardada(
@@ -1432,6 +1500,7 @@ extension _Cosas on MatixChatLocal {
   Future<ChatTurno?> _deshacerDicho(String m, DateTime ahora) async {
     final n = fechas.normFecha(m).replaceAll(RegExp(r'[.!]'), '').trim();
     if (!_reDeshaz.hasMatch(n)) return null;
+    if (_ultima?.deshacer.etiqueta == _enReloj) return _turno(_alarmaSigue);
     final u = _deshacible;
     if (u == null || ahora.difference(u.cuando).inMinutes.abs() > 10) {
       return _turno('No tengo nada recién guardado que deshacer.');
@@ -1531,8 +1600,14 @@ extension _Cosas on MatixChatLocal {
   ChatTurno? _ordenSinComando(Cosa c) {
     final n = fechas.normFecha(c.texto);
     if (RegExp(r'\b(?:alarma|despertador|suenes)\b').hasMatch(n)) {
+      const donde =
+          'Las alarmas las apagas en el Reloj del teléfono o en Sueño: desde aquí solo puedo ponerlas.';
+      if (RegExp(r'^(?:cambia|mueve|modifica|corrige)').hasMatch(n)) {
+        _espera = const _EsperaUnaHora('alarma');
+        return _turno('$donde ¿A qué hora te pongo la nueva?');
+      }
       return _turno(
-        'Las alarmas las apagas en el Reloj del teléfono o en Sueño: desde aquí solo puedo ponerlas.',
+        donde,
       );
     }
     if (RegExp(

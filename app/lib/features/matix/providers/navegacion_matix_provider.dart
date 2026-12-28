@@ -19,6 +19,8 @@ enum SeccionMatix {
   // Solo para uso interno de la app (no la emite el cerebro): abrir la
   // pestaña del chat de Matix, p.ej. tras escanear un recibo en Finanzas.
   matix,
+  // Igual: «ponme a repasar inglés».
+  ingles,
 }
 
 /// Traduce el string del cerebro a la sección, o `null` si no la
@@ -33,6 +35,7 @@ SeccionMatix? seccionMatixDeString(String? raw) => switch (raw) {
       'finanzas' => SeccionMatix.finanzas,
       'apuntes' => SeccionMatix.apuntes,
       'ajustes' => SeccionMatix.ajustes,
+      'ingles' => SeccionMatix.ingles,
       _ => null,
     };
 

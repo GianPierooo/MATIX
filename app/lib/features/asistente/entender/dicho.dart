@@ -5,6 +5,7 @@ library;
 
 import '../../../core/comandos/fechas_es.dart' show normFecha;
 import '../nlu/normalizar.dart';
+import 'sueno_dicho.dart' show horasDeSueno;
 import 'ruido.dart';
 import 'tiempo.dart';
 import 'vocabulario.dart';
@@ -502,6 +503,27 @@ String _centimosDichos(String s) {
   );
 }
 
+const verbosDePrecio = r'(?:me )?cost[oó]|pagu[eé]|gast[eé]|(?:me )?sali[oó]|(?:me )?cobr(?:[oó]|aron)';
+const _enteros = [
+  'cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', //
+  'diez', 'once', 'doce', 'trece', 'catorce', 'quince',
+  'diecis[eé]is', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte',
+];
+
+/// "gasté doce cincuenta" → "gasté 12.50 soles"; sumado daba 62.
+String montoTrasVerbo(String s, String tras) => s.replaceAllMapped(
+  _re(
+    '(?<=$_i(?:$tras) )(\\d{1,3}|un|${_enteros.skip(1).join('|')}|treinta|cuarenta|cincuenta) (veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)$_f(?! (?:soles|y (?:uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)$_f|minutos|kilos|por ciento))',
+  ),
+  (m) {
+    final a = m[1]!.toLowerCase();
+    final n = int.tryParse(a) ??
+        _decenas[a] ??
+        (a == 'un' ? 1 : _enteros.indexWhere((e) => RegExp('^$e\$').hasMatch(a)));
+    return '$n.${_decenas[m[2]!.toLowerCase()]} soles';
+  },
+);
+
 /// "tres cincuenta en una gaseosa" → "3.50 soles" (el lector de números
 /// haría 53).
 String _montoHablado(String s) {
@@ -529,15 +551,7 @@ String _montoHablado(String s) {
     'noventa': 90,
   };
   // "un cuaderno a 6 cincuenta".
-  final t = s.replaceAllMapped(
-    _re(
-      '(?<=$_i(?:a|en|por|cost[oó]|pagu[eé]|gast[eé]) )(\\d{1,3}|${u.join('|')}) (veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)$_f(?! (?:soles|y (?:uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)$_f|minutos|kilos|por ciento))',
-    ),
-    (m) {
-      final a = u.indexOf(m[1]!.toLowerCase());
-      return '${a < 0 ? m[1] : a + 1}.${d[m[2]!.toLowerCase()]} soles';
-    },
-  );
+  final t = montoTrasVerbo(s, 'a|en|por|$verbosDePrecio');
   return t.replaceAllMapped(
     _re(
       '$_i(${u.join('|')}|uno)\\s+(${d.keys.join('|')})$_f(?=\\s+(?:en|de|por|porque|que|pero|luego|m[aá]s|a|un|una|el|la)\\s|\\s*(?:\$|,|\\sy\\s))',
@@ -548,6 +562,9 @@ String _montoHablado(String s) {
     },
   );
 }
+
+/// "a las 5 y 40", "7 y media", "cuarto para las 8" → con dos puntos.
+String horasDichas(String s) => _horasHabladas(s);
 
 String _horasHabladas(String s) {
   // "a las 5 y 40 de la mañana" → 5:40. Dos cifras y sin una cosa detrás
@@ -792,7 +809,7 @@ final _antesDeNumeros = [
 ];
 
 String prepararDicho(String texto, DateTime ahora) {
-  var s = quitarRuido(texto.trim().replaceAll(RegExp(r'\s*\n+\s*'), ', '));
+  var s = quitarRuido(horasDeSueno(texto.trim()).replaceAll(RegExp(r'\s*\n+\s*'), ', '));
   // "a siento ochenta": así escribe el dictado "ciento" (y se perdían 100).
   s = s.replaceAllMapped(
     _re('$_i(?:siento|sien) (?=(?:diez|once|doce|trece|catorce|quince|dieci[a-zé]+|veint[a-zéó]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)$_f)'),

@@ -98,6 +98,14 @@
 > nueve es de la mañana. «Mil 200» ya se guarda como 1200. `speech_to_text` sigue en la versión estable. Detalle en
 > `docs/Asistente_Sin_IA.md`, sección 16. Sin probar en el teléfono.
 >
+> **HÁBITOS, SUEÑO Y ALARMA POR VOZ (28-dic-2026):** en el chat, «ya hice inglés», «ayer
+> no leí», «avísame a las 9 para leer» y «ponme inglés» marcan el hábito, lo dejan sin
+> marcar, le cambian la hora o abren Inglés; si duda, pregunta. Se corrige lo recién
+> anotado («no, fue ayer», «eran dos», «mejor a las 5 y media»). A ciegas, en 150 frases
+> nuevas, de 58 a 114 bien y en silencio de 24 a 16; tras arreglar esas causas, 130 y 2,
+> ya vistas. «Gasté doce cincuenta» ya no se guarda como 62. La hoja de anotar todavía no
+> entiende hábitos. En `main`, sin publicar ni probar en el teléfono.
+>
 > **DEUDAS ENTRE VARIOS, SEGUNDA RONDA (27-dic-2026):** varias personas cada una con su
 > monto, dólares y muchas más formas de decirlo. A ciegas entiende 60 % (antes 30 %) y lo
 > mal guardado sin aviso baja de 14 a 6 de 50. Los relatos con dos cosas casi no

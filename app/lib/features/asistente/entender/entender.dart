@@ -502,7 +502,8 @@ final _soloPrecio = RegExp(
 String _mismaHora(String s, List<Cosa> previas) {
   final c = previas.lastOrNull;
   if (c == null || !c.conHora || c.inicio == null) return s;
-  final h = c.inicio!;
+  // "me desperté a las 6 y mañana alarma a la misma hora": la de levantarse.
+  final h = c.tipo == TipoCosa.sueno ? c.fin ?? c.inicio! : c.inicio!;
   return s.replaceFirst(
     RegExp(r'\ba\s+(?:la\s+misma|esa(?:\s+misma)?)\s+hora\b', caseSensitive: false),
     'a las ${h.hour % 12 == 0 ? 12 : h.hour % 12}:${h.minute.toString().padLeft(2, '0')}${h.hour < 12 ? 'am' : 'pm'}',
@@ -1506,9 +1507,26 @@ Cosa _sueno(String s, String todo, DateTime dia, DateTime ahora) {
           RegExp(r'\b(?:de|desde)\b').hasMatch(n);
   // [dia] es cuando despertó: "anoche dormí" y "ayer dormí" son la noche que
   // empezó ayer.
-  final noche = _soloDia(
-    ahora,
-  ).subtract(Duration(days: n.contains('ayer') && !siesta ? 2 : 1));
+  // "ayer me acosté a las 12" es la noche de ayer; "me acosté el martes", esa.
+  final esa = RegExp(
+    r'(?:acoste|dormi|eche)\s+el\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b',
+  ).firstMatch(n)?[1];
+  final atras = esa == null
+      ? 0
+      : (ahora.weekday -
+                const ['', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'].indexOf(esa)) %
+            7;
+  final noche = _soloDia(ahora).subtract(
+    Duration(
+      days: esa != null
+          ? (atras == 0 ? 7 : atras)
+          : n.contains('ayer') &&
+                !siesta &&
+                !RegExp(r'\bayer\s+me\s+(?:acoste|eche|tumbe|fui)').hasMatch(n)
+          ? 2
+          : 1,
+    ),
+  );
   final base = siesta ? dia : noche.add(const Duration(days: 1));
   _Hora leer(Match m, int g) =>
       (h: int.parse(m[g]!), m: int.parse(m[g + 1] ?? '0'), mer: m[g + 2]);
@@ -2170,6 +2188,16 @@ Cosa _evento(
 }
 
 Cosa _alarma(String s, DateTime ahora, List<Cosa> previas) {
+  // "a la misma hora": cuál, se pregunta.
+  if (RegExp(r'\bmisma\s+hora\b').hasMatch(normFecha(s)) &&
+      !RegExp(r'\d').hasMatch(s)) {
+    return Cosa(
+      tipo: TipoCosa.alarma,
+      texto: s,
+      titulo: 'Alarma',
+      segura: true,
+    );
+  }
   final q = _cuando(
     s,
     ahora,

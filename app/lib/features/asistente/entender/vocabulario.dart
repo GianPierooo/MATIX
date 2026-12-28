@@ -180,7 +180,7 @@ final rePregunta = RegExp(
 
 final reCharla = RegExp(
   r'^(?:hola|holi|buen[oa]s?\s+(?:dias|tardes|noches)|buenas|buen\s+dia|gracias|muchas\s+gracias|mil\s+gracias|(?:bacan|chevere|buenazo|excelente|genial|perfecto)\s+(?:te\s+pasaste|gracias|matix)|te\s+pasaste|jaja|jeje|(?:ya\s+|bueno\s+|ok\s+)?(?:chau|chao|adios|bye)|nos\s+vemos(?:\s+(?:luego|pronto|manana|despues))?$|(?:eres|sos)\s+(?:lo|un|una|el|la|muy|bien)|(?:hoy\s+)?no\s+(?:trabajo|estudio|hay\s+(?:clases|trabajo))|(?:cuentame|dime)\s+(?:un|otro|algun)\s+(?:chiste|cuento)|1000\s+gracias|(?:buenazo|excelente|bacan|chevere|crack|maestro)$|hasta\s+(?:manana|luego)|que\s+(?:buen|bien|lindo|chevere|rico|feo|tal)|como\s+(?:estas|te\s+va|vas\b$|andas)|'
-  r'que\s+puedes\s+hacer|(?:en\s+)?que\s+me\s+(?:puedes\s+)?ayudas?|ayuda$|quien\s+eres|ok$|okey$|dale$|listo$|perfecto$|genial$|'
+  r'(?:anoche\s+|ayer\s+)?(?:sone|me\s+sone)\s+(?:que|con|feo|bonito|algo)|que\s+puedes\s+hacer|(?:en\s+)?que\s+me\s+(?:puedes\s+)?ayudas?|ayuda$|quien\s+eres|ok$|okey$|dale$|listo$|perfecto$|genial$|'
   r'(?:hoy\s+|ya\s+|me\s+|no\s+)*(?:estoy|ando|siento|siento\s+que|me\s+siento|estuve)\s+(?:muy\s+|re\s+|super\s+|medio\s+|bien\s+|un\s+poco\s+|tan\s+|mas\s+)*(?!en\b|con\b|de\b|por\b|a\b|libre|ocupad|pesando)[a-z]+|'
   r'tengo\s+(?:mucho\s+|mucha\s+|un\s+)?(?:dolor|sueno|hambre|sed|frio|calor|miedo|pereza|flojera|ganas|pena|estres|ansiedad|fiebre|gripe)|'
   r'(?:hoy\s+)?no\s+(?:desayune|almorce|cene|comi|dormi\s+nada|entrene|gaste|puedo|quiero|tengo\s+ganas)|me\s+duele|fue\s+un\s+(?:dia|mal)|(?:que\s+)?(?:mal|feo|triste|bonito)\s+dia|te\s+(?:quiero|extrane))(?![a-z])',

@@ -802,3 +802,32 @@ cada quien los cuenta distinto; por eso salen en tarjeta. Fallan «estaba con Pa
 sin decir quién paga y tres nombres seguidos poco comunes. Una exageración como «ya me quiero
 morir» tras un examen da el mensaje de ayuda: no se tocó, por seguridad. Falta probarlo en el
 teléfono.
+
+#### Hábitos, inglés, sueño, alarma y correcciones (28-dic-2026)
+
+- `habitos/habito_dicho.dart` (puro) lee qué se dijo de cada hábito: hecho, no, lo mínimo, hora,
+  abrir Inglés, más tarde o duda. Lo demás de la frase sigue su camino de siempre.
+  `habitos_voz.dart` escribe con las funciones de Metas. No inventa qué práctica de inglés hiciste:
+  solo marca el día.
+- `sueno_dicho.dart`: horas como se hablan («alarma 6 15», «seis cuarenta», «me paré 5 y 50»), dos
+  alarmas en una frase, y el motivo («que tengo que viajar») ya no crea otra tarea.
+- `corregir_dicho.dart`: «no no sí eran 8», «cuarenta y cinco perdón» y «el viernes no, el sábado»
+  pasan a la forma que el chat ya corregía. También el rango dormido, los vasos y el día de un gasto.
+- «Seis cuarenta» se sumaba y daba 46, y «gasté doce cincuenta» se guardaba como 62 sin avisar.
+- «Ponme estudiar inglés a las 8» es una tarea; «ponme el inglés a las 8», la hora del hábito.
+
+**A ciegas**, 150 frases por banco. «Antes» es `91faf9ee`. El primero sirvió para arreglar; el
+segundo se midió una sola vez, con el motor ya congelado.
+
+| Banco | Bien, antes | Bien, después | En silencio |
+|---|---|---|---|
+| `habitos_a` (usado para arreglar) | 50 | 142 | 30 → 3 |
+| `habitos_b`, a ciegas | 58 | 114 | 24 → 16 |
+
+En `habitos_b`, a ciegas: inglés 26 de 30, hábitos 28 de 35, sueño y alarma 20 de 30, correcciones
+18 de 30 y mezcla 22 de 25. Después se arreglaron causas vistas ahí y quedó en 130 y 2, que ya no
+es a ciegas. Los bancos anteriores siguen dentro de sus límites.
+
+**Sigue flojo:** corregir (cambiar qué era un gasto, «es al revés, ella me debe a mí») y las frases
+dichas de otra forma. Una alarma ya puesta en el Reloj no se puede quitar desde Matix: pone la
+nueva y avisa que apagues la anterior. La hoja de anotar todavía no entiende hábitos.
