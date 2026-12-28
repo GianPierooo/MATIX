@@ -139,6 +139,8 @@ dependencies:
   audioplayers: 6.8.1
   # Ambientes: foco de audio, llamadas y audifonos que se desconectan.
   audio_session: 0.2.4
+  record: ^7.2.0
+  path_provider: ^2.1.5
 
 dependency_overrides:
   # flutter_contacts 1.1.9+2 parchado (copia MIT en third_party/): en iOS, con

@@ -8,6 +8,7 @@
 library;
 
 import '../../hoy/domain/aviso_hoy.dart';
+import 'avisos_metas.dart' show comoHacerlo, rutaPropia, tituloToca;
 import 'meta.dart';
 import 'resumen_meta.dart';
 import 'ritmo_metas.dart';
@@ -37,11 +38,12 @@ List<AvisoHoy> avisosHoyMetas({
             id: idAvisoHabitoHoy(m.id),
             area: AreaAviso.metas,
             prioridad: PrioridadAviso.baja + (justo ? 10 : 5),
-            titulo: 'Hoy toca: ${m.titulo}',
+            titulo: tituloToca(mc, dia),
             detalle:
+                comoHacerlo(m) ??
                 'Llevas ${r.hechasSemana} de ${m.vecesSemana ?? 1} esta semana',
-            accion: 'Hoy lo hice',
-            ruta: 'meta:${m.id}',
+            accion: rutaPropia(m) == null ? 'Hoy lo hice' : 'Empezar',
+            ruta: rutaPropia(m) ?? 'meta:${m.id}',
           ),
         );
       }

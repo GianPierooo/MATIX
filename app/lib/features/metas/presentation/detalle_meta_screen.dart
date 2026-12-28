@@ -10,6 +10,8 @@ import '../../../widgets/animados.dart';
 import '../../../widgets/check_matix.dart';
 import '../../../widgets/estados.dart';
 import '../../../theme/area_colors.dart';
+import '../../idiomas/presentation/ingles_screen.dart';
+import '../domain/avisos_metas.dart' show comoHacerlo;
 import '../domain/meta.dart';
 import '../domain/resumen_meta.dart';
 import '../domain/ritmo_metas.dart';
@@ -97,17 +99,47 @@ class DetalleMetaScreen extends ConsumerWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        onPressed: r.hechoHoy
+                        onPressed: m.clave == 'ingles'
+                            ? () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const InglesScreen(),
+                                ),
+                              )
+                            : r.hechoHoy
                             ? null
                             : () => registrarAvanceMeta(context, ref, mc),
                         child: Text(
-                          m.tipo == TipoMeta.habito
+                          m.clave == 'ingles'
+                              ? 'Practicar inglés'
+                              : m.tipo == TipoMeta.habito
                               ? (r.hechoHoy ? 'Hecho hoy' : 'Hoy lo hice')
                               : 'Sumar 1',
                         ),
                       ),
                     ),
                   ),
+                  if (m.clave != 'ingles' &&
+                      !r.hechoHoy &&
+                      (m.versionMinima ?? '').trim().isNotEmpty) ...[
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      height: 56,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed: () => registrarAvanceMeta(
+                          context,
+                          ref,
+                          mc,
+                          nota: 'Lo mínimo',
+                        ),
+                        child: const Text('Lo mínimo'),
+                      ),
+                    ),
+                  ],
                   if (m.tipo == TipoMeta.numerica) ...[
                     const SizedBox(width: 10),
                     SizedBox(
@@ -214,6 +246,16 @@ class DetalleMetaScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            if (comoHacerlo(m) case final como?) ...[
+              const SizedBox(height: 12),
+              _Caja(
+                titulo: 'Cómo lo haces',
+                child: Text(
+                  como,
+                  style: TextStyle(fontSize: 14, color: MatixColors.text),
+                ),
+              ),
+            ],
             if (sig != null) ...[
               const SizedBox(height: 12),
               Aparecer(

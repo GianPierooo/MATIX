@@ -21,6 +21,7 @@ import '../../finanzas/providers/movimientos_providers.dart';
 import '../../nutricion/domain/perfil.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../../proyectos/providers/proyectos_providers.dart';
+import '../../idiomas/presentation/tarjeta_ingles.dart';
 import '../../metas/presentation/tarjetas_metas.dart';
 import '../domain/resumen_vida.dart';
 import '../../../core/universidad_activa.dart';
@@ -76,12 +77,12 @@ class VidaScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Cuatro cosas, todo a un toque',
+                  'Todo a un toque',
                   style: TextStyle(fontSize: 14, color: MatixColors.muted),
                 ),
                 const SizedBox(height: 16),
-                // Cuatro tarjetas grandes (Revision_Apartados §6): Plata,
-                // Cuerpo, Metas y Apuntes. Proyectos y Habilidades viven
+                // Tarjetas grandes (Revision_Apartados §6): Plata, Cuerpo,
+                // Metas, Inglés y Apuntes. Proyectos y Habilidades viven
                 // dentro de Metas.
                 if (ver(AreaMatix.finanzas)) ...[
                   const Aparecer(child: _TarjetaFinanzas()),
@@ -91,9 +92,11 @@ class VidaScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 const Aparecer(orden: 2, child: TarjetaMetasVida()),
                 const SizedBox(height: 12),
+                const Aparecer(orden: 3, child: TarjetaInglesVida()),
+                const SizedBox(height: 12),
                 // Apuntes y Tu semana, lado a lado.
                 Aparecer(
-                  orden: 3,
+                  orden: 4,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

@@ -131,7 +131,8 @@ final avisosMetasGeneralesProvider = FutureProvider<List<AvisoMetaGeneral>>((
   ref,
 ) async {
   final l = await ref.watch(metasProvider.future);
-  return avisosMetasDeHoy(l, ahoraLima());
+  final ahora = ahoraLima();
+  return [...avisosMetasDeHoy(l, ahora), ...avisosHabitosProximos(l, ahora)];
 });
 
 /// "Lo importante hoy" de Metas (lo junta Hoy, de REDISEÑO). Hábito que toca
@@ -153,7 +154,7 @@ final avisosHoyMetasProvider = FutureProvider<List<AvisoHoy>>((ref) async {
       proyectos: proyectos,
       hoy: hoy,
     ))
-      a.id.endsWith(':hoy')
+      a.id.endsWith(':hoy') && a.ruta != 'ingles'
           ? a.copyWith(
               alAccionar: () async {
                 final metaId = a.id.split(':')[1];

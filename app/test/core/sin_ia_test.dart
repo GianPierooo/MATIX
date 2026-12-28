@@ -61,6 +61,9 @@ const _hostsPermitidos = {
   'cdn.jsdelivr.net',
   // Wikipedia en las respuestas del asistente.
   'es.wikipedia.org',
+  // Inglés, qué escuchar: enlaces que solo abren el navegador.
+  'www.youtube.com',
+  'www.bbc.co.uk',
   // Ejemplo en un comentario.
   'example.com',
 };

@@ -21,7 +21,15 @@ class AvisoMetaGeneral {
     required this.cuerpo,
     required this.hora,
     this.minuto = 0,
+    this.dia,
+    this.ruta,
   });
+
+  /// Día de Lima en que suena; null = hoy.
+  final DateTime? dia;
+
+  /// Pantalla propia del hábito ("ingles"); null = el detalle de la meta.
+  final String? ruta;
 
   /// Única por meta y día: `meta:<id>:<yyyy-mm-dd>:<tipo>`.
   final String clave;
@@ -34,7 +42,7 @@ class AvisoMetaGeneral {
   final int minuto;
 
   /// Payload para abrir la meta al tocar el aviso.
-  String get payload => 'meta:$metaId';
+  String get payload => ruta ?? 'meta:$metaId';
 
   @override
   String toString() =>
@@ -45,6 +53,53 @@ class AvisoMetaGeneral {
 /// riesgo o fecha.
 const int kHoraAvisoHabito = 18;
 const int kHoraAvisoRiesgo = 9;
+
+/// La pantalla propia de un hábito, si tiene.
+String? rutaPropia(Meta m) => m.clave == 'ingles' ? 'ingles' : null;
+
+/// "Hoy toca: Gimnasio" o, si ayer falló, que no sean dos seguidos.
+String tituloToca(MetaCompleta mc, DateTime hoy) => falloAyer(mc, hoy)
+    ? 'Que no sean dos seguidos: ${mc.meta.titulo}'
+    : 'Hoy toca: ${mc.meta.titulo}';
+
+/// "Después de desayunar. En un día pesado basta con: 5 frases." null si no
+/// escribió ninguna de las dos.
+String? comoHacerlo(Meta m) {
+  final d = m.despuesDe?.trim() ?? '', v = m.versionMinima?.trim() ?? '';
+  final partes = [
+    if (d.isNotEmpty) 'Después de $d.',
+    if (v.isNotEmpty) 'En un día pesado basta con: $v.',
+  ];
+  return partes.isEmpty ? null : partes.join(' ');
+}
+
+/// Los hábitos de los próximos días, para que avisen aunque ese día no abra
+/// la app. Se recalculan con cada cambio.
+List<AvisoMetaGeneral> avisosHabitosProximos(
+  List<MetaCompleta> metas,
+  DateTime ahora, {
+  int dias = 2,
+}) {
+  final hoy = soloDiaMeta(ahora);
+  return [
+    for (var i = 1; i <= dias; i++)
+      for (final a in avisosMetasDeHoy([
+        for (final mc in metas)
+          if (mc.meta.tipo == TipoMeta.habito && mc.meta.diasSemana.isNotEmpty)
+            mc,
+      ], DateTime.utc(hoy.year, hoy.month, hoy.day + i)))
+        AvisoMetaGeneral(
+          clave: a.clave,
+          metaId: a.metaId,
+          titulo: a.titulo,
+          cuerpo: a.cuerpo,
+          hora: a.hora,
+          minuto: a.minuto,
+          ruta: a.ruta,
+          dia: DateTime.utc(hoy.year, hoy.month, hoy.day + i),
+        ),
+  ];
+}
 
 /// Avisos de hoy para las metas activas. [ahora] es la hora de pared de Lima;
 /// solo devuelve avisos cuya hora todavía no pasó.
@@ -65,14 +120,20 @@ List<AvisoMetaGeneral> avisosMetasDeHoy(
       case TipoMeta.habito:
         if (r.hechoHoy || r.faltanSemana == 0) break;
         final veces = m.vecesSemana ?? 1;
+        final hora = (m.avisoMinuto ?? kHoraAvisoHabito * 60) ~/ 60;
+        final minuto = (m.avisoMinuto ?? 0) % 60;
         if (r.tocaHoy) {
           out.add(
             AvisoMetaGeneral(
               clave: 'meta:${m.id}:$dia:toca',
               metaId: m.id,
-              titulo: 'Hoy toca: ${m.titulo}',
-              cuerpo: 'Llevas ${r.hechasSemana} de $veces esta semana.',
-              hora: kHoraAvisoHabito,
+              titulo: tituloToca(mc, hoy),
+              cuerpo:
+                  comoHacerlo(m) ??
+                  'Llevas ${r.hechasSemana} de $veces esta semana.',
+              hora: hora,
+              minuto: minuto,
+              ruta: rutaPropia(m),
             ),
           );
         } else if (m.diasSemana.isEmpty &&
@@ -88,7 +149,9 @@ List<AvisoMetaGeneral> avisosMetasDeHoy(
               cuerpo:
                   'Llevas ${r.hechasSemana} de $veces y '
                   '${r.diasQuedanSemana == 1 ? 'hoy cierra la semana' : 'quedan ${r.diasQuedanSemana} días'}.',
-              hora: kHoraAvisoHabito,
+              hora: hora,
+              minuto: minuto,
+              ruta: rutaPropia(m),
             ),
           );
         }

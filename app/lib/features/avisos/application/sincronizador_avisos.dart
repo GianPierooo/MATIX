@@ -151,10 +151,10 @@ MetaAviso metaAvisoDe(ResumenMeta r) => MetaAviso(
   detalle: r.detalle,
 );
 
-/// Un aviso del canal Metas (lo decide `avisosMetasDeHoy`) para hoy a su
-/// hora de Lima. Pura.
+/// Un aviso del canal Metas (lo decide `avisosMetasDeHoy`) para su día (hoy
+/// si no dice) a su hora de Lima. Pura.
 SolicitudAviso solicitudMeta(AvisoMetaGeneral a, DateTime ahora) {
-  final hoy = ahoraLima(ahora);
+  final hoy = a.dia ?? ahoraLima(ahora);
   return SolicitudAviso(
     id: notifIdDeNudge(a.clave, 0),
     canal: CanalNotif.metas,

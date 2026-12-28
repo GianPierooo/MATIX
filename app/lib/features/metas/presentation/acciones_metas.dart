@@ -6,6 +6,7 @@ import '../../../core/hub_refresh.dart';
 import '../../../core/movimiento.dart';
 import '../../../core/undo_snackbar.dart';
 import '../../tareas/providers/tareas_providers.dart';
+import '../../idiomas/presentation/ingles_screen.dart';
 import '../domain/meta.dart';
 import '../domain/ritmo_metas.dart';
 import '../providers/metas_providers.dart';
@@ -26,6 +27,7 @@ Future<void> registrarAvanceMeta(
   WidgetRef ref,
   MetaCompleta mc, {
   double cantidad = 1,
+  String? nota,
 }) async {
   final hoy = hoyMetas();
   final m = mc.meta;
@@ -38,7 +40,12 @@ Future<void> registrarAvanceMeta(
   final contenedor = ProviderScope.containerOf(context, listen: false);
   Tacto.ligero();
   try {
-    final id = await repo.registrarAvance(m.id, dia: hoy, cantidad: cantidad);
+    final id = await repo.registrarAvance(
+      m.id,
+      dia: hoy,
+      cantidad: cantidad,
+      nota: nota,
+    );
     final antes = calcularRitmo(mc, hoy);
     final despues = calcularRitmo(
       MetaCompleta(m, [
@@ -202,13 +209,24 @@ class BotonAvanceRapido extends ConsumerWidget {
         visualDensity: VisualDensity.compact,
       );
     }
+    final ingles = m.clave == 'ingles';
     return FilledButton.tonal(
       style: FilledButton.styleFrom(
         visualDensity: VisualDensity.compact,
         padding: const EdgeInsets.symmetric(horizontal: 14),
       ),
-      onPressed: () => registrarAvanceMeta(context, ref, mc),
-      child: Text(m.tipo == TipoMeta.habito ? 'Hoy sí' : '+1'),
+      onPressed: () => ingles
+          ? Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const InglesScreen()),
+            )
+          : registrarAvanceMeta(context, ref, mc),
+      child: Text(
+        ingles
+            ? 'Empezar'
+            : m.tipo == TipoMeta.habito
+            ? 'Hoy sí'
+            : '+1',
+      ),
     );
   }
 }

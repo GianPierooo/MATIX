@@ -128,6 +128,25 @@ void main() {
     expect(o2.opciones.single.onDevice, isFalse);
   });
 
+  test('en inglés, una frase y termina, sin tocar lo del español', () async {
+    final o = _Oido();
+    final d = DictadoNativoService(stt: o, otroIdioma: 'en_US', unaFrase: true);
+    final texto = d.escuchar();
+    await _espera(20);
+    expect(o.opciones.single.localeId, 'en_US');
+    o.errorListener!(SpeechRecognitionError('error_language_unavailable', true));
+    await _espera(20);
+    o.dice(['I live in Lima'], fin: true);
+    expect(await texto, 'I live in Lima');
+
+    final o2 = _Oido();
+    final es = DictadoNativoService(stt: o2);
+    await es.iniciarSesion();
+    expect(o2.opciones.single.onDevice, isTrue);
+    expect(o2.opciones.single.localeId, 'es_PE');
+    await es.terminarSesion();
+  });
+
   test('parar a mano vale lo dicho aunque no llegue el resultado final', () async {
     final o = _Oido();
     final d = DictadoNativoService(stt: o);

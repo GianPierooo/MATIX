@@ -253,18 +253,44 @@ Set<DateTime> _diasConAvance(
       soloDiaMeta(a.fecha),
 };
 
+/// Cuántos días bastan para dar la semana por cumplida. Un hábito de todos
+/// los días perdona uno: fallar un día no borra el avance. Y la semana en que
+/// empezó solo pide los días que quedaban.
+int exigidasSemana(Meta m, DateTime lunes) {
+  final veces = m.vecesSemana ?? 1;
+  final v = lunesDe(m.inicio) == lunes
+      ? math.min(veces, 8 - soloDiaMeta(m.inicio).weekday)
+      : veces;
+  return veces == 7 && v > 1 ? v - 1 : v;
+}
+
+/// ¿Ayer le tocaba y no lo hizo? Es el momento de avisar: que no sean dos.
+bool falloAyer(MetaCompleta mc, DateTime hoy) {
+  final m = mc.meta;
+  final h = soloDiaMeta(hoy);
+  final ayer = DateTime.utc(h.year, h.month, h.day - 1);
+  return m.tipo == TipoMeta.habito &&
+      m.diasSemana.contains(ayer.weekday) &&
+      !ayer.isBefore(soloDiaMeta(m.inicio)) &&
+      !mc.avances.any((a) => a.cantidad > 0 && soloDiaMeta(a.fecha) == ayer);
+}
+
 /// Semanas seguidas cumplidas. La semana en curso suma si ya se cumplió;
 /// si no, no rompe la racha (todavía hay tiempo).
 int rachaSemanas(Meta m, List<AvanceMeta> avances, DateTime hoy) {
-  final veces = m.vecesSemana ?? 1;
   final lunesHoy = lunesDe(hoy);
   final lunesInicio = lunesDe(m.inicio);
   var racha = 0;
-  if (_diasConAvance(avances, lunesHoy, hoy).length >= veces) racha++;
+  if (_diasConAvance(avances, lunesHoy, hoy).length >=
+      exigidasSemana(m, lunesHoy)) {
+    racha++;
+  }
   var lunes = DateTime.utc(lunesHoy.year, lunesHoy.month, lunesHoy.day - 7);
   while (!lunes.isBefore(lunesInicio)) {
     final dom = DateTime.utc(lunes.year, lunes.month, lunes.day + 6);
-    if (_diasConAvance(avances, lunes, dom).length < veces) break;
+    if (_diasConAvance(avances, lunes, dom).length < exigidasSemana(m, lunes)) {
+      break;
+    }
     racha++;
     lunes = DateTime.utc(lunes.year, lunes.month, lunes.day - 7);
   }
@@ -277,7 +303,8 @@ RitmoMetaGeneral _ritmoHabito(Meta m, List<AvanceMeta> avances, DateTime hoy) {
   final dias = _diasConAvance(avances, lunes, hoy);
   final hechas = dias.length;
   final hechoHoy = dias.contains(hoy);
-  final faltan = math.max(0, veces - hechas);
+  final exigidas = exigidasSemana(m, lunes);
+  final faltan = math.max(0, exigidas - hechas);
   final quedan = 8 - hoy.weekday; // contando hoy
   final disponibles = quedan - (hechoHoy ? 1 : 0);
   final racha = rachaSemanas(m, avances, hoy);
@@ -293,7 +320,8 @@ RitmoMetaGeneral _ritmoHabito(Meta m, List<AvanceMeta> avances, DateTime hoy) {
     real: hechas.toDouble(),
     esperado: veces * (hoy.weekday - 1) / 7,
     hechasSemana: hechas,
-    faltanSemana: faltan,
+    // Todos los días: aunque la semana ya esté cumplida, hoy también toca.
+    faltanSemana: veces == 7 ? math.max(faltan, disponibles) : faltan,
     diasQuedanSemana: quedan,
     hechoHoy: hechoHoy,
     tocaHoy: tocaHoy,
@@ -305,6 +333,20 @@ RitmoMetaGeneral _ritmoHabito(Meta m, List<AvanceMeta> avances, DateTime hoy) {
       EstadoAvanceMeta.adelantada,
       'Semana cumplida: $hechas de $veces.$rachaTxt',
     );
+  }
+  if (veces == 7) {
+    // De todos los días: sin alarmas. Si ayer falló, se retoma hoy.
+    final ayer = DateTime.utc(hoy.year, hoy.month, hoy.day - 1);
+    final fallo =
+        !hechoHoy &&
+        !ayer.isBefore(soloDiaMeta(m.inicio)) &&
+        _diasConAvance(avances, ayer, ayer).isEmpty;
+    return fallo
+        ? r(
+            EstadoAvanceMeta.atrasada,
+            '$llevas. Fallar un día no borra tu avance: retoma hoy.',
+          )
+        : r(EstadoAvanceMeta.enCamino, '$llevas. Vas al día.$rachaTxt');
   }
   if (faltan > disponibles) {
     return r(

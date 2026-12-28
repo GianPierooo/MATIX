@@ -32,6 +32,9 @@ class _EditorMetaScreenState extends ConsumerState<EditorMetaScreen> {
   late final TextEditingController _unidad;
   late int _veces;
   late Set<int> _dias;
+  late final TextEditingController _despues;
+  late final TextEditingController _minima;
+  int? _aviso;
   DateTime? _limite;
   bool _guardando = false;
   String? _error;
@@ -55,11 +58,22 @@ class _EditorMetaScreenState extends ConsumerState<EditorMetaScreen> {
     _veces = m?.vecesSemana ?? 3;
     _dias = {...?m?.diasSemana};
     _limite = m?.fechaLimite;
+    _despues = TextEditingController(text: m?.despuesDe ?? '');
+    _minima = TextEditingController(text: m?.versionMinima ?? '');
+    _aviso = m?.avisoMinuto;
   }
 
   @override
   void dispose() {
-    for (final c in [_titulo, _porque, _siguiente, _objetivo, _unidad]) {
+    for (final c in [
+      _titulo,
+      _porque,
+      _siguiente,
+      _objetivo,
+      _unidad,
+      _despues,
+      _minima,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -92,6 +106,9 @@ class _EditorMetaScreenState extends ConsumerState<EditorMetaScreen> {
       unidad: _unidad.text,
       vecesSemana: _veces,
       diasSemana: _dias.toList(),
+      despuesDe: _despues.text,
+      versionMinima: _minima.text,
+      avisoMinuto: _aviso,
     );
     final repo = ref.read(metasRepositoryProvider);
     try {
@@ -111,6 +128,18 @@ class _EditorMetaScreenState extends ConsumerState<EditorMetaScreen> {
         });
       }
     }
+  }
+
+  Future<void> _elegirHora() async {
+    final h = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: (_aviso ?? 18 * 60) ~/ 60,
+        minute: (_aviso ?? 0) % 60,
+      ),
+      helpText: 'Avísame a las',
+    );
+    if (h != null) setState(() => _aviso = h.hour * 60 + h.minute);
   }
 
   Future<void> _elegirFecha() async {
@@ -301,6 +330,35 @@ class _EditorMetaScreenState extends ConsumerState<EditorMetaScreen> {
               }),
             ),
         ],
+      ),
+      if (_dias.isNotEmpty)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.notifications_outlined),
+          title: Text(
+            'Te aviso a las '
+            '${TimeOfDay(hour: (_aviso ?? 18 * 60) ~/ 60, minute: (_aviso ?? 0) % 60).format(context)}',
+          ),
+          subtitle: const Text('Solo si ese día no lo has marcado'),
+          onTap: _elegirHora,
+        ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _despues,
+        decoration: const InputDecoration(
+          labelText: 'Después de',
+          hintText: 'desayunar',
+          helperText: 'Pégalo a algo que ya haces: así cuesta menos',
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _minima,
+        decoration: const InputDecoration(
+          labelText: 'En un día pesado, lo mínimo',
+          hintText: '10 minutos',
+          helperText: 'También cuenta. Lo importante es no cortar',
+        ),
       ),
     ],
     TipoMeta.hito => [

@@ -41,6 +41,8 @@ class DictadoNativoService with WidgetsBindingObserver {
     String Function(List<String>)? elegir,
     List<String> Function()? palabras,
     Future<bool> Function()? oyeSinRed,
+    this.otroIdioma,
+    this.unaFrase = false,
   }) : _palabras = palabras,
        _oyeSinRed =
            oyeSinRed ?? (() => SpeechToTextPlatform.instance.hasOnDeviceSupport()),
@@ -48,6 +50,12 @@ class DictadoNativoService with WidgetsBindingObserver {
        _elegir = elegir ?? ((v) => mejorAlternativa(v, ahoraLima()));
 
   final SpeechToText _stt;
+
+  /// Para practicar: 'en_US'. null = el español de siempre.
+  final String? otroIdioma;
+
+  /// Termina apenas se calla, sin esperar por si sigue (una frase y ya).
+  final bool unaFrase;
 
   /// Sus nombres y palabras, para que el reconocedor los espere.
   final List<String> Function()? _palabras;
@@ -81,7 +89,10 @@ class DictadoNativoService with WidgetsBindingObserver {
   /// Por qué terminó la última vez; null = se calló o la paraste tú.
   FinDictado? fin;
 
-  static const _kSinLocal = 'dictado_sin_idioma_en_telefono';
+  /// Por idioma: puede tener el español descargado y el inglés no.
+  String get _kSinLocal => otroIdioma == null
+      ? 'dictado_sin_idioma_en_telefono'
+      : 'dictado_sin_idioma_en_telefono_$otroIdioma';
 
   /// Cuánto silencio aguanta antes de dar por terminado un trozo y, ya con
   /// algo dicho, cuánto espera por si sigue.
@@ -123,7 +134,7 @@ class DictadoNativoService with WidgetsBindingObserver {
       _inicializado = await _stt.initialize(onError: (_) {}, onStatus: (_) {});
       final p = await SharedPreferences.getInstance();
       _enTelefono = !(p.getBool(_kSinLocal) ?? false);
-      if (_inicializado && !_idiomaVisto) {
+      if (_inicializado && !_idiomaVisto && otroIdioma == null) {
         _idiomaVisto = true;
         _idioma = elegirIdioma([
           // En Android 13 o más, sin dictado dentro del teléfono, esta
@@ -211,7 +222,7 @@ class DictadoNativoService with WidgetsBindingObserver {
     _tope = DateTime.now().add(limite);
     microfonoAbierto.value = true;
     WidgetsBinding.instance.addObserver(this);
-    if (await _arrancar(pausa)) return true;
+    if (await _arrancar(unaFrase ? pausaExtra : pausa)) return true;
     fin ??= FinDictado.sinReconocedor;
     _acabar();
     _sesion = null;
@@ -322,7 +333,7 @@ class DictadoNativoService with WidgetsBindingObserver {
           cancelOnError: true,
           pauseFor: silencio,
           listenFor: _queda(),
-          localeId: _idioma ?? 'es_PE',
+          localeId: otroIdioma ?? _idioma ?? 'es_PE',
           contextualPhrases: suyas,
         ),
       );
@@ -417,6 +428,7 @@ class DictadoNativoService with WidgetsBindingObserver {
       if (!_cerrando) fin ??= FinDictado.tope;
       return _acabar();
     }
+    if (unaFrase && dijo.isNotEmpty) return _acabar();
     final piensa = dijo.isEmpty && _trozos.isEmpty && _vacias++ == 0;
     if (_cerrando || fin != null || dijo.isEmpty && !piensa) return _acabar();
     // Tras un error el complemento cancela lo suyo un instante después, y se

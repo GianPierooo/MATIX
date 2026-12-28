@@ -26,7 +26,7 @@ void main() {
     await tester.pumpWidget(_appBajoScope());
     await tester.tap(find.text('Vida').last);
     await tester.pump();
-    expect(find.text('Cuatro cosas, todo a un toque'), findsOneWidget);
+    expect(find.text('Todo a un toque'), findsOneWidget);
     expect(find.text('Plata'), findsWidgets);
     expect(find.text('Cuerpo'), findsWidgets);
     expect(find.text('Proyectos'), findsNothing);

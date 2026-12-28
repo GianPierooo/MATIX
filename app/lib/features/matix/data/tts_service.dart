@@ -58,6 +58,10 @@ class VozDispositivoFlutterTts implements VozDispositivo {
     hablando.value = true;
   }
 
+  /// El motor (uno solo para toda la app) quedó hablando otro idioma: antes
+  /// de la siguiente frase en español hay que devolverlo.
+  static bool _enOtroIdioma = false;
+
   static void _callo() {
     _seguroHabla?.cancel();
     _seguroHabla = null;
@@ -154,6 +158,7 @@ class VozDispositivoFlutterTts implements VozDispositivo {
       // que unifica el TIMBRE en todos los puntos. Si no eligió, queda la voz
       // por defecto del motor para el idioma.
       await _aplicarVozElegida(cfg);
+      _enOtroIdioma = false;
       debugPrint('[tts][dispositivo] preparado (lang=$_idiomaActivo, voz=${cfg.voiceName ?? "default"})');
       _configurado = true;
       return true;
@@ -228,6 +233,7 @@ class VozDispositivoFlutterTts implements VozDispositivo {
   @override
   Future<bool> hablar(String texto) async {
     try {
+      if (_enOtroIdioma) _configurado = false;
       if (!_configurado) {
         final ok = await preparar();
         if (!ok) return false;
@@ -247,9 +253,46 @@ class VozDispositivoFlutterTts implements VozDispositivo {
     }
   }
 
+  /// Lee [texto] en otro [idioma] ('en-US') y resuelve cuando termina.
+  /// [velocidad]: 0.5 es la normal. `false` si el teléfono no tiene esa voz.
+  /// La siguiente frase en español devuelve el motor a la voz de Matix.
+  Future<bool> hablarEn(
+    String texto,
+    String idioma, {
+    double velocidad = 0.5,
+  }) async {
+    try {
+      _instalarHandlers();
+      await _tts.stop();
+      if (await _tts.isLanguageAvailable(idioma) != true) return false;
+      _enOtroIdioma = true;
+      await _tts.setLanguage(idioma);
+      await _tts.setPitch(1);
+      await _tts.setVolume(1);
+      await _tts.setSpeechRate(velocidad);
+      await _tts.awaitSpeakCompletion(false);
+      final fin = _finHabla = Completer<void>();
+      _habla(_frase = texto);
+      final r = await _tts.speak(texto);
+      if (r != null && r != 1) {
+        _finHabla = null;
+        _callo();
+        return false;
+      }
+      await fin.future.timeout(_tope(texto) * 2, onTimeout: () {});
+      return true;
+    } catch (e) {
+      debugPrint('[tts][dispositivo] hablarEn falló: $e');
+      _finHabla = null;
+      _callo();
+      return false;
+    }
+  }
+
   @override
   Future<bool> hablarYEsperar(String texto) async {
     try {
+      if (_enOtroIdioma) _configurado = false;
       if (!_configurado) {
         final ok = await preparar();
         if (!ok) return false;

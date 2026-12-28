@@ -99,4 +99,35 @@ void main() {
     await avisa(t, 'speak.onComplete');
     expect(hablando(), isFalse);
   });
+
+  testWidgets('tras hablar inglés, la siguiente frase vuelve al español', (
+    t,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final idiomas = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (c) async {
+      if (c.method == 'setLanguage') idiomas.add(c.arguments as String);
+      return c.method == 'isLanguageAvailable' ? true : 1;
+    });
+    final matix = VozDispositivoFlutterTts();
+    await matix.preparar();
+    // Otra instancia: el motor es uno solo.
+    final fin = VozDispositivoFlutterTts().hablarEn('Hello', 'en-US');
+    await t.pump();
+    await avisa(t, 'speak.onComplete');
+    expect(await fin, isTrue);
+    await matix.hablar('hola');
+    expect(idiomas, ['es-419', 'en-US', 'es-419']);
+    await matix.detener();
+  });
+
+  testWidgets('sin voz en ese idioma no habla', (t) async {
+    motor(t);
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      canal,
+      (c) async => c.method == 'isLanguageAvailable' ? false : 1,
+    );
+    expect(await VozDispositivoFlutterTts().hablarEn('Hi', 'en-US'), isFalse);
+    expect(hablando(), isFalse);
+  });
 }

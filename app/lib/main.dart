@@ -90,6 +90,7 @@ import 'package:home_widget/home_widget.dart';
 import 'core/error_amable.dart';
 import 'features/bienvenida/presentation/arranque.dart';
 import 'features/cuerpo/presentation/cuerpo_screen.dart';
+import 'features/idiomas/presentation/ingles_screen.dart';
 import 'features/metas/presentation/mis_metas_screen.dart';
 
 Future<void> main() async {
@@ -800,6 +801,10 @@ class _MatixAppState extends ConsumerState<MatixApp>
       // Widget Calendario: el encabezado del mes abre el calendario.
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const CalendarioScreen()),
+      );
+    } else if (payload == 'ingles') {
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const InglesScreen()),
       );
     } else if (payload == 'metas') {
       // Aviso de un proyecto en riesgo (Lo importante hoy): Mis metas.

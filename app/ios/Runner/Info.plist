@@ -29,7 +29,7 @@
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Matix usa alarmas para despertarte a la hora de tu horario de sueño, aunque el iPhone esté en silencio.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Matix usa el micrófono para que le dictes tareas, notas y recordatorios con tu voz.</string>
+	<string>Matix usa el micrófono para que le dictes con tu voz, practiques inglés y grabes tus prácticas.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Matix convierte tu voz en texto para capturar lo que le dices sin escribir.</string>
 	<key>NSCameraUsageDescription</key>

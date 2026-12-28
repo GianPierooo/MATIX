@@ -16,6 +16,20 @@
 > `.github/workflows/arranque-android.yml` abre el APK release en un emulador
 > (Android 16) y bloquea la publicación completa si la app se cierra.
 >
+> **INGLÉS EN 60 DÍAS Y HÁBITOS QUE AGUANTAN (28-dic-2026):** sección Inglés en
+> Vida (`features/idiomas/`), sin IA: 300 frases propias por temas (5 nuevas al
+> día), repaso espaciado con reglas fijas (1, 2, 4, 8, 16, 30 y 60 días), "Repite
+> conmigo" (voz y dictado del teléfono en `en-US`; marca qué palabras reconoció, no
+> califica la pronunciación), "Tu minuto" (se graba un minuto por semana; el audio
+> queda solo en el teléfono) y "Qué escuchar" con cuánto entendió. La práctica
+> diaria es una meta de hábito con clave `ingles`: de ahí salen racha y avisos.
+> Hábitos (todos): "después de", versión mínima y hora de aviso propias; los de
+> todos los días perdonan uno por semana, empezar a media semana ya no nace "en
+> riesgo", si ayer falló avisa "que no sean dos seguidos" y quedan programados los
+> avisos de los dos días siguientes aunque no abra la app. Migración 0125. Vuelven
+> al pubspec `record` y `path_provider`. Sin probar en teléfono: voz y dictado en
+> inglés, y la grabación.
+>
 > **MATIX APRENDE, MOTOR COMÚN (26-dic-2026):** `core/aprender/` cuenta lo que
 > repites, sin IA: con dos veces lo ofrece y con tres lo deja puesto a la vista; si
 > lo cambias, baja. Plata nunca se decide sola. Dos primeros usos: Anotar gasto

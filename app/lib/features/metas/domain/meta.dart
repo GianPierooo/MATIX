@@ -68,6 +68,22 @@ String diaIso(DateTime d) {
   return '${d.year.toString().padLeft(4, '0')}-${d2(d.month)}-${d2(d.day)}';
 }
 
+/// '07:30:00' (columna `time`) → 450.
+int? minutoDesdeHora(Object? v) {
+  if (v is! String) return null;
+  final p = v.split(':');
+  if (p.length < 2) return null;
+  final h = int.tryParse(p[0]), m = int.tryParse(p[1]);
+  if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return h * 60 + m;
+}
+
+/// 450 → '07:30'.
+String? horaDesdeMinuto(int? m) => m == null
+    ? null
+    : '${(m ~/ 60).toString().padLeft(2, '0')}:'
+          '${(m % 60).toString().padLeft(2, '0')}';
+
 /// Solo el día (sin hora) del contenedor de pared.
 DateTime soloDiaMeta(DateTime d) => DateTime.utc(d.year, d.month, d.day);
 
@@ -94,11 +110,21 @@ class Meta {
     this.orden = 0,
     this.clave,
     this.proyectoId,
+    this.despuesDe,
+    this.versionMinima,
+    this.avisoMinuto,
   });
 
   final String id;
   final String titulo;
   final TipoMeta tipo;
+
+  /// Hábito (0125): a qué va pegado ("desayunar"), lo mínimo que cuenta en un
+  /// día pesado ("solo 5 frases") y a qué hora avisa (minutos desde las 0:00
+  /// de Lima; null = la de siempre).
+  final String? despuesDe;
+  final String? versionMinima;
+  final int? avisoMinuto;
 
   /// Identificador fijo para otras áreas (p. ej. 'box' para EJERCICIO).
   final String? clave;
@@ -140,6 +166,9 @@ class Meta {
     orden: (j['orden'] as num?)?.toInt() ?? 0,
     clave: j['clave'] as String?,
     proyectoId: j['proyecto_id'] as String?,
+    despuesDe: j['despues_de'] as String?,
+    versionMinima: j['version_minima'] as String?,
+    avisoMinuto: minutoDesdeHora(j['aviso_hora']),
   );
 
   /// Fila para insertar o actualizar. Pura (testeable).
@@ -154,7 +183,11 @@ class Meta {
     String? unidad,
     int? vecesSemana,
     List<int> diasSemana = const [],
+    String? despuesDe,
+    String? versionMinima,
+    int? avisoMinuto,
   }) {
+    final habito = tipo == TipoMeta.habito;
     String? limpio(String? s) =>
         (s == null || s.trim().isEmpty) ? null : s.trim();
     return {
@@ -170,6 +203,9 @@ class Meta {
       'dias_semana': tipo == TipoMeta.habito && diasSemana.isNotEmpty
           ? (diasSemana.toSet().toList()..sort())
           : null,
+      'despues_de': habito ? limpio(despuesDe) : null,
+      'version_minima': habito ? limpio(versionMinima) : null,
+      'aviso_hora': habito ? horaDesdeMinuto(avisoMinuto) : null,
     };
   }
 }
