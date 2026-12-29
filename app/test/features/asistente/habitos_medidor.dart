@@ -77,13 +77,20 @@ const _iguales = {
   'evento': {'evento', 'tarea'},
 };
 
-String? _difiere(Map<String, dynamic> e, Map<String, Object?> o) {
+String? difiereHabito(Map<String, dynamic> e, Map<String, Object?> o) {
   final tipo = e['tipo'] as String;
   if (!(_iguales[tipo] ?? {tipo}).contains(o['tipo'])) return 'tipo';
   final k = e['clave'] as String?;
   final sinClave = const {'alarma', 'sueno', 'agua'}.contains(tipo);
-  if (!sinClave && k != null && !'${o['texto']}'.contains(fechas.normFecha(k))) {
+  if (!sinClave && k != null && !'${o['texto']}'.contains(fechas.normFecha(k)) &&
+      // Se guarda con su sinónimo.
+      !(k == 'chamba' && '${o['texto']}'.contains('trabajo'))) {
     return 'texto';
+  }
+  if (e['persona'] != null) {
+    final lado = e['direccion'] == 'debo' ? 'debo ' : 'me deben ';
+    if (!'${o['texto']}'.startsWith(lado)) return 'al revés';
+    if (!'${o['texto']}'.contains(fechas.normFecha(e['persona'] as String))) return 'persona';
   }
   final n = (e['monto'] as num?)?.toDouble(), hay = o['monto'] as double?;
   if (const {'gasto', 'ingreso', 'deuda'}.contains(tipo) &&
@@ -126,14 +133,14 @@ Future<CasoHabito> revisarHabito(Map<String, dynamic> f) async {
   final por = <String>[];
   final libres = [...quedo];
   for (final e in espera) {
-    final i = libres.indexWhere((o) => _difiere(e, o) == null);
+    final i = libres.indexWhere((o) => difiereHabito(e, o) == null);
     if (i >= 0) {
       libres.removeAt(i);
       continue;
     }
     final j = libres.where((o) => (_iguales[e['tipo']] ?? {e['tipo']}).contains(o['tipo'])).firstOrNull;
     por.add('falta ${e['tipo']} ${e['clave'] ?? ''} ${e['dia'] ?? ''} ${e['hora'] ?? ''} ${e['monto'] ?? ''}'
-        '${j == null ? '' : ' (${_difiere(e, j)})'}');
+        '${j == null ? '' : ' (${difiereHabito(e, j)})'}');
   }
   for (final o in libres) {
     por.add('sobra ${o['tipo']} ${o['texto']}');
@@ -149,6 +156,10 @@ Future<CasoHabito> revisarHabito(Map<String, dynamic> f) async {
     r'no lo anoté|todavía no anoté nada|No anoté «|No guardé|No encontré|Por ahora entiendo|No supe|no lo entendí',
   ).hasMatch(t.respuesta);
   final guardoMal = libres.isNotEmpty || por.any((p) => p.startsWith('falta'));
+  // Matix no puede quitar una alarma del Reloj: decirlo sería mentira.
+  final miente = abre == 'reloj' && RegExp(r'[Qq]uité|[Aa]pagué|[Bb]orré|[Ee]liminé').hasMatch(t.respuesta);
+  if (miente) por.add('dice que la quitó');
+  if (miente) return CasoHabito(f['grupo'] as String, dichos, 'silencio', por.join('; '), '$quedo', t.respuesta);
   final nota = por.isEmpty
       ? 'bien'
       : guardoMal && !tarjeta && !aviso && !(pregunta && libres.isEmpty)

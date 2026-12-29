@@ -98,13 +98,21 @@
 > nueve es de la mañana. «Mil 200» ya se guarda como 1200. `speech_to_text` sigue en la versión estable. Detalle en
 > `docs/Asistente_Sin_IA.md`, sección 16. Sin probar en el teléfono.
 >
+> **HÁBITOS EN LA HOJA, DEUDAS AL REVÉS Y QUITAR ALARMAS (28-dic-2026):** la hoja de anotar
+> entiende los hábitos igual que el chat, con Deshacer. «Es al revés, ella me debe a mí»
+> voltea la deuda recién anotada; si duda, pregunta. Matix no puede quitar una alarma del
+> Reloj: lo dice y abre el Reloj (en iPhone, dice que sigue puesta). A ciegas, en 60 frases
+> nuevas, de 10 a 42 bien y en silencio de 3 a 2. «Me debe doce cincuenta» ya es 12.50.
+> Trae código nativo de Android: pide versión nueva, no parche. En `main`, sin publicar, sin
+> compilar en Android ni probar en el teléfono.
+>
 > **HÁBITOS, SUEÑO Y ALARMA POR VOZ (28-dic-2026):** en el chat, «ya hice inglés», «ayer
 > no leí», «avísame a las 9 para leer» y «ponme inglés» marcan el hábito, lo dejan sin
 > marcar, le cambian la hora o abren Inglés; si duda, pregunta. Se corrige lo recién
 > anotado («no, fue ayer», «eran dos», «mejor a las 5 y media»). A ciegas, en 150 frases
 > nuevas, de 58 a 114 bien y en silencio de 24 a 16; tras arreglar esas causas, 130 y 2,
-> ya vistas. «Gasté doce cincuenta» ya no se guarda como 62. La hoja de anotar todavía no
-> entiende hábitos. En `main`, sin publicar ni probar en el teléfono.
+> ya vistas. «Gasté doce cincuenta» ya no se guarda como 62. En `main`, sin publicar ni
+> probar en el teléfono.
 >
 > **DEUDAS ENTRE VARIOS, SEGUNDA RONDA (27-dic-2026):** varias personas cada una con su
 > monto, dólares y muchas más formas de decirlo. A ciegas entiende 60 % (antes 30 %) y lo

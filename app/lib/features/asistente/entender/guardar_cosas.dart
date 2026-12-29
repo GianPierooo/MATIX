@@ -773,6 +773,7 @@ class GuardadorCosas extends LectorCosas {
     this.sueno,
     this.ejercicio,
     this.ponerAlarma,
+    this.abrirReloj,
     this.deudaPorFrase,
     this.planificacion,
     this.proponer,
@@ -807,6 +808,10 @@ class GuardadorCosas extends LectorCosas {
 
   /// Pone la alarma en el Reloj del teléfono. false = no se pudo (iPhone).
   final Future<bool> Function(int hora, int minuto)? ponerAlarma;
+
+  /// Abre las alarmas del Reloj, para que él apague la suya: Android no deja
+  /// quitar una y saber cuál fue. false = no se pudo (iPhone).
+  final Future<bool> Function()? abrirReloj;
 
   /// Préstamos y devoluciones los lleva Plata con su propia lógica.
   final Future<ChatTurno?> Function(String frase, {OrdenDeuda? orden})?

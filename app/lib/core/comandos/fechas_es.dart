@@ -20,9 +20,12 @@ library;
 /// Desfase fijo de Lima respecto a UTC.
 const Duration kDesfaseLima = Duration(hours: -5);
 
+/// Solo en pruebas: la hora que dan los que no reciben reloj.
+DateTime Function()? relojDePrueba;
+
 /// La hora de pared actual en Lima (contenedor sin zona, ver doc del módulo).
 DateTime ahoraLima([DateTime? instante]) {
-  final u = (instante ?? DateTime.now()).toUtc().add(kDesfaseLima);
+  final u = (instante ?? relojDePrueba?.call() ?? DateTime.now()).toUtc().add(kDesfaseLima);
   return DateTime.utc(u.year, u.month, u.day, u.hour, u.minute, u.second);
 }
 

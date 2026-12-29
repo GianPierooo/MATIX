@@ -206,6 +206,9 @@ class AlarmaNativa {
 
   Future<void> actividadTerminar() => _llamar<bool>('actividadTerminar');
 
+  /// Solo Android: abre las alarmas del Reloj del sistema. false si no se pudo.
+  Future<bool> abrirReloj() async => await _llamar<bool>('abrirReloj') ?? false;
+
   /// Solo Android: abre el Reloj del sistema con la alarma lista.
   Future<bool> crearEnReloj({
     required int hora,

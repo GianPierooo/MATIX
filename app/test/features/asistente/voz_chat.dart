@@ -273,6 +273,10 @@ class MundoVoz {
                 );
                 return true;
               },
+              abrirReloj: () async {
+                if (hayReloj) habitosDia.abierto = 'reloj';
+                return hayReloj;
+              },
               deudaPorFrase: plata.anotarDeuda,
               metasCompra: metasCompra,
               metas: () => metas,
@@ -349,6 +353,9 @@ class MundoVoz {
   final avisosPago = <String, List<DateTime>>{};
   final ejercicio = MemEjercicio();
   final alarmas = <DateTime>[];
+
+  /// En el iPhone no se puede abrir el Reloj.
+  bool hayReloj = true;
   final habitosDia = HabitosDia();
   late final MatixChatLocal chat;
   late final Conversador? charla;

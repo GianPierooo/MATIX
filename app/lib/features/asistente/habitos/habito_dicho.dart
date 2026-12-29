@@ -117,6 +117,9 @@ enum QueHabito {
   /// "Más tarde leo": no hay nada que guardar todavía.
   luego,
 
+  /// Estaba marcado y ya confirmó que no lo hizo.
+  quitar,
+
   /// Falta saber qué hizo o a qué hora: se pregunta.
   duda,
   dudaHora,
@@ -140,6 +143,18 @@ class AccionHabito {
         minimo: minimo ?? this.minimo,
         minuto: minuto ?? this.minuto,
       );
+
+  /// Dijo cuál era. "A las 9" se lee cerca de la hora que ese ya tenía.
+  AccionHabito conCual(HabitoSuyo h) {
+    final m = minuto;
+    if (que != QueHabito.dudaHora || m == null) return con(habito: h);
+    final hora = m ~/ 60 > 12 ? m ~/ 60 - 12 : m ~/ 60;
+    return con(
+      habito: h,
+      que: QueHabito.hora,
+      minuto: minutoDicho('a las $hora:${(m % 60).toString().padLeft(2, '0')}', antes: h.avisoMinuto),
+    );
+  }
 }
 
 class LecturaHabitos {
@@ -157,7 +172,7 @@ const _f = r'(?![a-z0-9])';
 /// De qué se puede hablar "de inglés" sin que sea otra cosa ("la clase de
 /// inglés", "el libro de inglés" sí lo son).
 const _parteDelHabito =
-    'frases?|minutos?|minutitos?|practica|repaso|sesion|rato|ratito|aviso|avisos|hora|horario|alarma|recordatorio|rutina|dias?|minimo|habito|lo|algo|poco|toque|pagina|paginas|capitulo|capitulos|notificacion|parte|vez|hice|avisame|recuerdame|acuerdame|acordar|avises|recuerdes|acuerdes|avise|olvide|nada|ganas|tema|bloque|vida|tiempo|energia|cuerpo|fuerzas|animo|pila|paso|olvido|version|chiquita|corta|flojera|pereza';
+    'frases?|ejercicios|minutos?|minutitos?|practica|repaso|sesion|rato|ratito|aviso|avisos|hora|horario|alarma|recordatorio|rutina|dias?|minimo|habito|lo|algo|poco|toque|pagina|paginas|capitulo|capitulos|notificacion|parte|vez|hice|avisame|recuerdame|acuerdame|acordar|avises|recuerdes|acuerdes|avise|olvide|nada|ganas|tema|bloque|vida|tiempo|energia|cuerpo|fuerzas|animo|pila|paso|olvido|version|chiquita|corta|flojera|pereza|da';
 
 final _separador = _re(
   r'\s*(?:[,;.]+|(?<![a-z0-9])(?:y|e|pero|tambien|luego|despues|ademas|aparte|encima|ah|entonces)(?![a-z0-9]))(?:\s*(?:[,;.]+|(?<![a-z0-9])(?:y|e|pero|tambien|luego|despues|ademas|ah|este|eh)(?![a-z0-9])))*\s*',
@@ -168,12 +183,12 @@ final _duda = _re(
 );
 final _dudaNo = _re('$_i(?:creo\\s+que|me\\s+parece\\s+que)\\s+(?:hoy\\s+)?no$_f');
 final _no = _re(
-  '$_i(?:no|tampoco|ni)\\s+(?:(?:lo|la|le|me|hay|he|hoy|tengo|te|se|les|creo\\s+que|mas|pienso|puedo|podre|quiero|pude|voy|alcance|llegue|a|al|con|el|mi|poder|de)\\s+)*(?:hago|hice|hacer|haga|haremos|voy|pude|puedo|podre|toque|toco|tocar|llego|llegue|llegar|alcance|alcanzo|alcanza|da|dio|practico|practique|practicar|repaso|repase|estudio|estudie|cumpli|cumplir|hecho|quiero|quise|anda|ganas|tiempo|cabeza|abri|avance|va|saldra|sale|salio|medito|da\\s+la\\s+vida|marques|cuenta|pienso|hubo|estoy|contigo)$_f'
+  '$_i(?:no|tampoco|ni)\\s+(?:(?:lo|la|le|me|hay|he|hoy|tengo|te|se|les|creo\\s+que|mas|pienso|puedo|podre|quiero|pude|voy|alcance|llegue|a|al|con|el|mi|poder|de)\\s+)*(?:hago|hice|hacer|haga|haremos|voy|pude|puedo|podre|toque|toco|tocar|llego|llegue|llegar|alcance|alcanzo|alcanza|da|dio|practico|practique|practicar|repaso|repase|estudio|estudie|cumpli|cumplir|hecho|quiero|quise|anda|ganas|tiempo|cabeza|abri|avance|va|saldra|sale|salio|medito|da\\s+(?:la\\s+vida|para)|marques|cuenta|pienso|hubo|estoy|contigo)$_f'
   '|$_i(?:se\\s+me\\s+(?:paso|olvido|fue)|(?:me\\s+)?olvide)$_f(?!\\s+(?:de\\s+)?(?:marcar|anotar|decir|contar|registrar|apuntar|avisar))'
   '|$_i(?:paso|pasare)\\s+(?:con|de|del|por)$_f|$_i(?:me\\s+)?salto$_f|$_i(?:hoy|lo)\\s+(?:lo\\s+)?dejo$_f|$_i(?:nada(?!\\s+mas)|cero|descanso|fallo|falle|zafo|se\\s+cancela|olvidate|no\\s+va)$_f',
 );
 final _hecho = _re(
-  '$_i(?:hice|hicimos|hecho|hecha|hechos|termine|acabe|cumpli|cumplido|cumplida|practique|repase|estudie|complete|completado|completada|listo|lista|listos|listas|check|chequeado|ya\\s+esta|ya\\s+estuvo|ya\\s+quedo|avance|meti|marca(?:me|lo|la|melo)?|marcado|tacha|tachalo|logre|pude|despache|terminado|terminada|acabo\\s+de|ya\\s+toco|le\\s+di|estuve|me\\s+toco|sali\\s+de|adelante)$_f',
+  '$_i(?:hice|hicimos|hecho|hecha|hechos|termine|acabe|cumpli|cumplido|cumplida|practique|repase|estudie|complete|completado|completada|listo|lista|listos|listas|check|chequeado|ya\\s+esta|ya\\s+estuvo|ya\\s+quedo|avance|meti|marca(?:me|lo|la|melo)?|marcado|tacha|tachalo|logre|pude|despache|terminado|terminada|acabo\\s+de|ya\\s+toco|le\\s+di|estuve|me\\s+toco|sali\\s+de|adelante|(?:llegue|alcance)\\s+a\\s+hacer)$_f',
 );
 final _pideHora = _re(
   '$_i(?:avis[a-z]*|recordatorio|recuerd[a-z]*|acuerd[a-z]*|acordar(?:me)?|alarma|hora|horario|suene|sonar|suena|toque|notifi[a-z]*|pasa(?:lo|la|me|melo)?|pon(?:lo|la|me|le|melo)?|cambi[a-z]*|muev[a-z]*|corre(?:lo|la)|adelanta(?:lo|la|me)?|atrasa(?:lo|la|me)?|todos\\s+los\\s+dias|diario|cada\\s+dia|siempre)$_f',
@@ -197,7 +212,7 @@ final _soloMinimo = _re(
   '^(?:(?:pero|fue|hice|solo|solamente|puro|fueron|la\\s+verdad|en\\s+verdad|ya|si|este|hoy|bueno|con)\\s+)*(?:lo|el|la|un)?\\s*(?:version\\s+)?minim[oa](?:\\s+(?:nomas|nada\\s+mas|ah|pues|ya|hoy|no\\s+mas))*\$',
 );
 final _marcaje = _re(
-  '^(?:(?:se\\s+)?me\\s+)?(?:olvid[eo]\\s+(?:de\\s+)?)?(?:marcar(?:lo|la)?|marca(?:lo|la|melo)|anotar(?:lo)?|anota(?:lo|melo)|apunta(?:lo)|ponlo|registralo|cuentalo)(?:\\s+(?:como\\s+)?(?:hecho|listo|ya|pues|porfa))*\$',
+  '^(?:(?:se\\s+)?me\\s+)?(?:(?:olvid[eo]|paso)\\s+(?:de\\s+)?)?(?:marcar(?:lo|la)?|marca(?:lo|la|melo)|anotar(?:lo)?|anota(?:lo|melo)|apunta(?:lo)|ponlo|registralo|cuentalo)(?:\\s+(?:como\\s+)?(?:hecho|listo|ya|pues|porfa))*\$',
 );
 final _otroPedido = _re(
   '$_i(?:tengo\\s+que|hay\\s+que|debo|deberia|necesito|recuerdame|acuerdame|comprar|pagar|inscribirme|matricularme|buscar|ver\\s+una?)$_f',
@@ -208,8 +223,8 @@ final _deTodos = _re(
 
 /// Lo que puede seguir a "leí" sin que hable de otra cosa ("leí el mensaje").
 final _objetoAjeno = _re(
-  '^\\s*(?!lo\\s+que\\s+(?:hice|hago|toca)$_f)(?:(?:como|asi|recien|ya|hoy|bien)\\s+)*(?:'
-  '(?:el|los|las|al|a|lo|le|les|sobre|en\\s+(?:internet|facebook|instagram|whatsapp|las?\\s+noticias?)|que|tu|tus|su|sus|un\\s+(?:mensaje|correo|articulo|contrato|informe|aviso|post)|una\\s+(?:noticia|carta|receta)|con)\\s+(?!libro|novela|paginas?|capitulos?|lectura|rato|minutos?|toque|hoy|las?\\s+\\d|lunes|martes|miercoles|jueves|viernes|sabado|domingo|dia|frases?|cuerpo|espalda|piernas|celular|carro|micro|combi|bus|cama|minimo|final|toque|tiro|despertar|levantarme|despertarme|llegar|volver)[a-z]+|la\\s+(?!lectura|novela|noche|manana|tarde|espalda|cama|verdad|combi)[a-z]+)',
+  '^\\s*(?!lo\\s+(?:que\\s+(?:hice|hago|toca)|de\\s+(?:hoy|ayer|siempre)|mio)$_f)(?:(?:como|asi|recien|ya|hoy|bien)\\s+)*(?:'
+  '(?:el|los|las|al|a|lo|le|les|sobre|en\\s+(?:el\\s+(?:periodico|diario|face|grupo|chat)|internet|facebook|instagram|whatsapp|las?\\s+noticias?)|que|tu|tus|su|sus|un\\s+(?:mensaje|correo|articulo|contrato|informe|aviso|post)|una\\s+(?:noticia|carta|receta)|con)\\s+(?!libro|novela|paginas?|capitulos?|lectura|rato|minutos?|toque|hoy|las?\\s+\\d|lunes|martes|miercoles|jueves|viernes|sabado|domingo|dia|frases?|cuerpo|espalda|piernas|celular|carro|micro|combi|bus|cama|minimo|final|toque|tiro|despertar|levantarme|despertarme|llegar|volver)[a-z]+|la\\s+(?!lectura|novela|noche|manana|tarde|espalda|cama|verdad|combi)[a-z]+)',
 );
 
 String? _dowFuturo(String n) => _re('$_i(?:manana|pasado\\s+manana|hoy|(?:el\\s+|este\\s+)?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo))$_f').firstMatch(n)?[0];
@@ -610,7 +625,7 @@ LecturaHabitos? leerHabitos(String texto, DateTime ahora, List<HabitoSuyo> hs) {
   for (final (k, c) in cs.indexed) {
     if (usadas.contains(k) || c.n.isEmpty) continue;
     var t = orig.substring(c.ini, c.fin).trim();
-    if (_re('^(?:ya|eh|este|ah|pues|oye|bueno|si|no|y|listo|ahora|hoy)\$').hasMatch(c.n)) continue;
+    if (_re('^(?:ya|eh|este|ah|pues|oye|bueno|si|no|y|listo|ahora|hoy|al\\s+final|al\\s+fin|por\\s+fin|la\\s+verdad)\$').hasMatch(c.n)) continue;
     // "ayer hice inglés y gasté 30": los dos fueron ayer.
     if (diaDeAntes != null && diaDeAntes != _solo(ahora) && k > 0 && usadas.contains(k - 1) && reGasto.hasMatch(c.n) && tiemposDe(c.n).every((x) => !x.dia) && _re('${_i}ayer$_f').hasMatch(n.substring(0, c.ini))) {
       t = 'ayer $t';
@@ -625,14 +640,24 @@ LecturaHabitos? leerHabitos(String texto, DateTime ahora, List<HabitoSuyo> hs) {
           }();
     partes.add('$sep$t');
   }
-  return LecturaHabitos([for (final s in suyas) ...?s], partes.join().trim());
+  // "solo leí una página pero leí": un hábito, una vez por día.
+  final acciones = <AccionHabito>[];
+  for (final a in [for (final s in suyas) ...?s]) {
+    final i = acciones.indexWhere((x) => x.habito == a.habito && x.que == a.que && x.dia == a.dia && a.que == QueHabito.hecho);
+    if (i < 0) {
+      acciones.add(a);
+    } else if (a.minimo) {
+      acciones[i] = a;
+    }
+  }
+  return LecturaHabitos(acciones, partes.join().trim());
 }
 
 /// Habla de un hábito sin decir cuál: "ya lo hice", "hoy no pude".
 AccionHabito? habitoSinNombre(String texto, DateTime ahora) {
   final n = normFecha(prepararFrase(quitarRuido(texto), sinonimos: false)).replaceAll(RegExp(r'[.,!]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   const entrada = r'^(?:(?:ya|si|bueno|listo|por\s+fin|oye|hoy|eh|ah|este|ayer|recien|al\s+fin|pues)\s+)*';
-  const cola = r'(?:\s+(?:ya|pues|hoy|nomas|nada\s+mas|ah|por\s+hoy|al\s+final|no\s+mas|causa|oe|la\s+verdad|estoy\s+[a-z]+|tambien|y|lo\s+otro))*$';
+  const cola = r'(?:\s+(?:ya|pues|hoy|de\s+hoy|de\s+ayer|nomas|nada\s+mas|ah|por\s+hoy|al\s+final|no\s+mas|causa|oe|la\s+verdad|estoy\s+[a-z]+|tambien|y|lo\s+otro))*$';
   final dia = diaPasadoDicho(n, ahora) ?? _solo(ahora);
   if (_re('$entrada(?:no\\s+(?:lo\\s+)?(?:pude|llegue|alcance|cumpli|hice\\s+nada|voy\\s+a\\s+poder|me\\s+dio\\s+(?:el\\s+)?tiempo)|no\\s+lo\\s+hago|paso)$cola').hasMatch(n)) {
     return AccionHabito(QueHabito.no, null, dia: dia);
@@ -640,7 +665,7 @@ AccionHabito? habitoSinNombre(String texto, DateTime ahora) {
   if (_re('$entrada(?:hice\\s+(?:lo\\s+minimo|el\\s+minimo)|(?:fue\\s+)?(?:puro\\s+|lo\\s+)minimo)$cola').hasMatch(n)) {
     return AccionHabito(QueHabito.hecho, null, dia: dia, minimo: true);
   }
-  if (_re('$entrada(?:(?:lo|la|los)\\s+(?:hice|termine|cumpli|complete)|(?:ya\\s+)?esta\\s+hecho|hecho|cumpli|ya\\s+cumpli|hice\\s+(?:los\\s+(?:2|dos|3|tres)|uno|(?:uno|1|2|dos)\\s+de\\s+(?:mis|los)\\s+habitos|mi\\s+habito|el\\s+habito|eso|ese|lo\\s+(?:mio|de\\s+siempre|de\\s+todos\\s+los\\s+dias)|todo))$cola').hasMatch(n)) {
+  if (_re('$entrada(?:cumpli\\s+con\\s+(?:uno|1|2|dos)\\s+de\\s+(?:mis|los)\\s+habitos|(?:lo|la|los)\\s+(?:hice|termine|cumpli|complete)|(?:ya\\s+)?esta\\s+hecho|hecho|cumpli|ya\\s+cumpli|hice\\s+(?:los\\s+(?:2|dos|3|tres)|uno|(?:uno|1|2|dos)\\s+de\\s+(?:mis|los)\\s+habitos|mi\\s+habito|el\\s+habito|eso|ese|(?:mis|los)\\s+(?:minutos|minutitos|habitos)|lo\\s+(?:mio|de\\s+siempre|de\\s+la\\s+(?:noche|manana|tarde)|de\\s+todos\\s+los\\s+dias)|todo))$cola').hasMatch(n)) {
     return AccionHabito(QueHabito.hecho, null, dia: dia);
   }
   return null;

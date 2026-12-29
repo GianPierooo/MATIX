@@ -33,6 +33,9 @@ import '../../asistente/entender/por_confirmar.dart';
 import '../../asistente/entender/refrescar.dart';
 import '../../asistente/entender/ruido.dart';
 import '../../asistente/entender/tarjeta_confirmar.dart';
+import '../../asistente/habitos/habito_dicho.dart';
+import '../../asistente/habitos/habitos_providers.dart';
+import '../../asistente/habitos/habitos_voz.dart';
 import '../../atajos/domain/atajo.dart';
 import '../../atajos/providers/atajos_providers.dart';
 import '../../cuerpo/presentation/cuerpo_screen.dart' show colorEntreno;
@@ -45,10 +48,12 @@ import '../../matix/presentation/widgets/respuesta_asistente_widgets.dart'
     show BotonesDeshacer;
 import '../../matix/providers/asistente_providers.dart';
 import '../../matix/providers/matix_chat_providers.dart';
+import '../../matix/providers/navegacion_matix_provider.dart';
 import '../../nutricion/presentation/registrar_sheet.dart';
 import '../../nutricion/providers/nutricion_providers.dart';
 import '../domain/clasificar_captura.dart';
 import 'tarjeta_cosa.dart';
+import 'tarjeta_habito.dart';
 
 /// Abre la hoja de anotar del botón Matix: UNA caja, vista previa del área
 /// antes de guardar, chips para cambiar de área y deshacer al guardar.
@@ -231,6 +236,157 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   /// Lo ya guardado si la hoja sigue abierta porque algo quedó pendiente.
   final _hechas = <CosaGuardada>[];
 
+  // ── Hábitos ────────────────────────────────────────────────────────────
+  // "Ya medité y gasté 15": lo del hábito se lee igual que en el chat y lo
+  // demás sigue su camino.
+
+  late final HabitosVoz _voz;
+  List<HabitoSuyo> _suyos = const [];
+
+  /// Lo leído de esa frase, para no repetirlo en cada cuadro.
+  (String, List<HabitoSuyo>, LecturaHabitos)? _leidoHabitos;
+
+  /// Lo que contestó o quitó a mano, por su lugar; vacía = la quitó.
+  final _elegidos = <int, List<AccionHabito>>{};
+
+  /// "No es un hábito": la frase se lee como siempre.
+  bool _sinHabitos = false;
+
+  /// Al cerrar toca abrir la práctica.
+  bool _abreIngles = false;
+
+  /// Lo del hábito que se está viendo.
+  String _habitosVistos = '';
+
+  LecturaHabitos get _lecturaHabitos {
+    final dicho = _texto;
+    if (_sinHabitos || _forzado != null || _atajo != null || _suyos.isEmpty || dicho.isEmpty) {
+      return LecturaHabitos(const [], dicho);
+    }
+    final texto = _oidoBien(dicho).texto;
+    final ya = _leidoHabitos;
+    if (ya != null && ya.$1 == texto && identical(ya.$2, _suyos)) return ya.$3;
+    final ahora = ahoraLima();
+    final l = leerHabitos(texto, ahora, _suyos);
+    final suelta = l != null || _suyos.every((h) => h.id.isEmpty)
+        ? null
+        : habitoSinNombre(texto, ahora) ?? horaSinNombre(texto);
+    final r = l ?? (suelta == null ? LecturaHabitos(const [], dicho) : LecturaHabitos([suelta], ''));
+    _leidoHabitos = (texto, _suyos, r);
+    return r;
+  }
+
+  /// Cada acción con su lugar, con lo contestado a mano encima.
+  List<(int, AccionHabito)> get _acciones => [
+    for (final (i, a) in _lecturaHabitos.acciones.indexed)
+      for (final x in _elegidos[i] ?? [a]) (i, x),
+  ];
+
+  String _firma(List<(int, AccionHabito)> l) => [
+    for (final (i, a) in l) '$i ${a.que.name} ${a.habito?.id} ${a.dia} ${a.minuto} ${a.minimo}',
+  ].join('\n');
+
+  /// Sin internet se queda con los que ya tenía.
+  Future<void> _cargarHabitos() async {
+    final l = await _voz.listar().timeout(const Duration(seconds: 4), onTimeout: () => const []);
+    if (mounted && l.isNotEmpty) setState(() => _suyos = l);
+  }
+
+  void _elegirHabito(int i, AccionHabito a, List<AccionHabito> nuevas) {
+    Tacto.ligero();
+    setState(() {
+      _nota = null;
+      _elegidos[i] = [
+        for (final x in _elegidos[i] ?? [a])
+          if (identical(x, a)) ...nuevas else x,
+      ];
+    });
+  }
+
+  Future<void> _contestarHabito(int i, AccionHabito a, String o) async {
+    if (o == _elegirHora) {
+      final m = a.minuto ?? a.habito?.avisoMinuto ?? 20 * 60;
+      final h = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
+      );
+      if (h == null || !mounted) return;
+      return _elegirHabito(i, a, [a.con(que: QueHabito.hora, minuto: h.hour * 60 + h.minute)]);
+    }
+    final suyos = [for (final h in _suyos) if (h.id.isNotEmpty) h];
+    _elegirHabito(i, a, switch (o) {
+      'Sí' => [_voz.siDijo(a)],
+      'No' => const [],
+      'Todos' => [for (final h in suyos) a.conCual(h)],
+      _ => [for (final h in suyos) if (h.nombre == o) a.conCual(h)],
+    });
+  }
+
+  static const _elegirHora = 'Elegir la hora';
+
+  Widget _tarjetaHabito(int i, AccionHabito a) {
+    final ahora = ahoraLima();
+    final falta = _voz.falta(a);
+    final p = falta ? _voz.preguntaDe(a, [for (final h in _suyos) if (h.id.isNotEmpty) h], ahora) : null;
+    final d = falta ? '' : _voz.detalleDe(a, ahora);
+    return TarjetaHabito(
+      titulo: p?.pregunta ?? a.habito?.nombre ?? 'Tus hábitos',
+      detalle: d.isEmpty ? '' : '${d[0].toUpperCase()}${d.substring(1)}',
+      pregunta: falta,
+      opciones: p == null
+          ? const []
+          : [
+              ...p.opciones,
+              if (a.que == QueHabito.dudaHora && a.habito != null) _elegirHora,
+            ],
+      onOpcion: (o) => _contestarHabito(i, a, o),
+      onQuitar: () => _elegirHabito(i, a, const []),
+      onNoEs: () {
+        Tacto.ligero();
+        setState(() {
+          _sinHabitos = true;
+          _elegidos.clear();
+          _cambios.clear();
+          _nota = null;
+        });
+      },
+    );
+  }
+
+  /// Marca y mueve lo visto. false = algo no se pudo y la hoja sigue abierta.
+  Future<(bool, bool)> _hacerHabitos(ProviderContainer cont) async {
+    var abre = false;
+    final antes = _hechas.length;
+    for (final (i, a) in _acciones) {
+      try {
+        final r = await _voz.hacer(a, ahoraLima());
+        if (r != null) {
+          abre = abre || r.abre;
+          final u = r.deshacer;
+          final d = _voz.detalleDe(a, ahoraLima());
+          _hechas.add(
+            CosaGuardada(
+              r.dice,
+              corto: '${a.habito?.nombre ?? 'Hábitos'}: $d',
+              tablas: [if (u != null) 'metas'],
+              herramienta: 'marcar_habito',
+              deshacer: u == null ? null : () async => u(),
+            ),
+          );
+        }
+        // Ya está hecho: si algo más falla, no se repite.
+        _elegidos[i] = [
+          for (final x in _elegidos[i] ?? [a])
+            if (!identical(x, a)) x,
+        ];
+      } catch (_) {
+        _refrescar(cont, _hechas.sublist(antes));
+        return (false, false);
+      }
+    }
+    return (true, abre);
+  }
+
   // ── Revisar antes de guardar ───────────────────────────────────────────
   // Pagos, deudas y metas: se ven en una tarjeta y solo Guardar los escribe.
 
@@ -254,6 +410,8 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   void initState() {
     super.initState();
     _pendiente = ref.read(porConfirmarProvider);
+    _voz = ref.read(habitosVozProvider);
+    _cargarHabitos().ignore();
     WidgetsBinding.instance.addObserver(this);
     _forzado = widget.tipoInicial;
     _ctrl.addListener(_alCambiar);
@@ -303,14 +461,14 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   void _dejarPendiente(PorConfirmar p) {
     final s = _pendiente;
     final messenger = widget.messenger;
+    final habito = _habitosVistos.isNotEmpty;
     s.sumar(p).ignore();
     Future<void>.delayed(Duration.zero, () {
       if (!messenger.mounted) return;
       mostrarAvisoEn(
         messenger,
-        p.cosas.length == 1
-            ? 'No lo guardé. Te espera en Matix para que lo revises.'
-            : 'No guardé esas ${p.cosas.length} cosas. Te esperan en Matix.',
+        '${p.cosas.length == 1 ? 'No lo guardé. Te espera en Matix para que lo revises.' : 'No guardé esas ${p.cosas.length} cosas. Te esperan en Matix.'}'
+        '${habito ? ' Lo del hábito no lo marqué.' : ''}',
         accion: 'Descartar',
         alTocar: () => s.sacar(p.cosas).ignore(),
       );
@@ -328,7 +486,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
           _atajo == null &&
           // Lo que no se entendió ya se ve en la hoja: la duda es sobre lo demás.
           ts.any((t) => t.cosa.segura) &&
-          !confianzaDe(_texto, [for (final t in ts) t.cosa], ahoraLima()).alta;
+          !confianzaDe(_loDemas, [for (final t in ts) t.cosa], ahoraLima()).alta;
 
   /// Las tarjetas tal como se guardarán: lo que se ve es lo que se escribe.
   List<_Tarjeta> _comoSeGuardan(List<_Tarjeta> ts, DatosAreas d) => [
@@ -408,6 +566,8 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
         _textoDeMarcas = _ctrl.text;
         _marcas.clear();
         _partes.clear();
+        _elegidos.clear();
+        _sinHabitos = false;
       }
       _nota = null;
     });
@@ -513,6 +673,9 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     return _ctrl.text.trim();
   }
 
+  /// Lo que no es de un hábito.
+  String get _loDemas => _lecturaHabitos.resto;
+
   /// Lo que se entendió, cada cosa por su lado, antes de las correcciones.
   List<Cosa> _leer(String crudo) {
     if (crudo.isEmpty) return const [];
@@ -603,7 +766,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
   final _partes = <String, List<double>>{};
 
   List<Cosa> _leidas() => [
-    for (final c in _leer(_texto))
+    for (final c in _leer(_loDemas))
       if (c.reparto != null && _partes[c.texto] != null)
         ...repartir(c, _partes[c.texto]!)
       else
@@ -697,19 +860,38 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     }
     // Lo que aún no cargó (cuentas, catálogo) se espera un momento: así lo
     // guardado sale igual que si la hoja llevara rato abierta.
-    final d = await ref.read(leerDatosAreasProvider)();
+    final (d, _) = await (ref.read(leerDatosAreasProvider)(), _cargarHabitos()).wait;
     if (!mounted) return;
     var ts = _tarjetas(d);
-    if (ts.isEmpty) {
+    final habitos = _acciones;
+    if (ts.isEmpty && habitos.isEmpty) {
       setState(() => _guardando = false);
       return;
     }
-    if (ts.every((t) => t.paraMatix)) {
+    // Primero se ve; y una pregunta sin contestar no se adivina.
+    if (_firma(habitos) != _habitosVistos || habitos.any((x) => _voz.falta(x.$2))) {
+      setState(() {
+        _guardando = false;
+        _nota = habitos.any((x) => _voz.falta(x.$2))
+            ? 'Contesta primero lo del hábito.'
+            : 'Mira lo del hábito antes de guardar.';
+      });
+      return;
+    }
+    if (ts.isNotEmpty && ts.every((t) => t.paraMatix)) {
+      if (habitos.isNotEmpty) {
+        final cont = ProviderScope.containerOf(context, listen: false);
+        final (bien, _) = await _hacerHabitos(cont);
+        if (!bien) return _falloHabito();
+        _refrescar(cont, _hechas);
+        if (!mounted) return;
+        _avisar(widget.messenger, Navigator.of(context), [..._hechas], cont);
+      }
       return _preguntar(ts.map((t) => t.cosa.texto).join(' y '));
     }
     final confirma = await ref.read(confirmarPagosProvider.future);
     if (!mounted) return;
-    final revisada = _pide(ts, confirma: confirma);
+    final revisada = ts.isNotEmpty && _pide(ts, confirma: confirma);
     if (revisada) {
       ts = _comoSeGuardan(ts, d);
       final dice = _lineas(ts).map((l) => l.dicha).join('\n');
@@ -744,6 +926,19 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     }
     final g = ref.read(guardadorCosasProvider);
     final cont = ProviderScope.containerOf(context, listen: false);
+    final (bien, abre) = await _hacerHabitos(cont);
+    if (!bien) return _falloHabito();
+    _abreIngles = _abreIngles || abre;
+    if (!mounted) {
+      _refrescar(cont, _hechas);
+      if (revisada) {
+        final faltan = [for (final t in ts) if (!t.paraMatix) t.cosa];
+        if (faltan.isNotEmpty) {
+          _dejarPendiente(PorConfirmar(faltan.map((c) => c.texto).join('. '), faltan));
+        }
+      }
+      return;
+    }
     final repoAprende = _aprendizaje;
     final oido = _oidoBien(_texto);
     _verArregladas();
@@ -853,6 +1048,9 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
             )
           : null;
       if (mounted) nav.pop();
+      if (_abreIngles) {
+        cont.read(objetivoNavegacionProvider.notifier).state = SeccionMatix.ingles;
+      }
       if (q == null || !nav.mounted) {
         _avisar(messenger, nav, hechas, cont);
         return;
@@ -865,7 +1063,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     final antes = {for (final (j, t) in quedan.indexed) j: t};
     _ctrl.text = quedan.map((t) => t.leida.texto).join('\n');
     _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
-    final ahora = _leer(_texto);
+    final ahora = _leer(_loDemas);
     setState(() {
       _guardando = false;
       _resuelta = false;
@@ -879,6 +1077,15 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
       _nota = fallo
           ? 'No pude guardar esto. Revisa tu conexión y prueba otra vez.'
           : falta ?? 'Falta esto. Tócalo para completarlo.';
+    });
+  }
+
+  void _falloHabito() {
+    if (!mounted) return;
+    setState(() {
+      _guardando = false;
+      _resuelta = false;
+      _nota = 'No pude guardar lo del hábito. Revisa tu conexión y prueba otra vez.';
     });
   }
 
@@ -1242,7 +1449,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
     _porGuardar = !revisar
         ? null
         : PorConfirmar(
-            _texto,
+            _loDemas,
             [
               for (final t in ts)
                 if (!t.paraMatix)
@@ -1257,13 +1464,34 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
             sueltos: _relato?.$2.sueltos ?? const [],
             relato: _relato != null,
           );
+    final habitos = _acciones;
+    _habitosVistos = _firma(habitos);
     final sola = ts.length == 1 ? ts.single : null;
-    final quitadas = _cambios.values.where((c) => c.corregida == null).length;
+    final quitadas =
+        _cambios.values.where((c) => c.corregida == null).length +
+        _elegidos.values.where((l) => l.isEmpty).length;
     final listas = ts.where((t) => t.lista && _marcada(t.i)).length;
     final chat = ref.watch(chatDisponibleProvider);
     final String boton;
     var puede = true;
-    if (ts.isNotEmpty && ts.every((t) => t.paraMatix)) {
+    if (habitos.isNotEmpty && ts.isEmpty) {
+      boton = habitos.length > 1
+          ? 'Guardar ${habitos.length} cosas'
+          : switch (habitos.single.$2.que) {
+              QueHabito.abrir => 'Abrir Inglés',
+              QueHabito.no || QueHabito.luego => 'Listo',
+              _ => 'Guardar hábito',
+            };
+      puede = !habitos.any((x) => _voz.falta(x.$2));
+    } else if (habitos.isNotEmpty) {
+      final n = listas + habitos.length;
+      boton = ts.every((t) => t.paraMatix)
+          ? 'Guardar y preguntarle a Matix'
+          : n > 1
+          ? 'Guardar $n cosas'
+          : 'Guardar';
+      puede = !habitos.any((x) => _voz.falta(x.$2)) && (ts.every((t) => t.paraMatix) ? chat : true);
+    } else if (ts.isNotEmpty && ts.every((t) => t.paraMatix)) {
       boton = 'Preguntarle a Matix';
       puede = chat;
     } else if (sola != null && !sola.cosa.segura) {
@@ -1362,7 +1590,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
                       textCapitalization: TextCapitalization.sentences,
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) {
-                        if ((puede || revisar) && ts.isNotEmpty) _guardar();
+                        if ((puede || revisar) && (ts.isNotEmpty || habitos.isNotEmpty)) _guardar();
                       },
                       style: TextStyle(fontSize: 16, color: MatixColors.text),
                       decoration: InputDecoration(
@@ -1432,7 +1660,15 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
                       ),
                     ),
                   const SizedBox(height: 12),
-                  if (ts.isEmpty && quitadas == 0)
+                  for (final (n, (i, a)) in habitos.indexed)
+                    Padding(
+                      key: ValueKey('habito $i $n'),
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _tarjetaHabito(i, a),
+                    ),
+                  if (ts.isEmpty && habitos.isNotEmpty)
+                    const SizedBox.shrink()
+                  else if (ts.isEmpty && quitadas == 0)
                     _Ejemplos(onElegir: _usarEjemplo)
                   else
                     AnimatedSize(
@@ -1463,8 +1699,10 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
                   if (quitadas > 0)
                     TextButton(
                       onPressed: () => setState(
-                        () =>
-                            _cambios.removeWhere((_, c) => c.corregida == null),
+                        () {
+                          _cambios.removeWhere((_, c) => c.corregida == null);
+                          _elegidos.removeWhere((_, l) => l.isEmpty);
+                        },
                       ),
                       child: Text(
                         quitadas == 1
@@ -1477,7 +1715,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
                           sola.cosa.tipo == TipoCosa.evento))
                     _etiquetas(sola),
                   // Con varias cosas cada tarjeta lleva su propio tipo.
-                  if (ts.length < 2) ...[
+                  if (ts.length < 2 && habitos.isEmpty) ...[
                     const SizedBox(height: 12),
                     _tipos(sola),
                     if (_forzado != null)
@@ -1524,7 +1762,9 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
                     height: 50,
                     child: FilledButton(
                       onPressed:
-                          ts.isNotEmpty && (puede || revisar) && !_guardando
+                          (ts.isNotEmpty || habitos.isNotEmpty) &&
+                              (puede || revisar) &&
+                              !_guardando
                           ? _guardar
                           : null,
                       style: FilledButton.styleFrom(
@@ -1543,7 +1783,7 @@ class _CapturaSheetState extends ConsumerState<CapturaSheet>
                               ),
                             )
                           : Text(
-                              ts.isEmpty
+                              ts.isEmpty && habitos.isEmpty
                                   ? 'Guardar'
                                   : revisar
                                   ? 'Revisar'

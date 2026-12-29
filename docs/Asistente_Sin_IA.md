@@ -830,4 +830,36 @@ es a ciegas. Los bancos anteriores siguen dentro de sus límites.
 
 **Sigue flojo:** corregir (cambiar qué era un gasto, «es al revés, ella me debe a mí») y las frases
 dichas de otra forma. Una alarma ya puesta en el Reloj no se puede quitar desde Matix: pone la
-nueva y avisa que apagues la anterior. La hoja de anotar todavía no entiende hábitos.
+nueva y avisa que apagues la anterior.
+
+#### Hábitos en la hoja, deudas al revés y abrir el Reloj (28-dic-2026)
+
+- **Hoja de anotar:** entiende los hábitos con la misma lógica del chat (`habito_dicho.dart` y
+  `habitos_voz.dart`): marcar, dejar sin marcar, cambiar la hora y abrir Inglés. Salen en su tarjeta
+  antes de guardar, lo dudoso se pregunta, «No es un hábito» los suelta y tienen Deshacer.
+- **Deudas al revés** (`entender/direccion_dicha.dart`): «es al revés, ella me debe a mí» o «no, yo
+  le debo a él» voltean lo recién anotado (10 minutos), esté en la tarjeta o ya guardado; también
+  dentro de una sola frase y con otro monto. Si hay varias, o si ya estaba así, pregunta.
+- **Quitar una alarma del Reloj:** Android tiene `ACTION_DISMISS_ALARM`, pero no devuelve si apagó
+  algo ni cuál, así que no se usa. Matix dice que no puede y abre la lista de alarmas del Reloj; si
+  no se puede (iPhone), dice que sigue puesta. Si quedó como aviso de Matix, ese sí se quita.
+- «Hugo me debe doce cincuenta» se guardaba como 62; ahora es 12.50.
+- «Cuando digo X es Y» con el aprendizaje en pausa ya avisaba que no lo usa hasta reanudar.
+
+**A ciegas.** «Antes» es `2f194a40`. Los hábitos se miden escribiendo en la hoja de verdad. Cada
+banco `_b` y `_c` se midió una sola vez con el motor ya congelado; el `_c` se escribió después de
+arreglar lo visto en el `_b`.
+
+| Banco | Bien, antes | Bien, después | En silencio |
+|---|---|---|---|
+| `restos_a` (80, usado para arreglar) | 12 | 79 | 5 → 0 |
+| `restos_b` (80), a ciegas | 11 | 53 | 11 → 1 |
+| `restos_c` (60), a ciegas | 10 | 42 | 3 → 2 |
+
+En `restos_c`, a ciegas: hoja 16 de 20, deudas 15 de 20 y alarma 11 de 20. Con lo arreglado
+después quedan en 76 de 80 y 53 de 60, que ya no es a ciegas.
+
+**Sigue flojo:** «acabo de tomar agua y ya terminé mi inglés» marca el inglés, pero el agua sin
+cantidad queda como comida por elegir; «quita la de las 3» con otra frase delante; y una alarma
+de la noche sin decir «despiértame», que se propone como evento. Una deuda guardada desde la hoja
+no se voltea hablándole al chat.

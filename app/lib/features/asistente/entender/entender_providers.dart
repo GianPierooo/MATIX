@@ -50,6 +50,7 @@ final guardadorCosasProvider = Provider<GuardadorCosas>((ref) {
     ponerAlarma: (h, m) => ref
         .read(alarmaNativaProvider)
         .crearEnReloj(hora: h, minuto: m, mensaje: 'Matix'),
+    abrirReloj: () => ref.read(alarmaNativaProvider).abrirReloj(),
     deudaPorFrase: (f, {orden}) =>
         ref.read(finanzasChatProvider).anotarDeuda(f, orden: orden),
     metasCompra: ref.watch(metasRepoProvider),

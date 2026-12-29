@@ -8,6 +8,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -887,6 +888,16 @@ object MuestraSuave {
 
 /** Puente con Flutter: `dev.matix.matix/alarma`. */
 object AlarmaCanal {
+    /** Se intenta y ya: desde Android 11, preguntar antes si hay Reloj puede decir que no. */
+    private fun abrir(act: Activity, i: Intent): Boolean = try {
+        act.startActivity(i)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
     fun registrar(act: Activity, engine: FlutterEngine) {
         val ctx = act.applicationContext
         MethodChannel(engine.dartExecutor.binaryMessenger, "dev.matix.matix/alarma")
@@ -982,13 +993,11 @@ object AlarmaCanal {
                                 .putExtra(AlarmClock.EXTRA_MESSAGE, call.argument<String>("mensaje") ?: "Matix")
                             val dias = call.argument<List<Int>>("dias")
                             if (!dias.isNullOrEmpty()) i.putExtra(AlarmClock.EXTRA_DAYS, ArrayList(dias))
-                            if (i.resolveActivity(act.packageManager) != null) {
-                                act.startActivity(i)
-                                result.success(true)
-                            } else {
-                                result.success(false)
-                            }
+                            result.success(abrir(act, i))
                         }
+                        // Solo muestra las alarmas: Android no deja apagar una
+                        // y confirmar cuál fue.
+                        "abrirReloj" -> result.success(abrir(act, Intent(AlarmClock.ACTION_SHOW_ALARMS)))
                         else -> result.notImplemented()
                     }
                 } catch (e: Exception) {

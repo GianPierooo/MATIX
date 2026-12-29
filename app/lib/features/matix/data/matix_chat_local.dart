@@ -1,7 +1,6 @@
 import '../../../core/comandos/fechas_ampliadas.dart';
 import '../../../core/comandos/fechas_es.dart' as fechas;
 import '../../../core/comandos/ruta_rapida.dart' as ruta;
-import '../../../core/formatos.dart' show horaMatix;
 import '../../asistente/aprendizaje/aprendizaje_repository.dart';
 import '../../asistente/aprendizaje/palabras.dart';
 import '../../asistente/entender/cosa.dart';
@@ -14,6 +13,7 @@ import '../../asistente/entender/hora_dudosa.dart';
 import '../../eventos/domain/borrador_evento.dart'
     show recordatorioPorDefectoMin;
 import '../../asistente/entender/corregir_dicho.dart';
+import '../../asistente/entender/direccion_dicha.dart';
 import '../../asistente/entender/dicho.dart';
 import '../../asistente/habitos/habito_dicho.dart';
 import '../../asistente/habitos/habitos_voz.dart';
@@ -48,7 +48,7 @@ import '../../atajos/domain/atajo.dart';
 import '../../finanzas/application/finanzas_chat.dart';
 import '../../finanzas/domain/captura_rapida.dart' show parsearMovimiento;
 import '../../finanzas/domain/catalogo_finanzas.dart' show ArbolCategorias;
-import '../../finanzas/domain/deudas.dart' show AccionDeuda, DireccionDeuda, OrdenDeuda, detectarDeuda;
+import '../../finanzas/domain/deudas.dart' show AccionDeuda, DireccionDeuda, OrdenDeuda, clavePersona, detectarDeuda;
 import '../../finanzas/domain/movimiento.dart' show TipoMovimiento;
 import '../../finanzas/domain/pagos.dart' show fechaDePago;
 import '../../finanzas/domain/planificacion.dart' show Frecuencia;
@@ -65,6 +65,7 @@ part 'matix_chat_local_asistente.dart';
 part 'matix_chat_local_cosas.dart';
 part 'matix_chat_local_habitos.dart';
 part 'matix_chat_local_palabras.dart';
+part 'matix_chat_local_voltear.dart';
 
 /// Crea un apunte (lo inyecta el provider; vive en la sección de apuntes).
 typedef CrearApunte = Future<String?> Function(String titulo);
@@ -393,6 +394,9 @@ class MatixChatLocal implements MatixChatRepository {
   /// ("no, mejor a las 6", "eran 40").
   ({String frase, Cosa cosa, DeshacerAccion deshacer, DateTime cuando})? _ultima;
 
+  /// Deudas recién guardadas, por si estaban al revés.
+  List<_DeudaReciente> _deudasRecientes = const [];
+
   /// Lo último que dijo y quedó anotado o en la tarjeta.
   ({String frase, DateTime cuando})? _fraseReciente;
 
@@ -510,6 +514,10 @@ class MatixChatLocal implements MatixChatRepository {
     if (espera != null) {
       final r = await _resolverEspera(espera, limpio, ahora);
       if (r != null) return r;
+    }
+    if (!_chips.contains(original)) {
+      final v = await _voltearDeudas(original, ahora) ?? await _quitarAlarma(original, ahora);
+      if (v != null) return v;
     }
     if (_porConfirmar.actual != null && !(_conversador?.abierta ?? false)) {
       final r = await _contestarTarjeta(limpio, ahora);
@@ -1270,6 +1278,8 @@ class MatixChatLocal implements MatixChatRepository {
         ).firstMatch(fechas.normFecha(horasDichas(horasDeSueno(respuesta))).trim());
         if (h == null) return null;
         return enviar(historial: const [], mensaje: '${e.frase} a las ${h[1]!.replaceAll('manana', 'mañana')}');
+      case _EsperaVoltear():
+        return _responderVoltear(e, respuesta, ahora);
       case _EsperaHabito():
         return _responderHabito(e, respuesta, ahora);
       case _EsperaSueno():

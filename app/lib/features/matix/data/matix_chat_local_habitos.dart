@@ -67,42 +67,15 @@ extension _Habitos on MatixChatLocal {
     return junto;
   }
 
-  String _diaHabito(DateTime? d, DateTime ahora) {
-    if (d == null) return 'hoy';
-    final dif = DateTime.utc(ahora.year, ahora.month, ahora.day).difference(d).inDays;
-    return switch (dif) {
-      0 => 'hoy',
-      1 => 'ayer',
-      2 => 'anteayer',
-      _ => 'el ${const ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][d.weekday - 1]}',
-    };
-  }
-
-  String _horaMinuto(int m) => horaMatix(DateTime.utc(2026, 1, 1, m ~/ 60, m % 60));
-
-  ChatTurno _preguntarHabito(AccionHabito a, List<HabitoSuyo> hs, DateTime ahora) {
+  ChatTurno _preguntarHabito(HabitosVoz voz, AccionHabito a, List<HabitoSuyo> hs, DateTime ahora) {
     final suyos = [for (final h in hs) if (h.id.isNotEmpty) h];
     _espera = _EsperaHabito(a, suyos);
-    final h = a.habito, m = a.minuto;
-    final hora = a.que == QueHabito.dudaHora;
-    final String q;
-    var ops = const ['Sí', 'No'];
-    if (h == null) {
-      q = hora ? '¿A cuál hábito le cambio la hora?' : '¿Cuál hiciste ${_diaHabito(a.dia, ahora)}?';
-      ops = [for (final x in suyos) x.nombre, if (!hora && suyos.length > 1) 'Todos'];
-    } else if (hora && m == null) {
-      _espera = _EsperaHabito(a, suyos);
-      return _turno('¿A qué hora te aviso de «${h.nombre}»?');
-    } else if (hora) {
-      q = '¿Te aviso de «${h.nombre}» todos los días a las ${_horaMinuto(m!)}?';
-    } else if (a.que == QueHabito.no) {
-      q = '«${h.nombre}» ya está marcado ${_diaHabito(a.dia, ahora)}. ¿Lo quito?';
-    } else {
-      q = '¿Te marco «${h.nombre}» como hecho ${_diaHabito(a.dia, ahora)}?';
-    }
+    final p = voz.preguntaDe(a, suyos, ahora);
     return _turno(
-      q,
-      opciones: BloqueOpciones(pregunta: q, opciones: ops, tipo: 'seleccion_unica'),
+      p.pregunta,
+      opciones: p.opciones.isEmpty
+          ? null
+          : BloqueOpciones(pregunta: p.pregunta, opciones: p.opciones, tipo: 'seleccion_unica'),
     );
   }
 
@@ -116,80 +89,19 @@ extension _Habitos on MatixChatLocal {
     final deshacer = <DeshacerAccion>[];
     final nuevos = <_HabitoReciente>[];
     AccionHabito? pregunta;
-    String? abre;
-    void hecho(String s, AccionHabito a, [DeshacerAccion? u]) {
-      dichos.add(s);
-      if (u != null) deshacer.add(u);
-      nuevos.add((accion: a, deshacer: u, cuando: ahora));
-    }
-
+    var abre = false;
     for (final a in as) {
-      final h = a.habito;
-      final dia = _diaHabito(a.dia, ahora);
-      if (h == null) {
-        if (a.que == QueHabito.no) {
-          dichos.add('Tranquilo, no pasa nada. No marco nada $dia.');
-        } else {
-          pregunta ??= a;
-        }
+      if (voz.falta(a)) {
+        pregunta ??= a;
         continue;
       }
-      if (h.id.isEmpty) {
-        if (a.que == QueHabito.no || a.que == QueHabito.luego) continue;
-        abre = 'ingles';
-        dichos.add(
-          a.que == QueHabito.abrir
-              ? 'Vamos, te abro Inglés.'
-              : 'Todavía no empiezas tu plan de inglés, así que no tengo dónde marcarlo. Te lo abro.',
-        );
-        continue;
-      }
-      switch (a.que) {
-        case QueHabito.hecho:
-          if (voz.avanceDe(h, a.dia!) != null) {
-            hecho('«${h.nombre}» ya estaba marcado $dia.', a);
-            continue;
-          }
-          final id = await voz.marcar(h, a.dia!, minimo: a.minimo);
-          hecho(
-            a.minimo
-                ? 'Listo, marqué «${h.nombre}» $dia con lo mínimo. También cuenta.'
-                : 'Listo, marqué «${h.nombre}» $dia.',
-            a,
-            DeshacerAccion(
-              ejecutar: () async {
-                await voz.quitar(id);
-                return 'Quité la marca de «${h.nombre}».';
-              },
-            ),
-          );
-        case QueHabito.no:
-          if (voz.avanceDe(h, a.dia!) != null) {
-            pregunta ??= a;
-          } else {
-            hecho('Tranquilo, «${h.nombre}» queda sin marcar $dia.', a);
-          }
-        case QueHabito.hora:
-          final previo = h.avisoMinuto;
-          await voz.cambiarHora(h, a.minuto);
-          hecho(
-            'Listo, te aviso de «${h.nombre}» todos los días a las ${_horaMinuto(a.minuto!)}.',
-            a,
-            DeshacerAccion(
-              ejecutar: () async {
-                await voz.cambiarHora(h, previo);
-                return 'El aviso de «${h.nombre}» volvió a su hora de antes.';
-              },
-            ),
-          );
-        case QueHabito.abrir:
-          abre = 'ingles';
-          dichos.add('Vamos, te abro Inglés.');
-        case QueHabito.luego:
-          hecho('Dale. Cuando hagas «${h.nombre}» me dices y lo marco.', AccionHabito(QueHabito.no, h, dia: DateTime.utc(ahora.year, ahora.month, ahora.day)));
-        case QueHabito.duda || QueHabito.dudaHora:
-          pregunta ??= a;
-      }
+      final r = await voz.hacer(a, ahora);
+      if (r == null) continue;
+      dichos.add(r.dice);
+      abre = abre || r.abre;
+      final u = r.deshacer == null ? null : DeshacerAccion(ejecutar: r.deshacer!);
+      if (u != null) deshacer.add(u);
+      if (r.queda case final q?) nuevos.add((accion: q, deshacer: u, cuando: ahora));
     }
     _ultima = null;
     _habitosRecientes = nuevos;
@@ -204,11 +116,11 @@ extension _Habitos on MatixChatLocal {
       respuesta: dichos.isEmpty && pregunta == null ? 'Dale, sin problema.' : dichos.join(' '),
       toolsUsadas: [if (u != null) 'marcar_habito'],
       tablasCambiadas: tablas,
-      navegacion: abre,
+      navegacion: abre ? 'ingles' : null,
       deshacer: u,
     );
     if (pregunta == null) return base;
-    final q = _preguntarHabito(pregunta, hs, ahora);
+    final q = _preguntarHabito(voz, pregunta, hs, ahora);
     return dichos.isEmpty ? q : _unir([base, q]);
   }
 
@@ -278,18 +190,7 @@ extension _Habitos on MatixChatLocal {
         return null;
       }
       if (n.split(' ').length > 5) return null;
-      return _hacerHabitos(
-        voz,
-        [
-          a.con(
-            habito: h,
-            que: hora && a.minuto != null ? QueHabito.hora : null,
-            minuto: hora && a.minuto != null ? minutoDicho('a las ${a.minuto! ~/ 60 > 12 ? a.minuto! ~/ 60 - 12 : a.minuto! ~/ 60}:${(a.minuto! % 60).toString().padLeft(2, '0')}', antes: h.avisoMinuto) : null,
-          ),
-        ],
-        hs,
-        ahora,
-      );
+      return _hacerHabitos(voz, [a.conCual(h)], hs, ahora);
     }
     final si = RegExp(r'^(?:si+|ya|dale|claro|ok|oki|okey|bueno|correcto|exacto|eso|asi\s+es|marcalo|quitalo|de\s+una|obvio)(?:\s+(?:si|por\s+favor|porfa|marcalo|quitalo|pues|claro|dale|ponlo))*$').hasMatch(n);
     if (hora) {
@@ -299,15 +200,6 @@ extension _Habitos on MatixChatLocal {
       return _hacerHabitos(voz, [a.con(que: QueHabito.hora, minuto: m)], hs, ahora);
     }
     if (!si) return null;
-    if (a.que == QueHabito.no) {
-      final id = voz.avanceDe(a.habito!, a.dia!);
-      if (id != null) await voz.quitar(id);
-      return ChatTurno(
-        respuesta: 'Listo, «${a.habito!.nombre}» quedó sin marcar.',
-        toolsUsadas: const [],
-        tablasCambiadas: const ['metas'],
-      );
-    }
-    return _hacerHabitos(voz, [a.con(que: QueHabito.hecho)], hs, ahora);
+    return _hacerHabitos(voz, [voz.siDijo(a)], hs, ahora);
   }
 }

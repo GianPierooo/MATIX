@@ -551,7 +551,10 @@ String _montoHablado(String s) {
     'noventa': 90,
   };
   // "un cuaderno a 6 cincuenta".
-  final t = montoTrasVerbo(s, 'a|en|por|$verbosDePrecio');
+  final t = montoTrasVerbo(
+    s,
+    'a|en|por|$verbosDePrecio|(?:deben?|debo|debía|prest[eéoó]|prestaron|fi[eéoó])(?: a [a-záéíóúñ]+)?',
+  );
   return t.replaceAllMapped(
     _re(
       '$_i(${u.join('|')}|uno)\\s+(${d.keys.join('|')})$_f(?=\\s+(?:en|de|por|porque|que|pero|luego|m[aá]s|a|un|una|el|la)\\s|\\s*(?:\$|,|\\sy\\s))',

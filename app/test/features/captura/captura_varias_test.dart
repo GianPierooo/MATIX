@@ -23,7 +23,10 @@ import '../asistente/fakes_asistente.dart';
 import '../asistente/voz_chat.dart' show CuentasVoz, MemAprendizaje, MemAlmacen;
 
 class MundoHoja {
-  MundoHoja({this.confirma = false, this.aprende});
+  MundoHoja({this.confirma = false, this.aprende, this.mas = const []});
+
+  /// Otros reemplazos (hábitos de prueba).
+  final List<Override> mas;
 
   final AprendizajeRepository? aprende;
 
@@ -91,6 +94,7 @@ class MundoHoja {
           leerDatosAreasProvider.overrideWithValue(() async => datos),
           if (aprende != null)
             aprendizajeRepoProvider.overrideWithValue(aprende!),
+          ...mas,
         ],
         child: MaterialApp(
           home: Scaffold(

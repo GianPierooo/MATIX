@@ -319,7 +319,8 @@ extension _Cosas on MatixChatLocal {
         // "tareas de hoy", "100 dólares a soles": preguntas sin forma de
         // pregunta. Contestar nunca guarda nada que él no pidió.
         return null;
-      } else if (!soloMencionaPlata(original, ahora) &&
+      } else if (c.tipo != TipoCosa.deuda &&
+          !soloMencionaPlata(original, ahora) &&
           _loHaceBien(c, gana, limpio, ahora, await _leerDatos()) &&
           // "Luis me pagó 50" con deuda: baja la deuda.
           !g.leer(c, await _leerDatos()).abono &&
@@ -676,8 +677,7 @@ extension _Cosas on MatixChatLocal {
 
   static final _rePideCambio = RegExp(r'^(?:no|mejor|era|eran|es|son|fue|fueron)\s');
 
-  /// "no, a Marco", "era con Ana": otra persona. "al revés", "yo le debo":
-  /// el otro sentido.
+  /// "no, a Marco", "era con Ana": otra persona.
   static final _reOtraPersona = RegExp(
     r'^(?:(?:es|era|fue)\s+)?(?:a|al|con|de|para)\s+((?:(?:mi|el|la|don|do[ñn]a)\s+)?(?!las?\b|los\b|fin\b|una?\b)\p{L}+(?:\s+\p{L}+)?)$',
     caseSensitive: false,
@@ -696,36 +696,22 @@ extension _Cosas on MatixChatLocal {
     final o = c.orden();
     if (c.tipo != TipoCosa.deuda || o == null) return null;
     final hoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
-    Cosa otra({DireccionDeuda? direccion, String? persona}) => c.copyWith(
+    Cosa otra(String persona) => c.copyWith(
       deuda: o.corregida(
-        direccion: direccion ?? o.direccion!,
-        persona: persona ?? o.persona,
+        direccion: o.direccion!,
+        persona: persona,
         monto: o.monto,
         vence: o.vence(hoy),
       ),
     );
     final ns = fechas.normFecha(sin).trim();
     if (o.accion == AccionDeuda.prestamo && o.direccion != null) {
-      final reves = RegExp(r'^(?:es\s+)?al\s+reves$').hasMatch(ns);
-      final yo = RegExp(r'^yo\s+(?:le|les)\s+debo').hasMatch(ns);
-      final aMi = RegExp(r'^(?:[a-z]+\s+){0,2}me\s+deben?$').hasMatch(ns);
-      if (reves || yo || aMi) {
-        return otra(
-          direccion: reves
-              ? (o.direccion == DireccionDeuda.debo
-                    ? DireccionDeuda.meDeben
-                    : DireccionDeuda.debo)
-              : yo
-              ? DireccionDeuda.debo
-              : DireccionDeuda.meDeben,
-        );
-      }
       final p = _reOtraPersona.firstMatch(sin.trim())?[1];
       if (p != null &&
           tiemposDe(ns).isEmpty &&
           !RegExp(r'\d').hasMatch(ns)) {
         return otra(
-          persona: p
+          p
               .split(' ')
               .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
               .join(' '),
@@ -1151,7 +1137,7 @@ extension _Cosas on MatixChatLocal {
       _fallidas.add(c);
     }
     await _esperarQuien(c.texto, t);
-    return t;
+    return _recordarDeuda(c, t);
   }
 
   /// "¿A quién le debes?": si contesta solo el nombre, se completa.
@@ -1475,7 +1461,7 @@ extension _Cosas on MatixChatLocal {
     if (t != null) return t;
     return switch (c.tipo) {
       TipoCosa.charla => _charlar(c),
-      TipoCosa.orden => _ordenSinComando(c),
+      TipoCosa.orden => await _ordenSinComando(c),
       _ => null,
     };
   }
@@ -1500,7 +1486,7 @@ extension _Cosas on MatixChatLocal {
   Future<ChatTurno?> _deshacerDicho(String m, DateTime ahora) async {
     final n = fechas.normFecha(m).replaceAll(RegExp(r'[.!]'), '').trim();
     if (!_reDeshaz.hasMatch(n)) return null;
-    if (_ultima?.deshacer.etiqueta == _enReloj) return _turno(_alarmaSigue);
+    if (_ultima?.deshacer.etiqueta == _enReloj) return _abrirReloj();
     final u = _deshacible;
     if (u == null || ahora.difference(u.cuando).inMinutes.abs() > 10) {
       return _turno('No tengo nada recién guardado que deshacer.');
@@ -1543,7 +1529,7 @@ extension _Cosas on MatixChatLocal {
     if (t != null) return t;
     if (c.tipo == TipoCosa.charla) return _charlar(c);
     if (c.tipo == TipoCosa.orden) {
-      final o = _ordenSinComando(c);
+      final o = await _ordenSinComando(c);
       if (o != null) return o;
     }
     return _noGuardada(c, 'Lo de «${c.texto.trim()}» no lo entendí.');
@@ -1597,18 +1583,16 @@ extension _Cosas on MatixChatLocal {
 
   /// Órdenes que se entienden pero que todavía no se hacen por frase: se dice
   /// dónde, en vez de «no entendí».
-  ChatTurno? _ordenSinComando(Cosa c) {
+  Future<ChatTurno?> _ordenSinComando(Cosa c) async {
     final n = fechas.normFecha(c.texto);
     if (RegExp(r'\b(?:alarma|despertador|suenes)\b').hasMatch(n)) {
-      const donde =
-          'Las alarmas las apagas en el Reloj del teléfono o en Sueño: desde aquí solo puedo ponerlas.';
       if (RegExp(r'^(?:cambia|mueve|modifica|corrige)').hasMatch(n)) {
         _espera = const _EsperaUnaHora('alarma');
-        return _turno('$donde ¿A qué hora te pongo la nueva?');
+        return _turno(
+          'Desde aquí solo puedo poner alarmas: la de antes la apagas en el Reloj del teléfono o en Sueño. ¿A qué hora te pongo la nueva?',
+        );
       }
-      return _turno(
-        donde,
-      );
+      return _abrirReloj();
     }
     if (RegExp(
       r'\b(?:gasto|ingreso|movimiento)\b|\bme\s+equivoque\b.*\d|\bno\s+(?:fue|fueron|era|eran)\s+\d',

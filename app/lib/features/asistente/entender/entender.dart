@@ -17,6 +17,7 @@ import 'compartida.dart';
 import 'cosa.dart';
 import 'acomodar.dart' show sinEstorbo;
 import 'dicho.dart';
+import 'direccion_dicha.dart';
 import 'hora_dudosa.dart';
 import 'restriccion.dart';
 import 'momentos.dart';
@@ -94,7 +95,8 @@ bool diceDia(Cosa c) =>
     tiemposDe(normFecha(c.texto)).any((t) => t.dia);
 
 List<Cosa> _entenderTodo(String texto, DateTime ahora) => [
-  for (final linea in lineasDichas(texto)) ..._entenderUna(linea, ahora),
+  for (final linea in lineasDichas(texto))
+    if (deudaVolteada(linea, ahora) case final v?) v else ..._entenderUna(linea, ahora),
 ];
 
 List<Cosa> _entenderUna(String dicha, DateTime ahora) {
