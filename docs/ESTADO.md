@@ -103,8 +103,8 @@
 > voltea la deuda recién anotada; si duda, pregunta. Matix no puede quitar una alarma del
 > Reloj: lo dice y abre el Reloj (en iPhone, dice que sigue puesta). A ciegas, en 60 frases
 > nuevas, de 10 a 42 bien y en silencio de 3 a 2. «Me debe doce cincuenta» ya es 12.50.
-> Trae código nativo de Android: pide versión nueva, no parche. En `main`, sin publicar, sin
-> compilar en Android ni probar en el teléfono.
+> Trae código nativo de Android: pide versión nueva, no parche. En `main`, sin publicar ni
+> probar en el teléfono; el CI ya compiló el APK.
 >
 > **HÁBITOS, SUEÑO Y ALARMA POR VOZ (28-dic-2026):** en el chat, «ya hice inglés», «ayer
 > no leí», «avísame a las 9 para leer» y «ponme inglés» marcan el hábito, lo dejan sin
