@@ -4,4 +4,12 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <application>
+        <!-- Solo en debug: fotografía todos los widgets con datos inventados y
+             mide la colocación (.github/workflows/galeria-widgets.yml). -->
+        <activity
+            android:name=".GaleriaWidgetsActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"/>
+    </application>
 </manifest>

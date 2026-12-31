@@ -1,0 +1,72 @@
+# Galería de los widgets (el job `iphone` hace lo mismo con los de iOS en el
+# simulador). Android: los pinta de verdad (RemoteViews) en un
+# emulador, en claro y oscuro, en varios tamaños y estados, con datos
+# inventados, y mide cuánto tardan en colocarse. De aquí salen las vistas
+# previas (`drawable*-nodpi/w_previa_*.webp`). Es debug, no publica nada ni
+# guarda el APK. Docs: docs/Widgets.md.
+name: Galería de widgets
+on:
+  workflow_dispatch:
+  push:
+    branches: ['galeria/**']
+
+jobs:
+  galeria:
+    name: Fotografiar los widgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.1
+          cache: true
+      - name: Compilar debug x64
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build apk --debug --target-platform android-x64 \
+            --dart-define=SUPABASE_URL=https://ci.invalid --dart-define=SUPABASE_ANON_KEY=ci
+      - name: Preparar el emulador (Android 16)
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          IMG='system-images;android-36;google_apis;x86_64'
+          (yes || true) | sdkmanager --install emulator platform-tools "$IMG" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n matix -k "$IMG" -d pixel_6 --force
+      - name: Fotografiar y medir
+        timeout-minutes: 20
+        run: |
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          bash .github/scripts/galeria_widgets.sh app/build/app/outputs/flutter-apk/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: galeria-widgets
+          path: galeria/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  iphone:
+    name: Fotografiar los widgets del iPhone
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash .github/scripts/galeria_widgets_ios.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: galeria-widgets-ios
+          path: galeria-ios/
+          retention-days: 7
