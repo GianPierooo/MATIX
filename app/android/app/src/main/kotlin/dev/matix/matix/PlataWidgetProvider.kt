@@ -1,76 +1,70 @@
 package dev.matix.matix
 
 import android.content.Context
-import android.content.SharedPreferences
-import android.view.View
 import android.widget.RemoteViews
 
 /**
- * Widget "Plata": cuánto puedes gastar hoy (de `disponible_hoy` en Dart), + gasto
- * y el próximo pago con Ya pagué. Ya pagué corre el mismo aviso de Lo importante
- * hoy (`aviso:<id>`) sin abrir la app; mientras sube, el botón dice Listo.
+ * Widget "Plata": cuánto puedes gastar hoy (de `disponible_hoy` en Dart), +
+ * Gasto y el próximo pago con Ya pagué. Ya pagué corre el mismo aviso de Lo
+ * importante hoy (`aviso:<id>`) sin abrir la app; mientras sube dice Listo.
  */
 class PlataWidgetProvider : WidgetMatix() {
-    override fun pintar(ctx: Context, id: Int, p: SharedPreferences, ancho: Int, alto: Int): RemoteViews {
-        val v = RemoteViews(ctx.packageName, R.layout.widget_plata)
-        val s = { k: String -> WidgetsMatix.s(p, k) }
-        val chico = ancho in 1..219
-        val bajo = alto in 1..139
-
-        v.setOnClickPendingIntent(R.id.plata_root, WidgetsMatix.abrir(ctx, "finanzas", id * 16 + 1))
-        v.setOnClickPendingIntent(R.id.plata_gasto, WidgetsMatix.abrir(ctx, "anotar:gasto", id * 16 + 2))
-
-        if (s("plata_hay") != "1") {
-            v.setTextViewText(R.id.plata_eti, "Plata")
-            v.setTextViewText(R.id.plata_monto, "S/ --")
-            v.setTextViewText(R.id.plata_sub, "Abre Finanzas para calcularlo")
-            v.setViewVisibility(R.id.plata_tc, View.GONE)
-            v.setViewVisibility(R.id.plata_pago, View.GONE)
-            return v
+    override fun pintar(ctx: Context, id: Int, p: DatosWidgets, ancho: Int, alto: Int): RemoteViews {
+        val abrir = { WidgetsMatix.abrir(ctx, "finanzas", id * 16 + 1) }
+        val gasto = { WidgetsMatix.abrir(ctx, "anotar:gasto", id * 16 + 2) }
+        val masGasto = BotonWidget("+ Gasto", R.drawable.w_btn_suave, R.color.w_texto, gasto)
+        if (p.s("plata_hay") != "1") {
+            return vacio(
+                ctx, p, ancho, alto, R.drawable.w_fondo_verde, "feliz",
+                "Cuánto puedes gastar hoy", "Abre Finanzas para calcularlo", abrir, masGasto,
+            )
         }
-        val neg = s("plata_neg") == "1"
-        v.setTextViewText(R.id.plata_eti, if (chico) s("plata_eti_corta") else s("plata_eti"))
-        v.setTextViewText(R.id.plata_monto, if (chico) s("plata_monto_corto") else s("plata_monto"))
-        v.setTextColor(R.id.plata_monto, ctx.getColor(if (neg) R.color.w_rojo else R.color.w_verde))
-        v.setTextViewText(R.id.plata_sub, s("plata_sub"))
+        val neg = p.s("plata_neg") == "1"
+        val fondo = if (neg) R.drawable.w_fondo_naranja else R.drawable.w_fondo_verde
+        val colorMonto = if (neg) R.color.w_rojo else R.color.w_texto
+        val chico = esChico(ancho)
+        if (esBajo(alto)) {
+            return barra(
+                ctx, p, ancho, fondo, R.drawable.w_ic_gasto,
+                eti = p.s("plata_eti_corta"), hero = cifra(p.s(if (chico) "plata_monto_corto" else "plata_monto")),
+                colorHero = colorMonto, boton = masGasto, abrir = abrir,
+            )
+        }
+        val v = RemoteViews(ctx.packageName, if (chico) R.layout.widget_plata_chico else R.layout.widget_plata)
+        v.fondo(R.id.w_root, fondo)
+        v.setTextViewText(R.id.plata_eti, p.s(if (chico) "plata_eti_corta" else "plata_eti"))
+        v.setTextViewText(R.id.plata_monto, cifra(p.s(if (chico) "plata_monto_corto" else "plata_monto")))
+        v.color(ctx, R.id.plata_monto, colorMonto)
+        v.setTextViewText(R.id.plata_sub, p.s("plata_sub"))
+        v.toque(p, R.id.w_root, abrir)
+        v.toque(p, R.id.plata_gasto, gasto)
+        if (chico) return v
+
         // El tipo de cambio (solo con cuentas en dólares), con el texto que
-        // manda Finanzas; en ámbar si no es el de hoy. No entra en el chico.
-        val tc = if (chico) "" else s("plata_tc")
-        v.setViewVisibility(R.id.plata_tc, if (tc.isEmpty()) View.GONE else View.VISIBLE)
-        v.setTextViewText(R.id.plata_tc, tc)
-        v.setTextColor(
-            R.id.plata_tc,
-            ctx.getColor(if (s("plata_tc_viejo") == "1") R.color.w_ambar else R.color.w_suave),
-        )
+        // manda Finanzas; en ámbar si no es el de hoy.
+        val conPago = p.s("plata_pago_hay") == "1" && (alto == 0 || alto >= 140)
+        v.texto(R.id.plata_tc, if (conPago && alto in 1..179) "" else p.s("plata_tc"))
+        v.color(ctx, R.id.plata_tc, if (p.s("plata_tc_viejo") == "1") R.color.w_ambar else R.color.w_suave)
 
-        if (chico || bajo || s("plata_pago_hay") != "1") {
-            v.setViewVisibility(R.id.plata_pago, View.GONE)
-            return v
+        v.ver(R.id.plata_pago, conPago)
+        if (!conPago) return v
+        v.setTextViewText(R.id.plata_pago_titulo, p.s("plata_pago_titulo"))
+        val cuando = p.s("plata_pago_sub")
+        v.setTextViewText(R.id.plata_pago_sub, if (ancho in 1..299) cuando.substringBefore(" · ") else cuando)
+        v.toque(p, R.id.plata_pago) {
+            WidgetsMatix.abrir(ctx, p.s("plata_pago_ruta").ifEmpty { "pagos" }, id * 16 + 3)
         }
-        v.setViewVisibility(R.id.plata_pago, View.VISIBLE)
-        v.setTextViewText(R.id.plata_pago_titulo, s("plata_pago_titulo"))
-        v.setTextViewText(R.id.plata_pago_sub, s("plata_pago_sub"))
-        v.setOnClickPendingIntent(
-            R.id.plata_pago,
-            WidgetsMatix.abrir(ctx, s("plata_pago_ruta").ifEmpty { "pagos" }, id * 16 + 3),
+        val aviso = p.s("plata_pago_id")
+        val texto = p.s("plata_pago_accion")
+        v.boton(
+            ctx, p, R.id.plata_pago_btn,
+            when {
+                aviso.isEmpty() || texto.isEmpty() -> null
+                WidgetsMatix.pendiente(p, "aviso", aviso) ->
+                    BotonWidget("Listo", R.drawable.w_btn_suave, R.color.w_suave, abrir)
+                else -> BotonWidget(texto, R.drawable.w_btn_verde) { WidgetsMatix.accion(ctx, "aviso", aviso) }
+            },
         )
-        val avisoId = s("plata_pago_id")
-        val textoBoton = s("plata_pago_accion")
-        when {
-            avisoId.isEmpty() || textoBoton.isEmpty() ->
-                v.setViewVisibility(R.id.plata_pago_btn, View.GONE)
-            WidgetsMatix.pendiente(p, "aviso", avisoId) -> {
-                v.setViewVisibility(R.id.plata_pago_btn, View.VISIBLE)
-                v.setTextViewText(R.id.plata_pago_btn, "Listo")
-                v.setInt(R.id.plata_pago_btn, "setBackgroundResource", R.drawable.w_btn_suave)
-                v.setTextColor(R.id.plata_pago_btn, ctx.getColor(R.color.w_suave))
-            }
-            else -> {
-                v.setViewVisibility(R.id.plata_pago_btn, View.VISIBLE)
-                v.setTextViewText(R.id.plata_pago_btn, textoBoton)
-                v.setOnClickPendingIntent(R.id.plata_pago_btn, WidgetsMatix.accion(ctx, "aviso", avisoId))
-            }
-        }
         return v
     }
 }

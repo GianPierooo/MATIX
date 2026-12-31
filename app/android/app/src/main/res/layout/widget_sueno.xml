@@ -1,140 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget "Sueño" (cuadrado): un solo botón que cambia según la hora y lo
-     que tocaste: Me voy a dormir, Durmiendo desde..., Ya estoy despierto. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/sueno_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/w_fondo"
-    android:orientation="vertical"
-    android:padding="14dp">
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_marginEnd="6dp"
-            android:src="@drawable/w_ic_luna"
-            android:contentDescription="Sueño" />
-        <TextView
-            android:id="@+id/sueno_eti"
-            style="@style/WEti"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Sueño" />
-        <ImageView
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:src="@drawable/w_matix_duerme"
-            android:contentDescription="Matix" />
-    </LinearLayout>
-    <TextView
-        android:id="@+id/sueno_med"
-        style="@style/WMed"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="" />
-    <TextView
-        android:id="@+id/sueno_sub"
-        style="@style/WSub"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="" />
-    <!-- ¿A qué hora te dormiste? Horas de un toque (la estimada primero). -->
-    <LinearLayout
-        android:id="@+id/sueno_preg"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:orientation="vertical"
-        android:visibility="gone">
-        <TextView
-            android:id="@+id/sueno_preg_txt"
-            style="@style/WTit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="¿A qué hora te dormiste?" />
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal">
-            <TextView
-                android:id="@+id/sueno_op_0"
-                style="@style/WBtn"
-                android:layout_width="0dp"
-                android:layout_height="30dp"
-                android:minHeight="30dp"
-                android:layout_weight="1"
-                
-                android:paddingStart="2dp"
-                android:paddingEnd="2dp"
-                android:textSize="12sp"
-                android:background="@drawable/w_btn_suave"
-                android:textColor="@color/w_texto"
-                android:visibility="gone"
-                android:text="" />
-            <TextView
-                android:id="@+id/sueno_op_1"
-                style="@style/WBtn"
-                android:layout_width="0dp"
-                android:layout_height="30dp"
-                android:minHeight="30dp"
-                android:layout_weight="1"
-                android:layout_marginStart="4dp"
-                android:paddingStart="2dp"
-                android:paddingEnd="2dp"
-                android:textSize="12sp"
-                android:background="@drawable/w_btn_suave"
-                android:textColor="@color/w_texto"
-                android:visibility="gone"
-                android:text="" />
-            <TextView
-                android:id="@+id/sueno_op_2"
-                style="@style/WBtn"
-                android:layout_width="0dp"
-                android:layout_height="30dp"
-                android:minHeight="30dp"
-                android:layout_weight="1"
-                android:layout_marginStart="4dp"
-                android:paddingStart="2dp"
-                android:paddingEnd="2dp"
-                android:textSize="12sp"
-                android:background="@drawable/w_btn_suave"
-                android:textColor="@color/w_texto"
-                android:visibility="gone"
-                android:text="" />
-            <TextView
-                android:id="@+id/sueno_op_3"
-                style="@style/WBtn"
-                android:layout_width="0dp"
-                android:layout_height="30dp"
-                android:minHeight="30dp"
-                android:layout_weight="1"
-                android:layout_marginStart="4dp"
-                android:paddingStart="2dp"
-                android:paddingEnd="2dp"
-                android:textSize="12sp"
-                android:background="@drawable/w_btn_suave"
-                android:textColor="@color/w_texto"
-                android:visibility="gone"
-                android:text="" />
+<!-- Sueño. Se pinta en su WidgetProvider; medidas en docs/Widgets.md §7. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:clipToPadding="false" android:clipChildren="false" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_fondo_noche">
+    <ImageView android:id="@+id/sueno_matix" android:src="@drawable/w_matix_duerme" android:layout_width="72dp" android:layout_height="72dp" android:importantForAccessibility="no" android:layout_gravity="top|end" android:layout_marginTop="12dp" android:layout_marginEnd="16dp" android:visibility="gone" />
+    <LinearLayout android:orientation="vertical" android:layout_height="match_parent" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="14dp" android:paddingBottom="14dp" android:layout_width="match_parent">
+        <LinearLayout android:orientation="horizontal" android:layout_height="20dp" android:layout_width="match_parent" android:gravity="center_vertical">
+            <ImageView android:id="@+id/sueno_ic" android:src="@drawable/w_ic_luna" android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/sueno_eti" style="@style/WEti" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="8dp" android:layout_height="wrap_content" />
         </LinearLayout>
+        <TextView android:id="@+id/sueno_hero" style="@style/WHeroAuto" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="2dp" />
+        <TextView android:id="@+id/sueno_sub" style="@style/WSub" android:layout_width="match_parent" android:textSize="12sp" android:layout_height="wrap_content" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+        <TextView android:id="@+id/sueno_preg_txt" style="@style/WSub" android:layout_width="match_parent" android:textSize="12sp" android:layout_marginBottom="4dp" android:visibility="gone" android:layout_height="wrap_content" />
+        <LinearLayout android:orientation="horizontal" android:id="@+id/sueno_preg" android:layout_height="40dp" android:visibility="gone" android:layout_width="match_parent" android:gravity="center_vertical">
+            <TextView android:id="@+id/sueno_op_0" style="@style/WBtn" android:layout_width="0dp" android:layout_weight="1" android:visibility="gone" android:paddingStart="4dp" android:paddingEnd="4dp" android:layout_height="40dp" />
+            <TextView android:id="@+id/sueno_op_1" style="@style/WBtn" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:visibility="gone" android:paddingStart="4dp" android:paddingEnd="4dp" android:layout_height="40dp" />
+            <TextView android:id="@+id/sueno_op_2" style="@style/WBtn" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:visibility="gone" android:paddingStart="4dp" android:paddingEnd="4dp" android:layout_height="40dp" />
+            <TextView android:id="@+id/sueno_op_3" style="@style/WBtn" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:visibility="gone" android:paddingStart="4dp" android:paddingEnd="4dp" android:layout_height="40dp" />
+        </LinearLayout>
+        <TextView android:id="@+id/sueno_btn" style="@style/WBtn" android:layout_width="match_parent" android:visibility="gone" android:layout_height="40dp" />
     </LinearLayout>
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-    <TextView
-        android:id="@+id/sueno_btn"
-        style="@style/WBtn"
-        android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:background="@drawable/w_btn_morado"
-        android:text="Me voy a dormir" />
-</LinearLayout>
+</FrameLayout>

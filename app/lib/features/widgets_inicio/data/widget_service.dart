@@ -1,7 +1,6 @@
 import 'dart:convert' show jsonEncode;
 
 import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:home_widget/home_widget.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../../core/plataforma.dart';
@@ -10,8 +9,9 @@ import '../../horario/domain/plan_dia.dart';
 import '../../tareas/domain/tarea.dart';
 import '../domain/widget_datos.dart';
 import '../application/widgets_matix.dart'
-    show trabajoSegundoPlano, hayWidgetsNativos;
+    show refrescarWidgetsNativos, trabajoSegundoPlano;
 import '../domain/widget_hoy.dart';
+import 'almacen_widgets.dart';
 
 /// Puente app → widgets de pantalla de inicio ("Próximo" y "Hoy").
 ///
@@ -20,55 +20,26 @@ import '../domain/widget_hoy.dart';
 /// claves y pinta — sin lógica de negocio ni llamadas al cerebro desde el
 /// nativo. Best-effort: el widget JAMÁS rompe la app (todo en try/catch).
 class WidgetService {
-  // Nombres de las clases AppWidgetProvider en Kotlin (ver android/).
-  static const _proximoProvider = 'ProximoWidgetProvider';
-  static const _hoyProvider = 'HoyWidgetProvider';
-
   // Tarea periódica de WorkManager (refresco en background).
   static const tareaRefresco = 'matix-widget-refresco';
   static const _frecuencia = Duration(minutes: 90);
 
-  /// Empuja el plan al widget y refresca ambos. La SELECCIÓN es pura
+  /// Empuja el plan al widget y refresca. La SELECCIÓN es pura
   /// (`construirDatosWidget`); aquí solo persistimos + disparamos el update.
   static Future<void> actualizar(PlanDia? plan, DateTime ahora) async {
-    // Los widgets de inicio son nativos de Android (RemoteViews).
     if (!esAndroid) return;
-    try {
-      final d = construirDatosWidget(plan, ahora);
-      await _guardar(d);
-      await HomeWidget.updateWidget(androidName: _proximoProvider);
-      await HomeWidget.updateWidget(androidName: _hoyProvider);
-    } catch (e) {
-      debugPrint('Widget: no pude actualizar ($e).');
-    }
+    await _publicar(construirDatosWidget(plan, ahora));
   }
 
   /// Sin cerebro: arma el widget en local con las tareas y los eventos de hoy
-  /// (misma lógica que la pantalla Hoy) y lo refresca.
+  /// (misma lógica que la pantalla Hoy) y lo refresca si algo cambió.
   static Future<void> actualizarHoy({
     required List<Tarea> tareas,
     required List<Evento> eventosHoy,
     required DateTime ahora,
   }) async {
     if (!esAndroid) return;
-    try {
-      await guardarHoy(tareas: tareas, eventosHoy: eventosHoy, ahora: ahora);
-      await HomeWidget.updateWidget(androidName: _proximoProvider);
-      await HomeWidget.updateWidget(androidName: _hoyProvider);
-    } catch (e) {
-      debugPrint('Widget: no pude actualizar ($e).');
-    }
-  }
-
-  /// Como [actualizarHoy] pero sin repintar (lo repinta quien publica todos
-  /// los widgets juntos, `publicarWidgets`).
-  static Future<void> guardarHoy({
-    required List<Tarea> tareas,
-    required List<Evento> eventosHoy,
-    required DateTime ahora,
-  }) async {
-    if (!hayWidgetsNativos) return;
-    await _guardar(
+    await _publicar(
       construirDatosWidgetHoy(
         tareas: tareas,
         eventosHoy: eventosHoy,
@@ -77,45 +48,36 @@ class WidgetService {
     );
   }
 
-  static Future<void> _guardar(DatosWidget d) async {
-    Future<void> s(String k, String v) =>
-        HomeWidget.saveWidgetData<String>(k, v);
+  static Future<void> _publicar(DatosWidget d) async {
+    try {
+      if (await guardarFoto(fotoDia(d))) await refrescarWidgetsNativos();
+    } catch (e) {
+      debugPrint('Widget: no pude actualizar ($e).');
+    }
+  }
 
-    await s('vacio', d.vacio ? '1' : '0');
-    await s('sin_pendientes', d.sinPendientes ? '1' : '0');
-    await s('fecha', d.fecha);
-    await s('actualizado', d.actualizado);
-    await s('hoy_pose', d.pose);
+  /// Las claves de Hoy y Siguiente, listas para la foto. PURO.
+  static Map<String, String> fotoDia(DatosWidget d) => {
+    'vacio': d.vacio ? '1' : '0',
+    'sin_pendientes': d.sinPendientes ? '1' : '0',
+    'fecha': d.fecha,
+    'hoy_pose': d.pose,
     // Siguiente: lo que queda de hoy, con sus horas (el nativo cuenta hacia
     // atrás y pasa solo al que sigue cuando uno termina).
-    await s('sig_json', jsonEncode([for (final x in d.siguientes) x.toJson()]));
-
-    // Próximo (una sola cosa, glanceable).
-    final p = d.proximo;
-    await s('prox_hay', p == null ? '0' : '1');
-    await s('prox_hora', p?.hora ?? '');
-    await s('prox_titulo', p?.titulo ?? '');
-    await s('prox_sub', p?.sub ?? '');
-    await s('prox_rel', d.proximoRel);
-    await s('prox_color', p?.colorHex ?? '#2D7FF9');
-    await s('prox_fijo', (p?.fijo ?? false) ? '1' : '0');
-    await s('prox_payload', p?.payload ?? 'hoy');
-
+    'sig_json': jsonEncode([for (final x in d.siguientes) x.toJson()]),
     // Hoy (lista capada + overflow). El "+X más" lo arma el nativo combinando
     // este overflow con las filas que oculte por tamaño del widget.
-    await s('hoy_count', d.hoy.length.toString());
-    for (var i = 0; i < d.hoy.length; i++) {
-      final it = d.hoy[i];
-      await s('hoy_${i}_hora', it.hora);
-      await s('hoy_${i}_titulo', it.titulo);
-      await s('hoy_${i}_sub', it.sub);
-      await s('hoy_${i}_rel', i == 0 ? d.proximoRel : '');
-      await s('hoy_${i}_color', it.colorHex);
-      await s('hoy_${i}_fijo', it.fijo ? '1' : '0');
-      await s('hoy_${i}_payload', it.payload);
-    }
-    await s('hoy_overflow_n', d.overflow.toString());
-  }
+    'hoy_count': '${d.hoy.length}',
+    for (final (i, it) in d.hoy.indexed) ...{
+      'hoy_${i}_hora': it.hora,
+      'hoy_${i}_titulo': it.titulo,
+      'hoy_${i}_sub': it.sub,
+      'hoy_${i}_rel': i == 0 ? d.proximoRel : '',
+      'hoy_${i}_color': it.colorHex,
+      'hoy_${i}_payload': it.payload,
+    },
+    'hoy_overflow_n': '${d.overflow}',
+  };
 
   /// Registra el refresco periódico en background (WorkManager). Intervalo
   /// sensato (90 min) y solo con red — no agresivo, cuida batería. Best-effort:

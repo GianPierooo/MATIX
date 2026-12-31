@@ -3,11 +3,9 @@ package dev.matix.matix
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
-import android.os.SystemClock
-import android.view.View
+import android.util.TypedValue
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import org.json.JSONArray
@@ -29,7 +27,6 @@ class ProximoWidgetProvider : WidgetMatix() {
         val titulo: String,
         val sub: String,
         val hora: String,
-        val color: String,
         val payload: String,
         val inicio: Long,
         val fin: Long,
@@ -37,13 +34,11 @@ class ProximoWidgetProvider : WidgetMatix() {
         val tareaId: String get() = if (payload.startsWith("tarea:")) payload.removePrefix("tarea:") else ""
     }
 
-    override fun pintar(ctx: Context, id: Int, p: SharedPreferences, ancho: Int, alto: Int): RemoteViews {
-        val v = RemoteViews(ctx.packageName, R.layout.widget_proximo)
-        val s = { k: String -> WidgetsMatix.s(p, k) }
+    override fun pintar(ctx: Context, id: Int, p: DatosWidgets, ancho: Int, alto: Int): RemoteViews {
         val ahora = System.currentTimeMillis()
-        val vacio = s("vacio").ifEmpty { "1" } != "0"
+        val sinDatos = p.s("vacio").ifEmpty { "1" } != "0"
         val saltados = WidgetsMatix.saltados(p)
-        val lista = items(s("sig_json")).filter { x ->
+        val lista = items(p.s("sig_json")).filter { x ->
             val t = x.tareaId
             val marcada = t.isNotEmpty() &&
                 (WidgetsMatix.pendiente(p, "completar", t) || WidgetsMatix.pendiente(p, "posponer", t))
@@ -51,91 +46,107 @@ class ProximoWidgetProvider : WidgetMatix() {
                 (x.fin == 0L && x.inicio > 0 && t.isEmpty() && ahora - x.inicio > MEDIA_HORA)
             !marcada && !termino && x.payload !in saltados
         }
-        val deshacer = WidgetsMatix.pintarDeshacer(
-            ctx, v, p, R.id.prox_deshacer, R.id.prox_deshacer_txt, R.id.prox_deshacer_btn,
-        )
-        val chico = alto in 1..99
-
+        val chico = esChico(ancho)
         val x = lista.firstOrNull()
-        if (vacio || x == null) {
-            v.setViewVisibility(R.id.prox_fila, View.GONE)
-            v.setViewVisibility(R.id.prox_botones, View.GONE)
-            v.setViewVisibility(R.id.prox_empty_box, View.VISIBLE)
-            v.setOnClickPendingIntent(R.id.prox_root, WidgetsMatix.abrir(ctx, "hoy", id * 16))
-            val manana = s("manana_txt")
-            v.setTextViewText(
-                R.id.prox_empty,
+        if (sinDatos || x == null) {
+            val deshacer = WidgetsMatix.deshacerActivo(p)
+            return vacio(
+                ctx, p, ancho, alto, R.drawable.w_fondo_azul,
                 when {
-                    vacio -> "Abre Matix para ver tu día"
-                    saltados.isNotEmpty() -> "Pasaste todo lo de hoy."
-                    else -> "Nada más por hoy."
+                    sinDatos -> "visor-vacio"
+                    WidgetsMatix.esNoche(p) -> "duerme"
+                    else -> "celebra"
+                },
+                when {
+                    sinDatos -> "Tu día aparece aquí"
+                    saltados.isNotEmpty() -> "Pasaste todo lo de hoy"
+                    else -> "Nada más por hoy"
+                },
+                if (sinDatos) "Abre Matix una vez" else p.s("manana_txt"),
+                { WidgetsMatix.abrir(ctx, "hoy", id * 16) },
+                when {
+                    sinDatos -> null
+                    // Lo último de hoy recién marcado: que se pueda deshacer.
+                    deshacer != null -> BotonWidget("Deshacer", R.drawable.w_btn_suave, R.color.w_texto) {
+                        WidgetsMatix.local(ctx, "deshacer", deshacer.optString("a"))
+                    }
+                    else -> BotonWidget("Anotar", R.drawable.w_btn_azul) {
+                        WidgetsMatix.abrir(ctx, "anotar:tarea", id * 16 + 5)
+                    }
                 },
             )
-            v.setImageViewResource(
-                R.id.prox_matix,
-                WidgetsMatix.pose(
-                    when {
-                        vacio -> "visor-vacio"
-                        WidgetsMatix.esNoche(p) -> "duerme"
-                        else -> "celebra"
-                    },
-                ),
-            )
-            v.setViewVisibility(R.id.prox_manana, if (manana.isEmpty() || chico) View.GONE else View.VISIBLE)
-            v.setTextViewText(R.id.prox_manana, manana)
-            val conAnotar = !vacio && (ancho == 0 || ancho >= 220)
-            v.setViewVisibility(R.id.prox_anotar, if (conAnotar) View.VISIBLE else View.GONE)
-            if (conAnotar) {
-                v.setOnClickPendingIntent(R.id.prox_anotar, WidgetsMatix.abrir(ctx, "anotar:tarea", id * 16 + 5))
-            }
-            return v
         }
-
-        v.setViewVisibility(R.id.prox_empty_box, View.GONE)
-        v.setViewVisibility(R.id.prox_fila, View.VISIBLE)
-        v.setOnClickPendingIntent(R.id.prox_root, WidgetsMatix.abrir(ctx, x.payload, id * 16))
-        v.setTextViewText(R.id.prox_titulo, x.titulo)
-        v.setTextViewText(R.id.prox_sub, listOf(x.hora, x.sub).filter { it.isNotEmpty() }.joinToString(" · "))
-        v.setInt(R.id.prox_bar, "setBackgroundResource", WidgetsMatix.barra(x.color))
-        v.setTextViewText(R.id.prox_pos, if (lista.size > 1) "1 de ${lista.size}" else "")
 
         // Cuándo: cuenta regresiva hasta que empiece (o termine, si ya está en
         // curso) cuando falta poco; si falta mucho, la hora.
         val (eti, meta) = when {
             x.inicio > ahora -> "Empieza en" to x.inicio
-            x.inicio > 0 && x.fin > ahora -> "Ahora · termina en" to x.fin
+            x.inicio > 0 && x.fin > ahora -> "Ahora, termina en" to x.fin
             x.inicio > 0 && x.tareaId.isNotEmpty() -> "Desde las ${WidgetsMatix.hora(x.inicio)}" to 0L
             x.inicio > 0 -> "Ahora" to 0L
             else -> "Cuando puedas" to 0L
         }
-        if (meta > 0 && meta - ahora <= TRES_HORAS) {
-            v.setTextViewText(R.id.prox_rel, eti)
-            v.setViewVisibility(R.id.prox_crono, View.VISIBLE)
-            v.setChronometer(R.id.prox_crono, SystemClock.elapsedRealtime() + (meta - ahora), null, true)
-            v.setChronometerCountDown(R.id.prox_crono, true)
-        } else {
-            v.setViewVisibility(R.id.prox_crono, View.GONE)
-            v.setTextViewText(
-                R.id.prox_rel,
-                if (meta > 0) "${if (meta == x.inicio) "A las" else "Hasta las"} ${WidgetsMatix.hora(meta)}" else eti,
+        val cuenta = if (meta > 0 && meta - ahora <= TRES_HORAS) meta else 0L
+        val rotulo = when {
+            meta <= 0 || cuenta > 0 -> eti
+            meta == x.inicio -> "Empieza a las"
+            else -> "Ahora, hasta las"
+        }
+        val hora = if (meta > 0 && cuenta == 0L) WidgetsMatix.hora(meta) else ""
+        val sub = listOf(x.hora.takeIf { it != hora } ?: "", x.sub).filter { it.isNotEmpty() }.joinToString(" · ")
+        val abrir = { WidgetsMatix.abrir(ctx, x.payload, id * 16) }
+        val t = x.tareaId
+        val hecho = { WidgetsMatix.accion(ctx, "completar", t, x.titulo) }
+
+        if (esBajo(alto)) {
+            val v = barra(
+                ctx, p, ancho, R.drawable.w_fondo_azul, R.drawable.w_ic_reloj,
+                eti = listOf(rotulo, hora).filter { it.isNotEmpty() }.joinToString(" "),
+                hero = x.titulo, cronoHasta = cuenta,
+                boton = if (t.isEmpty()) null else BotonWidget("Hecho", R.drawable.w_btn_azul, toque = hecho),
+                abrir = abrir,
             )
+            v.ver(R.id.barra_img, false)
+            v.color(ctx, R.id.barra_crono, R.color.w_azul)
+            v.setTextViewTextSize(R.id.barra_hero, TypedValue.COMPLEX_UNIT_DIP, 17f)
+            return v
         }
 
+        val v = RemoteViews(ctx.packageName, if (chico) R.layout.widget_proximo_chico else R.layout.widget_proximo)
+        val deshacer = WidgetsMatix.pintarDeshacer(ctx, v, p)
+        v.toque(p, R.id.w_root, abrir)
+        v.setTextViewText(R.id.prox_rel, if (chico && rotulo == "Cuando puedas") "Sin hora" else rotulo)
+        v.setTextViewText(R.id.prox_titulo, x.titulo)
+        v.cuentaAtras(ctx, R.id.prox_crono, cuenta, R.color.w_azul)
+        v.texto(R.id.prox_hora, hora)
+        v.texto(R.id.prox_sub, sub)
+        // Sin hora, el título es el dato grande.
+        val grande = cuenta == 0L && hora.isEmpty()
+        v.setTextViewTextSize(
+            R.id.prox_titulo,
+            TypedValue.COMPLEX_UNIT_SP,
+            if (grande && !chico) 20f else if (chico) 16f else 18f,
+        )
+        v.setInt(R.id.prox_titulo, "setMaxLines", if (chico && grande) 3 else if (chico || grande || alto >= 200) 2 else 1)
+        if (chico) {
+            v.ver(R.id.prox_sub, !deshacer && sub.isNotEmpty())
+            v.ver(R.id.prox_hecho, t.isNotEmpty())
+            if (t.isNotEmpty()) v.toque(p, R.id.prox_hecho, hecho)
+            return v
+        }
+        v.setTextViewText(R.id.prox_pos, if (lista.size > 1) "1 de ${lista.size}" else "")
         // Botones: Hecho y Posponer en tareas; Siguiente si hay otro después.
-        val t = x.tareaId
-        val conBotones = !chico && !deshacer && (t.isNotEmpty() || lista.size > 1)
-        v.setViewVisibility(R.id.prox_botones, if (conBotones) View.VISIBLE else View.GONE)
+        val conBotones = !deshacer && (t.isNotEmpty() || lista.size > 1)
+        v.ver(R.id.prox_botones, conBotones)
         if (conBotones) {
-            v.setViewVisibility(R.id.prox_hecho, if (t.isNotEmpty()) View.VISIBLE else View.GONE)
-            v.setViewVisibility(R.id.prox_posponer, if (t.isNotEmpty()) View.VISIBLE else View.GONE)
-            v.setViewVisibility(R.id.prox_saltar, if (lista.size > 1) View.VISIBLE else View.GONE)
+            v.ver(R.id.prox_hecho, t.isNotEmpty())
+            v.ver(R.id.prox_posponer, t.isNotEmpty())
+            v.ver(R.id.prox_saltar, lista.size > 1)
             if (t.isNotEmpty()) {
-                v.setOnClickPendingIntent(R.id.prox_hecho, WidgetsMatix.accion(ctx, "completar", t, x.titulo))
-                v.setOnClickPendingIntent(R.id.prox_posponer, WidgetsMatix.accion(ctx, "posponer", t))
+                v.toque(p, R.id.prox_hecho, hecho)
+                v.toque(p, R.id.prox_posponer) { WidgetsMatix.accion(ctx, "posponer", t) }
             }
-            if (lista.size > 1) {
-                v.setOnClickPendingIntent(R.id.prox_saltar, WidgetsMatix.local(ctx, "saltar", x.payload))
-            }
+            if (lista.size > 1) v.toque(p, R.id.prox_saltar) { WidgetsMatix.local(ctx, "saltar", x.payload) }
         }
         return v
     }
@@ -148,7 +159,6 @@ class ProximoWidgetProvider : WidgetMatix() {
                 titulo = o.optString("t"),
                 sub = o.optString("s"),
                 hora = o.optString("h"),
-                color = o.optString("c"),
                 payload = o.optString("p").ifEmpty { "hoy" },
                 inicio = o.optLong("i"),
                 fin = o.optLong("f"),

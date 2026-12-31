@@ -10,6 +10,7 @@ library;
 import '../../../core/formatos.dart' show horaCompactaMatix;
 import 'dart:convert' show jsonEncode;
 
+import '../../ejercicio/domain/entreno_hoy.dart' show EntrenoDeHoy;
 import '../../finanzas/domain/disponible_hoy.dart';
 import '../../finanzas/domain/pagos.dart';
 import '../../hoy/domain/aviso_hoy.dart';
@@ -233,6 +234,40 @@ Foto fotoMeta({required ResumenMeta? meta, AvisoHoy? avisoHoySi}) {
       final n => 'Racha $n semanas',
     },
     'meta_aviso_id': avisoHoySi?.id ?? '',
+  };
+}
+
+// ── Entreno ──────────────────────────────────────────────────────────────
+
+/// Entreno de hoy (el mismo [EntrenoDeHoy] de la tarjeta de Hoy), la racha y
+/// la semana de lunes a domingo: `x` entrenó, `.` no.
+Foto fotoEntreno({
+  required EntrenoDeHoy hoy,
+  required int racha,
+  required Set<DateTime> dias,
+  required DateTime ahora,
+}) {
+  final h = pared(ahora);
+  final lunes = DateTime.utc(h.year, h.month, h.day - (h.weekday - 1));
+  final hechos = {for (final d in dias) _iso(d)};
+  return {
+    'ent_estado': hoy.hecho
+        ? 'hecho'
+        : hoy.toca
+        ? 'toca'
+        : hoy.sinPlan
+        ? 'sinplan'
+        : 'descanso',
+    'ent_titulo': hoy.titulo ?? '',
+    'ent_sub': [
+      if (!hoy.hecho && hoy.horaTexto != null) hoy.horaTexto!,
+      if (hoy.minutosEstimados > 0) '${hoy.minutosEstimados} min',
+    ].join(' · '),
+    'ent_racha': racha > 1 ? 'Racha $racha' : '',
+    'ent_semana': [
+      for (var i = 0; i < 7; i++)
+        hechos.contains(_iso(lunes.add(Duration(days: i)))) ? 'x' : '.',
+    ].join(),
   };
 }
 

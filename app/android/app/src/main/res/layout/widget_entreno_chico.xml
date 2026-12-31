@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Entreno, 2x2. Se pinta en su WidgetProvider; medidas en docs/Widgets.md §7. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:id="@+id/w_root" android:clipToPadding="false" android:clipChildren="false" android:layout_height="match_parent" android:background="@drawable/w_fondo_naranja" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="14dp" android:paddingBottom="14dp" android:layout_width="match_parent">
+    <LinearLayout android:orientation="horizontal" android:layout_height="20dp" android:layout_width="match_parent" android:gravity="center_vertical">
+        <ImageView android:src="@drawable/w_ic_pesa" android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/ent_eti" style="@style/WEti" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="8dp" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <TextView android:id="@+id/ent_titulo" style="@style/WHeroAuto" android:autoSizeMinTextSize="14dp" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:autoSizeMaxTextSize="30dp" />
+    <TextView android:id="@+id/ent_sub" style="@style/WSub" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/ent_btn" style="@style/WBtn" android:background="@drawable/w_btn_naranja" android:text="Entrenar" android:layout_width="match_parent" android:layout_height="40dp" />
+</LinearLayout>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lo que se ve el instante antes de la primera pintada: casi sin vistas, para que el launcher no se trabe al soltarlo. Se pinta en su WidgetProvider; medidas en docs/Widgets.md §7. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_fondo_neutro">
+    <ImageView android:src="@drawable/w_matix_visor_vacio" android:layout_width="44dp" android:layout_height="44dp" android:importantForAccessibility="no" android:layout_gravity="center" android:alpha="0.6" />
+</FrameLayout>

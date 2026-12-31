@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meta, 2x2. Se pinta en su WidgetProvider; medidas en docs/Widgets.md §7. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:id="@+id/w_root" android:clipToPadding="false" android:clipChildren="false" android:layout_height="match_parent" android:background="@drawable/w_fondo_morado" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="14dp" android:paddingBottom="14dp" android:layout_width="match_parent">
+    <LinearLayout android:orientation="horizontal" android:layout_height="20dp" android:layout_width="match_parent" android:gravity="center_vertical">
+        <ImageView android:src="@drawable/w_ic_meta" android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/meta_racha" style="@style/WEti" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="8dp" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <TextView android:id="@+id/meta_pct" style="@style/WHeroAuto" android:layout_width="match_parent" android:layout_height="36dp" />
+    <TextView android:id="@+id/meta_titulo" style="@style/WTit" android:textSize="14sp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/meta_detalle" style="@style/WSub" android:layout_width="match_parent" android:textSize="12sp" android:layout_height="wrap_content" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/meta_btn" style="@style/WBtn" android:background="@drawable/w_btn_morado" android:layout_width="match_parent" android:text="Hoy sí" android:layout_height="36dp" />
+</LinearLayout>

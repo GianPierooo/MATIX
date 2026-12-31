@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Entreno, 4x2. Se pinta en su WidgetProvider; medidas en docs/Widgets.md §7. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:id="@+id/w_root" android:clipToPadding="false" android:clipChildren="false" android:layout_height="match_parent" android:background="@drawable/w_fondo_naranja" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="14dp" android:paddingBottom="14dp" android:layout_width="match_parent">
+    <LinearLayout android:orientation="horizontal" android:layout_height="20dp" android:layout_width="match_parent" android:gravity="center_vertical">
+        <ImageView android:src="@drawable/w_ic_pesa" android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/ent_eti" style="@style/WEti" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="8dp" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/ent_racha" style="@style/WEti" android:textColor="@color/w_naranja" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <TextView android:id="@+id/ent_titulo" style="@style/WHeroAuto" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:autoSizeMaxTextSize="30dp" />
+    <TextView android:id="@+id/ent_sub" style="@style/WSub" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <LinearLayout android:orientation="horizontal" android:layout_height="40dp" android:layout_width="match_parent" android:gravity="center_vertical">
+        <LinearLayout android:orientation="horizontal" android:layout_width="0dp" android:layout_weight="1" android:id="@+id/ent_semana" android:gravity="center_vertical" android:layout_height="wrap_content">
+            <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+                <ImageView android:id="@+id/ent_d_0" android:src="@drawable/w_sem_vacio" android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" android:layout_gravity="center_horizontal" />
+                <TextView style="@style/WSub" android:textSize="11sp" android:text="L" android:layout_gravity="center_horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+                <ImageView android:id="@+id/ent_d_1" android:src="@drawable/w_sem_vacio" android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" android:layout_gravity="center_horizontal" />
+                <TextView style="@style/WSub" android:textSize="11sp" android:text="M" android:layout_gravity="center_horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+                <ImageView android:id="@+id/ent_d_2" android:src="@drawable/w_sem_vacio" android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" android:layout_gravity="center_horizontal" />
+                <TextView style="@style/WSub" android:textSize="11sp" android:text="M" android:layout_gravity="center_horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+                <ImageView android:id="@+id/ent_d_3" android:src="@drawable/w_sem_vacio" android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" android:layout_gravity="center_horizontal" />
+                <TextView style="@style/WSub" android:textSize="11sp" android:text="J" android:layout_gravity="center_horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+                <ImageView android:id="@+id/ent_d_4" android:src="@drawable/w_sem_vacio" android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" android:layout_gravity="center_horizontal" />
+                <TextView style="@style/WSub" android:textSize="11sp" android:text="V" android:layout_gravity="center_horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+                <ImageView android:id="@+id/ent_d_5" android:src="@drawable/w_sem_vacio" android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" android:layout_gravity="center_horizontal" />
+                <TextView style="@style/WSub" android:textSize="11sp" android:text="S" android:layout_gravity="center_horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+                <ImageView android:id="@+id/ent_d_6" android:src="@drawable/w_sem_vacio" android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" android:layout_gravity="center_horizontal" />
+                <TextView style="@style/WSub" android:textSize="11sp" android:text="D" android:layout_gravity="center_horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView android:id="@+id/ent_btn" style="@style/WBtn" android:background="@drawable/w_btn_naranja" android:text="Entrenar" android:layout_width="wrap_content" android:layout_marginStart="16dp" android:paddingStart="18dp" android:paddingEnd="18dp" android:layout_height="40dp" />
+    </LinearLayout>
+</LinearLayout>

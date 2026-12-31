@@ -1,23 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Colores de los widgets de inicio, tema OSCURO (paleta oscura de lib/theme/matix_colors.dart). -->
+<!-- Colores de los widgets de inicio, tema OSCURO (docs/Widgets.md §7). -->
 <resources>
-    <color name="w_fondo">#161B2E</color>
-    <color name="w_fondo_hi">#1B2138</color>
-    <color name="w_texto">#E8ECF4</color>
-    <color name="w_suave">#8A93A8</color>
-    <color name="w_borde">#14FFFFFF</color>
-    <color name="w_azul">#2D7FF9</color>
-    <color name="w_verde">#21D07A</color>
-    <color name="w_rojo">#FF4D5E</color>
-    <color name="w_ambar">#E0A33A</color>
-    <color name="w_morado">#9B7BFF</color>
-    <color name="w_teal">#3CCFCF</color>
-    <color name="w_rosa">#F06EA9</color>
-    <color name="w_azul_bg">#2E2D7FF9</color>
-    <color name="w_verde_bg">#2E21D07A</color>
-    <color name="w_teal_bg">#2E3CCFCF</color>
-    <color name="w_rojo_bg">#2EFF4D5E</color>
-    <color name="w_morado_bg">#2E9B7BFF</color>
+    <color name="w_base">#121727</color>
+    <color name="w_texto">#F1F4FA</color>
+    <color name="w_suave">#9BA5BB</color>
+    <color name="w_borde">#17FFFFFF</color>
+    <color name="w_pista">#1CFFFFFF</color>
+    <color name="w_panel">#12FFFFFF</color>
     <color name="w_sobre_color">#0B0F1A</color>
-    <color name="w_pista">#1FFFFFFF</color>
+    <color name="w_toque">#33FFFFFF</color>
+    <color name="w_azul">#6BA6FF</color>
+    <color name="w_verde">#3DDC91</color>
+    <color name="w_rojo">#FF6F7D</color>
+    <color name="w_ambar">#F2B955</color>
+    <color name="w_morado">#B49CFF</color>
+    <color name="w_teal">#4FD8D8</color>
+    <color name="w_rosa">#F68ABB</color>
+    <color name="w_naranja">#FF9A76</color>
+    <color name="w_f_azul">#1B3158</color>
+    <color name="w_f_verde">#123D35</color>
+    <color name="w_f_teal">#123E48</color>
+    <color name="w_f_morado">#2E2A5C</color>
+    <color name="w_f_naranja">#472A27</color>
+    <color name="w_f_neutro">#20283F</color>
 </resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sueño al despertar: amanecer. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#FFE3B0" android:centerColor="#FFB98F" android:endColor="#F59BA6" />
+    <corners android:radius="@dimen/w_radio" />
+</shape>

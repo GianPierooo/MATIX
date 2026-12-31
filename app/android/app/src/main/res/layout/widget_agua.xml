@@ -1,125 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget "Agua y comida": anillo de agua con +1 vaso; en ancho suma las
-     barras de calorías y proteína. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/agua_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/w_fondo"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:padding="12dp">
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:gravity="center">
-        <FrameLayout
-            android:layout_width="72dp"
-            android:layout_height="72dp">
-            <ProgressBar
-                android:id="@+id/agua_anillo"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:indeterminate="false"
-                android:max="100"
-                android:progress="0"
-                android:progressDrawable="@drawable/w_anillo_agua" />
-            <TextView
-                android:id="@+id/agua_ml"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:textColor="@color/w_texto"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:text="" />
+<!-- Agua y comida, 4x2. Se pinta en su WidgetProvider; medidas en docs/Widgets.md §7. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="horizontal" android:id="@+id/w_root" android:clipToPadding="false" android:clipChildren="false" android:layout_height="match_parent" android:background="@drawable/w_fondo_teal" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="12dp" android:paddingBottom="14dp" android:layout_width="match_parent" android:gravity="center_vertical">
+    <LinearLayout android:orientation="vertical" android:layout_width="112dp" android:layout_height="match_parent">
+        <FrameLayout android:layout_width="84dp" android:layout_height="84dp" android:layout_gravity="center">
+            <ImageView android:src="@drawable/w_anillo_pista" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/anillo" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+            <LinearLayout android:orientation="vertical" android:layout_width="wrap_content" android:layout_gravity="center" android:layout_height="wrap_content">
+                <TextView android:id="@+id/agua_ml" style="@style/WHero" android:textSize="20dp" android:layout_gravity="center_horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/agua_sub" style="@style/WSub" android:textSize="11sp" android:layout_gravity="center_horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
         </FrameLayout>
-        <TextView
-            android:id="@+id/agua_sub"
-            style="@style/WSub"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="" />
-        <TextView
-            android:id="@+id/agua_btn"
-            style="@style/WBtn"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/w_btn_teal"
-            android:text="+1 vaso" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+        <TextView android:id="@+id/agua_btn" style="@style/WBtn" android:background="@drawable/w_btn_teal" android:layout_width="match_parent" android:text="+1 vaso" android:layout_height="40dp" />
     </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/agua_comida"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1.4"
-        android:layout_marginStart="12dp"
-        android:orientation="vertical">
-        <TextView
-            style="@style/WEti"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Hoy comiste" />
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-            <TextView
-                style="@style/WSub"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Calorías" />
-            <TextView
-                android:id="@+id/agua_kcal"
-                style="@style/WSub"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="" />
-        </LinearLayout>
-        <ProgressBar
-            android:id="@+id/agua_kcal_barra"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="3dp"
-            android:indeterminate="false"
-            android:max="100"
-            android:progressDrawable="@drawable/w_pista_ambar" />
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-            <TextView
-                style="@style/WSub"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Proteína" />
-            <TextView
-                android:id="@+id/agua_prot"
-                style="@style/WSub"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="" />
-        </LinearLayout>
-        <ProgressBar
-            android:id="@+id/agua_prot_barra"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="3dp"
-            android:indeterminate="false"
-            android:max="100"
-            android:progressDrawable="@drawable/w_pista_rosa" />
+    <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="18dp" android:layout_height="wrap_content">
+        <TextView android:id="@+id/agua_kcal_eti" style="@style/WEti" android:text="Calorías" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/agua_kcal" style="@style/WT2" android:layout_width="match_parent" android:textSize="20sp" android:layout_height="wrap_content" />
+        <ProgressBar android:id="@+id/agua_kcal_barra" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="4dp" android:progressDrawable="@drawable/w_pista_ambar" />
+        <TextView android:id="@+id/agua_prot_eti" style="@style/WEti" android:text="Proteína" android:layout_marginTop="10dp" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/agua_prot" style="@style/WT2" android:layout_width="match_parent" android:textSize="20sp" android:layout_height="wrap_content" />
+        <ProgressBar android:id="@+id/agua_prot_barra" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="4dp" android:progressDrawable="@drawable/w_pista_rosa" />
     </LinearLayout>
 </LinearLayout>

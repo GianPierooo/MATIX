@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La tira de una fila de alto, igual para todos. Se pinta en su WidgetProvider; medidas en docs/Widgets.md §7. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="horizontal" android:id="@+id/w_root" android:clipToPadding="false" android:clipChildren="false" android:layout_height="match_parent" android:background="@drawable/w_fondo_neutro" android:paddingStart="16dp" android:paddingEnd="14dp" android:layout_width="match_parent" android:gravity="center_vertical">
+    <ImageView android:id="@+id/barra_img" android:src="@drawable/w_matix_feliz" android:layout_width="42dp" android:layout_height="42dp" android:importantForAccessibility="no" android:layout_marginEnd="12dp" />
+    <LinearLayout android:orientation="vertical" android:id="@+id/barra_col" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+        <TextView android:id="@+id/barra_eti" style="@style/WEti" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:gravity="center_vertical" android:layout_height="wrap_content">
+            <Chronometer android:id="@+id/barra_crono" style="@style/WHero" android:textSize="24dp" android:visibility="gone" android:layout_marginEnd="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/barra_hero" style="@style/WHero" android:textSize="24dp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" />
+        </LinearLayout>
+        <TextView android:id="@+id/barra_sub" style="@style/WSub" android:layout_width="match_parent" android:visibility="gone" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <TextView android:id="@+id/barra_btn" style="@style/WBtn" android:visibility="gone" android:layout_width="wrap_content" android:layout_marginStart="8dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:layout_height="40dp" />
+</LinearLayout>

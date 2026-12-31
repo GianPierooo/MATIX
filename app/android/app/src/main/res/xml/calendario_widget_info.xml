@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget "Calendario + urgentes" de Matix (docs/Widgets.md). El mes con
-     puntos por día y lo urgente con Hecho; tocar un día muestra ese día.
-     updatePeriodMillis es el repintado de respaldo; los datos frescos los
-     publica la app al cambiar, WorkManager y la alarma de medianoche. -->
+<!-- Widget "calendario" (docs/Widgets.md). previewImage: la vista previa de los
+     launchers que no usan previewLayout (Honor). initialLayout: casi vacío, para
+     que soltarlo sea instantáneo. updatePeriodMillis es solo un respaldo. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"
     android:minHeight="180dp"
@@ -11,8 +10,9 @@
     android:targetCellWidth="4"
     android:targetCellHeight="4"
     android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/widget_calendario"
-    android:previewLayout="@layout/widget_calendario"
+    android:initialLayout="@layout/widget_cargando"
+    android:previewImage="@drawable/w_previa_calendario"
+    android:previewLayout="@layout/previa_calendario"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/widget_calendario_desc" />

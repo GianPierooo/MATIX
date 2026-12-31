@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget "proximo" de Matix (docs/Widgets.md). updatePeriodMillis es el repintado
-     nativo de respaldo; los datos frescos los publica la app al cambiar y
-     WorkManager cada 90 min. -->
+<!-- Widget "proximo" (docs/Widgets.md). previewImage: la vista previa de los
+     launchers que no usan previewLayout (Honor). initialLayout: casi vacío, para
+     que soltarlo sea instantáneo. updatePeriodMillis es solo un respaldo. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="110dp"
-    android:minHeight="40dp"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="40dp"
-    android:targetCellWidth="2"
-    android:targetCellHeight="1"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/widget_proximo"
-    android:previewLayout="@layout/widget_proximo"
+    android:initialLayout="@layout/widget_cargando"
+    android:previewImage="@drawable/w_previa_proximo"
+    android:previewLayout="@layout/previa_proximo"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/widget_proximo_desc" />

@@ -7,6 +7,7 @@
     <string name="widget_plata_desc">Cuánto puedes gastar hoy y tu próximo pago.</string>
     <string name="widget_sueno_desc">Me voy a dormir y Ya estoy despierto en un toque.</string>
     <string name="widget_agua_desc">Tu agua y tu comida de hoy, con +1 vaso.</string>
+    <string name="widget_entreno_desc">Lo que toca entrenar hoy, tu racha y tu semana.</string>
     <string name="widget_meta_desc">Tu meta más atrasada, con Hoy sí.</string>
     <string name="widget_pregunta_desc">Pregúntale a Matix.</string>
     <string name="widget_hoy_desc">Tu día de un vistazo.</string>

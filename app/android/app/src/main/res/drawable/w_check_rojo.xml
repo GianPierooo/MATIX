@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Círculo de Hecho de una tarea atrasada. -->
+<!-- Círculo de Hecho de una tarea. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
     <solid android:color="@android:color/transparent" />
     <stroke android:width="2dp" android:color="@color/w_rojo" />

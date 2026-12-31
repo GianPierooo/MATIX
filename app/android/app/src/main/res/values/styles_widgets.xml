@@ -1,53 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Estilos de texto de los widgets de inicio (docs/Widgets.md). -->
+<!-- Textos de los widgets de inicio (docs/Widgets.md §7): un dato grande, un título y dos tonos. -->
 <resources>
     <style name="WEti">
         <item name="android:textColor">@color/w_suave</item>
-        <item name="android:textSize">11sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.06</item>
-        <item name="android:textAllCaps">true</item>
+        <item name="android:textSize">13sp</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
-    </style>
-    <style name="WTit">
-        <item name="android:textColor">@color/w_texto</item>
-        <item name="android:textSize">14sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-    <style name="WMed">
-        <item name="android:textColor">@color/w_texto</item>
-        <item name="android:textSize">16sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-    <style name="WBig">
-        <item name="android:textColor">@color/w_verde</item>
-        <item name="android:textSize">28sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:maxLines">1</item>
     </style>
     <style name="WSub">
         <item name="android:textColor">@color/w_suave</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">13sp</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+    <style name="WTit">
+        <item name="android:textColor">@color/w_texto</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="WT2">
+        <item name="android:textColor">@color/w_texto</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WHero">
+        <item name="android:textColor">@color/w_texto</item>
+        <item name="android:textSize">38dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:letterSpacing">-0.03</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <!-- El dato grande que se achica solo si no entra: necesita ancho y alto fijos. -->
+    <style name="WHeroAuto">
+        <item name="android:textColor">@color/w_texto</item>
+        <item name="android:textSize">38dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:letterSpacing">-0.03</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">18dp</item>
+        <item name="android:autoSizeMaxTextSize">38dp</item>
+        <item name="android:autoSizeStepGranularity">1dp</item>
+        <item name="android:gravity">center_vertical</item>
     </style>
     <style name="WBtn">
         <item name="android:textColor">@color/w_sobre_color</item>
-        <item name="android:textSize">13sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:gravity">center</item>
-        <item name="android:minHeight">36dp</item>
-        <item name="android:paddingStart">14dp</item>
-        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:maxLines">1</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">10sp</item>
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+        <item name="android:autoSizeStepGranularity">1dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:background">@drawable/w_btn_azul</item>
     </style>
     <style name="WBtnSuave" parent="WBtn">
         <item name="android:textColor">@color/w_texto</item>
         <item name="android:background">@drawable/w_btn_suave</item>
+    </style>
+    <style name="WDia">
+        <item name="android:textColor">@color/w_texto</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:gravity">center_horizontal|top</item>
+        <item name="android:paddingTop">5dp</item>
+        <item name="android:paddingBottom">1dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
 </resources>

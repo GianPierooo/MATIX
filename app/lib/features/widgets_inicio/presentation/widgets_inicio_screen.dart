@@ -78,6 +78,12 @@ const kWidgetsOfrecidos = [
     icono: Icons.water_drop_outlined,
   ),
   WidgetOfrecido(
+    nombre: 'Entreno',
+    para: 'Lo que toca entrenar hoy, tu racha y tu semana.',
+    proveedor: 'EntrenoWidgetProvider',
+    icono: Icons.fitness_center_outlined,
+  ),
+  WidgetOfrecido(
     nombre: 'Meta',
     para: 'Tu meta más atrasada, con Hoy sí.',
     proveedor: 'MetaWidgetProvider',

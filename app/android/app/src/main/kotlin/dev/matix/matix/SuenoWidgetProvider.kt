@@ -1,8 +1,6 @@
 package dev.matix.matix
 
 import android.content.Context
-import android.content.SharedPreferences
-import android.view.View
 import android.widget.RemoteViews
 
 /**
@@ -10,9 +8,9 @@ import android.widget.RemoteViews
  *
  *  - NOCHE: "Me voy a dormir" (desde 3 h antes de tu hora; antes solo informa,
  *    para no anotar una noche por error a media mañana).
- *  - DURMIENDO: "Durmiendo desde las 23:10", con "Ya estoy despierto" chico.
- *  - MAÑANA: desde 30 min antes de la alarma y hasta 3 h después, "Ya estoy
- *    despierto" en grande.
+ *  - DURMIENDO: "Duermes desde 23:24", con "Ya desperté".
+ *  - MAÑANA: desde 30 min antes de la alarma y hasta 3 h después, "Ya
+ *    desperté" en grande.
  *  - DESPIERTO: cuánto dormiste y a qué hora te toca hoy (sin botón).
  *
  * Coordinado con la sesión SUEÑO: las acciones son las suyas
@@ -23,27 +21,21 @@ class SuenoWidgetProvider : WidgetMatix() {
 
     private enum class Modo { NOCHE, DURMIENDO, MANANA, DESPIERTO }
 
-    override fun pintar(ctx: Context, id: Int, p: SharedPreferences, ancho: Int, alto: Int): RemoteViews {
-        val bajo = alto in 1..109
-        val v = RemoteViews(
-            ctx.packageName,
-            if (bajo) R.layout.widget_sueno_ancho else R.layout.widget_sueno,
-        )
-        v.setOnClickPendingIntent(R.id.sueno_root, WidgetsMatix.abrir(ctx, "sueno", id * 16 + 1))
-        val s = { k: String -> WidgetsMatix.s(p, k) }
+    override fun pintar(ctx: Context, id: Int, p: DatosWidgets, ancho: Int, alto: Int): RemoteViews {
+        val abrir = { WidgetsMatix.abrir(ctx, "sueno", id * 16 + 1) }
+        val s = { k: String -> p.s(k) }
         if (s("sueno_hay") != "1") {
-            v.setTextViewText(R.id.sueno_eti, "Sueño")
-            v.setTextViewText(R.id.sueno_med, "Pon tu horario de sueño")
-            v.setTextViewText(R.id.sueno_sub, "")
-            v.setViewVisibility(R.id.sueno_btn, View.GONE)
-            return v
+            return vacio(
+                ctx, p, ancho, alto, R.drawable.w_fondo_morado, "duerme",
+                "Pon tu horario de sueño", "Y Matix te avisa cuándo", abrir,
+            )
         }
 
         val ahora = System.currentTimeMillis()
         var acostado = WidgetsMatix.n(p, "sueno_acostado_ms")
         var despertado = WidgetsMatix.n(p, "sueno_despertado_ms")
         // Lo tocado que aún no sube, en orden.
-        for (a in WidgetsMatix.cola(p)) {
+        for (a in p.cola) {
             when (a.optString("t")) {
                 "dormir" -> { acostado = a.optLong("en"); despertado = 0 }
                 "despierto" -> despertado = a.optLong("en")
@@ -70,118 +62,106 @@ class SuenoWidgetProvider : WidgetMatix() {
 
         val horaDormir = s("sueno_hora_dormir")
         val alarma = s("sueno_alarma")
+        // De día (mañana y ya despierto) el fondo es el amanecer.
+        val alba = modo == Modo.MANANA || modo == Modo.DESPIERTO
+        val lleno = if (alba) R.drawable.w_btn_alba else R.drawable.w_btn_noche
+        val sobre = if (alba) R.color.w_alba_sobre else R.color.w_noche_sobre
+        val tenue = if (alba) R.drawable.w_btn_alba_suave else R.drawable.w_btn_noche_suave
+        val texto = if (alba) R.color.w_alba_texto else R.color.w_noche_texto
+        val suave = if (alba) R.color.w_alba_suave else R.color.w_noche_suave
+        val despertar = { WidgetsMatix.accion(ctx, "despierto", "") }
+
+        val eti: String
+        val hero: String
+        val sub: String
+        var boton: BotonWidget? = null
         when (modo) {
             Modo.NOCHE -> {
-                v.setTextViewText(R.id.sueno_eti, "Sueño")
-                v.setTextViewText(R.id.sueno_med, "Tu hora: $horaDormir")
-                v.setTextViewText(R.id.sueno_sub, s("sueno_anoche"))
+                eti = "Hora de dormir"
+                hero = horaDormir
+                sub = s("sueno_anoche")
                 if (dormir > 0 && ahora >= dormir - HORA * 3) {
-                    boton(ctx, v, "Me voy a dormir", R.drawable.w_btn_morado, "dormir")
-                } else {
-                    v.setViewVisibility(R.id.sueno_btn, View.GONE)
+                    boton = BotonWidget("Me voy a dormir", lleno, sobre) { WidgetsMatix.accion(ctx, "dormir", "") }
                 }
             }
             Modo.DURMIENDO -> {
-                v.setTextViewText(R.id.sueno_eti, "Durmiendo")
-                v.setTextViewText(R.id.sueno_med, "desde las ${WidgetsMatix.hora(acostado)}")
-                v.setTextViewText(R.id.sueno_sub, if (alarma.isNotEmpty()) "Alarma $alarma" else "")
-                boton(ctx, v, "Ya estoy despierto", R.drawable.w_btn_suave, "despierto", suave = true)
+                eti = "Duermes desde"
+                hero = WidgetsMatix.hora(acostado)
+                sub = if (alarma.isNotEmpty()) "Alarma $alarma" else ""
+                boton = BotonWidget("Ya desperté", tenue, texto, despertar)
             }
             Modo.MANANA -> {
-                v.setTextViewText(R.id.sueno_eti, "Buenos días")
-                v.setTextViewText(
-                    R.id.sueno_med,
-                    if (acostado > 0) "Te acostaste ${WidgetsMatix.hora(acostado)}" else "Hora de levantarte",
-                )
-                v.setTextViewText(R.id.sueno_sub, "")
-                boton(ctx, v, "Ya estoy despierto", R.drawable.w_btn_ambar, "despierto")
+                eti = "Buenos días"
+                hero = WidgetsMatix.hora(if (despHoy > 0) despHoy else desp)
+                sub = if (acostado > 0) "Te acostaste ${WidgetsMatix.hora(acostado)}" else "Hora de levantarte"
+                boton = BotonWidget("Ya desperté", lleno, sobre, despertar)
             }
             Modo.DESPIERTO -> {
-                v.setTextViewText(R.id.sueno_eti, "Buenos días")
-                v.setTextViewText(
-                    R.id.sueno_med,
-                    if (acostado > 0) "Dormiste ${WidgetsMatix.duracion(despertado - acostado)}" else "Ya estás despierto",
-                )
-                v.setTextViewText(R.id.sueno_sub, "Hoy duermes a las $horaDormir")
-                v.setViewVisibility(R.id.sueno_btn, View.GONE)
+                val durmio = if (acostado > 0) WidgetsMatix.duracion(despertado - acostado) else ""
+                eti = if (durmio.isNotEmpty()) "Dormiste" else "Despierto desde"
+                hero = durmio.ifEmpty { WidgetsMatix.hora(despertado) }
+                sub = "Hoy a las $horaDormir"
             }
         }
-        if (bajo) v.setViewVisibility(R.id.sueno_sub, View.GONE)
-        preguntaDormido(ctx, v, p, id, modo == Modo.DESPIERTO, bajo, ancho)
-        return v
-    }
 
-    /**
-     * "¿A qué hora te dormiste?" cuando a la última noche le falta esa hora
-     * (Dart arma la pregunta y las opciones con la regla de Sueño). Solo ya
-     * despierto, con la foto al día (sin un "despierto" en cola) y si no se
-     * contestó ya. En el ancho (4x1) no entra: el botón abre Sueño.
-     */
-    private fun preguntaDormido(
-        ctx: Context,
-        v: RemoteViews,
-        p: SharedPreferences,
-        id: Int,
-        despierto: Boolean,
-        bajo: Boolean,
-        ancho: Int,
-    ) {
-        val s = { k: String -> WidgetsMatix.s(p, k) }
-        val cola = WidgetsMatix.cola(p).map { it.optString("t") }
-        val preguntar = despierto && s("dormido_preg") == "1" &&
+        // "¿A qué hora te dormiste?" cuando a la última noche le falta esa hora
+        // (Dart arma la pregunta y las opciones con la regla de Sueño). Solo ya
+        // despierto, con la foto al día (sin un "despierto" en cola) y si no se
+        // contestó ya.
+        val cola = p.cola.map { it.optString("t") }
+        val preguntar = modo == Modo.DESPIERTO && s("dormido_preg") == "1" &&
             "despierto" !in cola && "dormido" !in cola && "completar_dormir" !in cola
-        if (bajo) {
+        val fondo = if (alba) R.drawable.w_fondo_alba else R.drawable.w_fondo_noche
+
+        if (esBajo(alto)) {
+            // En una fila no entran las opciones: el botón abre Sueño.
             if (preguntar) {
-                v.setViewVisibility(R.id.sueno_btn, View.VISIBLE)
-                v.setTextViewText(R.id.sueno_btn, "¿A qué hora te dormiste?")
-                v.setInt(R.id.sueno_btn, "setBackgroundResource", R.drawable.w_btn_suave)
-                v.setTextColor(R.id.sueno_btn, ctx.getColor(R.color.w_texto))
-                v.setOnClickPendingIntent(R.id.sueno_btn, WidgetsMatix.abrir(ctx, "sueno", id * 16 + 2))
+                boton = if (esChico(ancho)) null else BotonWidget("¿A qué hora dormiste?", tenue, texto) { WidgetsMatix.abrir(ctx, "sueno", id * 16 + 2) }
             }
-            return
+            return barra(
+                ctx, p, ancho, fondo, if (alba) R.drawable.w_matix_feliz else R.drawable.w_matix_duerme,
+                eti = if (preguntar) "Despierto" else eti, hero = cifra(hero), colorHero = texto, colorSuave = suave,
+                boton = boton, soloBotonSiChico = true, abrir = abrir,
+            )
         }
-        if (!preguntar) {
-            v.setViewVisibility(R.id.sueno_preg, View.GONE)
-            return
-        }
-        v.setViewVisibility(R.id.sueno_preg, View.VISIBLE)
-        v.setViewVisibility(R.id.sueno_sub, View.GONE)
-        v.setTextViewText(
+
+        val v = RemoteViews(ctx.packageName, R.layout.widget_sueno)
+        v.fondo(R.id.w_root, fondo)
+        v.toque(p, R.id.w_root, abrir)
+        v.setImageViewResource(R.id.sueno_ic, if (alba) R.drawable.w_ic_sol else R.drawable.w_ic_luna)
+        v.ver(R.id.sueno_matix, !esChico(ancho))
+        v.setImageViewResource(R.id.sueno_matix, if (alba) R.drawable.w_matix_feliz else R.drawable.w_matix_duerme)
+        v.setTextViewText(R.id.sueno_eti, eti)
+        v.color(ctx, R.id.sueno_eti, suave)
+        v.setTextViewText(R.id.sueno_hero, cifra(hero))
+        v.color(ctx, R.id.sueno_hero, texto)
+        v.texto(R.id.sueno_sub, if (preguntar) "" else sub)
+        v.color(ctx, R.id.sueno_sub, suave)
+        v.boton(ctx, p, R.id.sueno_btn, if (preguntar) null else boton)
+
+        v.ver(R.id.sueno_preg, preguntar)
+        v.texto(
             R.id.sueno_preg_txt,
-            if (s("dormido_est") == "1") "¿Te dormiste a esta hora?" else "¿A qué hora te dormiste?",
-        )
-        val n = (s("dormido_n").toIntOrNull() ?: 0).coerceAtMost(
             when {
-                ancho in 1..199 -> 2
-                ancho in 200..279 -> 3
-                else -> 4
+                !preguntar -> ""
+                s("dormido_est") == "1" -> "¿Te dormiste a esta hora?"
+                esChico(ancho) -> "¿A qué hora dormiste?"
+                else -> "¿A qué hora te dormiste?"
             },
         )
-        val ops = intArrayOf(R.id.sueno_op_0, R.id.sueno_op_1, R.id.sueno_op_2, R.id.sueno_op_3)
-        ops.forEachIndexed { i, op ->
-            if (i >= n) {
-                v.setViewVisibility(op, View.GONE)
-                return@forEachIndexed
-            }
-            v.setViewVisibility(op, View.VISIBLE)
-            v.setTextViewText(op, s("dormido_hora_$i"))
-            v.setOnClickPendingIntent(op, WidgetsMatix.accion(ctx, s("dormido_tipo").ifEmpty { "dormido" }, s("dormido_arg_$i")))
+        v.color(ctx, R.id.sueno_preg_txt, suave)
+        if (!preguntar) return v
+        val n = (s("dormido_n").toIntOrNull() ?: 0).coerceAtMost(if (esChico(ancho)) 2 else if (ancho in 1..279) 3 else 4)
+        intArrayOf(R.id.sueno_op_0, R.id.sueno_op_1, R.id.sueno_op_2, R.id.sueno_op_3).forEachIndexed { i, op ->
+            v.boton(
+                ctx, p, op,
+                if (i >= n) null
+                else BotonWidget(s("dormido_hora_$i"), tenue, texto) {
+                    WidgetsMatix.accion(ctx, s("dormido_tipo").ifEmpty { "dormido" }, s("dormido_arg_$i"))
+                },
+            )
         }
-    }
-
-    private fun boton(
-        ctx: Context,
-        v: RemoteViews,
-        texto: String,
-        fondo: Int,
-        accion: String,
-        suave: Boolean = false,
-    ) {
-        v.setViewVisibility(R.id.sueno_btn, View.VISIBLE)
-        v.setTextViewText(R.id.sueno_btn, texto)
-        v.setInt(R.id.sueno_btn, "setBackgroundResource", fondo)
-        v.setTextColor(R.id.sueno_btn, ctx.getColor(if (suave) R.color.w_texto else R.color.w_sobre_color))
-        v.setOnClickPendingIntent(R.id.sueno_btn, WidgetsMatix.accion(ctx, accion, ""))
+        return v
     }
 
     private companion object {

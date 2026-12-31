@@ -1,10 +1,8 @@
 package dev.matix.matix
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.view.View
 import android.widget.RemoteViews
-import java.util.Locale
 
 /**
  * Widget "Agua y comida": el anillo de agua de hoy con +1 vaso (el vaso del
@@ -12,41 +10,53 @@ import java.util.Locale
  * aún no suben ya se suman al anillo.
  */
 class AguaWidgetProvider : WidgetMatix() {
-    override fun pintar(ctx: Context, id: Int, p: SharedPreferences, ancho: Int, alto: Int): RemoteViews {
-        val v = RemoteViews(ctx.packageName, R.layout.widget_agua)
-        val s = { k: String -> WidgetsMatix.s(p, k) }
-        val vaso = s("agua_vaso_ml").toIntOrNull()?.takeIf { it > 0 } ?: 250
-        val meta = s("agua_meta_ml").toIntOrNull()?.takeIf { it > 0 } ?: 2000
+
+    override fun pintar(ctx: Context, id: Int, p: DatosWidgets, ancho: Int, alto: Int): RemoteViews {
+        fun n(k: String) = p.s(k).toIntOrNull() ?: 0
+        val vaso = n("agua_vaso_ml").takeIf { it > 0 } ?: 250
+        val meta = n("agua_meta_ml").takeIf { it > 0 } ?: 2000
         val enCola = WidgetsMatix.pendientes(p, "agua").sumOf { it.optString("a").toIntOrNull() ?: 0 }
-        val ml = (s("agua_ml").toIntOrNull() ?: 0) + enCola
-
-        v.setProgressBar(R.id.agua_anillo, 100, (ml * 100 / meta).coerceIn(0, 100), false)
+        val ml = n("agua_ml") + enCola
+        val mas = { WidgetsMatix.accion(ctx, "agua", vaso.toString()) }
+        val abrir = { WidgetsMatix.abrir(ctx, "nutricion", id * 16 + 1) }
+        if (esBajo(alto)) {
+            return barra(
+                ctx, p, ancho, R.drawable.w_fondo_teal, R.drawable.w_ic_agua,
+                eti = "Agua de hoy", hero = "${litros(ml)} de ${litros(meta)}",
+                boton = BotonWidget("+1 vaso", R.drawable.w_btn_teal, toque = mas), abrir = abrir,
+            )
+        }
+        val chico = esChico(ancho)
+        val v = RemoteViews(ctx.packageName, if (chico) R.layout.widget_agua_chico else R.layout.widget_agua)
+        v.anillo(ctx, 84, ml.toFloat() / meta, R.color.w_teal)
         v.setTextViewText(R.id.agua_ml, litros(ml))
-        v.setTextViewText(R.id.agua_sub, "de ${litros(meta)} · ${ml / vaso} vasos")
-        v.setOnClickPendingIntent(R.id.agua_btn, WidgetsMatix.accion(ctx, "agua", vaso.toString()))
-        v.setOnClickPendingIntent(R.id.agua_root, WidgetsMatix.abrir(ctx, "nutricion", id * 16 + 1))
-
-        val ancho2 = ancho == 0 || ancho >= 230
-        v.setViewVisibility(R.id.agua_comida, if (ancho2) View.VISIBLE else View.GONE)
-        if (ancho2) {
-            val kcal = s("kcal").toIntOrNull() ?: 0
-            val kcalMeta = s("kcal_meta").toIntOrNull() ?: 0
-            val prot = s("prot").toIntOrNull() ?: 0
-            val protMeta = s("prot_meta").toIntOrNull() ?: 0
-            v.setTextViewText(R.id.agua_kcal, if (kcalMeta > 0) "$kcal / $kcalMeta" else "$kcal")
-            v.setTextViewText(R.id.agua_prot, if (protMeta > 0) "$prot / $protMeta g" else "$prot g")
-            v.setProgressBar(R.id.agua_kcal_barra, 100, pct(kcal, kcalMeta), false)
-            v.setProgressBar(R.id.agua_prot_barra, 100, pct(prot, protMeta), false)
+        v.setTextViewText(R.id.agua_sub, if (ml >= meta) "Meta lista" else "de ${litros(meta)}")
+        v.toque(p, R.id.agua_btn, mas)
+        v.toque(p, R.id.w_root, abrir)
+        if (!chico) {
+            val conMeta = ancho == 0 || ancho >= 300
+            macro(v, R.id.agua_kcal, R.id.agua_kcal_barra, n("kcal"), n("kcal_meta"), "", conMeta)
+            macro(v, R.id.agua_prot, R.id.agua_prot_barra, n("prot"), n("prot_meta"), " g", conMeta)
         }
         return v
     }
 
-    private fun pct(a: Int, b: Int) = if (b <= 0) 0 else (a * 100 / b).coerceIn(0, 100)
+    private fun macro(v: RemoteViews, texto: Int, barra: Int, hay: Int, meta: Int, u: String, conMeta: Boolean) {
+        v.setTextViewText(texto, conMeta("${miles(hay)}$u", if (conMeta && meta > 0) " de ${miles(meta)}$u" else ""))
+        v.setViewVisibility(barra, if (meta > 0) View.VISIBLE else View.INVISIBLE)
+        v.setProgressBar(barra, 100, if (meta <= 0) 0 else (hay * 100 / meta).coerceIn(0, 100), false)
+    }
 
-    /** "800 ml", "1.2 L", "2 L". */
-    private fun litros(ml: Int): String = when {
-        ml < 1000 -> "$ml ml"
-        ml % 1000 == 0 -> "${ml / 1000} L"
-        else -> String.format(Locale.US, "%.1f L", ml / 1000.0)
+    private fun conMeta(a: String, b: String): CharSequence {
+        val s = android.text.SpannableString(a + b)
+        s.setSpan(android.text.style.RelativeSizeSpan(0.65f), a.length, s.length, 0)
+        s.setSpan(android.text.style.TypefaceSpan("sans-serif"), a.length, s.length, 0)
+        return s
+    }
+
+    /** "1.2 L" (igual que Nutrición en Dart). */
+    private fun litros(ml: Int): String {
+        val d = Math.round(ml / 100.0) / 10.0
+        return if (d % 1.0 == 0.0) "${d.toInt()} L" else "$d L"
     }
 }

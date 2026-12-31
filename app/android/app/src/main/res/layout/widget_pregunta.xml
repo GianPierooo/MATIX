@@ -1,36 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget "Pregúntale a Matix": barra tipo buscador. El texto abre el
-     asistente para escribir; el micrófono lo abre escuchando. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/preg_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/w_fondo"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:paddingStart="14dp"
-    android:paddingEnd="8dp">
-    <ImageView
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:src="@drawable/w_matix_feliz"
-        android:contentDescription="Matix" />
-    <TextView
-        android:id="@+id/preg_texto"
-        style="@style/WTit"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:paddingStart="12dp"
-        android:textColor="@color/w_suave"
-        android:text="Pregúntale a Matix" />
-    <ImageView
-        android:id="@+id/preg_mic"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:padding="11dp"
-        android:background="@drawable/w_btn_morado"
-        android:src="@drawable/w_ic_mic"
-        android:contentDescription="Hablar con Matix" />
+<!-- Pregúntale a Matix. Se pinta en su WidgetProvider; medidas en docs/Widgets.md §7. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="horizontal" android:id="@+id/w_root" android:clipToPadding="false" android:clipChildren="false" android:layout_height="match_parent" android:background="@drawable/w_fondo_morado" android:paddingStart="14dp" android:paddingEnd="14dp" android:layout_width="match_parent" android:gravity="center_vertical">
+    <ImageView android:id="@+id/preg_matix" android:src="@drawable/w_matix_feliz" android:layout_width="46dp" android:layout_height="46dp" android:importantForAccessibility="no" />
+    <LinearLayout android:orientation="vertical" android:id="@+id/preg_col" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:layout_marginEnd="8dp" android:layout_height="wrap_content">
+        <TextView android:id="@+id/preg_texto" style="@style/WTit" android:layout_width="match_parent" android:text="Pregúntale a Matix" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/preg_sub" style="@style/WSub" android:layout_width="match_parent" android:text="o anota algo" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <ImageView android:id="@+id/preg_mic" android:src="@drawable/w_ic_mic" android:background="@drawable/w_btn_voz" android:layout_width="48dp" android:layout_height="48dp" android:scaleType="center" android:contentDescription="Hablarle a Matix" />
 </LinearLayout>

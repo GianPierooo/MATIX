@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sueño de noche: cielo con luz de luna y unas estrellas. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="315" android:startColor="#2A2466" android:endColor="#12102F" />
+            <corners android:radius="@dimen/w_radio" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="radial" android:centerX="0.9" android:centerY="0" android:gradientRadius="150dp" android:startColor="#804B3F9E" android:endColor="#004B3F9E" />
+            <corners android:radius="@dimen/w_radio" />
+        </shape>
+    </item>
+    <item android:width="2dp" android:height="2dp" android:gravity="top|end" android:top="20dp" android:end="96dp">
+        <shape android:shape="oval"><solid android:color="#66FFFFFF" /></shape>
+    </item>
+    <item android:width="2dp" android:height="2dp" android:gravity="top|end" android:top="34dp" android:end="52dp">
+        <shape android:shape="oval"><solid android:color="#99FFFFFF" /></shape>
+    </item>
+    <item android:width="2dp" android:height="2dp" android:gravity="top|end" android:top="14dp" android:end="128dp">
+        <shape android:shape="oval"><solid android:color="#4DFFFFFF" /></shape>
+    </item>
+    <item android:width="2dp" android:height="2dp" android:gravity="top|end" android:top="70dp" android:end="20dp">
+        <shape android:shape="oval"><solid android:color="#80FFFFFF" /></shape>
+    </item>
+    <item android:width="2dp" android:height="2dp" android:gravity="top|end" android:top="58dp" android:end="150dp">
+        <shape android:shape="oval"><solid android:color="#59FFFFFF" /></shape>
+    </item>
+    <item android:width="2dp" android:height="2dp" android:gravity="top|end" android:top="96dp" android:end="64dp">
+        <shape android:shape="oval"><solid android:color="#4DFFFFFF" /></shape>
+    </item>
+    <item android:width="2dp" android:height="2dp" android:gravity="top|end" android:top="44dp" android:end="190dp">
+        <shape android:shape="oval"><solid android:color="#66FFFFFF" /></shape>
+    </item>
+    <item android:width="2dp" android:height="2dp" android:gravity="top|end" android:top="24dp" android:end="236dp">
+        <shape android:shape="oval"><solid android:color="#59FFFFFF" /></shape>
+    </item>
+    <item android:width="2dp" android:height="2dp" android:gravity="top|end" android:top="82dp" android:end="262dp">
+        <shape android:shape="oval"><solid android:color="#4DFFFFFF" /></shape>
+    </item>
+</layer-list>

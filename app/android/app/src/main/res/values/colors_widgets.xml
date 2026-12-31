@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Colores de los widgets de inicio, tema CLARO (paleta clara de lib/theme/matix_colors.dart). -->
+<!-- Colores de los widgets de inicio, tema CLARO (docs/Widgets.md §7). -->
 <resources>
-    <color name="w_fondo">#FFFFFF</color>
-    <color name="w_fondo_hi">#EAF0FA</color>
+    <color name="w_base">#FFFFFF</color>
     <color name="w_texto">#0F172A</color>
     <color name="w_suave">#5B6478</color>
-    <color name="w_borde">#1F0F172A</color>
+    <color name="w_borde">#140F172A</color>
+    <color name="w_pista">#170F172A</color>
+    <color name="w_panel">#0D0F172A</color>
+    <color name="w_sobre_color">#FFFFFF</color>
+    <color name="w_toque">#330F172A</color>
     <color name="w_azul">#1A66DB</color>
     <color name="w_verde">#0B7A43</color>
     <color name="w_rojo">#D42A3C</color>
@@ -13,11 +16,22 @@
     <color name="w_morado">#6B4FD8</color>
     <color name="w_teal">#0B7474</color>
     <color name="w_rosa">#C2337A</color>
-    <color name="w_azul_bg">#1F1A66DB</color>
-    <color name="w_verde_bg">#1F0B7A43</color>
-    <color name="w_teal_bg">#1F0B7474</color>
-    <color name="w_rojo_bg">#1FD42A3C</color>
-    <color name="w_morado_bg">#1F6B4FD8</color>
-    <color name="w_sobre_color">#FFFFFF</color>
-    <color name="w_pista">#1F0F172A</color>
+    <color name="w_naranja">#B84B2A</color>
+    <color name="w_f_azul">#DCE8FD</color>
+    <color name="w_f_verde">#D8F0E3</color>
+    <color name="w_f_teal">#D5EEEF</color>
+    <color name="w_f_morado">#E6DFFC</color>
+    <color name="w_f_naranja">#FBE3DA</color>
+    <color name="w_f_neutro">#E9EEF8</color>
+    <!-- Iguales en claro y oscuro: el cielo de Sueño y el botón de voz. -->
+    <color name="w_noche_texto">#F4F2FF</color>
+    <color name="w_noche_suave">#B9B4DE</color>
+    <color name="w_noche_btn">#D9CEFF</color>
+    <color name="w_noche_sobre">#1C1746</color>
+    <color name="w_noche_panel">#2EFFFFFF</color>
+    <color name="w_alba_texto">#3A1D0A</color>
+    <color name="w_alba_suave">#7A4326</color>
+    <color name="w_alba_btn">#3A1D0A</color>
+    <color name="w_alba_sobre">#FFF3E4</color>
+    <color name="w_alba_panel">#73FFFFFF</color>
 </resources>

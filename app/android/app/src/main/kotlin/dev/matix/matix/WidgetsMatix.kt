@@ -3,6 +3,7 @@ package dev.matix.matix
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -18,7 +19,6 @@ import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetBackgroundReceiver
 import es.antonborri.home_widget.HomeWidgetPlugin
-import es.antonborri.home_widget.HomeWidgetProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -52,7 +52,7 @@ object WidgetsMatix {
     private val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
     /** Todos los widgets de Matix (para repintarlos juntos). */
-    private val proveedores: List<Class<*>> = listOf(
+    val proveedores: List<Class<out WidgetMatix>> = listOf(
         AnotarWidgetProvider::class.java,
         HoyWidgetProvider::class.java,
         ProximoWidgetProvider::class.java,
@@ -62,34 +62,26 @@ object WidgetsMatix {
         MetaWidgetProvider::class.java,
         PreguntaWidgetProvider::class.java,
         CalendarioWidgetProvider::class.java,
+        EntrenoWidgetProvider::class.java,
     )
 
-    fun datos(ctx: Context): SharedPreferences = HomeWidgetPlugin.getData(ctx)
+    /** El almacenamiento de `home_widget` (para escribir la cola). */
+    fun prefs(ctx: Context): SharedPreferences = HomeWidgetPlugin.getData(ctx)
 
-    /** Texto guardado por Dart (siempre String). */
-    fun s(p: SharedPreferences, k: String, def: String = ""): String = try {
-        p.getString(k, def) ?: def
-    } catch (_: ClassCastException) {
-        def
-    }
+    fun datos(ctx: Context): DatosWidgets = DatosWidgets.de(prefs(ctx))
 
-    fun n(p: SharedPreferences, k: String): Long = s(p, k).toLongOrNull() ?: 0L
+    fun n(p: DatosWidgets, k: String): Long = p.s(k).toLongOrNull() ?: 0L
 
     // ── Cola ────────────────────────────────────────────────────────────
 
     /** Lo tocado que aún no sube, en orden. */
-    fun cola(p: SharedPreferences): List<JSONObject> = try {
-        val a = JSONArray(s(p, "cola", "[]"))
-        (0 until a.length()).mapNotNull { a.optJSONObject(it) }
-    } catch (_: Exception) {
-        emptyList()
-    }
+    fun cola(p: DatosWidgets): List<JSONObject> = p.cola
 
     /** Acciones pendientes de un tipo (para pintarlas ya aplicadas). */
-    fun pendientes(p: SharedPreferences, tipo: String): List<JSONObject> =
-        cola(p).filter { it.optString("t") == tipo }
+    fun pendientes(p: DatosWidgets, tipo: String): List<JSONObject> =
+        p.cola.filter { it.optString("t") == tipo }
 
-    fun pendiente(p: SharedPreferences, tipo: String, arg: String): Boolean =
+    fun pendiente(p: DatosWidgets, tipo: String, arg: String): Boolean =
         arg.isNotEmpty() && pendientes(p, tipo).any { it.optString("a") == arg }
 
     // ── Intents ─────────────────────────────────────────────────────────
@@ -110,6 +102,8 @@ object WidgetsMatix {
             putExtra("t", tipo)
             putExtra("a", arg)
             putExtra("n", nombre)
+            // En primer plano: el toque no hace cola detrás de otros avisos.
+            addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         }
         var flags = PendingIntent.FLAG_UPDATE_CURRENT
         if (Build.VERSION.SDK_INT >= 23) flags = flags or PendingIntent.FLAG_IMMUTABLE
@@ -126,6 +120,7 @@ object WidgetsMatix {
             data = Uri.parse("matixwidget://local/$tipo?a=${Uri.encode(arg)}")
             putExtra("t", tipo)
             putExtra("a", arg)
+            addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         }
         var flags = PendingIntent.FLAG_UPDATE_CURRENT
         if (Build.VERSION.SDK_INT >= 23) flags = flags or PendingIntent.FLAG_IMMUTABLE
@@ -133,8 +128,8 @@ object WidgetsMatix {
     }
 
     /** El Hecho recién marcado, si todavía se puede deshacer. */
-    fun deshacerActivo(p: SharedPreferences): JSONObject? = try {
-        val o = JSONObject(s(p, "deshacer", "{}"))
+    fun deshacerActivo(p: DatosWidgets): JSONObject? = try {
+        val o = JSONObject(p.s("deshacer", "{}"))
         val en = o.optLong("en")
         val ahora = System.currentTimeMillis()
         if (en > 0 && ahora - en in 0 until VENTANA_DESHACER && o.optString("a").isNotEmpty()) o else null
@@ -146,16 +141,16 @@ object WidgetsMatix {
      * La franja "Hecho: X · Deshacer" de los widgets con tareas. Devuelve si
      * se ve. Desaparece sola (el receptor repinta al cerrarse la ventana).
      */
-    fun pintarDeshacer(ctx: Context, v: RemoteViews, p: SharedPreferences, fila: Int, texto: Int, btn: Int): Boolean {
+    fun pintarDeshacer(ctx: Context, v: RemoteViews, p: DatosWidgets): Boolean {
         val o = deshacerActivo(p)
         if (o == null) {
-            v.setViewVisibility(fila, View.GONE)
+            v.setViewVisibility(R.id.deshacer, View.GONE)
             return false
         }
         val n = o.optString("n")
-        v.setViewVisibility(fila, View.VISIBLE)
-        v.setTextViewText(texto, if (n.isEmpty()) "Listo, marcada." else "Hecho: $n")
-        v.setOnClickPendingIntent(btn, local(ctx, "deshacer", o.optString("a")))
+        v.setViewVisibility(R.id.deshacer, View.VISIBLE)
+        v.setTextViewText(R.id.deshacer_txt, if (n.isEmpty()) "Listo, marcada." else "Hecho: $n")
+        v.setOnClickPendingIntent(R.id.deshacer_btn, local(ctx, "deshacer", o.optString("a")))
         return true
     }
 
@@ -163,8 +158,8 @@ object WidgetsMatix {
     fun hoyIso(): String = LocalDate.now(LIMA).toString()
 
     /** Lo que se pasó con "Siguiente" hoy (payloads). */
-    fun saltados(p: SharedPreferences): Set<String> = try {
-        val o = JSONObject(s(p, "sig_saltados", "{}"))
+    fun saltados(p: DatosWidgets): Set<String> = try {
+        val o = JSONObject(p.s("sig_saltados", "{}"))
         if (o.optString("d") != hoyIso()) emptySet() else {
             val a = o.optJSONArray("l") ?: JSONArray()
             (0 until a.length()).map { a.optString(it) }.toSet()
@@ -172,6 +167,10 @@ object WidgetsMatix {
     } catch (_: Exception) {
         emptySet()
     }
+
+    /** Para cuándo está puesta la alarma en este proceso (0 = no se sabe). */
+    @Volatile
+    var relojPuesto = 0L
 
     /**
      * Programa el próximo repintado: cuando empieza o termina lo de la lista
@@ -186,7 +185,7 @@ object WidgetsMatix {
             val ahora = System.currentTimeMillis()
             val c = mutableListOf<Long>()
             try {
-                val a = JSONArray(s(p, "sig_json", "[]"))
+                val a = JSONArray(p.s("sig_json", "[]"))
                 for (k in 0 until a.length()) {
                     val o = a.optJSONObject(k) ?: continue
                     val i = o.optLong("i")
@@ -210,6 +209,8 @@ object WidgetsMatix {
             val prox = c.filter { it > ahora + 30_000L }.minOrNull()
             val esMedianoche = prox == null || prox >= medianoche
             val cuando = if (esMedianoche) medianoche else prox!!
+            // Ya está puesta para esa hora (cada widget la pedía de nuevo).
+            if (cuando == relojPuesto) return
             val i = Intent(ctx, RelojWidgetsReceiver::class.java)
                 .setAction("dev.matix.matix.WIDGET_RELOJ")
                 .putExtra("medianoche", esMedianoche)
@@ -218,6 +219,7 @@ object WidgetsMatix {
             val pi = PendingIntent.getBroadcast(ctx, 7301, i, flags)
             val am = ctx.getSystemService(AlarmManager::class.java) ?: return
             am.setAndAllowWhileIdle(AlarmManager.RTC, cuando, pi)
+            relojPuesto = cuando
         } catch (e: Exception) {
             Log.w(TAG, "No pude programar el repintado: ${e.message}")
         }
@@ -236,21 +238,23 @@ object WidgetsMatix {
         }
     }
 
-    /** Repinta todos los widgets de Matix que estén puestos. */
-    fun repintar(ctx: Context) {
-        val mgr = AppWidgetManager.getInstance(ctx)
-        for (cls in proveedores) {
-            try {
-                val ids = mgr.getAppWidgetIds(ComponentName(ctx, cls))
+    /**
+     * Repinta todos los widgets de Matix que estén puestos, fuera del hilo
+     * principal y sin mandarle un aviso a cada uno. [alTerminar] corre siempre.
+     */
+    fun repintar(ctx: Context, alTerminar: () -> Unit = {}) {
+        val app = ctx.applicationContext
+        PintorWidgets.correr(alTerminar) {
+            val mgr = AppWidgetManager.getInstance(app)
+            val p = datos(app)
+            for (cls in proveedores) {
+                val ids = mgr.getAppWidgetIds(ComponentName(app, cls))
                 if (ids.isEmpty()) continue
-                ctx.sendBroadcast(
-                    Intent(ctx, cls)
-                        .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
-                )
-            } catch (e: Exception) {
-                Log.w(TAG, "No pude repintar ${cls.simpleName}: ${e.message}")
+                val w = cls.getDeclaredConstructor().newInstance()
+                for (id in ids) PintorWidgets.pintar(app, mgr, w, id, p, mgr.getAppWidgetOptions(id))
             }
+            programarReloj(app)
+            VistaPreviaWidgets.publicar(app)
         }
     }
 
@@ -276,7 +280,7 @@ object WidgetsMatix {
      * Si ahora cae dentro de una de las dos noches del horario de sueño que
      * publica Dart (`noche_0_*`, `noche_1_*`): ahí Matix duerme en el widget.
      */
-    fun esNoche(p: SharedPreferences): Boolean {
+    fun esNoche(p: DatosWidgets): Boolean {
         val ahora = System.currentTimeMillis()
         for (i in 0..1) {
             val ini = n(p, "noche_${i}_ini_ms")
@@ -312,29 +316,24 @@ object WidgetsMatix {
 }
 
 /**
- * Base de los widgets nuevos: pinta en cada update y al cambiar de tamaño.
- * Un fallo al pintar deja el widget como estaba (nunca rompe el launcher).
+ * Base de los widgets: pinta en cada update y al cambiar de tamaño, siempre
+ * fuera del hilo principal ([PintorWidgets]). Un fallo al pintar deja el
+ * widget como estaba (nunca rompe el launcher).
  */
-abstract class WidgetMatix : HomeWidgetProvider() {
+abstract class WidgetMatix : AppWidgetProvider() {
 
-    abstract fun pintar(
-        ctx: Context,
-        id: Int,
-        p: SharedPreferences,
-        ancho: Int,
-        alto: Int,
-    ): RemoteViews
+    abstract fun pintar(ctx: Context, id: Int, p: DatosWidgets, ancho: Int, alto: Int): RemoteViews
 
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray,
-        widgetData: SharedPreferences,
-    ) {
-        appWidgetIds.forEach { id ->
-            render(context, appWidgetManager, id, widgetData, appWidgetManager.getAppWidgetOptions(id))
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        val app = context.applicationContext
+        val fin: BroadcastReceiver.PendingResult? = goAsync()
+        PintorWidgets.correr({ fin?.finish() }) {
+            val p = WidgetsMatix.datos(app)
+            for (id in appWidgetIds) {
+                PintorWidgets.pintar(app, appWidgetManager, this, id, p, appWidgetManager.getAppWidgetOptions(id))
+            }
+            WidgetsMatix.programarReloj(app)
         }
-        WidgetsMatix.programarReloj(context)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -343,22 +342,22 @@ abstract class WidgetMatix : HomeWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        render(context, appWidgetManager, appWidgetId, HomeWidgetPlugin.getData(context), newOptions)
+        // Al soltarlo o estirarlo el launcher avisa varias veces, muchas con el
+        // mismo tamaño: solo se repinta si cambió de verdad.
+        if (!PintorWidgets.cambioTamano(appWidgetId, WidgetsMatix.tamano(newOptions))) return
+        val app = context.applicationContext
+        val fin: BroadcastReceiver.PendingResult? = goAsync()
+        PintorWidgets.correr({ fin?.finish() }) {
+            // El tamaño más nuevo: si ya lo pintó un aviso posterior, nada.
+            val op = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            if (PintorWidgets.cambioTamano(appWidgetId, WidgetsMatix.tamano(op))) {
+                PintorWidgets.pintar(app, appWidgetManager, this, appWidgetId, WidgetsMatix.datos(app), op)
+            }
+        }
     }
 
-    private fun render(
-        ctx: Context,
-        mgr: AppWidgetManager,
-        id: Int,
-        p: SharedPreferences,
-        options: Bundle?,
-    ) {
-        try {
-            val (ancho, alto) = WidgetsMatix.tamano(options)
-            mgr.updateAppWidget(id, pintar(ctx, id, p, ancho, alto))
-        } catch (e: Exception) {
-            Log.w("WidgetsMatix", "No pude pintar ${javaClass.simpleName}: ${e.message}")
-        }
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        appWidgetIds.forEach { PintorWidgets.olvidar(it) }
     }
 }
 
@@ -377,7 +376,7 @@ class AccionWidgetReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val tipo = intent.getStringExtra("t") ?: return
         val arg = intent.getStringExtra("a") ?: ""
-        val p = WidgetsMatix.datos(context)
+        val p = WidgetsMatix.prefs(context)
         if (intent.action == WidgetsMatix.ACCION_LOCAL) {
             local(context, p, tipo, arg)
             return
@@ -404,9 +403,15 @@ class AccionWidgetReceiver : BroadcastReceiver() {
             )
         }
         ed.commit()
-        WidgetsMatix.repintar(context)
+        // La cola ya está guardada: pintar va en otro hilo y el toque se suelta.
+        val fin: PendingResult? = goAsync()
+        if (tipo == "completar") {
+            WidgetsMatix.repintar(context)
+            repintarAlCerrarDeshacer(context, fin)
+        } else {
+            WidgetsMatix.repintar(context) { fin?.finish() }
+        }
         WidgetsMatix.despertarDart(context, "cola")
-        if (tipo == "completar") repintarAlCerrarDeshacer(context)
     }
 
     private fun local(ctx: Context, p: SharedPreferences, tipo: String, arg: String) {
@@ -414,12 +419,12 @@ class AccionWidgetReceiver : BroadcastReceiver() {
             "saltar" -> {
                 val hoy = WidgetsMatix.hoyIso()
                 val l = JSONArray()
-                for (x in WidgetsMatix.saltados(p)) l.put(x)
+                for (x in WidgetsMatix.saltados(WidgetsMatix.datos(ctx))) l.put(x)
                 l.put(arg)
                 p.edit().putString("sig_saltados", JSONObject().put("d", hoy).put("l", l).toString()).commit()
             }
             "cal_dia" -> {
-                val sel = WidgetsMatix.s(p, "cal_sel")
+                val sel = p.getString("cal_sel", "")
                 p.edit().putString("cal_sel", if (sel == arg) "" else arg).commit()
             }
             "deshacer" -> {
@@ -437,30 +442,24 @@ class AccionWidgetReceiver : BroadcastReceiver() {
                     .putString("deshacer", "")
                     .putString("ultimo_toque_ms", ahora.toString())
                     .commit()
-                WidgetsMatix.repintar(ctx)
                 WidgetsMatix.despertarDart(ctx, "cola")
-                return
             }
             else -> return
         }
-        WidgetsMatix.repintar(ctx)
+        val fin: PendingResult? = goAsync()
+        WidgetsMatix.repintar(ctx) { fin?.finish() }
     }
 
     /** Quita la franja Deshacer cuando se acaba su ventana. */
-    private fun repintarAlCerrarDeshacer(ctx: Context) {
-        val pendiente = goAsync()
+    private fun repintarAlCerrarDeshacer(ctx: Context, fin: PendingResult?) {
         val app = ctx.applicationContext
         Handler(Looper.getMainLooper()).postDelayed({
-            try {
-                WidgetsMatix.repintar(app)
-            } finally {
-                pendiente.finish()
-            }
+            WidgetsMatix.repintar(app) { fin?.finish() }
         }, WidgetsMatix.VENTANA_DESHACER + 500L)
     }
 
     private fun leerCola(p: SharedPreferences): JSONArray = try {
-        JSONArray(WidgetsMatix.s(p, "cola", "[]"))
+        JSONArray(p.getString("cola", "[]"))
     } catch (_: Exception) {
         JSONArray()
     }
@@ -477,16 +476,20 @@ class AccionWidgetReceiver : BroadcastReceiver() {
 }
 
 /**
- * La alarma de [WidgetsMatix.programarReloj]: repinta (cambia el modo de
- * Sueño, pasa al siguiente, Matix se duerme) y a medianoche pide a Dart la
- * foto del día nuevo. Luego programa la siguiente.
+ * Repinta todos los widgets. Lo despiertan dos cosas:
+ *  - La alarma de [WidgetsMatix.programarReloj] (cambia el modo de Sueño, pasa
+ *    al siguiente, Matix se duerme); a medianoche pide además a Dart la foto
+ *    del día nuevo.
+ *  - La app, cuando publica una foto nueva (`HomeWidget.updateWidget`): un
+ *    solo aviso para todos en vez de uno por widget.
  */
 class RelojWidgetsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        WidgetsMatix.repintar(context)
+        if (intent.action != AppWidgetManager.ACTION_APPWIDGET_UPDATE) WidgetsMatix.relojPuesto = 0L
+        val fin: PendingResult? = goAsync()
+        WidgetsMatix.repintar(context) { fin?.finish() }
         if (intent.getBooleanExtra("medianoche", false)) {
             WidgetsMatix.despertarDart(context, "medianoche")
         }
-        WidgetsMatix.programarReloj(context)
     }
 }

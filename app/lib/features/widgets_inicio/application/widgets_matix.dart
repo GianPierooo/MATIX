@@ -1,5 +1,5 @@
-/// Los widgets de pantalla de inicio de Matix (Anotar, Hoy, Próximo, Plata,
-/// Sueño, Agua y comida, Metas y Pregúntale a Matix).
+/// Los widgets de pantalla de inicio de Matix (la lista está en
+/// `kWidgetsOfrecidos`).
 ///
 /// Dos trabajos, los dos iguales en la app y en segundo plano:
 ///  - [subirColaWidgets]: sube a Supabase lo que se tocó en un widget (la
@@ -22,6 +22,9 @@ import 'package:workmanager/workmanager.dart';
 
 import '../../../core/plataforma.dart';
 import '../../../core/supabase/supabase_base.dart';
+import '../../ejercicio/domain/entreno_hoy.dart' show EntrenoDeHoy;
+import '../../ejercicio/providers/ejercicio_providers.dart'
+    show diasEntrenadosProvider, entrenoDeHoyProvider, rachaEntrenoProvider;
 import '../../eventos/domain/evento.dart';
 import '../../eventos/providers/eventos_providers.dart';
 import '../../finanzas/application/avisos_hoy_finanzas.dart';
@@ -41,9 +44,11 @@ import '../../sueno/application/acciones_sueno.dart';
 import '../../sueno/providers/sueno_providers.dart';
 import '../../tareas/domain/mover_tareas.dart' show cambiosPosponer;
 import '../../tareas/providers/tareas_providers.dart';
+import '../data/almacen_widgets.dart';
 import '../data/widget_service.dart';
 import '../domain/cola_widgets.dart';
 import '../domain/foto_widgets.dart';
+import '../domain/widget_hoy.dart';
 
 /// Widgets en el iPhone (extensión WidgetKit en `ios/MatixWidgets`). APAGADO
 /// hasta crear el App Group y el bundle id de la extensión en el portal de
@@ -66,23 +71,17 @@ const kWidgetsIosKinds = [
   'AnotarWidget',
   'SiguienteWidget',
   'CalendarioWidget',
+  'MetaWidget',
+  'EntrenoWidget',
+  'PreguntaWidget',
 ];
 
 /// `ref.read` o `container.read`.
 typedef LeerProvider = T Function<T>(ProviderListenable<T> provider);
 
-/// Clases AppWidgetProvider de Android (ver android/…/kotlin/dev/matix/matix).
-const kProveedoresWidgets = [
-  'AnotarWidgetProvider',
-  'HoyWidgetProvider',
-  'ProximoWidgetProvider',
-  'PlataWidgetProvider',
-  'SuenoWidgetProvider',
-  'AguaWidgetProvider',
-  'MetaWidgetProvider',
-  'PreguntaWidgetProvider',
-  'CalendarioWidgetProvider',
-];
+/// El receptor de Android que repinta TODOS los widgets de Matix de una vez,
+/// fuera del hilo principal (un aviso en vez de uno por widget).
+const kRepintorWidgets = 'RelojWidgetsReceiver';
 
 /// Tarea de WorkManager que reintenta subir la cola cuando vuelve la red.
 const kTareaColaWidgets = 'matix-widget-cola';
@@ -111,14 +110,16 @@ Future<void> refrescarWidgetsNativos() async {
     }
     return;
   }
-  for (final p in kProveedoresWidgets) {
-    try {
-      await HomeWidget.updateWidget(androidName: p);
-    } catch (_) {
-      // Un APK viejo sin esa clase (llega primero un patch de Dart): nada.
-    }
+  try {
+    await HomeWidget.updateWidget(androidName: kRepintorWidgets);
+  } catch (e) {
+    debugPrint('Widget: no pude repintar ($e).');
   }
 }
+
+/// Lo que se subió cambió la cola: hay que repintar aunque la foto quede igual
+/// (el nativo pinta la cola encima).
+bool _colaCambio = false;
 
 // ── Subir la cola ────────────────────────────────────────────────────────
 
@@ -159,6 +160,7 @@ Future<int> subirColaWidgets(LeerProvider leer) async {
       await _guardar(kClaveHechos, escribirHechos(hechosPrevios, subidas));
       final quedan = restar(leerCola(await _leer(kClaveCola)), subidas);
       await _guardar(kClaveCola, escribirCola(quedan));
+      if (subidas.isNotEmpty) _colaCambio = true;
       await _guardar(_kClaveIntentos, _escribirIntentos(intentos));
       if (quedan.isNotEmpty) await _reintentarConRed();
       return quedan.length;
@@ -263,7 +265,7 @@ Future<void> _reintentarConRed() async {
 
 // ── Publicar las fotos ───────────────────────────────────────────────────
 
-/// Arma y guarda la foto de cada widget, y los repinta. Cada widget por su
+/// Arma y guarda la foto de cada widget, y los repinta si algo cambió. Cada widget por su
 /// lado: si un área falla, los demás se publican igual.
 Future<void> publicarWidgets(LeerProvider leer) async {
   if (!hayWidgetsNativos) return;
@@ -284,13 +286,14 @@ Future<void> publicarWidgets(LeerProvider leer) async {
     parte('Sueño', () => _fotoSueno(leer, ahora)),
     parte('Agua', () => _fotoAgua(leer)),
     parte('Metas', () => _fotoMeta(leer)),
+    parte('Entreno', () => _fotoEntreno(leer, ahora)),
   ]);
   foto.addAll(fotoPregunta(asistente: _asistente(leer)));
 
   try {
-    for (final e in foto.entries) {
-      await _guardar(e.key, e.value);
-    }
+    final cambio = await guardarFoto(foto);
+    if (!cambio && !_colaCambio) return;
+    _colaCambio = false;
     await refrescarWidgetsNativos();
   } catch (e) {
     debugPrint('Widget: no pude guardar la foto ($e).');
@@ -314,7 +317,7 @@ Future<Foto> _publicarHoy(LeerProvider leer, DateTime ahora) async {
   final tareas = await leer(tareasProvider.future);
   final eventos = await leer(eventosProvider.future);
   final l = pared(ahora);
-  await WidgetService.guardarHoy(
+  final dia = construirDatosWidgetHoy(
     tareas: tareas,
     eventosHoy: eventosDelDia(eventos, DateTime(l.year, l.month, l.day)),
     ahora: ahora,
@@ -332,6 +335,7 @@ Future<Foto> _publicarHoy(LeerProvider leer, DateTime ahora) async {
   // Las tareas ya salen en la lista: arriba solo lo de otras áreas o las
   // atrasadas (que no salen en la lista de hoy si son viejas).
   return {
+    ...WidgetService.fotoDia(dia),
     ...fotoImportante([
       for (final a in avisos)
         if (a.area != AreaAviso.agenda && !a.soloHoy) a,
@@ -425,6 +429,20 @@ Future<Foto> _fotoMeta(LeerProvider leer) async {
     }
   }
   return fotoMeta(meta: meta, avisoHoySi: hoySi);
+}
+
+/// Entreno de hoy: lo mismo que la tarjeta de Hoy, más la racha y la semana.
+Future<Foto> _fotoEntreno(LeerProvider leer, DateTime ahora) async {
+  final hoy = await leer(entrenoDeHoyProvider.future);
+  // El provider devuelve `nada` cuando no pudo leer: se deja la foto anterior
+  // en vez de decir "Descanso" sin saberlo.
+  if (identical(hoy, EntrenoDeHoy.nada)) throw StateError('sin datos');
+  return fotoEntreno(
+    hoy: hoy,
+    racha: await _o(leer(rachaEntrenoProvider.future)) ?? 0,
+    dias: await _o(leer(diasEntrenadosProvider.future)) ?? const {},
+    ahora: ahora,
+  );
 }
 
 // ── Segundo plano ────────────────────────────────────────────────────────

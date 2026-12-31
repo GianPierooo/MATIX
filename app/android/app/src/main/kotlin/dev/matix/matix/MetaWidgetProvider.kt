@@ -1,61 +1,56 @@
 package dev.matix.matix
 
 import android.content.Context
-import android.content.SharedPreferences
-import android.view.View
 import android.widget.RemoteViews
 
 /**
- * Widget "Metas": la meta más atrasada (la de la tarjeta Tus metas de Hoy), su
- * barra y su racha. Hoy sí corre el aviso "Hoy lo hice" de Metas sin abrir la
+ * Widget "Meta": la meta más atrasada (la de la tarjeta Tus metas de Hoy), su
+ * avance y su racha. Hoy sí corre el aviso "Hoy lo hice" de Metas sin abrir la
  * app; tocar el resto abre la meta.
  */
 class MetaWidgetProvider : WidgetMatix() {
-    override fun pintar(ctx: Context, id: Int, p: SharedPreferences, ancho: Int, alto: Int): RemoteViews {
-        val v = RemoteViews(ctx.packageName, R.layout.widget_meta)
-        val s = { k: String -> WidgetsMatix.s(p, k) }
-        if (s("meta_hay") != "1") {
-            v.setTextViewText(R.id.meta_eti, "Metas")
-            v.setTextViewText(R.id.meta_titulo, "Vas al día con tus metas")
-            v.setTextViewText(R.id.meta_detalle, "")
-            v.setTextViewText(R.id.meta_racha, "")
-            v.setViewVisibility(R.id.meta_barra, View.GONE)
-            v.setViewVisibility(R.id.meta_barra_ok, View.GONE)
-            v.setViewVisibility(R.id.meta_btn, View.GONE)
-            v.setViewVisibility(R.id.meta_hecho, View.GONE)
-            v.setOnClickPendingIntent(R.id.meta_root, WidgetsMatix.abrir(ctx, "metas", id * 16 + 1))
-            return v
+    override fun pintar(ctx: Context, id: Int, p: DatosWidgets, ancho: Int, alto: Int): RemoteViews {
+        val hay = p.s("meta_hay")
+        if (hay != "1") {
+            return vacio(
+                ctx, p, ancho, alto, R.drawable.w_fondo_morado,
+                if (hay.isEmpty()) "visor-vacio" else "celebra",
+                if (hay.isEmpty()) "Tu meta aparece aquí" else "Vas al día con tus metas",
+                if (hay.isEmpty()) "Abre Matix una vez" else "Sigue así",
+                { WidgetsMatix.abrir(ctx, "metas", id * 16 + 1) },
+            )
         }
-        val atrasada = s("meta_atrasada") == "1"
-        val chico = ancho in 1..219
-        v.setTextViewText(R.id.meta_eti, if (atrasada && !chico) "Tu meta más atrasada" else "Meta")
-        v.setTextViewText(R.id.meta_titulo, s("meta_titulo"))
-        v.setTextViewText(R.id.meta_detalle, s("meta_detalle"))
-        v.setTextViewText(R.id.meta_racha, s("meta_racha"))
-        val progreso = s("meta_progreso").toIntOrNull() ?: 0
-        val barra = if (atrasada) R.id.meta_barra else R.id.meta_barra_ok
-        val otra = if (atrasada) R.id.meta_barra_ok else R.id.meta_barra
-        v.setViewVisibility(barra, View.VISIBLE)
-        v.setViewVisibility(otra, View.GONE)
-        v.setProgressBar(barra, 100, progreso, false)
-        v.setOnClickPendingIntent(R.id.meta_root, WidgetsMatix.abrir(ctx, "meta:${s("meta_id")}", id * 16 + 1))
-
-        val avisoId = s("meta_aviso_id")
-        when {
-            avisoId.isEmpty() -> {
-                v.setViewVisibility(R.id.meta_btn, View.GONE)
-                v.setViewVisibility(R.id.meta_hecho, View.GONE)
-            }
-            WidgetsMatix.pendiente(p, "aviso", avisoId) -> {
-                v.setViewVisibility(R.id.meta_btn, View.GONE)
-                v.setViewVisibility(R.id.meta_hecho, View.VISIBLE)
-            }
-            else -> {
-                v.setViewVisibility(R.id.meta_hecho, View.GONE)
-                v.setViewVisibility(R.id.meta_btn, View.VISIBLE)
-                v.setOnClickPendingIntent(R.id.meta_btn, WidgetsMatix.accion(ctx, "aviso", avisoId))
-            }
+        val atrasada = p.s("meta_atrasada") == "1"
+        val color = if (atrasada) R.color.w_ambar else R.color.w_morado
+        val pct = p.s("meta_progreso").toIntOrNull() ?: 0
+        val eti = p.s("meta_racha").ifEmpty { if (atrasada) "Meta atrasada" else "Tu meta" }
+        val abrir = { WidgetsMatix.abrir(ctx, "meta:${p.s("meta_id")}", id * 16 + 1) }
+        val aviso = p.s("meta_aviso_id")
+        val boton = when {
+            aviso.isEmpty() -> null
+            WidgetsMatix.pendiente(p, "aviso", aviso) ->
+                BotonWidget("Listo por hoy", R.drawable.w_btn_suave, R.color.w_texto, abrir)
+            else -> BotonWidget("Hoy sí", R.drawable.w_btn_morado) { WidgetsMatix.accion(ctx, "aviso", aviso) }
         }
+        if (esBajo(alto)) {
+            return barra(
+                ctx, p, ancho, R.drawable.w_fondo_morado, R.drawable.w_ic_meta,
+                eti = p.s("meta_titulo"), hero = cifra("$pct%"), colorHero = color, boton = boton, abrir = abrir,
+            )
+        }
+        // A tres celdas el anillo le quita el sitio al título: va el diseño chico.
+        val chico = ancho in 1..299
+        val v = RemoteViews(ctx.packageName, if (chico) R.layout.widget_meta_chico else R.layout.widget_meta)
+        v.setTextViewText(R.id.meta_racha, eti)
+        v.setTextViewText(R.id.meta_pct, cifra("$pct%"))
+        v.setTextViewText(R.id.meta_titulo, p.s("meta_titulo"))
+        v.texto(R.id.meta_detalle, if (chico && boton != null) "" else p.s("meta_detalle"))
+        v.boton(ctx, p, R.id.meta_btn, boton)
+        v.toque(p, R.id.w_root, abrir)
+        if (chico) {
+            v.color(ctx, R.id.meta_pct, color)
+            v.setInt(R.id.meta_titulo, "setMaxLines", 2)
+        } else v.anillo(ctx, 104, pct / 100f, color)
         return v
     }
 }
