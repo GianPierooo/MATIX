@@ -1,0 +1,46 @@
+# Prepara en Apple lo que se puede hacer sin el portal para encender los
+# widgets del iPhone: registra el App ID de la extensión y activa la capacidad
+# App Groups en los dos App IDs. Es idempotente y no publica nada.
+#
+# SOLO a mano y con el OK de Gian, el mismo día en que se van a encender los
+# widgets: cambiar capacidades invalida el perfil de firma de la app, que el
+# siguiente release vuelve a crear. La API de Apple no crea el App Group ni lo
+# asocia: eso lo hace Gian en el portal. Pasos: docs/Widgets.md §3.
+name: iPhone · preparar App IDs de los widgets
+on:
+  workflow_dispatch:
+    inputs:
+      confirmo:
+        description: 'Escribe SI: vamos a encender los widgets del iPhone hoy'
+        required: true
+
+jobs:
+  portal:
+    if: github.ref == 'refs/heads/main' && inputs.confirmo == 'SI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - run: pip3 install --break-system-packages codemagic-cli-tools
+      - name: App IDs y capacidad App Groups
+        run: |
+          set -euo pipefail
+          preparar() {
+            local id
+            id=$(app-store-connect bundle-ids list --bundle-id-identifier "$1" \
+                   --strict-match-identifier --platform IOS --json \
+                 | python3 -c "import json,sys; d=json.load(sys.stdin); print(d[0]['id'] if d else '')")
+            if [ -z "$id" ]; then
+              id=$(app-store-connect bundle-ids create "$1" --name "$2" --platform IOS --json \
+                   | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")
+              echo "Creado: $1"
+            fi
+            app-store-connect bundle-ids enable-capabilities "$id" --capability "App Groups" \
+              || echo "::warning::App Groups no se pudo activar en $1 (¿ya estaba?). Míralo en el portal."
+          }
+          preparar dev.matix.matix "Matix"
+          preparar dev.matix.matix.MatixWidgets "Matix Widgets"
+          echo "::notice::Falta en el portal: crear el grupo group.dev.matix.matix y elegirlo en los dos App IDs (docs/Widgets.md §3)."

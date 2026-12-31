@@ -1,4 +1,4 @@
-// Widgets dinámicos del iPhone: Siguiente (cuenta regresiva, Hecho, Posponer
+// Widgets dinámicos del iPhone: Hoy, Siguiente (cuenta regresiva, Hecho, Posponer
 // y Siguiente), Calendario + urgentes (tocar un día lo muestra) y Deshacer
 // después de un Hecho. Misma foto y misma cola que Android (docs/Widgets.md);
 // aquí no se calcula nada de negocio, solo qué mostrar según la hora.
@@ -19,13 +19,6 @@ func guardarJSON(_ obj: Any, _ clave: String) {
     let t = String(data: data, encoding: .utf8)
   else { return }
   d.set(t, forKey: clave)
-}
-
-func leerJSON(_ clave: String) -> Any? {
-  guard let t = UserDefaults(suiteName: kGrupoMatix)?.string(forKey: clave),
-    let data = t.data(using: .utf8)
-  else { return nil }
-  return try? JSONSerialization.jsonObject(with: data)
 }
 
 /// "yyyy-MM-dd" de hoy en Lima.
@@ -136,7 +129,7 @@ struct LocalMatixIntent: AppIntent {
 extension DatosMatix {
   /// El Hecho recién marcado, si todavía se puede deshacer.
   func deshacerActivo() -> (tarea: String, nombre: String, hasta: Int64)? {
-    guard let o = leerJSON("deshacer") as? [String: Any] else { return nil }
+    guard let o = json("deshacer") as? [String: Any] else { return nil }
     let en: Int64 = (o["en"] as? NSNumber)?.int64Value ?? 0
     let tarea: String = o["a"] as? String ?? ""
     let ahora = ahoraMs()
@@ -146,7 +139,7 @@ extension DatosMatix {
 
   /// Lo que se pasó con "Siguiente" hoy.
   func saltados() -> Set<String> {
-    guard let o = leerJSON("sig_saltados") as? [String: Any],
+    guard let o = json("sig_saltados") as? [String: Any],
       (o["d"] as? String) == hoyIsoLima(),
       let l = o["l"] as? [String]
     else { return [] }
@@ -168,11 +161,11 @@ struct FranjaDeshacer: View {
         Sub(t: x.nombre.isEmpty ? "Listo, marcada." : "Hecho: \(x.nombre)")
         Spacer(minLength: 0)
         Button(intent: DeshacerIntent(tarea: x.tarea)) {
-          Pildora(t: "Deshacer", color: Paleta.azul, suave: true)
+          Pildora(t: "Deshacer", alto: 28)
         }.buttonStyle(.plain)
       }
-      .padding(.leading, 8)
-      .background(Paleta.fondoHi, in: RoundedRectangle(cornerRadius: 12))
+      .padding(.leading, 10)
+      .background(Paleta.panel, in: Capsule())
     }
   }
 }
@@ -182,10 +175,10 @@ struct FranjaDeshacer: View {
 /// Además del repintado cada 30 min, una entrada cuando empieza o termina
 /// algo de Siguiente y cuando se cierra la ventana de Deshacer.
 struct ProveedorDinamico: TimelineProvider {
-  func placeholder(in context: Context) -> Entrada { Entrada(date: Date()) }
+  func placeholder(in context: Context) -> Entrada { Entrada(date: Date(), demo: true) }
 
   func getSnapshot(in context: Context, completion: @escaping (Entrada) -> Void) {
-    completion(Entrada(date: Date()))
+    completion(Entrada(date: Date(), demo: context.isPreview))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<Entrada>) -> Void) {
@@ -194,7 +187,7 @@ struct ProveedorDinamico: TimelineProvider {
     let limite: Int64 = ahoraM + 12 * 3_600_000
     var marcas: [Int64] = []
     for k in 0..<24 { marcas.append(ahoraM + Int64(k) * 1_800_000) }
-    for x in itemsCrudos() {
+    for x in itemsCrudos(DatosMatix()) {
       if x.inicio > ahoraM && x.inicio < limite { marcas.append(x.inicio) }
       if x.fin > ahoraM && x.fin < limite { marcas.append(x.fin) }
     }
@@ -219,8 +212,8 @@ struct ItemSig {
   var tarea: String { payload.hasPrefix("tarea:") ? String(payload.dropFirst(6)) : "" }
 }
 
-func itemsCrudos() -> [ItemSig] {
-  guard let a = leerJSON("sig_json") as? [[String: Any]] else { return [] }
+func itemsCrudos(_ d: DatosMatix) -> [ItemSig] {
+  guard let a = d.json("sig_json") as? [[String: Any]] else { return [] }
   var out: [ItemSig] = []
   for o in a {
     let p: String = o["p"] as? String ?? "hoy"
@@ -243,7 +236,7 @@ func itemsSiguiente(_ d: DatosMatix, ahora: Int64) -> [ItemSig] {
   let saltados = d.saltados()
   let mediaHora: Int64 = 30 * 60_000
   var out: [ItemSig] = []
-  for x in itemsCrudos() {
+  for x in itemsCrudos(d) {
     let t = x.tarea
     if !t.isEmpty && d.tocada(t) { continue }
     if saltados.contains(x.payload) { continue }
@@ -256,104 +249,118 @@ func itemsSiguiente(_ d: DatosMatix, ahora: Int64) -> [ItemSig] {
 }
 
 struct SiguienteVista: View {
-  @Environment(\.widgetFamily) var familia
+  let familia: WidgetFamily
   let fecha: Date
-  let d = DatosMatix()
+  let d: DatosMatix
 
   var body: some View {
     let ahora: Int64 = Int64(fecha.timeIntervalSince1970 * 1000)
     let lista: [ItemSig] = itemsSiguiente(d, ahora: ahora)
     let vacio: Bool = d.s("vacio") != "0"
-    VStack(alignment: .leading, spacing: 6) {
+    Group {
       if vacio || lista.isEmpty {
-        vacia(vacio: vacio)
+        Vacio(
+          familia: familia,
+          pose: vacio ? "visor-vacio" : (d.esNoche() ? "duerme" : "celebra"),
+          titulo: vacio ? "Tu día aparece aquí" : "Nada más por hoy",
+          sub: vacio ? "Abre Matix una vez" : d.s("manana_txt"),
+          boton: vacio ? nil : ("Anotar", "anotar:tarea", Paleta.azul))
+      } else if familia == .systemSmall {
+        chico(lista[0], ahora)
       } else {
-        fila(lista[0], total: lista.count, ahora: ahora)
-        Spacer(minLength: 0)
-        FranjaDeshacer(d: d)
-        if familia != .systemSmall && d.deshacerActivo() == nil {
-          botones(lista[0], hayOtro: lista.count > 1)
-        }
+        mediano(lista[0], lista.count, ahora)
       }
     }
-    .widgetURL(enlace(lista.first?.payload ?? "hoy"))
-    .containerBackground(for: .widget) { Paleta.fondo }
+    .tarjeta(vacio ? "hoy" : (lista.first?.payload ?? "hoy"), .azul)
   }
 
-  @ViewBuilder
-  func vacia(vacio: Bool) -> some View {
-    let pose: String = vacio ? "visor-vacio" : (d.esNoche() ? "duerme" : "celebra")
-    HStack(spacing: 8) {
-      MatixPose(pose: pose, tam: 34)
-      VStack(alignment: .leading, spacing: 2) {
-        Text(vacio ? "Abre Matix para ver tu día" : "Nada más por hoy.")
-          .font(.system(size: 14, weight: .medium)).foregroundStyle(Paleta.texto).lineLimit(2)
-        if !d.s("manana_txt").isEmpty { Sub(t: d.s("manana_txt")) }
-      }
-    }
-    Spacer(minLength: 0)
-    if !vacio && familia != .systemSmall {
-      Link(destination: enlace("anotar:tarea")) { Pildora(t: "Anotar", color: Paleta.azul) }
-    }
-  }
-
-  @ViewBuilder
-  func fila(_ x: ItemSig, total: Int, ahora: Int64) -> some View {
-    HStack(spacing: 4) {
-      cuando(x, ahora: ahora)
-      Spacer(minLength: 0)
-      if total > 1 { Sub(t: "1 de \(total)") }
-    }
-    HStack(spacing: 8) {
-      RoundedRectangle(cornerRadius: 2).fill(colorHex(x.color)).frame(width: 3, height: 34)
-      VStack(alignment: .leading, spacing: 0) {
-        Text(x.titulo).font(.system(size: 16, weight: .bold)).foregroundStyle(Paleta.texto).lineLimit(2)
-        Sub(t: [x.hora, x.sub].filter { !$0.isEmpty }.joined(separator: " · "))
-      }
-    }
-  }
-
-  /// Cuenta regresiva nativa (`Text(_, style: .timer)`) cuando falta poco.
-  @ViewBuilder
-  func cuando(_ x: ItemSig, ahora: Int64) -> some View {
+  /// Rótulo, hasta cuándo cuenta (0 = no cuenta) y hora fija si falta mucho.
+  func cuando(_ x: ItemSig, _ ahora: Int64) -> (eti: String, cuenta: Int64, hora: String) {
     let tresHoras: Int64 = 3 * 3_600_000
     if x.inicio > ahora {
-      if x.inicio - ahora <= tresHoras {
-        HStack(spacing: 4) {
-          Eti(t: "Empieza en")
-          Text(Date(timeIntervalSince1970: Double(x.inicio) / 1000), style: .timer)
-            .font(.system(size: 11, weight: .bold)).foregroundStyle(Paleta.azul).monospacedDigit()
-        }
-      } else {
-        Eti(t: "A las \(horaLimaMs(x.inicio))")
-      }
-    } else if x.inicio > 0 && x.fin > ahora {
-      HStack(spacing: 4) {
-        Eti(t: "Ahora · termina en")
-        Text(Date(timeIntervalSince1970: Double(x.fin) / 1000), style: .timer)
-          .font(.system(size: 11, weight: .bold)).foregroundStyle(Paleta.verde).monospacedDigit()
-      }
-    } else if x.inicio > 0 {
-      Eti(t: x.tarea.isEmpty ? "Ahora" : "Desde las \(horaLimaMs(x.inicio))")
-    } else {
-      Eti(t: "Cuando puedas")
+      return x.inicio - ahora <= tresHoras
+        ? ("Empieza en", x.inicio, "") : ("Empieza a las", 0, horaLimaMs(x.inicio))
+    }
+    if x.inicio > 0 && x.fin > ahora {
+      return x.fin - ahora <= tresHoras
+        ? ("Ahora, termina en", x.fin, "") : ("Ahora, hasta las", 0, horaLimaMs(x.fin))
+    }
+    if x.inicio > 0 {
+      return (x.tarea.isEmpty ? "Ahora" : "Desde las \(horaLimaMs(x.inicio))", 0, "")
+    }
+    return ("Cuando puedas", 0, "")
+  }
+
+  /// Cuenta regresiva nativa: la mueve el sistema.
+  @ViewBuilder
+  func dato(_ c: (eti: String, cuenta: Int64, hora: String), _ tam: CGFloat) -> some View {
+    if c.cuenta > 0 {
+      let hasta = Date(timeIntervalSince1970: Double(c.cuenta) / 1000)
+      Text(timerInterval: fecha...max(hasta, fecha), countsDown: true)
+        .font(.system(size: tam, weight: .bold, design: .rounded)).monospacedDigit()
+        .foregroundStyle(Paleta.azul).lineLimit(1).minimumScaleFactor(0.5).widgetAccentable()
+    } else if !c.hora.isEmpty {
+      Hero(t: c.hora, tam: tam, color: Paleta.azul)
     }
   }
 
-  @ViewBuilder
+  func sub(_ x: ItemSig, _ hora: String) -> String {
+    [x.hora == hora ? "" : x.hora, x.sub].filter { !$0.isEmpty }.joined(separator: " · ")
+  }
+
+  func chico(_ x: ItemSig, _ ahora: Int64) -> some View {
+    let c = cuando(x, ahora)
+    let grande: Bool = c.cuenta == 0 && c.hora.isEmpty
+    return VStack(alignment: .leading, spacing: 2) {
+      HStack(alignment: .top) {
+        Eti(t: c.eti)
+        Spacer(minLength: 0)
+        if !x.tarea.isEmpty { BotonHecho(tarea: x.tarea, nombre: x.titulo, urgente: false) }
+      }
+      dato(c, 32)
+      Spacer(minLength: 0)
+      Titulo(t: x.titulo, tam: grande ? 20 : 16, lineas: grande ? 3 : 2)
+      if !sub(x, c.hora).isEmpty { Sub(t: sub(x, c.hora)) }
+    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+  }
+
+  func mediano(_ x: ItemSig, _ total: Int, _ ahora: Int64) -> some View {
+    let c = cuando(x, ahora)
+    let hayDato: Bool = c.cuenta > 0 || !c.hora.isEmpty
+    return VStack(alignment: .leading, spacing: 4) {
+      HStack {
+        Eti(t: c.eti)
+        Spacer(minLength: 0)
+        if total > 1 { Sub(t: "1 de \(total)") }
+      }
+      HStack(spacing: 14) {
+        if hayDato { dato(c, 38).frame(width: 116, alignment: .leading) }
+        VStack(alignment: .leading, spacing: 1) {
+          Titulo(t: x.titulo, tam: hayDato ? 17 : 21, lineas: hayDato ? 2 : 1)
+          if !sub(x, c.hora).isEmpty { Sub(t: sub(x, c.hora)) }
+        }
+        Spacer(minLength: 0)
+      }
+      Spacer(minLength: 0)
+      if d.deshacerActivo() != nil {
+        FranjaDeshacer(d: d)
+      } else {
+        botones(x, hayOtro: total > 1)
+      }
+    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+  }
+
   func botones(_ x: ItemSig, hayOtro: Bool) -> some View {
     HStack(spacing: 6) {
       if !x.tarea.isEmpty {
         Button(intent: HechoIntent(tarea: x.tarea, nombre: x.titulo)) {
-          Pildora(t: "Hecho", color: Paleta.azul).frame(maxWidth: .infinity)
+          Pildora(t: "Hecho", fondo: Paleta.azul, ancha: true)
         }.buttonStyle(.plain)
-        Button(intent: AccionMatixIntent(tipo: "posponer", arg: x.tarea)) {
-          Pildora(t: "Posponer", color: Paleta.azul, suave: true).frame(maxWidth: .infinity)
-        }.buttonStyle(.plain)
+        BotonAccion(t: "Posponer", tipo: "posponer", arg: x.tarea, ancha: true)
       }
       if hayOtro {
         Button(intent: LocalMatixIntent(tipo: "saltar", arg: x.payload)) {
-          Pildora(t: "Siguiente", color: Paleta.azul, suave: true).frame(maxWidth: .infinity)
+          Pildora(t: "Siguiente", ancha: true)
         }.buttonStyle(.plain)
       }
     }
@@ -363,11 +370,164 @@ struct SiguienteVista: View {
 struct SiguienteWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "SiguienteWidget", provider: ProveedorDinamico()) { e in
-      SiguienteVista(fecha: e.date)
+      ConTamano { SiguienteVista(familia: $0, fecha: e.date, d: e.d) }
     }
     .configurationDisplayName("Siguiente")
     .description("Lo que toca ahora, con cuenta regresiva, Hecho, Posponer y Siguiente.")
     .supportedFamilies([.systemSmall, .systemMedium])
+  }
+}
+
+// MARK: - Filas (Hoy y Calendario)
+
+struct BotonHecho: View {
+  let tarea: String
+  let nombre: String
+  let urgente: Bool
+
+  var body: some View {
+    Button(intent: HechoIntent(tarea: tarea, nombre: nombre)) {
+      Circle().strokeBorder(urgente ? Paleta.rojo : Paleta.suave.opacity(0.7), lineWidth: 2)
+        .frame(width: 22, height: 22)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Hecho, \(nombre)")
+  }
+}
+
+/// Lo que se ve de una tarea o un evento en una lista.
+struct FilaVista: View {
+  let titulo: String
+  let sub: String
+  let hora: String
+  let payload: String
+  let color: String
+  let urgente: Bool
+
+  var body: some View {
+    HStack(spacing: 10) {
+      if payload.hasPrefix("tarea:") {
+        BotonHecho(tarea: String(payload.dropFirst(6)), nombre: titulo, urgente: urgente)
+      } else {
+        Capsule().fill(colorHex(color)).frame(width: 4, height: 26).frame(width: 22)
+      }
+      Link(destination: enlace(payload)) {
+        HStack(spacing: 6) {
+          VStack(alignment: .leading, spacing: 0) {
+            Text(titulo).font(.system(size: 14, weight: .semibold)).foregroundStyle(Paleta.texto).lineLimit(1)
+            if !sub.isEmpty {
+              Text(sub).font(.system(size: 12)).foregroundStyle(urgente ? Paleta.rojo : Paleta.suave).lineLimit(1)
+            }
+          }
+          Spacer(minLength: 0)
+          if !hora.isEmpty { Sub(t: hora) }
+        }
+      }
+    }.frame(height: 34)
+  }
+}
+
+// MARK: - Hoy
+
+struct HoyVista: View {
+  let familia: WidgetFamily
+  let d: DatosMatix
+
+  var body: some View {
+    let sinDatos: Bool = d.s("vacio") != "0"
+    let filas: [Int] = (0..<max(d.i("hoy_count"), 0)).filter { i in
+      let pl = d.s("hoy_\(i)_payload")
+      return !(pl.hasPrefix("tarea:") && d.pendiente("completar", String(pl.dropFirst(6))))
+    }
+    let imps: [Int] = (0..<min(max(d.i("imp_count"), 0), 2)).filter { !d.pendiente("aviso", d.s("imp_\($0)_id")) }
+    let nada: Bool = filas.isEmpty && imps.isEmpty
+    let pose: String = d.poseHoy(todoHecho: nada)
+    Group {
+      if sinDatos || (nada && d.deshacerActivo() == nil) {
+        Vacio(
+          familia: familia, pose: pose,
+          titulo: sinDatos ? "Tu día aparece aquí" : "Todo hecho por hoy",
+          sub: sinDatos ? "Abre Matix una vez" : d.s("manana_txt"),
+          boton: sinDatos ? nil : ("Anotar", "anotar:tarea", Paleta.azul))
+      } else {
+        lista(filas, imps, pose)
+      }
+    }
+    .tarjeta("hoy", .azul)
+  }
+
+  func lista(_ filas: [Int], _ imps: [Int], _ pose: String) -> some View {
+    // Lo importante solo en el grande: en el mediano manda la lista del día.
+    let grande: Bool = familia == .systemLarge
+    let arriba: [Int] = grande || filas.isEmpty ? imps : []
+    return ViewThatFits(in: .vertical) {
+      ForEach([7, 6, 5, 4, 3, 2, 1], id: \.self) { k in
+        cuerpo(Array(filas.prefix(k)), arriba, filas.count + imps.count, pose)
+      }
+    }
+  }
+
+  func cuerpo(_ filas: [Int], _ imps: [Int], _ total: Int, _ pose: String) -> some View {
+    let mas: Int = total - filas.count - imps.count + d.i("hoy_overflow_n")
+    return VStack(alignment: .leading, spacing: 6) {
+      HStack(spacing: 8) {
+        MatixPose(pose: pose, tam: 26)
+        Titulo(t: "Hoy", tam: 18)
+        Spacer(minLength: 0)
+        Sub(t: [d.s("fecha"), mas > 0 ? "+\(mas) más" : ""].filter { !$0.isEmpty }.joined(separator: " · "))
+      }
+      ForEach(imps, id: \.self) { importante($0) }
+      ForEach(filas, id: \.self) { i in
+        FilaVista(
+          titulo: d.s("hoy_\(i)_titulo"),
+          sub: d.s("hoy_\(i)_rel").isEmpty ? d.s("hoy_\(i)_sub") : d.s("hoy_\(i)_rel"),
+          hora: d.s("hoy_\(i)_hora"), payload: d.s("hoy_\(i)_payload"), color: d.s("hoy_\(i)_color"),
+          urgente: d.s("hoy_\(i)_sub") == "Atrasada")
+      }
+      Spacer(minLength: 0)
+      FranjaDeshacer(d: d)
+    }.frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  func importante(_ i: Int) -> some View {
+    HStack(spacing: 8) {
+      Link(destination: enlace(d.s("imp_\(i)_ruta").isEmpty ? "hoy" : d.s("imp_\(i)_ruta"))) {
+        VStack(alignment: .leading, spacing: 0) {
+          Text(d.s("imp_\(i)_titulo")).font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Paleta.texto).lineLimit(1)
+          Text(d.s("imp_\(i)_detalle")).font(.system(size: 12)).foregroundStyle(Paleta.suave).lineLimit(1)
+        }
+      }
+      Spacer(minLength: 0)
+      let accion: String = d.s("imp_\(i)_accion")
+      if !accion.isEmpty {
+        BotonAccion(t: accion, tipo: "aviso", arg: d.s("imp_\(i)_id"), fondo: colorArea(d.s("imp_\(i)_area")))
+      }
+    }
+    .padding(.leading, 12).padding(.trailing, 8).padding(.vertical, 8)
+    .background(Paleta.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+  }
+
+  func colorArea(_ a: String) -> Color {
+    switch a {
+    case "plata": return Paleta.verde
+    case "comida": return Paleta.teal
+    case "sueno", "metas": return Paleta.morado
+    case "entreno": return Paleta.naranja
+    case "tareas": return Paleta.rojo
+    default: return Paleta.azul
+    }
+  }
+}
+
+struct HoyWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "HoyWidget", provider: ProveedorDinamico()) { e in
+      ConTamano { HoyVista(familia: $0, d: e.d) }
+    }
+    .configurationDisplayName("Hoy")
+    .description("Tu día de un vistazo, con Hecho de un toque.")
+    .supportedFamilies([.systemMedium, .systemLarge])
   }
 }
 
@@ -386,6 +546,7 @@ struct FilaCal {
   let titulo: String
   let sub: String
   let payload: String
+  var hora = ""
   let color: String
   let urgente: Bool
 
@@ -395,7 +556,6 @@ struct FilaCal {
 struct DatosCal {
   let mes: String
   let semanas: [[DiaCal]]
-  let foco: Int
   let elegido: String
   let titulo: String
   let filas: [FilaCal]
@@ -422,19 +582,16 @@ func isoDe(_ d: Date) -> String {
   return f.string(from: d)
 }
 
-func diaLargo(_ d: Date) -> String {
-  let dias = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
-  let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+/// "viernes" y "12" de una fecha, en Lima.
+func diaYNumero(_ d: Date) -> (dia: String, numero: Int) {
+  let dias = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
   let c = limaCal()
-  let wd: Int = c.component(.weekday, from: d)
-  let dia: Int = c.component(.day, from: d)
-  let mes: Int = c.component(.month, from: d)
-  return "\(dias[wd - 1]) \(dia) \(meses[mes - 1])"
+  return (dias[c.component(.weekday, from: d) - 1], c.component(.day, from: d))
 }
 
 /// Arma lo que pinta el calendario (igual que CalendarioWidgetProvider.kt).
 func datosCalendario(_ d: DatosMatix) -> DatosCal? {
-  guard let cal = leerJSON("cal_json") as? [String: Any],
+  guard let cal = d.json("cal_json") as? [String: Any],
     let iniS = cal["ini"] as? String,
     let ini = fechaIso(iniS)
   else { return nil }
@@ -467,13 +624,12 @@ func datosCalendario(_ d: DatosMatix) -> DatosCal? {
           delMes: c.component(.month, from: f) == mesN,
           esHoy: isos[i] == hoy, elegido: isos[i] == sel, punto: punto))
     }
-    semanas.append(fila)
+    // Solo las semanas que tocan el mes (4 a 6).
+    if fila.contains(where: { $0.delMes }) { semanas.append(fila) }
   }
-  let focoIso: String = sel.isEmpty ? hoy : sel
-  let focoIdx: Int = isos.firstIndex(of: focoIso) ?? 0
   var filas: [FilaCal] = []
   var mas = 0
-  var titulo = "Lo urgente"
+  var titulo = ""
   if sel.isEmpty {
     for o in cal["u"] as? [[String: Any]] ?? [] {
       filas.append(
@@ -489,156 +645,152 @@ func datosCalendario(_ d: DatosMatix) -> DatosCal? {
     for x in o["it"] as? [[String: Any]] ?? [] {
       filas.append(
         FilaCal(
-          titulo: x["t"] as? String ?? "", sub: x["h"] as? String ?? "",
-          payload: x["p"] as? String ?? "hoy", color: x["c"] as? String ?? "",
+          titulo: x["t"] as? String ?? "", sub: "",
+          payload: x["p"] as? String ?? "hoy", hora: x["h"] as? String ?? "", color: x["c"] as? String ?? "",
           urgente: false))
     }
     mas = (o["mas"] as? NSNumber)?.intValue ?? 0
-    titulo = diaLargo(fechaIso(sel) ?? Date())
+    let x = diaYNumero(fechaIso(sel) ?? Date())
+    titulo = "\(x.dia) \(x.numero)"
   }
   let visibles: [FilaCal] = filas.filter { f in f.tarea.isEmpty || !d.tocada(f.tarea) }
   return DatosCal(
-    mes: cal["mes"] as? String ?? "Calendario", semanas: semanas, foco: focoIdx / 7,
+    mes: cal["mes"] as? String ?? "Calendario", semanas: semanas,
     elegido: sel, titulo: titulo, filas: visibles, mas: mas)
 }
 
 struct CeldaDia: View {
+  @Environment(\.widgetRenderingMode) var modo
   let dia: DiaCal
+  let compacta: Bool
 
   var body: some View {
+    let lleno: Bool = modo == .fullColor
     Button(intent: LocalMatixIntent(tipo: "cal_dia", arg: dia.iso)) {
-      VStack(spacing: 1) {
-        Text("\(dia.numero)").font(.system(size: 12, weight: dia.esHoy ? .bold : .regular))
-          .foregroundStyle(colorNumero)
-        Circle().fill(dia.punto ?? Color.clear).frame(width: 4, height: 4)
+      VStack(spacing: compacta ? 0 : 1) {
+        Text("\(dia.numero)")
+          .font(.system(size: compacta ? 11 : 13, weight: dia.esHoy ? .bold : .medium)).monospacedDigit()
+          .foregroundStyle(
+            dia.esHoy && lleno
+              ? Paleta.sobreColor : (dia.delMes ? Paleta.texto : Paleta.suave.opacity(0.6)))
+        Circle().fill(dia.esHoy ? Color.clear : (dia.punto ?? Color.clear))
+          .frame(width: compacta ? 3 : 4, height: compacta ? 3 : 4)
       }
-      .frame(maxWidth: .infinity, minHeight: 26)
-      .background(fondo, in: RoundedRectangle(cornerRadius: 8))
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(
+        dia.esHoy ? (lleno ? Paleta.azul : Color.white.opacity(0.25)) : (dia.elegido ? Paleta.pista : Color.clear),
+        in: RoundedRectangle(cornerRadius: compacta ? 6 : 9, style: .continuous))
     }.buttonStyle(.plain)
-  }
-
-  var colorNumero: Color {
-    if dia.esHoy { return Paleta.sobreColor }
-    return dia.delMes ? Paleta.texto : Paleta.suave
-  }
-
-  var fondo: Color {
-    if dia.esHoy { return Paleta.azul }
-    return dia.elegido ? Paleta.fondoHi : Color.clear
   }
 }
 
 struct CalendarioVista: View {
-  @Environment(\.widgetFamily) var familia
-  let d = DatosMatix()
+  let familia: WidgetFamily
+  let d: DatosMatix
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    Group {
       if let c = datosCalendario(d) {
-        contenido(c)
+        if familia == .systemLarge { grande(c) } else { mediano(c) }
       } else {
-        Eti(t: "Calendario")
-        Spacer()
-        Sub(t: "Abre Matix para ver tu mes")
-        Spacer()
+        Vacio(familia: familia, pose: "visor-vacio", titulo: "Tu mes aparece aquí", sub: "Abre Matix una vez")
       }
     }
-    .widgetURL(enlace("calendario"))
-    .containerBackground(for: .widget) { Paleta.fondo }
+    .tarjeta("calendario", .azul)
   }
 
-  @ViewBuilder
-  func contenido(_ c: DatosCal) -> some View {
-    let grande: Bool = familia == .systemLarge
-    let semanas: [[DiaCal]] = grande ? c.semanas : [c.semanas[min(c.foco, 5)]]
-    let maxFilas: Int = grande ? 5 : 2
-    HStack {
-      Eti(t: c.mes)
+  /// La fecha y lo urgente a la izquierda; el mes entero a la derecha.
+  func mediano(_ c: DatosCal) -> some View {
+    HStack(spacing: 14) {
+      VStack(alignment: .leading, spacing: 4) {
+        cabeza(c, 32)
+        listaAjustada(c)
+      }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      mes(c, compacta: true).frame(width: 146)
+    }
+  }
+
+  func grande(_ c: DatosCal) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      cabeza(c, 40)
+      mes(c, compacta: false).frame(height: CGFloat(c.semanas.count) * 28 + 16)
+      listaAjustada(c)
+      FranjaDeshacer(d: d)
+    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  func cabeza(_ c: DatosCal, _ tam: CGFloat) -> some View {
+    let hoy = diaYNumero(Date())
+    return HStack(spacing: 8) {
+      Hero(t: "\(hoy.numero)", tam: tam, color: Paleta.azul)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(hoy.dia).font(.system(size: 14, weight: .bold)).foregroundStyle(Paleta.texto).lineLimit(1)
+        Text(c.mes).font(.system(size: 12)).foregroundStyle(Paleta.suave).lineLimit(1)
+      }.layoutPriority(1)
       Spacer(minLength: 0)
-      if !c.elegido.isEmpty {
-        Button(intent: LocalMatixIntent(tipo: "cal_dia", arg: c.elegido)) {
-          Sub(t: "Volver a hoy")
-        }.buttonStyle(.plain)
-      }
     }
-    ForEach(0..<semanas.count, id: \.self) { w in
-      HStack(spacing: 2) {
-        ForEach(0..<7, id: \.self) { k in CeldaDia(dia: semanas[w][k]) }
-      }
-    }
-    Eti(t: c.titulo).padding(.top, 2)
-    if c.filas.isEmpty {
-      Sub(t: c.elegido.isEmpty ? "Nada urgente. Vas al día." : "Nada ese día.")
-    }
-    ForEach(0..<min(c.filas.count, maxFilas), id: \.self) { i in
-      filaLista(c.filas[i])
-    }
-    let fuera: Int = max(c.filas.count - maxFilas, 0) + c.mas
-    if fuera > 0 { Sub(t: "+\(fuera) más") }
-    Spacer(minLength: 0)
-    FranjaDeshacer(d: d)
   }
 
-  @ViewBuilder
-  func filaLista(_ f: FilaCal) -> some View {
-    HStack(spacing: 8) {
-      if !f.tarea.isEmpty {
-        Button(intent: HechoIntent(tarea: f.tarea, nombre: f.titulo)) {
-          Circle().stroke(f.urgente ? Paleta.rojo : Paleta.suave, lineWidth: 2).frame(width: 18, height: 18)
-        }.buttonStyle(.plain)
-      } else {
-        RoundedRectangle(cornerRadius: 2).fill(colorHex(f.color)).frame(width: 3, height: 22)
-          .padding(.horizontal, 7)
-      }
-      Link(destination: enlace(f.payload)) {
-        VStack(alignment: .leading, spacing: 0) {
-          Text(f.titulo).font(.system(size: 13, weight: .medium)).foregroundStyle(Paleta.texto).lineLimit(1)
-          Text(f.sub).font(.system(size: 11)).foregroundStyle(f.urgente ? Paleta.rojo : Paleta.suave).lineLimit(1)
+  func mes(_ c: DatosCal, compacta: Bool) -> some View {
+    VStack(spacing: 1) {
+      // Con 6 semanas en el mediano no entran las iniciales.
+      if !compacta || c.semanas.count < 6 {
+        HStack(spacing: 2) {
+          ForEach(Array(["L", "M", "M", "J", "V", "S", "D"].enumerated()), id: \.offset) { x in
+            Text(x.element).font(.system(size: compacta ? 10 : 11, weight: .semibold))
+              .foregroundStyle(Paleta.suave).frame(maxWidth: .infinity)
+          }
         }
       }
-      Spacer(minLength: 0)
+      ForEach(0..<c.semanas.count, id: \.self) { w in
+        HStack(spacing: 2) {
+          ForEach(0..<7, id: \.self) { k in CeldaDia(dia: c.semanas[w][k], compacta: compacta) }
+        }
+      }
     }
+  }
+
+  /// Tantas filas como entren enteras.
+  func listaAjustada(_ c: DatosCal) -> some View {
+    ViewThatFits(in: .vertical) {
+      ForEach([5, 4, 3, 2, 1, 0], id: \.self) { k in lista(c, k) }
+    }
+  }
+
+  @ViewBuilder
+  func lista(_ c: DatosCal, _ k: Int) -> some View {
+    let fuera: Int = max(c.filas.count - k, 0) + c.mas
+    VStack(alignment: .leading, spacing: 4) {
+      if !c.elegido.isEmpty {
+        HStack {
+          Text(c.titulo).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto).lineLimit(1)
+          Spacer(minLength: 0)
+          Button(intent: LocalMatixIntent(tipo: "cal_dia", arg: c.elegido)) {
+            Text(familia == .systemLarge ? "Volver a hoy" : "Hoy").font(.system(size: 13, weight: .semibold))
+              .foregroundStyle(Paleta.azul)
+          }.buttonStyle(.plain)
+        }
+      }
+      if c.filas.isEmpty {
+        Sub(t: c.elegido.isEmpty ? "Nada urgente. Vas al día." : "Nada ese día.")
+      }
+      ForEach(0..<min(c.filas.count, k), id: \.self) { i in
+        let f = c.filas[i]
+        FilaVista(
+          titulo: f.titulo, sub: f.sub, hora: f.hora, payload: f.payload, color: f.color, urgente: f.urgente)
+      }
+      if fuera > 0 && familia == .systemLarge { Sub(t: "+\(fuera) más") }
+    }.frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 
 struct CalendarioWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "CalendarioWidget", provider: ProveedorDinamico()) { _ in
-      CalendarioVista()
+    StaticConfiguration(kind: "CalendarioWidget", provider: ProveedorDinamico()) { e in
+      ConTamano { CalendarioVista(familia: $0, d: e.d) }
     }
     .configurationDisplayName("Calendario")
     .description("Tu mes con puntos por día y lo urgente con Hecho. Toca un día para verlo.")
     .supportedFamilies([.systemMedium, .systemLarge])
-  }
-}
-
-// MARK: - ¿A qué hora te dormiste? (widget Sueño)
-
-/// Horas de un toque cuando a la última noche le falta a qué hora se durmió.
-/// Solo ya despierto y si no se contestó ya (igual que en Android).
-struct PreguntaDormido: View {
-  let d: DatosMatix
-
-  var body: some View {
-    let cola: [String] = d.cola.map { ($0["t"] as? String) ?? "" }
-    let hay: Bool = d.s("dormido_preg") == "1" && !cola.contains("despierto") && !cola.contains("dormido")
-      && !cola.contains("completar_dormir")
-    let n: Int = min(d.i("dormido_n"), 3)
-    let tipo: String = d.s("dormido_tipo").isEmpty ? "dormido" : d.s("dormido_tipo")
-    if hay && n > 0 {
-      VStack(alignment: .leading, spacing: 4) {
-        Text(d.s("dormido_est") == "1" ? "¿Te dormiste a esta hora?" : "¿A qué hora te dormiste?")
-          .font(.system(size: 12, weight: .semibold)).foregroundStyle(Paleta.texto).lineLimit(1)
-        HStack(spacing: 4) {
-          ForEach(0..<n, id: \.self) { i in
-            Button(intent: AccionMatixIntent(tipo: tipo, arg: d.s("dormido_arg_\(i)"))) {
-              Text(d.s("dormido_hora_\(i)")).font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Paleta.texto).frame(maxWidth: .infinity).padding(.vertical, 5)
-                .background(Paleta.fondoHi, in: Capsule())
-            }.buttonStyle(.plain)
-          }
-        }
-      }
-    }
   }
 }

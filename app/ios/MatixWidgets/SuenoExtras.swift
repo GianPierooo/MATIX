@@ -3,7 +3,7 @@
 //
 //  - SuenoBloqueoWidget: pantalla de bloqueo (circular, rectangular y en
 //    línea). Mismo estado y mismos botones que el widget Sueño de inicio
-//    (`SuenoVista.modo()`), con la cola del App Group.
+//    (`EstadoSueno.leer`), con la cola del App Group.
 //  - SuenoDormirControl / SuenoDespiertoControl: botones del Centro de
 //    control y del botón de Acción (iOS 18).
 //  - SuenoActividadWidget: la actividad en vivo "Durmiendo" en la pantalla de
@@ -29,11 +29,11 @@ struct SuenoBloqueoVista: View {
   let fecha: Date
 
   var body: some View {
-    let m = SuenoVista(fecha: fecha).modo()
+    let m = EstadoSueno.leer(DatosMatix(), fecha)
     Group {
       switch familia {
       case .accessoryInline:
-        Text(m.eti == "Durmiendo" ? "Durmiendo \(m.med)" : "\(m.eti): \(m.med)")
+        Text("\(m.eti) \(m.hero)")
       case .accessoryCircular:
         circular(m.boton)
       default:
@@ -45,7 +45,7 @@ struct SuenoBloqueoVista: View {
   }
 
   @ViewBuilder
-  func circular(_ b: SuenoVista.Boton?) -> some View {
+  func circular(_ b: EstadoSueno.Boton?) -> some View {
     if let b = b {
       Button(intent: AccionMatixIntent(tipo: b.accion, arg: "")) {
         ZStack {
@@ -66,10 +66,10 @@ struct SuenoBloqueoVista: View {
   }
 
   @ViewBuilder
-  func rectangular(_ m: (eti: String, med: String, sub: String, boton: SuenoVista.Boton?)) -> some View {
+  func rectangular(_ m: EstadoSueno) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(m.eti).font(.headline).widgetAccentable()
-      Text(m.med).font(.caption).lineLimit(1)
+      Text(m.hero).font(.caption).lineLimit(1)
       if let b = m.boton {
         Button(intent: AccionMatixIntent(tipo: b.accion, arg: "")) {
           Text(b.texto).font(.caption.weight(.semibold))

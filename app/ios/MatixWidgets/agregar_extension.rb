@@ -37,8 +37,10 @@ else
   ext.add_file_references([grupo.new_reference('MatixWidgets.swift'),
                            grupo.new_reference('SuenoExtras.swift'),
                            grupo.new_reference('SuenoActividad.swift'),
-                           # Siguiente, Calendario y Deshacer (WIDGETS).
-                           grupo.new_reference('MatixWidgetsDinamicos.swift')])
+                           # Hoy, Siguiente, Calendario y Deshacer (WIDGETS).
+                           grupo.new_reference('MatixWidgetsDinamicos.swift'),
+                           # Meta, Entreno, Pregúntale y datos inventados.
+                           grupo.new_reference('MatixWidgetsMas.swift')])
   grupo.new_reference('Info.plist')
   grupo.new_reference('MatixWidgets.entitlements')
   # Las poses de Matix (PNG chicos sacados de assets/mascota/).
