@@ -81,6 +81,11 @@ class AvisosEntreno {
   Future<void> finDescanso(DateTime fin, String siguiente) =>
       _poner(_idDescanso, 'Se acabó el descanso', 'Vamos con $siguiente.', fin);
 
+  /// Avisa cuando se cumple el tiempo de trote (usa el mismo hueco que el
+  /// descanso: nunca corren a la vez).
+  Future<void> finTrote(DateTime fin, String siguiente) =>
+      _poner(_idDescanso, 'Trote cumplido', siguiente, fin);
+
   Future<void> quitarDescanso() => _quitar(_idDescanso);
 
   /// Programa todas las campanas de los rounds que empezaron en [inicio].

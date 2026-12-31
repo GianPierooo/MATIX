@@ -133,7 +133,7 @@ Map<String, List<(DateTime, int)>> _mejoresPorEjercicio(List<Sesion> sesiones) {
   final ordenadas = [...sesiones]..sort((a, b) => a.dia.compareTo(b.dia));
   for (final s in ordenadas) {
     final mejor = <String, int>{};
-    for (final x in s.series) {
+    for (final x in s.series.where((x) => x.conValor)) {
       final v = (x.reps ?? 0) > 0 ? x.reps! : (x.segundos ?? 0);
       final lastre = ((x.lastreKg ?? 0) * 4).round();
       final valor = v + lastre * 1000; // El lastre manda sobre las reps.

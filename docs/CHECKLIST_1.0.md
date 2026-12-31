@@ -21,6 +21,8 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
 
 ## ✅ Hecho (capacidades cerradas)
 
+- [x] Cuerpo dinámico, sin IA (31-dic-2026): propuesta de entreno para hoy con trote y barras, salida en vivo completa, comidas sugeridas que aprenden y diseño nuevo de Entreno, Comida y Sueño.
+- [ ] Probar en el teléfono: una salida completa con la pantalla apagada (que avise al cumplir el trote), y que el final de Cuerpo quede sobre la barra de Android.
 - [x] Inglés en 60 días y hábitos con versión mínima, "después de" y hora propia, sin IA (28-dic-2026).
 - [x] Hábitos, inglés, sueño, alarma y correcciones por voz en el chat, sin IA (28-dic-2026): a ciegas, de 58 a 114 de 150 bien y de 24 a 16 en silencio.
 - [ ] Probar en el teléfono: marcar y corregir hábitos hablando, y que la alarma dicha abra el Reloj a la hora correcta.

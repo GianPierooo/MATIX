@@ -299,6 +299,9 @@ class _TarjetaCuerpo extends ConsumerWidget {
     final metas =
         ref.watch(metasDeHoyProvider).valueOrNull ?? MetasNutricion.porDefecto;
     final entreno = ref.watch(entrenoDeHoyProvider).valueOrNull;
+    final propuesta = entreno?.sinPlan == true && !entreno!.hecho
+        ? ref.watch(propuestaHoyProvider).valueOrNull?.propuesta
+        : null;
     final noches = ref.watch(nochesSuenoProvider).valueOrNull;
     final p = ahoraLima();
     final anoche = DateTime.utc(
@@ -322,6 +325,8 @@ class _TarjetaCuerpo extends ConsumerWidget {
       (entrenoTxt, entrenoFrac) = ('1/1', 1);
     } else if (entreno.toca) {
       (entrenoTxt, entrenoFrac) = ('0/1', 0);
+    } else if (propuesta != null && !propuesta.descanso) {
+      (entrenoTxt, entrenoFrac) = ('${propuesta.minutos}\nmin', 0);
     } else {
       (entrenoTxt, entrenoFrac) = ('Libre', 1);
     }

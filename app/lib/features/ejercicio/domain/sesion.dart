@@ -2,6 +2,7 @@
 /// Tablas `ejercicio_sesiones` y `ejercicio_series` (0100).
 library;
 
+import 'carrera.dart';
 import 'plan_semanal.dart' show diaDe;
 
 enum TipoSesion {
@@ -95,6 +96,10 @@ class SerieRegistrada {
   /// Esfuerzo: repeticiones que te sobraban (0 = al fallo). Opcional (0101).
   final int? rir;
 
+  /// Se sabe cuánto hizo. Una serie marcada con "Ya lo hice" cuenta como
+  /// serie, pero sin repeticiones inventadas.
+  bool get conValor => (reps ?? 0) > 0 || (segundos ?? 0) > 0;
+
   factory SerieRegistrada.fromJson(Map<String, dynamic> j) => SerieRegistrada(
     id: j['id'] as String?,
     sesionId: j['sesion_id'] as String?,
@@ -150,6 +155,8 @@ class Sesion {
     this.box,
     this.notas,
     this.series = const [],
+    this.carrera,
+    this.sensacion,
   });
 
   final String? id;
@@ -165,6 +172,12 @@ class Sesion {
   final InfoBox? box;
   final String? notas;
   final List<SerieRegistrada> series;
+
+  /// El trote de la salida, si hubo (0126).
+  final Carrera? carrera;
+
+  /// Cómo se sintió, si lo dijo (0126).
+  final Sensacion? sensacion;
 
   int get totalReps => series.fold(0, (s, x) => s + (x.reps ?? 0));
 
@@ -198,6 +211,8 @@ class Sesion {
             (a, b) =>
                 a.orden != b.orden ? a.orden - b.orden : a.serie - b.serie,
           ),
+      carrera: Carrera.fromJson(j['carrera']),
+      sensacion: Sensacion.deNombre(j['sensacion'] as String?),
     );
   }
 
@@ -211,6 +226,8 @@ class Sesion {
     'minutos': minutos,
     'box': box?.toJson(),
     'notas': notas,
+    if (carrera != null) 'carrera': carrera!.toJson(),
+    if (sensacion != null) 'sensacion': sensacion!.name,
   };
 }
 

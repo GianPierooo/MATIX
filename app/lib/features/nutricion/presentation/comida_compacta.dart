@@ -2,9 +2,12 @@ import '../../../widgets/estados.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/formatos.dart';
 import '../../../core/movimiento.dart';
+import '../../../theme/area_colors.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
+import '../../cuerpo/presentation/piezas_cuerpo.dart';
 import '../domain/perfil.dart';
 import '../domain/registro.dart';
 import '../domain/resumen_dia.dart';
@@ -12,13 +15,12 @@ import '../providers/nutricion_providers.dart';
 import 'acciones_nutricion.dart';
 import 'atajos_comida.dart';
 import 'nutricion_screen.dart';
+import 'sugerencia_comida.dart';
 import 'widgets_nutricion.dart';
 
-/// La pestaña "Comida" de Cuerpo (Vida), en chico: tres anillos (kcal,
-/// proteína y agua), registrar en un toque (recientes, favoritas, lo de
-/// ayer), +1 vaso y la entrada a Tus metas de comida (la pantalla completa
-/// de Nutrición). La carcasa de pestañas es de REDISEÑO; esto es el
-/// contenido.
+/// La pestaña "Comida" de Cuerpo: qué comer ahora (se registra con un
+/// toque), cómo va el día, lo que ya comiste y tus atajos. El detalle y las
+/// metas viven en la pantalla completa de Nutrición.
 class ComidaCompacta extends ConsumerWidget {
   const ComidaCompacta({super.key});
 
@@ -34,127 +36,137 @@ class ComidaCompacta extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TarjetaNutri(
-          child: resumenAsync.when(
-            loading: () => const SizedBox(
-              height: 2 * 68 + 16,
-              child: Esqueleto(filas: 2, alto: 56),
-            ),
-            error: (_, _) => Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'No pude cargar tu comida de hoy.',
-                    style: TextStyle(color: MatixColors.muted),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => refrescarDia(ref, hoy),
-                  child: const Text('Reintentar'),
-                ),
-              ],
-            ),
-            data: (r) {
-              final t = r.total;
-              return Column(
+        const SugerenciaComida(),
+        const SizedBox(height: 12),
+        resumenAsync.when(
+          loading: () => const SizedBox(
+            height: 2 * 68 + 16,
+            child: Esqueleto(filas: 2, alto: 56),
+          ),
+          error: (_, _) => TarjetaCuerpo(
+            children: [
+              Row(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _Anillo(
-                        etiqueta: 'Calorías',
-                        valor: t.kcal / metas.kcal,
-                        color: colorKcal(t.kcal, metas.kcal),
-                        desborde: true,
-                        centro: '${t.kcal.round()}',
-                        pie: 'de ${metas.kcal}',
-                      ),
-                      _Anillo(
-                        etiqueta: 'Proteína',
-                        valor: t.proteina / metas.proteina,
-                        color: MatixColors.purple,
-                        centro: '${t.proteina.round()} g',
-                        pie: 'de ${metas.proteina} g',
-                      ),
-                      _Anillo(
-                        etiqueta: 'Agua',
-                        valor: r.aguaMl / metas.aguaMl,
-                        color: MatixColors.accent,
-                        centro: litros(r.aguaMl),
-                        pie: 'de ${litros(metas.aguaMl)}',
-                      ),
-                    ],
+                  Expanded(
+                    child: Text(
+                      'No pude cargar tu comida de hoy.',
+                      style: TextStyle(color: MatixColors.muted),
+                    ),
                   ),
-                  if (r.registros.isEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      'Aún no anotas nada hoy. Empieza por lo último que comiste.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: MatixColors.muted),
-                    ),
-                  ],
-                  if (ajuste != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      ajuste.texto,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, color: MatixColors.muted),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () =>
-                              registrarComida(context, ref, dia: hoy),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Registrar'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Rebote(
-                        clave: r.aguaMl,
-                        child: FilledButton.tonalIcon(
-                          onPressed: () => agregarVaso(context, ref, hoy),
-                          icon: const Icon(Icons.water_drop_outlined),
-                          label: Text('+$vaso ml'),
-                        ),
-                      ),
-                    ],
+                  TextButton(
+                    onPressed: () => refrescarDia(ref, hoy),
+                    child: const Text('Reintentar'),
                   ),
                 ],
-              );
-            },
+              ),
+            ],
           ),
+          data: (r) => _TuDia(r: r, metas: metas, vaso: vaso, hoy: hoy),
         ),
-        // Lo que comió hoy, a la vista: antes solo estaban los totales y la
-        // lista quedaba escondida en la pantalla completa.
+        if (ajuste != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(
+              ajuste.texto,
+              style: TextStyle(fontSize: 13, color: MatixColors.muted),
+            ),
+          ),
+        const SizedBox(height: 12),
         if (resumenAsync.valueOrNull case final r?
             when r.registros.isNotEmpty) ...[
-          const SizedBox(height: 10),
           _LoDeHoy(r),
+          const SizedBox(height: 12),
         ],
         AtajosComida(dia: hoy),
         Builder(
-          builder: (ctx) => TarjetaNutri(
+          builder: (ctx) => FilaAcceso(
+            icono: Icons.flag_outlined,
+            titulo: 'Todo el día y tus metas',
+            detalle: 'Con tu talla y edad, la meta sale a tu medida',
             onTap: () => Navigator.of(
               ctx,
             ).push(rutaDesdeTarjeta(ctx, const NutricionScreen())),
-            child: Row(
-              children: [
-                Icon(Icons.flag_outlined, color: MatixColors.accent),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'Todo el día y tus metas',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                Icon(Icons.chevron_right, color: MatixColors.muted),
-              ],
-            ),
           ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+          child: Text(
+            'Son ideas generales, no una dieta. Si tienes una condición de '
+            'salud, pregúntale a tu médico o nutricionista.',
+            style: TextStyle(fontSize: 12.5, color: MatixColors.muted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TuDia extends ConsumerWidget {
+  const _TuDia({
+    required this.r,
+    required this.metas,
+    required this.vaso,
+    required this.hoy,
+  });
+  final ResumenDia r;
+  final MetasNutricion metas;
+  final int vaso;
+  final DateTime hoy;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = r.total;
+    return TarjetaCuerpo(
+      titulo: 'Tu día',
+      children: [
+        FilaAvance(
+          etiqueta: 'Calorías',
+          valor: t.kcal / metas.kcal,
+          texto: '${numeroMatix(t.kcal)} de ${numeroMatix(metas.kcal)}',
+          color: colorKcal(t.kcal, metas.kcal),
+        ),
+        FilaAvance(
+          etiqueta: 'Proteína',
+          valor: t.proteina / metas.proteina,
+          texto: '${t.proteina.round()} de ${metas.proteina} g',
+          color: AreaMatix.nutricion.fg,
+        ),
+        FilaAvance(
+          etiqueta: 'Agua',
+          valor: r.aguaMl / metas.aguaMl,
+          texto: '${litros(r.aguaMl)} de ${litros(metas.aguaMl)}',
+          color: MatixColors.accent,
+        ),
+        if (r.registros.isEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Aún no anotas nada hoy.',
+            style: TextStyle(fontSize: 13.5, color: MatixColors.muted),
+          ),
+        ],
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.tonal(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(46),
+                ),
+                onPressed: () => registrarComida(context, ref, dia: hoy),
+                child: const Text('Registrar otra cosa'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Rebote(
+              clave: r.aguaMl,
+              child: FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+                onPressed: () => agregarVaso(context, ref, hoy),
+                icon: const Icon(Icons.water_drop_outlined),
+                label: Text('+$vaso ml'),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -227,41 +239,4 @@ class _LoDeHoy extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Anillo extends StatelessWidget {
-  const _Anillo({
-    required this.etiqueta,
-    required this.valor,
-    required this.color,
-    required this.centro,
-    required this.pie,
-    this.desborde = false,
-  });
-  final String etiqueta;
-  final double valor;
-  final Color color;
-  final String centro;
-  final String pie;
-  final bool desborde;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      AnilloAnimado(
-        valor: valor.isFinite ? valor : 0,
-        color: color,
-        size: 88,
-        grosor: 9,
-        desborde: desborde,
-        child: Text(
-          centro,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-        ),
-      ),
-      const SizedBox(height: 4),
-      Text(etiqueta, style: const TextStyle(fontSize: 12)),
-      Text(pie, style: TextStyle(fontSize: 11, color: MatixColors.muted)),
-    ],
-  );
 }

@@ -9,6 +9,7 @@ import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../../../widgets/estados.dart';
 import '../../../widgets/matix_personaje.dart';
+import '../../cuerpo/presentation/piezas_cuerpo.dart' show finDeLista;
 import '../application/acciones_sueno.dart';
 import '../application/recuperar_sueno.dart';
 import '../data/alarma_nativa.dart';
@@ -115,7 +116,7 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
     return RefreshIndicator(
       onRefresh: _refrescar,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, finDeLista(context)),
         children: [
           for (final (i, t) in [
             _Anoche(horario: h, noches: n, ahora: ahora),
@@ -123,23 +124,71 @@ class _SuenoTabState extends ConsumerState<SuenoTab>
             if (viejas.isNotEmpty)
               _CompletarCard(horario: h, noches: n, faltan: viejas),
             _Ahora(horario: h, noches: n, ahora: ahora),
-            const _AjusteCard(),
-            const _ModoCamaCard(),
+            if (ref.watch(ajusteSuenoProvider).valueOrNull != null)
+              const _AjusteCard(),
             _Semana(horario: h, noches: n, ahora: ahora),
+            if (n.isNotEmpty) _UltimasNoches(horario: h, noches: n),
             const _AlarmaCard(),
-            if (SaludNativa.soportado) const _SaludCard(),
-            if (SuenoRapidoNativo.esAndroid ||
-                defaultTargetPlatform == TargetPlatform.iOS)
-              const _RapidoCard(),
-            if (SuenoRapidoNativo.esAndroid) const _EstimarCard(),
+            const _ModoCamaCard(),
             _HorarioCard(horario: h),
-            _UltimasNoches(horario: h, noches: n),
+            // Formas de anotar sin abrir la app: se configuran una vez.
+            _Plegado(
+              titulo: 'Anotar sin abrir la app',
+              children: [
+                if (SaludNativa.soportado) const _SaludCard(),
+                if (SuenoRapidoNativo.esAndroid ||
+                    defaultTargetPlatform == TargetPlatform.iOS)
+                  const _RapidoCard(),
+                if (SuenoRapidoNativo.esAndroid) const _EstimarCard(),
+              ],
+            ),
           ].indexed) ...[
             if (i > 0) const SizedBox(height: 12),
             Aparecer(orden: i, child: t),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Lo que se configura una vez y no hace falta ver cada día.
+class _Plegado extends StatefulWidget {
+  const _Plegado({required this.titulo, required this.children});
+  final String titulo;
+  final List<Widget> children;
+
+  @override
+  State<_Plegado> createState() => _PlegadoState();
+}
+
+class _PlegadoState extends State<_Plegado> {
+  bool _abierto = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.children.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: MatixColors.text,
+            minimumSize: const Size.fromHeight(48),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+          ),
+          onPressed: () => setState(() => _abierto = !_abierto),
+          child: Row(
+            children: [
+              Expanded(child: Text(widget.titulo)),
+              Icon(_abierto ? Icons.expand_less : Icons.expand_more),
+            ],
+          ),
+        ),
+        if (_abierto)
+          for (final w in widget.children)
+            Padding(padding: const EdgeInsets.only(top: 12), child: w),
+      ],
     );
   }
 }
@@ -151,7 +200,10 @@ class _Tarjeta extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: MatixColors.card,
-    borderRadius: BorderRadius.circular(16),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: BorderSide(color: MatixColors.hairline),
+    ),
     child: Padding(padding: const EdgeInsets.all(16), child: child),
   );
 }
@@ -312,6 +364,19 @@ class _Anoche extends StatelessWidget {
                     ),
                     child: const Text('Completar'),
                   ),
+                ] else if (d == null) ...[
+                  const SizedBox(height: 8),
+                  Consumer(
+                    builder: (context, ref, _) => FilledButton.tonal(
+                      onPressed: () => editarNocheSueno(
+                        context,
+                        ref,
+                        horario,
+                        n ?? NocheSueno(noche: dia, fuente: FuenteSueno.manual),
+                      ),
+                      child: const Text('Anotar a mano'),
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -471,23 +536,24 @@ class _AhoraState extends ConsumerState<_Ahora> {
           ] else
             Rebote(
               clave: _toques,
-              child: Wrap(
-                spacing: 8,
+              child: Row(
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: _guardando
-                        ? null
-                        : () => _accion(AccionSueno.meVoyADormir),
-                    icon: const Icon(Icons.bedtime_outlined),
-                    label: const Text('Me voy a dormir'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _guardando
-                        ? null
-                        : () => _accion(AccionSueno.yaEstoyDespierto),
-                    icon: const Icon(Icons.wb_sunny_outlined),
-                    label: const Text('Ya estoy despierto'),
-                  ),
+                  for (final (i, (texto, accion)) in const [
+                    ('Me voy a dormir', AccionSueno.meVoyADormir),
+                    ('Ya estoy despierto', AccionSueno.yaEstoyDespierto),
+                  ].indexed) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: _guardando ? null : () => _accion(accion),
+                        child: FittedBox(child: Text(texto)),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -516,6 +582,21 @@ class _Semana extends StatelessWidget {
     final r = racha(noches, horario, ahora);
     final p = progresoMetaSueno(noches, horario, ahora);
     final sinMov = menosMovimiento(context);
+    if (barras.every((b) => b.horas == null)) {
+      return _Tarjeta(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _Titulo('TU SEMANA'),
+            Text(
+              'Con tu primera noche anotada verás aquí cuánto duermes y si '
+              'llegas a tu meta de 7 a 8 h.',
+              style: TextStyle(color: MatixColors.muted),
+            ),
+          ],
+        ),
+      );
+    }
     return _Tarjeta(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

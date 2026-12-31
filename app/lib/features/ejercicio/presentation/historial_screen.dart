@@ -10,6 +10,8 @@ import '../domain/plan_semanal.dart';
 import '../domain/sesion.dart';
 import '../providers/ejercicio_providers.dart';
 import 'entreno_rapido_sheet.dart' show mostrarEntrenoRapido;
+import '../../cuerpo/presentation/piezas_cuerpo.dart' show finDeLista;
+import 'tarjeta_entrenador.dart';
 import 'widgets_entreno.dart';
 import '../../../core/formatos.dart';
 
@@ -125,7 +127,7 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
               (a, b) => (b.dia ?? DateTime(0)).compareTo(a.dia ?? DateTime(0)),
             );
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, finDeLista(context)),
             // Todo entra escalonado: datos, calendario, volumen, récords y
             // la lista de entrenos (el escalón se corta a partir del noveno).
             children: [
@@ -175,6 +177,7 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
                     ),
                   ),
                 ],
+                const SeriesPorMusculo(),
                 const TituloSeccion('Entrenos'),
                 for (final s in ss.take(40))
                   Padding(
@@ -187,6 +190,8 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
                           Icon(
                             s.tipo == TipoSesion.box
                                 ? Icons.sports_mma_outlined
+                                : s.carrera != null && s.series.isEmpty
+                                ? Icons.directions_run_rounded
                                 : Icons.fitness_center,
                             color: colorEntreno,
                           ),
@@ -211,6 +216,10 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
                                       '${s.box!.rounds} rounds',
                                     if (s.series.isNotEmpty)
                                       '${s.series.length} series',
+                                    if (s.carrera != null)
+                                      '${s.carrera!.minutos} de trote',
+                                    if (s.sensacion != null)
+                                      s.sensacion!.etiqueta.toLowerCase(),
                                   ].join(' · '),
                                   style: TextStyle(
                                     fontSize: 12,
@@ -262,14 +271,31 @@ class _HistorialScreenState extends ConsumerState<HistorialScreen> {
                 '${s.box!.modalidad.etiqueta}: ${s.box!.rounds} rounds de '
                 '${s.box!.roundSeg ~/ 60} min',
               ),
+            if (s.carrera case final c?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  [
+                    'Trote: ${c.minutos} min',
+                    if (c.km != null)
+                      '${numeroMatix(c.km!, hastaDecimales: 1)} km',
+                    ?c.ritmo,
+                  ].join(' · '),
+                ),
+              ),
+            if (s.sensacion != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text('Se sintió: ${s.sensacion!.etiqueta}'),
+              ),
             for (final g in _agrupar(s.series).entries)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  '${g.key}: ${g.value.map((x) => x.segundos != null ? '${x.segundos} s' : '${x.reps ?? 0}${x.lastreKg != null ? ' (+${numeroMatix(x.lastreKg!, hastaDecimales: 1)} kg)' : ''}').join(', ')}',
+                  '${g.key}: ${g.value.every((x) => !x.conValor) ? '${g.value.length} series' : g.value.map((x) => x.segundos != null ? '${x.segundos} s' : '${x.reps ?? 0}${x.lastreKg != null ? ' (+${numeroMatix(x.lastreKg!, hastaDecimales: 1)} kg)' : ''}').join(', ')}',
                 ),
               ),
-            if (s.series.isEmpty && s.box == null)
+            if (s.series.isEmpty && s.box == null && s.carrera == null)
               Text(
                 'Registrado sin series.',
                 style: TextStyle(color: MatixColors.muted),

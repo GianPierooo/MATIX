@@ -16,6 +16,17 @@
 > `.github/workflows/arranque-android.yml` abre el APK release en un emulador
 > (Android 16) y bloquea la publicación completa si la app se cierra.
 >
+> **CUERPO QUE TE DICE QUÉ HACER HOY (31-dic-2026):** Entreno abre con una
+> propuesta lista (trote al parque, barras y lo que les falta: empuje, piernas,
+> abdomen, movilidad), sin elegir plan. Cambia con lo último que hiciste, cómo se
+> sintió, el sueño, la agenda y píldoras de un toque (15/30/45 min, cansado, en
+> casa, solo barras, solo trote, hoy no puedo) y dice por qué. La salida en vivo
+> junta trote, series y sensación en una sesión; "Ya lo hice" no inventa
+> repeticiones. Comida sugiere platos peruanos sencillos con las cifras del
+> catálogo, se registran con un toque y aprende por conteo. Las pestañas llevan su
+> dato y las listas ya no quedan bajo la barra de Android. Reglas y fuentes en
+> `docs/Ejercicio_Apps_Pro.md`. Migración 0126. Sin probar en el teléfono.
+>
 > **MODO CAMA MÁS VIVO Y OÍDO DEL IPHONE (28-dic-2026):** el dictado del iPhone
 > (`DictadoNativoService`, toda la app) escucha de corrido, sin reabrir el
 > micrófono a los 4 s, con el reconocedor normal de Apple (el audio va a Apple,

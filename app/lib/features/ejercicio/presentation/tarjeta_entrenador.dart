@@ -6,15 +6,12 @@ import '../../../core/formatos.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../domain/entrenador.dart';
-import '../domain/entreno_hoy.dart';
 import '../domain/plan_semanal.dart';
 import '../providers/ejercicio_providers.dart';
-import 'entreno_screen.dart';
 import 'widgets_entreno.dart';
 
-/// "Tu entrenador": lo que un coach te diría hoy, sin preguntarte nada.
-/// Con lo que dormiste, si toca semana suave, qué se estancó y cuántas
-/// series lleva cada músculo esta semana (10 a 20 es lo que más rinde).
+/// Solo cuando hay algo que decidir: toca semana suave o te estancaste. Lo
+/// del sueño y las series ya lo tiene en cuenta la propuesta de hoy.
 class TarjetaEntrenador extends ConsumerWidget {
   const TarjetaEntrenador({super.key});
 
@@ -24,10 +21,7 @@ class TarjetaEntrenador extends ConsumerWidget {
     final dias = ref.watch(diasEntrenadosProvider).valueOrNull ?? const {};
     final cfg = ref.watch(configEjercicioProvider).valueOrNull;
     final suave = ref.watch(semanaSuaveProvider).valueOrNull ?? false;
-    final sueno = ref.watch(suenoAnocheProvider).valueOrNull;
-    final hoy = ref.watch(entrenoDeHoyProvider).valueOrNull;
     final ahora = ahoraLima();
-    final listo = listoParaEntrenar(sueno);
     final descarga = sugerirDescarga(
       dias: dias,
       sesiones: sesiones,
@@ -35,21 +29,7 @@ class TarjetaEntrenador extends ConsumerWidget {
       semanaSuave: cfg?.semanaSuave,
     );
     final est = estancados(sesiones);
-    final musculos = seriesPorMusculo(sesiones, ahora);
-    final hayMusculos = musculos.values.any((v) => v > 0);
-    final pendiente = hoy?.pendiente == true && hoy?.tipo != TipoEntreno.box;
-
     final filas = <Widget>[
-      if (listo != null)
-        _Linea(
-          icono: Icons.bedtime_outlined,
-          texto: listo.texto,
-          accion: pendiente && listo.disposicion == Disposicion.ligera
-              ? 'Hacer versión ligera'
-              : null,
-          onAccion: () =>
-              empezarLoDeHoy(context, ref, modo: ModoEntreno.ligera),
-        ),
       if (suave)
         _Linea(
           icono: Icons.spa_outlined,
@@ -75,31 +55,24 @@ class TarjetaEntrenador extends ConsumerWidget {
         ),
     ];
 
-    if (filas.isEmpty && !hayMusculos) return const SizedBox.shrink();
-    return TarjetaEntreno(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Tu entrenador',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: MatixColors.text,
-            ),
-          ),
-          for (final f in filas) ...[const SizedBox(height: 10), f],
-          if (hayMusculos) ...[
-            const SizedBox(height: 12),
+    if (filas.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: TarjetaEntreno(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Text(
-              'Series por músculo esta semana (meta '
-              '${rangoSeriesSemana.min}-${rangoSeriesSemana.max})',
-              style: TextStyle(fontSize: 12, color: MatixColors.muted),
+              'Tu entrenador',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: MatixColors.text,
+              ),
             ),
-            const SizedBox(height: 6),
-            for (final m in Musculo.values) _BarraMusculo(m, musculos[m]!),
+            for (final f in filas) ...[const SizedBox(height: 10), f],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -167,6 +140,35 @@ class _Linea extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Series por músculo esta semana (10 a 20 es lo que más rinde): el detalle
+/// para quien lo quiera, en el historial.
+class SeriesPorMusculo extends ConsumerWidget {
+  const SeriesPorMusculo({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final musculos = seriesPorMusculo(
+      ref.watch(sesionesProvider).valueOrNull ?? const [],
+      ahoraLima(),
+    );
+    if (!musculos.values.any((v) => v > 0)) return const SizedBox.shrink();
+    return TarjetaEntreno(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Series por músculo esta semana (meta '
+            '${rangoSeriesSemana.min}-${rangoSeriesSemana.max})',
+            style: TextStyle(fontSize: 13, color: MatixColors.muted),
+          ),
+          const SizedBox(height: 6),
+          for (final m in Musculo.values) _BarraMusculo(m, musculos[m]!),
+        ],
+      ),
     );
   }
 }

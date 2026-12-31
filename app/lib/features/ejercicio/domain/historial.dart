@@ -221,7 +221,9 @@ List<SerieRegistrada> ultimaVez(List<Sesion> sesiones, String ejercicio) {
       return (b.inicio ?? b.dia).compareTo(a.inicio ?? a.dia);
     });
   for (final s in ordenadas) {
-    final xs = s.series.where((x) => x.ejercicio == ejercicio).toList();
+    final xs = s.series
+        .where((x) => x.ejercicio == ejercicio && x.conValor)
+        .toList();
     if (xs.isNotEmpty) return xs;
   }
   return const [];
@@ -250,7 +252,8 @@ class AvanceProgresion {
     EstadoProgresion.sinDatos => 'Sin datos aún',
     EstadoProgresion.enCamino => 'En camino',
     EstadoProgresion.casiSubes => 'Casi subes',
-    EstadoProgresion.listo => 'Sube a ${progresion.nivel(nivel + 1).nombre}',
+    EstadoProgresion.listo =>
+      'Sube a ${progresion.nivel(siguienteNivel(progresion, nivel) ?? nivel).nombre}',
     EstadoProgresion.maximo => 'Nivel máximo',
   };
 
@@ -275,7 +278,9 @@ AvanceProgresion avanceProgresion(
   List<SerieRegistrada> ultimas = const [];
   for (final s in ordenadas) {
     final xs = s.series
-        .where((x) => x.progresion == p.clave && (x.nivel ?? i) == i)
+        .where(
+          (x) => x.conValor && x.progresion == p.clave && (x.nivel ?? i) == i,
+        )
         .toList();
     if (xs.isNotEmpty) {
       ultimas = xs;
@@ -287,7 +292,9 @@ AvanceProgresion avanceProgresion(
   if (ultimas.isEmpty) {
     return de(
       0,
-      i >= p.ultimo ? EstadoProgresion.maximo : EstadoProgresion.sinDatos,
+      siguienteNivel(p, i) == null
+          ? EstadoProgresion.maximo
+          : EstadoProgresion.sinDatos,
     );
   }
   final hechas = [
@@ -304,7 +311,9 @@ AvanceProgresion avanceProgresion(
   if (cumpleNivel(n, hechas)) {
     return de(
       1,
-      i >= p.ultimo ? EstadoProgresion.maximo : EstadoProgresion.listo,
+      siguienteNivel(p, i) == null
+          ? EstadoProgresion.maximo
+          : EstadoProgresion.listo,
     );
   }
   return de(

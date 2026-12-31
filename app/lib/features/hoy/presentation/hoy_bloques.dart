@@ -406,6 +406,10 @@ class TuDiaEnNumeros extends ConsumerWidget {
         ? null
         : ref.watch(resumenDiaProvider(hoy)).valueOrNull;
     final entreno = ref.watch(entrenoDeHoyProvider).valueOrNull;
+    // Sin plan fijo, lo de hoy lo dice la propuesta de Entreno.
+    final propuesta = entreno?.sinPlan == true && !entreno!.hecho
+        ? ref.watch(propuestaHoyProvider).valueOrNull?.propuesta
+        : null;
     final vasoMl =
         ref.watch(perfilNutricionProvider).valueOrNull?.vasoMl ?? 250;
     final metaAgua = ref.watch(metasDeHoyProvider).valueOrNull?.aguaMl ?? 2000;
@@ -452,8 +456,14 @@ class TuDiaEnNumeros extends ConsumerWidget {
               ? 'Hecho'
               : entreno.toca
               ? 'Pendiente'
-              : (entreno.sinPlan ? 'Elige tu plan' : 'Descanso'),
-          pie: entreno.hecho || !entreno.toca ? null : entreno.textoCorto,
+              : propuesta == null || propuesta.descanso
+              ? (entreno.sinPlan && propuesta == null ? 'Libre' : 'Descanso')
+              : '${propuesta.minutos} min',
+          pie: propuesta != null && !propuesta.descanso
+              ? propuesta.titulo
+              : entreno.hecho || !entreno.toca
+              ? null
+              : entreno.textoCorto,
           onTap: () =>
               abrir(const CuerpoScreen(pestana: PestanaCuerpo.entreno)),
         ),

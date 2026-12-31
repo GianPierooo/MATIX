@@ -149,6 +149,29 @@ en Supabase. **Nunca** van al repo (es público) ni a los logs.
   (por debajo del 80 % de lo esperado a esa hora; botón "+1 vaso" que suma sin
   salir de Hoy) y proteína pendiente desde las 19:00 (faltan 20 g o más).
 
+### Qué como ahora (31-dic-2026)
+
+Arriba de Cuerpo > Comida hay una comida concreta para la hora: desayuno,
+almuerzo, cena, antes o después de entrenar. "Lo comí" la registra (con
+Deshacer) y "Dame otra" pasa a la siguiente. Reglas fijas, sin IA, en
+`domain/recomendar_comida.dart`.
+
+- 28 combinaciones caseras armadas con el catálogo. Las kcal y la proteína
+  salen siempre de ahí; si borras un alimento, sus combinaciones no salen.
+- El orden mira: cuánto falta de kcal y proteína hoy, si suele ser económica
+  (huevo, avena, menestras, conservas, vísceras), lo que comiste estos días y
+  cuántas veces la aceptaste o la pasaste (`nutricion_gustos`, migración 0126).
+- "Económica" es una marca nuestra, no un precio: no hay soles inventados.
+- Sin tu talla, edad o peso usa la meta de referencia y ofrece completarla.
+- Reparto de proteína por comida (15 a 40 g): ISSN 2017,
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153/. El total por día (cerca de
+  1,6 g/kg para ganar músculo) es de Morton 2018,
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC5867436/. De ambos solo se
+  vio el resumen del buscador.
+- Lo de comer algo ligero antes de entrenar es orientación general, sin una
+  cifra citada.
+- Son ideas generales, no una dieta: la pantalla lo dice.
+
 ### Auditoría de huecos (13-dic-2026)
 - Errores en palabras de persona (`domain/motivo_error.dart`): sin internet,
   "Parece que no hay internet..."; error de la base, con su código.

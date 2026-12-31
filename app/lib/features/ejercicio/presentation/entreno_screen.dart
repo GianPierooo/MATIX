@@ -6,6 +6,7 @@ import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
 import '../../../widgets/estados.dart';
+import '../../cuerpo/presentation/piezas_cuerpo.dart';
 import '../application/acciones_entreno.dart';
 import '../domain/entrenador.dart';
 import '../domain/entreno_hoy.dart';
@@ -19,6 +20,7 @@ import '../providers/ejercicio_providers.dart';
 import 'box_screen.dart';
 import 'entreno_vivo_screen.dart';
 import 'historial_screen.dart';
+import 'hoy_entreno.dart';
 import 'plan_screen.dart';
 import 'progresiones_screen.dart';
 import 'rutina_editor_screen.dart';
@@ -38,22 +40,56 @@ class EntrenoScreen extends StatelessWidget {
   }
 }
 
-/// La pestaña Entreno de Cuerpo (sin Scaffold: la carcasa es de REDISEÑO).
-class EntrenoTab extends ConsumerWidget {
+/// La pestaña Entreno de Cuerpo (sin Scaffold): qué haces hoy y cómo va tu
+/// semana. Planes, rutinas e historial viven en [MasEntrenoScreen].
+class EntrenoTab extends ConsumerStatefulWidget {
   const EntrenoTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final rutinas = ref.watch(rutinasProvider);
-    final sinPlan =
-        ref.watch(planSemanalProvider).valueOrNull?.vacioDeEntrenos ?? false;
+  ConsumerState<EntrenoTab> createState() => _EntrenoTabState();
+}
+
+class _EntrenoTabState extends ConsumerState<EntrenoTab>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // La propuesta depende de la hora y del día: al volver, se recalcula.
+    if (state == AppLifecycleState.resumed) {
+      ref.read(ajustesHoyProvider.notifier).revisarDia();
+      ref.invalidate(propuestaHoyProvider);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hoy = ref.watch(propuestaHoyProvider);
+    // Mantiene al día los avisos de "Hoy toca".
+    ref.watch(entrenoDeHoyProvider);
     return RefreshIndicator(
       onRefresh: () async {
         refrescarEntreno(ref);
-        await ref.read(entrenoDeHoyProvider.future);
+        await ref
+            .read(propuestaHoyProvider.future)
+            .then<void>((_) {}, onError: (_) {});
       },
-      child: rutinas.when(
-        loading: () => const Esqueleto(filas: 5, alto: 72),
+      child: hoy.when(
+        skipLoadingOnReload: true,
+        loading: () => const Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Esqueleto(filas: 3, alto: 150),
+        ),
         error: (e, _) => ListView(
           children: [
             const SizedBox(height: 80),
@@ -63,24 +99,98 @@ class EntrenoTab extends ConsumerWidget {
             ),
           ],
         ),
-        data: (rs) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-          children: [
-            const Aparecer(child: _TarjetaHoy()),
-            if (sinPlan) ...[
-              const SizedBox(height: 12),
-              const Aparecer(orden: 1, child: _PlanesListos()),
+        data: (h) {
+          final p = h.propuesta;
+          final hecho = h.hecha != null;
+          return ListView(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, finDeLista(context)),
+            children: [
+              for (final (i, w) in [
+                HeroeEntreno(h),
+                if (!hecho && !p.descanso) const AjustesDeHoy(),
+                if (!hecho && p.ejercicios.isNotEmpty) LoQueHaras(p),
+                const TarjetaEntrenador(),
+                TuSemana(h),
+                const _MasEntreno(),
+              ].indexed)
+                Padding(
+                  // El aviso del entrenador trae su propio aire: casi
+                  // nunca aparece y no debe dejar un hueco.
+                  padding: EdgeInsets.only(
+                    top: i == 0 || w is TarjetaEntrenador ? 0 : 12,
+                  ),
+                  child: Aparecer(orden: i, child: w),
+                ),
             ],
-            const SizedBox(height: 12),
-            const Aparecer(orden: 1, child: TarjetaEntrenador()),
-            const SizedBox(height: 12),
-            const Aparecer(orden: 1, child: _Semana()),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MasEntreno extends ConsumerWidget {
+  const _MasEntreno();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    void abrir(Widget w) =>
+        Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => w));
+    return Column(
+      children: [
+        FilaAcceso(
+          icono: Icons.stairs_outlined,
+          titulo: 'Tus metas y progresiones',
+          detalle: 'Muscle-up, front lever, pino y lo que lleva a ellos',
+          onTap: () => abrir(const ProgresionesScreen()),
+        ),
+        FilaAcceso(
+          icono: Icons.insights_outlined,
+          titulo: 'Historial y récords',
+          onTap: () => abrir(const HistorialScreen()),
+        ),
+        FilaAcceso(
+          icono: Icons.tune_rounded,
+          titulo: 'Plan, rutinas y ajustes',
+          detalle: 'Si prefieres armar tu semana a mano',
+          onTap: () => abrir(const MasEntrenoScreen()),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lo que no hace falta cada día: plan semanal fijo (opcional), rutinas,
+/// tus números y ajustes.
+class MasEntrenoScreen extends ConsumerWidget {
+  const MasEntrenoScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rutinas = ref.watch(rutinasProvider);
+    final sinPlan =
+        ref.watch(planSemanalProvider).valueOrNull?.vacioDeEntrenos ?? false;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Plan, rutinas y ajustes')),
+      body: rutinas.when(
+        loading: () => const Esqueleto(filas: 5, alto: 72),
+        error: (e, _) => EstadoError(
+          texto: 'No pude cargar tus rutinas.',
+          onReintentar: () => refrescarEntreno(ref),
+        ),
+        data: (rs) => ListView(
+          padding: EdgeInsets.fromLTRB(16, 12, 16, finDeLista(context)),
+          children: [
+            if (sinPlan)
+              const Aparecer(child: _PlanesListos())
+            else
+              const Aparecer(child: _Semana()),
             const TituloSeccion('Tus progresiones'),
-            const Aparecer(orden: 2, child: _TarjetaProgresiones()),
+            const Aparecer(orden: 1, child: _TarjetaProgresiones()),
             const SizedBox(height: 12),
-            const Aparecer(orden: 3, child: _Accesos()),
+            const Aparecer(orden: 2, child: _Accesos()),
             const SizedBox(height: 12),
-            const Aparecer(orden: 4, child: _Numeros()),
+            const Aparecer(orden: 3, child: _Numeros()),
             TituloSeccion(
               'Tus rutinas',
               accion: 'Nueva',
@@ -94,24 +204,8 @@ class EntrenoTab extends ConsumerWidget {
             for (final (i, r) in rs.indexed)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Aparecer(orden: 5 + i, child: _FilaRutina(r)),
+                child: Aparecer(orden: 4 + i, child: _FilaRutina(r)),
               ),
-            const TituloSeccion('Historial'),
-            TarjetaEntreno(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const HistorialScreen()),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.insights_outlined, color: colorEntreno),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('Días entrenados, volumen y récords'),
-                  ),
-                  Icon(Icons.chevron_right, color: MatixColors.muted),
-                ],
-              ),
-            ),
             const TituloSeccion('Ajustes de Entreno'),
             const AjustesEntreno(),
           ],
@@ -128,18 +222,13 @@ Future<void> _nuevaRutina(BuildContext context, WidgetRef ref) async {
   if (r == true) refrescarEntreno(ref);
 }
 
-/// Cómo arrancar: normal, ligera (dormiste poco o semana suave: mitad de
-/// series) o corta (día malo: 10 min para no romper la racha).
-enum ModoEntreno { normal, ligera, corta }
-
 /// Empieza el entreno de [rutina] (resuelve los niveles primero). En semana
-/// suave, la versión normal sale con la mitad de series.
+/// suave sale con la mitad de series.
 Future<void> empezarRutina(
   BuildContext context,
   WidgetRef ref,
-  Rutina rutina, {
-  ModoEntreno modo = ModoEntreno.normal,
-}) async {
+  Rutina rutina,
+) async {
   final suave = await ref
       .read(semanaSuaveProvider.future)
       .catchError((_) => false);
@@ -155,42 +244,23 @@ Future<void> empezarRutina(
     );
     return;
   }
+  final xs = ejerciciosResueltos(rutina, niveles);
   await Navigator.of(context).push(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) => EntrenoVivoScreen(
-        titulo: switch (modo) {
-          ModoEntreno.corta => '${rutina.nombre} (10 min)',
-          ModoEntreno.ligera => '${rutina.nombre} (ligera)',
-          ModoEntreno.normal when suave => '${rutina.nombre} (suave)',
-          ModoEntreno.normal => rutina.nombre,
-        },
+        titulo: suave ? '${rutina.nombre} (suave)' : rutina.nombre,
         rutinaId: rutina.id,
-        ejercicios: switch (modo) {
-          ModoEntreno.corta => versionCorta(
-            ejerciciosResueltos(rutina, niveles),
-          ),
-          ModoEntreno.ligera => versionSuave(
-            ejerciciosResueltos(rutina, niveles),
-          ),
-          ModoEntreno.normal when suave => versionSuave(
-            ejerciciosResueltos(rutina, niveles),
-          ),
-          ModoEntreno.normal => ejerciciosResueltos(rutina, niveles),
-        },
+        ejercicios: suave ? versionSuave(xs) : xs,
         enfoque: rutina.enfoque,
       ),
     ),
   );
 }
 
-/// Abre lo que toca hoy: la rutina del plan o el box. Si no hay plan, deja
-/// elegir.
-Future<void> empezarLoDeHoy(
-  BuildContext context,
-  WidgetRef ref, {
-  ModoEntreno modo = ModoEntreno.normal,
-}) async {
+/// Abre lo de hoy: el box del plan o la propuesta. Si ya entrenaste o toca
+/// descansar, deja elegir.
+Future<void> empezarLoDeHoy(BuildContext context, WidgetRef ref) async {
   final hoy = await ref.read(entrenoDeHoyProvider.future);
   if (!context.mounted) return;
   if (hoy.tipo == TipoEntreno.box && !hoy.hecho) {
@@ -199,11 +269,13 @@ Future<void> empezarLoDeHoy(
     ).push(MaterialPageRoute(builder: (_) => const BoxScreen()));
     return;
   }
-  final rutinas = await ref.read(rutinasProvider.future);
+  EntrenoHoy? h;
+  try {
+    h = await ref.read(propuestaHoyProvider.future);
+  } catch (_) {}
   if (!context.mounted) return;
-  final r = rutinas.where((x) => x.id == hoy.rutinaId).firstOrNull;
-  if (r != null && !hoy.hecho) {
-    await empezarRutina(context, ref, r, modo: modo);
+  if (h != null && h.hecha == null && !h.propuesta.descanso) {
+    await empezarPropuesta(context, h.propuesta);
     return;
   }
   await elegirYEmpezar(context, ref);
@@ -265,204 +337,7 @@ Future<void> elegirYEmpezar(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Ámbar del boceto (Cuerpo > Entreno): la tarjeta "Hoy toca" en degradado.
 const _ambarOscuro = Color(0xFFB45309);
-const _ambarClaro = Color(0xFFF59E0B);
-
-class _TarjetaHoy extends ConsumerWidget {
-  const _TarjetaHoy();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hoy = ref.watch(entrenoDeHoyProvider).valueOrNull;
-    if (hoy == null) {
-      return const SizedBox(height: 150, child: Esqueleto(filas: 1, alto: 140));
-    }
-    final rutinas = ref.watch(rutinasProvider).valueOrNull ?? const <Rutina>[];
-    Rutina? rutina;
-    for (final r in rutinas) {
-      if (r.id == hoy.rutinaId) rutina = r;
-    }
-    final sinPlan =
-        ref.watch(planSemanalProvider).valueOrNull?.vacioDeEntrenos ?? false;
-    final String arriba;
-    final String titulo;
-    final String detalle;
-    if (hoy.hecho) {
-      arriba = 'HOY';
-      titulo = 'Entreno hecho';
-      detalle =
-          '${hoy.titulo ?? 'Entreno'}${hoy.minutosEstimados > 0 ? ' · ${hoy.minutosEstimados} min' : ''}. Bien ahí.';
-    } else if (hoy.toca) {
-      arriba = hoy.horaTexto == null
-          ? 'HOY TOCA'
-          : 'HOY TOCA · ${hoy.horaTexto}';
-      titulo = hoy.titulo ?? 'Entreno';
-      final ejercicios = rutina == null
-          ? ''
-          : rutina.ejercicios.take(4).map((e) => e.nombre).join(', ');
-      detalle = [
-        if (ejercicios.isNotEmpty) ejercicios,
-        if (hoy.tipo == TipoEntreno.box) 'Rounds con campana',
-        '${hoy.minutosEstimados} min',
-      ].join(' · ');
-    } else if (sinPlan) {
-      arriba = 'HOY';
-      titulo = 'Elige tu plan';
-      detalle =
-          'Aún no tienes días de entreno. Abajo tienes planes listos para '
-          'tu nivel: con un toque tu semana queda armada.';
-    } else {
-      arriba = 'HOY';
-      titulo = 'Hoy descansas';
-      detalle = 'Descansar también es entrenar. Si te provoca, dale igual.';
-    }
-    final colores = hoy.hecho
-        ? [const Color(0xFF17703A), const Color(0xFF2FA35A)]
-        : hoy.toca
-        ? [_ambarOscuro, _ambarClaro]
-        : [const Color(0xFF5A6072), const Color(0xFF8A90A2)];
-    final blanco = Colors.white;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: colores,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colores.first.withValues(alpha: 0.25),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      arriba,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.6,
-                        color: blanco.withValues(alpha: 0.9),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      titulo,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: blanco,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      detalle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: blanco.withValues(alpha: 0.92),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Pulso(
-                activo: hoy.pendiente,
-                child: Icon(
-                  hoy.hecho
-                      ? Icons.check_circle_rounded
-                      : hoy.tipo == TipoEntreno.box
-                      ? Icons.sports_mma
-                      : Icons.fitness_center_rounded,
-                  size: 40,
-                  color: blanco.withValues(alpha: 0.9),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 46,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: blanco,
-                foregroundColor: colores.first,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              onPressed: () => hoy.toca && !hoy.hecho
-                  ? empezarLoDeHoy(context, ref)
-                  : elegirYEmpezar(context, ref),
-              child: Text(
-                hoy.hecho
-                    ? 'Entrenar otra vez'
-                    : hoy.toca
-                    ? 'Empezar'
-                    : 'Entrenar igual',
-              ),
-            ),
-          ),
-          if (hoy.pendiente)
-            Row(
-              children: [
-                if (hoy.tipo != TipoEntreno.box)
-                  Expanded(
-                    child: TextButton(
-                      style: TextButton.styleFrom(foregroundColor: blanco),
-                      onPressed: () =>
-                          empezarLoDeHoy(context, ref, modo: ModoEntreno.corta),
-                      child: const Text('Día malo: 10 min'),
-                    ),
-                  ),
-                Expanded(
-                  child: TextButton(
-                    style: TextButton.styleFrom(foregroundColor: blanco),
-                    onPressed: () => _yaLoHice(context, ref, hoy),
-                    child: const Text('Ya lo hice'),
-                  ),
-                ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-Future<void> _yaLoHice(
-  BuildContext context,
-  WidgetRef ref,
-  EntrenoDeHoy hoy,
-) async {
-  try {
-    await registrarRapido(
-      ref,
-      titulo: hoy.titulo ?? 'Entreno',
-      minutos: hoy.minutosEstimados,
-      rutinaId: hoy.rutinaId,
-    );
-    if (context.mounted) celebrar(context, texto: 'Entreno registrado');
-  } catch (e) {
-    if (context.mounted) avisarError(context, e);
-  }
-}
 
 /// Sin plan: planes de calistenia listos según el nivel guardado. Cada uno
 /// se activa con un toque y se cambia después en Plan semanal.
@@ -497,7 +372,7 @@ class _PlanesListosState extends ConsumerState<_PlanesListos> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Elige un plan listo',
+            'Si prefieres un plan fijo',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
@@ -507,8 +382,8 @@ class _PlanesListosState extends ConsumerState<_PlanesListos> {
           const SizedBox(height: 4),
           Text(
             cfg?.nivelTexto != null
-                ? 'Para tu nivel: ${cfg!.nivelTexto} Lo cambias cuando quieras.'
-                : 'Un toque y tu semana queda armada. Lo cambias cuando quieras.',
+                ? 'Es opcional: sin plan, cada día te propongo algo. Para tu nivel: ${cfg!.nivelTexto}'
+                : 'Es opcional: sin plan, cada día te propongo algo distinto.',
             style: TextStyle(color: MatixColors.muted),
           ),
           for (final (i, p) in planes.indexed) ...[

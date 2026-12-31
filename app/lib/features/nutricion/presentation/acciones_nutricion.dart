@@ -14,6 +14,7 @@ import '../../../core/undo_snackbar.dart';
 import '../domain/motivo_error.dart';
 import '../domain/atajos.dart';
 import '../domain/guardada.dart';
+import '../domain/recomendar_comida.dart';
 import '../domain/registro.dart';
 import '../providers/nutricion_providers.dart';
 import 'registrar_sheet.dart';
@@ -73,8 +74,9 @@ void _deshacerRegistros(
   BuildContext context,
   WidgetRef ref,
   List<RegistroComida> rs,
-  DateTime dia,
-) {
+  DateTime dia, {
+  Future<void> Function(ProviderContainer app)? alDeshacer,
+}) {
   Tacto.exito();
   final repo = ref.read(nutricionRepoProvider);
   final kcal = rs.fold<double>(0, (a, r) => a + r.macros.kcal).round();
@@ -86,6 +88,7 @@ void _deshacerRegistros(
     onUndo: (app) async {
       await repo.borrarRegistros([for (final r in rs) r.id]);
       refrescarDiaEn(app, dia);
+      await alDeshacer?.call(app);
     },
   );
 }
@@ -290,4 +293,66 @@ Future<void> borrarRegistroConDeshacer(
       SnackBar(content: Text('No pude borrar. ${motivoError(e)}')),
     );
   }
+}
+
+/// "Lo comí" en la sugerencia: registra cada parte y cuenta que te gustó.
+/// Devuelve si se guardó.
+Future<bool> comerSugerencia(
+  BuildContext context,
+  WidgetRef ref,
+  Recomendacion r,
+  DateTime dia,
+) async {
+  final repo = ref.read(nutricionRepoProvider);
+  final comida = r.momento.comida;
+  try {
+    final rs = await repo.insertarRegistros(
+      r.filas(instanteParaRegistro(comida, dia, DateTime.now().toUtc())),
+    );
+    // El conteo solo ordena: si falla, la comida ya quedó.
+    try {
+      await repo.sumarGusto(r.combo.clave, aceptadas: 1);
+      ref.invalidate(gustosComidaProvider);
+    } catch (_) {}
+    refrescarDia(ref, dia);
+    unawaited(
+      avisarComidaHecha(ref.read(notificacionesServiceProvider), comida, dia),
+    );
+    if (!context.mounted) return true;
+    _deshacerRegistros(
+      context,
+      ref,
+      rs,
+      dia,
+      alDeshacer: (app) async {
+        try {
+          await repo.sumarGusto(r.combo.clave, aceptadas: -1);
+          app.invalidate(gustosComidaProvider);
+        } catch (_) {}
+      },
+    );
+    return true;
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No pude registrar. ${motivoError(e)}')),
+      );
+    }
+    return false;
+  }
+}
+
+/// "Dame otra": pasa a la siguiente al toque; el conteo se guarda detrás.
+void pasarSugerencia(WidgetRef ref, Recomendacion r, DateTime dia) {
+  final n = ref.read(pasadasHoyProvider((dia, r.momento)).notifier);
+  final yaPasada = n.state.contains(r.combo.clave);
+  n.state = [...n.state, r.combo.clave];
+  // En la segunda vuelta no se castiga otra vez.
+  if (yaPasada) return;
+  unawaited(
+    ref
+        .read(nutricionRepoProvider)
+        .sumarGusto(r.combo.clave, descartadas: 1)
+        .catchError((_) {}),
+  );
 }

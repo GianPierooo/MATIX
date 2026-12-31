@@ -23,23 +23,16 @@ import '../providers/ejercicio_providers.dart';
 import 'alternativas_sheet.dart';
 import 'widgets_entreno.dart';
 
-/// Pantalla oscura del boceto "Entreno en vivo": se lee de lejos, con el
-/// teléfono en el piso, y no encandila entre series.
-const _fondoVivo = Color(0xFF141722);
-const _botonVivo = Color(0xFF2A2F3E);
-const _ambarVivo = Color(0xFFF59E0B);
-const _tenue = Color(0xB3FFFFFF);
-
-ThemeData _temaVivo(BuildContext context) {
+ThemeData temaVivo(BuildContext context) {
   final base = Theme.of(context);
   final cs = ColorScheme.fromSeed(
-    seedColor: _ambarVivo,
+    seedColor: ambarVivo,
     brightness: Brightness.dark,
-  ).copyWith(primary: _ambarVivo, onPrimary: _fondoVivo, surface: _fondoVivo);
+  ).copyWith(primary: ambarVivo, onPrimary: fondoVivo, surface: fondoVivo);
   return base.copyWith(
     colorScheme: cs,
     brightness: Brightness.dark,
-    scaffoldBackgroundColor: _fondoVivo,
+    scaffoldBackgroundColor: fondoVivo,
     textTheme: base.textTheme.apply(
       bodyColor: Colors.white,
       displayColor: Colors.white,
@@ -48,13 +41,13 @@ ThemeData _temaVivo(BuildContext context) {
     // Colores propios: la pantalla siempre es oscura, aunque la app esté en
     // modo claro (si no, los chips y botones heredan letra pálida).
     chipTheme: const ChipThemeData(
-      backgroundColor: _botonVivo,
-      selectedColor: _ambarVivo,
-      disabledColor: _botonVivo,
-      checkmarkColor: _fondoVivo,
+      backgroundColor: botonVivo,
+      selectedColor: ambarVivo,
+      disabledColor: botonVivo,
+      checkmarkColor: fondoVivo,
       labelStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
       secondaryLabelStyle: TextStyle(
-        color: _fondoVivo,
+        color: fondoVivo,
         fontWeight: FontWeight.w700,
       ),
       side: BorderSide(color: Color(0x40FFFFFF)),
@@ -68,14 +61,14 @@ ThemeData _temaVivo(BuildContext context) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: _ambarVivo,
+        foregroundColor: ambarVivo,
         disabledForegroundColor: const Color(0x61FFFFFF),
       ),
     ),
     checkboxTheme: CheckboxThemeData(
-      checkColor: const WidgetStatePropertyAll(_fondoVivo),
+      checkColor: const WidgetStatePropertyAll(fondoVivo),
       fillColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? _ambarVivo : null,
+        (s) => s.contains(WidgetState.selected) ? ambarVivo : null,
       ),
       side: const BorderSide(color: Color(0xB3FFFFFF), width: 1.5),
     ),
@@ -88,13 +81,13 @@ ThemeData _temaVivo(BuildContext context) {
 }
 
 /// Botón grande de abajo (ámbar con tinta oscura), como en el boceto.
-Widget _botonGrande(String texto, VoidCallback? onPressed) => SizedBox(
+Widget botonGrandeVivo(String texto, VoidCallback? onPressed) => SizedBox(
   height: 58,
   width: double.infinity,
   child: FilledButton(
     style: FilledButton.styleFrom(
-      backgroundColor: _ambarVivo,
-      foregroundColor: _fondoVivo,
+      backgroundColor: ambarVivo,
+      foregroundColor: fondoVivo,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
     ),
@@ -112,6 +105,8 @@ class EntrenoVivoScreen extends ConsumerStatefulWidget {
     required this.ejercicios,
     this.rutinaId,
     this.enfoque = Enfoque.otro,
+    this.calentar = true,
+    this.devolver = false,
   });
 
   final String titulo;
@@ -120,6 +115,13 @@ class EntrenoVivoScreen extends ConsumerStatefulWidget {
 
   /// Para el calentamiento que toca (empuje, tirón, piernas, core).
   final Enfoque enfoque;
+
+  /// Pasar por el calentamiento antes de la primera serie.
+  final bool calentar;
+
+  /// Parte de una salida (trote y barras): al terminar no guarda, devuelve
+  /// el [EntrenoVivo] para que todo quede en una sola sesión.
+  final bool devolver;
 
   @override
   ConsumerState<EntrenoVivoScreen> createState() => _EntrenoVivoState();
@@ -146,7 +148,7 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
   late final _voz = ref.read(vozEntrenoProvider);
 
   /// Calentamiento de 5 min antes de la primera serie (se puede saltar).
-  late bool _calentando = widget.ejercicios.isNotEmpty;
+  late bool _calentando = widget.calentar && widget.ejercicios.isNotEmpty;
   final _calentado = <int>{};
 
   /// Último número de la cuenta 3-2-1 que se cantó en este descanso.
@@ -293,6 +295,10 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
   }
 
   Future<void> _guardar() async {
+    if (widget.devolver) {
+      if (mounted) Navigator.of(context).pop(_v);
+      return;
+    }
     if (_v.registros.isEmpty) {
       if (mounted) Navigator.of(context).pop();
       return;
@@ -331,7 +337,7 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
         title: const Text('¿Terminas aquí?'),
         content: Text(
           'Llevas ${_v.seriesHechas} de ${_v.totalSeries} series. '
-          'Lo que hiciste se guarda.',
+          '${widget.devolver ? 'Sigues con lo que falta de la salida.' : 'Lo que hiciste se guarda.'}',
         ),
         actions: [
           TextButton(
@@ -340,11 +346,15 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'descartar'),
-            child: const Text('Salir sin guardar'),
+            child: Text(
+              widget.devolver ? 'Descartar series' : 'Salir sin guardar',
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, 'terminar'),
-            child: const Text('Terminar y guardar'),
+            child: Text(
+              widget.devolver ? 'Pasar a lo que sigue' : 'Terminar y guardar',
+            ),
           ),
         ],
       ),
@@ -370,11 +380,11 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
         if (!popped) _salir();
       },
       child: Theme(
-        data: _temaVivo(context),
+        data: temaVivo(context),
         child: Scaffold(
-          backgroundColor: _fondoVivo,
+          backgroundColor: fondoVivo,
           appBar: AppBar(
-            backgroundColor: _fondoVivo,
+            backgroundColor: fondoVivo,
             foregroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
             automaticallyImplyLeading: false,
@@ -397,7 +407,7 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
                   ref.watch(vozActivaProvider)
                       ? Icons.volume_up_rounded
                       : Icons.volume_off_rounded,
-                  color: _tenue,
+                  color: tenueVivo,
                 ),
               ),
               Padding(
@@ -406,7 +416,7 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
                   terminado
                       ? widget.titulo
                       : '${widget.titulo} · ejercicio ${_v.indice + 1} de ${_v.ejercicios.length}',
-                  style: const TextStyle(fontSize: 13, color: _tenue),
+                  style: const TextStyle(fontSize: 13, color: tenueVivo),
                 ),
               ),
             ],
@@ -416,8 +426,8 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: BarraAnimada(
                   valor: _v.progreso,
-                  color: _ambarVivo,
-                  fondo: _botonVivo,
+                  color: ambarVivo,
+                  fondo: botonVivo,
                   alto: 6,
                 ),
               ),
@@ -444,7 +454,7 @@ class _EntrenoVivoState extends ConsumerState<EntrenoVivoScreen>
                       },
                     )
                   : terminado
-                  ? _Resumen(
+                  ? ResumenEntreno(
                       key: const ValueKey('resumen'),
                       v: _v,
                       resultado: _resultado,
@@ -619,7 +629,7 @@ class _VistaSerie extends StatelessWidget {
         Text(
           e.nombre,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: _tenue),
+          style: const TextStyle(fontSize: 15, color: tenueVivo),
         ),
         const SizedBox(height: 4),
         Text(
@@ -636,7 +646,7 @@ class _VistaSerie extends StatelessWidget {
           Center(
             child: Pildora(
               'Nivel ${e.nivel! + 1} de ${p.niveles.length}',
-              color: _ambarVivo,
+              color: ambarVivo,
             ),
           ),
         ],
@@ -648,7 +658,7 @@ class _VistaSerie extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13,
               fontStyle: FontStyle.italic,
-              color: _tenue,
+              color: tenueVivo,
             ),
           ),
         ],
@@ -683,7 +693,7 @@ class _VistaSerie extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Text(unidad, style: const TextStyle(color: _tenue)),
+                  Text(unidad, style: const TextStyle(color: tenueVivo)),
                 ],
               ),
             ),
@@ -736,11 +746,11 @@ class _VistaSerie extends StatelessWidget {
           Text(
             pie,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: _tenue),
+            style: const TextStyle(fontSize: 13, color: tenueVivo),
           ),
         ],
         const SizedBox(height: 28),
-        _botonGrande(
+        botonGrandeVivo(
           tiempo
               ? 'Serie hecha: $valor s'
               : 'Serie hecha: $valor ${e.tipo == TipoEjercicio.rondas ? 'rondas' : 'reps'}',
@@ -772,7 +782,7 @@ class _VistaSerie extends StatelessWidget {
           Text(
             'Después: ${v.siguiente!.nombre} · ${v.siguiente!.prescripcion}',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: _tenue, fontSize: 13),
+            style: const TextStyle(color: tenueVivo, fontSize: 13),
           ),
         ],
       ],
@@ -803,7 +813,7 @@ class _BotonRedondo extends StatelessWidget {
       button: true,
       label: etiqueta,
       child: Material(
-        color: _botonVivo,
+        color: botonVivo,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -870,14 +880,14 @@ class _VistaDescanso extends StatelessWidget {
                       valor: 1 - d.progreso(ahora),
                       size: 220,
                       grosor: 14,
-                      color: ultimos ? const Color(0xFFFCA5A5) : _ambarVivo,
-                      fondo: _botonVivo,
+                      color: ultimos ? const Color(0xFFFCA5A5) : ambarVivo,
+                      fondo: botonVivo,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Text(
                             'Descanso',
-                            style: TextStyle(fontSize: 13, color: _tenue),
+                            style: TextStyle(fontSize: 13, color: tenueVivo),
                           ),
                           Text(
                             mmss(restante + const Duration(milliseconds: 999)),
@@ -895,12 +905,12 @@ class _VistaDescanso extends StatelessWidget {
                     const Text(
                       'Te aviso al terminar aunque apagues la pantalla',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: _tenue),
+                      style: TextStyle(fontSize: 13, color: tenueVivo),
                     ),
                     const SizedBox(height: 18),
                     const Text(
                       '¿Cómo estuvo la serie?',
-                      style: TextStyle(fontSize: 13, color: _tenue),
+                      style: TextStyle(fontSize: 13, color: tenueVivo),
                     ),
                     const SizedBox(height: 6),
                     Wrap(
@@ -912,15 +922,13 @@ class _VistaDescanso extends StatelessWidget {
                             label: Text(
                               x.etiqueta,
                               style: TextStyle(
-                                color: esfuerzo == x
-                                    ? _fondoVivo
-                                    : Colors.white,
+                                color: esfuerzo == x ? fondoVivo : Colors.white,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            backgroundColor: _botonVivo,
-                            selectedColor: _ambarVivo,
-                            checkmarkColor: _fondoVivo,
+                            backgroundColor: botonVivo,
+                            selectedColor: ambarVivo,
+                            checkmarkColor: fondoVivo,
                             side: const BorderSide(color: Color(0x40FFFFFF)),
                             selected: esfuerzo == x,
                             onSelected: (si) => marcarEsfuerzo(si ? x : null),
@@ -947,33 +955,41 @@ class _VistaDescanso extends StatelessWidget {
               ),
             ),
           ),
-          _botonGrande('Saltar descanso', saltar),
+          botonGrandeVivo('Saltar descanso', saltar),
         ],
       ),
     );
   }
 }
 
-class _Resumen extends ConsumerStatefulWidget {
-  const _Resumen({
+class ResumenEntreno extends ConsumerStatefulWidget {
+  const ResumenEntreno({
     super.key,
     required this.v,
     required this.resultado,
     required this.guardando,
     required this.error,
     required this.reintentar,
+    this.troteMin = 0,
+    this.minutos,
   });
   final EntrenoVivo v;
+
+  /// Minutos trotados en la salida (0: no hubo).
+  final int troteMin;
+
+  /// Lo que duró todo, si ya se sabe.
+  final int? minutos;
   final ResultadoEntreno? resultado;
   final bool guardando;
   final Object? error;
   final VoidCallback reintentar;
 
   @override
-  ConsumerState<_Resumen> createState() => _ResumenState();
+  ConsumerState<ResumenEntreno> createState() => _ResumenState();
 }
 
-class _ResumenState extends ConsumerState<_Resumen> {
+class _ResumenState extends ConsumerState<ResumenEntreno> {
   final _subidas = <String>{};
 
   /// Doble progresión: qué cambiar la próxima vez en cada ejercicio.
@@ -1006,7 +1022,8 @@ class _ResumenState extends ConsumerState<_Resumen> {
   Widget build(BuildContext context) {
     final v = widget.v;
     final r = widget.resultado;
-    final minutos = DateTime.now().difference(v.inicio).inMinutes;
+    final minutos =
+        widget.minutos ?? DateTime.now().difference(v.inicio).inMinutes;
     final reps = v.registros.fold(0, (a, s) => a + (s.reps ?? 0));
     const grande = TextStyle(
       fontSize: 26,
@@ -1017,7 +1034,7 @@ class _ResumenState extends ConsumerState<_Resumen> {
       child: Column(
         children: [
           ContadorAnimado(valor: n, style: grande),
-          Text(t, style: const TextStyle(color: _tenue, fontSize: 12)),
+          Text(t, style: const TextStyle(color: tenueVivo, fontSize: 12)),
         ],
       ),
     );
@@ -1042,17 +1059,18 @@ class _ResumenState extends ConsumerState<_Resumen> {
           const SizedBox(height: 4),
           Text(
             tituloResumen(v.seriesHechas, v.totalSeries).nota!,
-            style: const TextStyle(fontSize: 14, color: _tenue),
+            style: const TextStyle(fontSize: 14, color: tenueVivo),
           ),
         ],
         const SizedBox(height: 16),
         TarjetaEntreno(
-          color: _botonVivo,
+          color: botonVivo,
           child: Row(
             children: [
               dato(minutos, 'minutos'),
+              if (widget.troteMin > 0) dato(widget.troteMin, 'de trote'),
               dato(v.seriesHechas, 'series'),
-              dato(reps, 'repeticiones'),
+              dato(reps, widget.troteMin > 0 ? 'reps' : 'repeticiones'),
             ],
           ),
         ),
@@ -1060,7 +1078,7 @@ class _ResumenState extends ConsumerState<_Resumen> {
           const SizedBox(height: 12),
           Text(
             'Revisa tu conexión. Lo que hiciste sigue aquí.',
-            style: TextStyle(color: _tenue),
+            style: TextStyle(color: tenueVivo),
           ),
           const SizedBox(height: 8),
           FilledButton(
@@ -1092,7 +1110,7 @@ class _ResumenState extends ConsumerState<_Resumen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.trending_up_rounded, color: _ambarVivo),
+                  const Icon(Icons.trending_up_rounded, color: ambarVivo),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(t, style: const TextStyle(color: Colors.white)),
@@ -1107,7 +1125,7 @@ class _ResumenState extends ConsumerState<_Resumen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: TarjetaEntreno(
-                color: _botonVivo,
+                color: botonVivo,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1122,8 +1140,8 @@ class _ResumenState extends ConsumerState<_Resumen> {
                             )
                           : FilledButton(
                               style: FilledButton.styleFrom(
-                                backgroundColor: _ambarVivo,
-                                foregroundColor: _fondoVivo,
+                                backgroundColor: ambarVivo,
+                                foregroundColor: fondoVivo,
                               ),
                               onPressed: () => _subir(s),
                               child: const Text('Subir de nivel'),
@@ -1135,7 +1153,7 @@ class _ResumenState extends ConsumerState<_Resumen> {
             ),
         ],
         const SizedBox(height: 20),
-        _botonGrande(
+        botonGrandeVivo(
           'Listo',
           widget.guardando ? null : () => Navigator.of(context).pop(),
         ),
@@ -1197,7 +1215,7 @@ class _VistaCalentamiento extends StatelessWidget {
           const Text(
             'Muñecas y hombros primero: es donde más se lesiona en calistenia.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: _tenue),
+            style: TextStyle(fontSize: 13, color: tenueVivo),
           ),
           const SizedBox(height: 16),
           Expanded(
@@ -1207,13 +1225,13 @@ class _VistaCalentamiento extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Material(
-                      color: _botonVivo,
+                      color: botonVivo,
                       borderRadius: BorderRadius.circular(14),
                       child: CheckboxListTile(
                         value: hechos.contains(i),
                         onChanged: (_) => marcar(i),
-                        activeColor: _ambarVivo,
-                        checkColor: _fondoVivo,
+                        activeColor: ambarVivo,
+                        checkColor: fondoVivo,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -1227,7 +1245,7 @@ class _VistaCalentamiento extends StatelessWidget {
               ],
             ),
           ),
-          _botonGrande(
+          botonGrandeVivo(
             hechos.length == pasos.length ? 'Listo, a entrenar' : 'Empezar ya',
             listo,
           ),

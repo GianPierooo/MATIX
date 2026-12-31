@@ -182,6 +182,18 @@ class SugerenciaNivel {
       '${progresion.nivel(hacia).nombre}.';
 }
 
+/// El nivel que sigue sin proponer peso extra: salta las variantes
+/// lastradas (quien quiera lastre las elige a mano). `null` si no hay más.
+int? siguienteNivel(Progresion p, int nivel) {
+  for (var i = nivel + 1; i <= p.ultimo; i++) {
+    if (!esLastrado(p, i)) return i;
+  }
+  return null;
+}
+
+bool esLastrado(Progresion p, int nivel) =>
+    p.nivel(nivel).nombre.contains('lastrad');
+
 /// La sugerencia de subir de nivel, o `null` si todavía no toca (o ya está
 /// en el último).
 SugerenciaNivel? sugerirSubida(
@@ -190,13 +202,11 @@ SugerenciaNivel? sugerirSubida(
   List<SerieHecha> series,
 ) {
   final p = progresionDe(clave);
-  if (p == null || nivelActual >= p.ultimo) return null;
+  if (p == null) return null;
+  final hacia = siguienteNivel(p, nivelActual);
+  if (hacia == null) return null;
   if (!cumpleNivel(p.nivel(nivelActual), series)) return null;
-  return SugerenciaNivel(
-    progresion: p,
-    desde: nivelActual,
-    hacia: nivelActual + 1,
-  );
+  return SugerenciaNivel(progresion: p, desde: nivelActual, hacia: hacia);
 }
 
 /// El ejercicio concreto que toca: si tiene progresión, el nombre y la meta

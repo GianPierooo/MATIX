@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../cuerpo/presentation/piezas_cuerpo.dart' show finDeLista;
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/estados.dart';
@@ -81,7 +82,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           _cargar(p);
           final activos = _dias!.where((d) => d.activo).length;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, finDeLista(context)),
             children: [
               Text(
                 activos == 0

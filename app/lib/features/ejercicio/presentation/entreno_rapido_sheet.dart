@@ -56,6 +56,9 @@ class _EntrenoRapidoState extends ConsumerState<_EntrenoRapido> {
   @override
   Widget build(BuildContext context) {
     final hoy = ref.watch(entrenoDeHoyProvider).valueOrNull;
+    final propuesta = hoy?.sinPlan == true && !hoy!.hecho
+        ? ref.watch(propuestaHoyProvider).valueOrNull?.propuesta
+        : null;
     final rutinas = ref.watch(rutinasProvider).valueOrNull ?? const <Rutina>[];
     final conBox = ref.watch(boxActivoProvider).valueOrNull ?? false;
     _titulo ??=
@@ -78,7 +81,14 @@ class _EntrenoRapidoState extends ConsumerState<_EntrenoRapido> {
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
             if (hoy != null)
-              Text(hoy.textoCorto, style: TextStyle(color: MatixColors.muted)),
+              Text(
+                propuesta == null
+                    ? hoy.textoCorto
+                    : propuesta.descanso
+                    ? 'Hoy toca descansar'
+                    : 'Hoy: ${propuesta.titulo}, ${propuesta.minutos} min',
+                style: TextStyle(color: MatixColors.muted),
+              ),
             const SizedBox(height: 12),
             Row(
               children: [

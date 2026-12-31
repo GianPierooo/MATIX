@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../cuerpo/presentation/piezas_cuerpo.dart' show finDeLista;
 import '../../../core/movimiento.dart';
 import '../../../theme/matix_colors.dart';
 import '../../../widgets/animados.dart';
@@ -26,7 +27,7 @@ class ProgresionesScreen extends ConsumerWidget {
         error: (e, _) =>
             EstadoError(onReintentar: () => ref.invalidate(nivelesProvider)),
         data: (nv) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+          padding: EdgeInsets.fromLTRB(16, 8, 16, finDeLista(context)),
           children: [
             if (cfg?.objetivo != null || cfg?.nivelTexto != null)
               TarjetaEntreno(

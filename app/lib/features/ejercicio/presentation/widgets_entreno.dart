@@ -9,6 +9,14 @@ Color get colorEntreno => MatixColors.legible(const Color(0xFFFF6A3D));
 Color get fondoEntreno =>
     colorEntreno.withValues(alpha: MatixColors.esOscuro ? 0.18 : 0.12);
 
+/// El entreno en vivo es siempre oscuro: se lee de lejos, con el teléfono en
+/// el piso, y no encandila entre series.
+const fondoVivo = Color(0xFF141722);
+const botonVivo = Color(0xFF2A2F3E);
+const ambarVivo = Color(0xFFF59E0B);
+const naranjaVivo = Color(0xFFFF8F5A);
+const tenueVivo = Color(0xB3FFFFFF);
+
 class TarjetaEntreno extends StatelessWidget {
   const TarjetaEntreno({
     super.key,

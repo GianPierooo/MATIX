@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matix/features/ejercicio/domain/carrera.dart';
+import 'package:matix/features/ejercicio/domain/propuesta_hoy.dart';
+import 'package:matix/features/ejercicio/presentation/cierre_salida.dart';
+import 'package:matix/features/ejercicio/presentation/hoy_entreno.dart';
+import 'package:matix/features/ejercicio/presentation/salida_vivo_screen.dart';
+import 'package:matix/features/eventos/providers/eventos_providers.dart';
+import 'package:matix/features/sueno/providers/sueno_providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:matix/core/comandos/fechas_es.dart' show ahoraLima;
 import 'package:matix/features/ejercicio/application/avisos_entreno.dart';
 import 'package:matix/features/ejercicio/application/coach_entreno.dart';
@@ -93,6 +101,9 @@ class _AvisosFalso implements AvisosEntreno {
   Future<void> finDescanso(DateTime fin, String siguiente) async =>
       llamadas.add('descanso');
   @override
+  Future<void> finTrote(DateTime fin, String siguiente) async =>
+      llamadas.add('trote');
+  @override
   Future<void> quitarDescanso() async => llamadas.add('quitar');
   @override
   Future<void> campanas(ConfigRounds c, DateTime inicio) async =>
@@ -120,6 +131,8 @@ Widget _app(
     avisosEntrenoProvider.overrideWithValue(avisos),
     vozEntrenoProvider.overrideWithValue(voz ?? _VozFalsa()),
     suenoAnocheProvider.overrideWith((_) async => null),
+    eventosProvider.overrideWith((_) async => const []),
+    horarioSuenoProvider.overrideWith((_) async => throw 'sin horario'),
   ],
   child: MaterialApp(home: hijo),
 );
@@ -132,7 +145,155 @@ void main() {
     ejercicios: [EjercicioRutina(nombre: 'Fondos', series: 3)],
   );
 
-  testWidgets('la pestaña muestra lo que toca hoy y las rutinas', (t) async {
+  Future<void> montar(WidgetTester t, Widget w) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(400, 1600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(w);
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+  }
+
+  Future<void> esperar(WidgetTester t) async {
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+  }
+
+  const tab = Scaffold(body: EntrenoTab());
+
+  testWidgets('sin plan ni historial: hay algo concreto para hoy', (t) async {
+    final repo = _RepoFalso(bloque: 2);
+    await montar(t, _app(repo, _AvisosFalso(), tab));
+    // De noche la propuesta es movilidad; de día, trote y barras.
+    expect(find.text('Empezar'), findsOneWidget);
+    expect(find.text('Lo que harás'), findsOneWidget);
+    expect(find.text('Tu semana'), findsOneWidget);
+    expect(find.text('Elige tu plan'), findsNothing);
+    // Nada se escribe solo.
+    expect(repo.guardadas, isEmpty);
+    expect(repo.planIni.vacioDeEntrenos, isTrue);
+  });
+
+  testWidgets('"Hoy no puedo" y deshacerlo, en un toque', (t) async {
+    await montar(t, _app(_RepoFalso(bloque: 2), _AvisosFalso(), tab));
+    await t.scrollUntilVisible(
+      find.text('Hoy no puedo'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(AjustesDeHoy),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await t.tap(find.text('Hoy no puedo'));
+    await esperar(t);
+    expect(find.text('Hoy no va'), findsOneWidget);
+    await t.tap(find.text('Al final sí puedo'));
+    await esperar(t);
+    expect(find.text('Hoy no va'), findsNothing);
+    expect(find.text('Empezar'), findsOneWidget);
+  });
+
+  testWidgets('"Ya lo hice" guarda trote, barras y sensación juntos', (
+    t,
+  ) async {
+    final repo = _RepoFalso(bloque: 2);
+    const p = Propuesta(
+      tipo: TipoPropuesta.fuerza,
+      titulo: 'Trote y barras',
+      motivo: '',
+      ida: 7,
+      vuelta: 5,
+      minutosFuerza: 15,
+      ejercicios: [
+        EjercicioRutina(
+          nombre: 'Dominada',
+          progresion: 'dominada',
+          nivel: 2,
+          series: 2,
+        ),
+        EjercicioRutina(
+          nombre: 'Flexión normal',
+          progresion: 'flexion',
+          nivel: 2,
+          series: 3,
+        ),
+      ],
+    );
+    await montar(
+      t,
+      _app(
+        repo,
+        _AvisosFalso(),
+        Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(
+              onPressed: () => mostrarYaLoHice(c, p),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('abrir'));
+    await esperar(t);
+    // Las flexiones no las hizo.
+    await t.tap(find.text('Flexión normal'));
+    await t.tap(find.text('Duro'));
+    await t.enterText(find.byType(TextField), '2,4');
+    await t.pump();
+    await t.tap(find.text('Guardar'));
+    await esperar(t);
+    final s = repo.guardadas.single;
+    expect(s.tipo, TipoSesion.calistenia);
+    expect(s.carrera!.minutos, 12);
+    expect(s.carrera!.km, 2.4);
+    expect(s.sensacion, Sensacion.duro);
+    expect(s.series.length, 2);
+    // No se inventan repeticiones.
+    expect(s.series.every((x) => x.reps == null), isTrue);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('la salida en vivo empieza trotando y se puede cerrar', (
+    t,
+  ) async {
+    final repo = _RepoFalso(bloque: 2);
+    final avisos = _AvisosFalso();
+    const p = Propuesta(
+      tipo: TipoPropuesta.trote,
+      titulo: 'Trote suave',
+      motivo: '',
+      ida: 15,
+    );
+    await montar(t, _app(repo, avisos, const SalidaVivoScreen(propuesta: p)));
+    expect(find.text('Trotando'), findsOneWidget);
+    expect(find.text('Meta 15 min'), findsOneWidget);
+    expect(avisos.llamadas, contains('trote'));
+    await t.tap(find.text('Pausar'));
+    await t.pump();
+    expect(find.text('En pausa'), findsOneWidget);
+    await t.tap(find.text('Terminé el trote'));
+    await esperar(t);
+    expect(find.text('¿Cómo se sintió?'), findsOneWidget);
+    // El reloj de la prueba no corre: se corrige a mano.
+    await t.tap(find.byTooltip('Más trote'));
+    await t.tap(find.text('Bien'));
+    await t.pump();
+    await t.tap(find.text('Guardar'));
+    await esperar(t);
+    final s = repo.guardadas.single;
+    expect(s.tipo, TipoSesion.otro);
+    expect(s.carrera!.minutos, 1);
+    expect(s.sensacion, Sensacion.bien);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('con plan propio, hoy sale la rutina del plan', (t) async {
     final hoy = ahoraLima().weekday;
     final repo = _RepoFalso(
       rutinasIni: const [empuje],
@@ -141,35 +302,31 @@ void main() {
       ]),
     );
     final avisos = _AvisosFalso();
-    await t.pumpWidget(_app(repo, avisos, const Scaffold(body: EntrenoTab())));
-    for (var i = 0; i < 5; i++) {
-      await t.pump(const Duration(milliseconds: 300));
-    }
-    expect(find.textContaining('HOY TOCA'), findsOneWidget);
-    expect(find.text('Tus progresiones'), findsOneWidget);
-    expect(find.text('Rutinas'), findsOneWidget);
-    expect(find.text('Empezar'), findsOneWidget);
-    await t.scrollUntilVisible(
-      find.text('Tus rutinas'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Tus rutinas'), findsOneWidget);
+    await montar(t, _app(repo, avisos, tab));
+    // De noche (menos de 90 min para dormir) manda la movilidad.
+    final tarde = ahoraLima().hour * 60 + ahoraLima().minute > 20 * 60 + 29;
+    expect(find.text(tarde ? 'Movilidad' : 'Empuje'), findsWidgets);
     expect(avisos.llamadas, contains('hoyToca'));
   });
 
-  testWidgets('sin plan propone planes listos y uno se activa de un toque', (
+  testWidgets('el final de la lista queda sobre la barra del sistema', (
+    t,
+  ) async {
+    t.view.viewPadding = const FakeViewPadding(bottom: 48);
+    await montar(t, _app(_RepoFalso(bloque: 2), _AvisosFalso(), tab));
+    final lista = t.widget<ListView>(find.byType(ListView).first);
+    expect(
+      lista.padding!.resolve(TextDirection.ltr).bottom,
+      greaterThanOrEqualTo(48 + 24),
+    );
+  });
+
+  testWidgets('los planes fijos son opcionales y se activan de un toque', (
     t,
   ) async {
     final repo = _RepoFalso(bloque: 2);
-    await t.pumpWidget(
-      _app(repo, _AvisosFalso(), const Scaffold(body: EntrenoTab())),
-    );
-    await t.pumpAndSettle();
-    // Sin plan no "descansa": invita a elegir uno.
-    expect(find.text('Hoy descansas'), findsNothing);
-    expect(find.text('Elige tu plan'), findsOneWidget);
-    expect(find.text('Elige un plan listo'), findsOneWidget);
+    await montar(t, _app(repo, _AvisosFalso(), const MasEntrenoScreen()));
+    expect(find.text('Si prefieres un plan fijo'), findsOneWidget);
     // En el Bloque 2, el recomendado es el Bloque 2 completo.
     expect(find.text('PARA TU NIVEL'), findsOneWidget);
     expect(find.text('Bloque 2 completo · 6 días'), findsOneWidget);
@@ -178,9 +335,8 @@ void main() {
     // Nada se activa solo.
     expect(repo.planIni.vacioDeEntrenos, isTrue);
     await t.tap(find.text('Usar este plan').first);
-    for (var i = 0; i < 10; i++) {
-      await t.pump(const Duration(milliseconds: 300));
-    }
+    await esperar(t);
+    await t.pump(const Duration(seconds: 3));
     expect(repo.planIni.diasPorSemana, 6);
     expect(repo.planIni.delDia(7), isNull);
     expect(repo.rutinasIni.length, 6);
@@ -190,12 +346,10 @@ void main() {
       ),
       isTrue,
     );
-    expect(find.text('Elige un plan listo'), findsNothing);
+    expect(find.text('Si prefieres un plan fijo'), findsNothing);
   });
 
-  testWidgets('Entreno box apagado: sin box en la pestaña ni en el plan', (
-    t,
-  ) async {
+  testWidgets('Entreno box apagado: sin box hasta que lo prendes', (t) async {
     final hoy = ahoraLima().weekday;
     final repo = _RepoFalso(
       rutinasIni: const [empuje],
@@ -203,18 +357,8 @@ void main() {
         DiaPlan(dia: hoy, tipo: TipoDia.box, hora: 23, minuto: 59),
       ]),
     );
-    await t.pumpWidget(
-      _app(repo, _AvisosFalso(), const Scaffold(body: EntrenoTab())),
-    );
-    await t.pumpAndSettle();
-    // El día de box se ve como sin plan (en la base sigue igual).
-    expect(find.textContaining('HOY TOCA'), findsNothing);
+    await montar(t, _app(repo, _AvisosFalso(), const MasEntrenoScreen()));
     expect(repo.planIni.dias.single.tipo, TipoDia.box);
-    await t.scrollUntilVisible(
-      find.text('Rutinas'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.text('Box'), findsNothing);
     await t.scrollUntilVisible(
       find.text('Entreno box'),
@@ -222,20 +366,9 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await t.tap(find.text('Entreno box'));
-    await t.pumpAndSettle();
+    await esperar(t);
     expect(repo.boxActivo, isTrue);
-    await t.scrollUntilVisible(
-      find.text('Rutinas'),
-      -300,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.text('Box'), findsWidgets);
-    await t.scrollUntilVisible(
-      find.textContaining('HOY TOCA'),
-      -300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.textContaining('HOY TOCA'), findsOneWidget);
   });
 
   testWidgets('entreno en vivo: registra, descansa, avisa y guarda', (t) async {

@@ -37,8 +37,8 @@ class EntrenoDeHoy {
   final int minutosEstimados;
   final String? rutinaId;
 
-  /// El plan semanal no tiene ningún día de entreno: no es "descanso",
-  /// falta elegir el plan (igual que dice Cuerpo > Entreno).
+  /// Sin plan semanal fijo: no es "descanso"; lo de hoy lo arma la
+  /// propuesta (propuesta_hoy.dart).
   final bool sinPlan;
 
   /// Día con entreno (planificado o hecho): para el ajuste de Nutrición.
@@ -50,14 +50,14 @@ class EntrenoDeHoy {
   String? get horaTexto => hora == null ? null : formatoHora(hora!, minuto);
 
   /// Texto corto para cajitas: "Hecho", "Hoy toca Empuje · 7:00 am",
-  /// "Descanso", "Elige tu plan".
+  /// "Descanso" o, sin plan fijo, "Libre".
   String get textoCorto {
     if (hecho) return titulo == null ? 'Hecho' : 'Hecho: $titulo';
     if (toca) {
       final h = horaTexto == null ? '' : ' · $horaTexto';
       return 'Hoy toca ${titulo ?? 'entreno'}$h';
     }
-    return sinPlan ? 'Elige tu plan' : 'Descanso';
+    return sinPlan ? 'Libre' : 'Descanso';
   }
 }
 

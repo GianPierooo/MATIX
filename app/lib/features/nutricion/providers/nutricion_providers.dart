@@ -15,6 +15,7 @@ import '../domain/guardada.dart';
 import '../domain/habito.dart';
 import '../domain/perfil.dart';
 import '../domain/plan.dart';
+import '../domain/recomendar_comida.dart';
 import '../domain/registro.dart';
 import '../domain/resumen_dia.dart';
 
@@ -61,6 +62,20 @@ final historialNutricionProvider = FutureProvider<List<RegistroComida>>((ref) {
 final guardadasProvider = FutureProvider<List<ComidaGuardada>>(
   (ref) => ref.watch(nutricionRepoProvider).guardadas(),
 );
+
+/// Gustos por conteo. Nunca falla: sin ellos, el orden es el de siempre.
+final gustosComidaProvider = FutureProvider<Map<String, Gusto>>((ref) async {
+  try {
+    return await ref.watch(nutricionRepoProvider).gustos();
+  } catch (_) {
+    return const {};
+  }
+});
+
+/// Lo que pasaste hoy con "Dame otra" (clave: día y momento). Vive mientras
+/// la app está abierta; el conteo sí queda guardado.
+final pasadasHoyProvider =
+    StateProvider.family<List<String>, (DateTime, Momento)>((_, _) => const []);
 
 final pesosProvider = FutureProvider<List<RegistroPeso>>(
   (ref) => ref.watch(nutricionRepoProvider).pesos(),

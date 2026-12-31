@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../metas/providers/metas_providers.dart';
+import '../domain/carrera.dart';
 import '../domain/entreno_vivo.dart';
 import '../domain/historial.dart';
 import '../domain/plan_semanal.dart' show diaDe;
@@ -90,17 +91,21 @@ List<SugerenciaNivel> sugerenciasDe(
   return res;
 }
 
-Future<ResultadoEntreno> guardarEntreno(WidgetRef ref, EntrenoVivo v) async {
-  final repo = ref.read(ejercicioRepoProvider);
+Future<ResultadoEntreno> guardarEntreno(WidgetRef ref, EntrenoVivo v) {
   final ahora = DateTime.now();
-  final hoy = diaDe(ahoraLima(ahora));
+  return guardarSesionHecha(ref, v.aSesion(ahora, diaDe(ahoraLima(ahora))));
+}
+
+/// Guarda [nueva] y devuelve los récords y las subidas de nivel que deja.
+Future<ResultadoEntreno> guardarSesionHecha(WidgetRef ref, Sesion nueva) async {
+  final repo = ref.read(ejercicioRepoProvider);
   List<Sesion> antes = const [];
   Map<String, int> niveles = const {};
   try {
     antes = await ref.read(sesionesProvider.future);
     niveles = await ref.read(nivelesProvider.future);
   } catch (_) {}
-  final sesion = await repo.guardarSesion(v.aSesion(ahora, hoy));
+  final sesion = await repo.guardarSesion(nueva);
   refrescarEntreno(ref);
   return ResultadoEntreno(
     sesion: sesion,
@@ -170,3 +175,45 @@ Future<Sesion> registrarRapido(
 /// Los ejercicios de una rutina con el nivel del usuario ya aplicado.
 List<EjercicioRutina> ejerciciosResueltos(Rutina r, Map<String, int> niveles) =>
     [for (final e in r.ejercicios) resolverEjercicio(e, niveles)];
+
+/// Una salida completa en UNA sesión: trote (si hubo), series y sensación.
+/// Solo trote va como "otro"; con series es calistenia.
+Sesion sesionDeSalida({
+  required String titulo,
+  required DateTime dia,
+  required int minutos,
+  String? rutinaId,
+  DateTime? inicio,
+  DateTime? fin,
+  int troteMin = 0,
+  double? km,
+  Sensacion? sensacion,
+  List<SerieRegistrada> series = const [],
+}) => Sesion(
+  tipo: series.isEmpty && troteMin > 0
+      ? TipoSesion.otro
+      : TipoSesion.calistenia,
+  titulo: titulo,
+  rutinaId: rutinaId,
+  dia: diaDe(dia),
+  inicio: inicio,
+  fin: fin,
+  minutos: minutos,
+  series: series,
+  carrera: troteMin > 0 ? Carrera(minutos: troteMin, km: km) : null,
+  sensacion: sensacion,
+);
+
+/// Series marcadas como hechas sin contar repeticiones ("Ya lo hice"): no
+/// se inventa cuántas fueron.
+List<SerieRegistrada> seriesSinContar(List<EjercicioRutina> ejercicios) => [
+  for (final (i, e) in ejercicios.indexed)
+    for (var s = 1; s <= e.series; s++)
+      SerieRegistrada(
+        ejercicio: e.nombre,
+        progresion: e.progresion,
+        nivel: e.nivel,
+        orden: i,
+        serie: s,
+      ),
+];

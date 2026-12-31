@@ -5,6 +5,7 @@ import '../domain/guardada.dart';
 import '../domain/habito.dart';
 import '../domain/perfil.dart';
 import '../domain/plan.dart';
+import '../domain/recomendar_comida.dart';
 import '../domain/registro.dart';
 
 /// Datos de Nutrición (docs/Nutricion.md, migración 0058).
@@ -50,6 +51,16 @@ abstract class NutricionRepository {
 
   /// Suma un uso (ordena la lista por lo que más registras).
   Future<void> sumarUsoGuardada(ComidaGuardada g);
+
+  /// Cuántas veces aceptaste o pasaste cada comida sugerida (0126).
+  Future<Map<String, Gusto>> gustos();
+
+  /// Suma (o resta, al deshacer) a los conteos de [clave].
+  Future<void> sumarGusto(
+    String clave, {
+    int aceptadas = 0,
+    int descartadas = 0,
+  });
 
   Future<List<RegistroAgua>> aguaEntre(DateTime desde, DateTime hasta);
 
@@ -217,6 +228,39 @@ class NutricionRepositorySupabase implements NutricionRepository {
         .from('nutri_guardadas')
         .update({'usos': g.usos + 1})
         .eq('id', g.id);
+  }
+
+  @override
+  Future<Map<String, Gusto>> gustos() async {
+    final filas = await _db.from('nutricion_gustos').select();
+    return {
+      for (final f in filas)
+        f['clave'] as String: Gusto(
+          aceptadas: (f['aceptadas'] as num?)?.toInt() ?? 0,
+          descartadas: (f['descartadas'] as num?)?.toInt() ?? 0,
+        ),
+    };
+  }
+
+  @override
+  Future<void> sumarGusto(
+    String clave, {
+    int aceptadas = 0,
+    int descartadas = 0,
+  }) async {
+    final f = await _db
+        .from('nutricion_gustos')
+        .select()
+        .eq('clave', clave)
+        .maybeSingle();
+    int suma(String c, int n) =>
+        (((f?[c] as num?)?.toInt() ?? 0) + n).clamp(0, 9999);
+    await _db.from('nutricion_gustos').upsert({
+      'clave': clave,
+      'aceptadas': suma('aceptadas', aceptadas),
+      'descartadas': suma('descartadas', descartadas),
+      'actualizado_en': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'clave');
   }
 
   @override

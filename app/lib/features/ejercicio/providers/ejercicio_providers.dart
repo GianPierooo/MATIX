@@ -10,13 +10,16 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/comandos/fechas_es.dart' show ahoraLima;
 import '../../../core/notificaciones_service.dart';
 import '../../../core/supabase/supabase_base.dart';
+import '../../eventos/providers/eventos_providers.dart';
 import '../../metas/domain/resumen_meta.dart';
 import '../../sueno/providers/sueno_providers.dart';
 import '../application/avisos_entreno.dart';
@@ -26,6 +29,7 @@ import '../domain/entreno_hoy.dart';
 import '../domain/historial.dart';
 import '../domain/meta_ejercicio.dart';
 import '../domain/plan_semanal.dart';
+import '../domain/propuesta_hoy.dart';
 import '../domain/rutina.dart';
 import '../domain/sesion.dart';
 import '../presentation/entreno_screen.dart';
@@ -218,6 +222,7 @@ void refrescarEntreno(WidgetRef ref) {
   ref.invalidate(sesionesProvider);
   ref.invalidate(nivelesProvider);
   ref.invalidate(configEjercicioProvider);
+  ref.invalidate(propuestaHoyProvider);
 }
 
 /// Horas que dormiste anoche (de SUEÑO), para "listo para entrenar". Nunca
@@ -251,4 +256,192 @@ final semanaSuaveProvider = FutureProvider<bool>((ref) async {
   } catch (_) {
     return false;
   }
+});
+
+// ---------------------------------------------------------------------------
+// La propuesta de hoy
+// ---------------------------------------------------------------------------
+
+const claveAjustesHoy = 'entreno_ajustes_hoy_v1';
+
+/// Los ajustes de un toque ("Cansado", "15 min", "En casa"). Viven en el
+/// teléfono: minutos y lugar se recuerdan; lo demás vale solo por hoy.
+class AjustesHoyNotifier extends StateNotifier<AjustesHoy> {
+  AjustesHoyNotifier() : super(const AjustesHoy()) {
+    unawaited(_cargar());
+  }
+
+  DateTime _dia = diaDe(ahoraLima());
+  bool _tocado = false;
+
+  Future<void> _cargar() async {
+    try {
+      final t = (await SharedPreferences.getInstance()).getString(
+        claveAjustesHoy,
+      );
+      if (t == null || !mounted || _tocado) return;
+      final j = jsonDecode(t) as Map<String, dynamic>;
+      final deHoy = j['dia'] == isoDia(ahoraLima());
+      state = AjustesHoy(
+        minutos: const [15, 30, 45].contains(j['minutos'])
+            ? j['minutos'] as int
+            : 30,
+        lugar: j['lugar'] == Lugar.casa.name ? Lugar.casa : Lugar.parque,
+        solo: deHoy
+            ? Solo.values.firstWhere(
+                (s) => s.name == j['solo'],
+                orElse: () => Solo.todo,
+              )
+            : Solo.todo,
+        cansado: deHoy && j['cansado'] == true,
+        noPuedo: deHoy && j['no_puedo'] == true,
+        igual: deHoy && j['igual'] == true,
+      );
+    } catch (_) {
+      // Sin lo guardado, los ajustes de siempre.
+    }
+  }
+
+  Future<void> poner(AjustesHoy a) async {
+    _tocado = true;
+    _dia = diaDe(ahoraLima());
+    state = a;
+    try {
+      await (await SharedPreferences.getInstance()).setString(
+        claveAjustesHoy,
+        jsonEncode({
+          'dia': isoDia(_dia),
+          'minutos': a.minutos,
+          'lugar': a.lugar.name,
+          'solo': a.solo.name,
+          'cansado': a.cansado,
+          'no_puedo': a.noPuedo,
+          'igual': a.igual,
+        }),
+      );
+    } catch (_) {}
+  }
+
+  /// Si pasó la medianoche con la app abierta, "Cansado" era de ayer.
+  void revisarDia() {
+    final hoy = diaDe(ahoraLima());
+    if (hoy == _dia) return;
+    _dia = hoy;
+    state = AjustesHoy(minutos: state.minutos, lugar: state.lugar);
+  }
+}
+
+final ajustesHoyProvider =
+    StateNotifierProvider<AjustesHoyNotifier, AjustesHoy>(
+      (_) => AjustesHoyNotifier(),
+    );
+
+/// Todo lo que muestra la pestaña Entreno arriba.
+class EntrenoHoy {
+  const EntrenoHoy({
+    required this.propuesta,
+    required this.semana,
+    required this.avance,
+    this.hecha,
+  });
+  final Propuesta propuesta;
+  final List<DiaSemana> semana;
+  final AvanceSemana avance;
+
+  /// Lo que ya registraste hoy (null: todavía nada).
+  final Sesion? hecha;
+}
+
+/// La agenda de hoy en pared de Lima. Nunca falla: sin agenda, vacía. Un
+/// evento sin hora de fin cuenta una hora; los de todo el día no ocupan.
+final _ocupadosHoyProvider = FutureProvider<List<Ocupado>>((ref) async {
+  try {
+    final eventos = await ref.watch(eventosProvider.future);
+    return [
+      for (final e in eventosDelDia(eventos, diaDe(ahoraLima())))
+        if (!e.todoElDia)
+          (
+            inicio: ahoraLima(e.iniciaEn),
+            fin: ahoraLima(
+              e.terminaEn ?? e.iniciaEn.add(const Duration(hours: 1)),
+            ),
+            titulo: e.titulo,
+          ),
+    ];
+  } catch (_) {
+    return const [];
+  }
+});
+
+/// Tu hora de dormir de hoy, en pared de Lima (null: no se sabe).
+final _horaDormirHoyProvider = FutureProvider<DateTime?>((ref) async {
+  try {
+    final h = await ref.watch(horarioSuenoProvider.future);
+    return ahoraLima(h.nocheDe(diaDe(ahoraLima())).inicio);
+  } catch (_) {
+    return null;
+  }
+});
+
+/// La propuesta de hoy. Lo que no carga (sueño, agenda, niveles) no la
+/// tumba: se arma con valores prudentes y lo dice. Sin tus entrenos sí
+/// falla, porque sin ellos podría mandarte de más.
+final propuestaHoyProvider = FutureProvider<EntrenoHoy>((ref) async {
+  final ajustes = ref.watch(ajustesHoyProvider);
+  Future<T?> suelto<T>(Future<T> f) async {
+    try {
+      return await f;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  final fSesiones = ref.watch(sesionesProvider.future);
+  final fNiveles = suelto(ref.watch(nivelesProvider.future));
+  final fConfig = suelto(ref.watch(configEjercicioProvider.future));
+  final fPlan = suelto(ref.watch(planSemanalProvider.future));
+  final fRutinas = suelto(ref.watch(rutinasProvider.future));
+  final fSueno = ref.watch(suenoAnocheProvider.future);
+  final fOcupados = ref.watch(_ocupadosHoyProvider.future);
+  final fDormir = ref.watch(_horaDormirHoyProvider.future);
+
+  final sesiones = await fSesiones;
+  final config = await fConfig;
+  final plan = await fPlan ?? PlanSemanal.vacio;
+  final rutinas = await fRutinas ?? const <Rutina>[];
+  final ahora = ahoraLima();
+  final hoy = diaDe(ahora);
+  final toca = plan.queToca(ahora);
+  final p = proponerHoy(
+    ContextoHoy(
+      ahora: ahora,
+      sesiones: sesiones,
+      niveles: await fNiveles ?? const {},
+      bloque: config?.bloque,
+      dormido: await fSueno,
+      ajustes: ajustes,
+      ocupados: await fOcupados,
+      horaDormir: await fDormir,
+      semanaSuave: enSemanaSuave(config?.semanaSuave, ahora),
+      planActivo: !plan.vacioDeEntrenos,
+      rutinaPlan: toca == null
+          ? null
+          : rutinas
+                .where((r) => r.id == toca.rutinaId && r.ejercicios.isNotEmpty)
+                .firstOrNull,
+    ),
+  );
+  final hechos = diasHechos(sesiones);
+  return EntrenoHoy(
+    propuesta: p,
+    semana: semanaMatix(
+      hechos,
+      ahora,
+      bloque: config?.bloque,
+      tipoHoy: p.tipo,
+      plan: plan,
+    ),
+    avance: avanceSemana(hechos, ahora),
+    hecha: sesiones.where((s) => diaDe(s.dia) == hoy).firstOrNull,
+  );
 });

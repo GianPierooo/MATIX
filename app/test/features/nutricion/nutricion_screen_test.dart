@@ -8,11 +8,14 @@ import 'package:matix/features/nutricion/domain/alimento.dart';
 import 'package:matix/features/nutricion/domain/guardada.dart';
 import 'package:matix/features/nutricion/domain/perfil.dart';
 import 'package:matix/features/nutricion/domain/habito.dart';
+import 'package:matix/features/nutricion/domain/recomendar_comida.dart';
 import 'package:matix/features/nutricion/domain/registro.dart';
 import 'package:matix/features/nutricion/presentation/comida_compacta.dart';
 import 'package:matix/features/nutricion/presentation/nutricion_screen.dart';
 import 'package:matix/features/nutricion/presentation/widgets_nutricion.dart';
 import 'package:matix/features/nutricion/providers/nutricion_providers.dart';
+
+import 'recomendar_comida_test.dart' show catalogoSemilla;
 
 class _RepoFalso implements NutricionRepository {
   _RepoFalso({
@@ -46,6 +49,18 @@ class _RepoFalso implements NutricionRepository {
       marcas[id] = veces;
     }
   }
+
+  final gustosHechos = <String>[];
+
+  @override
+  Future<Map<String, Gusto>> gustos() async => const {};
+
+  @override
+  Future<void> sumarGusto(
+    String clave, {
+    int aceptadas = 0,
+    int descartadas = 0,
+  }) async => gustosHechos.add('$clave $aceptadas $descartadas');
 
   final desmarcados = <String>[];
 
@@ -124,12 +139,46 @@ void main() {
     expect(find.text('Calorías'), findsOneWidget);
     expect(find.text('Proteína'), findsOneWidget);
     expect(find.text('Agua'), findsOneWidget);
-    expect(find.text('Registrar'), findsOneWidget);
+    expect(find.text('Registrar otra cosa'), findsOneWidget);
     expect(find.text('Todo el día y tus metas'), findsOneWidget);
     expect(find.textContaining('Aún no anotas nada hoy'), findsOneWidget);
+    await t.ensureVisible(find.text('+250 ml'));
     await t.tap(find.text('+250 ml'));
     await t.pumpAndSettle();
-    expect(find.text('0,3 L'), findsOneWidget);
+    expect(find.textContaining('0,3 L de'), findsOneWidget);
+  });
+
+  testWidgets('sugiere qué comer, pasa a otra y registra de un toque', (
+    t,
+  ) async {
+    final repo = _RepoFalso(alimentos: catalogoSemilla());
+    t.view.physicalSize = const Size(400, 1600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [nutricionRepoProvider.overrideWithValue(repo)],
+        child: const MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: ComidaCompacta())),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Almuerzo'));
+    await t.pumpAndSettle();
+    expect(find.text('Para tu almuerzo'), findsOneWidget);
+    await t.tap(find.text('Dame otra'));
+    await t.pumpAndSettle();
+    expect(repo.gustosHechos.single, endsWith(' 0 1'));
+    final pasada = repo.gustosHechos.single.split(' ').first;
+    // Nada se registra por mirar.
+    expect(repo.insertadas, isEmpty);
+    await t.tap(find.text('Lo comí'));
+    await t.pumpAndSettle();
+    expect(repo.insertadas, isNotEmpty);
+    expect(repo.insertadas.every((f) => f['comida'] == 'almuerzo'), isTrue);
+    expect(repo.gustosHechos.last, endsWith(' 1 0'));
+    expect(repo.gustosHechos.last, isNot(startsWith('$pasada ')));
   });
 
   testWidgets('pestaña Comida muestra lo que comiste hoy', (t) async {
@@ -149,9 +198,7 @@ void main() {
       ProviderScope(
         overrides: [nutricionRepoProvider.overrideWithValue(repo)],
         child: const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(child: ComidaCompacta()),
-          ),
+          home: Scaffold(body: SingleChildScrollView(child: ComidaCompacta())),
         ),
       ),
     );
