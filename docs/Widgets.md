@@ -250,14 +250,14 @@ Investigación (16-dic-2026), decisiones y cómo están hechos. Bocetos en
 - **El código está, la extensión apagada.** El código Swift vive en
   `app/ios/MatixWidgets/`, fuera del proyecto de Xcode, así que el Runner que
   firma TestFlight no cambia.
-- **Qué trae.** Cinco widgets en `MatixWidgets.swift`: Hoy (mediano y
-  grande, con Hecho), Plata (chico y mediano, con "Ya pagué" y "+ gasto"),
-  Sueño (chico, el botón cambia con la hora igual que en Android), Agua
-  (chico, "+1 vaso") y Anotar (mediano). Metas y Pregúntale quedan para
-  después. Los botones son App Intents que escriben en la misma cola que
+- **Qué trae.** Los mismos diez de Android, con el diseño de la §7: Hoy,
+  Siguiente, Calendario, Sueño, Anotar, Plata, Agua y comida, Meta, Entreno y
+  Pregúntale, además de Sueño en la pantalla de bloqueo y en el Centro de
+  control. Los botones son App Intents que escriben en la misma cola que
   Android (mismo JSON en la clave `cola` del App Group) y la app la sube al
   abrir o volver (en el iPhone no hay WorkManager). La extensión no usa el pod
-  de home_widget: lee el App Group con `UserDefaults` directamente.
+  de home_widget: lee el App Group con `UserDefaults` directamente. En el
+  tamaño chico iOS no admite enlaces: el toque abre su área.
 - **Verificación sin firma.** El job `ios-build-check`, en el checkout del
   runner, corre `app/ios/MatixWidgets/agregar_extension.rb` (la gema
   xcodeproj de CocoaPods), compila la app con la extensión sin firmar y
@@ -268,52 +268,51 @@ Investigación (16-dic-2026), decisiones y cómo están hechos. Bocetos en
   la combina con la plataforma). Con ella apagada, en el iPhone la app no llama
   `setAppGroupId`, no publica fotos ni sube la cola.
 
-### Pasos exactos para encender los widgets en el iPhone
+### Lo que tiene que hacer Gian (una vez, unos minutos)
 
-Los hace Gian, o un agente con su OK. Publicar es a propósito.
+Se hace el mismo día en que se van a encender los widgets, porque cambiar esto
+invalida el perfil de firma actual (el siguiente release lo rehace solo).
+Entra a developer.apple.com > Account > Certificates, Identifiers & Profiles >
+Identifiers. Antes, el DIRECTOR corre el workflow "iPhone · preparar App IDs
+de los widgets", que deja creado el segundo App ID.
 
-1. **Portal de Apple, App Group.** developer.apple.com > Certificates,
-   Identifiers & Profiles > Identifiers > "+" > App Groups. Descripción
-   "Matix", identificador `group.dev.matix.matix`.
-2. **Portal, App ID de la app.** Identifiers > `dev.matix.matix`: marcar App
-   Groups, Configure, elegir `group.dev.matix.matix` y guardar. Se puede
-   automatizar la parte de habilitar la capacidad en
-   `.github/workflows/release.yml`, paso "Bundle id y Push":
-   `app-store-connect bundle-ids enable-capabilities "$ID" --capability "App Groups"`.
-   Ojo: recibe el resource id, que el paso ya calcula. La asociación al grupo
-   se hace en el portal.
-3. **Portal, App ID de la extensión.** Identifiers > "+" > App IDs > App:
-   descripción "Matix Widgets", bundle id explícito
-   `dev.matix.matix.MatixWidgets`. Marcar App Groups con el mismo grupo y
-   guardar.
-4. **Perfiles.** En Profiles, borrar el perfil App Store de `dev.matix.matix`:
-   cambió su App ID y el perfil viejo queda inválido. El paso "Certificado y
-   perfil App Store" (`fetch-signing-files --create`) creará los dos perfiles
-   nuevos, el de la app y el de la extensión.
-5. **Repo, proyecto, entitlements y esquema.** Desde `app/ios`, después de
-   `flutter pub get`, en una Mac (o en un paso del CI antes del build):
-   `ruby MatixWidgets/agregar_extension.rb --activar`, y commitear lo que
-   cambie. El script crea el target `MatixWidgets` (iOS 17, bundle id
-   `dev.matix.matix.MatixWidgets`, la versión sale de
-   `Flutter/Generated.xcconfig`), lo incrusta en el Runner ("Embed Foundation
-   Extensions", antes de "Thin Binary" para evitar el ciclo de Xcode), y con
-   `--activar` además agrega a `Runner/Runner.entitlements`:
+1. **Crear el grupo.** Botón "+", elige App Groups, Continue. Descripción:
+   `Matix`. Identificador: `group.dev.matix.matix`. Continue y Register.
+2. **Elegirlo en la app.** En la lista (filtro App IDs) abre `dev.matix.matix`.
+   En App Groups toca Configure o Edit, marca `Matix`, Continue y Save. Si
+   avisa que se invalidan perfiles, acepta.
+3. **Elegirlo en los widgets.** Lo mismo en
+   `dev.matix.matix.MatixWidgets`.
 
-   ```xml
-   <key>com.apple.security.application-groups</key>
-   <array><string>group.dev.matix.matix</string></array>
-   ```
+Nada más: ni certificados, ni perfiles, ni Xcode.
 
-   y el esquema `matixwidget` a `CFBundleURLTypes` en `Runner/Info.plist`. La
-   extensión ya trae su entitlement en `MatixWidgets/MatixWidgets.entitlements`.
-6. **CI.** Quitar del job `ios-build-check` el paso "Compilar también los
-   widgets del iPhone": con el target ya commiteado, el script no hace nada y
-   el build normal la incluye.
-7. **Repo, Dart.** `kWidgetsIos = true` en `widgets_matix.dart`. Como cambia
-   lo nativo, hace falta un release completo, no un patch de Shorebird.
-8. **Publicar.** Correr el workflow a mano (modo release) y verificar que
-   `ios-testflight` queda en verde. Luego, en el iPhone: mantener presionada
-   la pantalla de inicio > "+" > Matix.
+**Qué se automatiza y qué no.** La API de App Store Connect registra App IDs y
+activa la capacidad App Groups; eso lo hace
+`.github/workflows/ios-widgets-portal.yml` (manual, no se ha corrido). No
+encontramos en la documentación de Apple una forma de crear el grupo ni de
+asociarlo por la API, y en los foros de Apple se reporta que no existe; por eso
+quedan esos tres pasos. Fuentes:
+[registrar un App Group](https://developer.apple.com/help/account/manage-identifiers/register-an-app-group/),
+[activar capacidades](https://developer.apple.com/help/account/manage-identifiers/enable-app-capabilities/),
+[fetch-signing-files](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/app-store-connect/fetch-signing-files.md).
+
+### Lo que hace el agente después (con el OK de Gian)
+
+1. En `ios-testflight`, paso "Certificado y perfil App Store", agregar
+   `--delete-stale-profiles` a `fetch-signing-files`: descarta los perfiles
+   invalidados y `--create` hace los nuevos, el de la app y el de la extensión
+   (el comando también toma los bundle ids que empiezan con el de la app).
+2. En una Mac o en un paso del CI, desde `app/ios` y después de
+   `flutter pub get`: `ruby MatixWidgets/agregar_extension.rb --activar`, y
+   commitear lo que cambie. Crea el target, lo incrusta en el Runner y agrega
+   el App Group a `Runner.entitlements` y el esquema `matixwidget` a
+   `Info.plist`.
+3. Quitar de `ios-build-check` el paso "Compilar también los widgets del
+   iPhone": el build normal ya la incluye.
+4. `kWidgetsIos = true` en `widgets_matix.dart`.
+5. Publicar en modo release (Shorebird no lleva cambios nativos) y confirmar
+   `ios-testflight` en verde. En el iPhone: mantener presionada la pantalla de
+   inicio > Editar > Añadir widget > Matix.
 
 ## 4. Recomendaciones para Matix (y lo que se hizo)
 
@@ -342,9 +341,9 @@ Los hace Gian, o un agente con su OK. Publicar es a propósito.
    del horario de sueño y visor-vacio sin datos. Sueño usa duerme y
    Pregúntale usa feliz. Dart manda `hoy_pose` y las dos noches del horario
    (`noche_0_*`, `noche_1_*`); el nativo solo decide la noche y el "todo
-   hecho" que sale de la cola. Las imágenes son PNG de 144 px (unos 7 KB
-   cada una) sacadas de `app/assets/mascota/`: en Android en
-   `res/drawable-nodpi/w_matix_*.png` y en el iPhone en
+   hecho" que sale de la cola. Las imágenes son de 216 px
+   (WebP de unos 12 KB en Android) sacadas de `app/assets/mascota/`: en
+   `res/drawable-nodpi/w_matix_*.webp` y en el iPhone en
    `MatixWidgets/Assets.xcassets`. Si las poses cambian, se vuelven a
    exportar.
 7. **Pantalla de bloqueo (iOS) y Controles (iOS 18):** "Me voy a dormir" y
@@ -367,8 +366,15 @@ Los hace Gian, o un agente con su OK. Publicar es a propósito.
     común, el receptor de acciones y la base de los widgets.
   - Un `*WidgetProvider.kt` por widget, cada uno con su layout
     `res/layout/widget_*.xml` y su ficha `res/xml/*_widget_info.xml`.
-- **iPhone:** `app/ios/MatixWidgets/` (`MatixWidgetsDinamicos.swift` tiene
-  Siguiente, Calendario, Deshacer y la pregunta de la hora de dormir).
+  - `PintorWidgets.kt`: el hilo donde se pinta, los datos y las piezas
+    comunes. `FilasWidget.kt`: filas de listas. `VistaPreviaWidgets.kt`: las
+    vistas previas y los datos inventados.
+  - `app/android/app/src/debug/.../GaleriaWidgetsActivity.kt`: solo debug,
+    fotografía y mide todos los widgets.
+- **iPhone:** `app/ios/MatixWidgets/` (`MatixWidgets.swift`
+  tiene los datos, los colores y las piezas; `MatixWidgetsDinamicos.swift`,
+  Hoy, Siguiente y Calendario; `MatixWidgetsMas.swift`, Meta, Entreno,
+  Pregúntale y los datos inventados).
 - **Poner desde la app:**
   `app/lib/features/widgets_inicio/presentation/widgets_inicio_screen.dart`
   (Ajustes > Widgets de inicio).
@@ -475,3 +481,79 @@ poner `kWidgetsIos = true` y sacar una TestFlight.
 5. **Anotar** (4x1): capturar en dos toques.
 
 Plata, Agua, Meta y Pregúntale son opcionales, para cuando los uses.
+
+## 7. Rediseño, vista previa y lag (31-dic-2026)
+
+Gian probó la 563 y reportó tres cosas: lag al poner un widget, sin vista
+previa en Android y un aspecto poco cuidado. En el iPhone no salen porque la
+extensión sigue apagada (§3).
+
+### Sistema visual
+
+- **Un dato grande por widget** (la cuenta regresiva, la plata, la hora, el
+  porcentaje), un título y dos tonos de texto. La unidad va a la mitad del
+  tamaño del número.
+- **Fondo** blanco o azul noche con una luz suave del color del área en una
+  esquina. Sueño tiene su cielo de noche y su amanecer.
+- **Color por área:** azul para el día, verde plata, teal agua y comida, morado
+  metas y sueño, naranja entreno, rojo solo para lo atrasado.
+- **Medidas:** 16 dp de margen, 13 sp los rótulos, 15 a 18 sp los títulos, 34 a
+  38 dp el dato, botones de 36 a 44 dp y píldora.
+- **Tamaños:** chico (2 celdas), ancho y tira de una fila (4x1). Lo que no
+  entra se esconde entero; los textos tuyos muy largos terminan en puntos.
+- **Vacío y sin datos:** Matix, qué pasa y un botón. Matix sale además en Hoy,
+  Sueño y Pregúntale.
+- **Iguales en el iPhone**, y con los modos teñido y transparente de iOS 18 en
+  adelante los botones pasan a translúcidos para que el texto no se pierda.
+- **Entreno** es nuevo: lo que toca hoy, la racha y la semana, con los mismos
+  datos de la tarjeta de Hoy. Entrenar abre la app.
+
+### Vista previa
+
+- **Causa.** Las fichas solo tenían `previewLayout`. En el código de Launcher3,
+  un selector que no usa `previewLayout` y no encuentra `previewImage` dibuja
+  el ícono de la app, que es lo que se veía en Honor. Honor no publica cómo
+  funciona el suyo: es una deducción.
+- **Arreglo.** Cada ficha trae `previewImage` (`w_previa_*.webp`, el widget de
+  verdad pintado con datos inventados, en claro y oscuro) y `previewLayout` con
+  la misma imagen. En Android 15+ la app entrega además el widget vivo con
+  `setWidgetPreview`, una vez por versión.
+- **Cambiar un diseño** pide volver a sacar las imágenes: correr "Galería de
+  widgets" (o empujar a una rama `galeria/...`), bajar el artifact y correr
+  `python tools/previas_widgets.py <carpeta>`.
+
+### Lag
+
+**Qué lo causaba** (leído en el código; falta confirmarlo en el Honor):
+
+1. Cada refresco hacía unas 90 escrituras seguidas a disco en el hilo
+   principal. Ahora es una sola clave (`foto`).
+2. Los widgets se armaban en el hilo principal, y el Calendario además buscaba
+   más de 160 recursos por nombre. Ahora se arman en un hilo aparte con los
+   ids fijos.
+3. El lanzador avisa el tamaño varias veces al soltar y cada aviso repintaba
+   todo. Ahora solo repinta si el tamaño cambió.
+4. Cada refresco mandaba nueve avisos del sistema. Ahora es uno, y no repinta si
+   los datos son los mismos.
+5. La vista inicial del Calendario tenía cerca de 190 piezas. Ahora todos salen
+   con `widget_cargando`, que es casi vacía.
+
+**Medido en el emulador del CI**, con el mismo medidor en el código de antes y
+en el nuevo (dos corridas de cada uno):
+
+| | Antes | Ahora |
+|---|---|---|
+| Publicar los datos (hilo principal) | 797 y 340 ms | 3 y 4 ms |
+| Veces que se pinta al soltar uno | 4 (una vez 5) | 1 |
+| Último repintado, suma de los nueve | 6.2 s | 3.8 s |
+
+La suma es de la segunda corrida; en la primera falló la medida de un widget.
+El primer pintado y el tiempo total del hilo principal no muestran una mejora
+clara: varían mucho entre corridas y ahí también cuenta el lanzador de prueba.
+
+**Qué puede seguir demorando:** el primer toque después de un rato arranca el
+proceso de la app (en el emulador, cerca de un segundo), y cada botón que sube
+datos arranca Flutter en segundo plano. **Qué mirar en el Honor:** si el widget
+aparece al soltarlo y si arrastrarlo va fluido, primero con Matix recién
+abierta y luego con Matix cerrada. Si sigue lento, `adb logcat -s WidgetsMatix`
+muestra cuánto tardó cada pintada.

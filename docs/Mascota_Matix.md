@@ -122,7 +122,7 @@ solo decide la noche y el "todo listo" que viene de la cola.
 
 Las imágenes son PNG de 144 px (unos 7 KB cada uno), exportadas desde
 `app/assets/mascota/`:
-- Android: `res/drawable-nodpi/w_matix_{feliz,sorpresa,celebra,duerme,visor_vacio}.png`.
+- Android: `res/drawable-nodpi/w_matix_{feliz,sorpresa,celebra,duerme,visor_vacio}.webp (216 px)`.
 - iPhone: `app/ios/MatixWidgets/Assets.xcassets` (`MatixFeliz`, `MatixSorpresa`,
   `MatixCelebra`, `MatixDuerme`, `MatixVisorVacio`).
 

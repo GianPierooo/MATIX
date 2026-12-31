@@ -115,6 +115,9 @@ Marcas: ✅ Hecho · ⚠️ Parcial (sirve pero le falta algo concreto) · ❌ F
   Hecho/Posponer/Siguiente, Calendario + urgentes, Sueño con "¿a qué hora te
   dormiste?", Deshacer de 6 s, repintado por hora y a medianoche, y poner
   widgets desde Ajustes. Ver `docs/Widgets.md` §6.
+- ✅ Rediseño de widgets (31-dic-2026): los diez con un solo sistema visual en
+  Android y iPhone, Entreno nuevo, vista previa en el selector y menos trabajo
+  al ponerlos. Ver `docs/Widgets.md` §7.
 - ✅ Rendición de cuentas con botones de acción (app cerrada): tareas
   "¿Hiciste X?" (Sí / No, mañana / No, más tarde) + asistencia a eventos fuera
   de casa "¿Fuiste a X?" (Sí fui / No fui / Reprogramar). Alimentan el motor de
@@ -326,8 +329,9 @@ hay y qué falta.
   Segunda pasada: en la pantalla bloqueada "Paga Luz hoy" sin monto; "Ya
   pagué" con la app cerrada abre Matix y pregunta (en iPhone también); el
   cierre a las 9:30 pm con sueño a las 10.
-- ⚠️ Widgets de inicio (16-dic-2026): tras un release completo, poner en el
-  Honor los ocho widgets y probar claro/oscuro, tamaños, Hecho, Ya pagué,
+- ⚠️ Widgets de inicio (16-dic-2026): tras un release completo, ver en el
+  Honor la vista previa del selector y si se quitó el lag al ponerlos, poner
+  los diez y probar claro/oscuro, tamaños, Hecho, Ya pagué,
   Hoy sí, +1 vaso, Me voy a dormir y Ya estoy despierto sin red y con la app
   cerrada (deben subirse al volver la red o al abrir), y que los atajos de
   Anotar abran la hoja preseleccionada. Desde el 23-dic también: Calendario

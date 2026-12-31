@@ -1208,8 +1208,15 @@ Superficie que quedó viva y se usa a diario:
   desde Ajustes > Widgets de inicio con un toque (pin del launcher).
   Análisis por widget y orden recomendado en `docs/Widgets.md` §6. En el
   iPhone, lo mismo en la extensión apagada.
-- **Widgets del iPhone (WidgetKit) APAGADOS**: Hoy, Siguiente, Calendario,
-  Plata, Sueño, Agua y Anotar en `app/ios/MatixWidgets/` (iOS 17, App Intents, misma cola), fuera
+- **Widgets rediseñados (31-dic-2026)**: los diez (se suma Entreno) con un solo
+  sistema visual en Android y iPhone, vista previa real en el selector
+  (`previewImage`, claro y oscuro; en Android 15+ también `setWidgetPreview`)
+  y menos trabajo al ponerlos (una escritura por refresco, pintado fuera del
+  hilo principal y una sola vez). Se ven en el CI con "Galería de widgets"
+  (fotos y tiempos en emulador y simulador). Sistema, causas y medidas en
+  `docs/Widgets.md` §7. Falta probarlos en el Honor (release completo).
+- **Widgets del iPhone (WidgetKit) APAGADOS**: los mismos diez en
+  `app/ios/MatixWidgets/` (iOS 17, App Intents, misma cola), fuera
   del proyecto de Xcode y con `kWidgetsIos = false`; el CI los compila sin
   firmar. Encenderlos pide los pasos del portal de Apple de
   `docs/Widgets.md` §3 y un release completo.
