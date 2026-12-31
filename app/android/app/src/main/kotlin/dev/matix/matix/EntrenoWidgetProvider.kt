@@ -20,8 +20,8 @@ class EntrenoWidgetProvider : WidgetMatix() {
         if (estado.isEmpty() || estado == "sinplan") {
             return vacio(
                 ctx, p, ancho, alto, R.drawable.w_fondo_naranja, "feliz",
-                if (estado.isEmpty()) "Tu entreno aparece aquí" else "Elige tu plan",
-                if (estado.isEmpty()) "Abre Matix una vez" else "Y aquí verás qué toca",
+                if (estado.isEmpty()) "Tu entreno aparece aquí" else "Tu entreno de hoy",
+                if (estado.isEmpty()) "Abre Matix una vez" else "Matix te propone uno",
                 abrir,
             )
         }

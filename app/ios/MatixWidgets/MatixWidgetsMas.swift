@@ -96,8 +96,8 @@ struct EntrenoVista: View {
       if estado.isEmpty || estado == "sinplan" {
         Vacio(
           familia: familia, pose: "feliz",
-          titulo: estado.isEmpty ? "Tu entreno aparece aquí" : "Elige tu plan",
-          sub: estado.isEmpty ? "Abre Matix una vez" : "Y aquí verás qué toca")
+          titulo: estado.isEmpty ? "Tu entreno aparece aquí" : "Tu entreno de hoy",
+          sub: estado.isEmpty ? "Abre Matix una vez" : "Matix te propone uno")
       } else {
         contenido(estado)
       }
